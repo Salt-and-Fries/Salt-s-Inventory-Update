@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -42,6 +42,7 @@ SCREEN_PACKAGES = {
     client.astral.MOD: client.astral.ROOT,
     client.fa.MOD: client.fa.ROOT,
     client.draconic.MOD: client.draconic.SCREEN,
+    client.actual.MOD: client.actual.ROOT,
     client.aura.MOD: client.aura.SCREEN,
     "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
@@ -54,6 +55,7 @@ SCREEN_PACKAGES = {
     client.logistics.MOD: client.logistics.PKG,
     client.pnc.MOD: client.pnc.PKG,
     "silentgear": client.silent.ROOT,
+    **client.productive.SCREEN_PACKAGES,
     "laserio": client.laserio.PACKAGE + "LaserNodeScreen",
     quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
@@ -203,6 +205,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.fa.blocks(minecraft)
     if scenario == "fapreview":
         return client.fapreview.BLOCKS
+    if scenario == "actual":
+        return client.actual.BLOCKS
     if scenario == "draconic":
         return client.draconic.BLOCKS
     if scenario in ("vest", "reliq", "amendments", "fts"):
@@ -275,6 +279,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.logistics.BLOCKS
     if scenario == "pnc":
         return client.pnc.BLOCKS
+    if scenario == "productive":
+        return client.productive.blocks(minecraft)
     if scenario == "silent":
         return client.silent.blocks(minecraft)
     if scenario == "pncwork":
@@ -632,6 +638,17 @@ def verify(plan, expected, output):
             required[label] = client.amendments.BOOK
             if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:lectern", "amendments:lectern_edit", 1):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
+    if plan["scenario"] == "actual":
+        for label, source in {**client.actual.BLOCKS, **client.actual.ITEMS}.items():
+            menu, screen, slots = client.actual.ROUTES[label]
+            frame = report["frames"][label]
+            required[label] = screen
+            if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
+                raise RuntimeError(f"Unexpected Actually Additions route for {label}: {frame}")
+        required["aa-book"] = client.actual.PAGE
+        page = report["frames"]["aa-book"]
+        if (page["block"], page["menu"], page["slots"]) != (client.actual.BOOK, "", 0):
+            raise RuntimeError(f"Unexpected booklet source: {page}")
     if plan["scenario"] == "draconic":
         for label, (view, item, menu, count) in client.draconic.GEAR.items():
             required[label] = client.draconic.SCREEN + view + "Gui$Screen"
@@ -715,6 +732,8 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "productive":
+        required.update({label: client.productive.screen(block) for label, block in plan["blocks"].items()})
     if plan["scenario"] == "silent":
         required.update({label: client.silent.screen(block, plan["minecraft"])
                          for label, block in plan["blocks"].items()})
@@ -1180,6 +1199,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if plan["scenario"] == "productive":
+            block = plan["blocks"][label]
+            if (frame["block"], frame["menu"], frame["screen"]) != (
+                    block, client.productive.menu(block), client.productive.screen(block)):
+                raise RuntimeError(f"Wrong Productive machine {label}: {frame}")
         if label.startswith("silent-"):
             subject = (plan["blocks"] | plan["items"])[label.removesuffix("-off").removesuffix("-selected")]
             # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.
@@ -1639,7 +1663,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
                      {"carving-tool": client.PANELS[scenario].item} if scenario in ("reborn", "teamchisel") else
-                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
+                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib", "actual") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
                      client.automation.items(mc) if scenario == "automation" else

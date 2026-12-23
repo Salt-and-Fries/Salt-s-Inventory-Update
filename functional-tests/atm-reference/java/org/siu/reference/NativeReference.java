@@ -202,6 +202,7 @@ final class NativeReference {
         if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
+        if (plan.scenario.equals("actual")) additionsBooklet();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -966,6 +967,19 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void additionsBooklet() {
+        String book = "actuallyadditions:booklet";
+        steps.add(new Step("aa-guide-equip", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(book)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(book)), 7, () -> {}));
+        steps.add(new Step("aa-guide-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("GuiBookLanding"),
+                9, () -> captureStandalone("aa-book", book)));
+        steps.add(new Step("aa-guide-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 
     private void draconicGear() {
@@ -2228,7 +2242,7 @@ final class NativeReference {
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
         boolean sneak = PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
-                || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES);
+                || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES) || id.equals("actuallyadditions:drill_blue");
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,

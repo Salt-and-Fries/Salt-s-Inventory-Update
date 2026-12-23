@@ -4099,7 +4099,8 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
-                    || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")) {
+                    || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
+                    || SCENARIO.equals("productive")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -7354,7 +7355,8 @@ public final class InWorldGameplayHarness {
             pneumaticHelmet();
             return;
         }
-        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")) {
+        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
+                || SCENARIO.equals("productive")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-"))
