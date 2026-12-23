@@ -2,6 +2,8 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -13,6 +15,25 @@ public final class EngineeringFixture {
     public static final String CIRCUIT = "ie-circuit_table";
     public static final int MODE = 101, COLOR = 81, X = 16, COUNT = 11;
     private int mode, color;
+
+    public static void rename(Screen input) {
+        try {
+            CreativeInput.key(input, 269, true); // End
+            CreativeInput.type(input, " 42", true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot use the crate editor", failure);
+        }
+    }
+
+    public static boolean renamed(AbstractContainerMenu menu) {
+        try {
+            var crate = menu.getSlot(0).container;
+            var name = (Component) crate.getClass().getMethod("getDisplayName").invoke(crate);
+            return name.getString().endsWith(" 42");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the crate name", failure);
+        }
+    }
 
     /** Set half a tank on the server only. An ordinary listener cannot address a detached menu. */
     public static boolean charge(ServerPlayer player, AbstractContainerMenu menu, boolean hosted) {

@@ -4971,6 +4971,14 @@ final class NativeReference {
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
+        if (name.equals("ie-crate") && plan.minecraft.equals("1.21.1")) {
+            steps.add(new Step("ie-editor", () -> Client.click(containerScreen(), 24, 10),
+                    () -> true, 4, () -> {}));
+            steps.add(new Step("ie-rename", () -> EngineeringFixture.rename(containerScreen()),
+                    () -> true, 10, () -> capture("ie-rename", id)));
+            steps.add(new Step("ie-renamed", () -> server(p -> require(EngineeringFixture.renamed(p.containerMenu),
+                    "Crate did not retain the new name")), () -> true, 4, () -> {}));
+        }
         if (name.equals(EngineeringFixture.CIRCUIT)) steps.add(new Step("ie-charge", () -> server(p ->
                 require(EngineeringFixture.charge(p, p.containerMenu, false), "Missing native IE listener")),
                 () -> EngineeringFixture.charged(mc.player.containerMenu), 7, () -> capture("ie-charge", id)));

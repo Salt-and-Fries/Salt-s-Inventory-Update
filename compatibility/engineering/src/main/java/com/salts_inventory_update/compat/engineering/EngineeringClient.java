@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.engineering;
 
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -9,13 +10,40 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.compat.SessionFragments;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
+import com.salts_inventory_update.compat.nativewindows.NativeBatchLayouts;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class EngineeringClient extends CompactNativeTemplate<SessionFragments> {
+    private final String titleKey;
+
     private EngineeringClient(String name) {
         super(view -> DesktopNativeLayout.builder().keep("machine", panel(name, view), 0, 0).build());
+        titleKey = "block.immersiveengineering." + switch (name) {
+            case "woodencrate" -> "crate";
+            case "circuittable" -> "circuit_table";
+            case "fluidsorter" -> "fluid_sorter";
+            case "toolboxblock" -> "toolbox_block";
+            default -> name;
+        };
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+        var original = context.originalTitle();
+        // Some providers deliberately omit their in-world label. The desktop
+        // still needs a title, especially when the window is minimized.
+        if (original.getString().isBlank() || (original.getContents() instanceof TranslatableContents text
+                && text.getKey().equals("item.immersiveengineering.toolbox.name") && !Language.getInstance().has(text.getKey())))
+            return Component.translatable(titleKey);
+        return original;
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context) {
+        return NativeBatchLayouts.center(super.nativeLayout(context), context.fontWidth(title(context)) + 72);
     }
 
     public static void initializeClient() {
@@ -39,7 +67,8 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             // The open lid extends above the publisher's nominal image.
             case "toolboxblock" -> new DesktopWindowBounds(0, -18, 176, 161);
             case "cloche" -> new DesktopWindowBounds(0, 0, 176, 76);
-            case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 98);
+            // Add runs through row 99. IE's inventory label starts on that same row.
+            case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 100);
             default -> throw new IllegalArgumentException("Missing Immersive Engineering panel " + name);
         };
     }

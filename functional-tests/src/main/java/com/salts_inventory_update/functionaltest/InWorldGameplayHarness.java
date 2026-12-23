@@ -4599,6 +4599,13 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
+        if (label.equals("ie-crate") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("ie-editor", () -> machineClick(24, 10), () -> true, () -> {}, 4);
+            add("ie-rename", () -> EngineeringFixture.rename(screen()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ie-rename"), 10);
+            add("ie-renamed", () -> server(() -> EngineeringFixture.renamed(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("ie-rename-server", Boolean.TRUE.equals(task.join())), 4);
+        }
         if (label.equals(EngineeringFixture.CIRCUIT)) add("ie-charge",
                 () -> server(() -> EngineeringFixture.charge(player(), serverMenu(), true)),
                 () -> taskDone() && EngineeringFixture.charged(currentSession().menu()),

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -44,6 +44,8 @@ SCREEN_PACKAGES = {
     client.astral.MOD: client.astral.ROOT,
     client.fa.MOD: client.fa.ROOT,
     client.draconic.MOD: client.draconic.SCREEN,
+    "envirocore": "com.valoryk.envirocore.",
+    "envirotech": "com.valoryk.envirotech.",
     client.actual.MOD: client.actual.ROOT,
     "trashcans": client.disposal.SCREEN,
     client.disenchant.MOD: "disenchanting_table",
@@ -222,8 +224,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.disenchant.blocks(minecraft)
     if scenario == "disposal":
         return client.disposal.BLOCKS
-    if scenario == "actual":
-        return client.actual.BLOCKS
+    if scenario in ("actual", "enviro"):
+        return client.PANELS[scenario].BLOCKS
     if scenario == "draconic":
         return client.draconic.BLOCKS
     if scenario in ("vest", "reliq", "amendments", "fts"):
@@ -564,6 +566,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "engineering":
         required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
         required["ie-charge"] = client.engineering.SCREEN + "CircuitTableScreen"
+        if plan["minecraft"] == "1.21.1":
+            required["ie-rename"] = client.engineering.SCREEN + "CrateScreen$StandardCrate"
         for label in client.engineering.CONTROLS:
             frame = report["frames"][label]
             if frame["menu"] != client.engineering.MENUS["ie-item_batcher"] or frame["slots"] != 54:
@@ -732,14 +736,16 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
-    if plan["scenario"] == "actual":
-        item_screens.update({source: client.actual.ROUTES[label][1] for label, source in client.actual.ITEMS.items()})
-        for label, source in {**client.actual.BLOCKS, **client.actual.ITEMS}.items():
-            menu, screen, slots = client.actual.ROUTES[label]
+    if plan["scenario"] in ("actual", "enviro"):
+        routes = client.PANELS[plan["scenario"]]
+        item_screens.update({source: routes.ROUTES[label][1] for label, source in routes.ITEMS.items()})
+        for label, source in {**routes.BLOCKS, **routes.ITEMS}.items():
+            menu, screen, slots = routes.ROUTES[label]
             frame = report["frames"][label]
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
-                raise RuntimeError(f"Unexpected Actually Additions route for {label}: {frame}")
+                raise RuntimeError(f"Unexpected route for {label}: {frame}")
+    if plan["scenario"] == "actual":
         required["aa-book"] = client.actual.PAGE
         page = report["frames"]["aa-book"]
         if (page["block"], page["menu"], page["slots"]) != (client.actual.BOOK, "", 0):
@@ -1511,8 +1517,8 @@ def verify(plan, expected, output):
             expected_item_menu = client.theurgy.menu(item, plan["minecraft"])
         if plan["scenario"] == "vitae" and item:
             expected_item_menu = client.vitae.route(label)[0]
-        if plan["scenario"] == "actual" and item:
-            expected_item_menu = client.actual.ROUTES[label][0]
+        if plan["scenario"] in ("actual", "enviro") and item:
+            expected_item_menu = client.PANELS[plan["scenario"]].ROUTES[label][0]
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
         if plan["scenario"] == "rsaddons" and label in refined.UPGRADE_MENUS:
@@ -1803,7 +1809,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
                      {"carving-tool": client.PANELS[scenario].item} if scenario in ("reborn", "teamchisel") else
-                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib", "actual", "vitae") else
+                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib", "actual", "enviro", "vitae") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
                      client.automation.items(mc) if scenario == "automation" else
