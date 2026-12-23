@@ -2,8 +2,8 @@
 from . import pack
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
-FRAMES = set()
-CHECKS = set()
+FRAMES = {"meter-transfer"}
+CHECKS = {"meter-server", "meter-mode", "meter-restore", "meter-server-restored"}
 
 
 def blocks(version):

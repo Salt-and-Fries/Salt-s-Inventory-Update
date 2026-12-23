@@ -63,6 +63,8 @@
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",
+    "MeterPaneMixin",
+    "MeterSyncMixin",
     "CoreLibPictureMixin",
     "CarvingPictureMixin",
     "JadeCatalogMixin",

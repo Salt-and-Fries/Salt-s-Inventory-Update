@@ -44,6 +44,8 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindChisels());
+        if (DesktopEnvironment.isModLoaded(MeterControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindMeters());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -107,6 +109,11 @@ public final class ReviewedNativeWindows {
         });
     }
 
+    private static void bindMeters() {
+        CompatibilityRegistrations.register(MeterControls.MOD, () -> MeterControls.bind(false, (type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MeterControls.MOD, "client_action"), action)));
+    }
+
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
@@ -119,6 +126,10 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         PylonWindow.install();
+        if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindMeters());
+            MeterWindow.install();
+        }
         OccultismWindow.install();
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,

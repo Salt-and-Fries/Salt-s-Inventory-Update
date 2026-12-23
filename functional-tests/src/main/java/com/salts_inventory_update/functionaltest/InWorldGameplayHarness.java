@@ -3825,6 +3825,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+        if (label.equals("meter-meter")) meterActions();
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
@@ -12985,6 +12986,35 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static String meterMode(AbstractContainerMenu menu, boolean legacy) {
+        return ((Enum<?>) (legacy ? call(call(menu, "getEntity"), "getMode") : call(menu, "getTransferMode"))).name();
+    }
+
+    private static void meterActions() {
+        boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        String changed = legacy ? "CONSUMER" : "TRANSFER";
+        String initial = legacy ? "TRANSFER" : "SPLIT";
+        add("meter-mode", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 61),
+                () -> changed.equals(meterMode(currentSession().menu(), legacy)), () -> capture("meter-transfer"), 8);
+        add("meter-verify", () -> server(() -> changed.equals(meterMode(serverMenu(), legacy))),
+                InWorldGameplayHarness::taskDone, () -> check("meter-server", Boolean.TRUE.equals(task.join())), 4);
+        add("meter-restore", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 47),
+                () -> initial.equals(meterMode(currentSession().menu(), legacy)), () -> {}, 8);
+        add("meter-restored", () -> server(() -> initial.equals(meterMode(serverMenu(), legacy))),
+                InWorldGameplayHarness::taskDone, () -> check("meter-server-restored", Boolean.TRUE.equals(task.join())), 4);
+        if (legacy) return;
+        meterTab("GRAPH", 140);
+        meterTab("REDSTONE", 167);
+        meterTab("CONFIGURATION", 114);
+    }
+
+    private static void meterTab(String tab, int x) {
+        String name = "meter-" + tab.toLowerCase(java.util.Locale.ROOT);
+        add(name + "-open", () -> machineClick(x, -9),
+                () -> tab.equals(((Enum<?>) field(field(field(activeWindow, "apiState"), "screen"), "currentTab")).name()),
+                () -> capture(name), 6);
     }
 
     private static String pylonState(AbstractContainerMenu menu, String getter) {

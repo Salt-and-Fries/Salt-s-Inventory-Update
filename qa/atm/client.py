@@ -511,6 +511,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed"))
             if mc != "1.20.1":
                 required.add("meter-monitor-formed")
+                frames.update({"meter-graph", "meter-redstone", "meter-configuration"})
         if scenario == "pylons":
             for name in pylons.blocks(mc):
                 frames.update({name, name + "-disabled"})
