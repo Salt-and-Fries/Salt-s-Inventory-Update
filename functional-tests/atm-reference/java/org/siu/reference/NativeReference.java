@@ -106,6 +106,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -4021,9 +4022,28 @@ final class NativeReference {
                 steps.add(new Step("colony-approved", () -> server(p -> require(ColonistFixture.recipe(p.containerMenu)
                         && p.getInventory().getItem(9).getCount() == 7 && p.containerMenu.getCarried().isEmpty(),
                         "Recipe samples consumed wheat")), () -> true, 5, () -> {}));
+                colonyTransfer("crafting", route.menu, Items.EMERALD_BLOCK);
+            } else if (route == ColonistFixture.Route.FURNACE) {
+                colonyTransfer("smelting", route.menu, Items.GLASS);
             }
             close(route.label, false);
         }
+    }
+
+    private void colonyTransfer(String kind, String menu, net.minecraft.world.item.Item output) {
+        String name = "colony-jei-" + kind;
+        steps.add(new Step(name + "-open", () -> ColonyJei.show(new ItemStack(output)),
+                () -> ColonyJei.open(Client.screen(mc)), 12, () -> {}));
+        steps.add(new Step(name, () -> ColonyJei.hover(mc), () -> ColonyJei.open(Client.screen(mc)),
+                8, () -> captureMenuDialog(name, menu)));
+        steps.add(new Step(name + "-preview", () -> ColonyJei.click(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && ColonistFixture.taught(screen.getMenu(), output),
+                12, () -> capture(name + "-preview", menu)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(ColonistFixture.taught(p.containerMenu, output)
+                && p.getInventory().getItem(9).is(Items.WHEAT) && p.getInventory().getItem(9).getCount() == 7
+                && p.containerMenu.getCarried().isEmpty(), "JEI changed the player's inventory")),
+                () -> true, 6, () -> {}));
     }
 
     private void blockUi() {
@@ -4412,6 +4432,11 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (name.equals("de-generator")) {
+            steps.add(new Step("de-generator-charge",
+                    () -> server(p -> require(DraconicFixture.halfCharge(Client.level(p), origin), "Generator rejected energy")),
+                    () -> DraconicFixture.halfCharge(mc.level, origin), 10, () -> capture("de-generator-charged", id)));
+        }
         if (name.startsWith("loot-")) {
             steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
                 new LootrFixture().remember(mc.player.containerMenu);
@@ -4456,6 +4481,24 @@ final class NativeReference {
                 server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
+        }
+        if (name.startsWith("mgu-")) {
+            if (name.equals(GrindingFixture.SAW)) {
+                steps.add(new Step("mgu-upgrade-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(GrindingFixture.BLADE)), 5, () -> {}));
+                steps.add(new Step("mgu-upgrade", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && GrindingFixture.upgraded(mc.player.containerMenu, Client.item(GrindingFixture.BLADE)),
+                        6, () -> server(p -> require(GrindingFixture.upgraded(p.containerMenu, Client.item(GrindingFixture.BLADE))
+                                && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(9).isEmpty(),
+                                "Mob Masher upgrade did not transfer"))));
+            }
+            for (var control : GrindingFixture.controls(name)) {
+                steps.add(new Step(name + "-" + control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
+                        () -> control.changed(mc.player.containerMenu), 6, () -> server(p ->
+                        require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
+            }
+            steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
         }
         if (name.equals(ModularBeeFixture.FILTER)) {
             steps.add(new Step("mb-enable", () -> Client.click(containerScreen(), 137, 29),
@@ -5489,7 +5532,7 @@ final class NativeReference {
         }
     }
 
-    static void pointer(Minecraft mc, AbstractContainerScreen<?> screen, int x, int y) {
+    static void pointer(Minecraft mc, net.minecraft.client.gui.screens.Screen screen, int x, int y) {
         var window = mc.getWindow();
         try {
             var mouse = mc.mouseHandler;
@@ -6230,6 +6273,10 @@ final class NativeReference {
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         if (VitaeFixture.SEAL.equals(id)) {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
+            return;
+        }
+        if (plan.scenario.equals("mgu")) {
+            GrindingFixture.prepare(player, id, Client::item);
             return;
         }
         if (plan.scenario.equals("modbees")) {

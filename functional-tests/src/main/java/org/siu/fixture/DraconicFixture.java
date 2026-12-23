@@ -83,6 +83,25 @@ public final class DraconicFixture {
         }
     }
 
+    /** Use the publisher's actual OP store so its ordinary container sync drives the gauge. */
+    public static boolean halfCharge(net.minecraft.world.level.Level level, BlockPos pos) {
+        var tile = level.getBlockEntity(pos);
+        if (tile == null) return false;
+        try {
+            var store = tile.getClass().getField("opStorage").get(tile);
+            var read = store.getClass().getMethod("getOPStored");
+            long half = (long) store.getClass().getMethod("getMaxOPStored").invoke(store) / 2;
+            if (level instanceof ServerLevel) {
+                if (half <= 0 || (long) read.invoke(store) != 0)
+                    throw new IllegalStateException("Expected an empty generator with positive capacity");
+                store.getClass().getMethod("modifyEnergyStored", long.class).invoke(store, half);
+            }
+            return half > 0 && (long) read.invoke(store) == half;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the Draconic generator", failure);
+        }
+    }
+
     public static void place(ServerPlayer player, ServerLevel level, BlockPos origin, String id,
                              Function<String, Block> registry) {
         player.getInventory().clearContent();

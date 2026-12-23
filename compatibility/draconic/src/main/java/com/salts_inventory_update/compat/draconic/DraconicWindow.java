@@ -140,12 +140,28 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
      * uses a smaller render target. Keep CCL's native drawing and route its
      * nested list/text clips through the supplied GuiGraphics scissor stack.
      */
-    private static final class PanelRender extends GuiRender {
+    public static final class PanelRender extends GuiRender {
         private final GuiGraphics graphics;
+        private final float offsetX, offsetY;
 
         PanelRender(GuiGraphics graphics) {
             super(net.minecraft.client.Minecraft.getInstance(), graphics.pose(), graphics.bufferSource());
             this.graphics = graphics;
+            // Horizontal bars rotate the pose before asking for their shader bounds.
+            // Retain just the unrotated capture origin.
+            var transform = graphics.pose().last().pose();
+            offsetX = transform.m30();
+            offsetY = transform.m31();
+        }
+
+        /** The bar shader reads gl_FragCoord in the cropped target, with a bottom-left origin. */
+        public java.awt.Rectangle energyBar(double x, double y, double width, double height) {
+            var projection = com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix();
+            int frameHeight = Math.round(-2f / projection.m11());
+            double scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+            return new java.awt.Rectangle((int) ((x + offsetX) * scale),
+                    (int) ((frameHeight - y - offsetY - height) * scale),
+                    (int) (width * scale), (int) (height * scale));
         }
 
         @Override public void pushScissorRect(double x, double y, double width, double height) {

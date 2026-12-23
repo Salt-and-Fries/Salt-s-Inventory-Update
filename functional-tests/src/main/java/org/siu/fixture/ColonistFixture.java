@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
@@ -138,6 +139,16 @@ public final class ColonistFixture {
             if (!sample.is(net.minecraft.world.item.Items.WHEAT) || sample.getCount() != 1) return false;
         }
         return menu.getSlot(0).getItem().is(net.minecraft.world.item.Items.BREAD);
+    }
+
+    public static boolean taught(net.minecraft.world.inventory.AbstractContainerMenu menu,
+            net.minecraft.world.item.Item output) {
+        if (output == Items.GLASS) {
+            var sample = menu.getSlot(0).getItem();
+            return (sample.is(Items.SAND) || sample.is(Items.RED_SAND)) && menu.getSlot(1).getItem().is(output);
+        }
+        for (int i = 1; i <= 9; i++) if (!menu.getSlot(i).getItem().is(Items.EMERALD)) return false;
+        return menu.getSlot(0).getItem().is(output);
     }
 
     public static boolean tooltipOwner(Object expected) {

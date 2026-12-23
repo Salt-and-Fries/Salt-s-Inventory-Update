@@ -576,6 +576,14 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (source, "", 0):
                 raise RuntimeError(f"Unexpected BlockUI owner for {label}: {frame}")
+        for kind, editor in (("crafting", "crafting"), ("smelting", "furnace")):
+            menu = colony.SETTLEMENT["colony-" + editor]
+            for suffix in ("", "-preview"):
+                label = "colony-jei-" + kind + suffix
+                required[label] = colony.SCREENS["minecolonies"] if suffix else "mezz.jei.gui.recipes.RecipesGui"
+                frame = report["frames"][label]
+                if (frame["block"], frame["menu"]) != (menu, menu) or frame["slots"] <= 36:
+                    raise RuntimeError(f"Unexpected colony lesson owner for {label}: {frame}")
         for label, menu in (colony.SETTLEMENT | {"colony-result": colony.SETTLEMENT["colony-crafting"]}).items():
             required[label] = colony.SCREENS["minecolonies"]
             frame = report["frames"][label]
@@ -737,10 +745,11 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (item, menu, count):
                 raise RuntimeError(f"Unexpected Draconic item for {label}: {frame}")
-        for label, block in client.draconic.BLOCKS.items():
+        for label, block in {**client.draconic.BLOCKS, "de-generator-charged": client.draconic.BLOCKS["de-generator"]}.items():
             frame = report["frames"][label]
-            required[label] = client.draconic.screen(label)
-            if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(label, plan["minecraft"])):
+            machine = "de-generator" if label == "de-generator-charged" else label
+            required[label] = client.draconic.screen(machine)
+            if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(machine, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected Draconic machine for {label}: {frame}")
     if plan["scenario"] in ("fa", "fapreview"):
         for label, block in plan["blocks"].items():
@@ -815,7 +824,8 @@ def verify(plan, expected, output):
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "mgu":
-        required.update({label: client.mgu.screen(block) for label, block in plan["blocks"].items()})
+        required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
+                         for suffix in ("", "-active")})
     if plan["scenario"] == "modbees":
         required.update({label: client.modbees.screen(block) for label, block in plan["blocks"].items()})
         required["mb-sample"] = required[client.modbees.FILTER]
@@ -1295,7 +1305,7 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("mgu-"):
-            block = plan["blocks"][label]
+            block = plan["blocks"][label.removesuffix("-active")]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.mgu.menu(block), client.mgu.screen(block)):
                 raise RuntimeError(f"Wrong Mob Grinding Utils machine {label}: {frame}")

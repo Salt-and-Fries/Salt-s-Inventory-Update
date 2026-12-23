@@ -95,6 +95,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -3874,6 +3875,10 @@ public final class InWorldGameplayHarness {
                     VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
                     return null;
                 }
+                if (SCENARIO.equals("mgu")) {
+                    GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (SCENARIO.equals("modbees")) {
                     ModularBeeFixture.structure(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -4388,6 +4393,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (label.startsWith("mgu-")) grindingControls(label);
         if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
         if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
         if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
@@ -5121,25 +5127,15 @@ public final class InWorldGameplayHarness {
                         call(screen(), "selectRecipeBrowserCategory", window, category);
                     }, () -> true, () -> {}, 4));
             add(name + "-fill", () -> clickAt(point[0], point[1]),
-                    () -> taught(currentSession().menu(), output) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> ColonistFixture.taught(currentSession().menu(), output) && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> capture(name + "-preview"), 12);
-            add(name + "-read", () -> server(() -> taught(serverMenu(), output)
+            add(name + "-read", () -> server(() -> ColonistFixture.taught(serverMenu(), output)
                             && player().getInventory().getItem(9).is(Items.WHEAT)
                             && player().getInventory().getItem(9).getCount() == 7
                             && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
             add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> windowKind("JEI") == null, () -> {}, 6);
-        }
-
-        private static boolean taught(net.minecraft.world.inventory.AbstractContainerMenu menu,
-                net.minecraft.world.item.Item output) {
-            if (output == Items.GLASS) {
-                var sample = menu.getSlot(0).getItem();
-                return (sample.is(Items.SAND) || sample.is(Items.RED_SAND)) && menu.getSlot(1).getItem().is(output);
-            }
-            for (int i = 1; i <= 9; i++) if (!menu.getSlot(i).getItem().is(Items.EMERALD)) return false;
-            return menu.getSlot(0).getItem().is(output);
         }
 
         static void blockUi() {
@@ -9094,6 +9090,33 @@ public final class InWorldGameplayHarness {
         add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
                         && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void grindingControls(String label) {
+        if (label.equals(GrindingFixture.SAW)) {
+            java.util.function.Supplier<net.minecraft.world.item.Item> upgrade = () ->
+                    (net.minecraft.world.item.Item) registryValue("ITEM", GrindingFixture.BLADE);
+            add("mgu-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(upgrade.get()), () -> {}, 6);
+            add("mgu-upgrade-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("mgu-upgrade", () -> clickSlot(0, left()),
+                    () -> carried() == 0 && GrindingFixture.upgraded(currentSession().menu(), upgrade.get()), () -> {}, 6);
+            add("mgu-upgrade-check", () -> server(() -> GrindingFixture.upgraded(serverMenu(), upgrade.get())
+                            && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("mgu-saw-server", Boolean.TRUE.equals(task.join())), 5);
+        } else {
+            var controls = GrindingFixture.controls(label);
+            for (var control : controls) {
+                add(label + "-" + control.name(), () -> clickProjected(
+                                new DesktopWindowBounds(control.x() - 1, control.y() - 1, 2, 2), -1),
+                        () -> control.changed(currentSession().menu()), () -> {}, 6);
+            }
+            add(label + "-check", () -> server(() -> !controls.isEmpty()
+                            && controls.stream().allMatch(control -> control.changed(serverMenu()))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        add(label + "-active", () -> {}, () -> true, () -> capture(label + "-active"), 5);
     }
 
     private static void modularBeeFilter() {
@@ -13767,6 +13790,7 @@ public final class InWorldGameplayHarness {
 
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
+            if (label.equals("de-generator")) energyGauge(label, false);
             int playerSlots = switch (label) {
                 case "de-generator", "de-energy_core", "de-draconium_chest", "de-reactor_stabilizer", "de-flux_gate", "de-fluid_gate", "de-grinder",
                         "de-entity_detector", "de-entity_detector_advanced" -> 36;
@@ -13799,6 +13823,33 @@ public final class InWorldGameplayHarness {
                 }
                 if (i >= playerSlots) projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
             }
+        }
+
+        private static void energyGauge(String label, boolean charged) {
+            var anchor = projectedPoint(new DesktopWindowBounds(10, 12, 1, 1), -1);
+            double scale = mc.getWindow().getGuiScale();
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    int sparks = 0, warm = 0, above = 0;
+                    // The original 14x64 bar is grey when empty and red below the OP threshold.
+                    // Stay clear of the frame and the pulsing transition line.
+                    for (int y = 0; y < 52; y++) for (int x = 0; x < 8; x++) {
+                        if (y >= 21 && y < 31) continue;
+                        int color = image.getRGB((int) ((anchor[0] + x) * scale), (int) ((anchor[1] + y) * scale));
+                        int red = color >> 16 & 255, blue = color & 255;
+                        if (red > blue + 25) {
+                            if (y > 30) warm++;
+                            else above++;
+                        } else if (red > 10 && y < 21) sparks++;
+                    }
+                    boolean valid = sparks > 0 && above == 0 && (charged ? warm >= 8 : warm == 0);
+                    record(label + "-pixels", valid ? "PASS" : "FAIL",
+                            "Grey sparks " + sparks + ", warm lower " + warm + ", upper " + above);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot inspect the generator gauge", failure);
+                }
+            });
         }
 
         private static Object value(AbstractContainerMenu menu, String key) {
@@ -13867,6 +13918,13 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (name.equals("de-generator")) {
+                add("de-generator-charge", () -> server(() -> DraconicFixture.halfCharge(serverLevel(), origin)),
+                        () -> taskDone() && DraconicFixture.halfCharge(mc.level, origin),
+                        () -> {
+                            check("de-generator-synced", Boolean.TRUE.equals(task.join()));
+                            energyGauge("de-generator-charged", true);
+                            capture("de-generator-charged");
+                        }, 10);
                 add("de-redstone-hover", () -> {
                     var point = projectedPoint(new DesktopWindowBounds(166, 34, 2, 2), -1);
                     hudPointerAt(point[0], point[1]);

@@ -134,7 +134,7 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
-        if not reference and scenario in ("laserio", "dire", "colony"):
+        if scenario == "colony" or (not reference and scenario in ("laserio", "dire")):
             laserio.stage_catalog(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -425,8 +425,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "mgu":
         menus = set(mgu.blocks(mc))
+        frames.update(label + "-active" for label in menus)
         required.update(label + "-" + suffix for label in menus
-                        for suffix in ("menu-type", "api-definition", "session-closed"))
+                        for suffix in ("menu-type", "api-definition", "session-closed", "server"))
     elif scenario == "modbees":
         menus = set(modbees.blocks(mc))
         frames.add("mb-sample")
@@ -911,6 +912,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "amendments" and mc != "1.20.1":
             required.update(("amendments-protected", "amendments-released"))
         if scenario == "draconic":
+            frames.add("de-generator-charged")
+            required.update(("de-generator-synced", "de-generator-pixels", "de-generator-charged-pixels"))
             for name in ("de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core"):
                 required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
                 if name in ("de-generator", "de-energy_transfuser"):
