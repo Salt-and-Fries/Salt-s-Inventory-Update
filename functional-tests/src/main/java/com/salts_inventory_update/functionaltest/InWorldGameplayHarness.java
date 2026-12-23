@@ -8206,7 +8206,6 @@ public final class InWorldGameplayHarness {
                     VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 117 : 119;
                 check(label + "-route", activeWindow != null && menu.slots.size() == cells + 36
                     && menu.getType() == registryValue("MENU", ender ? "minecraft:generic_9x3" : fixture.id));
-                moveQaWindow(activeWindow, 120, 36);
             }, 12);
             if (!ender) add(label + "-owner", () -> server(() -> held(fixture, player()) && beltLocked() == worn),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-source",
@@ -8214,7 +8213,12 @@ public final class InWorldGameplayHarness {
             if (!fixture.persisted()) {
                 add(label + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                }, () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"), 215, 283), 6);
+                }, () -> windowKind("INVENTORY") != null, () -> {
+                    var inventory = screen().workspaceAccess().windows().stream()
+                        .filter(window -> window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                        .findFirst().orElseThrow();
+                    check(label + "-move", inventory.handle().moveTo(215, 283));
+                }, 6);
                 if (fixture.ritual()) {
                     add(label + "-dirt", () -> accessoryPlayerClick(10, left()), () -> carried() == 4, () -> {}, 6);
                     add(label + "-invalid", () -> clickSlot(0, left()),

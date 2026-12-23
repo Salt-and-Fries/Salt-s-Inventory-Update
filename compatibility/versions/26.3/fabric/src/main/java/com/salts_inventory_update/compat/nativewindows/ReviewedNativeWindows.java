@@ -86,7 +86,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
-        OccultismMachine.install();
+        OccultismWindow.install();
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))

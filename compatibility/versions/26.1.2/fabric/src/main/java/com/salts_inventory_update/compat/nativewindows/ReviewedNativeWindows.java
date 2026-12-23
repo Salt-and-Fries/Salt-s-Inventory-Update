@@ -107,7 +107,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
-        OccultismMachine.install();
+        OccultismWindow.install();
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             DesktopClientApi.onClientStarted(client -> bindAppliances());
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
