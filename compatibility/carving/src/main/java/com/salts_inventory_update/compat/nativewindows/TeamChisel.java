@@ -25,7 +25,7 @@ final class TeamChisel {
     private TeamChisel() {}
 
     interface Register {
-        void bind(MenuType<?> menu, String channel, DesktopServerPayloadHandler<AbstractContainerMenu> handler);
+        void bind(MenuType<AbstractContainerMenu> menu, String channel, DesktopServerPayloadHandler<AbstractContainerMenu> handler);
     }
 
     static void install(Register register) {
@@ -94,7 +94,7 @@ final class TeamChisel {
     }
 
     @SuppressWarnings("unchecked")
-    private static void bind(Register register, MenuType<?> menu, String channel, String packet, Apply action)
+    private static void bind(Register register, MenuType<AbstractContainerMenu> menu, String channel, String packet, Apply action)
             throws ReflectiveOperationException {
         var codec = (StreamCodec<FriendlyByteBuf, ?>) Class.forName(ROOT + "network." + packet)
                 .getField("STREAM_CODEC").get(null);
