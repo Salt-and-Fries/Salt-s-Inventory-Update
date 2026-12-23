@@ -17,6 +17,11 @@ CHECKS = {name + "-" + step for name in BLOCKS for step in
           ("menu-type", "api-definition", "inventory", "layout", "session-closed")}
 
 
+for hatch in [name for name in BLOCKS if name.endswith(("-input", "-output"))]:
+    CHECKS.update((hatch + "-priority", hatch + "-server"))
+    FRAMES.add(hatch + "-adjusted")
+
+
 def menu(label):
     return MI + ("forge_hammer" if label == "mi-hammer" else "machine")
 

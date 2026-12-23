@@ -48,8 +48,16 @@ abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContai
 
     @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
         var popup = desktopNativeModalBounds();
-        if (popup != null)
+        if (popup != null) {
+            // Only the modal is projected while it is open. The normal
+            // translucent dimmer reveals clipped text from the detached
+            // Details panel in the narrow gap between the two widgets.
+            for (var component : components) {
+                if (component instanceof OverlayWidget overlay && overlay.isVisible())
+                    overlay.withBackgroundColor(0xff404040);
+            }
             return List.of(new DesktopNativeView.Widget("ori-overlay", "oritech:overlay", null, popup, true, true));
+        }
         var panels = new ArrayList<DesktopNativeView.Widget>(3);
         for (var zone : getExclusionZones()) {
             int x = zone.getX() - leftPos;

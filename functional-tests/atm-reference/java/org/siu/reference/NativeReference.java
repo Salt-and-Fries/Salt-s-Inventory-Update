@@ -60,6 +60,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
+import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
 import org.siu.fixture.OccultGuide;
@@ -220,7 +221,10 @@ final class NativeReference {
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("boats")) boats();
-        if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values()) stellarVehicle(vehicle);
+        if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
+            mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
+        if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
+            mount(mount.label, p -> mount.spawn(p, Client.level(p), origin, plan.minecraft), mount::open);
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
         if (plan.scenario.equals("astral")) astral();
@@ -735,17 +739,16 @@ final class NativeReference {
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
-    private void stellarVehicle(StellarVehicle vehicle) {
+    private void mount(String label, java.util.function.ToIntFunction<ServerPlayer> spawn,
+                       java.util.function.Predicate<AbstractContainerMenu> opened) {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-        String label = vehicle.label;
-        steps.add(new Step(label + "-spawn", () -> server(player -> id.set(vehicle.spawn(
-                player, Client.level(player), origin, plan.minecraft))),
+        steps.add(new Step(label + "-spawn", () -> server(player -> id.set(spawn.applyAsInt(player))),
                 () -> mc.level.getEntity(id.get()) != null, 10, () -> {}));
         steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), 7, () -> {}));
         steps.add(new Step(label + "-use", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
-                        && vehicle.open(mc.player.containerMenu), 10, () -> {
+                        && opened.test(mc.player.containerMenu), 10, () -> {
                     mc.options.keyShift.setDown(false);
                     capture(label, "");
                 }));
@@ -5398,6 +5401,7 @@ final class NativeReference {
                     () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
         }
         if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
+        if (name.equals("ori-filter")) oritechFilter(id);
         if (name.equals("sc-cargo")) {
             steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
                     () -> SteveCartFixture.grouped(mc.player.containerMenu), 8, () -> capture("sc-grouped", id)));
@@ -6161,6 +6165,27 @@ final class NativeReference {
                             && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
                             && p.getInventory().getItem(9).getCount() == 1, "Missing returned water bucket"));
                 }));
+    }
+
+    private void oritechFilter(String id) {
+        Slot[] source = new Slot[1];
+        steps.add(new Step("ori-iron", () -> {
+            source[0] = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.IRON_INGOT))
+                    .findFirst().orElseThrow();
+            Client.click(containerScreen(), source[0]);
+        }, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
+        steps.add(new Step("ori-physical", () -> Client.click(containerScreen(), 14, 27),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3 &&
+                        OritechFixture.sample(mc.player.containerMenu, Items.IRON_INGOT), 8, () -> capture("ori-physical", id)));
+        steps.add(new Step("ori-physical-server", () -> server(p -> require(
+                OritechFixture.sample(p.containerMenu, Items.IRON_INGOT) && p.containerMenu.getCarried().getCount() == 3,
+                "Filter consumed sample")), () -> true, 3, () -> {}));
+        steps.add(new Step("ori-put-away", () -> Client.click(containerScreen(), source[0]),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && source[0].getItem().getCount() == 3, 6, () -> {}));
+        steps.add(new Step("ori-clear", () -> Client.click(containerScreen(), 14, 27),
+                () -> OritechFixture.sample(mc.player.containerMenu, Items.AIR), 8,
+                () -> server(p -> require(OritechFixture.sample(p.containerMenu, Items.AIR)
+                        && p.getInventory().getItem(9).getCount() == 3, "Filter did not clear cleanly"))));
     }
 
     private void oritechBucket(String id) {

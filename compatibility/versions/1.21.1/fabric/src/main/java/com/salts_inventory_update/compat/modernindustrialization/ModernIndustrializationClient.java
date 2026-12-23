@@ -33,7 +33,10 @@ public final class ModernIndustrializationClient {
         MENUS.put(menu.containerId,new WeakReference<>(menu));
         try {
             int top=(Integer)screen.getClass().getMethod("getY").invoke(screen);
-            for(var child:screen.children())if(child instanceof AbstractWidget w&&w.getWidth()==20&&w.getHeight()==20&&(w.getY()-top==4||w.getY()-top==-24))w.setY(top-24);
+            // MI header actions start at +4. Overdrive puts its priority action
+            // at -5. Move every header control into the same isolated source row.
+            for(var child:screen.children())if(child instanceof AbstractWidget w&&w.getWidth()==20&&w.getHeight()==20
+                    && (w.getY()-top==4 || w.getY()-top==-5)) w.setY(top-24);
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("MI native control row",failure);}
     }
     public static boolean route(int syncId,Runnable nativeReceiver){

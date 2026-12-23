@@ -4447,6 +4447,9 @@ public final class InWorldGameplayHarness {
                         && inventoryClearOfActiveWindow());
             }, 7);
         }
+        if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
+            HatchProbe.controls(label);
+        }
         if (label.startsWith("de-")) DraconicProbe.controls(label);
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
@@ -4804,6 +4807,7 @@ public final class InWorldGameplayHarness {
                     () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
         }
         if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
+        if (label.equals("ori-filter")) addOritechFilter();
         if (label.equals("sc-cargo")) {
             add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
                     () -> capture("sc-grouped"), 8);
@@ -6840,6 +6844,44 @@ public final class InWorldGameplayHarness {
                 || number(activeWindow, "x") + number(activeWindow, "width") <= number(inventory, "x")
                 || number(inventory, "y") + number(inventory, "height") <= number(activeWindow, "y")
                 || number(activeWindow, "y") + number(activeWindow, "height") <= number(inventory, "y"));
+    }
+
+    private static final class HatchProbe {
+        private static Object component() {
+            for (Object part : (Iterable<?>) field(currentSession().menu(), "components"))
+                if (part.getClass().getSimpleName().equals("MEHatchGuiClient")) return part;
+            throw new IllegalStateException("No live Overdrive component");
+        }
+
+        private static void controls(String label) {
+            boolean input = label.endsWith("-input");
+            int[] interval = new int[1];
+            add(label + "-wheel", () -> {
+                var priority = new DesktopWindowBounds(152, -24, 20, 20);
+                projectedPoint(priority, -1);
+                Object owner = field(field(activeWindow, "apiState"), "screen");
+                int top = (int) call(owner, "getY");
+                int left = (int) call(owner, "getX");
+                check(label + "-priority", ((net.minecraft.client.gui.screens.Screen) owner).children().stream()
+                        .anyMatch(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget w
+                                && w.getX() == left + priority.x() && w.getY() == top + priority.y()
+                                && w.getWidth() == priority.width() && w.getHeight() == priority.height()));
+                interval[0] = (int) call(component(), "transferInterval");
+                var pt = projectedPoint(new DesktopWindowBounds(128, 17, 34, 12), -1);
+                scroll(pt[0], pt[1], 1);
+            }, () -> (int) call(component(), "transferInterval") == interval[0] + 1,
+                    () -> capture(label + "-adjusted"), 8);
+            if (input) {
+                add(label + "-switch", () -> clickProjected(new DesktopWindowBounds(8, 18, 10, 10), -1),
+                        () -> !(boolean) call(field(component(), "data"), "smartPull"), () -> {}, 6);
+            }
+            add(label + "-authority", () -> server(() -> {
+                var entity = field(serverMenu(), "blockEntity");
+                return (int) call(entity, "getTransferInterval") == interval[0] + 1
+                        && (!input || !(boolean) call(entity, "isSmartPull"))
+                        && player().containerMenu == player().inventoryMenu;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
     }
 
     private static final class RouterProbe {
@@ -11055,6 +11097,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addCatalogSample(String label, net.minecraft.world.item.Item sampleItem, String query, int slot) {
+        addCatalogSample(label, sampleItem, query, () -> slotPoint(slot), menu -> !menu.getSlot(slot).hasItem(),
+                menu -> catalogSample(menu, slot, sampleItem));
+    }
+
+    private static void addCatalogSample(String label, net.minecraft.world.item.Item sampleItem, String query,
+            java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
+            java.util.function.Predicate<AbstractContainerMenu> accepted) {
         add(label + "-browser", () -> {
             moveQaWindow(activeWindow, 30, 50);
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
@@ -11068,12 +11117,12 @@ public final class InWorldGameplayHarness {
             String phase = label + (apply ? "-drag" : "-cancel");
             add(phase, () -> {
                 var origin = catalogSampleOrigin(sampleItem);
-                var dest = slotPoint(slot);
+                var dest = target.get();
                 mouse("mouseClicked", origin[0], origin[1], left(), 0, 0);
                 mouse("mouseDragged", dest[0], dest[1], left(), dest[0] - origin[0], dest[1] - origin[1]);
                 hudPointerAt(dest[0], dest[1]);
                 if (!apply) mouse("mouseReleased", 2, 2, left(), 0, 0);
-            }, () -> carried() == 0 && !currentSession().menu().getSlot(slot).hasItem()
+            }, () -> carried() == 0 && empty.test(currentSession().menu())
                     && (field(screen(), "ingredientDrag") != null) == apply,
                     () -> {
                         if (apply) capture(phase);
@@ -11081,11 +11130,11 @@ public final class InWorldGameplayHarness {
                     }, 6);
         }
         add(label + "-applied", () -> {
-            var dest = slotPoint(slot);
+            var dest = target.get();
             mouse("mouseReleased", dest[0], dest[1], left(), 0, 0);
-        }, () -> carried() == 0 && catalogSample(currentSession().menu(), slot, sampleItem) && field(screen(), "ingredientDrag") == null,
+        }, () -> carried() == 0 && accepted.test(currentSession().menu()) && field(screen(), "ingredientDrag") == null,
                 () -> capture(label + "-applied"), 8);
-        add(label + "-authority", () -> server(() -> catalogSample(serverMenu(), slot, sampleItem)
+        add(label + "-authority", () -> server(() -> accepted.test(serverMenu())
                         && player().getInventory().countItem(sampleItem) == 0),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-recipes", () -> {
@@ -11311,6 +11360,31 @@ public final class InWorldGameplayHarness {
                     : GadgetFixture.filterState(serverMenu(), set)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
+    }
+
+    private static void addOritechFilter() {
+        addTankInventory("ori-filter");
+        add("ori-iron", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("ori-physical", () -> machineClick(14, 27), () -> carried() == 3
+                && OritechFixture.sample(currentSession().menu(), Items.IRON_INGOT), () -> capture("ori-physical"), 8);
+        add("ori-physical-authority", () -> server(() -> OritechFixture.sample(serverMenu(), Items.IRON_INGOT)
+                && player().inventoryMenu.getCarried().getCount() == 3), InWorldGameplayHarness::taskDone,
+                () -> check("ori-physical-server", Boolean.TRUE.equals(task.join())), 3);
+        add("ori-put-away", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0
+                && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("ori-clear", () -> machineClick(14, 27), () -> OritechFixture.sample(currentSession().menu(), Items.AIR),
+                () -> {}, 8);
+        add("ori-clear-authority", () -> server(() -> OritechFixture.sample(serverMenu(), Items.AIR)
+                && player().getInventory().getItem(9).getCount() == 3), InWorldGameplayHarness::taskDone,
+                () -> check("ori-cleared-server", Boolean.TRUE.equals(task.join())), 3);
+        addCatalogSample("ori-sample", Items.CRAFTING_TABLE, "crafting table",
+                () -> projectedPoint(new DesktopWindowBounds(5, 18, 18, 18), -1),
+                menu -> OritechFixture.sample(menu, Items.AIR),
+                menu -> OritechFixture.sample(menu, Items.CRAFTING_TABLE) && menu.getCarried().isEmpty());
     }
 
     private static void addOritechBucket() {

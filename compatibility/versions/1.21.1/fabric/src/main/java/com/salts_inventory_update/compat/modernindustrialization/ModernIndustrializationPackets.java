@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 import com.salts_inventory_update.api.server.desktop.*;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.nativewindows.NativePayloads;
 import java.util.*;
 import java.lang.reflect.Proxy;
@@ -18,24 +19,40 @@ public final class ModernIndustrializationPackets {
         case "fluid_pipe"->Map.of("set_network_fluid","pipes.SetNetworkFluidPacket","set_connection_type","pipes.SetConnectionTypePacket","increment_priority","pipes.IncrementPriorityPacket");
         default->Map.of();};}
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu){
-        for(var action:actions(menu).entrySet())try{
-            Class<?> packetType=Class.forName("aztech.modern_industrialization.network."+action.getValue());
+        register(type,"modern_industrialization","aztech.modern_industrialization.network.",
+                "aztech.modern_industrialization.network.BasePacket$Context",actions(menu));
+        if (menu.equals("machine") && DesktopEnvironment.isModLoaded("industrialization_overdrive")
+                && DesktopEnvironment.isModLoaded("ae2")) {
+            register(type, "industrialization_overdrive", "dev.wp.industrialization_overdrive.network.packet.",
+                    "net.swedz.tesseract.neoforge.packet.PacketContext", Map.of(
+                            "set_me_hatch_setting", "SetMEHatchSettingPacket",
+                            "set_me_hatch_amount", "SetMEHatchAmountPacket",
+                            "open_me_hatch_editor", "OpenMEHatchEditorPacket"));
+        }
+    }
+
+    private static <T extends AbstractContainerMenu> void register(MenuType<T> type, String namespace,
+            String packetPackage, String contextName, Map<String, String> actions) {
+        for(var action:actions.entrySet())try{
+            Class<?> packetType=Class.forName(packetPackage+action.getValue());
+            Class<?> api=Class.forName("net.neoforged.neoforge.network.handling.IPayloadContext");
+            Class<?> context=Class.forName(contextName);
+            var ownerConstructor=context.getConstructor(Class.class,api);
+            var syncId=packetType.getMethod("syncId");
+            var handle=packetType.getMethod("handle",context);
             var codec=(StreamCodec<?,?>)packetType.getField("STREAM_CODEC").get(null);
-            DesktopServerApi.registerNativePayload(type,ResourceLocation.fromNamespaceAndPath("modern_industrialization",action.getKey()),c->{
+            DesktopServerApi.registerNativePayload(type,ResourceLocation.fromNamespaceAndPath(namespace,action.getKey()),c->{
                 Object packet;
                 try{packet=NativePayloads.decode(codec,c.data(),c.player());
-                    if((Integer)packet.getClass().getMethod("syncId").invoke(packet)!=c.menu().containerId){c.reject("MI action belongs to a different menu");return;}}
+                    if((Integer)syncId.invoke(packet)!=c.menu().containerId){c.reject("MI action belongs to a different menu");return;}}
                 catch(ReflectiveOperationException|RuntimeException invalid){c.reject("Invalid MI action");return;}
                 DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->{
                     try{
-                        Class<?> api=Class.forName("net.neoforged.neoforge.network.handling.IPayloadContext");
                         Object inner=Proxy.newProxyInstance(api.getClassLoader(),new Class<?>[]{api},(proxy,method,args)->switch(method.getName()){
                             case "player"->c.player();case "flow"->PacketFlow.SERVERBOUND;
                             case "toString"->"SIU authenticated MI action";
                             default->throw new UnsupportedOperationException("Unexpected MI payload context operation: "+method.getName());});
-                        Class<?> context=Class.forName("aztech.modern_industrialization.network.BasePacket$Context");
-                        Object owner=context.getConstructor(Class.class,api).newInstance(packetType,inner);
-                        packetType.getMethod("handle",context).invoke(packet,owner);
+                        handle.invoke(packet,ownerConstructor.newInstance(packetType,inner));
                     }catch(ReflectiveOperationException failure){throw new IllegalStateException("MI original receiver",failure);}
                 });c.broadcastChanges();
             });

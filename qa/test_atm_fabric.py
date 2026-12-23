@@ -94,9 +94,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "tempad", "resourcefullib",
                                                      "resourcefulconfig"})
                     self.assertEqual(reference.blocks("tempad", mc, loader="fabric"), {})
-                elif profile.startswith("myths-"):
+                elif profile.startswith(("myths-", "tamed-")):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "iceandfire", "jupiter", "uranus"})
-                    self.assertEqual(reference.blocks("myths", mc, loader="fabric"), client.myths.BLOCKS)
+                    if profile.startswith("myths-"):
+                        self.assertEqual(reference.blocks("myths", mc, loader="fabric"), client.myths.BLOCKS)
+                    else:
+                        self.assertEqual(reference.blocks("tamed", mc, loader="fabric"), {})
+                        self.assertEqual(len(client.tamed.mounts(mc)), 5)
                 elif profile.startswith(("stellaris-", "stellarcraft-")):
                     extras = {"exoconfig"} if mc == "26.1.2" else set()
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "stellaris", "architectury",
@@ -107,8 +111,9 @@ class FabricFixtureTests(unittest.TestCase):
                     else:
                         self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
                 elif profile.startswith(("oritech-", "oriparts-")):
+                    extras = {"jei", "mezz_config"} if profile.startswith("oriparts-") else set()
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oritech", "athena",
-                                                     "geckolib", "architectury", "forgeconfigapiport"})
+                                                     "geckolib", "architectury", "forgeconfigapiport", *extras})
                     if profile.startswith("oriparts-"):
                         routes = reference.capture_plan("oriparts", mc, "fabric")
                         self.assertEqual(routes["blocks"]["ori-modifier"], "oritech:augment_application_block")

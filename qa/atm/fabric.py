@@ -42,6 +42,24 @@ REFINED = {
                "551e089e2af692239c90c852f6754d0fe5f3c5b308f7b232ad37b0893339891e"
                "3b6ad67fb2bcf93ee65681a9792ec7bf332cc86edcdff439d88dd233763dfebe"),
 }
+CATALOG = {
+    "1.21.1": (
+        ("u6dRKJwZ", "VCxABAyw", "jei-1.21.1-fabric-19.76.1.484.jar",
+         "8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb"
+         "2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2"),
+        ("7tEfOcA7", "hlx3ja31", "mezz_config-1.21.1-fabric-0.7.5.jar",
+         "943fffa88359fc3d05efe6a4b339d648d5f1386d7d1dc6ac0c7cfda8bd6db731"
+         "98804e3dcc188d2cde18aace4035d232a5770b0d7358d1d5f65f585032be4227"),
+    ),
+    "26.1.2": (
+        ("u6dRKJwZ", "J55aCpsE", "jei-26.1.2-fabric-29.54.0.123.jar",
+         "f6bb33235012e0461748c3af029e97694f271b1773166b15284621151c3e413e"
+         "730e709d66dcba190b5ae5265cbdbad825563d59ff65793eb5331f77f26fb2fb"),
+        ("7tEfOcA7", "TfW9T1B2", "mezz_config-26.1.2-fabric-0.7.6.jar",
+         "2cd92f4b7aa5e96fa917fba4dd49b065f1ed31b2173d2a689531731a89a3c7d9"
+         "c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548"),
+    ),
+}
 REFINED_ADDONS = {
     "1.21.1": (
         ("9s6osm5g", "cJ3qekXn", "cloth-config-15.0.166-fabric.jar",
@@ -62,12 +80,7 @@ REFINED_ADDONS = {
         ("VzR5wiLo", "cnoKYY2R", "refinedstorage-jei-integration-fabric-1.0.0.jar",
          "d6fd31a62af6792d5a3617792361c0a7553d6ca24849976305d3a3d6458bcb9e"
          "4aa79700b10223983365925bf9b12ba61c1e70621c7a73444cda580bad1c7901"),
-        ("u6dRKJwZ", "VCxABAyw", "jei-1.21.1-fabric-19.76.1.484.jar",
-         "8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb"
-         "2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2"),
-        ("7tEfOcA7", "hlx3ja31", "mezz_config-1.21.1-fabric-0.7.5.jar",
-         "943fffa88359fc3d05efe6a4b339d648d5f1386d7d1dc6ac0c7cfda8bd6db731"
-         "98804e3dcc188d2cde18aace4035d232a5770b0d7358d1d5f65f585032be4227"),
+        *CATALOG["1.21.1"],
     ),
     "26.1.2": (
         ("9s6osm5g", "otcy0WYn", "cloth-config-26.1.170.jar",
@@ -88,12 +101,7 @@ REFINED_ADDONS = {
         ("VzR5wiLo", "zyeYfb2E", "refinedstorage-jei-integration-fabric-2.0.1.jar",
          "8be13a2b2ec9117561da3b25f1cbad87a7abecb13083a585d0c4e662b8829336"
          "9406ab99b79006aeb49db76af5b87248747c27caa8d8fdd838532489767f49c6"),
-        ("u6dRKJwZ", "J55aCpsE", "jei-26.1.2-fabric-29.54.0.123.jar",
-         "f6bb33235012e0461748c3af029e97694f271b1773166b15284621151c3e413e"
-         "730e709d66dcba190b5ae5265cbdbad825563d59ff65793eb5331f77f26fb2fb"),
-        ("7tEfOcA7", "TfW9T1B2", "mezz_config-26.1.2-fabric-0.7.6.jar",
-         "2cd92f4b7aa5e96fa917fba4dd49b065f1ed31b2173d2a689531731a89a3c7d9"
-         "c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548"),
+        *CATALOG["26.1.2"],
     ),
 }
 REFINED_TIERS = {
@@ -132,7 +140,8 @@ PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += ("flow-1.20.1-fabric", "tempad-1.20.1-fabric")
 PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
-PROFILES += ("myths-1.20.1-fabric", "myths-1.21.1-fabric")
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("myths", "tamed")
+                  for mc in ("1.20.1", "1.21.1"))
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("stellaris", "stellarcraft")
                   for mc in ("1.21.1", "26.1.2"))
 PROFILES += tuple(f"disenchant-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"))
@@ -245,8 +254,9 @@ def selection(mc, scenario):
         from . import oritech
         if mc != "1.21.1":
             raise ValueError("Oritech Fabric requires Minecraft 1.21.1")
+        pins = oritech.FABRIC + (CATALOG[mc] if scenario == "oriparts" else ())
         files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
-                 for project, release, filename, digest in oritech.FABRIC]
+                 for project, release, filename, digest in pins]
         release, filename, digest = CONFIG_PORT[mc]
         files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
     elif scenario == "circuitry":
@@ -290,13 +300,13 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
-    elif scenario in ("fts", "amendments", "myths"):
+    elif scenario in ("fts", "amendments", "myths", "tamed"):
         from . import myths
-        module = {"fts": fts, "amendments": amendments, "myths": myths}[scenario]
+        module = {"fts": fts, "amendments": amendments, "myths": myths, "tamed": myths}[scenario]
         files = [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
                   "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
                  for pin in module.pins(mc + "-fabric")]
-        if scenario == "myths" and mc == "1.21.1":
+        if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
         if scenario == "amendments" and mc == "1.21.1":
             # Moonlight 3.9.6 declares both minimums.

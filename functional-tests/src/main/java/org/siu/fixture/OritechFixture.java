@@ -10,6 +10,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -24,6 +25,21 @@ public final class OritechFixture {
     private static final Map<BlockPos, BlockState> CORES = new LinkedHashMap<>();
 
     private OritechFixture() {}
+
+    public static boolean sample(AbstractContainerMenu menu, Item expected) {
+        try {
+            var field = menu.getClass().getDeclaredField("blockEntity");
+            field.setAccessible(true);
+            var owner = field.get(menu);
+            var settings = owner.getClass().getMethod("getFilterSettings").invoke(owner);
+            var items = (Map<?, ?>) settings.getClass().getMethod("items").invoke(settings);
+            if (expected == Items.AIR) return items.isEmpty();
+            return items.size() == 1 && items.get(0) instanceof ItemStack stack
+                    && stack.is(expected) && stack.getCount() == 1;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Oritech filter", error);
+        }
+    }
 
     public static boolean tank(AbstractContainerMenu menu, ItemStack cursor, boolean filled) {
         if (cursor.getCount() != 1 || !cursor.is(filled ? Items.BUCKET : Items.WATER_BUCKET)) return false;
@@ -55,6 +71,7 @@ public final class OritechFixture {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         if (id.equals("oritech:portable_tank") || id.equals("oritech:small_tank_block"))
             player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+        if (label.equals("ori-filter")) player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         CORES.forEach(level::setBlockAndUpdate);
