@@ -44,7 +44,7 @@ final class ForbiddenVersion {
         if (!actual.getSelected().equals(state.getSelected()) && ForbiddenSelection.valid(state, menu, context.player()))
             actual.toggleSlot(state.getSelected().orElse(null));
         context.sendToClient(MaterialSync.SELECTION, actual, SelectedSlotState.STREAM_CODEC);
-        if (context.state() instanceof MaterialSync.State state) state.selection = actual.getSelected();
+        if (context.state() instanceof MaterialSync.State sync) sync.selection = actual.getSelected();
     }
 
     private static void tab(DesktopServerPayloadContext<AbstractContainerMenu> context) {
