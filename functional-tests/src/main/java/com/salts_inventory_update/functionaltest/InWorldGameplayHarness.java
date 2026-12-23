@@ -12858,13 +12858,14 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 13, () -> {}, 6);
         add(label + "-loaded", () -> machineClick(194, 121), () -> carried() == 0
                 && currentSession().menu().getSlot(0).getItem().getCount() == 13, () -> capture(label + "-loaded"), 10);
-        if (!query.isEmpty()) {
-            add(label + "-search", () -> {
-                machineClick(38, 25);
-                CreativeInput.type(screen(), query, true);
-            }, () -> query.equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
-                    "searchText")), () -> capture(label + "-search"), 8);
-        }
+        boolean classic = Set.of("1.20.1", "1.21.1").contains(VersionInfo.MINECRAFT_VERSION);
+        String filter = query.isEmpty() ? "stone bricks" : query;
+        add(label + "-search", () -> {
+            machineClick(38, 25);
+            CreativeInput.type(screen(), filter, classic);
+        }, () -> filter.equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
+                "searchText")), () -> capture(label + "-search"), 8);
+        if (query.isEmpty()) clearChiselSearch(label, filter, classic);
         String selection = label + (query.isEmpty() ? "-bricks" : "-selected");
         add(selection, () -> machineClick(query.isEmpty() ? 40 : 20, 46),
                 () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", result),
@@ -12880,14 +12881,20 @@ public final class InWorldGameplayHarness {
                     && converted.getItem() == item && converted.getCount() == 5
                     && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
-        if (!query.isEmpty()) {
-            add(label + "-clear", () -> {
-                machineClick(38, 25);
-                call(screen(), "keyPressed", 269, 0, 0);
-                for (int i = 0; i < query.length(); i++) call(screen(), "keyPressed", 259, 0, 0);
-            }, () -> "".equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
-                    "searchText")), () -> capture(label + "-clear"), 5);
-        }
+        if (!query.isEmpty()) clearChiselSearch(label, filter, classic);
+    }
+
+    private static void clearChiselSearch(String label, String query, boolean classic) {
+        add(label + "-clear", () -> {
+            machineClick(38, 25);
+            try {
+                CreativeInput.key(screen(), 269, classic);
+                for (int i = 0; i < query.length(); i++) CreativeInput.key(screen(), 259, classic);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Could not clear chisel search", failure);
+            }
+        }, () -> "".equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
+                "searchText")), () -> capture(label + "-clear"), 5);
     }
 
     private static void magnetActions(String label, boolean held) {

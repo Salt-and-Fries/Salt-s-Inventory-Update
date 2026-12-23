@@ -13,6 +13,32 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Retain the connected palette, search, preview and shape controls above the player tray. */
 public final class ChiselWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    /** Resolve once per screen. Read the current field on every query because
+     * Core Lib can rebuild its child widgets on resize. */
+    public static java.util.function.BooleanSupplier searchFocus(Object screen) {
+        try {
+            var widget = screen.getClass().getMethod("getWidget").invoke(screen);
+            Class<?> type = widget.getClass();
+            while (type != null && !type.getName().equals(
+                    "com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"))
+                type = type.getSuperclass();
+            if (type == null) return () -> false;
+            var search = type.getDeclaredField("searchField");
+            search.setAccessible(true);
+            var canWrite = search.getType().getMethod("canWrite");
+            return () -> {
+                try {
+                    var input = search.get(widget);
+                    return input != null && Boolean.TRUE.equals(canWrite.invoke(input));
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot read Rechiseled search focus", failure);
+                }
+            };
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot bind Core Lib search", failure);
+        }
+    }
+
     public interface RecipeSource {
         void siu$refreshRecipe();
     }

@@ -30,6 +30,7 @@
   ],
   "client": [
     "RebornChiselScreenMixin",
+    "CoreLibTextMixin",
     "CoreLibPictureMixin",
     "FurnitureWorkshopInput",
     "EasyAnvilsRenameMixin",

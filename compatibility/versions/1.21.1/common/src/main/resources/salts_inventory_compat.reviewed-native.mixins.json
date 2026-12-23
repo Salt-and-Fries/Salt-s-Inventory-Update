@@ -63,6 +63,7 @@
     "OccultFilterEditMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
+    "CoreLibTextMixin",
     "CoreLibScissorMixin",
     "FurnitureWorkshopInput",
     "StationRepliesMixin",
