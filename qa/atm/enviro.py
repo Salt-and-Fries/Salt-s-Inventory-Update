@@ -35,6 +35,7 @@ for machine in MACHINES:
     CHECKS.update({label + "-direction-server", label + "-slots-restored"})
     if machine != "assembler":
         FRAMES.add(label + "-category")
+        CHECKS.update({label + "-row", label + "-category-row"})
     for control in (["size"] if machine == "assembler" else ["mode", "recipe"]):
         FRAMES.add(label + "-" + control)
         CHECKS.add(label + "-" + control + "-server")

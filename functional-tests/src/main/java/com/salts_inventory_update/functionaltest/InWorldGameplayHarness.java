@@ -13992,6 +13992,27 @@ public final class InWorldGameplayHarness {
                     && "".equals(field(definition, "layoutError")) && Boolean.FALSE.equals(field(definition, "failed"))
                     && plan.regions().stream().anyMatch(r -> r.id().equals("machine"))
                     && plan.regions().stream().filter(r -> r.exterior()).count() == (label.equals("etech-miner") ? 2 : 1));
+            if (label.equals("ecore-lens_grinder") || label.equals("ecore-memory_programmer")) requireRow(label);
+        }
+
+        private static void requireRow(String label) {
+            var first = projectedPoint(new DesktopWindowBounds(24, 22, 1, 1), -1);
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) width;
+                    int painted = 0, contrasting = 0;
+                    for (int x = 0; x < 88; x++) for (int y = 0; y < 14; y++) {
+                        int rgb = image.getRGB((int) ((first[0] + x) * scale), (int) ((first[1] + y) * scale));
+                        int green = (rgb >> 8) & 255;
+                        if (green > 100) painted++;
+                        else contrasting++;
+                    }
+                    record(label + "-row", painted > 240 && contrasting > 24 ? "PASS" : "FAIL",
+                            "first row pixels " + painted + " lit, " + contrasting + " shaded");
+                } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+            });
         }
 
         private static void click(int x, int y) {
@@ -14010,7 +14031,10 @@ public final class InWorldGameplayHarness {
             if (label.equals("ecore-assembler")) toggle(label + "-size", "getStackSize", 16, 76);
             else {
                 toggle(label + "-mode", "getMode", 14, 76);
-                add(label + "-category", () -> click(67, 29), () -> true, () -> capture(label + "-category"), 6);
+                add(label + "-category", () -> click(67, 29), () -> true, () -> {
+                    requireRow(label + "-category");
+                    capture(label + "-category");
+                }, 6);
                 toggle(label + "-recipe", "recipeName", 67, 29);
                 add(label + "-back", () -> click(14, 24), () -> true, () -> {}, 6);
             }

@@ -727,6 +727,7 @@ gradle.projectsEvaluated {
         ][extension.parent.name + ':' + extension.name]
         if (environmental) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/enviro/src/main/java'))
+            if (extension.name == 'forge') extension.sourceSets.main.java.srcDir(root.file('compatibility/enviro/src/forge/java'))
             def modules = ['valkyrielib-245480': environmental[0], 'environmental-core-345795': environmental[1],
                            'environmental-tech-245453': environmental[2]]
             extension.repositories.maven {

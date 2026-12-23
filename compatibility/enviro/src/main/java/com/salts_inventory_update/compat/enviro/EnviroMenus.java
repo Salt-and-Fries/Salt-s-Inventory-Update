@@ -67,11 +67,11 @@ public final class EnviroMenus implements DesktopServerWindowHandler<AbstractCon
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, HANDLER);
         if (id.equals(MINER)) {
-            controls(type, "valkyrielib", Control.AUTO);
+            controls(type, Control.AUTO);
         } else {
-            controls(type, "valkyrielib", Control.SIDES);
-            if (id.equals(ASSEMBLER)) controls(type, CORE, Control.SIZE);
-            else controls(type, CORE, Control.RECIPE, Control.MODE);
+            controls(type, Control.SIDES);
+            if (id.equals(ASSEMBLER)) controls(type, Control.SIZE);
+            else controls(type, Control.RECIPE, Control.MODE);
         }
     }
 
@@ -83,7 +83,22 @@ public final class EnviroMenus implements DesktopServerWindowHandler<AbstractCon
 
     // 3.2.1 Forge uses a discriminator on each mod's main channel. 3.2.2
     // NeoForge uses a distinct typed channel for each lowercase class name.
-    private enum Control {
+    public static Control control(AbstractContainerMenu menu, BaseTilePacket packet) {
+        if (menu == null || menu.getType() == null) return null;
+        var key = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType());
+        if (key == null) return null;
+        return switch (key.toString()) {
+            case ASSEMBLER -> packet instanceof SetStackSizePacket ? Control.SIZE
+                    : packet instanceof SidedConfigPacket ? Control.SIDES : null;
+            case GRINDER, PROGRAMMER -> packet instanceof SetModePacket ? Control.MODE
+                    : packet instanceof SetRecipePacket ? Control.RECIPE
+                    : packet instanceof SidedConfigPacket ? Control.SIDES : null;
+            case MINER -> packet instanceof ControllerAutoPacket ? Control.AUTO : null;
+            default -> null;
+        };
+    }
+
+    public enum Control {
         SIDES(0, SidedConfigPacket.class, SidedConfigPacket::new),
         AUTO(1, ControllerAutoPacket.class, ControllerAutoPacket::new),
         RECIPE(0, SetRecipePacket.class, SetRecipePacket::new),
@@ -99,19 +114,36 @@ public final class EnviroMenus implements DesktopServerWindowHandler<AbstractCon
             this.path = type.getSimpleName().toLowerCase(Locale.ROOT);
             this.decode = decode;
         }
+
+        public ResourceLocation channel(boolean indexed) {
+            var namespace = this == SIDES || this == AUTO ? "valkyrielib" : CORE;
+            return ResourceLocation.tryParse(namespace + ":main" + (indexed ? "" : "/" + path));
+        }
+
+        public byte[] encode(BaseTilePacket packet, boolean indexed) {
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                if (indexed) buffer.writeVarInt(id);
+                packet.toBytes(buffer);
+                var bytes = new byte[buffer.readableBytes()];
+                buffer.readBytes(bytes);
+                return bytes;
+            } finally {
+                buffer.release();
+            }
+        }
     }
 
-    private static void controls(MenuType<AbstractContainerMenu> menu, String namespace, Control... allowed) {
-        var channel = namespace + ":main";
+    private static void controls(MenuType<AbstractContainerMenu> menu, Control... allowed) {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             for (var control : allowed)
-                register(menu, channel + "/" + control.path, context -> receive(context, false, control));
-        } else register(menu, channel, context -> receive(context, true, allowed));
+                register(menu, control.channel(false), context -> receive(context, false, control));
+        } else register(menu, allowed[0].channel(true), context -> receive(context, true, allowed));
     }
 
-    private static void register(MenuType<AbstractContainerMenu> type, String channel,
+    private static void register(MenuType<AbstractContainerMenu> type, ResourceLocation channel,
                                  DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> handler) {
-        DesktopServerApi.registerNativePayload(type, ResourceLocation.tryParse(channel), handler);
+        DesktopServerApi.registerNativePayload(type, channel, handler);
     }
 
     private static void receive(DesktopServerPayloadContext<AbstractContainerMenu> context, boolean indexed, Control... allowed) {

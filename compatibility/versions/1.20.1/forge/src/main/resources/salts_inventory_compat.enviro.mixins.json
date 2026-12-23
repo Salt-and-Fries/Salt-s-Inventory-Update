@@ -6,6 +6,6 @@
   "package": "com.salts_inventory_update.compat.enviro.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": ["TilePacketAccess"],
-  "client": ["AutoDialogMixin", "DropDialogMixin", "SideChoiceMixin"],
+  "client": ["AutoDialogMixin", "DropDialogMixin", "SideChoiceMixin", "CategoryClipMixin", "LegacyTileActionMixin"],
   "injectors": { "defaultRequire": 1 }
 }
