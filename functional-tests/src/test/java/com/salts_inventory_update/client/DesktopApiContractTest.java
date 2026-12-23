@@ -15,6 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopRecipeBookButtons;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
@@ -40,6 +42,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -59,6 +62,19 @@ final class DesktopApiContractTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
+    }
+
+    @Test void nativeWidgetSnapshotsAcceptIconButtonsAndDetachMutableLabels() {
+        var bounds = new DesktopWindowBounds(3, 5, 10, 12);
+        var icon = new DesktopNativeView.Widget("icon", "button", null, bounds, true, true);
+        assertEquals("", icon.label().getString());
+        assertEquals(bounds, icon.bounds());
+
+        var message = Component.literal("Sort");
+        var button = new DesktopNativeView.Widget("sort", "button", message, bounds, true, true);
+        assertNotSame(message, button.label());
+        message.append(" by quantity");
+        assertEquals("Sort", button.label().getString());
     }
 
     @Test void hostedMenuLookupRejectsPlayerUnknownAndMissingTypes() throws Exception {

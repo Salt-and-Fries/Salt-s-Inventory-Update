@@ -50,7 +50,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         }
         var widgets=new ArrayList<DesktopNativeView.Widget>();int index=0;
         for(var child:s.screen.children())if(child instanceof AbstractWidget w){
-            if(w.getWidth()>0&&w.getHeight()>0)widgets.add(new DesktopNativeView.Widget("widget/"+index,w.getClass().getName(),w.getMessage().copy(),new DesktopWindowBounds(
+            if(w.getWidth()>0&&w.getHeight()>0)widgets.add(new DesktopNativeView.Widget("widget/"+index,w.getClass().getName(),w.getMessage(),new DesktopWindowBounds(
                 w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight()),w.visible,w.active));index++;
         }
         widgets.addAll(panels);

@@ -10,7 +10,12 @@ public record DesktopNativeView(String screenType, DesktopWindowBounds imageBoun
     public DesktopNativeView { slots=List.copyOf(slots);widgets=List.copyOf(widgets); }
     public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) { }
     /** IDs are local handles rebuilt with native widgets; match labels/bounds when upstream layouts vary. */
-    public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) { }
+    public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {
+        public Widget {
+            // Some icon-only controls have no message. Never retain a live widget's mutable label.
+            label = label == null ? Component.empty() : label.copy();
+        }
+    }
     public Optional<DesktopWindowBounds> slotBounds(int... ids) {
         return union(slots.stream().filter(s->java.util.Arrays.stream(ids).anyMatch(id->id==s.menuSlotId())).map(Slot::bounds).toList());
     }

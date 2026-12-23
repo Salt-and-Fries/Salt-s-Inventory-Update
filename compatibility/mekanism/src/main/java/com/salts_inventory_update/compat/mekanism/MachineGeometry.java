@@ -50,7 +50,7 @@ public interface MachineGeometry extends DesktopNativeSlotGeometry {
         for (var it = screen.getWindowsDescendingIterator(); it.hasNext();) {
             var panel = it.next();
             panels.add(new DesktopNativeView.Widget("mek-window-" + panels.size(), panel.getClass().getName(),
-                    panel.getMessage().copy(), siu$bounds(panel), panel.visible, panel.active));
+                    panel.getMessage(), siu$bounds(panel), panel.visible, panel.active));
         }
         return panels;
     }
