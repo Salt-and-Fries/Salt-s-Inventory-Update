@@ -9,6 +9,8 @@ import net.blay09.mods.cookingforblockheads.menu.RecipeBookMenu;
 import net.blay09.mods.cookingforblockheads.network.message.*;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -31,6 +33,16 @@ public final class KitchenView implements DesktopNativeTemplate<AbstractContaine
             return DesktopClientApi.sendNativePayload(RecipeBookMenu.class, KitchenSessions.ACTION, () ->
                     KitchenSessions.encode(KitchenSessions.CRAFT, buf -> CraftRecipeMessage.encode(craft, buf)));
         return false;
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        // The 1.20.1 table provider uses a container key absent from the publisher's language file.
+        var title = context.originalTitle();
+        if (title.getContents() instanceof TranslatableContents translation
+                && translation.getKey().equals("container.cookingforblockheads.cooking_table")
+                && translation.getKey().equals(title.getString()))
+            return Component.translatable("block.cookingforblockheads.cooking_table");
+        return title;
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
