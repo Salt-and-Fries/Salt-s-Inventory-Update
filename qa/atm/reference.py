@@ -559,6 +559,11 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "engineering":
+        required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
+        for label in client.engineering.CONTROLS:
+            frame = report["frames"][label]
+            if frame["menu"] != client.engineering.MENUS["ie-item_batcher"] or frame["slots"] != 54:
+                raise RuntimeError(f"Unexpected Item Batcher editor for {label}: {frame}")
         for label, menu in client.engineering.MENUS.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (plan["blocks"][label], menu):

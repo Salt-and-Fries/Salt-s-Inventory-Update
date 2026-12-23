@@ -28,6 +28,7 @@ STATIONS = {
 }
 BLOCKS = {"ie-" + block: MOD + ":" + block for block in STATIONS}
 MENUS = {"ie-" + block: MOD + ":" + menu for block, menu in STATIONS.items()}
+CONTROLS = ("ie-mode", "ie-color", "ie-sample")
 
 
 def stage(mc, game):

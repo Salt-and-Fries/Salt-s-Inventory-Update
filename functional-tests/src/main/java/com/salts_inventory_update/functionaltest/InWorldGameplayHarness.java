@@ -66,6 +66,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
+import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -3865,6 +3866,7 @@ public final class InWorldGameplayHarness {
                 var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
                 if (label.startsWith("ht-") || label.startsWith("ie-")) level.setBlockAndUpdate(pos,
                         net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                if (label.equals(EngineeringFixture.BATCHER)) EngineeringFixture.supply(p);
                 if (label.equals("shell-forge")) initial = initial.setValue(
                             net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                             net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
@@ -4586,6 +4588,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
+        if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
         if (label.equals("pen-box")) FieldProbe.controlBox();
         if (label.equals("logic-table")) FieldProbe.board();
         if(label.equals("ap-inventory")) PeripheralProbe.card();
@@ -5035,6 +5038,29 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("sfm-labelled", sessions().isEmpty()
                             && Boolean.TRUE.equals(task.join())), 4);
         }
+    }
+
+    private static void itemBatcher() {
+        var fixture = new EngineeringFixture();
+        add("ie-mode", () -> {
+            fixture.remember(currentSession().menu());
+            machineClick(EngineeringFixture.X, EngineeringFixture.MODE);
+        }, () -> fixture.changed(currentSession().menu(), false), () -> capture("ie-mode"), 9);
+        add("ie-color", () -> machineClick(EngineeringFixture.X, EngineeringFixture.COLOR),
+                () -> fixture.changed(currentSession().menu(), true), () -> capture("ie-color"), 9);
+        addTankInventory("ie-batcher");
+        Runnable copper = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add("ie-grab", copper, () -> carried() == EngineeringFixture.COUNT
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("ie-filter", () -> clickSlot(0, left()), () -> EngineeringFixture.sample(currentSession().menu())
+                && carried() == EngineeringFixture.COUNT && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("ie-sample", copper, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("ie-sample"), 6);
+        add("ie-confirm", () -> server(() -> fixture.saved(player(), serverMenu())), InWorldGameplayHarness::taskDone,
+                () -> check("ie-server-settings", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static final class ColonyProbe {
@@ -10601,7 +10627,7 @@ public final class InWorldGameplayHarness {
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
     }
 
-    private static double[] catalogSampleOrigin() {
+    private static double[] catalogSampleOrigin(net.minecraft.world.item.Item sampleItem) {
         Object browser = windowKind("JEI");
         double x = (int) call(screen(), "jeiGridX", browser) + 8;
         double y = (int) call(screen(), "jeiGridY", browser) + 8;
@@ -10609,18 +10635,21 @@ public final class InWorldGameplayHarness {
             Object hit = call(screen(), "jeiEntryAt", browser, x, y);
             if (hit == null) break;
             var entry = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) call(hit, "entry");
-            if (searchItem(entry).is(Items.CRAFTING_TABLE)) return new double[]{x, y};
+            if (searchItem(entry).is(sampleItem)) return new double[]{x, y};
         }
         return null;
     }
 
-    private static boolean catalogSample(AbstractContainerMenu menu) {
-        ItemStack sample = menu.getSlot(1).getItem();
-        return sample.is(Items.CRAFTING_TABLE) && sample.getCount() == 1 && menu.getCarried().isEmpty();
+    private static boolean catalogSample(AbstractContainerMenu menu, int slot, net.minecraft.world.item.Item sampleItem) {
+        ItemStack sample = menu.getSlot(slot).getItem();
+        return sample.is(sampleItem) && sample.getCount() == 1 && menu.getCarried().isEmpty();
     }
 
     private static void addCatalogSample() {
-        String label = "catalog-sample";
+        addCatalogSample("catalog-sample", Items.CRAFTING_TABLE, "crafting table", 1);
+    }
+
+    private static void addCatalogSample(String label, net.minecraft.world.item.Item sampleItem, String query, int slot) {
         add(label + "-browser", () -> {
             moveQaWindow(activeWindow, 30, 50);
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
@@ -10628,18 +10657,18 @@ public final class InWorldGameplayHarness {
         add(label + "-find", () -> {
             Object browser = windowKind("JEI");
             moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 16, 45);
-            call(screen(), "setJeiSearchText", browser, "crafting table");
-        }, () -> catalogSampleOrigin() != null, () -> {}, 10);
+            call(screen(), "setJeiSearchText", browser, query);
+        }, () -> catalogSampleOrigin(sampleItem) != null, () -> {}, 10);
         for (boolean apply : new boolean[]{false, true}) {
             String phase = label + (apply ? "-drag" : "-cancel");
             add(phase, () -> {
-                var origin = catalogSampleOrigin();
-                var dest = slotPoint(1);
+                var origin = catalogSampleOrigin(sampleItem);
+                var dest = slotPoint(slot);
                 mouse("mouseClicked", origin[0], origin[1], left(), 0, 0);
                 mouse("mouseDragged", dest[0], dest[1], left(), dest[0] - origin[0], dest[1] - origin[1]);
                 hudPointerAt(dest[0], dest[1]);
                 if (!apply) mouse("mouseReleased", 2, 2, left(), 0, 0);
-            }, () -> carried() == 0 && !currentSession().menu().getSlot(1).hasItem()
+            }, () -> carried() == 0 && !currentSession().menu().getSlot(slot).hasItem()
                     && (field(screen(), "ingredientDrag") != null) == apply,
                     () -> {
                         if (apply) capture(phase);
@@ -10647,15 +10676,15 @@ public final class InWorldGameplayHarness {
                     }, 6);
         }
         add(label + "-applied", () -> {
-            var dest = slotPoint(1);
+            var dest = slotPoint(slot);
             mouse("mouseReleased", dest[0], dest[1], left(), 0, 0);
-        }, () -> carried() == 0 && catalogSample(currentSession().menu()) && field(screen(), "ingredientDrag") == null,
+        }, () -> carried() == 0 && catalogSample(currentSession().menu(), slot, sampleItem) && field(screen(), "ingredientDrag") == null,
                 () -> capture(label + "-applied"), 8);
-        add(label + "-authority", () -> server(() -> catalogSample(serverMenu())
-                        && player().getInventory().countItem(Items.CRAFTING_TABLE) == 0),
+        add(label + "-authority", () -> server(() -> catalogSample(serverMenu(), slot, sampleItem)
+                        && player().getInventory().countItem(sampleItem) == 0),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-recipes", () -> {
-            var origin = catalogSampleOrigin();
+            var origin = catalogSampleOrigin(sampleItem);
             clickAt(origin[0], origin[1]);
         }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
                 () -> check(label + "-click", field(screen(), "ingredientDrag") == null && carried() == 0), 8);
@@ -13513,6 +13542,10 @@ public final class InWorldGameplayHarness {
                 control(label + "-less", 55, y, "getEnergyLimit", 10000);
             }
             if (label.equals("bin-energy")) return;
+            if (ultimate && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) {
+                sample("bin-jei-item", Items.CRAFTING_TABLE, "crafting table", 3);
+                sample("bin-jei-water", Items.WATER_BUCKET, "water bucket", 12);
+            }
             addTankInventory(label);
             add(label + "-supply", () -> server(() -> {
                 player().getInventory().clearContent();
@@ -13543,6 +13576,13 @@ public final class InWorldGameplayHarness {
                     () -> value.equals(property(false, method)), () -> capture(name), 7);
             add(name + "-verify", () -> server(() -> value.equals(property(true, method))),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void sample(String label, net.minecraft.world.item.Item item, String query, int slot) {
+            addCatalogSample(label, item, query, slot);
+            add(label + "-clear", () -> clickSlot(slot, left()),
+                    () -> !currentSession().menu().getSlot(slot).hasItem() && carried() == 0
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         }
 
         private static void items(String label, boolean ultimate) {

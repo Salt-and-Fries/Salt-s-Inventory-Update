@@ -34,7 +34,7 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             case "workbench" -> new DesktopWindowBounds(0, 0, 176, 74);
             case "circuittable" -> new DesktopWindowBounds(0, 0, 234, 83);
             case "logic_unit" -> new DesktopWindowBounds(32, 0, 112, 74);
-            case "item_batcher" -> new DesktopWindowBounds(0, 14, 176, 95);
+            case "item_batcher" -> new DesktopWindowBounds(0, 14, 176, 97);
             case "sorter", "fluidsorter" -> new DesktopWindowBounds(0, 0, 176, 153);
             // The open lid extends above the publisher's nominal image.
             case "toolboxblock" -> new DesktopWindowBounds(0, -18, 176, 161);

@@ -77,6 +77,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
+import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -3996,6 +3997,25 @@ final class NativeReference {
                 () -> !mc.player.isCreative(), 6, () -> {}));
     }
 
+    private void itemBatcher(String id) {
+        var fixture = new EngineeringFixture();
+        steps.add(new Step("ie-mode", () -> {
+            fixture.remember(mc.player.containerMenu);
+            Client.click(containerScreen(), EngineeringFixture.X, EngineeringFixture.MODE);
+        }, () -> fixture.changed(mc.player.containerMenu, false), 9, () -> capture("ie-mode", id)));
+        steps.add(new Step("ie-color", () -> Client.click(containerScreen(), EngineeringFixture.X, EngineeringFixture.COLOR),
+                () -> fixture.changed(mc.player.containerMenu, true), 9, () -> capture("ie-color", id)));
+        steps.add(new Step("ie-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == EngineeringFixture.COUNT, 5, () -> {}));
+        steps.add(new Step("ie-filter", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> EngineeringFixture.sample(mc.player.containerMenu)
+                        && mc.player.containerMenu.getCarried().getCount() == EngineeringFixture.COUNT, 6, () -> {}));
+        steps.add(new Step("ie-sample", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("ie-sample", id)));
+        steps.add(new Step("ie-confirm", () -> server(p -> require(fixture.saved(p, p.containerMenu),
+                "Batch mode, dye, filter or source changed unexpectedly")), () -> true, 6, () -> {}));
+    }
+
     private void settlement() {
         var settlement = new ColonistFixture(plan.minecraft);
         steps.add(new Step("colony-settle", () -> server(p ->
@@ -4930,6 +4950,7 @@ final class NativeReference {
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
+        if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
         if (name.equals("colony-cutter")) {
             steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
                     ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
@@ -6262,6 +6283,7 @@ final class NativeReference {
         // A cloche and the two turrets each own the block above the base.
         // Dismantle that stack before constructing its replacement.
         if (plan.scenario.equals("engineering")) level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
+        if (id.equals("immersiveengineering:item_batcher")) EngineeringFixture.supply(player);
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
         if (id.startsWith("classicpipes:")) {
