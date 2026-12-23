@@ -264,6 +264,7 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
+        if (plan.scenario.equals("engineering")) crateCart();
         if (plan.scenario.equals("colony")) {
             blockUi();
             settlement();
@@ -4038,6 +4039,20 @@ final class NativeReference {
         }
         steps.add(new Step("rf-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                 () -> !mc.player.isCreative(), 6, () -> {}));
+    }
+
+    private void crateCart() {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("ie-cart-spawn", () -> server(p -> entity.set(EngineeringFixture.cart(Client.level(p), p, origin))),
+                () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 8, () -> {}));
+        steps.add(new Step("ie-cart-open", () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && EngineeringFixture.loaded(view.getMenu()), 10, () -> capture("ie-cart", EngineeringFixture.CART)));
+        steps.add(new Step("ie-cart-remove", () -> server(p -> {
+            require(EngineeringFixture.loaded(p.containerMenu), "Empty server crate cart");
+            Client.level(p).getEntity(entity.get()).discard();
+        }), () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale crate cart menu"))));
     }
 
     private void itemBatcher(String id) {

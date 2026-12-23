@@ -5088,6 +5088,30 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void crateCart() {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        add("ie-cart-spawn", () -> server(() -> EngineeringFixture.cart(serverLevel(), player(), origin)),
+                () -> taskDone() && mc.player.getMainHandItem().isEmpty() && mc.level.getEntity((int) task.join()) != null,
+                () -> entity.set((int) task.join()), 8);
+        add("ie-cart-open", () -> call(mc.gameMode, "interact", mc.player, mc.level.getEntity(entity.get()),
+                net.minecraft.world.InteractionHand.MAIN_HAND), () -> {
+            if (sessions().size() != 1) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && EngineeringFixture.loaded(currentSession().menu());
+        }, () -> {
+            check("ie-cart-menu", currentSession().menu().getType() == registryValue("MENU", "immersiveengineering:woodencrate"));
+            RouterProbe.layout("ie-cart", "machine");
+            capture("ie-cart");
+        }, 10);
+        add("ie-cart-remove", () -> server(() -> {
+            boolean loaded = EngineeringFixture.loaded(serverMenu());
+            serverLevel().getEntity(entity.get()).discard();
+            return loaded;
+        }), () -> taskDone() && sessions().isEmpty(),
+                () -> check("ie-cart-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+    }
+
     private static void itemBatcher() {
         var fixture = new EngineeringFixture();
         add("ie-mode", () -> {
@@ -7108,6 +7132,7 @@ public final class InWorldGameplayHarness {
                 ColonyProbe.blockUi();
                 ColonyProbe.settlement();
             }
+            if (SCENARIO.equals("engineering")) crateCart();
             return;
         }
         if (SCENARIO.equals("modular")) {

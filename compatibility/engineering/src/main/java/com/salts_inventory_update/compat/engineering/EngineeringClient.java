@@ -23,12 +23,20 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
     private final String titleKey;
 
     private EngineeringClient(String name) {
-        super(view -> DesktopNativeLayout.builder().keep("machine", panel(name, view), 0, 0).build());
+        super(view -> layout(name, view));
         titleKey = name.equals("toolbox") ? "item.immersiveengineering.toolbox" : "block.immersiveengineering." + switch (name) {
-            case "woodencrate" -> "crate";
+            case "woodencrate", "cart_crate" -> "crate";
             case "circuittable" -> "circuit_table";
             case "fluidsorter" -> "fluid_sorter";
             case "toolboxblock" -> "toolbox_block";
+            case "cokeoven" -> "coke_oven";
+            case "alloysmelter" -> "alloy_smelter";
+            case "blastfurnace" -> "blast_furnace";
+            case "blastfurnace_advanced" -> "advanced_blast_furnace";
+            case "arcfurnace" -> "arc_furnace";
+            case "autoworkbench" -> "auto_workbench";
+            case "radiotower" -> "radio_tower";
+            case "chunkloader" -> "chunk_loader";
             default -> name;
         };
     }
@@ -56,10 +64,19 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
                     () -> new EngineeringClient(name));
     }
 
+    private static DesktopNativeLayout layout(String name, DesktopNativeView view) {
+        var layout = DesktopNativeLayout.builder().keep("machine", panel(name, view), 0, 0);
+        // The shelf side switch sits immediately to the right of the player
+        // tray. Retain just that button, centered below the two banks.
+        if (name.equals("shelf"))
+            layout.keep("side", new DesktopWindowBounds(266, 138, 16, 16), 168, 138);
+        return layout.build();
+    }
+
     static DesktopWindowBounds panel(String name, DesktopNativeView view) {
         return switch (name) {
             // Newer crates have an editable name immediately above the first row.
-            case "woodencrate" -> view.widgets().stream().anyMatch(widget -> widget.bounds().y() < 17)
+            case "woodencrate", "cart_crate" -> view.widgets().stream().anyMatch(widget -> widget.bounds().y() < 17)
                     ? new DesktopWindowBounds(4, 3, 168, 71) : new DesktopWindowBounds(7, 17, 162, 54);
             case "craftingtable" -> new DesktopWindowBounds(3, 15, 170, 102);
             case "workbench" -> new DesktopWindowBounds(0, 0, 176, 74);
@@ -69,11 +86,17 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             case "sorter", "fluidsorter" -> new DesktopWindowBounds(0, 0, 176, 153);
             // The open lid extends above the publisher's nominal image.
             case "toolboxblock", "toolbox" -> new DesktopWindowBounds(0, -18, 176, 161);
-            case "maintenancekit" -> new DesktopWindowBounds(0, 0, 195, 74);
-            case "revolver" -> new DesktopWindowBounds(0, 0, view.imageBounds().width(), 76);
+            case "maintenancekit" -> new DesktopWindowBounds(0, 0, 195, 72);
+            case "revolver" -> new DesktopWindowBounds(0, 0, view.imageBounds().width(), 75);
             case "cloche" -> new DesktopWindowBounds(0, 0, 176, 76);
             // Add runs through row 99. IE's inventory label starts on that same row.
             case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 100);
+            case "shelf" -> new DesktopWindowBounds(0, 0, 352, 138);
+            // The radio console owns no player tray.
+            case "radiotower" -> view.imageBounds();
+            case "cokeoven", "alloysmelter", "blastfurnace", "blastfurnace_advanced", "assembler", "squeezer",
+                    "fermenter", "refinery", "arcfurnace", "autoworkbench", "mixer", "chunkloader" ->
+                    new DesktopWindowBounds(0, 0, view.imageBounds().width(), view.imageBounds().height() - 91);
             default -> throw new IllegalArgumentException("Missing Immersive Engineering panel " + name);
         };
     }

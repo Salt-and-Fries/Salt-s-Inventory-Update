@@ -3,11 +3,16 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 
 /** Observe both publishers' live getters. Neither button writes the client field directly. */
 public final class EngineeringFixture {
@@ -15,6 +20,32 @@ public final class EngineeringFixture {
     public static final String CIRCUIT = "ie-circuit_table";
     public static final int MODE = 101, COLOR = 81, X = 16, COUNT = 11;
     private int mode, color;
+
+    public static final String CART = "immersiveengineering:minecart_woodencrate";
+
+    public static int cart(Level level, ServerPlayer player, BlockPos pos) {
+        level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastFullState();
+        try {
+            var type = Class.forName("blusunrize.immersiveengineering.common.entities.CrateMinecartEntity");
+            var cart = (Entity) type.getConstructor(Level.class, double.class, double.class, double.class)
+                    .newInstance(level, pos.getX() + 0.5, pos.getY() + 0.05, pos.getZ() + 0.5);
+            var contents = (Container) type.getMethod("getContainedBlockEntity").invoke(cart);
+            contents.setItem(0, new ItemStack(Items.IRON_INGOT, 12));
+            if (!level.addFreshEntity(cart)) throw new IllegalStateException("Cannot spawn crate minecart");
+            return cart.getId();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot create crate minecart", error);
+        }
+    }
+
+    public static boolean loaded(AbstractContainerMenu menu) {
+        if (menu.slots.size() != 63) return false;
+        var stack = menu.getSlot(0).getItem();
+        return stack.is(Items.IRON_INGOT) && stack.getCount() == 12 && menu.getCarried().isEmpty();
+    }
 
     public static void rename(Screen input) {
         try {

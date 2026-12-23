@@ -39,7 +39,9 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
     static final String MOD = "immersiveengineering";
     static final List<String> MENUS = List.of("woodencrate", "craftingtable", "workbench", "circuittable",
             "sorter", "fluidsorter", "item_batcher", "logic_unit", "toolboxblock", "cloche", "turret_gun", "turret_chem",
-            "toolbox", "maintenancekit", "revolver");
+            "toolbox", "maintenancekit", "revolver", "cart_crate",
+            "cokeoven", "alloysmelter", "blastfurnace", "blastfurnace_advanced", "assembler", "squeezer",
+            "fermenter", "refinery", "arcfurnace", "autoworkbench", "mixer", "shelf", "radiotower", "chunkloader");
     static final ResourceLocation DATA = ResourceLocation.tryParse(MOD + ":container_data");
     public static final ResourceLocation UPDATE = ResourceLocation.tryParse(MOD + ":container_update");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
@@ -75,7 +77,7 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
         }, null);
         DesktopServerApi.registerWindow(type, new EngineeringMenus());
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> switch (name) {
-            case "woodencrate" -> slot.index < menu.slots.size() - 36;
+            case "woodencrate", "cart_crate" -> slot.index < menu.slots.size() - 36;
             case "craftingtable" -> slot.index >= 10 && slot.index < menu.slots.size() - 36;
             default -> false;
         });
@@ -85,7 +87,8 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
                 if (name.equals("maintenancekit")) DesktopServerApi.registerNativePayload(type, EngineeringWire.KIT,
                         (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) EngineeringMenus::update);
             }
-            case "woodencrate", "circuittable", "sorter", "fluidsorter", "item_batcher", "turret_gun", "turret_chem" ->
+            case "woodencrate", "cart_crate", "circuittable", "sorter", "fluidsorter", "item_batcher",
+                    "turret_gun", "turret_chem", "assembler", "autoworkbench", "mixer", "shelf", "radiotower" ->
                     DesktopServerApi.registerNativePayload(type, UPDATE,
                             (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) EngineeringMenus::update);
         }

@@ -749,7 +749,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in engineering.ITEMS for suffix in ("-client-lock", "-server-lock"))
         required.update(("ie-cylinders-client", "ie-cylinders-server", "ie-both-released"))
         frames.update(engineering.CONTROLS)
-        frames.add("ie-charge")
+        frames.update(("ie-charge", "ie-cart"))
+        required.update(("ie-cart-menu", "ie-cart-layout", "ie-cart-invalidated"))
         required.update(("ie-server-settings", "ie-addressed-only"))
         if mc == "1.21.1":
             frames.add("ie-rename")

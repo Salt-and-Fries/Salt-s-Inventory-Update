@@ -580,6 +580,11 @@ def verify(plan, expected, output):
             raise RuntimeError("Both eight-slot IE cylinders must open together")
         required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
         required["ie-charge"] = client.engineering.SCREEN + "CircuitTableScreen"
+        required["ie-cart"] = client.engineering.SCREEN + "CrateScreen"
+        cart = report["frames"]["ie-cart"]
+        if (cart["block"], cart["menu"], cart["slots"]) != (
+                "immersiveengineering:minecart_woodencrate", "immersiveengineering:woodencrate", 63):
+            raise RuntimeError(f"Unexpected crate cart menu: {cart}")
         if plan["minecraft"] == "1.21.1":
             required["ie-rename"] = client.engineering.SCREEN + "CrateScreen$StandardCrate"
         for label in client.engineering.CONTROLS:
