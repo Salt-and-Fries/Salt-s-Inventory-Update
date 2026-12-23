@@ -3527,7 +3527,7 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
-                if (label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
+                if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
@@ -3687,7 +3687,7 @@ public final class InWorldGameplayHarness {
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
             }
-            if (label.startsWith("drawer-") || label.startsWith("industrial-")) {
+            if (label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5515,6 +5515,10 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("satchels")) {
             for (var fixture : SatchelFixture.values())
                 if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
+            return;
+        }
+        if (SCENARIO.equals("apotheosis")) {
+            apotheosis();
             return;
         }
         if (SCENARIO.equals("occultism")) {
@@ -9329,6 +9333,27 @@ public final class InWorldGameplayHarness {
             add(label + "-unlock", () -> server(() -> !beltLocked() && released(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-released",
                     Boolean.TRUE.equals(task.join()) && released(mc.player)), 6);
+        }
+    }
+
+    private static void apotheosis() {
+        boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        String ench = classic ? "apotheosis:" : "apothic_enchanting:";
+        addContainer("apoth-salvaging_table", "apotheosis:salvaging_table", 0, "apotheosis:salvage");
+        addContainer("apoth-gem_cutting_table", "apotheosis:gem_cutting_table", 0, "apotheosis:gem_cutting");
+        for (String block : List.of("simple_reforging_table", "reforging_table"))
+            addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:reforging");
+        addContainer("apoth-augmenting_table", "apotheosis:augmenting_table", 0, "apotheosis:augmenting");
+        for (String block : List.of("library", "ender_library"))
+            addContainer("apoth-" + block, ench + block, 0, ench + "library");
+        addContainer("apoth-vanilla", "minecraft:enchanting_table", 0, ench + "enchanting_table");
+        if (classic) {
+            addContainer("apoth-fletching", "minecraft:fletching_table", 0, "apotheosis:fletching");
+        } else {
+            for (String block : List.of("gem_case", "ender_gem_case"))
+                addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:gem_case");
+            addContainer("apoth-table", ench + "apothic_enchanting_table", 0, ench + "enchanting_table");
+            addContainer("apoth-raven", ench + "raven_enchanting_table", 0, ench + "raven_enchanting_table");
         }
     }
 

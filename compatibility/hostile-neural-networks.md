@@ -69,6 +69,18 @@ writing back to the inventory. The test inspects the screen's model count,
 selected model and empty-text state on each opening path. A shadow also
 keeps the dialog's color-cycling model label legible against the world.
 
+The corrected desktop runs used `0ebf4e70f5d367ffe0ee991de442bd275021af57`.
+The paired reviews at `a8038a03306c00ce9711a620afd78841d4610bb6` use the
+originals above. The new offhand and worn frames show an animated sheep,
+its statistics and the model tier with both physical model slots occupied.
+The NeoForge queue editor also retains its shadow as the label cycles color.
+
+| Target | Desktop | Checks passed | Captures | Paired review |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [51250058929](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250058929) | 78 | 19 | [51251646409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251646409) |
+| 1.21.1 NeoForge | [51250064907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250064907) | 198 | 49 | [51251650661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251650661) |
+| 26.1.2 NeoForge | [51250071099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250071099) | 198 | 49 | [51251654956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251654956) |
+
 These are isolated clients with an integrated server. They do not certify
 full-pack performance, an operating powered multiblock, remote-server latency,
 all model artwork, every language or every scale. For a manual check, assemble

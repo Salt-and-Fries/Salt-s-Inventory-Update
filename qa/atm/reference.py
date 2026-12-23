@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -42,6 +42,8 @@ SCREEN_PACKAGES = {
     kitchen.MOD: kitchen.PACKAGE,
     "hostilenetworks": neural.PACKAGE,
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
+    "apotheosis": "dev.shadowsoffire.apotheosis.",
+    "apothic_enchanting": "dev.shadowsoffire.apothic_enchanting.",
     "occultism": "com.klikli_dev.occultism.client.gui.",
     "refurbished_furniture": "com.mrcrayfish.furniture.refurbished.client.gui.screen.",
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
@@ -132,6 +134,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "apotheosis":
+        return {name: target[0] for name, target in client.apotheosis.routes(minecraft).items()}
     if scenario == "meter":
         return client.meter.blocks(minecraft)
     if scenario == "pylons":
@@ -201,6 +205,12 @@ def verify(plan, expected, output):
     if plan["scenario"] == "drawers":
         for label, owner in drawers.frames(plan["minecraft"]).items():
             required[label] = required[owner]
+    if plan["scenario"] == "apotheosis":
+        for label, target in client.apotheosis.routes(plan["minecraft"]).items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != target:
+                raise RuntimeError(f"Incorrect Apotheosis original {label}: {frame}")
+            required[label] = target[3]
     if plan["scenario"] == "occultism":
         for key, screen in client.PANELS["occultism"].SCREENS.items():
             required[key] = required[key + "-loaded"] = screen

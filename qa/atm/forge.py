@@ -5,6 +5,9 @@ from pathlib import Path
 import shutil
 
 
+PLACEBO = {"project": 283644, "file": 6274231, "path": "mods/Placebo-1.20.1-8.6.3.jar",
+     "size": 282474, "sha512": "c23990465e26336f476c3b05a897bcf0c8660ae7338756b325f6bf81d0dee34b"
+                               "609474c62293f394acac818637ab03f92c776d104c8b8e86f3786395f5c4d623"}
 CLOTH_CONFIG = (348521, 10271108, "cloth-config-11.1.165-forge.jar", 1182234,
      "63b799f6a435851c623caabc9d5209716a81151e7f2f06ff5947dce7e74ffad9"
      "da9cf952c9256c23ec4e15e29dbd7d982cb0c8367b1e8ef319aeee496126ff9d")
