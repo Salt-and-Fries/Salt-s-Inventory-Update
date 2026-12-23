@@ -1311,3 +1311,61 @@ interaction coverage, dedicated-server behavior or performance parity.
   repeats the original item's work-in-progress message. Verify live
   nonzero readings, all directions, edited limits and guide return separately.
 
+### Machine controls and container transitions
+
+* **Pipez**. Both the original and desktop use a connected extraction arm
+  with an Ultimate Upgrade. The Forge interaction depends on where the
+  server sees the player looking. After the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256780982) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257444555) failed to open, aiming at the arm enabled the
+  [original opening](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258207965). The driver switches tabs, opens Add,
+  cancels back to the extractor, reopens, types `minecraft:stone`, submits
+  and checks the filter on the server. Resolving character input against
+  the screen subclass linked an absent optional Mekanism type in the
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258738746). Resolving on the base Screen preserves the
+  upstream override without linking optional classes.
+  The extended reference passes on `7a3ff93f`
+  ([Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260016029), [ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260005351),
+  [ATM11 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260010450)). Corresponding desktop passes are
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258955271), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258728626) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258734223).
+  This checks packet ownership across a successor menu. Test the remaining
+  distribution, redstone, scrolling, removal and ingredient lookup paths.
+* **Torchmaster**. The [NeoForge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260032196) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260021377) on `7a3ff93f` show one title, matching
+  description and eye states, with a separate desktop title bar. Each
+  transition is checked against server state including the return to
+  the starting value. The [Fabric reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260037058) and
+  [Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260027099) initially stopped at the interactive
+  dependency installer. The [reference retry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260900036) uses a pinned
+  owo-lib archive alongside the same Torchmaster jar. The client-only
+  light settings and world highlights are separate behaviors.
+* **Energy Meter**. [Legacy desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257231061) at `19a1caab`
+  restored the translated single title after a [missing common kitchen
+  interface](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256094449) was corrected in `d4657aa6`.
+* **Cooking for Blockheads**. The cutting board produced planks on
+  the server but showed an empty preview on the desktop. A menu-scoped
+  update now reaches the kitchen preview before recording the remote slot.
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257760434) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257765292) passed at `20746e8f`
+  against the [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256303799) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256308900) originals.
+  The oven runs include 200 cooking ticks and real output
+  ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258222396), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258227300)). The
+  [1.21.1 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258212725) passed. The [26.1.2 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258217455)
+  missed the thin basket outline. [Retesting](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260041950) after clearing
+  dropped items and aiming at the basket passed. The [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256757135)
+  and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256763148) legacy book runs predate the last translation change.
+* **Dank Storage**. The [1.20.1 Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254621360) and
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256284689) exposed the same mistake in the expected
+  slot count. The plain Fabric slot splits 97 items into 64 and 33.
+  [Reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257884652) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257890062) now check that
+  split, with [both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257236921) [1.21.1 runs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257242227) recorded
+  in [the storage notes](drawers-dank.md).
+* Additional opening paths and measurements are in [Apotheosis](apotheosis.md)
+  and [Industrial Foregoing](industrial.md). The [original transport
+  run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260137816) used seven conveyor and three transporter upgrades.
+  The [Forge machine run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260132841) includes the three additional
+  Black Hole forms. These are original-game observations only.
+
+* [Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260894969) also passed the original lantern
+  toggle and restore sequence in `29fbbaf7`. The ATM10-version
+  Industrial [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260595598) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260590378)
+  passed the machine profile at `56cbba75`. This excludes the
+  separate Infinity and transport profile.

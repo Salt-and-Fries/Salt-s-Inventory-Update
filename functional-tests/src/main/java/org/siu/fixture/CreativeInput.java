@@ -34,9 +34,16 @@ public final class CreativeInput {
                 for (char ch : text.toCharArray()) typed.invoke(screen, ch, 0);
             } else {
                 var type = Class.forName("net.minecraft.client.input.CharacterEvent");
-                var event = type.getConstructor(int.class);
                 var typed = Screen.class.getMethod("charTyped", type);
-                for (char ch : text.toCharArray()) typed.invoke(screen, event.newInstance((int) ch));
+                // 1.21.11 carries both the code point and keyboard modifiers.
+                // The 26.x input record carries only the code point.
+                try {
+                    var event = type.getConstructor(int.class, int.class);
+                    for (int ch : text.codePoints().toArray()) typed.invoke(screen, event.newInstance(ch, 0));
+                } catch (NoSuchMethodException singleArgument) {
+                    var event = type.getConstructor(int.class);
+                    for (int ch : text.codePoints().toArray()) typed.invoke(screen, event.newInstance(ch));
+                }
             }
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
