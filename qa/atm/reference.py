@@ -640,6 +640,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "logistics":
         # Both editor modes use the same wrench. Check the exact individual screen below.
         item_screens.update(dict.fromkeys(client.logistics.ITEMS.values(), client.logistics.PKG))
+        required.update({name: client.logistics.route(owner)[0] for name, owner in client.logistics.FRAMES.items()})
     if plan["scenario"] == "labels":
         required.update(dict.fromkeys(client.labels.BLOCKS, client.labels.SCREEN))
         required.update(dict.fromkeys(client.labels.FRAMES, client.labels.SCREEN))
@@ -1063,8 +1064,10 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("ln-"):
-            screen, expected_item_menu, count = client.logistics.route(label)
-            source = client.logistics.BLOCKS.get(label, item)
+            owner = client.logistics.FRAMES.get(label, label)
+            screen, expected_item_menu, count = client.logistics.route(owner)
+            item = client.logistics.ITEMS.get(owner)
+            source = client.logistics.BLOCKS.get(owner, item)
             if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (source, expected_item_menu, count, screen):
                 raise RuntimeError(f"Wrong Logistics Networks editor {label}: {frame}")
         if label.startswith("tl-"):

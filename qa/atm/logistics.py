@@ -6,6 +6,8 @@ PKG = "me.almana.logisticsnetworks.client.screen."
 MOD = "logisticsnetworks"
 PREFIX = MOD + ":"
 BLOCKS = {"ln-computer": PREFIX + "computer", "ln-server_rack": PREFIX + "server_rack"}
+EDITS = ("ln-medium_filter", "ln-recipe_card", "ln-clipboard")
+FRAMES = {name + "-configured": name for name in EDITS}
 FILTERS = ("small_filter", "medium_filter", "big_filter", "mod_filter", "name_filter")
 ITEMS = {"ln-" + name: PREFIX + name for name in (*FILTERS, "pattern_setter", "recipe_card")}
 ITEMS.update(dict.fromkeys(("ln-clipboard", "ln-mass_placement"), PREFIX + "wrench"))

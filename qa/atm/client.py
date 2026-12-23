@@ -425,6 +425,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "logistics":
         native = set(logistics.BLOCKS) | {"ln-mass_placement"}
+        frames.update(logistics.FRAMES)
+        required.update(name + "-server" for name in logistics.EDITS)
         menus = set(logistics.ITEMS) - native
         frames.update(native)
         required.update(name + "-" + suffix for name in menus

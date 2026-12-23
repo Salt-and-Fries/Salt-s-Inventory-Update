@@ -7980,6 +7980,27 @@ public final class InWorldGameplayHarness {
         addCatalogSample();
     }
 
+    private static void logisticsControls(String name) {
+        boolean filter = name.equals(LogisticsFixture.FILTER);
+        boolean clipboard = name.equals(LogisticsFixture.CLIPBOARD);
+        if (clipboard) {
+            add(name + "-channel", () -> clickProjected(new DesktopWindowBounds(47, 28, 1, 1), -1),
+                    () -> LogisticsFixture.channel(currentSession().menu()), () -> {}, 9);
+        } else {
+            addTankInventory(name);
+            add(name + "-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+            add(name + "-sample", () -> clickProjected(new DesktopWindowBounds(16, filter ? 42 : 49, 1, 1), -1),
+                    () -> carried() == 3 && LogisticsFixture.sample(currentSession().menu(), name), () -> {}, 9);
+            add(name + "-restore", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+        }
+        add(name + "-edit", () -> clickProjected(new DesktopWindowBounds(clipboard ? 23 : 144,
+                        filter ? 12 : clipboard ? 10 : 28, 1, 1), -1),
+                () -> LogisticsFixture.toggled(currentSession().menu(), name), () -> capture(name + "-configured"), 9);
+        add(name + "-verify", () -> server(() -> LogisticsFixture.saved(player(), serverMenu(), name)
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void transferLabelControls(String name) {
         var item = (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(name));
         int count = TransferLabelFixture.count(name);
@@ -17083,7 +17104,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
-                if (label.startsWith("ln-")) LogisticsFixture.configure(label, stack);
+                if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                 if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                 if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
                 if (mining) stack = GadgetFixture.filter(p, stack,
@@ -17225,6 +17246,7 @@ public final class InWorldGameplayHarness {
                 }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+        if (LogisticsFixture.edits(label)) logisticsControls(label);
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();

@@ -2018,7 +2018,7 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
-            if (name.startsWith("ln-")) LogisticsFixture.configure(name, held);
+            if (name.startsWith("ln-")) LogisticsFixture.seed(p, name, held);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
@@ -2095,6 +2095,7 @@ final class NativeReference {
             steps.add(new Step(name + "-toggle", () -> Client.click(containerScreen(), 13, 13),
                     () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
         }
+        if (LogisticsFixture.edits(name)) logisticsControls(name, id);
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
@@ -2440,6 +2441,29 @@ final class NativeReference {
                 () -> DireFixture.state(containerScreen(), "showBlockStates", true), 8, () -> capture("dire-sensor-states", id)));
         steps.add(new Step("dire-sensor-authority", () -> server(p -> require(DireFixture.sensor(p.containerMenu, p),
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
+    }
+
+    private void logisticsControls(String name, String id) {
+        boolean filter = name.equals(LogisticsFixture.FILTER);
+        boolean clipboard = name.equals(LogisticsFixture.CLIPBOARD);
+        if (clipboard) {
+            steps.add(new Step(name + "-channel", () -> Client.click(containerScreen(), 47, 28),
+                    () -> LogisticsFixture.channel(mc.player.containerMenu), 9, () -> {}));
+        } else {
+            steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(), 16, filter ? 42 : 49),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3
+                            && LogisticsFixture.sample(mc.player.containerMenu, name), 9, () -> {}));
+            steps.add(new Step(name + "-restore", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        }
+        steps.add(new Step(name + "-edit", () -> Client.click(containerScreen(),
+                clipboard ? 23 : 144, filter ? 12 : clipboard ? 10 : 28),
+                () -> LogisticsFixture.toggled(mc.player.containerMenu, name), 9, () -> {
+            capture(name + "-configured", id);
+            server(p -> require(LogisticsFixture.saved(p, p.containerMenu, name), "Logistics edit failed for " + name));
+        }));
     }
 
     private void transferLabelControls(String name, String id) {

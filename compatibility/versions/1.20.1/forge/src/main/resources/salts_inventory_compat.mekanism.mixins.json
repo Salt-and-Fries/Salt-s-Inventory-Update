@@ -1,5 +1,6 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.mekanism.mixin",
   "compatibilityLevel": "JAVA_17",
