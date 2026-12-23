@@ -10984,6 +10984,10 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static boolean sortableMagica(AbstractContainerMenu menu) {
+        return (boolean) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopSortSlots"), "isStorage", menu);
+    }
+
     private static void magicaRift() {
         add("rift-seed", () -> server(() -> {
             MagicaFixture.rift(player(), VersionInfo.MINECRAFT_VERSION,
@@ -10996,7 +11000,8 @@ public final class InWorldGameplayHarness {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check("magica-rift-session", activeWindow != null && currentSession().menu().slots.size() == 45
-                            && currentSession().menu().getType() == registryValue("MENU", MagicaFixture.RIFT));
+                            && currentSession().menu().getType() == registryValue("MENU", MagicaFixture.RIFT)
+                            && sortableMagica(currentSession().menu()));
                     for (int i = 0; i < 9; i++) slotPoint(i);
                     capture("magica-rift");
                 }, 12);

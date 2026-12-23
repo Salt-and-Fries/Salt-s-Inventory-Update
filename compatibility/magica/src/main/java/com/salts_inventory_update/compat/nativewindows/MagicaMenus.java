@@ -27,8 +27,8 @@ enum MagicaMenus {
                 if (type == null || !BOUND.add(type)) continue;
                 NativeMenuSupport.bindNative(type, !legacy || owner != BOOK && owner != OBELISK);
                 // Bag cells select a dye and book cells distinguish active spells from reserves.
-                if (owner == RIFT) DesktopMenuBindings.registerStorage(type,
-                    (menu, slot) -> slot.index >= 0 && slot.index < menu.slots.size() - 36);
+                if (owner == RIFT || owner == RUNES || owner == BOOK) DesktopMenuBindings.registerStorage(type,
+                    (menu, slot) -> owner == RIFT && slot.index >= 0 && slot.index < menu.slots.size() - 36);
             }
         });
     }
