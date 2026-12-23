@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -40,6 +40,7 @@ SCREEN_PACKAGES = {
     client.magica.MOD: tuple(client.magica.PACKAGES.values()),
     client.vest.MOD: client.vest.ROOT,
     client.astral.MOD: client.astral.ROOT,
+    client.fa.MOD: client.fa.ROOT,
     client.aura.MOD: client.aura.SCREEN,
     "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
@@ -178,6 +179,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"aura-crate": client.aura.CRATE}
     if scenario == "astral":
         return client.astral.BLOCKS
+    if scenario == "fa":
+        return client.fa.blocks(minecraft)
     if scenario in ("vest", "reliq"):
         return {}
     if scenario == "magica":
@@ -522,6 +525,13 @@ def verify(plan, expected, output):
             frame = report["frames"][name]
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Wrong Astral Sorcery route or slots for {name}: {frame}")
+    if plan["scenario"] == "fa":
+        for label, block in plan["blocks"].items():
+            screen, menu, slots = client.fa.screens(plan["minecraft"])[label]
+            required[label] = client.fa.ROOT + screen
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != (block, client.fa.MOD + ":" + menu, slots):
+                raise RuntimeError(f"Wrong Forbidden & Arcanus block or slots for {label}: {frame}")
     if plan["scenario"] == "reliq":
         version = plan["minecraft"]
         suffix = "Gui" if version == "1.20.1" else "Screen"

@@ -1,0 +1,84 @@
+package org.siu.fixture;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.function.Function;
+
+/** Place the actual forge pattern and combustion chamber. The subsequent
+ * player clicks go through the mod's own pattern and POI checks. */
+public final class ForbiddenFixture {
+    public static final String ROOT = "forbidden_arcanus:";
+    public static final String SMELTER = ROOT + "clibano_center";
+    public static final String RESEARCH = ROOT + "research_desk";
+    public static final String WAND = ROOT + "wand_desk";
+    private static final String[] BASE = {
+            "***PPP***", "*PPPAPPP*", "*PAPPPAP*", "PPPPCPPPP", "PAPCACPAP",
+            "PPPPCPPPP", "*PAPPPAP*", "*PPPAPPP*", "***PPP***"
+    };
+
+    private ForbiddenFixture() {}
+
+    public static String forge(String mc) {
+        return ROOT + "hephaestus_forge" + (mc.equals("1.21.1") ? "_tier_1" : "");
+    }
+
+    public static void place(ServerPlayer player, ServerLevel world, BlockPos origin, String id, String mc,
+                             Function<String, Block> registry) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+        player.inventoryMenu.broadcastFullState();
+        if (id.equals(SMELTER)) {
+            clibano(world, origin.north(), registry);
+            return;
+        }
+        if (id.equals(forge(mc))) {
+            Block a = part(registry, (mc.equals("1.20.1") ? "arcane" : "gilded") + "_chiseled_polished_darkstone");
+            Block c = part(registry, "chiseled_arcane_polished_darkstone");
+            Block p = part(registry, "polished_darkstone");
+            for (int row = 0; row < BASE.length; row++) {
+                for (int col = 0; col < BASE[row].length(); col++) {
+                    char value = BASE[row].charAt(col);
+                    if (value == '*') continue;
+                    Block stone = value == 'P' ? p : value == 'A' ? a : c;
+                    world.setBlock(origin.offset(col - 4, -1, row - 4), stone.defaultBlockState(), 2);
+                }
+            }
+        }
+        Block block = registry.apply(id);
+        world.setBlock(origin, block.defaultBlockState(), 3);
+        block.setPlacedBy(world, origin, world.getBlockState(origin), player, new ItemStack(block.asItem()));
+    }
+
+    private static Block part(Function<String, Block> registry, String id) {
+        Block block = registry.apply(ROOT + id);
+        if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing part " + id);
+        return block;
+    }
+
+    private static void clibano(ServerLevel level, BlockPos center, Function<String, Block> registry) {
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            String kind = switch (Math.abs(x) + Math.abs(y) + Math.abs(z)) {
+                case 3 -> "corner";
+                case 2 -> y == 0 ? "side_horizontal" : "side_vertical";
+                case 1 -> "center";
+                default -> "main_part";
+            };
+            Block block = part(registry, "clibano_" + kind);
+            level.setBlock(center.offset(x, y, z), block.defaultBlockState(), 2);
+        }
+        var tile = level.getBlockEntity(center);
+        if (tile == null) throw new IllegalStateException("Missing Clibano main part");
+        try {
+            tile.getClass().getMethod("setFrontDirection", Direction.class).invoke(tile, Direction.SOUTH);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot set Clibano front", failure);
+        }
+    }
+}

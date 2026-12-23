@@ -53,6 +53,7 @@ import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
+import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3381,6 +3382,10 @@ final class NativeReference {
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.startsWith("fa-")) {
+                ForbiddenFixture.place(p, Client.level(p), origin, id, plan.minecraft, Client::block);
+                return;
+            }
             if (name.startsWith("evil-")) {
                 EvilFixture.place(p, Client.level(p), origin, id, Client::block);
                 return;
