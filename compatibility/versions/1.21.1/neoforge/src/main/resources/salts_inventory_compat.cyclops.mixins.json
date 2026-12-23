@@ -4,5 +4,6 @@
   "package": "com.salts_inventory_update.compat.cyclops.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["CyclopsSyncMixin", "DynamicsOwnerMixin", "ValueFields"],
+  "client": ["InfoBookMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -17,6 +17,39 @@ import net.minecraft.world.phys.Vec3;
 
 /** Original screen coordinates. Native controls, not packet injection, change the menu. */
 public record DynamicsFixture(String label, int x, int y, boolean programmer) {
+    public static final String BOOK = "integrateddynamics:on_the_dynamics_of_integration";
+
+    public static int page(Object screen) {
+        try {
+            var book = Class.forName("org.cyclops.cyclopscore.infobook.ScreenInfoBook").getDeclaredField("infoBook");
+            book.setAccessible(true);
+            return (int) Class.forName("org.cyclops.cyclopscore.infobook.IInfoBook")
+                    .getMethod("getCurrentPage").invoke(book.get(screen));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Cyclops book page", failure);
+        }
+    }
+
+    /** The native manual uses the same parchment, mirrored on the right side.
+     * The first 1.21.1 port lost that entire page under a translated clip. */
+    public static void checkPages(java.nio.file.Path path, int viewport, double left, double top) {
+        try {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            double scale = image.getWidth() / (double) viewport;
+            for (int page : new int[]{0, 141}) {
+                int parchment = 0;
+                for (int x = 16; x < 127; x += 3) for (int y = 16; y < 161; y += 3) {
+                    int pixel = image.getRGB((int) ((left + page + x) * scale), (int) ((top + y) * scale));
+                    int red = (pixel >> 16) & 255, green = (pixel >> 8) & 255, blue = pixel & 255;
+                    if (red > 185 && green > 160 && red > blue + 15) parchment++;
+                }
+                if (parchment < 750) throw new IllegalStateException("Missing hosted book page at " + page);
+            }
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Cannot inspect book frame", failure);
+        }
+    }
+
     public record Page(String label, int x, int y, String target) {}
 
     public static List<Page> pages(String label) {

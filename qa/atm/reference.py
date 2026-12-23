@@ -458,6 +458,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
         required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
+        required.update(dict.fromkeys(client.dynamics.PAGES, client.dynamics.PACKAGE))
     if plan["scenario"] == "modular":
         devices = client.modular.items(plan["minecraft"])
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
@@ -872,7 +873,7 @@ def verify(plan, expected, output):
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
         if plan["scenario"] == "dynamics" and label.startswith("id-"):
-            source = (client.dynamics.BLOCKS | client.dynamics.ITEMS | client.dynamics.ACTIONS)[label]
+            source = (client.dynamics.BLOCKS | client.dynamics.ITEMS | client.dynamics.ACTIONS | client.dynamics.PAGES)[label]
             if source in client.dynamics.ITEMS.values():
                 item = source
             expected_item_menu = client.dynamics.menu(source)

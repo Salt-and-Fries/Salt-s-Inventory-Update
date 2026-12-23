@@ -12,6 +12,7 @@ ITEMS = {"id-" + name: MOD + ":" + name for name in (
 ACTIONS = {"id-interval": BLOCKS["id-delay"], "id-capacity": BLOCKS["id-delay"],
            "id-logic_programmer-item": BLOCKS["id-logic_programmer"],
            "id-portable_logic_programmer-item": ITEMS["id-portable_logic_programmer"]}
+PAGES = dict.fromkeys(("id-next", "id-previous"), ITEMS["id-on_the_dynamics_of_integration"])
 
 
 def menu(source):

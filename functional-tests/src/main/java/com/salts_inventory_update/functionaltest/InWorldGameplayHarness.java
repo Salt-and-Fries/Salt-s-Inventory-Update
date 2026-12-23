@@ -5435,6 +5435,24 @@ public final class InWorldGameplayHarness {
     }
 
     private static void dynamicsActions(String label) {
+        if (label.equals("id-on_the_dynamics_of_integration")) {
+            java.util.function.IntSupplier page = () -> DynamicsFixture.page(field(field(activeWindow, "apiState"), "screen"));
+            int[] initial = new int[1];
+            add("id-next", () -> {
+                initial[0] = page.getAsInt();
+                clickProjected(new DesktopWindowBounds(265, 167, 2, 2), -1);
+            }, () -> page.getAsInt() > initial[0], () -> {
+                var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put("id-next", path -> {
+                    DynamicsFixture.checkPages(path, width, point[0] - 1, point[1] - 1);
+                    check("id-parchment", true);
+                });
+                capture("id-next");
+            }, 9);
+            add("id-previous", () -> clickProjected(new DesktopWindowBounds(15, 167, 2, 2), -1),
+                    () -> page.getAsInt() == initial[0], () -> capture("id-previous"), 9);
+        }
         for (var action : DynamicsFixture.actions(label)) {
             add(action.label(), () -> clickProjected(new DesktopWindowBounds(
                             action.x() - 1, action.y() - 1, 2, 2), -1),

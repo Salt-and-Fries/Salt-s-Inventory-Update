@@ -638,6 +638,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "dynamics":
         menus = set(dynamics.BLOCKS) | set(dynamics.ITEMS)
         frames.update(dynamics.ACTIONS)
+        frames.update(dynamics.PAGES)
+        required.add("id-parchment")
         required.update(label + "-server" for label in dynamics.ACTIONS)
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
         required.update(name + suffix for name in dynamics.ITEMS for suffix in ("-server-lock", "-client-lock"))
