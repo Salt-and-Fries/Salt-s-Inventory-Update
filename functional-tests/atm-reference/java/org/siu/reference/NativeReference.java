@@ -364,10 +364,10 @@ final class NativeReference {
         steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
             mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
-        for (String mode : List.of("category", "search", "hidden", "advanced")) {
+        for (String mode : org.siu.fixture.TooltipFixture.MODES) {
             String frame = "tooltips-" + mode;
             steps.add(new Step(frame, () -> {
-                org.siu.fixture.TooltipFixture.mode(mc, mode.equals("hidden"), mode.equals("advanced"));
+                org.siu.fixture.TooltipFixture.mode(mc, mode);
                 if (mode.equals("search")) Client.click(containerScreen(), 178, -14);
                 var slot = containerScreen().getMenu().getSlot(0);
                 if (!slot.hasItem()) throw new IllegalStateException("Empty creative first slot");
@@ -376,7 +376,7 @@ final class NativeReference {
         }
         close("tooltips-creative", false);
         steps.add(new Step("tooltips-reset", () -> {
-            org.siu.fixture.TooltipFixture.mode(mc, false, false);
+            org.siu.fixture.TooltipFixture.mode(mc, "reset");
             server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
         }, () -> !mc.player.isCreative(), 8, () -> {}));
     }

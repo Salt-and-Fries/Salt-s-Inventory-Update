@@ -8939,7 +8939,7 @@ public final class InWorldGameplayHarness {
 
         private static void hover(String mode) {
             var owner = windowKind("CREATIVE");
-            org.siu.fixture.TooltipFixture.mode(mc, mode.equals("hidden"), mode.equals("advanced"));
+            org.siu.fixture.TooltipFixture.mode(mc, mode);
             int x = (int) call(screen(), "creativePanelX", owner) + 12;
             int y = (int) call(screen(), "creativePanelY", owner) + 12;
             var api = context();
@@ -8962,7 +8962,7 @@ public final class InWorldGameplayHarness {
                 () -> windowKind("CREATIVE") != null, () ->
                     check("tooltips-bound", ((List<?>) field(windowKind("CREATIVE"), "builtinAttachments")).stream()
                         .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
-            for (String mode : List.of("category", "search", "hidden", "advanced")) {
+            for (String mode : org.siu.fixture.TooltipFixture.MODES) {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
@@ -8986,7 +8986,7 @@ public final class InWorldGameplayHarness {
                 }, 12);
             }
             add("tooltips-reset", () -> {
-                org.siu.fixture.TooltipFixture.mode(mc, false, false);
+                org.siu.fixture.TooltipFixture.mode(mc, "reset");
                 closeWindows();
                 server(() -> { command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
