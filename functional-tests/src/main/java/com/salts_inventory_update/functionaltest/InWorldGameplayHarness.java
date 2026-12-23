@@ -58,6 +58,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3528,6 +3529,13 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
+                if (label.startsWith("pipe-")) {
+                    p.getInventory().clearContent();
+                    p.inventoryMenu.broadcastFullState();
+                    PipeFixture.place(level, pos, (net.minecraft.world.level.block.Block) block,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", "pipez:ultimate_upgrade"));
+                    return null;
+                }
                 if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
@@ -3649,6 +3657,7 @@ public final class InWorldGameplayHarness {
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("drawer-") ? DrawerFixture.hit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
@@ -3703,7 +3712,7 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
-            if (label.startsWith("kitchen-") || label.startsWith("cookbook-")) {
+            if (label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5432,6 +5441,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lootr")) {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
+            return;
+        }
+        if (SCENARIO.equals("pipez")) {
+            for (var kind : List.of("item", "universal"))
+                addContainer("pipe-" + kind, "pipez:" + kind + "_pipe", 0, "pipez:extract");
             return;
         }
         if (SCENARIO.equals("meter")) {

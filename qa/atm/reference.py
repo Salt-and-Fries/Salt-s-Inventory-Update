@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -70,6 +70,7 @@ SCREEN_PACKAGES = {
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
     "pylons": "net.permutated.pylons.machines.",
+    "pipez": "de.maxhenkel.pipez.gui.",
     "energymeter": "com.",  # The older release changes package. Exact owner is checked below.
     "chisel": "io.github.chiselteam.chisel.client.gui.AutoChiselScreen",
     "simplemagnets": "com.supermartijn642.core.gui.WidgetContainerScreen",
@@ -136,6 +137,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "apotheosis":
         return {name: target[0] for name, target in client.apotheosis.routes(minecraft).items()}
+    if scenario == "pipez":
+        return client.pipez.BLOCKS
     if scenario == "meter":
         return client.meter.blocks(minecraft)
     if scenario == "pylons":
@@ -200,6 +203,8 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "pipez":
+        required.update(dict.fromkeys(client.pipez.FRAMES, SCREEN_PACKAGES["pipez"]))
     if "drawer-armory_cabinet" in required:
         required["drawer-armory_cabinet"] = drawers.ARMORY
     if plan["scenario"] == "drawers":
@@ -815,6 +820,12 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
+        if plan["scenario"] == "pipez":
+            owner = "pipe-item" if label == "pipe-item" else "pipe-universal"
+            page = "filter" if label == "pipe-filter" else "extract"
+            if (frame["block"] != client.pipez.BLOCKS[owner] or frame["menu"] != "pipez:" + page
+                    or frame["screen"] != SCREEN_PACKAGES["pipez"] + page.title() + "Screen"):
+                raise RuntimeError("Unexpected Pipez menu or screen for " + label)
         if plan["scenario"] == "meter" and label in plan["blocks"]:
             prefix = ("com.github.almostreliable.energymeter.client.gui." if plan["minecraft"] == "1.20.1"
                       else "com.almostreliable.energymeter.client.screen.")

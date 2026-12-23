@@ -69,6 +69,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -1943,6 +1944,15 @@ final class NativeReference {
         }
     }
 
+    private void pipePage(String id, String capture, String field, String page) {
+        steps.add(new Step(capture, () -> {
+            var button = PipeFixture.button(containerScreen(), field);
+            Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals(page),
+                8, () -> capture(capture, id)));
+    }
+
     private void chamber(String name, String id) {
         String item = IndustrialFixture.upgrade(plan.minecraft);
         steps.add(new Step(name + "-baseline", () -> server(p -> require(
@@ -2044,6 +2054,12 @@ final class NativeReference {
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
             }
+            if (name.startsWith("pipe-")) {
+                p.getInventory().clearContent();
+                p.inventoryMenu.broadcastFullState();
+                PipeFixture.place(Client.level(p), origin, Client.block(id), Client.item("pipez:ultimate_upgrade"));
+                return;
+            }
             if (name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
                     || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
@@ -2125,6 +2141,7 @@ final class NativeReference {
             }
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("drawer-") ? DrawerFixture.hit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
@@ -2154,6 +2171,10 @@ final class NativeReference {
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.startsWith("drawer-")) drawerActions(name, id);
+        if (name.equals("pipe-universal")) {
+            pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
+            pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
+        }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
         if (name.equals("workshop-workbench")) workshopTable();
         if (name.equals("workshop-post_box")) workshopPost();
