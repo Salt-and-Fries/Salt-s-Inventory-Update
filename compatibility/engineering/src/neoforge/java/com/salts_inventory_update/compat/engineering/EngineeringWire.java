@@ -1,9 +1,12 @@
 package com.salts_inventory_update.compat.engineering;
 
+import blusunrize.immersiveengineering.common.blocks.wooden.ModWorkbenchBlockEntity;
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
+import blusunrize.immersiveengineering.common.gui.MaintenanceKitContainer;
 import blusunrize.immersiveengineering.common.gui.IScreenMessageReceive;
 import blusunrize.immersiveengineering.common.network.MessageContainerData;
 import blusunrize.immersiveengineering.common.network.MessageContainerUpdate;
+import blusunrize.immersiveengineering.common.network.MessageMaintenanceKit;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import net.minecraft.core.RegistryAccess;
@@ -12,6 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 
 public final class EngineeringWire {
+    static final net.minecraft.resources.ResourceLocation KIT = MessageMaintenanceKit.ID.id();
     private EngineeringWire() {}
 
     public static boolean detachedOpen(Object raw) {
@@ -28,6 +32,12 @@ public final class EngineeringWire {
     }
 
     static boolean update(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (context.menu() instanceof MaintenanceKitContainer kit) {
+            var update = DesktopPayloadCodecs.decode(context.player().registryAccess(), MessageMaintenanceKit.CODEC, context.data());
+            if (kit.getEquipmentSlot() != update.slot()) return false;
+            ModWorkbenchBlockEntity.applyConfigTo(kit.getSlot(0).getItem(), update.nbt());
+            return true;
+        }
         var update = DesktopPayloadCodecs.decode(context.player().registryAccess(), MessageContainerUpdate.CODEC, context.data());
         if (update.windowId() != context.menu().containerId || !(context.menu() instanceof IScreenMessageReceive target)) return false;
         target.receiveMessageFromScreen(update.nbt());

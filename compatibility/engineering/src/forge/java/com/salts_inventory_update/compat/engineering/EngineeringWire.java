@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.engineering;
 
+import blusunrize.immersiveengineering.common.blocks.wooden.ModWorkbenchBlockEntity;
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
+import blusunrize.immersiveengineering.common.gui.MaintenanceKitContainer;
 import blusunrize.immersiveengineering.common.network.MessageContainerData;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.compat.engineering.mixin.EngineeringSnapshotMixin;
@@ -13,6 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 
 public final class EngineeringWire {
+    static final net.minecraft.resources.ResourceLocation KIT = EngineeringMenus.UPDATE;
     private EngineeringWire() {}
 
     public static boolean detachedOpen(Object raw) {
@@ -57,13 +60,16 @@ public final class EngineeringWire {
     }
 
     static boolean update(DesktopServerPayloadContext<AbstractContainerMenu> context) {
-        if (!(context.menu() instanceof IEContainerMenu menu)) return false;
+        var menu = context.menu();
         var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(context.data()));
         try {
             if (input.readInt() != menu.containerId) return false;
             var tag = input.readNbt();
             if (tag == null || input.isReadable()) return false;
-            menu.receiveMessageFromScreen(tag);
+            if (menu instanceof MaintenanceKitContainer)
+                ModWorkbenchBlockEntity.applyConfigTo(menu.getSlot(0).getItem(), tag);
+            else if (menu instanceof IEContainerMenu station) station.receiveMessageFromScreen(tag);
+            else return false;
             return true;
         } finally {
             input.release();

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.engineering;
 
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
+import blusunrize.immersiveengineering.common.gui.ItemContainer;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
@@ -23,7 +24,7 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
 
     private EngineeringClient(String name) {
         super(view -> DesktopNativeLayout.builder().keep("machine", panel(name, view), 0, 0).build());
-        titleKey = "block.immersiveengineering." + switch (name) {
+        titleKey = name.equals("toolbox") ? "item.immersiveengineering.toolbox" : "block.immersiveengineering." + switch (name) {
             case "woodencrate" -> "crate";
             case "circuittable" -> "circuit_table";
             case "fluidsorter" -> "fluid_sorter";
@@ -34,6 +35,8 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
 
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
         var original = context.originalTitle();
+        if (context.model() instanceof ItemContainer held && context.minecraft().player != null)
+            return context.minecraft().player.getItemBySlot(held.getEquipmentSlot()).getHoverName();
         // Some providers deliberately omit their in-world label. The desktop
         // still needs a title, especially when the window is minimized.
         if (original.getString().isBlank() || (original.getContents() instanceof TranslatableContents text
@@ -65,7 +68,9 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             case "item_batcher" -> new DesktopWindowBounds(0, 14, 176, 97);
             case "sorter", "fluidsorter" -> new DesktopWindowBounds(0, 0, 176, 153);
             // The open lid extends above the publisher's nominal image.
-            case "toolboxblock" -> new DesktopWindowBounds(0, -18, 176, 161);
+            case "toolboxblock", "toolbox" -> new DesktopWindowBounds(0, -18, 176, 161);
+            case "maintenancekit" -> new DesktopWindowBounds(0, 0, 195, 74);
+            case "revolver" -> new DesktopWindowBounds(0, 0, view.imageBounds().width(), 76);
             case "cloche" -> new DesktopWindowBounds(0, 0, 176, 76);
             // Add runs through row 99. IE's inventory label starts on that same row.
             case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 100);

@@ -20,10 +20,11 @@ class TheurgyWindowTest {
         }
     }
 
-    @Test void onlyCodeDefinedGuiExposesTheBrowserSampleHandler() {
+    @Test void onlyCodeDefinedGuiBuildsWithASampleMessageExposeTheBrowserHandler() {
         for (var editor : TheurgyMenus.values()) {
             assertFalse(new TheurgyWindow(editor, false).supportsGhostIngredients());
-            assertTrue(new TheurgyWindow(editor, true).supportsGhostIngredients());
+            assertFalse(new TheurgyWindow(editor, true, false).supportsGhostIngredients());
+            assertTrue(new TheurgyWindow(editor, true, true).supportsGhostIngredients());
         }
         assertEquals("theurgy:list_filter", TheurgyMenus.LIST.id(TheurgyMenus.LEGACY));
         assertEquals("codedefinedgui:attribute_filter", TheurgyMenus.ATTRIBUTE.id(TheurgyMenus.MODERN));

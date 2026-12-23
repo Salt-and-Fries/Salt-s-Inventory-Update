@@ -9,7 +9,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Retain the publisher's complete filter panel below its heading. The
  * original toolbar, mode indicators and attribute selector remain live. */
-record TheurgyWindow(TheurgyMenus filter, boolean modern) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+record TheurgyWindow(TheurgyMenus filter, boolean modern, boolean browserMessage)
+        implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    TheurgyWindow(TheurgyMenus filter, boolean modern) {
+        this(filter, modern, modern && TheurgyMenus.hasBrowserMessage());
+    }
+
     static void install(String owner) {
         if (!DesktopEnvironment.isModLoaded(owner)) return;
         TheurgyMenus.bind(owner);
@@ -18,7 +23,7 @@ record TheurgyWindow(TheurgyMenus filter, boolean modern) implements DesktopNati
                     () -> new TheurgyWindow(editor, TheurgyMenus.MODERN.equals(owner)));
     }
 
-    @Override public boolean supportsGhostIngredients() { return modern; }
+    @Override public boolean supportsGhostIngredients() { return modern && browserMessage; }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         return NativeBatchLayouts.center(layout(), context.fontWidth(context.originalTitle()) + 100);

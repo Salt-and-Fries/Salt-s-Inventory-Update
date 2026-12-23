@@ -13,9 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "blusunrize.immersiveengineering.client.gui.IEContainerScreen", remap = false)
+@Mixin(targets = {"blusunrize.immersiveengineering.client.gui.IEContainerScreen",
+        "blusunrize.immersiveengineering.client.gui.MaintenanceKitScreen"}, remap = false)
 abstract class EngineeringControlsMixin {
-    @Inject(method = "sendUpdateToServer", at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"sendUpdateToServer", "sendMessage"}, at = @At("HEAD"), cancellable = true)
     private void siu$update(CompoundTag tag, CallbackInfo ci) {
         var owner = (AbstractContainerScreen<?>) (Object) this;
         if (DesktopClientApi.routeNativePayload(owner, EngineeringMenus.UPDATE,

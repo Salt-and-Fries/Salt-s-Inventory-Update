@@ -29,6 +29,7 @@ enum TheurgyMenus implements DesktopMenuBindings.SlotAccess {
     static final String LEGACY = "theurgy";
     static final String MODERN = "codedefinedgui";
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
+    private static final String SAMPLE_MESSAGE = "com.klikli_dev.codedefinedgui.internal.network.SetFilterGhostSlotMessage";
     private final String path;
     private final String editor;
 
@@ -38,6 +39,17 @@ enum TheurgyMenus implements DesktopMenuBindings.SlotAccess {
     }
 
     String id(String owner) { return owner + ":" + path; }
+
+    // 26.2 and 26.1.2 both advertise 1.13.0, but only 26.1.2 ships
+    // the JEI sample handler and its message. Do not gate ordinary ghost clicks.
+    static boolean hasBrowserMessage() {
+        try {
+            Class.forName(SAMPLE_MESSAGE, false, TheurgyMenus.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
+    }
 
     static void initialize(String owner) {
         if (DesktopEnvironment.isModLoaded(owner)) DesktopEnvironment.onServerStarting(server -> bind(owner));
@@ -53,7 +65,7 @@ enum TheurgyMenus implements DesktopMenuBindings.SlotAccess {
                 DesktopItemSources.register(type, (player, menu) -> editor.source(player, menu, modern));
                 if (modern) {
                     String network = "com.klikli_dev.codedefinedgui.internal.network.";
-                    editor.message(type, network + "SetFilterGhostSlotMessage", true);
+                    if (hasBrowserMessage()) editor.message(type, SAMPLE_MESSAGE, true);
                     if (editor == ATTRIBUTE) editor.message(type, network + "AddAttributeFilterRuleMessage", true);
                 } else {
                     String network = "com.klikli_dev.theurgy.network.messages.";
