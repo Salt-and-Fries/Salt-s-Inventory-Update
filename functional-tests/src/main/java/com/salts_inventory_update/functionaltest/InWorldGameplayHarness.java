@@ -97,6 +97,7 @@ import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
+import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -10723,6 +10724,35 @@ public final class InWorldGameplayHarness {
         }, () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
+    private static void editTheurgy(String label, String menuId) {
+        var editor = TheurgyFixture.of(label, VersionInfo.MINECRAFT_VERSION);
+        add(label + "-mode", () -> clickProjected(new DesktopWindowBounds(editor.modeX(), editor.modeY(), 1, 1), -1),
+                () -> editor.switched(currentSession().menu()), () -> {}, 7);
+        addTankInventory(label);
+        add(label + "-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 6);
+        add(label + "-sample", () -> clickSlot(TheurgyFixture.reference(currentSession().menu()).index, left()),
+                () -> TheurgyFixture.sampled(currentSession().menu()) && carried() == 3, () -> {}, 7);
+        add(label + "-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 7);
+        if (!editor.list()) add(label + "-rule",
+                () -> clickProjected(new DesktopWindowBounds(editor.addX(), 31, 1, 1), -1),
+                () -> editor.hasRule(currentSession().menu()), () -> {}, 8);
+        add(label + "-authority", () -> server(() -> editor.saved(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-edit", Boolean.TRUE.equals(task.join())), 5);
+        add(label + "-confirm", () -> clickProjected(new DesktopWindowBounds(editor.confirmX(), editor.modeY(), 1, 1), -1),
+                () -> sessions().isEmpty(), InWorldGameplayHarness::closeWindows, 9);
+        add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(label + "-restored", currentSession().menu().getType() == registryValue("MENU", menuId)
+                            && editor.saved(currentSession().menu(), mc.player) && carried() == 0);
+                    capture(label + "-loaded");
+                }, 12);
+        add(label + "-persisted", () -> server(() -> editor.saved(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored",
+                        Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void addGhostFilter(String name) {
         boolean laser = LaserFixture.FILTER.equals(name);
         addTankInventory(name);
@@ -19866,6 +19896,7 @@ public final class InWorldGameplayHarness {
                     stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
+                if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
@@ -19991,6 +20022,7 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (SilentFixture.BOOK.equals(label)) {
             add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,

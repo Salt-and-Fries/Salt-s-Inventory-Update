@@ -12,11 +12,10 @@ FORGE = [
 ]
 MACHINES = {
     "assembler": ("assembler.ui.AssemblerGui", 46),
-    "crusher": ("crusher.ui.client.CrusherGui", 38),
-    "crystallizer": ("crystalizer.ui.client.CrystallizerGui", 42),
+    # ECMachinesModule only attaches these three children. The published
+    # Crusher, Crystallizer and Solar Distiller classes have no registrations.
     "lens_grinder": ("lens_grinder.ui.LensGrinderGui", 38),
     "memory_programmer": ("mem_progrm.ui.client.MemProgrmGui", 38),
-    "solar_distiller": ("solar_distiller.ui.client.SolarDistillerGui", 41),
 }
 BLOCKS = {"ecore-" + name: "envirocore:" + name for name in MACHINES}
 BLOCKS["etech-miner"] = "envirotech:litherite_void_miner_ccu"

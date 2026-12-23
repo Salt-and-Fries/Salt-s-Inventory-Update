@@ -426,8 +426,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "theurgy":
         menus = set(theurgy.ITEMS)
+        frames.update(label + "-loaded" for label in menus)
         required.update(label + "-" + suffix for label in menus
-                        for suffix in ("menu-type", "api-definition", "server-lock", "client-lock", "released"))
+                        for suffix in ("menu-type", "api-definition", "server-lock", "client-lock", "released",
+                                       "server-edit", "restored", "server-restored"))
     elif scenario == "mgu":
         menus = set(mgu.blocks(mc))
         frames.update(label + "-active" for label in menus)

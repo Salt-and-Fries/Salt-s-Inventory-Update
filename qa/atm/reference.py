@@ -844,6 +844,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "theurgy":
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
+        required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "mgu":
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
@@ -1517,7 +1518,8 @@ def verify(plan, expected, output):
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_universal_terminal": "wireless_crafting_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
-        if plan["scenario"] == "theurgy" and item:
+        if plan["scenario"] == "theurgy" and label.startswith("theurgy-"):
+            item = plan["items"][label.removesuffix("-loaded")]
             expected_item_menu = client.theurgy.menu(item, plan["minecraft"])
         if plan["scenario"] == "vitae" and item:
             expected_item_menu = client.vitae.route(label)[0]

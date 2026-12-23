@@ -108,6 +108,7 @@ import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
+import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -211,6 +212,8 @@ final class NativeReference {
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
+        if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",
+                org.siu.fixture.EnviroFixture::checkRegistry, () -> true, 4, () -> {}));
         if (plan.scenario.equals("disposal")) wirelessChargers();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
@@ -2272,6 +2275,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
+            if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
             if (SilentFixture.BOOK.equals(name)) {
@@ -2354,6 +2358,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (plan.scenario.equals("theurgy")) editTheurgy(name, id);
         if (name.equals(SilentFixture.BOOK)) {
             steps.add(new Step(name + "-aim", () -> Client.hover(mc, containerScreen(), 34, 26),
                     () -> mc.player.containerMenu.getSlot(SilentFixture.PAGE).hasItem()
@@ -2632,6 +2637,38 @@ final class NativeReference {
                 () -> capture(prefix + "-result", id)));
         steps.add(new Step(prefix + "-store", source,
                 () -> CyclopsRecipe.planks(playerSource(9).getItem()), 6, () -> {}));
+    }
+
+    private void editTheurgy(String name, String id) {
+        var editor = TheurgyFixture.of(name, plan.minecraft);
+        steps.add(new Step(name + "-mode", () -> Client.click(containerScreen(), editor.modeX(), editor.modeY()),
+                () -> editor.switched(mc.player.containerMenu), 7, () -> {}));
+        for (String action : List.of("take", "sample", "return")) {
+            boolean sample = action.equals("sample");
+            boolean release = action.equals("return");
+            var target = (java.util.function.Supplier<net.minecraft.world.inventory.Slot>) () -> sample
+                    ? TheurgyFixture.reference(mc.player.containerMenu) : TheurgyFixture.source(mc.player.containerMenu);
+            steps.add(new Step(name + "-" + action + "-aim", () -> {
+                var slot = target.get();
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == target.get(), 5, () -> {}));
+            steps.add(new Step(name + "-" + action, () -> Client.click(containerScreen(), target.get()),
+                    () -> mc.player.containerMenu.getCarried().getCount() == (release ? 0 : 3)
+                            && (!sample || TheurgyFixture.sampled(mc.player.containerMenu)), 6, () -> {}));
+        }
+        if (!editor.list()) steps.add(new Step(name + "-rule",
+                () -> Client.click(containerScreen(), editor.addX(), 31),
+                () -> editor.hasRule(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step(name + "-authority", () -> server(p -> require(editor.saved(p.containerMenu, p),
+                "Filter edit did not reach its server menu")), () -> true, 4, () -> {}));
+        steps.add(new Step(name + "-confirm", () -> Client.click(containerScreen(), editor.confirmX(), editor.modeY()),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 9, () -> {}));
+        steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && editor.saved(view.getMenu(), mc.player),
+                12, () -> capture(name + "-loaded", id)));
+        steps.add(new Step(name + "-saved", () -> server(p -> require(editor.saved(p.containerMenu, p),
+                "Filter changes were lost on reopen")), () -> true, 4, () -> {}));
     }
 
     private void ghostFilter(String name, String id) {
