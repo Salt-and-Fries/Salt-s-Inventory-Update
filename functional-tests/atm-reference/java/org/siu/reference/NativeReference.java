@@ -99,6 +99,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.ShellFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -4192,6 +4193,25 @@ final class NativeReference {
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
+        if (name.startsWith("shell-")) {
+            boolean forge = name.equals("shell-forge");
+            steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(forge ? 1 : 2)),
+                    () -> !mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
+                    8, () -> capture(name + "-loaded", id)));
+            if (forge) {
+                steps.add(new Step(name + "-create", () -> Client.click(containerScreen(), 88, 63),
+                        () -> !mc.player.containerMenu.getSlot(0).hasItem(), 10, () -> capture(name + "-result", id)));
+            } else {
+                steps.add(new Step(name + "-process", () -> {}, () -> mc.player.containerMenu.getSlot(1).getItem()
+                        .is(Client.item(ShellFixture.sample(true))), 7, () -> capture(name + "-result", id)));
+            }
+            steps.add(new Step(name + "-verify", () -> server(p -> require(
+                    ShellFixture.conserved(p.containerMenu, p, forge), "Shell sample was not conserved")),
+                    () -> true, 5, () -> {}));
+        }
         if (SilentFixture.MACHINES.contains(name)) {
             for (boolean enabled : new boolean[]{false, true}) {
                 String action = name + (enabled ? "-restore" : "-off");
@@ -5913,6 +5933,10 @@ final class NativeReference {
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         var entity = level.getBlockEntity(origin);
+        if (id.startsWith("playershells:")) {
+            boolean forge = id.equals("playershells:shell_forge");
+            ShellFixture.supply(player, entity, new ItemStack(Client.item(ShellFixture.sample(forge))), forge, plan.minecraft);
+        }
         if (entity instanceof Container container) {
             container.clearContent();
             if (id.startsWith("eternal_starlight:")) {

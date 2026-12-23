@@ -7,9 +7,10 @@ PACKAGE = "com.ultramega.playershells.gui."
 BLOCKS = {"shell-centrifuge": "playershells:centrifuge", "shell-forge": "playershells:shell_forge"}
 SCREENS = {"shell-centrifuge": "CentrifugeScreen", "shell-forge": "ShellForgeScreen"}
 SLOTS = {"shell-centrifuge": 38, "shell-forge": 37}
-FRAMES = set(BLOCKS)
+STATES = {name + suffix: name for name in BLOCKS for suffix in ("-loaded", "-result")}
+FRAMES = set(BLOCKS) | set(STATES)
 CHECKS = {label + "-" + suffix for label in BLOCKS
-          for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory")}
+          for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory", "conserved")}
 
 OLDER = {"project": 1367394, "file": 8214750, "path": "mods/playershells-1.21.1-0.0.11.jar",
          "size": 249761, "sha512": "2fc438f4a630fa8d29bd435251ba515130726b6890b1ff70ebe11b38278608cd"

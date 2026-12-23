@@ -1013,6 +1013,8 @@ def verify(plan, expected, output):
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
+    if plan["scenario"] == "shell":
+        required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "epitaphs":
         required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         if plan["minecraft"] == "26.1.2":

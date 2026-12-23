@@ -88,6 +88,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.ShellFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3854,6 +3855,12 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (label.startsWith("shell-")) {
+                    boolean forge = label.equals("shell-forge");
+                    ShellFixture.supply(p, level.getBlockEntity(pos),
+                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ShellFixture.sample(forge))),
+                            forge, VersionInfo.MINECRAFT_VERSION);
+                }
                 if (label.equals("tf-uncraft")) {
                     p.giveExperienceLevels(-p.experienceLevel);
                     p.getInventory().setItem(9, new ItemStack(Items.IRON_PICKAXE));
@@ -4402,6 +4409,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
+        if (label.startsWith("shell-")) shellProduction(label);
         if (label.equals("tf-uncraft")) uncrafting();
         if (PipeFixture.EXTRACTOR.equals(label)) {
             addTransferFocus("pipe-md");
@@ -8372,6 +8380,30 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void shellProduction(String label) {
+        boolean forge = label.equals("shell-forge");
+        add(label + "-backpack", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && !mc.player.getInventory().getItem(9).isEmpty(),
+                () -> screen().workspaceAccess().windows().stream()
+                        .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                        .forEach(w -> w.handle().moveTo(330, 250)), 6);
+        add(label + "-sample", () -> pickPlayer(9), () -> carried() > 0, () -> {}, 5);
+        add(label + "-insert", () -> clickSlot(0, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(0).hasItem(),
+                () -> capture(label + "-loaded"), 8);
+        if (forge) {
+            add(label + "-create", () -> clickProjected(new DesktopWindowBounds(88, 63, 1, 1), -1),
+                    () -> !currentSession().menu().getSlot(0).hasItem(), () -> capture(label + "-result"), 10);
+        } else {
+            add(label + "-process", () -> {}, () -> currentSession().menu().getSlot(1).getItem().getItem()
+                    == registryValue("ITEM", ShellFixture.sample(true)), () -> capture(label + "-result"), 7);
+        }
+        add(label + "-verify", () -> server(() -> ShellFixture.conserved(serverMenu(), player(), forge)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 5);
+        addTransferFocus(label);
     }
 
     private static void uncrafting() {
