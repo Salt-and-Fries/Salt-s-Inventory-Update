@@ -3551,8 +3551,8 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.player.isCreative(), () -> {}, 6);
         for (String name : McJtyFixture.PROJECTORS) {
-            add(name + "-attack", () -> check(name + "-break", mc.gameMode.startDestroyBlock(
-                    McJtyFixture.position(origin, name), net.minecraft.core.Direction.UP)), () -> true, () -> {}, 8);
+            add(name + "-attack", () -> check(name + "-break", McJtyFixture.breakProjector(mc, origin, name)),
+                    () -> true, () -> {}, 8);
             add(name + "-clear", () -> server(() -> {
                 McJtyFixture.requireCleared(serverLevel(), origin, name);
                 return true;

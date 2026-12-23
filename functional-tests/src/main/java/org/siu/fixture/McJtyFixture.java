@@ -55,6 +55,15 @@ public final class McJtyFixture {
         return entity != null && !entity.isRemoved() && entity.getBlockState().getBlock() == block;
     }
 
+    public static boolean breakProjector(net.minecraft.client.Minecraft mc, BlockPos station, String name) {
+        var pos = position(station, name);
+        if (mc.level.isEmptyBlock(pos) || mc.level.getBlockEntity(pos) == null)
+            throw new IllegalStateException("Missing projector before break" + describe(mc.level, station, name));
+        boolean accepted = mc.gameMode.startDestroyBlock(pos, Direction.UP);
+        System.out.println("ATM_PROJECTOR predicted" + describe(mc.level, station, name));
+        return accepted;
+    }
+
     public static boolean cleared(Level level, BlockPos station, String name) {
         var pos = position(station, name);
         return level.isEmptyBlock(pos) && level.getBlockEntity(pos) == null;
@@ -74,6 +83,7 @@ public final class McJtyFixture {
     }
 
     public static void requireCleared(Level level, BlockPos station, String name) {
+        System.out.println("ATM_PROJECTOR authoritative" + describe(level, station, name));
         if (!cleared(level, station, name)) {
             var pos = position(station, name);
             throw new IllegalStateException("Server kept " + name + " at " + pos + " state "

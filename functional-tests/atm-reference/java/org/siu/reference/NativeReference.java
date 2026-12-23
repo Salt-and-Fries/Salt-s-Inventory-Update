@@ -3078,8 +3078,8 @@ final class NativeReference {
         steps.add(new Step("rf-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 6, () -> {}));
         for (String name : McJtyFixture.PROJECTORS) {
-            steps.add(new Step(name + "-break", () -> require(mc.gameMode.startDestroyBlock(
-                    McJtyFixture.position(origin, name), Direction.UP), "Break " + name), () -> true, 8, () -> {}));
+            steps.add(new Step(name + "-break", () -> require(McJtyFixture.breakProjector(mc, origin, name),
+                    "Break " + name), () -> true, 8, () -> {}));
             steps.add(new Step(name + "-clear", () -> server(p -> McJtyFixture.requireCleared(Client.level(p), origin, name)),
                     () -> McJtyFixture.cleared(mc.level, origin, name), 6, () -> {}));
         }
