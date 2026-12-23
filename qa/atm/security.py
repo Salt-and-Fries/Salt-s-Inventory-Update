@@ -21,6 +21,8 @@ PINS = {
 BLOCKS = {"sc-" + path: "securitycraft:" + path for path in (
     "block_change_detector", "block_pocket_manager", "projector", "keycard_reader", "trophy_system",
     "secure_trading_station", "security_camera", "laser_block", "inventory_scanner")}
+TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", "sc-projector")
+ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
 

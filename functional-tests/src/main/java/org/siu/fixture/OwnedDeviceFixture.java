@@ -1,9 +1,14 @@
 package org.siu.fixture;
 
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -15,7 +20,68 @@ import net.minecraft.world.level.block.state.properties.Property;
 public final class OwnedDeviceFixture {
     private OwnedDeviceFixture() {}
 
-    public static void place(ServerPlayer player, Level level, BlockPos pos, String id, Block block) {
+    public record Transfer(int slot, Item item, int count) {
+        public boolean delivered(AbstractContainerMenu menu) {
+            var result = menu.getSlot(slot).getItem();
+            return result.is(item) && result.getCount() == 1;
+        }
+
+        public boolean linked(AbstractContainerMenu menu) {
+            return delivered(menu) && !ItemStack.matches(menu.getSlot(slot).getItem(), new ItemStack(item));
+        }
+
+        public boolean complete(AbstractContainerMenu menu, Player player) {
+            var source = player.getInventory().getItem(9);
+            return delivered(menu) && menu.getCarried().isEmpty()
+                    && (count == 1 ? source.isEmpty() : source.is(item) && source.getCount() == count);
+        }
+    }
+
+    public static Transfer transfer(String id, Function<String, Item> items) {
+        return switch (id) {
+            case "securitycraft:inventory_scanner" -> new Transfer(0, Items.DIAMOND, 3);
+            case "securitycraft:projector" -> new Transfer(0, Items.OAK_STAIRS, 1);
+            case "securitycraft:security_camera" -> new Transfer(0, items.apply("securitycraft:lens"), 1);
+            case "securitycraft:keycard_reader" -> new Transfer(36, items.apply("securitycraft:keycard_lv1"), 1);
+            default -> null;
+        };
+    }
+
+    private static void dyeLens(ItemStack stack, String version) {
+        int rgb = 0x008099;
+        try {
+            if (version.equals("1.20.1")) {
+                stack.getItem().getClass().getMethod("setColor", ItemStack.class, int.class)
+                        .invoke(stack.getItem(), stack, rgb);
+            } else {
+                var dye = Class.forName("net.minecraft.world.item.component.DyedItemColor");
+                var component = Class.forName("net.minecraft.core.component.DataComponents").getField("DYED_COLOR").get(null);
+                Object tint = version.equals("1.21.1") ? dye.getConstructor(int.class, boolean.class).newInstance(rgb, true)
+                        : dye.getConstructor(int.class).newInstance(rgb);
+                ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
+                        .invoke(stack, component, tint);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare a dyed Security Craft camera lens", failure);
+        }
+    }
+
+    public static boolean downDisabled(AbstractContainerMenu menu, boolean server) {
+        try {
+            if (server) {
+                var block = menu.getClass().getField("be").get(menu);
+                return Boolean.FALSE.equals(block.getClass().getMethod("isSideEnabled", Direction.class)
+                        .invoke(block, Direction.DOWN));
+            }
+            var sides = (java.util.Map<?, ?>) menu.getClass().getField("sideConfig").get(menu);
+            return Boolean.FALSE.equals(sides.get(Direction.DOWN));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read laser state", failure);
+        }
+    }
+
+    public static void place(ServerPlayer player, Level level, BlockPos pos, String id, Block block,
+                             String version, Function<String, Item> items) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
@@ -29,6 +95,12 @@ public final class OwnedDeviceFixture {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         }
         install(player, level, pos, state);
+        var transfer = transfer(id, items);
+        if (transfer != null) {
+            var stack = new ItemStack(transfer.item(), transfer.count());
+            if (id.equals("securitycraft:security_camera")) dyeLens(stack, version);
+            player.getInventory().setItem(9, stack);
+        }
         player.inventoryMenu.broadcastFullState();
     }
 

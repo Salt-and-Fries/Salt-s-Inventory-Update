@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -39,6 +39,7 @@ SCREEN_PACKAGES = {
     **client.colony.SCREENS,
     client.engineering.MOD: client.engineering.SCREEN,
     client.railcraft.MOD: client.railcraft.SCREEN,
+    client.steves.MOD: client.steves.SCREEN,
     client.spells.MOD: client.spells.PACKAGE,
     client.magica.MOD: tuple(client.magica.PACKAGES.values()),
     client.vest.MOD: client.vest.ROOT,
@@ -174,6 +175,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.colony.BLOCKS
     if scenario == "engineering":
         return client.engineering.BLOCKS
+    if scenario == "steves":
+        return {name: block for name, (block, _) in client.steves.ROUTES.items()}
     if scenario == "railfleet":
         return {}
     if scenario in ("railcraft", "railworks"):
@@ -591,6 +594,13 @@ def verify(plan, expected, output):
             if frame["menu"] != client.circuitry.menu(source):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
+    if plan["scenario"] == "steves":
+        required[client.steves.CART] = client.steves.SCREEN + "GuiMinecart"
+        vehicles = {client.steves.CART: ("stevescarts:minecart",) * 2}
+        for label, target in (client.steves.ROUTES | vehicles).items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"]) != target:
+                raise RuntimeError(f"Unexpected Steve's Carts menu for {label}: {frame}")
     if plan["scenario"] == "railfleet":
         for label, menu in client.railcraft.carts(plan["minecraft"]).items():
             required[label] = client.railcraft.SCREEN
@@ -922,6 +932,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
+        required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
     if plan["scenario"] == "forcecraft":
         item_screens.update({item: client.forcecraft.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label: client.forcecraft.screen(block, plan["minecraft"]) for label, block in plan["blocks"].items()})
@@ -1414,7 +1425,7 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if plan["scenario"] == "security" and label.startswith("sc-"):
-            source = item or plan["blocks"][label]
+            source = item or plan["blocks"][label.removesuffix("-active")]
             expected_item_menu = client.security.menu(source)
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     source, expected_item_menu, client.security.screen(source)):

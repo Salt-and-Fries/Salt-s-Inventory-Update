@@ -69,6 +69,7 @@ import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.RailFixture;
+import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
@@ -3714,6 +3715,10 @@ public final class InWorldGameplayHarness {
                     extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("sc-")) {
+                    SteveCartFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("rail-formed-")) {
                     RailFixture.form(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
@@ -3861,7 +3866,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("sc-")) {
-                    OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
+                    OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                            VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
                 }
                 if (label.startsWith("classic-")) {
@@ -4104,6 +4110,11 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
+        if (label.equals("sc-activator") || label.equals("sc-distributor")) {
+            nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())));
+            return;
+        }
         if ((label.startsWith("nv-") || label.equals("fish-stand")) && expectedSlots == 0) {
             nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
@@ -4213,7 +4224,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4509,6 +4520,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (SCENARIO.equals("security")) securityControls(label, blockId);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
@@ -7266,7 +7278,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
@@ -7281,6 +7293,8 @@ public final class InWorldGameplayHarness {
                 ColonyProbe.settlement();
             }
             if (SCENARIO.equals("engineering")) crateCart();
+            if (SCENARIO.equals("steves")) addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
+                    () -> SteveCartFixture.vehicle(player(), serverLevel(), origin));
             return;
         }
         if (SCENARIO.equals("modular")) {
@@ -10970,6 +10984,38 @@ public final class InWorldGameplayHarness {
                             && player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static void securityControls(String name, String id) {
+        if (name.equals("sc-laser_block")) {
+            add(name + "-down", () -> clickProjected(new DesktopWindowBounds(50, 35, 1, 1), -1),
+                    () -> OwnedDeviceFixture.downDisabled(currentSession().menu(), false),
+                    () -> capture(name + "-active"), 8);
+            add(name + "-verify", () -> server(() -> OwnedDeviceFixture.downDisabled(serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
+        var transfer = OwnedDeviceFixture.transfer(id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+        if (transfer == null) return;
+        addTankInventory(name);
+        add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
+        add(name + "-insert", () -> clickSlot(transfer.slot(), left()),
+                () -> transfer.delivered(currentSession().menu()), () -> {}, 8);
+        if (transfer.count() > 1) {
+            add(name + "-return", () -> pickPlayer(9), () -> carried() == 0
+                    && transfer.complete(currentSession().menu(), mc.player), () -> {}, 7);
+        }
+        if (name.equals("sc-keycard_reader")) {
+            add(name + "-link", () -> clickProjected(new DesktopWindowBounds(43, 136, 1, 1), -1),
+                    () -> transfer.linked(currentSession().menu()), () -> {}, 9);
+        }
+        add(name + "-verify", () -> server(() -> transfer.complete(serverMenu(), player())
+                        && (!name.equals("sc-keycard_reader") || transfer.linked(serverMenu()))
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
+                    check(name + "-server", Boolean.TRUE.equals(task.join()));
+                    check(name + "-client", transfer.complete(currentSession().menu(), mc.player) && carried() == 0);
+                    capture(name + "-active");
+                }, 8);
     }
 
     private static void forceMachine(String label, String id) {
@@ -20649,7 +20695,8 @@ public final class InWorldGameplayHarness {
                 () -> entity.set((int) task.join()), 8);
         add("use-" + label, () -> {
             var vehicle = mc.level.getEntity(entity.get());
-            if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
+            if (label.equals(SteveCartFixture.CART)) SteveCartFixture.use(mc, vehicle);
+            else if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
                 call(mc.gameMode, "interact", mc.player, vehicle, new net.minecraft.world.phys.EntityHitResult(vehicle),
                         net.minecraft.world.InteractionHand.MAIN_HAND);
             else call(mc.gameMode, "interact", mc.player, vehicle, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -20660,10 +20707,10 @@ public final class InWorldGameplayHarness {
             check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", menu));
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            if (label.startsWith("railcart-")) RouterProbe.layout(label, "machine");
+            if (label.startsWith("railcart-") || label.equals(SteveCartFixture.CART)) RouterProbe.layout(label, "machine");
             capture(label);
         }, 12);
-        if (menu.endsWith("_locomotive"))
+        if (menu.endsWith("_locomotive") || label.equals(SteveCartFixture.CART))
             add("close-" + label, () -> closeWindows(), () -> sessions().isEmpty(), () -> {}, 5);
         add("remove-" + label, () -> server(() -> {
             serverLevel().getEntity(entity.get()).discard();

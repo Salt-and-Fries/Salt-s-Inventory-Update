@@ -80,6 +80,7 @@ import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.RailFixture;
+import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
@@ -270,6 +271,8 @@ final class NativeReference {
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
         if (plan.scenario.equals("railfleet")) for (var cart : RailFixture.Cart.values())
             if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
+        if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
+                p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
         if (plan.scenario.equals("engineering")) crateCart();
@@ -1788,11 +1791,15 @@ final class NativeReference {
         var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
         steps.add(new Step("place-" + label, () -> server(p -> entity.set(spawn.applyAsInt(p))),
                 () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 8, () -> {}));
-        steps.add(new Step("use-" + label, () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+        steps.add(new Step("use-" + label, () -> {
+                    var vehicle = mc.level.getEntity(entity.get());
+                    if (label.equals(SteveCartFixture.CART)) SteveCartFixture.use(mc, vehicle);
+                    else Client.interact(mc, vehicle);
+                },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu, 12, () -> capture(label, menu)));
-        // Locomotive controls remain valid while the train travels.
-        if (menu.endsWith("_locomotive")) close(label, false);
+        // Both mod authors leave the controls open while their carts move.
+        if (menu.endsWith("_locomotive") || label.equals(SteveCartFixture.CART)) close(label, false);
         steps.add(new Step("remove-" + label, () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + label))));
@@ -2680,6 +2687,37 @@ final class NativeReference {
                         require(editor.saved(p) && p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
                                 "ForceCraft standalone action failed " + name))));
         }
+    }
+
+    private void securityControls(String name, String id) {
+        if (name.equals("sc-laser_block")) {
+            steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
+                    () -> OwnedDeviceFixture.downDisabled(mc.player.containerMenu, false), 8,
+                    () -> capture(name + "-active", id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    OwnedDeviceFixture.downDisabled(p.containerMenu, true), "Laser DOWN side is still on")),
+                    () -> true, 5, () -> {}));
+            return;
+        }
+        var transfer = OwnedDeviceFixture.transfer(id, Client::item);
+        if (transfer == null) return;
+        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == transfer.count(), 6, () -> {}));
+        steps.add(new Step(name + "-insert",
+                () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(transfer.slot())),
+                () -> transfer.delivered(mc.player.containerMenu), 8, () -> {}));
+        if (transfer.count() > 1) {
+            steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> transfer.complete(mc.player.containerMenu, mc.player), 7, () -> {}));
+        }
+        if (name.equals("sc-keycard_reader")) {
+            steps.add(new Step(name + "-link", () -> Client.click(containerScreen(), 43, 136),
+                    () -> transfer.linked(mc.player.containerMenu), 9, () -> {}));
+        }
+        steps.add(new Step(name + "-verify", () -> server(p -> require(
+                transfer.complete(p.containerMenu, p) && (!name.equals("sc-keycard_reader") || transfer.linked(p.containerMenu)),
+                "Device transfer failed " + name)),
+                () -> transfer.complete(mc.player.containerMenu, mc.player), 8, () -> capture(name + "-active", id)));
     }
 
     private void forceMachine(String label, String id) {
@@ -4311,6 +4349,10 @@ final class NativeReference {
                 extreme.build(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("sc-")) {
+                SteveCartFixture.place(p, Client.level(p), origin, Client.block(id));
+                return;
+            }
             if (name.startsWith("rail-formed-")) {
                 RailFixture.form(p, Client.level(p), origin, id, Client::block);
                 return;
@@ -4747,6 +4789,7 @@ final class NativeReference {
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
         }
+        if (plan.scenario.equals("security")) securityControls(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -6587,7 +6630,7 @@ final class NativeReference {
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
         if (id.startsWith("securitycraft:")) {
-            OwnedDeviceFixture.place(player, level, origin, id, block);
+            OwnedDeviceFixture.place(player, level, origin, id, block, plan.minecraft, Client::item);
             return;
         }
         if (id.startsWith("classicpipes:")) {
