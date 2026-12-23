@@ -64,6 +64,12 @@ def items(mc, loader):
     return ITEMS
 
 
+def module_pages(mc, loader):
+    if mc == "1.20.1" or loader == "fabric":
+        return {}
+    return {"quarry-" + name + "-modules": PACKAGE + SCREENS["quarry_module"] for name in ("adv_quarry", "adv_pump")}
+
+
 def changes(mc, loader):
     controls = CONTROLS
     if mc == "1.20.1" and loader == "fabric":

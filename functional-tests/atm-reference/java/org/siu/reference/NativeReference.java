@@ -1734,6 +1734,24 @@ final class NativeReference {
     }
 
     private void quarryControls(String name, String id) {
+        if (name.equals(QuarryFixture.MOVER)) {
+            boolean classic = plan.minecraft.equals("1.20.1");
+            for (int i = 0; i < 2; i++) {
+                int slot = i;
+                steps.add(new Step(name + "-take-" + i, () -> Client.click(containerScreen(), playerSource(9 + slot)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+                steps.add(new Step(name + "-insert-" + i, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(slot).hasItem(),
+                        5, () -> {}));
+            }
+            steps.add(new Step(name + "-ready", () -> {}, () -> QuarryFixture.moverState(mc.player.containerMenu, classic, false),
+                    6, () -> capture(name + "-ready", id)));
+            steps.add(new Step(name + "-moved", () -> Client.click(containerScreen(), 88, classic ? 50 : 47),
+                    () -> QuarryFixture.moverState(mc.player.containerMenu, classic, true), 8, () -> capture(name + "-moved", id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    QuarryFixture.moverState(p.containerMenu, classic, true), "Enchantment not transferred")), () -> true, 4, () -> {}));
+            return;
+        }
         var control = QuarryFixture.control(name, plan.minecraft, plan.blocks.containsKey("quarry-quarry"));
         if (control == null) return;
         int[] initial = new int[1];
@@ -1748,6 +1766,14 @@ final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     control.current(p.containerMenu) == control.expected(initial[0], changed),
                     "Wrong quarry setting " + label)), () -> true, 4, () -> {}));
+        }
+        if (!plan.minecraft.equals("1.20.1") && !plan.blocks.containsKey("quarry-quarry")
+                && (name.equals("quarry-adv_pump") || name.equals("quarry-adv_quarry"))) {
+            String label = name + "-modules";
+            steps.add(new Step(label, () -> Client.click(containerScreen(), 31, 62),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("ModuleScreen"),
+                    8, () -> capture(label, id)));
         }
     }
 
@@ -2708,6 +2734,7 @@ final class NativeReference {
             }
             if (name.startsWith("quarry-")) {
                 QuarryFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(QuarryFixture.SETTER));
+                if (name.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p, Client.item(QuarryFixture.BASE), plan.minecraft);
                 return;
             }
             if (name.startsWith("mystical-")) {

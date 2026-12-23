@@ -19,6 +19,12 @@ class ForgeFixtureTests(unittest.TestCase):
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
 
+    def test_window_fallback_is_not_a_successful_capture(self):
+        self.assertRegex("[desktop] native template layout declined: Region pattern partially clips real slot 1",
+                         client.ERRORS)
+        self.assertRegex("[desktop] native template callback failed screen=GuiModularStorage", client.ERRORS)
+        self.assertNotRegex("SIU_GAMEPLAY_CHECK name=rf-modular_storage-captured-session status=PASS", client.ERRORS)
+
     def test_named_remap_keeps_only_unmodified_published_ec_companions(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")

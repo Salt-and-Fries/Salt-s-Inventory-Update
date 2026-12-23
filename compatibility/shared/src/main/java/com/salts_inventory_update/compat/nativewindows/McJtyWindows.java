@@ -2,21 +2,35 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** McJtyLib windows use a private widget tree. Retain its painted regions
  * and original hit tests, including controls outside the menu's image. */
-final class McJtyWindows {
-    private McJtyWindows() {}
+record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
 
     static void initializeClient() {
         if (!DesktopEnvironment.isModLoaded("mcjtylib")) return;
         DesktopClientApi.onClientStarted(client -> McJtyMenus.install());
         McJtyMenus.forInstalled((mod, name) ->
-                NativeWindowPolish.install(mod, mod + ":" + name, view -> layout(name, view)));
+                NativeWindowPolish.installTemplate(mod, mod + ":" + name, () -> new McJtyWindows(name)));
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        return layout(name, context.nativeView());
+    }
+
+    @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
+        // ModularStorageContainer parks its unused second card at (-18,-18).
+        // Its Y is then shifted with the row count, into the recipe sidebar.
+        // The stock UI never exposes it as a usable card or recipe cell.
+        if (name.equals("modular_storage") && index == 1 && cell.x() == -19) return null;
+        return cell;
     }
 
     static DesktopNativeLayout layout(String name, DesktopNativeView view) {

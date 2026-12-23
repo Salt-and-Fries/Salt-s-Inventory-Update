@@ -11,12 +11,12 @@ import time
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"pocket": pocket, "villagers": villagers, "mystical": mystical, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"aether": aether, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
@@ -34,7 +34,6 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
-            "aether-1.20.1", "aether-1.21.1",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
@@ -51,7 +50,7 @@ REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret
                     r"|github_pat_|gh[pousr]_|--userProperties", re.I)
 ERRORS = re.compile(r"Unable to initialize optional integration|Mixin apply.*salts_inventory"
                     r"|Couldn.t load (mod/)?salts_inventory_(update|compat) pack metadata"
-                    r"|AE2 desktop hooks do not match")
+                    r"|native template (?:layout declined|callback failed)|AE2 desktop hooks do not match")
 
 
 def write(path, value):
@@ -126,15 +125,6 @@ def prepare(profile, directory, *, reference=False):
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, runtime, expected = waystones_fixture(version, game)
-    elif scenario == "aether":
-        mc = version
-        if loader == "forge":
-            (game / "mods").mkdir(parents=True)
-            runtime, expected, artifacts = aether.stage_forge(directory / "forge-inputs")
-            receipt = {"source": "forge", "artifacts": artifacts}
-        else:
-            runtime, expected, receipt = aether.stage(game)
-        write(EVIDENCE / "aether-fixtures.json", receipt)
     elif scenario in ("aetherii", "energized"):
         mc = version
         runtime, expected, receipt = (aetherii if scenario == "aetherii" else energized).stage(game)
@@ -437,6 +427,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add(item + "-loaded")
             required.update(item + "-" + suffix for suffix in
                             ("client-lock", "server-lock", "released", "restored", "server-restored", "unique"))
+        if "quarry-mover" in menus:
+            frames.update(("quarry-mover-ready", "quarry-mover-moved"))
+            required.add("quarry-mover-moved-server")
+        pages = quarry.module_pages(mc, loader)
+        frames.update(pages)
+        required.update(page + suffix for page in pages for suffix in ("-replaced", "-authority"))
+        required.update(name + "-api-definition" for name in quarry.blocks(mc, loader))
         states = quarry.changes(mc, loader)
         frames.update(states)
         required.update(frame + "-server" for frame in states)
@@ -602,6 +599,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(energized.CONTROLS)
         required.update(name + "-server" for name in energized.CONTROLS)
         frames.update(menus)
+        required.update(name + "-menu-type" for name in menus)
+    elif scenario == "modular":
+        menus = set(modular.BLOCKS) | set(modular.held(mc))
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
@@ -972,8 +972,8 @@ def launch(profile):
         with log.open(encoding="utf8", errors="replace") as stream:
             complete = False
             for line in stream:
-                if ERRORS.search(line):
-                    raise RuntimeError("Optional integration failed during game launch")
+                if error := ERRORS.search(line):
+                    raise RuntimeError("Optional integration failed, see launch.log for " + error[0])
                 complete |= "SIU_GAMEPLAY_SUMMARY status=PASS" in line
         if not complete:
             raise RuntimeError("No successful in-world summary")

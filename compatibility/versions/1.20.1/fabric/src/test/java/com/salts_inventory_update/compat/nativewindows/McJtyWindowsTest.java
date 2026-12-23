@@ -34,6 +34,16 @@ class McJtyWindowsTest {
         for (var region : layout.regions()) assertFalse(region.contains(85, 161));
     }
 
+    @Test void hiddenCardNeverCapturesTheEdgeOfThePatternPanel() {
+        var template = new McJtyWindows("modular_storage");
+        var card = new DesktopWindowBounds(-19, 65, 18, 18);
+        assertNull(template.nativeSlotBounds(1, card));
+        var well = new DesktopWindowBounds(4, 240, 18, 18);
+        assertSame(well, template.nativeSlotBounds(1, well));
+        var recipe = new DesktopWindowBounds(-62, 126, 18, 18);
+        assertSame(recipe, template.nativeSlotBounds(539, recipe));
+    }
+
     @Test void noInventoryRetainsFullControlSurface() {
         var layout = McJtyWindows.layout("dialing_device", view(256, 224, 0, 0));
         assertEquals(252, layout.width());

@@ -3610,6 +3610,8 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("quarry-")) {
                     QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
+                    if (label.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.BASE), VersionInfo.MINECRAFT_VERSION);
                     return null;
                 }
                 if (label.startsWith("mystical-")) {
@@ -7092,6 +7094,28 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addQuarryControls(String name) {
+        if (name.equals(QuarryFixture.MOVER)) {
+            boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            add(name + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).isEnchanted(), () -> {}, 6);
+            for (int i = 0; i < 2; i++) {
+                int slot = i;
+                add(name + "-take-" + i, () -> {
+                    var point = slotPoint(0, 9 + slot, windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                }, () -> carried() == 1, () -> {}, 6);
+                add(name + "-insert-" + i, () -> clickSlot(slot, left()),
+                        () -> carried() == 0 && currentSession().menu().getSlot(slot).hasItem(), () -> {}, 6);
+            }
+            add(name + "-ready", () -> {}, () -> QuarryFixture.moverState(currentSession().menu(), classic, false),
+                    () -> capture(name + "-ready"), 6);
+            add(name + "-moved", () -> clickProjected(new DesktopWindowBounds(88, classic ? 50 : 47, 1, 1), -1),
+                    () -> QuarryFixture.moverState(currentSession().menu(), classic, true), () -> capture(name + "-moved"), 8);
+            add(name + "-verify", () -> server(() -> QuarryFixture.moverState(serverMenu(), classic, true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-moved-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
         var control = QuarryFixture.control(name, VersionInfo.MINECRAFT_VERSION,
                 "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
         if (control == null) return;
@@ -7109,6 +7133,10 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server",
                             Integer.valueOf(control.expected(initial[0], changed)).equals(task.join())), 5);
         }
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))
+                && (name.equals("quarry-adv_pump") || name.equals("quarry-adv_quarry")))
+            machinePage(name + "-modules", () -> clickProjected(new DesktopWindowBounds(31, 62, 1, 1), -1),
+                    "quarryplus:gui_quarry_module");
     }
 
     private static void addMysticalControls(String name) {

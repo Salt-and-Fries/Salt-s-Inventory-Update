@@ -1,6 +1,7 @@
 """The original Aether menus and bundled equipment providers, distinct from Aether II."""
-from . import forge, pack
+from . import pack
 
+PROFILES = ("1.20.1", "1.21.1")
 BLOCKS = {"aether-" + key: "aether:" + key for key in ("altar", "freezer", "incubator")}
 BOOK = "aether:book_of_lore"
 ITEMS = {"aether-lore": BOOK}
@@ -25,10 +26,12 @@ def stage_forge(directory):
            "size": 39746319, "sha512": "e45d040345b86b7bb9f4548477937932c3fc2bcb72bad0f0246b50282eaf445f"
                                        "70c8af8264ee6290bc24ef9981802f791c0ee0cb9b710b07d1d99bf360f48131"}
     pack.download(pin, directory)
-    return "47.4.0", {"aether": "1.20.1-1.5.2-neoforge"}, forge.artifacts(directory, [pin])
+    return "47.4.0", {"aether": "1.20.1-1.5.2-neoforge"}, {"source": "forge", "files": [pin]}
 
 
-def stage(game):
+def stage(mc, game):
+    if mc == "1.20.1":
+        return stage_forge(game)
     lock = pack.read_lock("atm10")
     files = [f for f in lock["files"] if f["project"] in (255308, 532610)]
     for pin in files:
