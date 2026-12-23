@@ -18,7 +18,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
-import com.salts_inventory_update.compat.nativewindows.StationJei;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
@@ -321,7 +321,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
 
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
-        return StationJei.supports(menu)
+        return NativeCraftingJei.supports(menu)
             || menu instanceof NativeRecipeMenu target && (aeJei || target instanceof RefinedRecipeTarget)
                 && target.siu$hasRecipeTarget();
     }
@@ -347,7 +347,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
             return null;
         }
 
-        if (StationJei.supports(menu)) return StationJei.plan(menu, layout, handler);
+        if (NativeCraftingJei.supports(menu)) return NativeCraftingJei.plan(menu, layout, handler);
         if (supportsNativeTransfer(menu)) return NativeJeiTransfers.plan(menu, layout, handler,
                 () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"));
         Object rawRecipe = layout.getRecipe();

@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /** Forge 1.20.1 multiplexes messages through one SimpleChannel. Only the
  * storage actions in OccultismPackets.registerMessages are allowed through. */
 final class OccultWire {
+    static final String HANDLER = OccultStorage.ROOT + "integration.jei.StorageControllerRecipeTransferHandler";
     static final String PACKETS = OccultStorage.ROOT + "network.";
     static final Class<?> BUFFER = FriendlyByteBuf.class;
     private static final ResourceLocation SNAPSHOT = new ResourceLocation("salts_inventory_compat", "occultism/snapshot");

@@ -7,7 +7,6 @@
   "mixins": [
     "OccultSatchelMixin",
     "OccultRemoteMixin",
-    "OccultMenuMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",
     "StationResultMixin",
@@ -59,6 +58,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "OccultMenuMixin",
     "OccultScreenMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",

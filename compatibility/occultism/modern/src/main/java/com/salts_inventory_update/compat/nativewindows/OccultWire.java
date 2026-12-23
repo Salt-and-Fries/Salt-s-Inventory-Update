@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Each modern Occultism action owns a distinct payload id. */
 final class OccultWire {
+    static final String HANDLER = OccultStorage.ROOT + "integration.jei.impl.StorageControllerRecipeTransferHandler";
     static final String PACKETS = OccultStorage.ROOT + "network.messages.";
     static final Class<?> BUFFER = RegistryFriendlyByteBuf.class;
     private static final CustomPacketPayload.Type<?> SNAPSHOT = type("MessageUpdateStacks");

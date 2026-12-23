@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.SessionFragments;
 import io.netty.buffer.Unpooled;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,27 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * Only the native player panel is removed. Every reply stays with its original screen. */
 public abstract class OccultStorageWindow implements DesktopNativeTemplate<AbstractContainerMenu, SessionFragments> {
     private static final ThreadLocal<Screen> REPLY = new ThreadLocal<>();
+
+    public interface Target extends NativeCraftingMenu {
+        int siu$rows();
+        void siu$rows(int count);
+        @Nullable DesktopNativeContext<?, ?> siu$storageOwner();
+        void siu$storageOwner(@Nullable DesktopNativeContext<?, ?> owner);
+
+        @Override default String siu$craftTransferHandler() { return OccultWire.HANDLER; }
+        @Override default boolean siu$hasRecipeTarget() {
+            var owner = siu$storageOwner();
+            if (owner == null || owner.model() != this || !owner.windowHandle().isOpen()
+                    || !owner.visible() || !owner.inventoryAvailable() || !owner.carriedStack().isEmpty()) return false;
+            var menu = (AbstractContainerMenu) this;
+            return owner.sessionId() == menu.containerId
+                && DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
+        }
+
+        @Override default void siu$invokeRecipeTransfer(Runnable action) {
+            if (siu$hasRecipeTarget()) siu$storageOwner().runNativeAction(screen -> action.run());
+        }
+    }
 
     static void install(Supplier<OccultStorageWindow> factory) {
         if (!DesktopEnvironment.isModLoaded(OccultStorage.MOD)) return;
@@ -38,7 +60,7 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context) {
-        int rows = ((OccultStorage.Geometry) context.model()).siu$rows();
+        int rows = ((Target) context.model()).siu$rows();
         return layout(context.nativeView(), rows);
     }
 
@@ -50,21 +72,32 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
         int left = grid.x() - (modern ? 63 : 36);
         int height = grid.y() + grid.height() + (modern ? 6 : 5) - top;
         int pad = modern ? 5 : 12;
-        var terminal = new DesktopWindowBounds(left, top, modern ? 218 : 176, height);
+        // The classic gray backdrop joins the removed inventory. Trim its bevel
+        // so SIU supplies the single border. The modern strip extends three
+        // pixels beyond its body on each side, over the original tabs.
+        var terminal = modern ? new DesktopWindowBounds(left + 3, top, 212, height)
+            : new DesktopWindowBounds(left + 4, top + 4, 168, height - 4);
         var request = new DesktopWindowBounds(order.x() - pad, order.y() - pad, 18 + pad * 2, 18 + pad * 2);
         // On classic screens these tabs used to sit beside the now-detached player inventory.
         int width = modern ? 26 : 24;
         var tabs = new DesktopWindowBounds(modern ? -2 : 27, modern ? 0 : 72, width, 58);
-        return DesktopNativeLayout.builder().keep("terminal", terminal, 0, 0)
+        var frame = DesktopNativeLayout.builder().keep("terminal", terminal, modern ? 3 : 0, 0);
+        if (modern) {
+            frame.keep("search-left", new DesktopWindowBounds(left, top, 3, 21), 0, 0)
+                .keep("search-right", new DesktopWindowBounds(left + 215, top, 3, 21), 215, 0);
+        }
+        return frame
             .exterior("order", request, -request.width() - 4, 25)
-            .exterior("mode", tabs, -width, 20 + height - tabs.height()).build();
+            .exterior("mode", tabs, -width, 20 + terminal.height() - tabs.height()).build();
     }
 
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+        if (context instanceof DesktopNativeContext<?, ?> owner) ((Target) context.model()).siu$storageOwner(owner);
         if (context instanceof DesktopInputContext<?, ?> input) OccultWire.refresh(input);
     }
 
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+        ((Target) context.model()).siu$storageOwner(null);
         context.state().clear();
     }
 

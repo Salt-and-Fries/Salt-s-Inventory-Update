@@ -17,7 +17,7 @@ import java.util.Set;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
-import com.salts_inventory_update.compat.nativewindows.StationJei;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -316,7 +316,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
 
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
-        return StationJei.supports(menu);
+        return NativeCraftingJei.supports(menu);
     }
 
     @Override
@@ -340,7 +340,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
             return null;
         }
 
-        if (supportsNativeTransfer(menu)) return StationJei.plan(menu, layout, handler);
+        if (supportsNativeTransfer(menu)) return NativeCraftingJei.plan(menu, layout, handler);
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

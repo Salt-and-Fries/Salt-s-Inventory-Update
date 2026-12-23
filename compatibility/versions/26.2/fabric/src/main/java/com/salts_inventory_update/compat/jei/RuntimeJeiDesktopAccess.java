@@ -26,7 +26,9 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSource;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.compat.CompatibilityLog;
@@ -69,7 +71,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
-final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
+final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
     private final java.util.Map<IRecipeSlotDrawable,HitGeometry> controllerHitBounds=new java.util.WeakHashMap<>();
@@ -324,6 +326,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
+        return NativeCraftingJei.supports(menu);
+    }
+
+    @Override
     public RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu) {
         if (recipe == null || menu == null) {
             this.debugTransfer("plan-null-input", "plan skipped reason=null-input recipe={} menu={}", recipe == null ? "null" : recipe.uid(), this.describeMenu(menu));
@@ -344,6 +351,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
             return null;
         }
 
+        if (supportsNativeTransfer(menu)) return NativeCraftingJei.plan(menu, layout, handler);
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

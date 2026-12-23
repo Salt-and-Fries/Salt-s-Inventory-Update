@@ -1,6 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
-import com.salts_inventory_update.compat.nativewindows.OccultStorage;
+import com.salts_inventory_update.compat.nativewindows.OccultStorageWindow;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -18,6 +18,6 @@ abstract class OccultScreenMixin {
     @Inject(method = {"init", "m_7856_"}, at = @At("RETURN"), remap = false)
     private void siu$measure(CallbackInfo ci) {
         var menu = ((AbstractContainerScreen<?>) (Object) this).getMenu();
-        ((OccultStorage.Geometry) menu).siu$rows(rows);
+        ((OccultStorageWindow.Target) menu).siu$rows(rows);
     }
 }

@@ -84,10 +84,14 @@ public enum OccultNetwork {
     }
 
     public boolean owner(Level level, BlockPos origin, AbstractContainerMenu menu, int expectedDiamonds) {
+        return owner(level, origin, menu, expectedDiamonds, 23);
+    }
+
+    private boolean owner(Level level, BlockPos origin, AbstractContainerMenu menu, int expectedDiamonds, int expectedEmeralds) {
         try {
             var controller = menu.getClass().getMethod("getStorageController").invoke(menu);
             return controller != null && controller == level.getBlockEntity(origin)
-                && contains(controller.getClass().getMethod("getStacks").invoke(controller), expectedDiamonds);
+                && contains(controller.getClass().getMethod("getStacks").invoke(controller), expectedDiamonds, expectedEmeralds);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing Occultism controller", error);
         }
@@ -100,19 +104,45 @@ public enum OccultNetwork {
     public boolean populated(AbstractContainerMenu menu, int expectedDiamonds) {
         try {
             var cache = menu.getClass().getMethod("getClientStorageCache").invoke(menu);
-            return cache != null && contains(cache.getClass().getMethod("stacks").invoke(cache), expectedDiamonds);
+            return cache != null && contains(cache.getClass().getMethod("stacks").invoke(cache), expectedDiamonds, 23);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing Occultism storage cache", error);
         }
     }
 
-    private static boolean contains(Object values, int expectedDiamonds) {
+    public static boolean emeraldGrid(AbstractContainerMenu menu) {
+        if (!menu.getSlot(0).getItem().is(Items.EMERALD_BLOCK)) return false;
+        for (int slot = 1; slot <= 9; slot++) {
+            var stack = menu.getSlot(slot).getItem();
+            if (!stack.is(Items.EMERALD) || stack.getCount() != 1) return false;
+        }
+        return true;
+    }
+
+    /** Some releases refill the grid after taking a result. Count real items only. */
+    public boolean conserved(ServerPlayer player, Level level, BlockPos origin, AbstractContainerMenu menu, boolean crafted) {
+        if (!player.inventoryMenu.getCarried().isEmpty()) return false;
+        int blocks = 0;
+        int emeralds = 0;
+        for (int index = 0; index < player.getInventory().getContainerSize(); index++) {
+            var stack = player.getInventory().getItem(index);
+            if (stack.is(Items.EMERALD_BLOCK)) blocks += stack.getCount();
+            if (stack.is(Items.EMERALD)) emeralds += stack.getCount();
+        }
+        for (int slot = 1; slot <= 9; slot++) {
+            var stack = menu.getSlot(slot).getItem();
+            if (stack.is(Items.EMERALD)) emeralds += stack.getCount();
+        }
+        return blocks == (crafted ? 1 : 0) && owner(level, origin, menu, 7, 23 - 9 * blocks - emeralds);
+    }
+
+    private static boolean contains(Object values, int expectedDiamonds, int expectedEmeralds) {
         if (!(values instanceof List<?> stacks)) return false;
         int emerald = 0, diamond = 0;
         for (var entry : stacks) {
             if (entry instanceof ItemStack item && item.is(Items.EMERALD)) emerald += item.getCount();
             if (entry instanceof ItemStack item && item.is(Items.DIAMOND)) diamond += item.getCount();
         }
-        return emerald == 23 && diamond == expectedDiamonds;
+        return emerald == expectedEmeralds && diamond == expectedDiamonds;
     }
 }

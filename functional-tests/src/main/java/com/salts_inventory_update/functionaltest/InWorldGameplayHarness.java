@@ -8323,10 +8323,66 @@ public final class InWorldGameplayHarness {
         return new double[]{x, y};
     }
 
+    private static double[] nativeCraftingButton(String label, net.minecraft.world.item.Item result, boolean ready,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+        var point = new double[2];
+        add(label + "-open", () -> {
+            if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            access.setFilterText("");
+            var item = new ItemStack(result);
+            call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
+                com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+        }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add(label + "-hover", () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                var plan = access.recipeTransferPlan(recipe, currentSession().menu());
+                if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != ready) continue;
+                var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                double x = number(rect, "x") + number(rect, "width") / 2.0;
+                double y = number(rect, "y") + number(rect, "height") / 2.0;
+                var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                if (hit == null || (boolean) call(call(hit, "availability"), "craftable") != ready) continue;
+                check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
+                    && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
+                point[0] = x;
+                point[1] = y;
+                transfer[0] = plan.nativeAction();
+                hudPointerAt(x, y);
+                return;
+            }
+            throw new IllegalStateException("Missing native recipe action for " + label);
+        }, () -> true, () -> capture(label), 6);
+        return point;
+    }
+
+    private static void occultCrafting(OccultNetwork fixture, com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+        add("occnet-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+        var point = nativeCraftingButton("occnet-jei", Items.EMERALD_BLOCK, true, transfer);
+        add("occnet-fill", () -> clickAt(point[0], point[1]),
+            () -> !DesktopContainerClient.hasPendingSlotMutations() && OccultNetwork.emeraldGrid(currentSession().menu()),
+            () -> capture("occnet-filled"), 10);
+        add("occnet-authority", () -> server(() -> OccultNetwork.emeraldGrid(serverMenu())
+            && fixture.conserved(player(), serverLevel(player()), origin, serverMenu(), false)),
+            InWorldGameplayHarness::taskDone, () -> check("occnet-jei-server", Boolean.TRUE.equals(task.join())), 8);
+        add("occnet-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 5);
+        add("occnet-craft", () -> clickSlot(0, left()), () -> carried() == 1, () -> check("occnet-crafted",
+            ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD_BLOCK)), 8);
+        add("occnet-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add("occnet-count", () -> server(() -> fixture.conserved(player(), serverLevel(player()), origin, serverMenu(), true)),
+            InWorldGameplayHarness::taskDone, () -> check("occnet-conserved", Boolean.TRUE.equals(task.join())), 8);
+    }
+
     private static double[] occultFirstCell() {
         var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
         var area = layout.regions().stream().filter(region -> region.id().equals("terminal")).findFirst().orElseThrow().source();
-        return projectedPoint(new DesktopWindowBounds(area.x() + 17, area.y() + 32, 1, 1), -1);
+        return projectedPoint(new DesktopWindowBounds(area.x() + 14, area.y() + 30, 1, 1), -1);
     }
 
     private static void occultBalance(OccultNetwork fixture, int held) {
@@ -8383,10 +8439,18 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         }, () -> carried() == 0 && fixture.populated(currentSession().menu()), () -> {}, 10);
         occultBalance(fixture, 0);
+        var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        if (fixture == OccultNetwork.REMOTE) occultCrafting(fixture, transfer);
         add(label + "-close", InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty() && nativeScreen() == null,
             () -> check(label + "-closed", carried() == 0
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 8);
+        if (fixture == OccultNetwork.REMOTE) add("occnet-expired", () -> {
+            transfer[0].transfer().accept(false);
+            transfer[0] = null;
+            server(() -> !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()));
+        }, InWorldGameplayHarness::taskDone, () -> check("occnet-stale",
+            Boolean.TRUE.equals(task.join()) && sessions().isEmpty() && carried() == 0), 6);
     }
 
     private static final class SatchelProbe {
@@ -8758,38 +8822,7 @@ public final class InWorldGameplayHarness {
 
         private static void recipe(boolean ready, com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
             String label = ready ? "station-jei-ready" : "station-jei-missing";
-            var point = new double[2];
-            add(label + "-open", () -> {
-                if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
-                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-                access.setFilterText("");
-                var item = new ItemStack(ready ? Items.IRON_TRAPDOOR : Items.IRON_BLOCK);
-                call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
-                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
-            }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
-            add(label + "-hover", () -> {
-                var window = windowKind("JEI");
-                var category = call(screen(), "selectedRecipeBrowserCategory", window);
-                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-                for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
-                    var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
-                    var plan = access.recipeTransferPlan(recipe, currentSession().menu());
-                    if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != ready) continue;
-                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
-                    double x = number(rect, "x") + number(rect, "width") / 2.0;
-                    double y = number(rect, "y") + number(rect, "height") / 2.0;
-                    var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
-                    if (hit == null || (boolean) call(call(hit, "availability"), "craftable") != ready) continue;
-                    check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
-                        && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
-                    point[0] = x;
-                    point[1] = y;
-                    transfer[0] = plan.nativeAction();
-                    hudPointerAt(x, y);
-                    return;
-                }
-                throw new IllegalStateException("Missing native recipe action for " + label);
-            }, () -> true, () -> capture(label), 6);
+            var point = nativeCraftingButton(label, ready ? Items.IRON_TRAPDOOR : Items.IRON_BLOCK, ready, transfer);
             add(label + "-click", () -> clickAt(point[0], point[1]),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && (!ready || trapdoor(currentSession().menu())),
                 () -> {

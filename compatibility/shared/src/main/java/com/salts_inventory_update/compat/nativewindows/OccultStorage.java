@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
@@ -10,6 +11,8 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,15 +35,10 @@ public final class OccultStorage {
 
     private OccultStorage() {}
 
-    public interface Geometry {
-        int siu$rows();
-        void siu$rows(int count);
-    }
-
     enum Action {
         REFRESH("RequestStacks", 1), CLEAR("ClearCraftingMatrix", 5), TAKE("TakeItem", 6),
         INSERT("InsertMouseHeldItem", 8), ORDER("RequestOrder", 9), SORT("SortItems", 10),
-        SETTINGS("UpdateStorageSettings", 28);
+        TEMPLATE("SetRecipe", 4), RECIPE("SetRecipeByID", 19), SETTINGS("UpdateStorageSettings", 28);
 
         final String name;
         final int legacy;
@@ -138,6 +136,26 @@ public final class OccultStorage {
         }
     }
 
+    // JEI sends at most five alternatives per grid cell for recipes unavailable by id.
+    // The original receiver extracts matching items from the actual inventory and controller.
+    private static boolean permitsTemplates(ServerPlayer player, Object value) {
+        if (!(value instanceof CompoundTag tag) || tag.isEmpty() || tag.size() > 9) return false;
+        int cells = 0;
+        for (int i = 0; i < 9; i++) {
+            var slot = tag.get("s" + i);
+            if (slot == null) continue;
+            if (!(slot instanceof ListTag choices) || choices.isEmpty() || choices.size() > 5) return false;
+            for (var choice : choices) {
+                if (!(choice instanceof CompoundTag stackTag)) return false;
+                var stack = OccultRecipes.stack(player, stackTag);
+                if (stack.isEmpty() || DesktopItemSources.anyLockedSourceMatches(player, source -> source.is(stack.getItem())))
+                    return false;
+            }
+            cells++;
+        }
+        return cells == tag.size();
+    }
+
     private static boolean loaded(BlockEntity entity) {
         var level = entity.getLevel();
         var position = entity.getBlockPos();
@@ -165,6 +183,10 @@ public final class OccultStorage {
             int button = (int) field(packet, "mouseButton");
             return (button == 0 || button == 1) && context.carriedStack().isEmpty() == (action == Action.TAKE);
         }
+        if (action == Action.RECIPE)
+            return context.carriedStack().isEmpty() && OccultRecipes.allowed(player, field(packet, "id"));
+        if (action == Action.TEMPLATE)
+            return context.carriedStack().isEmpty() && permitsTemplates(player, field(packet, "nbt"));
         if (action == Action.SORT)
             return remote ? ((DesktopNativeItemSource) menu).desktopSourceItem(player) == player.getMainHandItem()
                 : owner.getBlockPos().equals(field(packet, "entityPosition"));

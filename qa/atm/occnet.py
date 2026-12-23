@@ -1,11 +1,25 @@
 """One real Occultism storage controller reused through all three opening routes."""
 
-from .occultism import PROFILES, stage
+from . import occultism, pack
+from .occultism import PROFILES
 
 ROOT = "com.klikli_dev.occultism.client.gui.storage."
 ROUTES = {"occnet-controller": ("StorageControllerGui", "occultism:storage_controller"),
           "occnet-wormhole": ("StableWormholeGui", "occultism:stable_wormhole"),
           "occnet-remote": ("StorageRemoteGui", "occultism:storage_remote")}
-FRAMES = set(ROUTES) | {label + "-withdrawn" for label in ROUTES}
+FRAMES = set(ROUTES) | {label + "-withdrawn" for label in ROUTES} | {"occnet-jei", "occnet-filled"}
 CHECKS = {label + "-" + check for label in ROUTES for check in
           ("route", "inventory", "authority", "cursor", "extracted", "restored", "closed")}
+CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occnet-conserved", "occnet-stale"})
+
+
+def stage(version, game):
+    loader, expected, evidence = occultism.stage(version, game)
+    if version == "1.21.1":
+        lock = pack.read_lock(PROFILES[version])
+        for project in (238222, 1689768):
+            entry, = [pin for pin in lock["files"] if pin["project"] == project]
+            pack.download(entry, game)
+            evidence["files"].append(entry)
+        expected.update(jei="19.76.1.484", mezz_config="0.7.5")
+    return loader, expected, evidence

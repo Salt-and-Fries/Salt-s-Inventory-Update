@@ -1,14 +1,17 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
-import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Attached to the client menu only for the native window's lifetime. */
-public interface StationTarget extends NativeRecipeMenu {
+public interface StationTarget extends NativeCraftingMenu {
+    @Override default String siu$craftTransferHandler() {
+        return StationSupport.ROOT + "integration.jei.StationTransferHandler";
+    }
+
     void siu$stationInput(@Nullable DesktopInputContext<?, ?> context);
     @Nullable DesktopInputContext<?, ?> siu$stationInput();
 

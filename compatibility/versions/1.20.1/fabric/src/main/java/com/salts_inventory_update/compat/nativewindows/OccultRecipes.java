@@ -1,0 +1,26 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+
+/** Resolve the publisher's recipe id on the server before its handler mutates the grid. */
+final class OccultRecipes {
+    private OccultRecipes() {}
+
+    static boolean allowed(ServerPlayer player, Object id) {
+        if (!(id instanceof ResourceLocation key)) return false;
+        var recipe = player.level().getServer().getRecipeManager()
+            .byKey(key).orElse(null);
+        return recipe instanceof CraftingRecipe crafting
+            && !DesktopItemSources.anyLockedSourceMatches(player, stack ->
+                crafting.getIngredients().stream().anyMatch(ingredient -> ingredient.test(stack)));
+    }
+
+    static ItemStack stack(ServerPlayer player, CompoundTag tag) {
+        return ItemStack.of(tag);
+    }
+}
