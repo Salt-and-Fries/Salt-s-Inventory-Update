@@ -17,6 +17,13 @@ final class IndustrialLayout {
 
     private IndustrialLayout() {}
 
+    static DesktopNativeLayout blackHoleController(int titleWidth) {
+        var grid = new DesktopWindowBounds(48, 14, 80, 82);
+        int width = Math.max(grid.width(), Math.min(BODY.width(), titleWidth + 30));
+        return DesktopNativeLayout.builder().canvas(width, grid.height())
+                .keep("controller", grid, (width - grid.width()) / 2, 0).build();
+    }
+
     static DesktopNativeLayout transport(boolean augments) {
         var panel = new DesktopWindowBounds(4, 15, 168, 66);
         var layout = DesktopNativeLayout.builder().keep("transport", panel, 0, 0);

@@ -29,10 +29,16 @@ public final class TransportFixture {
 
     private static boolean conveyor(String name) { return name.startsWith("conveyor-"); }
 
+    // A same-tick swap can coalesce the air and replacement block updates.
+    // ConveyorTile.loadAdditional retains its existing upgrade per side.
+    // Finish the removal on both sides before preparing the next attachment.
+    public static void clear(Level level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+    }
+
     public static void place(ServerPlayer player, Level level, BlockPos pos, String name, Block base, Block attached) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(pos.east(), attached.defaultBlockState());
         level.setBlockAndUpdate(pos, base.defaultBlockState());
         base.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(base.asItem()));

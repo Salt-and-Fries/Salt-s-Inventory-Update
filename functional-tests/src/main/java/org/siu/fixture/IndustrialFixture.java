@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 /** Observe real Titanium controls through the tile, independently of the host screen. */
 public final class IndustrialFixture {
     public static final String CHAMBER = "industrial-dissolution_chamber";
+    public static final String UNIT = "industrial-simple_black_hole_unit";
     public static final String DRILL = "infinity-drill";
     public static final String BAG = "infinity-backpack";
 

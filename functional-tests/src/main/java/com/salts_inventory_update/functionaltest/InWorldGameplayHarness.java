@@ -3505,6 +3505,11 @@ public final class InWorldGameplayHarness {
         boolean reactor = label.equals(PowahFixture.REACTOR);
         java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
                 ? origin.south() : origin.offset(offset, 0, 0);
+        if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
+            TransportFixture.clear(serverLevel(), position.get());
+            return null;
+        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                () -> {}, 4);
         add("fixture-"+label, () -> {
             closeWindows();
             server(() -> {
@@ -3650,7 +3655,9 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor") || DrawerFixture.controller(label)) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+        boolean crouch = label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+                || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
+        if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
         if (reactor) {
             add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
@@ -3835,7 +3842,7 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor") || DrawerFixture.controller(label)) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+        if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid();
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},

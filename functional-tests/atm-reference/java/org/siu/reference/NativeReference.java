@@ -2184,6 +2184,9 @@ final class NativeReference {
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
+        if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
+                () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
+                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
         steps.add(new Step("fixture-" + name, () -> server(p -> {
             if (structure != null) {
                 structure.build(Client.level(p), origin, name, Client::block);
@@ -2291,7 +2294,9 @@ final class NativeReference {
         if (name.startsWith("drawer-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
-        if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor") || DrawerFixture.controller(name)) steps.add(new Step(name + "-sneak",
+        boolean crouch = name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+                || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
+        if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
@@ -2315,8 +2320,7 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
-                    if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
-                            || DrawerFixture.controller(name)) mc.options.keyShift.setDown(false);
+                    if (crouch) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
                             mc.player.containerMenu, name), "Wrong transport upgrade " + name);

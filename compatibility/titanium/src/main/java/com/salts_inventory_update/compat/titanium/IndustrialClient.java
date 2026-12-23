@@ -21,12 +21,16 @@ public final class IndustrialClient {
             if (type != null) DesktopClientApi.registerNativeMatcher(IndustrialVersion.ID, 95, Set.of(type),
                     lookup -> TitaniumWindows.owns(lookup.menu()), lookup -> {
                         var stack = TitaniumWindows.infinity(lookup.menu());
-                        return stack.isEmpty() ? new Machine() : new Portable(IndustrialLayout.infinity(TitaniumWindows.backpack(stack)));
+                        if (!stack.isEmpty()) return new Fixed(IndustrialLayout.infinity(TitaniumWindows.backpack(stack)));
+                        var owner = ((BasicAddonContainer) lookup.menu()).getProvider();
+                        if (owner.getClass().getName().equals(TitaniumWindows.CONTROLLER))
+                            return new Fixed(IndustrialLayout.blackHoleController(client.font.width(lookup.title())));
+                        return new Machine();
                     });
         }));
     }
 
-    private record Portable(DesktopNativeLayout layout) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    private record Fixed(DesktopNativeLayout layout) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             return layout;
         }

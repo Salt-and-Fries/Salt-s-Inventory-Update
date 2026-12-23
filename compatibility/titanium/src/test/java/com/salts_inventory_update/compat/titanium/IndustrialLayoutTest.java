@@ -7,6 +7,19 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IndustrialLayoutTest {
+    @Test void blackHoleControllerCentersAllSixteenSlotsAcrossTranslations() {
+        for (int title : new int[]{14, 102, 280}) {
+            var layout = IndustrialLayout.blackHoleController(title);
+            var grid = layout.placements(new DesktopWindowBounds(51, 18, 74, 74)).get(0).bounds();
+            assertEquals(layout.width() / 2, grid.x() + 37);
+            for (int id = 0; id < 16; id++) {
+                var slot = new DesktopWindowBounds(52 + id % 4 * 18, 19 + id / 4 * 18, 18, 18);
+                assertEquals(1, layout.placements(slot).size());
+            }
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 101, 18, 18)).isEmpty());
+        }
+    }
+
     @Test void transportUsesItsOwnInventoryOriginAndOnlyProjectsInstalledUpgradeWells() {
         for (boolean augments : new boolean[]{true, false}) {
             var layout = IndustrialLayout.transport(augments);

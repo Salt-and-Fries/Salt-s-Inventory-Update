@@ -20,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 public final class TitaniumWindows {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     static final List<String> TRANSPORT = List.of("industrialforegoing:conveyor", "industrialforegoing:transporter");
+    private static final String STORAGE = "com.buuz135.industrial.block.transportstorage.tile.";
+    static final String CONTROLLER = STORAGE + "BlackHoleControllerTile";
 
     private TitaniumWindows() {}
 
@@ -37,8 +39,13 @@ public final class TitaniumWindows {
         if (!(menu instanceof BasicAddonContainer addon) || menu.getClass() != BasicAddonContainer.class)
             return false;
         var provider = addon.getProvider();
-        if (!(provider instanceof MachineTile<?> || provider instanceof GeneratorTile<?>)) return false;
+        if (provider == null) return false;
         String name = provider.getClass().getName();
+        // Forge's original Black Hole family inherits ActiveTile directly.
+        // Its unit and tank use virtual cells instead of an upper inventory.
+        if (!(provider instanceof MachineTile<?> || provider instanceof GeneratorTile<?>))
+            return name.equals(CONTROLLER) || name.equals(STORAGE + "BlackHoleUnitTile")
+                    || name.equals(STORAGE + "BlackHoleTankTile");
         return name.startsWith("com.buuz135.industrial.block.")
                 || name.equals("com.buuz135.industrialforegoingsouls.block.tile.SoulLaserBaseBlockEntity");
     }
