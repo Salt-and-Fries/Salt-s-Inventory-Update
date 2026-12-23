@@ -1,0 +1,24 @@
+{
+  "1.21.1": {
+    "neoforge": [
+      {"project_id": "1036270", "version_id": "8402909", "filename": "stellaris-1.21-neoforge-1.4.25.jar", "size": 9307248, "sha512": "32045825077f49d2a5e63e3197ff95878996c16a0c00adea5d185cf414f5765c46f92ee828367805eb90fd681e6613b3f1500568b2719eaccd6facac6e69ac79", "curseforge": true},
+      {"project_id": "1096636", "version_id": "7949641", "filename": "sky_aesthetics-neoforge-2.0.13-beta.jar", "size": 213393, "sha512": "7a2c47fe988ec01bd4328047bde641cd458fa5beb4042d09acd11d91d247bc56c3c72a7de0fb185845cd44b4f2a9ed622a7a09d0129235fcd66c91a253088175", "curseforge": true},
+      {"project_id": "1165185", "version_id": "6912628", "filename": "potentials-neoforge-1.21-0.7.1.jar", "size": 90809, "sha512": "fe42e40aa1fec39a6e6d0e24ba54c994979868d77da4241fb629d3752a72c45b466a79889a15e9f6f1114c93e39ca74818622efc25f10af004bc54371db79362", "curseforge": true}
+    ],
+    "fabric": [
+      {"project_id": "1036270", "version_id": "8402907", "filename": "stellaris-1.21-fabric-1.4.25.jar", "size": 9259084, "sha512": "09311646fcd3275cc7fd0020182e71859483967401a4e91b1f79dc572ee693f47b5d4e851cd0c85fbacccc40cb8699a5f79bcc373ec08d71e8976c06591dc578", "curseforge": true},
+      {"project_id": "419699", "version_id": "9608862", "filename": "architectury-13.0.12-fabric.jar", "size": 600949, "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af", "curseforge": true},
+      {"project_id": "1096636", "version_id": "7949640", "filename": "sky_aesthetics-fabric-2.0.13-beta.jar", "size": 208714, "sha512": "32c587dc30e0150c46448e699058dbeec355e3f200873f3eccbb33eca56930757e682b1969ae8b80e112b8e0a438fcce51c5bcb2a39e260b903558f2d1a49921", "curseforge": true},
+      {"project_id": "1165185", "version_id": "6912629", "filename": "potentials-fabric-1.21-0.7.1.jar", "size": 112886, "sha512": "0903c427ef58114bfb9b7ca824a1d3013dbfd4de7ea1b04d652e9825ff6382e34e85c4135e4398e1c84cd251c7f75afb530069df540db1e4a76bb2f87d93d2ef", "curseforge": true}
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {"project_id": "1036270", "version_id": "9651285", "filename": "stellaris-26.1.2-fabric-2.0.11.jar", "size": 9329395, "sha512": "75afef1e752472fe475d3312cfa926529b7c9fa3ac3938c6bba1631cd00db50826dca4c252a09aaf5a4f48892531cb50966f377605e3d6a0d176ddc92265d972", "curseforge": true},
+      {"project_id": "419699", "version_id": "10515986", "filename": "architectury-fabric-20.2.20.jar", "size": 652753, "sha512": "f476087cf82e1aea7ec9bc0d76acf12f340d1c18d089803ad202d5ad1fe4916737c5762e1b84ffbef7e6c57712717aaa29bdaf140d0408640bbffe7771d7b354", "curseforge": true},
+      {"project_id": "1096636", "version_id": "9279604", "filename": "sky_aesthetics-fabric-2.2.0.jar", "size": 296237, "sha512": "a9fc4e8cc8f7ce83da34b380b40e09d6fb6ec8fb680ca06b35df18256a52c6cf70b9f2cb4b7bd6529b622c264a501c2fceac70c62e11b38948a3702c961081ed", "curseforge": true},
+      {"project_id": "1165185", "version_id": "9979104", "filename": "potentials-fabric-26.1.2-0.11.2.jar", "size": 129537, "sha512": "f552031b00a7116c15f0a47c69a3886a63f9b5720450aee2229ee7cadb31f1c76632e1aba9629d7f1a9271947848cb29674a62b11fea755c19e8b72859e828df", "curseforge": true},
+      {"project_id": "1294777", "version_id": "9221340", "filename": "ExoConfig-26.1.2-fabric-0.3.6.jar", "size": 73311, "sha512": "a9a1a1abfb404cdf661edcd2c7eebca561e88dc2dee5ced2d7d40d40649b732a40dcca54eb24b65396c166a9a9487f65930910970692c8bff8f21b9e00a11768", "curseforge": true}
+    ]
+  }
+}

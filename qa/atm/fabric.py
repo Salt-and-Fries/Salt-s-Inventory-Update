@@ -132,6 +132,7 @@ PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += ("flow-1.20.1-fabric",)
 PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
+PROFILES += tuple(f"stellaris-{mc}-fabric" for mc in ("1.21.1", "26.1.2"))
 PROFILES += tuple(f"disenchant-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"))
 PROFILES += tuple(f"{profile}-{mc}-fabric" for profile in ("corelib", "disposal") for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -315,6 +316,10 @@ def selection(mc, scenario):
         files = farming.pins(mc, "fabric")
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
+    elif scenario == "stellaris":
+        from . import stellaris
+        files = stellaris.PINS[mc]["fabric"]
+        target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc])
     elif scenario == "disenchant":
         from . import disenchant
         files = disenchant.PINS[mc]["fabric"]
