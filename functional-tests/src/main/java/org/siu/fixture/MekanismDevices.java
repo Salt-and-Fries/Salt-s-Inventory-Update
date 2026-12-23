@@ -14,6 +14,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
@@ -33,6 +36,47 @@ public final class MekanismDevices {
         return item.startsWith("mekanism:") && !DICTIONARY.equals(item) && !READER.equals(item);
     }
 
+    public static void craftingIngredients(ServerPlayer player) {
+        player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 9));
+    }
+
+    public static int selectedGrid(AbstractContainerMenu menu) {
+        try {
+            return (byte) menu.getClass().getMethod("getSelectedCraftingGrid").invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("No selected QIO grid", failure);
+        }
+    }
+
+    public static Slot cell(AbstractContainerMenu menu, int cell) {
+        try {
+            return (Slot) menu.getClass().getMethod("getCraftingWindowSlot", byte.class, int.class)
+                    .invoke(menu, (byte) 0, cell);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect QIO grid slot " + cell, failure);
+        }
+    }
+
+    public static boolean gridMatches(AbstractContainerMenu menu, boolean crafted) {
+        for (int i = 0; i < 10; i++) {
+            var stack = cell(menu, i).getItem();
+            if (crafted ? !stack.isEmpty() : stack.getCount() != 1 || !stack.is(i == 9 ? Items.EMERALD_BLOCK : Items.EMERALD))
+                return false;
+        }
+        return true;
+    }
+
+    public static boolean conserved(ServerPlayer player, AbstractContainerMenu menu, boolean crafted) {
+        int blocks = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (stack.is(Items.EMERALD)) return false;
+            if (stack.is(Items.EMERALD_BLOCK)) blocks += stack.getCount();
+        }
+        return blocks == (crafted ? 1 : 0) && gridMatches(menu, crafted)
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static void equip(ServerPlayer p, Item tool, Item helmet) {
         p.getInventory().setItem(0, new ItemStack(tool));
         p.getInventory().setItem(1, new ItemStack(helmet));
@@ -44,7 +88,7 @@ public final class MekanismDevices {
     }
 
     // The Forge tweaker is 18 px narrower and starts its hotbar 15 px further left.
-    public static net.minecraft.world.inventory.Slot helmet(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+    public static Slot helmet(AbstractContainerMenu menu) {
         return menu.slots.stream().filter(slot -> slot.getContainerSlot() == 1 && !slot.getItem().isEmpty())
                 .findFirst().orElseThrow(() -> new IllegalStateException("Missing helmet selector"));
     }

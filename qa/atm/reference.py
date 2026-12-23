@@ -375,6 +375,7 @@ def verify(plan, expected, output):
         required.update({label: robot + label.removeprefix("mek-robit-").title() for label in mekanism.ROBIT})
         required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
+        required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})
@@ -772,7 +773,7 @@ def verify(plan, expected, output):
             if label.startswith("mek-robit") and (frame["block"], frame["menu"]) != (
                     "mekanism:robit", mekanism.ROBIT.get(label, "mekanism:main_robit")):
                 raise RuntimeError(f"Wrong Robit page for {label}")
-            if label in mekanism.DEVICE_PAGES:
+            if label in mekanism.DEVICE_PAGES or label == mekanism.CRAFTING:
                 item = "mekanism:portable_qio_dashboard"
                 expected_item_menu = mekanism.DEVICE_PAGES[label]
             elif item in ("mekanism:personal_chest", "mekanism:personal_barrel"):

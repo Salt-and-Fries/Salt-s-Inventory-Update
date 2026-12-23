@@ -5,7 +5,6 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.SessionFragments;
 import io.netty.buffer.Unpooled;
 import java.util.function.Supplier;
-import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,25 +18,11 @@ import net.minecraft.world.item.ItemStack;
 public abstract class OccultStorageWindow implements DesktopNativeTemplate<AbstractContainerMenu, SessionFragments> {
     private static final ThreadLocal<Screen> REPLY = new ThreadLocal<>();
 
-    public interface Target extends NativeCraftingMenu {
+    public interface Target extends NativeCraftingOwner {
         int siu$rows();
         void siu$rows(int count);
-        @Nullable DesktopNativeContext<?, ?> siu$storageOwner();
-        void siu$storageOwner(@Nullable DesktopNativeContext<?, ?> owner);
 
         @Override default String siu$craftTransferHandler() { return OccultWire.HANDLER; }
-        @Override default boolean siu$hasRecipeTarget() {
-            var owner = siu$storageOwner();
-            if (owner == null || owner.model() != this || !owner.windowHandle().isOpen()
-                    || !owner.visible() || !owner.inventoryAvailable() || !owner.carriedStack().isEmpty()) return false;
-            var menu = (AbstractContainerMenu) this;
-            return owner.sessionId() == menu.containerId
-                && DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
-        }
-
-        @Override default void siu$invokeRecipeTransfer(Runnable action) {
-            if (siu$hasRecipeTarget()) siu$storageOwner().runNativeAction(screen -> action.run());
-        }
     }
 
     static void install(Supplier<OccultStorageWindow> factory) {
@@ -94,12 +79,12 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
     }
 
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
-        if (context instanceof DesktopNativeContext<?, ?> owner) ((Target) context.model()).siu$storageOwner(owner);
+        if (context instanceof DesktopNativeContext<?, ?> owner) ((Target) context.model()).siu$recipeOwner(owner);
         if (context instanceof DesktopInputContext<?, ?> input) OccultWire.refresh(input);
     }
 
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
-        ((Target) context.model()).siu$storageOwner(null);
+        ((Target) context.model()).siu$recipeOwner(null);
         context.state().clear();
     }
 

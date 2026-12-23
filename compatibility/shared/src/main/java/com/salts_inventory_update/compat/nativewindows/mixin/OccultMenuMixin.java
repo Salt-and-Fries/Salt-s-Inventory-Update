@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(targets = "com.klikli_dev.occultism.common.container.storage.StorageControllerContainerBase", remap = false)
 abstract class OccultMenuMixin implements OccultStorageWindow.Target {
     @Unique private @Nullable DesktopNativeContext<?, ?> siu$recipeWindow;
-    @Override public @Nullable DesktopNativeContext<?, ?> siu$storageOwner() { return siu$recipeWindow; }
-    @Override public void siu$storageOwner(@Nullable DesktopNativeContext<?, ?> owner) { siu$recipeWindow = owner; }
+    @Override public @Nullable DesktopNativeContext<?, ?> siu$recipeOwner() { return siu$recipeWindow; }
+    @Override public void siu$recipeOwner(@Nullable DesktopNativeContext<?, ?> owner) { siu$recipeWindow = owner; }
 
     @Unique private int siu$visibleRows;
     @Override public int siu$rows() { return siu$visibleRows; }

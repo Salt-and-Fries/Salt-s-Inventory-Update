@@ -141,6 +141,7 @@ ROBIT = {"mek-robit-" + page: "mekanism:" + page + "_robit"
          for page in ("crafting", "inventory", "smelting", "repair", "main")}
 DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
                 "mek-portable-return": "mekanism:portable_qio_dashboard"}
+CRAFTING = "mek-portable-crafting"
 
 
 def stage_forge(directory, devices):
@@ -156,14 +157,19 @@ def stage_forge(directory, devices):
     for pin in files:
         pack.download(pin, directory)
     artifacts = forge.artifacts(directory, files)
-    if not devices:
+    if devices:
+        addon = {"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
+                 "sha512": "131854c53f9c16376bf6428fc9f99435dbe16d13c9de9c8d7a8cbaa362f3b40e"
+                           "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"}
+        expected.update(jei="15.20.0.127")
+    else:
         addon = {"project_id": "qDJXZJTz", "version_id": "4jmSX8kC", "filename": "mekmm-1.20.1-1.1.2.jar",
                  "sha512": "3e062cb4cfe3a87d27677d5c04381460d04b3331204a8d44ecba8107aefac4c9"
                            "7f2abd46483d64c69fa71eee7a43fb19d54827cd0f9da429416895e650b71090"}
-        path = directory / "mods" / addon["filename"]
-        fabric.download(addon, path)
-        artifacts.append({"coordinate": f"maven.modrinth:{addon['project_id']}:{addon['version_id']}",
-                          "filename": path.name, "path": str(path), "sha512": addon["sha512"]})
+    path = directory / "mods" / addon["filename"]
+    fabric.download(addon, path)
+    artifacts.append({"coordinate": f"maven.modrinth:{addon['project_id']}:{addon['version_id']}",
+                      "filename": path.name, "path": str(path), "sha512": addon["sha512"]})
     return "47.4.0", expected, artifacts
 
 
@@ -172,7 +178,10 @@ def stage(version, game, devices=False):
     pins = []
     jars = [f"Mekanism-{version}-10.7.19.85.jar"]
     expected = {"mekanism": "10.7.19"}
-    if not devices:
+    if devices:
+        jars.extend(["jei-1.21.1-neoforge-19.76.1.484.jar", "mezz_config-1.21.1-neoforge-0.7.5-standalone.jar"])
+        expected.update(jei="19.76.1.484", mezz_config="0.7.5")
+    else:
         jars.extend([f"MekanismGenerators-{version}-10.7.19.85.jar", f"mekmm-{version}-1.4.2.jar"])
         expected.update({"mekanismgenerators": "10.7.19", "mekmm": "1.4.2"})
     for filename in jars:

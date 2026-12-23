@@ -1438,6 +1438,7 @@ final class NativeReference {
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
+            if (id.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1548,6 +1549,9 @@ final class NativeReference {
         if (id.equals(MekanismDevices.DASHBOARD)) {
             machinePage("mek-portable-frequency", id, -13, 15, "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", id, 13, 13, "mekanism:portable_qio_dashboard");
+            steps.add(new Step("mek-portable-crafting", () -> Client.click(containerScreen(), -13, 43),
+                    () -> MekanismDevices.selectedGrid(mc.player.containerMenu) == 0, 8, () ->
+                    capture("mek-portable-crafting", id)));
         }
         if (id.equals(AeNetworkFixture.ANALYSER) && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("ae2-color", () -> Client.click(containerScreen(), 207, 26),

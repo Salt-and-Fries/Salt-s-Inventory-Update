@@ -8,6 +8,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingOwner;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -36,6 +37,15 @@ public final class MekanismClient {
 
         Machine(AbstractContainerMenu menu) {
             super(view -> layout(view, menu, 0));
+        }
+
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context instanceof DesktopNativeContext<?, ?> owner && context.model() instanceof NativeCraftingOwner target)
+                target.siu$recipeOwner(owner);
+        }
+
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {

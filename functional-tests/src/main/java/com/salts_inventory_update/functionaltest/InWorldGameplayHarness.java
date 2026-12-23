@@ -14034,6 +14034,40 @@ public final class InWorldGameplayHarness {
         return ((Number) call(currentSession().menu(), "getTotalItems")).longValue();
     }
 
+    private static boolean qioRecipeTarget() {
+        return com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access()
+                instanceof com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer access
+                && access.supportsNativeTransfer(currentSession().menu());
+    }
+
+    private static void qioCrafting() {
+        var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        add("mek-portable-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add("mek-portable-crafting", () -> {
+            check("mek-portable-grid-closed", MekanismDevices.selectedGrid(currentSession().menu()) == -1
+                    && !qioRecipeTarget());
+            machineTab(-26, 34);
+        }, () -> MekanismDevices.selectedGrid(currentSession().menu()) == 0
+                && machineLayout().regions().stream().anyMatch(region -> region.id().equals("mek-window-0")), () -> {
+            check("mek-portable-grid-selected", qioRecipeTarget());
+            capture("mek-portable-crafting");
+        }, 8);
+        var point = nativeCraftingButton("mek-portable-jei", Items.EMERALD_BLOCK, true, transfer);
+        add("mek-portable-fill", () -> clickAt(point[0], point[1]), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && MekanismDevices.gridMatches(currentSession().menu(), false), () -> capture("mek-portable-filled"), 10);
+        add("mek-portable-confirm", () -> server(() -> MekanismDevices.conserved(player(), serverMenu(), false)),
+                InWorldGameplayHarness::taskDone, () -> check("mek-portable-filled-server", Boolean.TRUE.equals(task.join())), 5);
+        add("mek-portable-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 6);
+        add("mek-portable-craft", () -> clickSlot(MekanismDevices.cell(currentSession().menu(), 9).index, left()),
+                () -> carried() == 1, () -> check("mek-portable-result",
+                        ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD_BLOCK)), 6);
+        add("mek-portable-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add("mek-portable-balance", () -> server(() -> MekanismDevices.conserved(player(), serverMenu(), true)),
+                InWorldGameplayHarness::taskDone, () -> check("mek-portable-conserved", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void qioTransfers() {
         long total = QIO_TYPES * QIO_STACK;
         add("mek-qio-initial", () -> {}, () -> qioCount() == total, () -> {
@@ -14634,6 +14668,7 @@ public final class InWorldGameplayHarness {
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
+                if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
                             ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
@@ -14747,6 +14782,7 @@ public final class InWorldGameplayHarness {
         if (itemId.equals(MekanismDevices.DASHBOARD)) {
             machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
+            qioCrafting();
         }
         if (pocket) addPocketControls(label);
         if (book) addCookbookControls(label);
