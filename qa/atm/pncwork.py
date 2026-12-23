@@ -25,6 +25,7 @@ PAGES = {
     MARKET + "-trade": (MARKET, "amadron_add_trade", "AmadronAddTradeScreen", 2),
     PUZZLE: (PUZZLE, "security_station_main", "SecurityStationInventoryScreen", None),
     BOARD: (PUZZLE, "security_station_hacking", "SecurityStationHackingScreen", 35),
+    PUZZLE + "-return": (PUZZLE, "security_station_main", "SecurityStationInventoryScreen", None),
 }
 
 

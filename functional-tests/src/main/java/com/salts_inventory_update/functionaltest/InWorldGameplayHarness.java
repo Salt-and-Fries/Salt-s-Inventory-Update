@@ -8628,6 +8628,17 @@ public final class InWorldGameplayHarness {
         add("pnc-board-verify", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), true)
                         && serverMenu().slots.size() == 35),
                 InWorldGameplayHarness::taskDone, () -> check("pnc-board-server", Boolean.TRUE.equals(task.join())), 5);
+        add(PneumaticWork.RETURN, () -> {
+            var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
+            if (!context.windowHandle().close()) throw new IllegalStateException("Cannot close practice puzzle");
+        }, () -> sessions().size() == 1 && sessions().get(0).menu().getType()
+                        == registryValue("MENU", "pneumaticcraft:security_station_main"), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(PneumaticWork.RETURN + "-menu-type", activeWindow != null
+                    && currentSession().menu().getType() == registryValue("MENU", "pneumaticcraft:security_station_main"));
+            capture(PneumaticWork.RETURN);
+        }, 9);
     }
 
     private static void pneumaticPickers() {

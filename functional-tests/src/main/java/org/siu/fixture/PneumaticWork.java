@@ -21,6 +21,7 @@ public final class PneumaticWork {
     public static final String MARKET = "pnc-native-amadron";
     public static final String PUZZLE = "pnc-puzzle";
     public static final String BOARD = PUZZLE + "-board";
+    public static final String RETURN = PUZZLE + "-return";
     public static final String PROGRAM = "pneumaticcraft:network_api";
 
     private PneumaticWork() {}

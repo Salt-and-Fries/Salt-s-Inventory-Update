@@ -2542,6 +2542,12 @@ final class NativeReference {
                 server(p -> require(PneumaticWork.playing(Client.level(p).getBlockEntity(origin), true),
                         "Missing server practice board"));
             }));
+            // Closing the practice puzzle schedules a fresh security-station menu on the server.
+            steps.add(new Step(PneumaticWork.RETURN, () -> containerScreen().onClose(),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu
+                            && screen.getClass().getSimpleName().equals("SecurityStationInventoryScreen"),
+                    9, () -> capture(PneumaticWork.RETURN, id)));
         }
     }
 
