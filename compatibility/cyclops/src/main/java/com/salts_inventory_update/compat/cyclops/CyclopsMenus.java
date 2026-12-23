@@ -31,10 +31,13 @@ public final class CyclopsMenus {
         NativeMenuSupport.bindNative(type, openingData, new DesktopMenuBindings.SlotAccess() {
             @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
             @Override public boolean allowsNativeGeometry(AbstractContainerMenu menu) {
-                // The guidebook has no slots. Logic filters extend beneath the player grid.
+                // Books and settings can have no machine slots. Readers, writers
+                // and terminals also reposition their cells as the page changes.
                 return menu instanceof ContainerExtended && switch (id) {
                     case "integrateddynamics:on_the_dynamics_of_integration",
                          "integrateddynamics:part_reader", "integrateddynamics:part_writer",
+                         "integrateddynamics:part_settings", "integrateddynamics:part_offset",
+                         "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings",
                          "integratedterminals:part_terminal_crafting_jobs", "integratedterminals:part_terminal_storage_part",
                          "integrateddynamics:logic_programmer", "integrateddynamics:logic_programmer_portable" -> true;
                     default -> false;

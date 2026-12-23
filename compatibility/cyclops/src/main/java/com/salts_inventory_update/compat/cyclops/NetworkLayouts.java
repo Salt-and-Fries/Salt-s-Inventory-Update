@@ -19,7 +19,8 @@ final class NetworkLayouts {
                         .hide(new DesktopWindowBounds(4, 4, 75, 11))
                         .exterior("settings", new DesktopWindowBounds(-21, 0, 21, 39), -21, 20)
                         .build();
-            case "integrateddynamics:part_display" -> body(4, 11, 168, firstPlayer - 1).build();
+            case "integrateddynamics:part_display" -> body(4, 11, 168, firstPlayer - 1)
+                    .hide(new DesktopWindowBounds(4, 11, 70, 5)).build();
             case "integratedcrafting:part_interface_crafting" ->
                     body(4, 19, 168, 42)
                         .exterior("settings", new DesktopWindowBounds(154, 0, 22, 19), 180, 20)
@@ -27,8 +28,12 @@ final class NetworkLayouts {
             case "integrateddynamics:aspect_settings" ->
                     body(4, 16, image.width() - 8, firstPlayer - 1)
                         .exterior("back", new DesktopWindowBounds(7, 5, 12, 10), -13, 20).build();
-            case "integrateddynamics:part_settings", "integrateddynamics:part_offset",
-                    "integratedcrafting:part_interface_crafting_settings" ->
+            case "integrateddynamics:part_offset" -> body(4, 4, 206, firstPlayer - 1)
+                    .hide(new DesktopWindowBounds(4, 4, 68, 11)).build();
+            case "integratedcrafting:part_interface_crafting_settings" ->
+                    body(4, 4, 206, firstPlayer - 1)
+                        .exterior("offsets", new DesktopWindowBounds(-21, 0, 21, 21), -21, 20).build();
+            case "integrateddynamics:part_settings" ->
                     body(4, 4, Math.max(206, image.width() - 8), firstPlayer - 1).build();
             case "integratedterminals:part_terminal_crafting_jobs" ->
                     body(4, 16, 248, 218).build();
