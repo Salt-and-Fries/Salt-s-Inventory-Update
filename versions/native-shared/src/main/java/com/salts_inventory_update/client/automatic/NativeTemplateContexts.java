@@ -5,7 +5,6 @@ import java.lang.reflect.Proxy;
 import java.util.function.Consumer;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.client.DesktopContainerClient;
-import com.salts_inventory_update.client.InventoryDesktopScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -22,7 +21,7 @@ final class NativeTemplateContexts {
 
     private static boolean runNativeAction(DesktopWindowContext<?,?> context, Consumer<Screen> action) {
         if (!(context instanceof DesktopInputContext<?,?> input) || !context.minecraft().isSameThread()
-                || !(context.minecraft().screen instanceof InventoryDesktopScreen)
+                || !DesktopContainerClient.isDesktopVisible(context.minecraft())
                 || !(context.state() instanceof AutomaticNativeWindow.State owner)
                 || !(context.model() instanceof AbstractContainerMenu menu)
                 || context.sessionId() != menu.containerId
