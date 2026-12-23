@@ -485,6 +485,43 @@ sit inside their respective wells. The lower picker buttons still touched
 the bottom bevel. The follow-up keeps the six remaining blank rows before
 the original player grid and checks all six steppers against the footer.
 
+### Live Flow history and card footer
+
+The [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209170560)
+and [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209176723)
+at `fda8f151` show 37 copper ingots entering the live network. The
+terminal lists the most recent interval, so a second transfer of 37 iron
+ingots gives Back a new entry to display. The [26.1.2 desktop reproduction](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209465130)
+still failed Back and title restoration after that fixture correction.
+Core intercepted auxiliary mouse buttons before the active API window
+could process non-slot clicks.
+
+The [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209889275)
+at `d96aff17` passed 814 checks with 140 frames. The [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212355184)
+at `9c672e84` passed 703 checks with 116 frames. Both preserve the copper
+heading and chart, estimates tooltip, iron refresh, Back, Forward to the
+copper graph and Back to a searchable list in a single session. The pin
+now clears the detail banner. The monitor's six buttons wrap to two
+columns and the emitter retains all eight amount buttons. Changes to
+the curve, interval and threshold reached the server. The card amount
+picker's bottom three buttons now have visible footer clearance.
+
+### Access point and network instruments
+
+Compare the [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51210311098)
+and [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51210316116)
+at `bfd0a268` with the [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212348961)
+and [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212342551)
+at `9c672e84`. Each original captured ten frames. Each desktop passed
+51 checks with eleven frames. The independent player window supplies
+both cards. The original booster well, two left tabs and linking arrow
+remain clear. Infinity and Dimension display infinite range with 50
+and 100 AE/t respectively. Both return to 16 m and 8 AE/t when removed.
+The native analyser, color adjustment child and tick profiler retain
+their original controls and close on the server. These cases cover an
+unbound analyser and a canceled color change. They do not exercise
+cross-dimensional radio range, live overlays or a complete profiler run.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
