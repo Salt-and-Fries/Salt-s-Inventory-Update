@@ -7961,7 +7961,7 @@ public final class InWorldGameplayHarness {
             DisposalProbe.run();
             return;
         }
-        if (SCENARIO.equals("myths") || SCENARIO.equals("galore")) {
+        if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
                 if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);
