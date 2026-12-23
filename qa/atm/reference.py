@@ -416,7 +416,7 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "magnets" and label in client.PANELS["magnets"].FRAMES:
             fixture = client.PANELS["magnets"]
-            key = label.removesuffix("-changed")
+            key = label.removesuffix("-changed").removesuffix("-filter")
             expected_item_menu = fixture.MENUS[key]
             if (frame["block"], frame["menu"]) != (fixture.BLOCKS.get(key) or fixture.ITEMS[key], expected_item_menu):
                 raise RuntimeError(f"Wrong magnet control for {label}")

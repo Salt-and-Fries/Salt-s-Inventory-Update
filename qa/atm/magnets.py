@@ -11,6 +11,9 @@ MENUS = {"magnet-basic": "simplemagnets:demagnetization_coil_container",
 FRAMES = set(MENUS) | {name + "-changed" for name in MENUS}
 CHECKS = {name + "-" + action for name in MENUS for action in
           ("captured-session", "menu-type", "server-change", "server-restore")}
+for panel in ("magnet-held", "magnet-advanced"):
+    FRAMES.add(panel + "-filter")
+    CHECKS.update(panel + "-filter-" + action for action in ("copy", "server", "clear"))
 CHECKS.update({"magnet-held-client-lock", "magnet-held-server-lock", "magnet-held-released"})
 
 

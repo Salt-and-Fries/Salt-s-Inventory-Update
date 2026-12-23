@@ -1,8 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
-import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
@@ -22,9 +20,9 @@ import net.minecraft.world.inventory.MenuType;
 /** SuperMartijn642's packets share a single channel. The magnet and the two
  * coil menus accept different actions and consult the active vanilla menu. */
 enum MagnetControls {
-    HELD("container", "MagnetContainer", 19, 100),
-    BASIC("demagnetization_coil_container", "DemagnetizationCoilContainer", 17, 77),
-    FILTERED("filtered_demagnetization_coil_container", "FilteredDemagnetizationCoilContainer", 17, 109);
+    HELD("container", "MagnetContainer"),
+    BASIC("demagnetization_coil_container", "DemagnetizationCoilContainer"),
+    FILTERED("filtered_demagnetization_coil_container", "FilteredDemagnetizationCoilContainer");
 
     static final String MOD = "simplemagnets";
     private static final String ROOT = "com.supermartijn642.simplemagnets.";
@@ -35,19 +33,10 @@ enum MagnetControls {
             "DecreaseXRange", "DecreaseYRange", "DecreaseZRange", "ToggleShowRange");
     final String id;
     private final String menuClass;
-    private final int top;
-    private final int bottom;
 
-    MagnetControls(String path, String menuClass, int top, int bottom) {
+    MagnetControls(String path, String menuClass) {
         this.id = "simplemagnets:" + path;
         this.menuClass = "com.supermartijn642.simplemagnets.gui." + menuClass;
-        this.top = top;
-        this.bottom = bottom;
-    }
-
-    DesktopNativeLayout layout(DesktopNativeView view) {
-        var body = new DesktopWindowBounds(4, top, view.imageBounds().width() - 8, bottom - top);
-        return DesktopNativeLayout.builder().keep("machine", body, 0, 0).build();
     }
 
     static synchronized void bind(BiConsumer<MenuType<AbstractContainerMenu>,
@@ -60,6 +49,9 @@ enum MagnetControls {
             for (var panel : values()) {
                 var type = NativeMenuSupport.type(panel.id);
                 if (type == null || !REGISTERED.add(type)) continue;
+                // The identical row of nine slots stores ghost filters. Neither
+                // bulk transfer nor a storage sort may rearrange its contents.
+                DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
                 if (panel == HELD) bindItem(type);
                 var actions = panel.actions(mappings);
                 register.accept(type, context -> panel.handle(context, actions));

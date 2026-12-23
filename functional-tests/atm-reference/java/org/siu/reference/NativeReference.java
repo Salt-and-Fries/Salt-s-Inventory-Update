@@ -775,6 +775,24 @@ final class NativeReference {
         }
     }
 
+    private void magnetFilter(String name, String id) {
+        steps.add(new Step(name + "-sample", () -> server(p -> {
+            p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:dirt"), 13));
+            p.containerMenu.broadcastFullState();
+        }), () -> mc.player.containerMenu.getSlot(9).getItem().getCount() == 13, 6, () -> {}));
+        Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9));
+        Runnable filter = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+        steps.add(new Step(name + "-take", sample, () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
+        steps.add(new Step(name + "-filter", filter, () -> mc.player.containerMenu.getSlot(0).hasItem(), 8, () -> {
+            require(mc.player.containerMenu.getCarried().getCount() == 13, "Magnet took a filter item");
+            capture(name + "-filter", id);
+        }));
+        steps.add(new Step(name + "-return", sample, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step(name + "-clear", filter, () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6, () ->
+                server(p -> require(p.getInventory().getItem(9).getCount() == 13 && !p.containerMenu.getSlot(0).hasItem(),
+                        "Filter did not clear cleanly"))));
+    }
+
     private void moduleTweaker() {
         steps.add(new Step("mek-equip", () -> server(p -> MekanismDevices.equip(p, Client.item("mekanism:meka_tool"),
                 Client.item("mekanism:mekasuit_helmet"))), () -> Client.screen(mc) == null &&
@@ -1057,7 +1075,10 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
-        if (id.equals(MagnetFixture.ITEM)) magnet(name, id, true);
+        if (id.equals(MagnetFixture.ITEM)) {
+            magnet(name, id, true);
+            magnetFilter(name, id);
+        }
         if (id.equals(MekanismDevices.DASHBOARD)) {
             machinePage("mek-portable-frequency", id, -13, 15, "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", id, 13, 13, "mekanism:portable_qio_dashboard");
@@ -1656,6 +1677,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("magnet-")) magnet(name, id, false);
+        if (name.equals("magnet-advanced")) magnetFilter(name, id);
         for (var page : MekanismStructures.pages(name)) {
             machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }

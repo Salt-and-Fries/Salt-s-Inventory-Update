@@ -161,8 +161,7 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
-            for (var panel : MagnetControls.values())
-                NativeWindowPolish.install(MagnetControls.MOD, panel.id, panel::layout);
+            MagnetWindow.install();
         }
         if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(

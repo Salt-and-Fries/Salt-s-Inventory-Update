@@ -3730,6 +3730,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
         if (label.startsWith("magnet-")) magnetActions(label, false);
+        if (label.equals("magnet-advanced")) magnetFilter(label);
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -11199,6 +11200,37 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void magnetFilter(String label) {
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.DIRT, 13));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            });
+        }, () -> taskDone() && windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 13,
+                () -> {}, 8);
+        Runnable sample = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add(label + "-take", sample, () -> carried() == 13, () -> {}, 6);
+        add(label + "-set", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && currentSession().menu().getSlot(0).getItem().is(Items.DIRT), () -> {
+            check(label + "-filter-copy", carried() == 13 && currentSession().menu().getSlot(0).getItem().getCount() == 1);
+            capture(label + "-filter");
+        }, 6);
+        add(label + "-return", sample, () -> carried() == 0, () -> {}, 6);
+        add(label + "-verify", () -> server(() -> serverMenu().getSlot(0).getItem().is(Items.DIRT)
+                && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-filter-server", Boolean.TRUE.equals(task.join())), 5);
+        add(label + "-clear", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && !currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
+        add(label + "-verify-clear", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-filter-clear", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+    }
+
     private static void addModuleTweaker() {
         var tool = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:meka_tool");
         var helmet = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:mekasuit_helmet");
@@ -11223,7 +11255,9 @@ public final class InWorldGameplayHarness {
         add("mek-module-check", () -> server(() -> MekanismDevices.equipped(player(), tool, helmet)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-module-select-only", Boolean.TRUE.equals(task.join())
                         && MekanismDevices.equipped(mc.player, tool, helmet) && carried() == 0), 3);
-        add("mek-module-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("mek-module-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                () -> check("mek-module-session-closed", mc.player.containerMenu == mc.player.inventoryMenu
+                        && carried() == 0 && MekanismDevices.equipped(mc.player, tool, helmet)), 6);
     }
 
     private static void addRobit() {
@@ -11395,7 +11429,10 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
-        if (magnet) magnetActions(label, true);
+        if (magnet) {
+            magnetActions(label, true);
+            magnetFilter(label);
+        }
         if (filter) for (var signal : EnderIoFixture.signals(label)) {
             add(signal.label, () -> {
                 var menu = currentSession().menu();
