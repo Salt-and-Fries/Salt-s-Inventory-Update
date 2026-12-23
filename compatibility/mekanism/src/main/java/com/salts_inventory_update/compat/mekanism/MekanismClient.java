@@ -26,7 +26,7 @@ public final class MekanismClient {
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("mekanism", () -> {
             var types = MekanismMachines.bind();
-            for (var type : types) MachinePayloads.registerFactory(type);
+            MachinePayloads.registerFactories(types);
             DesktopClientApi.registerNativeMatcher(ID, 100, types, lookup -> MekanismMachines.isRegisteredMachine(lookup.menu()),
                     lookup -> new Machine(lookup.menu()));
         }));

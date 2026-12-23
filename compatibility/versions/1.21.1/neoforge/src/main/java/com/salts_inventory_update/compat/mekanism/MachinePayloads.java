@@ -16,7 +16,11 @@ final class MachinePayloads {
     static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "mekanism/tiles");
     private QioStream qioStream;
 
-    static void registerFactory(MenuType<?> type) {
+    static void registerFactories(Iterable<MenuType<?>> types) {
+        for (var type : types) registerFactory(type);
+    }
+
+    private static void registerFactory(MenuType<?> type) {
         if (!MekanismMachines.requiresOpeningData(type)) return;
         DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
             var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());

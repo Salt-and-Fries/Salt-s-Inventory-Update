@@ -144,7 +144,7 @@ DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
 CRAFTING = "mek-portable-crafting"
 
 
-def stage_forge(directory, devices):
+def stage_forge(directory, devices, reference):
     pins = [forge.MEKANISM]
     expected = {"mekanism": "10.4.16"}
     if not devices:
@@ -157,19 +157,24 @@ def stage_forge(directory, devices):
     for pin in files:
         pack.download(pin, directory)
     artifacts = forge.artifacts(directory, files)
-    if devices:
-        addon = {"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
+    addons = []
+    # Forge 10.4.16 initializes add-on categories too late without JEI. The
+    # original requires it to render the fission screen. Keep the desktop
+    # machine run JEI-free to exercise that previously broken order.
+    if devices or reference:
+        addons.append({"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
                  "sha512": "131854c53f9c16376bf6428fc9f99435dbe16d13c9de9c8d7a8cbaa362f3b40e"
-                           "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"}
+                           "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"})
         expected.update(jei="15.20.0.127")
-    else:
-        addon = {"project_id": "qDJXZJTz", "version_id": "4jmSX8kC", "filename": "mekmm-1.20.1-1.1.2.jar",
+    if not devices:
+        addons.append({"project_id": "qDJXZJTz", "version_id": "4jmSX8kC", "filename": "mekmm-1.20.1-1.1.2.jar",
                  "sha512": "3e062cb4cfe3a87d27677d5c04381460d04b3331204a8d44ecba8107aefac4c9"
-                           "7f2abd46483d64c69fa71eee7a43fb19d54827cd0f9da429416895e650b71090"}
-    path = directory / "mods" / addon["filename"]
-    fabric.download(addon, path)
-    artifacts.append({"coordinate": f"maven.modrinth:{addon['project_id']}:{addon['version_id']}",
-                      "filename": path.name, "path": str(path), "sha512": addon["sha512"]})
+                           "7f2abd46483d64c69fa71eee7a43fb19d54827cd0f9da429416895e650b71090"})
+    for addon in addons:
+        path = directory / "mods" / addon["filename"]
+        fabric.download(addon, path)
+        artifacts.append({"coordinate": f"maven.modrinth:{addon['project_id']}:{addon['version_id']}",
+                          "filename": path.name, "path": str(path), "sha512": addon["sha512"]})
     return "47.4.0", expected, artifacts
 
 

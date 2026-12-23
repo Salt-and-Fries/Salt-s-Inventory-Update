@@ -1093,7 +1093,8 @@ def launch(profile, cable_boundary=False):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"), directory)
+    mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"),
+                                           directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)

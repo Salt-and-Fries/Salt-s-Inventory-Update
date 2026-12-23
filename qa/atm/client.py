@@ -105,7 +105,7 @@ def loader_for(version):
     return "forge" if version == "1.20.1" else "neoforge"
 
 
-def prepare(profile, directory):
+def prepare(profile, directory, *, reference=False):
     scenario, version = profile.removesuffix("-fabric").split("-")
     game = directory / "game"
     loader = loader_for(version)
@@ -226,7 +226,7 @@ def prepare(profile, directory):
         devices = scenario == "mekdevices"
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
-            runtime, expected, artifacts = mekanism.stage_forge(directory / "forge-inputs", devices)
+            runtime, expected, artifacts = mekanism.stage_forge(directory / "forge-inputs", devices, reference)
             receipt = {"source": "forge", "artifacts": artifacts}
         else:
             runtime, expected, receipt = mekanism.stage(version, game, devices=devices)
