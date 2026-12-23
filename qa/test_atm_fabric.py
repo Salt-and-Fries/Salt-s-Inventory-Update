@@ -71,7 +71,7 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    names = {**ae, "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                    names = {**ae, "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
@@ -94,6 +94,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "tempad", "resourcefullib",
                                                      "resourcefulconfig"})
                     self.assertEqual(reference.blocks("tempad", mc, loader="fabric"), {})
+                elif profile.startswith("myths-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "iceandfire", "jupiter", "uranus"})
+                    self.assertEqual(reference.blocks("myths", mc, loader="fabric"), client.myths.BLOCKS)
                 elif profile.startswith(("stellaris-", "stellarcraft-")):
                     extras = {"exoconfig"} if mc == "26.1.2" else set()
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "stellaris", "architectury",

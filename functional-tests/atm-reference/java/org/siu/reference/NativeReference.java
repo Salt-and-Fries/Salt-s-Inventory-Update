@@ -61,6 +61,7 @@ import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.StellarTablet;
+import org.siu.fixture.MythMachine;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -6831,7 +6832,9 @@ final class NativeReference {
         }
         if (entity instanceof Container container) {
             container.clearContent();
-            if (id.startsWith("eternal_starlight:")) {
+            if (id.startsWith("iceandfire:")) {
+                MythMachine.supply(id, container, Client::item);
+            } else if (id.startsWith("eternal_starlight:")) {
                 StarlightFixture.find(id).seed(container);
             } else if (id.equals("computercraft:printer")) {
                 container.setItem(0, new ItemStack(Client.item("minecraft:black_dye")));

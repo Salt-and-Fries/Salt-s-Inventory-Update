@@ -50,6 +50,7 @@ import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.StellarTablet;
+import org.siu.fixture.MythMachine;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -4017,7 +4018,9 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container) {
                     container.clearContent();
-                    if (label.startsWith("starlight-")) {
+                    if (blockId.startsWith("iceandfire:")) {
+                        MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+                    } else if (label.startsWith("starlight-")) {
                         StarlightFixture.find(blockId).seed(container);
                     } else if (label.equals("cc-printer")) {
                         container.setItem(0, ComputerCraftProbe.stack("black_dye"));

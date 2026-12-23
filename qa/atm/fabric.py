@@ -132,6 +132,7 @@ PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += ("flow-1.20.1-fabric", "tempad-1.20.1-fabric")
 PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
+PROFILES += ("myths-1.20.1-fabric", "myths-1.21.1-fabric")
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("stellaris", "stellarcraft")
                   for mc in ("1.21.1", "26.1.2"))
 PROFILES += tuple(f"disenchant-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"))
@@ -289,11 +290,14 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
-    elif scenario in ("fts", "amendments"):
-        module = fts if scenario == "fts" else amendments
+    elif scenario in ("fts", "amendments", "myths"):
+        from . import myths
+        module = {"fts": fts, "amendments": amendments, "myths": myths}[scenario]
         files = [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
                   "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
                  for pin in module.pins(mc + "-fabric")]
+        if scenario == "myths" and mc == "1.21.1":
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
         if scenario == "amendments" and mc == "1.21.1":
             # Moonlight 3.9.6 declares both minimums.
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")

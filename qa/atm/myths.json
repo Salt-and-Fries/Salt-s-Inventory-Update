@@ -1,0 +1,17 @@
+{
+  "1.20.1": [
+    {"project":1040076,"file":10404664,"path":"mods/IceAndFireCE-1.20.1-forge-1.3.3.jar","size":27064342,"sha512":"6538710a847490e4db034e9562e5096ce31815ee0ae153838fb730ee7683e4867f66a8d3adef7b7fd1c2cd9c25e2a29e8432c86d4e8538eddbe6796d833b7b8f"},
+    {"project":1010827,"file":10400125,"path":"mods/uranus-2.2.7-1.20.1-forge.jar","size":823697,"sha512":"a3cd4b8a2a2666af8507797884f7cbb5b8fac86c266118547e6299ed5adeecbe14dea7d54f6f4e88ee68509b147ada240a14c7e3b982751693467ac553d01d77"},
+    {"project":1072905,"file":7738299,"path":"mods/jupiter-2.3.7-1.20.1-forge.jar","size":280116,"sha512":"55bc02a3c6cad7ecccb759f67cc938a16562d56aa1fe760d3614633cfd03934a6fba9bd1b7d7c0edfe6d53f07ea71529990dab1a6fc69210d57fb09bb61bb8ef"}
+  ],
+  "1.20.1-fabric": [
+    {"project":1040076,"file":10404629,"path":"mods/IceAndFireCE-1.20.1-fabric-1.3.3.jar","size":26951927,"sha512":"51d790a7d9a92b25169f6ac4c79cd8aae757333a103abb8de203e8cf5fbd821571ab0e17337a1238dfc8581e468ca3b51b19d7594c953b170a97f77951e398fd"},
+    {"project":1010827,"file":10400117,"path":"mods/uranus-2.2.7-1.20.1-fabric.jar","size":805651,"sha512":"44e23478c23b173bc1fea2fa9a57d3eacb5067428db5bc74e17f777961de6f58c9e3096ee7f72ea2277a22c49a2703ffee25101094906dff01abf2c5154d810c"},
+    {"project":1072905,"file":7738297,"path":"mods/jupiter-2.3.7-1.20.1-fabric.jar","size":278639,"sha512":"9c0fb85b538ba9c77df93dbb1f93a9d0847c3ccbf47ee38bbd79a4cdd5fae45680a0279d0b7f78d9a9b3ac0e9b3dd4e094ffc9fe3a8e006039e658ec089b1086"}
+  ],
+  "1.21.1-fabric": [
+    {"project":1040076,"file":7722413,"path":"mods/IceAndFireCE-2.0-beta.15-1.21.1-fabric.jar","size":20858230,"sha512":"6f9be3e4c010c3fcfb0541840afeb8e572d922b30e1238194821800fcf2d2e7b6d9478402b5aa2853c67caa0c60900c5e6bf265386b384deb88bd98d11f7e4c2"},
+    {"project":1010827,"file":8587523,"path":"mods/uranus-2.4.1-bugfix-1.21.1-fabric.jar","size":855864,"sha512":"14c24791e7a51f0b3b07a018f09198bc6669ce5e3c6055d4b24db1c1c8780f6de3fb67cce499e0721fd24e7970d7c4ac036e78c4e306c7b6441e33808bae48da"},
+    {"project":1072905,"file":7738309,"path":"mods/jupiter-2.3.7-1.21.1-fabric.jar","size":283175,"sha512":"66173fba7307c45c5093cfbf958dd1b908248182a302dfad5ea5c07dd574d6150baae38ad707e10b4aa16f07d5488dc213bd9e0dac6394fd1dfbcf608ec5b878"}
+  ]
+}
