@@ -142,6 +142,38 @@ and right edge prompted a trim. Both NeoForge clients passed again at
 ([51220835454](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220835454) and [51220851430](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220851430)).
 Full-size review caught a two-pixel strip beside each 6×6 mass selector.
 The follow-up crop excludes those strips and keeps both hit regions.
+At `9e5868ebf1570cd5d5d9fc056a71f09730259120`, NeoForge 1.21.1
+([51222786301](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222786301)) and 26.1.2 ([51222792017](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222792017)) each passed 118
+checks and produced 21 PNGs. The enlarged Insert and Export frames show
+both blue controls against the neutral panel without the dark strips.
+
+### Forge 1.20.1
+
+[1.12.4](https://www.curseforge.com/minecraft/mc-mods/refined-storage/files/4844585)
+uses a Forge channel, global client parameters and callbacks queued by
+screen class. These assumptions are specific to a single current menu.
+The [Forge adapter](versions/1.20.1/forge/src/main/java/com/salts_inventory_update/compat/refined/)
+binds individual message types to compatible menu classes and routes
+them through the authenticated session. Ordered actions use the original
+decoders and handlers. Controller authorization still runs in Refined
+Storage. Observer callbacks carry the menu that owns the listener even
+if another window triggered the update. Each menu keeps its own parameter
+values, queued snapshot bytes and screen reference. Ordered snapshots use
+24 KiB fragments with a 16 MiB reassembly ceiling per receiving window.
+The client can show a local priority or amount page only when its parent
+matches the live menu. Delayed crafting responses must match that same
+grid and the still-open amount page.
+
+The `rsclassic-1.20.1` fixture uses item placement so Forge reports real
+node placement to Refined Storage. It crouches for portable grid placement
+and clicks the actual downward connector head on cabled blocks. Its
+ordinary grid path inserts 32 stone and takes them back out. Both transitions
+check the server's storage cache and cursor. The priority path confirms
+the server value and opens a second 1k store without closing the first.
+Each must retain its own synchronized priority. The independent original
+client exercises the single-window path. The initial Forge layout and
+fragment tests passed in [51221792626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221792626) at
+`9842f1948d242df590258c6f4fdffba41d070280`.
 
 ## Limits
 

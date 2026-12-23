@@ -602,6 +602,39 @@ show “1k Portable Source Cell” with clearance for every window control
 and a resolved “Source” tooltip. Their 41 and 54 checks include both
 strings, the actual stored key and server count.
 
+## Applied Thaumaturge
+
+| Version | Original on `d8aaf4a8` | SIU on `dce5ea9c` |
+| --- | --- | --- |
+| 1.21.1 with Applied Thaumaturge 1.1.1-BETA | [51221286664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221286664) | [51223109417](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223109417) |
+| 26.1.2 with the ATM11 1.2.1-BETA build | [51221296556](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221296556) | [51223114390](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223114390) |
+
+Each original supplied 21 frames. Each SIU run recorded 168 assertions and
+22 frames. Compare the same named PNGs at 1280 × 900, GUI scale 2.
+
+* The Arcane Assembler retains its six gauges, wand, progress display and
+  six-slot upgrade rail. Hover shows both the primal capacity and the relay
+  state. The available-vis count varies with the loaded chunk.
+* The mounted and wireless Arcane interfaces keep the green crafting grid,
+  crystal sockets, research feedback and right-side tabs. The separate
+  inventory can supply an oak log, collect four planks and leave the server
+  grid empty. The inscriber substitution toggle and +100 emitter button
+  both change the backing menu.
+* The original Essentia buses use generic AE2 titles. SIU distinguishes
+  storage, import and export from ordinary buses in simultaneous windows.
+  The terminal, wireless variant and 1k cell also retain separate names.
+  The cell lists 17 Aer with the Air tooltip. All eleven headers have
+  measured title and control clearance.
+* Hold the Thaumometer over the 17 clay balls in the wireless catalog.
+  Leaving the row interrupts progress. A second uninterrupted hover
+  completes the original scan and shows learned aspects. The server
+  retains the tool, the seven physical clay balls and all network stock.
+  SIU rechecks the visible entry and its serial before calling the native
+  scan action. The optional inspection hook does not expose a movable slot.
+
+These focused profiles do not establish automated Essentia movement,
+vis-consuming recipes or research synchronization between remote players.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
