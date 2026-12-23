@@ -2015,3 +2015,27 @@ interaction coverage, dedicated-server behavior or performance parity.
   still alive after game shutdown to Integrated Dynamics
   `IngredientObserver.observe`. This remains a failed launch.
 
+
+### Editor, observer and protocol checks
+
+* Twilight Forest's wheel and XP checks also passed on
+  [1.21.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330505458), [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330499328),
+  [26.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330981528), [26.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330988055) and
+  [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330994894).
+* The 26.2 observer backport passed [IDNet](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51331522810) and
+  [two integrated worlds in a single client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51331640762), including work
+  on the same pool and normal process exit. See [Cyclops](cyclops.md).
+  [Field network checks](fieldnet.md) cover the separate MFFS and BBL routes.
+* [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330478399) checked Control Box editing, execution and
+  pause. Continue tracking the 1.20.1 state discrepancy separately.
+* [Original Shell Forge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51331217708) requires placing a lower
+  half explicitly. [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330974450) has a different default state.
+  Both enter via crouch-use, leaving the radial transfer route untouched.
+  Opening the original is separate from a hosted transaction.
+* Protocol 6 carries individual close intent on the existing authenticated
+  packet. Codec round trips for both boolean values passed at `aa52ae7d`
+  on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332419951), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332426348), [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332433401),
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332440560), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332447063) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332453511).
+  Use matching client and server Core builds. These checks do not invoke
+  gameplay handlers.
+

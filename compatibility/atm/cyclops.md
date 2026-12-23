@@ -75,6 +75,8 @@ Both the originals and the hosted windows completed their routes but failed to e
 
 Integrated Dynamics 1.33.4-2132 creates a static pool that stays alive across integrated worlds. Its stop handler explicitly shuts the pool down only for dedicated servers. Compatibility backports the named daemon thread factory from 26.3 release 1.33.4-2454 only at that 26.2 allocation. This retains the configured size, waits for submitted observations, and leaves the pool available for the next world. No teardown code interrupts workers or forces the client to exit. The temporary recorder and stack sampler have been removed.
 
+The [26.2 IDNet rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51331522810) at `bf9bc3f7` completed 281 checks, 44 frames and normal process exit. The [Dynamics rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51331640762) at `3edaaa34` completed 147 checks and 19 frames. It creates two integrated worlds in one client, waits for one observer task per world and checks the identical pool is available after a normal save-and-disconnect. Each task ran on a daemon worker and the process exited normally. The original and desktop Logic Programmer frames retained the card filters, operator list and item editor. Both compact and enlarged terminal frames retained the crafting grid. Vanilla advancement toasts temporarily cover the upper right of an enlarged window.
+
 ## Limits
 
 These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and bulk cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale. A blank script does not establish editor persistence.
