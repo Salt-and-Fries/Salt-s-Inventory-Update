@@ -113,6 +113,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public static final class State {
         AEBaseMenu model;
         AEBaseScreen<?> content;
+        CardSelection card;
         DesktopWindowHandle handle;
         final Map<Class<?>, int[]> viewSizes = new HashMap<>();
         int contentWidth;
@@ -211,6 +212,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
             next.setDesktopNavigation(this::setContent);
             content = next;
+            card = CardSelection.create(next);
 
         }
     }
@@ -375,6 +377,11 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 regions.add(DesktopWindowRegion.interactive(slot.x - 1, slot.y - 1 + ExtendedAeLayout.inset(content), 18, 18)
                         .withRole(DesktopHitRole.SLOT));
             }
+        }
+        if (context.state().card != null) {
+            var card = context.state().card;
+            regions.add(DesktopWindowRegion.interactive(1, card.gridY() - 9, width - 2, 85)
+                    .withRole(DesktopHitRole.CONTROL));
         }
         if (companion && !content.desktopResizeKind().equals("fixed")) {
             regions.add(DesktopWindowRegion.interactive(0, 0, width, 3).withRole(DesktopHitRole.RESIZE_NORTH));
@@ -569,6 +576,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         var requested = content.desktopRequestedSize();
         if (requested == null && content.desktopResizeKind().equals("fixed")) {
             var preferred = content.desktopPreferredSize();
+            var card = ((State) context.state()).card;
+            if (card != null) preferred[1] = card.height();
             if (context.contentWidth() != preferred[0] || context.contentHeight() != preferred[1]) {
                 requested = preferred;
             }
@@ -632,6 +641,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
         }
         ExtendedAeLayout.layout(context.state().content);
+        if (context.state().card != null) context.state().card.layout();
         if (context.state().awaitingWidgets) context.state().attachReceiver();
         var content = context.state().content;
         int titleBottom = context.windowY() + content.desktopManagementTitlePosition().getY() + ExtendedAeLayout.inset(content) + 9;
@@ -713,6 +723,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public void renderOverlay(DesktopRenderContext<AEBaseMenu, State> context) {
         var content = context.state().content;
+        if (context.state().card != null)
+            context.state().card.render(context, context.state().mouseX, context.state().mouseY);
         content.extractDesktopAttachments(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(context.nativeGraphics()), context.state().mouseX, context.state().mouseY);
         LegacyFrameRendering.cpuJoin(content,
                 com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(context.nativeGraphics()));
@@ -738,6 +750,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public DesktopSlotHit slotAt(DesktopSlotContext<AEBaseMenu, State> context, double x, double y) {
         layout(context);
         var content = context.state().content;
+        if (context.state().card != null && context.state().card.hit(x, y) >= 0) return null;
         var slot = content.desktopSlotAt(x, y);
         if (slot == null || slot instanceof FakeSlot || slot instanceof CraftingTermSlot
                 || slot instanceof appeng.client.gui.me.patternaccess.PatternSlot || ExtendedAeLayout.virtualSlot(slot)
@@ -781,6 +794,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         if (!context.state().activatingHeaderControl)
             context.state().keyboardControl = null;
         layout(context);
+        var card = context.state().card;
+        if (card != null && card.press(event.x(), event.y(), event.button())) return true;
 
         return input(context, () -> ExtendedAeLayout.clickActionSlot(context.state().content,event)
                 || LegacyPickBlock.namePattern(context.state().content, event.x(), event.y(), event.button())
@@ -790,11 +805,14 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public boolean mouseDragged(DesktopInputContext<AEBaseMenu, State> context, MouseButtonEvent event, double dx,
             double dy) {
+        if (context.state().card != null && context.state().card.drag()) return true;
         return input(context, () -> LegacyInput.mouseDragged(context.state().content, event, dx, dy));
     }
 
     @Override
     public boolean mouseReleased(DesktopInputContext<AEBaseMenu, State> context, MouseButtonEvent event) {
+        var card = context.state().card;
+        if (card != null && card.release(context, event.x(), event.y(), event.button())) return true;
 
         return input(context, () -> LegacyInput.mouseReleased(context.state().content, event));
     }
@@ -924,6 +942,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public void cancelPointer(DesktopWindowContext<?, ?> context) {
         var state = (State) context.state();
         state.content.cancelDesktopPointer();
+        if (state.card != null) state.card.cancel();
 
     }
 
@@ -945,6 +964,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public boolean appendTooltip(DesktopRenderContext<AEBaseMenu, State> context, int x, int y) {
         context.state().mouseX = x;
         context.state().mouseY = y;
+        if (context.state().card != null && context.state().card.tooltip(context, x, y)) return true;
         context.state().content.extractDesktopTooltip(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(context.nativeGraphics()), x, y);
         return true;
     }

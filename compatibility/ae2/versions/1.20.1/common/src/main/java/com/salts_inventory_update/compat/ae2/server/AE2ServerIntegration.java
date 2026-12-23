@@ -284,5 +284,6 @@ public final class AE2ServerIntegration {
         }
         com.salts_inventory_update.compat.ae2.nativeview.RequesterDesktop.register(type);
         com.salts_inventory_update.compat.ae2.nativeview.ExtendedAePackets.register(type);
+        com.salts_inventory_update.compat.ae2.menu.CardSelectionPackets.register(type);
     }
 }

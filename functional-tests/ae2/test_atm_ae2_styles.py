@@ -21,6 +21,7 @@ WIRELESS = 459929
 OMNI = 1359517
 CRAFTING_TREE = 1086241
 FLOW = 1739441
+CARDS = 982512
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
@@ -109,6 +110,8 @@ class AtmAddonStylesTest(unittest.TestCase):
             self.check_megacells(styles, desktop, loader)
         elif pin["project"] == FLOW:
             self.check_flow(styles, desktop)
+        elif pin["project"] == CARDS:
+            self.check_cards(styles, desktop, loader)
         elif pin["project"] == OMNI:
             name = "terminals/portable_universal_cell.json"
             self.assertEqual(set(styles), {name})
@@ -147,6 +150,27 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(name, include_paths("desktop/" + name, overlay))
                 self.assertTrue(overlay["desktop"]["preserveAeLayout"])
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_cards(self, styles, desktop, loader):
+        legacy = loader == "forge"
+        actions = ("insert", "export") if legacy else ("import", "export")
+        names = {f"{action}_card.json" for action in actions}
+        self.assertEqual(set(styles), names if legacy else names | {"block_picker_amount.json"})
+        for action in actions:
+            name = f"{action}_card.json"
+            original = styles[name]
+            layout = desktop(name)["desktop"]
+            self.assertEqual(original["background"]["srcRect"], [0, 0, layout["width"], layout["height"]])
+            self.assertEqual(layout["inventoryCut"], 0)  # inventory-shaped selector, not storage
+            namespace = "ae2insertexportcard" if legacy else "ae2importexportcard"
+            config = original["slots"][f"{namespace}_{action}_config".upper()]
+            self.assertEqual((config["left"], config["top"]), (8, 20) if legacy else (23, 29))
+            self.assertEqual(original["widgets"]["back"]["left"], 151 if legacy else 167)
+        if not legacy:
+            name = "block_picker_amount.json"
+            layout = desktop(name)["desktop"]
+            self.assertEqual(styles[name]["background"]["srcRect"],
+                             [0, 0, layout["width"], layout["inventoryCut"] + layout["height"]])
 
     def check_flow(self, styles, desktop):
         emitter, monitor, terminal = ("appliedflowanalytics/flow_" + part + ".json"
@@ -406,8 +430,8 @@ class AtmAddonStylesTest(unittest.TestCase):
                              [(base, "keyPressed"), ("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", name)])
 
     def test_pack_addons(self):
-        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE)),
-                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW))):
+        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE, CARDS)),
+                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW, CARDS))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
             for project in projects:
@@ -418,7 +442,7 @@ class AtmAddonStylesTest(unittest.TestCase):
         forge = {project: ("forge", project, file, path, size, digest)
                  for project, file, path, size, digest in ae2.FORGE_FILES}
         for loader, project, file, path, size, digest in LEGACY + [
-                forge[key] for key in (CRAFTING_TREE, EXPANDEDAE, ADVANCED, WIRELESS, MEGACELLS, EXTENDEDAE)]:
+                forge[key] for key in (CRAFTING_TREE, EXPANDEDAE, ADVANCED, WIRELESS, MEGACELLS, EXTENDEDAE, CARDS)]:
             with self.subTest(archive=path):
                 self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
 

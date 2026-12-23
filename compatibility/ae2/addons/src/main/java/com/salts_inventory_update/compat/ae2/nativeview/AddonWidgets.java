@@ -14,6 +14,16 @@ import net.minecraft.client.gui.components.AbstractWidget;
 final class AddonWidgets {
     private AddonWidgets() {}
 
+    static void prepareTitle(AEBaseScreen<?> screen) {
+        // Flow's constructors always override dialog_title, even with an
+        // unnamed part. Let the desktop style provide the localized fallback.
+        // The terminal can still hide that title on its detail page.
+        if (screen.getClass().getName().startsWith("com.ultramega.appliedflowanalytics.screen.")
+                && screen.desktopManagementTitle().getString().isBlank()) {
+            ((Map<?, ?>) field(screen, "textOverrides")).remove("dialog_title");
+        }
+    }
+
     static boolean createsGaugesInInit(AEBaseScreen<?> screen) {
         return screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen");
     }

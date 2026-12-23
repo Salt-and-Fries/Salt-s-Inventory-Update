@@ -1,0 +1,11 @@
+{
+  "includes": ["../export_card.json"],
+  "desktop": {
+    "width": 191,
+    "height": 163,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 0
+  }
+}

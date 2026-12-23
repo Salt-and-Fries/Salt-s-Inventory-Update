@@ -18,6 +18,12 @@ public final class LegacyFrameRendering {
     public static void background(AEBaseScreen<?> screen, GuiGraphics graphics,
             int x, int y, int mouseX, int mouseY, float delta) {
         if (ExtendedAeLayout.background(screen, graphics, mouseX, mouseY, delta)) return;
+        if (screen.getClass().getName().equals("com.ultramega.ae2insertexportcard.screen.UpgradeScreen")) {
+            // The legacy background callback also highlights the hidden player slots.
+            // Draw its atlas here and let the shared selector draw those markers once.
+            screen.getStyle().getBackground().copy().dest(x, y).blit(graphics);
+            return;
+        }
         if (!screen.usesAeDesktopLayout() || screen.desktopInventoryCut() == 0) {
             screen.drawBG(graphics, x, y, mouseX, mouseY, delta);
             return;
