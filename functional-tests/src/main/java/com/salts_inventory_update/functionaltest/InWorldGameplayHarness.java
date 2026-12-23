@@ -10223,6 +10223,10 @@ public final class InWorldGameplayHarness {
             }, () -> book ? SpellbookFixture.inscribed(currentSession().menu())
                     : currentSession().menu().getSlot(39).hasItem(), () -> {}, 9);
         }
+        if (book) add(label + "-socket", () -> {
+            var anchor = slotPoint(36);
+            clickAt(anchor[0] + 70, anchor[1] + 4);
+        }, () -> currentSession().menu().getSlot(38).hasItem(), () -> {}, 9);
         int output = SpellbookFixture.output(label);
         add(label + "-preview", () -> {},
             () -> SpellbookFixture.scroll(label, currentSession().menu().getSlot(output).getItem()),

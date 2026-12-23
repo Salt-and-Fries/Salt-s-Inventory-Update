@@ -783,6 +783,9 @@ final class NativeReference {
         if (SpellbookFixture.BOOK.equals(label)) {
             steps.add(new Step(label + "-write", () -> Client.click(containerScreen(), 50, 42),
                 () -> SpellbookFixture.inscribed(mc.player.containerMenu), 9, () -> {}));
+            // Changing the book resets native selection. Click its first inscribed socket to offer extraction.
+            steps.add(new Step(label + "-socket", () -> Client.click(containerScreen(), 95, 33),
+                () -> mc.player.containerMenu.getSlot(38).hasItem(), 9, () -> {}));
         }
         if (SpellbookFixture.FORGE.equals(label)) {
             steps.add(new Step(label + "-select", () -> Client.click(containerScreen(), 136, 25),
