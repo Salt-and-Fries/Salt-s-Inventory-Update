@@ -2218,9 +2218,9 @@ final class NativeReference {
                     () -> mc.player.containerMenu.getSlot(SilentFixture.PAGE).hasItem(), 7, () -> {}));
             steps.add(new Step(name + "-select", () -> HostedInput.control(plan.minecraft,
                     () -> Client.click(containerScreen(), 34, 26)),
-                    () -> SilentFixture.selected(mc.player.getMainHandItem()), 8, () -> capture(name + "-selected", id)));
+                    () -> SilentFixture.selected(mc.player.getMainHandItem(), plan.minecraft), 8, () -> capture(name + "-selected", id)));
             steps.add(new Step(name + "-selected-server", () -> server(p -> require(
-                    SilentFixture.selected(p.getMainHandItem()) && p.containerMenu.getCarried().isEmpty(),
+                    SilentFixture.selected(p.getMainHandItem(), plan.minecraft) && p.containerMenu.getCarried().isEmpty(),
                     "Blueprint selection did not persist")), () -> true, 6, () -> {}));
         }
         if (name.equals("logic-array")) logicGate(name, id, false);

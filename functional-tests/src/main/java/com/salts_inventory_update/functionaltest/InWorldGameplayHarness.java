@@ -18841,8 +18841,8 @@ public final class InWorldGameplayHarness {
         if (SilentFixture.BOOK.equals(label)) {
             add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,
                             () -> clickProjected(new DesktopWindowBounds(25, 17, 18, 18), SilentFixture.PAGE)),
-                    () -> SilentFixture.selected(mc.player.getMainHandItem()), () -> capture(label + "-selected"), 9);
-            add(label + "-check", () -> server(() -> SilentFixture.selected(player().getMainHandItem())
+                    () -> SilentFixture.selected(mc.player.getMainHandItem(), VersionInfo.MINECRAFT_VERSION), () -> capture(label + "-selected"), 9);
+            add(label + "-check", () -> server(() -> SilentFixture.selected(player().getMainHandItem(), VersionInfo.MINECRAFT_VERSION)
                             && serverMenu().getSlot(SilentFixture.PAGE).hasItem()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-selected-server",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);

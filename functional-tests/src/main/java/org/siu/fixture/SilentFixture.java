@@ -37,9 +37,10 @@ public final class SilentFixture {
         }
     }
 
-    public static boolean selected(ItemStack book) {
+    public static boolean selected(ItemStack book, String version) {
         try {
-            return (int) book.getItem().getClass().getMethod("getSelectedSlot", ItemStack.class)
+            var argument = version.startsWith("26.") ? Class.forName("net.minecraft.world.item.ItemInstance") : ItemStack.class;
+            return (int) book.getItem().getClass().getMethod("getSelectedSlot", argument)
                     .invoke(null, book) == PAGE;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Blueprint Book selection", failure);
