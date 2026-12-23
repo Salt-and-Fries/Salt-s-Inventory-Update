@@ -43,9 +43,51 @@ still follow their own eligibility rules. Compare the following frames.
   The scoped channels call the original filter and row setters. Only successive
   edits on the same channel can supersede each other.
 
-The layout unit case [51246737686](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246737686) passed at `ab23fb91`. These first openings
-establish geometry, visibility, close and reload. Priority entry, upgrades and
-server-side row identity after fast edits require the extended interaction case.
+The layout cases [51246737686](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246737686) and [51248845240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248845240) include the compact Ender
+variants, long controller names and exact inverse hits across the Armory.
+
+The extended runs place a copper upgrade in the first Storage well. The
+NeoForge cases also enter priority 47, type `sword` in the Armory, scroll
+40 matches to the bottom, pick up the unique diamond sword from backing slot
+9 and put it back. They check the cursor, backing inventory and server view.
+Compare `drawer-oak_1-upgraded`, `drawer-oak_1-priority` and
+`drawer-armory_cabinet-scrolled`.
+
+| Minecraft | Original at `3b1ca4d4` | Desktop at `99a739d3` |
+| --- | --- | --- |
+| 1.20.1 Forge | [51248765099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248765099) | [51250723227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250723227), 147 checks |
+| 1.21.1 NeoForge | [51248769808](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248769808) | [51250728328](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250728328), 176 checks |
+| 26.1.2 NeoForge | [51248774676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248774676) | [51250734436](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250734436), priority failed |
+
+The 26.1.2 capture shows an unfocused field with the original zero. Titanium
+4.0.19 now offsets absolute positions using the current screen, which is
+the desktop while hosted. A widget can resolve only its own screen during
+an active callback. The other releases keep their existing local hit tests.
+Run [51253309931](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253309931) at `c570556e` passed 176 checks. Its focused priority
+field shows the same `047` as the original, and the server stored 47.
+
+## Industrial Foregoing and Industrial Foregoing Souls
+
+[The machine inputs](../../qa/atm/industrial.py) use the same Titanium builds
+as the corresponding drawer runs. Industrial Foregoing and Souls use files
+7949862 and 5240383 on Forge, 9917947 and 7441306 in ATM10 and 10412926 and
+10285472 for the optional 26.1.2 ports. The two NeoForge machine JARs are
+also compile-only dependencies for their public `ClientConfig` donation flag.
+Forge has no such switch or tab. ATM11 supplies Titanium alone.
+
+The original 1.21.1 run [51250492782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250492782) shows the 64 machine forms. Preserve
+the gauges, recipe and process art, colored slot wells, item and fluid side
+buttons, redstone controls and status lines. The purple augments attach
+on the right. The separate bucket strip with two wells and an arrow moves
+beside them, keeping the original relationship without hanging below the
+frame. The side selector replaces the original player wells while open.
+
+Ordinary structural detection rejects a Mycelial Reactor with no machine
+slots and a Fluid Laser Base with an output well below the player's top row.
+Explicit machine geometry therefore applies only to the registered Titanium
+machine and generator providers and the Souls laser base. The shared menu
+type still uses normal eligibility on unrelated items and drawers. A server
+handler for the entire type would take over the original opening writer.
 
 ## Dank Storage
 
@@ -54,7 +96,7 @@ server-side row identity after fast edits require the extended interaction case.
 | 1.20.1 Forge | 7300650 | [51241511266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241511266) at `b46a6273` | [51247261445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247261445) at `dfde9182`, 109 checks |
 | 1.20.1 Fabric | 7300644 | [51242930625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242930625) at `cf8a28a8` | Pending |
 | 1.21.1 NeoForge | 7539725 | [51240976923](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240976923) at `2184932c` | [51247266574](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247266574) at `dfde9182`, 112 checks |
-| 1.21.1 Fabric | 7539722 | Pending | Pending |
+| 1.21.1 Fabric | 7539722 | [51248147347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248147347) | Pending |
 | 26.1.2 NeoForge | 9262867 | [51242181819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242181819) at `c3a951db` | [51246581961](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246581961) at `44bbae6b`, 112 checks |
 | 26.1.2 Fabric | 9262860 | Pending | Pending |
 
@@ -84,9 +126,23 @@ attachment now checks the actual menu and hovered slot, leaving all other
 menus and ordinary controls alone. Fabric 1.20.1 required Forge Config API
 Port after [51241516397](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241516397) failed to resolve IConfigSpec.
 
+The expanded scenario clicks the frequency lock twice, enters an unavailable
+frequency and saves. The storage and cursor must remain unchanged. With
+Auto Sort off, draining both stacks leaves an empty locked well. Unlock it,
+enable Auto Sort, reserve the refill and drain it again. Upstream rebuilds
+the locks for occupied stacks only, so the last empty filter now disappears.
+Compare `dank-frequency-unavailable`, `dank-empty-filter` and `dank-auto-clear`.
+
+On 26.1.2 NeoForge, [51249775459](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249775459) established the original. Run [51249780162](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249780162)
+lost focus in the editor because the invisible last pixel of its hitbox was
+cropped. Retaining the entire widget and masking the neighboring inventory
+edge passed 141 desktop checks in [51252282634](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252282634) at `602b91fd`. The layout
+test [51251559754](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251559754) independently checks the complete editor geometry.
+
 ## Remaining acceptance
 
 Keep the rows open for the extended interactions, full-pack sessions, unusual
 GUI scales, long translations, concurrent players, reconnects and restart
 persistence. None of these runs measures relative frame time or memory.
-The Titanium cases cover its Functional Storage consumer only.
+The Industrial Foregoing conveyor, transporter and portable controls require
+their own evidence. See the ledger for the current target-specific results.

@@ -25,7 +25,10 @@ The dimensional mineshaft (10 machine cells) and dimensional battlefield
 loaded controls with the original title and texture. SIU removes the lower
 36 player slots from the host and exposes them in the inventory window.
 On 26.1.2 the native layout required extra title clearance and emitted a
-duplicate title. The padding correction followed the first desktop runs.
+duplicate title. The padding correction followed the first desktop runs. The reruns on
+[ATM10 at 5ae740f9](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251408094) and [ATM11 at 602b91fd](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252287813)
+also passed. The loaded ATM11 mineshaft has one SIU title above the native
+progress strip and working cells.
 The same profiles use the Iesnium Anvil and Spirit Grindstone, taking
 actual repair results with Shift and checking input consumption on the
 server. Each desktop run recorded 36 checks and eight captures.
@@ -96,7 +99,12 @@ use standalone screens. The managed-machine book needs two linked endpoints
 for upstream synchronization. The fixture links it to a placed furnace.
 Modonomicon's node view and double-page reader stay native. The original
 node view saves state on `onClose` and uses the Escape handler to close the
-screen stack. No duplicate inventory or hosted session should remain.
+screen stack. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252309141) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252314161)
+at 602b91fd passed 77 and 84 checks respectively. Both clicked the
+introduction node, entered the double-page reader, returned to the overview
+and used Escape before reopening the desktop. Neither retained a hosted menu.
+The desktop filters include the final text deletion in the classic editor
+and a real filter item on the modern transporter.
 
 ## Remaining targets
 
@@ -113,3 +121,21 @@ tooltip. The pack's ATM11 Dictionary of Spirits contains no associated-item
 entries. A content pack defining one is needed to test holding Alt over a
 linked stack. The listing's 26.1.2 NeoForge 2.27.0 also differs from the
 actual ATM11 build.
+
+## Fireproof Boats shared chest route
+
+The [boat fixture](../../qa/atm/boats.py) also exercises inherited storage.
+All originals at 8614c079 use `minecraft:generic_9x3`, 27 physical boat
+slots and 36 player slots. The early desktop observer treated a synthetic
+Shift as held on older clients even when the game saw a plain click. Real
+hosted Shift input now confirms quick transfer. Each desktop recorded 25
+checks and three captures, including the same real boat after reopening.
+The server verifies the 11 diamonds and seven emeralds. Removing the ridden
+boat closes the session. Both layouts retain the original title, including
+the shorter Forge name. Alternate scales and multiplayer still need checks.
+
+| Release | Original at 8614c079 | Desktop |
+| --- | --- | --- |
+| 1.20.1 Forge, 4962737 | [51250253113](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250253113) | [602b91fd](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252303829) |
+| 1.21.1 NeoForge, 6426055 | [51250257606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250257606) | [01e91147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251936166) |
+| 26.1.2 NeoForge, 9143580 | [51250262317](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250262317) | [602b91fd](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252298532) |

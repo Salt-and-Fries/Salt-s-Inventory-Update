@@ -1223,3 +1223,51 @@ interaction coverage, dedicated-server behavior or performance parity.
   by a new fixture do not count as passes. The corrected `44bbae6b`
   evidence is linked above.
 
+
+### Pack exercises, inventory fit and native controls
+
+- Core Lib's focus handling passed on [ATM10's loader](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249530677),
+  [ATM11's loader](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249535716), [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249540595)
+  and [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249545654) at `2fb8b3b0`. These are isolated clients.
+  In [the whole ATM10 client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250488611), Create and Chipped search passed.
+  Three Chipped checks still failed. The screenshot showed Smooth Stone Mini
+  Tiles ahead of Stone Mini Tiles, while the test clicked the first match
+  and asserted the second. At `c570556e` the driver locates the exact item in
+  the visible list and clicks its button. The original result and server
+  assertions remain.
+- The Auto Chisel picker kept the stone query with a 360-unit-wide desktop
+  at GUI scale 3 and after resizing to 1280×900 at scale 2. Reviewed
+  `carving-narrow-search` and `carving-resize-open` on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250703705) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250708835), `99a739d3`.
+- [Pylons on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249106760) passed including the harvester tool.
+  On [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249101628) a synthetic shift modifier produced an ordinary
+  pickup. The shared hosted input driver now holds Shift through the
+  display and supplies the event modifier. Repeated on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250411359) and [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250416002), both passed.
+  Compare [Fireproof Boats and the Occultism books](occultism.md).
+- Cooking for Blockheads [layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249219095), original
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248753915) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249785731) kitchens, and SIU
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250420399) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249229005) kitchens passed.
+  A [previous fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248758575) reused the oven and its fuel. Replacing
+  the old block before constructing each case keeps the fuel test independent.
+- Occultism network clients [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249676926) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249682034)
+  passed. Step Crafter [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249696880) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249701230)
+  each recorded 150 checks and 32 captures with batch crafting. The originals
+  are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249706086) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249711461). A tall grid could
+  still cover the newly opened inventory. At `e0f26198` the initial placement
+  considers window and HUD bounds without moving locked or pinned inventory.
+- The [Hostile Neural Networks](../hostile-neural-networks.md) client now
+  replays occupied slots to its original screen. This fixes a stale
+  “No Data Model Found” panel missed by inventory checks alone. See the
+  fresh desktop runs on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250058929), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250064907)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250071099) and their paired
+  [legacy](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251646409), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251650661) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251654956)
+  version comparisons.
+- Desktop widget owner and payload tests on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251637229)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252504346) passed in the Fabric source sets. The
+  [NeoForge selection](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251641804) found no tests. The initial
+  [drawer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252870964) and [Apotheosis](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252876278) jobs at
+  `dc0b6c6a` stopped during configuration because the new Titanium
+  mixin manifest lacked the legacy Forge refmap. Added it in `c8f83d7d`.
+  Two cancelled jobs provide no gameplay evidence.
+
