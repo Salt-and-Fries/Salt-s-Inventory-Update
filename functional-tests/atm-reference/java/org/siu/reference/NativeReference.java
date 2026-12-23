@@ -2236,8 +2236,9 @@ final class NativeReference {
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
-        if (name.startsWith("drawer-")) steps.add(new Step(name + "-aim",
-                () -> DrawerFixture.aim(mc, origin), () -> true, 7, () -> {}));
+        if (name.startsWith("drawer-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
+                () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
+                        : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
         if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor") || DrawerFixture.controller(name)) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),

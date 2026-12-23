@@ -2,11 +2,20 @@ package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
 public final class HostedInput {
     private HostedInput() {}
+
+    public static void aim(Minecraft mc, Vec3 target) {
+        // Drawers and older Pipez releases raycast from the server player's view.
+        var delta = target.subtract(mc.player.getEyePosition());
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(-delta.x, delta.z)));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
+    }
 
     public static void shiftClick(Screen screen, String version, double x, double y) {
         modified("SHIFT", () -> {

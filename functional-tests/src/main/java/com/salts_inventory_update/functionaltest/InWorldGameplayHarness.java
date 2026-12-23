@@ -3632,7 +3632,9 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
-        if (label.startsWith("drawer-")) add(label + "-aim", () -> DrawerFixture.aim(mc, position.get()),
+        if (label.startsWith("drawer-") || label.startsWith("pipe-")) add(label + "-aim",
+                () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
+                        : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
         if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor") || DrawerFixture.controller(label)) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);

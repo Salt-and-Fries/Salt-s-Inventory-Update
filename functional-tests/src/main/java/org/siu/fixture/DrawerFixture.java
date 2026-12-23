@@ -83,13 +83,6 @@ public final class DrawerFixture {
         }
     }
 
-    public static void aim(Minecraft mc, BlockPos pos) {
-        // getHit performs a separate server ray trace against the player's view.
-        var delta = Vec3.atCenterOf(pos).subtract(mc.player.getEyePosition());
-        mc.player.setYRot((float) Math.toDegrees(Math.atan2(-delta.x, delta.z)));
-        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
-    }
-
     public static BlockHitResult hit(Minecraft mc, BlockPos pos) {
         var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), Vec3.atCenterOf(pos),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
