@@ -1271,3 +1271,43 @@ interaction coverage, dedicated-server behavior or performance parity.
   mixin manifest lacked the legacy Forge refmap. Added it in `c8f83d7d`.
   Two cancelled jobs provide no gameplay evidence.
 
+
+### ATM10 client, transfer modes and machine controls
+
+- [ATM10 8.8](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253304318) at `c570556e` passed all 180 checks, with 31
+  captures. The selected Chipped entry, output and payment assertions passed.
+  This full pack launch exercises a defined set of screens.
+  The later adapters need fresh pack runs.
+- [Placement tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253786087) passed, but the live checks still detected
+  overlap on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253790906) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253796078).
+  Newly created windows start with dragging locked. Initial placement now
+  respects the explicit move, lock and pin opt-outs. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255026209)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255031768) Step Crafter checks at `f4d0a379` both passed.
+- The [initial Industrial Foregoing attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250498017) timed out.
+  With per-provider geometry, [1.20.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254040216) and
+  [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254045340) shared-source tests, [layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254050456)
+  and a [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254055987) passed. The dissolution chamber now
+  has real server checks for side configuration, redstone and upgrades. See
+  [the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254350262) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255612301) on 1.21.1, and
+  [the 26.1.2 rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256003248) with the relocated help control.
+- [Cooking for Blockheads](../cooking-for-blockheads.md) selection stalled
+  on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252674119) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252520992) before deferred Balm
+  registration. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254906010) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254910758) recipe
+  selection and bread delivery passed at `efa6e0a2`. The added cutting
+  board case then found a missing result preview in both clients
+  ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256289691), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256294287)), while both originals
+  ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256303799), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256308900)) showed the result.
+- Energy Meter originals on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252658847), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252653897)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252663855) exercise the actual block use path. Forge's
+  [mode and restore](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253920641) passed. Both new versions initially
+  crashed at the missing slot hit test ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253909525),
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253915311)). The control-only screen now reports no slot.
+  A second pass ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254896819), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254902015)) caught
+  a bad assertion on the display copy of the setting. The driver now
+  reads the actual block entity on the server, independently of the client.
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256084709) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256089440) passed at `6175e0d6`,
+  including Graph, Redstone, Configuration, and the two-use monitor opening.
+  The original external monitor currently offers no controls. Its desktop
+  repeats the original item's work-in-progress message. Verify live
+  nonzero readings, all directions, edited limits and guide return separately.
+
