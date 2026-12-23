@@ -2,9 +2,17 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Populate real machine slots with the publisher's models, components and prediction format. */
 public final class NeuralFixture {
@@ -13,6 +21,48 @@ public final class NeuralFixture {
     public static final String LOOT = "hostilenetworks:loot_fabricator";
     public static final String CENTER = "hostilenetworks:data_center";
     private static final String ROOT = "dev.shadowsoffire.hostilenetworks.";
+
+    public static final String DIRECTIVE = "hostilenetworks:fab_directive";
+
+    public static void prepareDirective(ServerPlayer player, Level level, BlockPos origin, Item item) {
+        if (!configured(level, origin)) throw new IllegalStateException("Missing fabricator source configuration");
+        level.setBlock(origin.south(), level.getBlockState(origin), 3);
+        if (configured(level, origin.south())) throw new IllegalStateException("Target fabricator was not empty");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void useDirective(Minecraft client, BlockPos pos) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
+        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    public static boolean copied(ItemStack held, Item directive) {
+        return held.is(directive) && !ItemStack.matches(held, new ItemStack(directive));
+    }
+
+    public static void storeDirective(ServerPlayer player, Level level, BlockPos origin) {
+        if (!configured(level, origin.south()) || !configured(level, origin))
+            throw new IllegalStateException("Copy and paste must preserve both the source and target settings");
+        var held = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(9, held);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    private static boolean configured(Level level, BlockPos pos) {
+        try {
+            var block = java.util.Objects.requireNonNull(level.getBlockEntity(pos));
+            var selections = (java.util.Map<?, ?>) block.getClass().getMethod("getSelections").invoke(block);
+            if (selections.size() != 1) return false;
+            var selection = selections.values().iterator().next();
+            return ((Enum<?>) selection.getClass().getMethod("mode").invoke(selection)).name().equals("QUEUE")
+                    && selection.getClass().getMethod("entries").invoke(selection).equals(List.of(1, 1))
+                    && ((Enum<?>) block.getClass().getMethod("getRedstoneState").invoke(block)).name().equals("OFF_WHEN_POWERED");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing fabricator configuration", failure);
+        }
+    }
 
     public static final CurioGear GEAR = new CurioGear("deep_learner", 0);
 
@@ -43,7 +93,7 @@ public final class NeuralFixture {
         NEXT(11, 117), PREVIOUS(-15, 117),
         POWER(-13, 9), REDSTONE(237, 9), TRAINING(237, 29),
         EDIT(17, 29), SECOND(60, 74), FIXED(26, 18), RESET(87, 13), FIRST(27, 74),
-        PICK(44, 18), QUEUE(189, 9), APPEND(62, 18), REMOVE(189, 39), WIPE(209, 9),
+        PICK(44, 18), QUEUE(189, 9), APPEND(62, 18), REMOVE(189, 39), WIPE(209, 9), RESELECT(44, 18), REPEAT(44, 18),
         BACK(-13, 9), REOPEN(17, 29), ESC(0, 0);
 
         public final int x, y;
@@ -54,7 +104,7 @@ public final class NeuralFixture {
         public boolean returns() { return this == BACK || this == ESC; }
         public boolean changesMenu() {
             return switch (this) {
-                case POWER, REDSTONE, TRAINING, FIXED, RESET, PICK, QUEUE, APPEND, REMOVE, WIPE -> true;
+                case POWER, REDSTONE, TRAINING, FIXED, RESET, PICK, QUEUE, APPEND, REMOVE, WIPE, RESELECT, REPEAT -> true;
                 default -> false;
             };
         }
@@ -109,7 +159,8 @@ public final class NeuralFixture {
                 var choices = selection.getClass().getMethod("entries").invoke(selection);
                 var expected = switch (this) {
                     case FIXED -> List.of(9);
-                    case PICK, QUEUE -> List.of(1);
+                    case PICK, QUEUE, RESELECT -> List.of(1);
+                    case REPEAT -> List.of(1, 1);
                     case APPEND -> List.of(1, 2);
                     case REMOVE -> List.of(2);
                     case WIPE, RESET -> List.of();
@@ -129,7 +180,8 @@ public final class NeuralFixture {
             case SIM -> legacy ? List.of() : List.of(Action.REDSTONE, Action.TRAINING);
             case LOOT -> legacy ? List.of(Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST, Action.PICK)
                     : List.of(Action.POWER, Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST,
-                              Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE);
+                              Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE,
+                              Action.RESELECT, Action.REPEAT);
             case CENTER -> List.of(Action.POWER, Action.EDIT, Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST,
                               Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE,
                               Action.BACK, Action.REOPEN, Action.ESC);

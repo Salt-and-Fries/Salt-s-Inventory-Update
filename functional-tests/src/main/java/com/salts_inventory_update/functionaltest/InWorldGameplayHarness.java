@@ -5585,6 +5585,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("neural")) {
             addContainer("neural-sim_chamber", NeuralFixture.SIM, 0);
             addContainer("neural-loot_fabricator", NeuralFixture.LOOT, 0);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addFabricationDirective();
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 addContainer("neural-data_center", NeuralFixture.CENTER, 0);
             addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
@@ -6249,6 +6250,34 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addFabricationDirective() {
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", NeuralFixture.DIRECTIVE);
+        add("directive-seed", () -> server(() -> {
+            NeuralFixture.prepareDirective(player(), serverLevel(), origin, item);
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(item)
+                && mc.level.getBlockState(origin.south()).is(mc.level.getBlockState(origin).getBlock()), () -> {}, 8);
+        add("directive-copy", () -> NeuralFixture.useDirective(mc, origin),
+                () -> NeuralFixture.copied(mc.player.getMainHandItem(), item),
+                () -> check("directive-copy-item", sessions().isEmpty() && nativeScreen() == null), 8);
+        add("directive-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add("directive-paste", () -> NeuralFixture.useDirective(mc, origin.south()), () -> true,
+                () -> mc.options.keyShift.setDown(false), 8);
+        add("directive-authority", () -> server(() -> {
+            NeuralFixture.storeDirective(player(), serverLevel(), origin);
+            return true;
+        }), () -> taskDone() && !mc.player.isShiftKeyDown() && NeuralFixture.copied(mc.player.getInventory().getItem(9), item),
+                () -> check("directive-paste-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 8);
+        add("directive-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 8);
+        add("directive-tooltip", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> true, () -> capture("directive-tooltip"), 10);
+        add("directive-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
     }
 
     private static void addWornLearner() {

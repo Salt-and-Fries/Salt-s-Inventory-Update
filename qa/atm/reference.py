@@ -277,6 +277,7 @@ def verify(plan, expected, output):
             required[label] = required[label + "-loaded"] = screen
         required.update({key: screen for key, screen, _ in neural.actions(plan["minecraft"])})
         if plan["minecraft"] != "1.20.1":
+            required["directive-tooltip"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
             required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
@@ -620,6 +621,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Giga Pattern Provider grids for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label == "directive-tooltip" and (frame["menu"], frame["block"]) != ("minecraft:inventory", "hostilenetworks:fab_directive"):
+            raise RuntimeError("Unexpected Fabrication Directive tooltip owner")
         if label.startswith("neural-"):
             owner = (plan["blocks"] | plan["items"])["-".join(label.split("-")[:2])]
             if (frame["block"], frame["menu"]) != (owner, owner):

@@ -30,12 +30,13 @@ def actions(version):
     panels = {"deep_learner": ("next", "previous"),
               "loot_fabricator": drops if legacy else ("power",) + drops + queue}
     if not legacy:
+        panels["loot_fabricator"] += ("reselect", "repeat")
         panels["sim_chamber"] = ("redstone", "training")
         panels["data_center"] = ("power", "edit") + drops + queue + ("back", "reopen", "esc")
     for path, names in panels.items():
         for name in names:
             editor = path == "data_center" and name not in ("power", "back", "esc")
-            server = name in ("redstone", "training", "power", "fixed", "reset", "pick") + queue
+            server = name in ("redstone", "training", "power", "fixed", "reset", "pick", "reselect", "repeat") + queue
             yield "neural-" + path + "-" + name, PACKAGE + ("DataCenterFabConfigScreen" if editor else SCREENS[path]), server
 
 

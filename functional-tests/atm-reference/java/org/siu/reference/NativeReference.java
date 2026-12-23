@@ -1322,6 +1322,28 @@ final class NativeReference {
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
     }
 
+    private void fabricationDirective() {
+        var item = Client.item(NeuralFixture.DIRECTIVE);
+        steps.add(new Step("directive-seed", () -> server(p -> NeuralFixture.prepareDirective(p, Client.level(p), origin, item)),
+                () -> mc.player.getMainHandItem().is(item)
+                        && mc.level.getBlockState(origin.south()).is(mc.level.getBlockState(origin).getBlock()), 8, () -> {}));
+        steps.add(new Step("directive-copy", () -> NeuralFixture.useDirective(mc, origin),
+                () -> Client.screen(mc) == null && NeuralFixture.copied(mc.player.getMainHandItem(), item), 8, () -> {}));
+        steps.add(new Step("directive-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step("directive-paste", () -> NeuralFixture.useDirective(mc, origin.south()),
+                () -> true, 8, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step("directive-authority", () -> server(p -> NeuralFixture.storeDirective(p, Client.level(p), origin)),
+                () -> !mc.player.isShiftKeyDown() && NeuralFixture.copied(mc.player.getInventory().getItem(9), item), 8, () -> {}));
+        steps.add(new Step("directive-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("directive-tooltip", () -> {
+            var slot = playerSource(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 10, () -> capture("directive-tooltip", NeuralFixture.DIRECTIVE)));
+        close("directive-tooltip", false);
+    }
+
     private void wornLearner(String name, String id) {
         var gear = NeuralFixture.GEAR;
         steps.add(new Step(name + "-equip", () -> server(gear::exchange),
@@ -1983,6 +2005,7 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (id.equals(NeuralFixture.LOOT) && !plan.minecraft.equals("1.20.1")) fabricationDirective();
         if (name.equals("ae2-radio") && StickFixture.available(plan.minecraft)) {
             steps.add(new Step("ae2-stick-equip", () -> server(p -> StickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
                     () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
