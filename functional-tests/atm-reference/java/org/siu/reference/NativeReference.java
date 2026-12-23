@@ -228,7 +228,7 @@ final class NativeReference {
             pointer(mc, containerScreen(), (int) center[0], (int) center[1]);
         }, () -> true, 6, () -> {}));
         steps.add(new Step("relics-drag", () -> RelicsFixture.drag(mc, containerScreen(), RelicsFixture.center(),
-                new double[] {mc.getWindow().getGuiScaledWidth() - 95, 100}),
+                new double[] {mc.getWindow().getGuiScaledWidth() - 132, 100}),
             RelicsFixture::ready, 9, () -> capture("relics-dragged", "")));
         steps.add(new Step("relics-stone", () -> Client.click(containerScreen(), playerSource(RelicsFixture.SOURCE)),
             () -> mc.player.inventoryMenu.getCarried().getCount() == 7, 6, () -> {}));
@@ -246,6 +246,41 @@ final class NativeReference {
         close("relics-inventory", false);
         steps.add(new Step("relics-server", () -> server(p ->
             require(RelicsFixture.conserved(p, 7), "Satchel changed item totals")), RelicsFixture::clear, 4, () -> {}));
+        steps.add(new Step("relics-large", () -> server(p -> RelicsFixture.largeEntry(p, false)),
+            () -> RelicsFixture.stored(mc.player, 72), 8, () -> {}));
+        steps.add(new Step("relics-large-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 9, () -> {
+                var slot = playerSource(RelicsFixture.BAG);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }));
+        steps.add(new Step("relics-large-point", () -> {}, () -> true, 6, () -> RelicsFixture.click(mc, 1)));
+        steps.add(new Step("relics-large-open", () -> {}, RelicsFixture::ready, 14, () -> {
+            var icon = RelicsFixture.icon();
+            pointer(mc, containerScreen(), (int) icon[0], (int) icon[1]);
+        }));
+        steps.add(new Step("relics-large-hover", () -> {}, RelicsFixture::hovered, 7, () -> RelicsFixture.click(mc, 0)));
+        steps.add(new Step("relics-large-hold", () -> {}, RelicsFixture::held, 6, () -> {
+            var slot = playerSource(RelicsFixture.SOURCE);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }));
+        steps.add(new Step("relics-large-ready", () -> {}, () -> true, 6, () -> {
+            var screen = containerScreen();
+            var first = playerSource(RelicsFixture.SOURCE);
+            var second = playerSource(RelicsFixture.SOURCE + 1);
+            int left = (int) screenField(screen, "leftPos") + 8;
+            int top = (int) screenField(screen, "topPos") + 8;
+            RelicsFixture.button(mc, 0, 1);
+            Client.hover(mc, screen, second.x + 8, second.y + 8);
+            RelicsFixture.crossing(screen, new double[]{left + first.x, top + first.y},
+                new double[]{left + second.x, top + second.y});
+        }));
+        steps.add(new Step("relics-preview", () -> {}, () -> RelicsFixture.previewing(mc.player),
+            8, () -> capture("relics-preview", "")));
+        steps.add(new Step("relics-distributed", () -> RelicsFixture.button(mc, 0, 0),
+            () -> RelicsFixture.distributed(mc.player) && RelicsFixture.released(), 9, () -> capture("relics-distributed", "")));
+        close("relics-distribution", false);
+        steps.add(new Step("relics-distribution-server", () -> server(p ->
+            require(RelicsFixture.distributed(p), "Distributed items changed on the server")), RelicsFixture::clear, 5, () -> {}));
     }
 
     private void transmogTable(String id) {

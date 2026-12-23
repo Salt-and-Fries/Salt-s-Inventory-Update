@@ -67,6 +67,56 @@ public final class RelicsFixture {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
+    /** The held-icon distribution path only activates for an entry larger than a vanilla stack. */
+    public static void largeEntry(Player player, boolean offhand) {
+        try {
+            var menu = player.inventoryMenu;
+            if (offhand) {
+                if (!menu.getSlot(BAG).getItem().isEmpty() || !offhandTotal(player, 12, 0, 0))
+                    throw new IllegalStateException("Unexpected inventory after astral drops");
+                menu.getSlot(BAG).set(menu.getSlot(45).remove(1));
+            } else if (!conserved(player, 7)) throw new IllegalStateException("Unexpected native inventory");
+            var bag = menu.getSlot(BAG).getItem();
+            var item = bag.getItem();
+            var ability = item.getClass().getMethod("getAbility", LivingEntity.class, ItemStack.class).invoke(item, player, bag);
+            var leveling = read(read(read(ability, "getAbilitiesData"), "getRelicData"), "getLevelingData");
+            leveling.getClass().getMethod("setRank", int.class).invoke(leveling, 5);
+            var modifier = ability.getClass().getMethod("getRankModifierData", String.class).invoke(ability, "infinite_stacks");
+            modifier.getClass().getMethod("setEnabled", boolean.class).invoke(modifier, true);
+            if (!(boolean) item.getClass().getMethod("hasInfiniteStacks", Player.class, ItemStack.class).invoke(null, player, bag))
+                throw new IllegalStateException("Infinite stacks not unlocked");
+            var entries = (List<?>) item.getClass().getMethod("getEntries", ItemStack.class).invoke(null, bag);
+            var old = entries.get(0);
+            var large = old.getClass().getMethod("withAmount", int.class).invoke(old, 72);
+            item.getClass().getMethod("setEntries", ItemStack.class, List.class).invoke(null, bag, List.of(large));
+            menu.broadcastFullState();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean held() {
+        if (field(null, "active") == null) return false;
+        try { return read(view(), "getHeld") != null; }
+        catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean previewing(Player player) {
+        return held() && ((java.util.Map<?, ?>) field(field(null, "active"), "dragSlots")).size() == 2
+            && stored(player, 72) && player.inventoryMenu.getCarried().isEmpty()
+            && player.inventoryMenu.getSlot(SOURCE).getItem().isEmpty()
+            && player.inventoryMenu.getSlot(SOURCE + 1).getItem().isEmpty();
+    }
+
+    public static boolean distributed(Player player) {
+        if (!stored(player, 0) || !player.inventoryMenu.getCarried().isEmpty()) return false;
+        int count = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if ((i == SOURCE || i == SOURCE + 1) && (!stack.is(Items.STONE) || stack.getCount() != 36)) return false;
+            if (stack.is(Items.STONE)) count += stack.getCount();
+        }
+        return count == 72;
+    }
+
     public static boolean offhandTotal(Player player, int stored, int inventory, int cursor) {
         var bag = player.inventoryMenu.getSlot(45).getItem();
         if (bag.isEmpty()) return false;
@@ -162,6 +212,11 @@ public final class RelicsFixture {
     /** Move the open field away from the underlying inventory before item gestures. */
     public static void drag(Minecraft mc, Screen screen, double[] from, double[] to) {
         button(mc, 0, 1);
+        try { crossing(screen, from, to); }
+        finally { button(mc, 0, 0); }
+    }
+
+    public static void crossing(Screen screen, double[] from, double[] to) {
         try {
             var hooks = Class.forName("net.neoforged.neoforge.client.ClientHooks");
             var event = hooks.getMethod("onScreenMouseDragPre", Screen.class, double.class, double.class,
@@ -169,6 +224,5 @@ public final class RelicsFixture {
             if (!(boolean) event.invoke(null, screen, to[0], to[1], 0, to[0] - from[0], to[1] - from[1]))
                 throw new IllegalStateException("Relics did not capture the drag");
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
-        finally { button(mc, 0, 0); }
     }
 }

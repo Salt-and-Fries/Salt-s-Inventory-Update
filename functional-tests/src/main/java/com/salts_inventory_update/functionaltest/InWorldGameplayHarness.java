@@ -6943,6 +6943,45 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("relics-" + stage + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private void distribution() {
+            add("relics-large", () -> server(() -> { RelicsFixture.largeEntry(player(), true); return null; }),
+                () -> taskDone() && RelicsFixture.stored(mc.player, 72), () -> {}, 9);
+            add("relics-large-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> point(slot(RelicsFixture.BAG)), 8);
+            add("relics-large-open", () -> click(slot(RelicsFixture.BAG), 1), RelicsFixture::ready,
+                () -> point(RelicsFixture.icon()), 14);
+            add("relics-large-hover", () -> {}, RelicsFixture::hovered, () -> capture("relics-unspread"), 8);
+            add("relics-large-hold", () -> click(RelicsFixture.icon(), 0), RelicsFixture::held,
+                () -> point(slot(RelicsFixture.SOURCE)), 6);
+            add("relics-preview", () -> {
+                var first = slot(RelicsFixture.SOURCE);
+                var second = slot(RelicsFixture.SOURCE + 1);
+                RelicsFixture.button(mc, 0, 1);
+                point(second);
+                RelicsFixture.crossing(screen(), first, second);
+                // Crossing the same cell a second time must not add a third share.
+                RelicsFixture.crossing(screen(), first, second);
+            }, () -> RelicsFixture.previewing(mc.player), () -> {
+                check("relics-preview-only", noCursor());
+                var first = slot(RelicsFixture.SOURCE);
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put("relics-preview", path ->
+                    verifyCellChange(path, "relics-unspread", "relics-preview-pixels",
+                        (int) first[0] - 8, (int) first[1] - 8, width));
+                capture("relics-preview");
+            }, 8);
+            add("relics-distributed", () -> RelicsFixture.button(mc, 0, 0),
+                () -> RelicsFixture.distributed(mc.player) && RelicsFixture.released(), () -> {
+                    check("relics-distribution-counts", noCursor());
+                    capture("relics-distributed");
+                }, 9);
+            add("relics-distribution-close", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && RelicsFixture.clear(), () -> {}, 6);
+            add("relics-distribution-sync", () -> server(() -> RelicsFixture.distributed(player())
+                    && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
+                () -> check("relics-distribution-server", Boolean.TRUE.equals(task.join()) && field(bridge, "mirror") == null), 5);
+        }
+
         private void astralDrops() {
             var space = ClassFor("it.hurts.sskirillss.relics.client.astral.AstralSpace");
             add("relics-offhand", () -> server(() -> {
@@ -7062,7 +7101,7 @@ public final class InWorldGameplayHarness {
             add("relics-drag", () -> {
                 origin = RelicsFixture.center();
                 point(origin);
-                RelicsFixture.drag(mc, screen(), origin, new double[] { mc.getWindow().getGuiScaledWidth() - 95, 100 });
+                RelicsFixture.drag(mc, screen(), origin, new double[] { mc.getWindow().getGuiScaledWidth() - 132, 100 });
             }, RelicsFixture::ready, () -> {
                 var target = RelicsFixture.center();
                 check("relics-drag-release", RelicsFixture.released() && Math.hypot(target[0] - origin[0], target[1] - origin[1]) > 10);
@@ -7099,6 +7138,7 @@ public final class InWorldGameplayHarness {
                         && mc.player.containerMenu == mc.player.inventoryMenu && handle.playerSlotAt(0, 0) == -1), 7);
             verify("final", 7);
             astralDrops();
+            distribution();
         }
     }
 
