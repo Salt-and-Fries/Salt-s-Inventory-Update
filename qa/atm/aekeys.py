@@ -1,5 +1,5 @@
 """Original chemical/source cell and Warden Soul catalog renderers on their real AE networks."""
-from . import ae2, pack
+from . import ae2, forge, pack
 
 CHEMICAL = 574300
 ARS = 905641
@@ -8,9 +8,7 @@ FORGE = (
     (574300, 7244744, "Applied-Mekanistics-1.4.3.jar", 185707,
      "20db7dca0545a86351627a11b0d6fea0b687f2cd0fac621378b84926196e363d"
      "4e42c7d90d40c6d57172dc1dcf5bb98195e25a2c0b90c648008690a759e2e1b5"),
-    (268560, 6552911, "Mekanism-1.20.1-10.4.16.80.jar", 12558456,
-     "a838bb3fa5550ba3589a81005fde2ca04b5d33417ae65a8060bbc46ba948dec2"
-     "d16ab0871a55e73e0ca39651b33814eb508b5b85d337e6ed8874b79383f3e6f0"),
+    forge.MEKANISM,
     (905641, 5504444, "arseng-1.2.0.jar", 147418,
      "38a04730a9761664d765ad7ac32f41047827da7fd7569696187bc2e2205408ad"
      "8cba1aadf6c19e376cac411e42d02a106cec641c502bd6df67a5e19cde868a80"),

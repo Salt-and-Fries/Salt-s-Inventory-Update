@@ -174,7 +174,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "mekdevices":
         return {}
     if scenario == "mekanism":
-        return mekanism.BLOCKS
+        return mekanism.blocks(minecraft)
     if scenario in ("bhearts", "artifice"):
         return {}
     if scenario == "pocket":
@@ -350,11 +350,7 @@ def verify(plan, expected, output):
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
     if plan["scenario"] == "artifice":
         item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
-        for label in client.artifice.FRAMES:
-            frame = report["frames"][label]
-            if frame["menu"] != "irons_artifice:gun" or frame["slots"] <= 36:
-                raise RuntimeError(f"Wrong modifier menu {label}: {frame}")
-            required[label] = client.artifice.SCREEN
+        required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
     if plan["scenario"] == "bhearts":
         for name, item in client.bhearts.items(plan["minecraft"]).items():
             item_screens[item] = required[name + "-loaded"] = client.bhearts.screen(item)
@@ -657,6 +653,11 @@ def verify(plan, expected, output):
         if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
+        if label in client.artifice.FRAMES:
+            item = plan["items"][label.removesuffix("-loaded")]
+            expected_item_menu = "irons_artifice:gun"
+            if frame["slots"] != 41:
+                raise RuntimeError("Unexpected modifier socket count for " + label)
         if label.startswith("bhc-"):
             item = plan["items"][label.removesuffix("-loaded")]
             expected_item_menu = item + ("_container" if plan["minecraft"] == "1.20.1" else "")

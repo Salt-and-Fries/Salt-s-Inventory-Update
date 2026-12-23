@@ -84,7 +84,7 @@ public final class MekanismDevices {
     public static void interact(Minecraft mc, int id) {
         var robot = mc.level.getEntity(id);
         try {
-            // Only the 1.21.1 probe invokes this method. Later clients merge the two interaction calls.
+            // Both legacy probes use interactAt. Later clients merge the two interaction calls.
             mc.gameMode.getClass().getMethod("interactAt", Player.class, Entity.class, EntityHitResult.class,
                     InteractionHand.class).invoke(mc.gameMode, mc.player, robot, new EntityHitResult(robot), InteractionHand.MAIN_HAND);
         } catch (ReflectiveOperationException failure) {
@@ -109,9 +109,17 @@ public final class MekanismDevices {
         try {
             Object storage = machine.getClass().getMethod("getEnergyContainer").invoke(machine);
             Object capacity = storage.getClass().getMethod("getMaxEnergy").invoke(storage);
-            storage.getClass().getMethod("setEnergy", long.class).invoke(storage, capacity);
-            Class.forName("mekanism.common.util.StorageUtils").getMethod("getFilledEnergyVariant", ItemStack.class)
-                    .invoke(null, stack);
+            var utils = Class.forName("mekanism.common.util.StorageUtils");
+            if (capacity instanceof Long) {
+                storage.getClass().getMethod("setEnergy", long.class).invoke(storage, capacity);
+                utils.getMethod("getFilledEnergyVariant", ItemStack.class).invoke(null, stack);
+            } else {
+                var energy = Class.forName("mekanism.api.math.FloatingLong");
+                storage.getClass().getMethod("setEnergy", energy).invoke(storage, capacity);
+                var reader = utils.getMethod("getEnergyContainer", ItemStack.class, int.class).invoke(null, stack, 0);
+                var max = Class.forName("mekanism.api.energy.IEnergyContainer").getMethod("getMaxEnergy").invoke(reader);
+                utils.getMethod("getFilledEnergyVariant", ItemStack.class, energy).invoke(null, stack, max);
+            }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to energize seismic reader and vibrator", failure);
         }

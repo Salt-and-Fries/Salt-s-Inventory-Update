@@ -1,6 +1,6 @@
-"""Mekanism stations in the ATM10 release. Keys distinguish shared menu factories."""
+"""Mekanism stations in ATM10 and the standalone Forge lineage."""
 
-from . import pack
+from . import fabric, forge, pack
 
 STATIONS = (
     "crusher", "enrichment_chamber", "energized_smelter", "precision_sawmill", "combiner",
@@ -54,6 +54,21 @@ BLOCKS.update({label: "mekanism:" + pair[0] for label, pair in STRUCTURES.items(
 BLOCKS.update({label: "mekanismgenerators:" + pair[0] for label, pair in GENERATOR_STRUCTURES.items()})
 STRUCTURES.update(GENERATOR_STRUCTURES)
 
+# Only twelve menu types are registered by the final 1.20.1 More Machine
+# port. Its jar also carries unregistered work-in-progress block assets.
+FORGE_MACHINES = frozenset((
+    "ambient_gas_collector", "cnc_lathe", "cnc_rolling_mill", "cnc_stamper",
+    "fluid_replicator", "planting_station", "recycler", "replicator", "wireless_charging_station",
+    "basic_mid_chemical_tank", "basic_recycling_factory", "advanced_crystallizing_factory",
+))
+
+
+def blocks(version):
+    if version != "1.20.1":
+        return BLOCKS
+    return {label: block for label, block in BLOCKS.items()
+            if not label.startswith("mek-mm-") or label.removeprefix("mek-mm-") in FORGE_MACHINES}
+
 PAGES = {
     "mek-matrix-stats": "matrix_stats", "mek-matrix-main": "induction_matrix",
     "mek-boiler-stats": "boiler_stats", "mek-boiler-main": "thermoelectric_boiler",
@@ -105,6 +120,30 @@ ROBIT = {"mek-robit-" + page: "mekanism:" + page + "_robit"
          for page in ("crafting", "inventory", "smelting", "repair", "main")}
 DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
                 "mek-portable-return": "mekanism:portable_qio_dashboard"}
+
+
+def stage_forge(directory, devices):
+    pins = [forge.MEKANISM]
+    expected = {"mekanism": "10.4.16"}
+    if not devices:
+        pins.append((268566, 6552914, "MekanismGenerators-1.20.1-10.4.16.80.jar", 1054586,
+                     "f377ddd719cc5df6b09c81b16467da5ca6645237270c6f81556304585ebaee79"
+                     "030613783418a7b100ed6695857d17ce2d83ecfd123abf309e78ea3c0c2d1d12"))
+        expected.update(mekanismgenerators="10.4.16", mekmm="1.1.2")
+    files = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=sha)
+             for project, file, name, size, sha in pins]
+    for pin in files:
+        pack.download(pin, directory)
+    artifacts = forge.artifacts(directory, files)
+    if not devices:
+        addon = {"project_id": "qDJXZJTz", "version_id": "4jmSX8kC", "filename": "mekmm-1.20.1-1.1.2.jar",
+                 "sha512": "3e062cb4cfe3a87d27677d5c04381460d04b3331204a8d44ecba8107aefac4c9"
+                           "7f2abd46483d64c69fa71eee7a43fb19d54827cd0f9da429416895e650b71090"}
+        path = directory / "mods" / addon["filename"]
+        fabric.download(addon, path)
+        artifacts.append({"coordinate": f"maven.modrinth:{addon['project_id']}:{addon['version_id']}",
+                          "filename": path.name, "path": str(path), "sha512": addon["sha512"]})
+    return "47.4.0", expected, artifacts
 
 
 def stage(version, game, devices=False):

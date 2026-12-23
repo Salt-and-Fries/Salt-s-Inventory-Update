@@ -17,7 +17,8 @@ from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, ae
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"pocket": pocket, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
+            "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
@@ -220,13 +221,19 @@ def prepare(profile, directory):
         (game / "mods").mkdir(parents=True)
         artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "rsclassic-fixtures.json", receipt)
-    elif scenario == "mekdevices":
+    elif scenario in ("mekanism", "mekdevices"):
         mc = version
-        runtime, expected, receipt = mekanism.stage(version, game, devices=True)
-        write(EVIDENCE / "mekdevices-fixtures.json", receipt)
-    elif scenario in ("mekanism", "refined", "rsroutes"):
+        devices = scenario == "mekdevices"
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            runtime, expected, artifacts = mekanism.stage_forge(directory / "forge-inputs", devices)
+            receipt = {"source": "forge", "artifacts": artifacts}
+        else:
+            runtime, expected, receipt = mekanism.stage(version, game, devices=devices)
+        write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
+    elif scenario in ("refined", "rsroutes"):
         mc = version
-        stage = {"mekanism": mekanism.stage, "refined": refined.stage, "rsroutes": refined.stage_routes}[scenario]
+        stage = {"refined": refined.stage, "rsroutes": refined.stage_routes}[scenario]
         runtime, expected, receipt = stage(version, game)
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "powah":
@@ -295,7 +302,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"mek-robit-menu", "mek-robit-drop-server"})
         required.update(name + suffix for name in mekanism.ROBIT for suffix in ("-replaced", "-authority"))
     elif scenario == "mekanism":
-        menus = set(mekanism.BLOCKS)
+        menus = set(mekanism.blocks(mc))
         frames.update(mekanism.PAGES)
         required.update(name + "-formed" for name in mekanism.STRUCTURES)
         for name in mekanism.STRUCTURES:
@@ -868,7 +875,7 @@ def launch(profile):
         stations = (mekanism.DEVICES if scenario == "mekdevices" else
                     industrial.blocks(mc) if scenario == "industrial" else
                     industrial.INFINITY | industrial.TRANSPORT if scenario == "infinity" else
-                    mekanism.BLOCKS if scenario == "mekanism" else
+                    mekanism.blocks(mc) if scenario == "mekanism" else
                     enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
         # Both presentations must match the same publisher menu ID. A casing
