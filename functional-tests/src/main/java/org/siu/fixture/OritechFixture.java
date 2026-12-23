@@ -11,6 +11,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,6 +31,26 @@ public final class OritechFixture {
     private static final Map<BlockPos, BlockState> CORES = new LinkedHashMap<>();
 
     private OritechFixture() {}
+
+    public static Slot helmet(AbstractContainerMenu menu) {
+        // Version 1.2 draws armor feet first. Version 2 reverses only
+        // those four wells. Both expose the actual head inventory index.
+        var cell = menu.slots.stream().filter(s -> s.x < 0 && s.getContainerSlot() == 39).findFirst().orElseThrow();
+        if (!cell.mayPlace(new ItemStack(Items.IRON_HELMET)) ||
+                menu.slots.stream().filter(s -> s.x < 0).count() != 5)
+            throw new IllegalStateException("Lost Oritech equipment rail");
+        return cell;
+    }
+
+    public static boolean history(Object screen) {
+        try {
+            var field = Class.forName("rearth.oritech.client.ui.EnergyStorageScreen").getDeclaredField("historyPopup");
+            field.setAccessible(true);
+            return field.get(screen) != null;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Oritech energy history", error);
+        }
+    }
 
     public static boolean controlOnly(String name) {
         return switch (name) {
@@ -107,6 +128,8 @@ public final class OritechFixture {
         if (id.equals("oritech:portable_tank") || id.equals("oritech:small_tank_block"))
             player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
         if (label.equals("ori-filter")) player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+        if (label.equals("ori-charger_block") || label.equals("ori-equipment_charger"))
+            player.getInventory().setItem(10, new ItemStack(Items.IRON_HELMET));
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         CORES.forEach(level::setBlockAndUpdate);

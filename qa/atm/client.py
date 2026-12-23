@@ -802,8 +802,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "oritech":
         menus = set(oritech.routes(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
-        frames.update(("ori-filled", "ori-drained", "ori-addons"))
-        required.update(("ori-filled-server", "ori-drained-server", "ori-bucket-back", "ori-dismissed"))
+        frames.update(("ori-filled", "ori-drained", "ori-addons", "ori-equipped"))
+        required.update(("ori-filled-server", "ori-drained-server", "ori-bucket-back", "ori-dismissed",
+                         "ori-equipped-server", "ori-removed-server", "ori-helmet-return"))
+        if mc == "26.1.2":
+            frames.add("ori-history")
+            required.add("ori-history-restored")
     elif scenario == "steves":
         menus = (set(steves.ROUTES) - steves.DASHBOARDS) | {steves.CART}
         frames.update(steves.DASHBOARDS)
@@ -958,6 +962,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+    elif scenario == "miaddons":
+        menus = set()
+        frames.update(miaddons.blocks(mc))
+        required.update(miaddons.checks(mc))
+        if mc == "1.21.1":
+            frames.update(label + "-adjusted" for label in miaddons.HATCHES)
+            required.update(label + suffix for label in miaddons.HATCHES for suffix in ("-priority", "-server"))
     elif scenario in PANELS:
         menus = set()
         fixture = PANELS[scenario]
@@ -1428,7 +1439,7 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(stations)
     if scenario == "miaddons":
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={block}={miaddons.menu(label)}" for label, block in miaddons.BLOCKS.items())
+            f"{label}={block}={miaddons.menu(label)}" for label, block in miaddons.blocks(mc).items())
     if scenario == "stellaris":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, (source, menu, _, slots) in stellaris.routes(mc).items())

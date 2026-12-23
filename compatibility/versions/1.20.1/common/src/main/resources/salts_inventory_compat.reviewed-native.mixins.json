@@ -76,6 +76,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "MythLecternViewportMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "SecurityModuleBlendMixin",

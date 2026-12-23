@@ -22,6 +22,7 @@ ROUTES = {
 }
 FRAMES = set(ROUTES) | {"iaf-learned"}
 CHECKS = ({label + "-route" for label in ROUTES} | {label + "-server" for label in BLOCKS}
+          | {label + "-caption" for label in CORES} | {f"iaf-page-{row}" for row in range(3)}
           | {label + "-loaded" for label in (*CORES, "iaf-podium")} | {"iaf-funded", "iaf-bestiary-return"})
 
 

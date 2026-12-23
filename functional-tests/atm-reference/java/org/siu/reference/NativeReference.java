@@ -5411,6 +5411,13 @@ final class NativeReference {
                     () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
         }
         if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
+        if (name.equals("ori-equipment_charger") || name.equals("ori-charger_block")) oritechEquipment(id);
+        if (name.equals("ori-energy_transmission_pole")) {
+            steps.add(new Step("ori-history", () -> Client.click(containerScreen(), 141, 12),
+                    () -> OritechFixture.history(containerScreen()), 10, () -> capture("ori-history", id)));
+            steps.add(new Step("ori-history-return", () -> Client.escape(containerScreen()),
+                    () -> !OritechFixture.history(containerScreen()), 6, () -> {}));
+        }
         if (name.equals("ori-filter")) oritechFilter(id);
         if (name.equals("sc-cargo")) {
             steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
@@ -6175,6 +6182,28 @@ final class NativeReference {
                             && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
                             && p.getInventory().getItem(9).getCount() == 1, "Missing returned water bucket"));
                 }));
+    }
+
+    private void oritechEquipment(String id) {
+        Slot[] source = new Slot[1];
+        steps.add(new Step("ori-helmet", () -> {
+            source[0] = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.IRON_HELMET))
+                    .findFirst().orElseThrow();
+            Client.click(containerScreen(), source[0]);
+        }, () -> mc.player.containerMenu.getCarried().is(Items.IRON_HELMET), 6, () -> {}));
+        for (boolean equip : List.of(true, false)) {
+            String name = equip ? "ori-equipped" : "ori-removed";
+            steps.add(new Step(name, () -> Client.click(containerScreen(), OritechFixture.helmet(mc.player.containerMenu)),
+                    () -> mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip
+                            && mc.player.containerMenu.getCarried().isEmpty() == equip, 8,
+                    () -> { if (equip) capture(name, id); }));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip
+                            && p.containerMenu.getCarried().isEmpty() == equip, "Equipment mismatch " + name)),
+                    () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("ori-helmet-return", () -> Client.click(containerScreen(), source[0]),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && source[0].getItem().is(Items.IRON_HELMET), 6, () -> {}));
     }
 
     private void oritechFilter(String id) {

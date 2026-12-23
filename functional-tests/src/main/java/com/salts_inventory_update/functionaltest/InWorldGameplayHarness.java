@@ -4429,7 +4429,12 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
-            if (SCENARIO.equals("myths")) checkNativeCells(label, expectedMenu, "machine");
+            if (SCENARIO.equals("myths")) {
+                checkNativeCells(label, expectedMenu, "machine");
+                if (expectedMenu.equals("iceandfire:dragon_forge"))
+                    check(label + "-caption", translatedTitle("block.iceandfire.dragonforge_" + label.substring(4) + "_core"));
+                if (label.equals("iaf-lectern")) MythProbe.verifyChoices();
+            }
             if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
@@ -4818,6 +4823,16 @@ public final class InWorldGameplayHarness {
                     () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
         }
         if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
+        if (label.equals("ori-equipment_charger") || label.equals("ori-charger_block")) addOritechEquipment();
+        if (label.equals("ori-energy_transmission_pole")) {
+            java.util.function.BooleanSupplier history = () -> OritechFixture.history(field(field(activeWindow, "apiState"), "screen"));
+            add("ori-history", () -> machineClick(141, 12),
+                    () -> history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
+                    () -> capture("ori-history"), 10);
+            add("ori-history-return", InWorldGameplayHarness::pressEscape,
+                    () -> !history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                    () -> check("ori-history-restored", sessions().size() == 1 && screen() != null), 6);
+        }
         if (label.equals("ori-filter")) addOritechFilter();
         if (label.equals("sc-cargo")) {
             add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
@@ -11379,6 +11394,32 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void addOritechEquipment() {
+        addTankInventory("ori-charger");
+        Runnable source = () -> {
+            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add("ori-helmet", source::run, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_HELMET), () -> {}, 6);
+        for (boolean equip : List.of(true, false)) {
+            String label = equip ? "ori-equipped" : "ori-removed";
+            add(label, () -> {
+                var slot = OritechFixture.helmet(currentSession().menu());
+                var hit = projectedPoint(new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18), slot.index);
+                clickAt(hit[0], hit[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == (equip ? 0 : 1)
+                    && mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip,
+                    () -> { if (equip) capture(label); }, 8);
+            add(label + "-authority", () -> server(() ->
+                    player().getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip
+                            && player().inventoryMenu.getCarried().isEmpty() == equip),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        add("ori-helmet-return", source::run, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && carried() == 0 && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.IRON_HELMET), () -> {}, 6);
+    }
+
     private static void addOritechFilter() {
         addTankInventory("ori-filter");
         add("ori-iron", () -> {
@@ -14676,6 +14717,31 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class MythProbe {
+        static void verifyChoices() {
+            var origin = projectedPoint(new DesktopWindowBounds(60, 14, 2, 2), -1);
+            int logicalWidth = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put("iaf-lectern", path -> {
+                try {
+                    var frame = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = frame.getWidth() / (double) logicalWidth;
+                    for (int row = 0; row < 3; row++) {
+                        int paper = 0;
+                        int ink = 0;
+                        // A raw full-window viewport leaves the choice list
+                        // blank even though all three buttons can still be used.
+                        for (int y = 4; y < 15; y++) for (int x = 19; x < 94; x++) {
+                            int rgb = frame.getRGB((int) ((origin[0] - 1 + x) * scale),
+                                    (int) ((origin[1] - 1 + row * 19 + y) * scale));
+                            if ((rgb >> 16 & 255) > 212 && (rgb >> 8 & 255) > 194) paper++;
+                            if ((rgb >> 16 & 255) < 159 && (rgb >> 8 & 255) < 143) ink++;
+                        }
+                        record("iaf-page-" + row, paper > 260 && ink > 10 ? "PASS" : "FAIL",
+                                paper + " paper pixels, " + ink + " ink pixels");
+                    }
+                } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+            });
+        }
+
         static void bestiary(String id, String menu) {
             add("iaf-bestiary-prepare", () -> server(() -> {
                 player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,

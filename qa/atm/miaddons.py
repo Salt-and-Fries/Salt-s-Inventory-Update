@@ -12,22 +12,28 @@ BLOCKS = {"mi-hammer": MI + "forge_hammer", "mi-furnace": MI + "electric_furnace
           "mi-tesla": EI + "tesla_coil", "mi-multi": IO + "multi_processing_array"}
 BLOCKS.update({"mi-" + kind + "-" + flow: IO + "me_" + kind + "_" + flow + "_hatch"
                for kind in ("item", "fluid", "mixed") for flow in ("input", "output")})
-FRAMES = set(BLOCKS)
-CHECKS = {name + "-" + step for name in BLOCKS for step in
-          ("menu-type", "api-definition", "inventory", "layout", "session-closed")}
+def blocks(mc):
+    if mc == "1.20.1":
+        return {**{k: v for k, v in BLOCKS.items() if v.startswith(MI)},
+                "mi-bronze": MI + "bronze_fluid_input_hatch"}
+    return BLOCKS
 
 
-for hatch in [name for name in BLOCKS if name.endswith(("-input", "-output"))]:
-    CHECKS.update((hatch + "-priority", hatch + "-server"))
-    FRAMES.add(hatch + "-adjusted")
+def checks(mc):
+    return {name + "-" + step for name in blocks(mc) for step in
+            ("menu-type", "api-definition", "inventory", "layout", "session-closed")}
+
+
+HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
 
 
 def menu(label):
     return MI + ("forge_hammer" if label == "mi-hammer" else "machine")
 
 
-def screen(label):
-    return ROOT + ("blocks.forgehammer.ForgeHammerScreen" if label == "mi-hammer" else "machines.gui.MachineScreen")
+def screen(label, mc):
+    package = "aztech.modern_industrialization." if mc == "1.20.1" else ROOT
+    return package + ("blocks.forgehammer.ForgeHammerScreen" if label == "mi-hammer" else "machines.gui.MachineScreen")
 
 
 def stage(version, game):

@@ -307,8 +307,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {} if minecraft == "1.20.1" else {"tp-metronome": client.tempad.METRONOME}
     if scenario in ("tombstone",):
         return client.PANELS[scenario].BLOCKS
-    if scenario in ("miaddons",):
-        return client.PANELS[scenario].BLOCKS
+    if scenario == "miaddons":
+        return client.miaddons.blocks(minecraft)
     if scenario == "flow":
         return client.flow.BLOCKS
     if scenario == "pipez":
@@ -629,7 +629,10 @@ def verify(plan, expected, output):
         targets = client.oritech.routes(plan["minecraft"])
         tank = targets.get("ori-portable_tank") or targets["ori-small_tank_block"]
         pulverizer = targets.get("ori-pulverizer") or targets["ori-pulverizer_block"]
-        actions = {"ori-filled": tank, "ori-drained": tank, "ori-addons": pulverizer}
+        charger = targets.get("ori-equipment_charger") or targets["ori-charger_block"]
+        actions = {"ori-filled": tank, "ori-drained": tank, "ori-addons": pulverizer, "ori-equipped": charger}
+        if plan["minecraft"] == "26.1.2":
+            actions["ori-history"] = targets["ori-energy_transmission_pole"]
         required.update(dict.fromkeys(actions, client.oritech.SCREEN))
         for label, target in (targets | actions).items():
             frame = report["frames"][label]
@@ -858,8 +861,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
     if plan["scenario"] == "miaddons":
-        for label, block in client.miaddons.BLOCKS.items():
-            required[label] = client.miaddons.screen(label)
+        for label, block in client.miaddons.blocks(plan["minecraft"]).items():
+            required[label] = client.miaddons.screen(label, plan["minecraft"])
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (block, client.miaddons.menu(label)) or frame["slots"] < 36:
                 raise RuntimeError("Wrong Modern Industrialization machine " + label)

@@ -82,6 +82,7 @@
   "client": [
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "MythDragonLabelsMixin",
     "StellarTabCloseMixin",
     "StellarEnergyUsageMixin",
     "SilentBlueprintInput",

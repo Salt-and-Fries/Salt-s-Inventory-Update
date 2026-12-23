@@ -150,7 +150,7 @@ PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabr
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
-PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric")
+PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric", "miaddons-1.20.1-fabric")
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",
@@ -242,6 +242,15 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "miaddons":
+        if mc != "1.20.1":
+            raise ValueError("Modern Industrialization Fabric requires Minecraft 1.20.1")
+        project, release, filename, digest = CLOTH_CONFIG
+        files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest},
+                 {"project_id": "405388", "version_id": "5562363", "curseforge": True,
+                  "filename": "Modern-Industrialization-1.8.6.jar", "size": 7223370,
+                  "sha512": "da1d05f6eacdd4f5ebb104bf331fcebc757874deb6a0d8d4dfb9954a4bb3411d"
+                            "ba19dd24778983a1c5e42616a388e2fb62284a870aeaed7733f933a60ce6fb20"}]
     elif scenario == "lantern":
         files = [{"project_id": "254268", "version_id": "8949980", "curseforge": True,
                   "filename": "torchmaster-fabric-1.21.1-21.1.13.jar", "size": 184884,
