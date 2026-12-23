@@ -60,6 +60,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
+import org.siu.fixture.StellarTablet;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -2385,6 +2386,8 @@ final class NativeReference {
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (id.equals("neovitae:training_bracelet"))
                 p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Client.item("neovitae:sentient_plate")));
+            if (name.equals("st-tablet") && plan.minecraft.equals("26.1.2"))
+                p.getInventory().setItem(9, new ItemStack(Client.item(StellarTablet.CARD)));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
@@ -2425,6 +2428,10 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals("st-tablet") && plan.minecraft.equals("26.1.2")) {
+            stellarApp("st-wiki", "wiki", "stellaris:wiki");
+            stellarApp("st-reader", "sd_card_reader", StellarTablet.READER);
+        }
         if (ForceCraftFixture.CARD.equals(id)) forceCard(name, id);
         if (plan.scenario.equals("theurgy")) editTheurgy(name, id);
         if (name.equals(SilentFixture.BOOK)) {
@@ -4350,6 +4357,27 @@ final class NativeReference {
         saveFrame(name);
     }
 
+    private void stellarApp(String label, String app, String menu) {
+        steps.add(new Step(label, () -> {
+            var icon = StellarTablet.icon(containerScreen(), app);
+            Client.clickAbsolute(containerScreen(), icon.getX() + 8, icon.getY() + 8);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && mc.player.containerMenu != mc.player.inventoryMenu
+                && view.getMenu() == mc.player.containerMenu && menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
+                10, () -> capture(label, "")));
+        if (menu.equals(StellarTablet.READER)) {
+            steps.add(new Step("st-loaded", () -> {
+                Client.click(containerScreen(), playerSource(9));
+                Client.click(containerScreen(), StellarTablet.input(mc.player.containerMenu, mc.player));
+            }, () -> StellarTablet.input(mc.player.containerMenu, mc.player).getItem().is(Client.item(StellarTablet.CARD))
+                    && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("st-loaded", "")));
+        }
+        steps.add(new Step(label + "-return", () -> StellarTablet.back(containerScreen()),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("MainTabletScreen")
+                        && mc.player.getInventory().countItem(Client.item(StellarTablet.CARD)) == 1,
+                10, () -> capture(label + "-return", "")));
+    }
+
     private void stellarTab(String label, String source, int index, String menu) {
         int center = menu.equals("laboratory_research") ? 58 : 48 + 16 * index;
         steps.add(new Step(label, () -> Client.click(containerScreen(), 188, center),
@@ -4763,6 +4791,8 @@ final class NativeReference {
         if (name.equals("st-engineering_station")) {
             stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
             stellarTab("st-station_plan", id, 2, "space_station_planner");
+            steps.add(new Step("st-selected", () -> Client.click(containerScreen(), -36, 15),
+                    () -> StellarTablet.selected(containerScreen()), 9, () -> capture("st-selected", id)));
             stellarTab("st-rocket_return", id, 0, "rocket_station");
         }
         if (name.equals("st-laboratory")) {

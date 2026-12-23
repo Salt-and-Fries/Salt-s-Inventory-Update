@@ -60,9 +60,21 @@ def tabs(version):
     return {
         "st-engine_upgrade": (engineering, MOD + ":engine_upgrade", group + "EngineUpgraderScreen", 39),
         "st-station_plan": (engineering, MOD + ":space_station_planner", group + "SpaceStationPlannerScreen", 46),
+        "st-selected": (engineering, MOD + ":space_station_planner", group + "SpaceStationPlannerScreen", 46),
         "st-rocket_return": (engineering, MOD + ":rocket_station", group + "RocketStationScreen", 51),
         "st-vaccine": (lab, MOD + ":laboratory_vaccine", research + "VaccineScreen", 41),
         "st-research_return": (lab, MOD + ":laboratory_research", research + "ResearchScreen", 38),
+    }
+
+
+def tablet(version):
+    if version != "26.1.2":
+        return {}
+    home = (MOD + ":tablet", PREFIX[version] + "tablet.MainTabletScreen", 0)
+    reader = (MOD + ":sd_card_reader", PREFIX[version] + "tablet.application.sd.SDCardReaderApplicationScreen", 37)
+    return {
+        "st-wiki": (MOD + ":wiki", PREFIX[version] + "tablet.application.wiki.WikiApplicationScreen", 0),
+        "st-wiki-return": home, "st-reader": reader, "st-loaded": reader, "st-reader-return": home,
     }
 
 

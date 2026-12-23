@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.geforcemods.securitycraft.inventory.InventoryScannerMenu;
+import net.geforcemods.securitycraft.inventory.SecureTradingStationMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Retain each original device and its overlays without a second player grid. */
@@ -20,6 +21,20 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
             int index = slot.index;
             if (index < 10 && slot.getContainerSlot() == index && menu.be != null && !menu.be.isRemoved()
                     && menu.be.getLevel() != null && menu.be.getLevel().getBlockEntity(menu.be.getBlockPos()) == menu.be) {
+                menu.be.getContents().set(index, stack);
+            }
+        });
+        // Trade payment samples occupy cells 0-1. The reward samples follow
+        // the five real payment slots and use the device's cells 2-3.
+        DesktopMenuFactories.synchronizeVirtualSlots(SecureTradingStationMenu.class, (menu, slot, stack) -> {
+            int index = switch (slot.index) {
+                case 0, 1 -> slot.index;
+                case 7, 8 -> slot.index - 5;
+                default -> -1;
+            };
+            if (index >= 0 && slot.getContainerSlot() == index && menu.be != null && slot.container == menu.be
+                    && !menu.be.isRemoved() && menu.be.getLevel() != null
+                    && menu.be.getLevel().getBlockEntity(menu.be.getBlockPos()) == menu.be) {
                 menu.be.getContents().set(index, stack);
             }
         });

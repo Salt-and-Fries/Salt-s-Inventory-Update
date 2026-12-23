@@ -856,6 +856,11 @@ def verify(plan, expected, output):
             if label in plan["items"]:
                 item_screens[source] = screen
     if plan["scenario"] == "stellaris":
+        for label, (menu, screen, slots) in client.stellaris.tablet(plan["minecraft"]).items():
+            required[label] = screen
+            frame = report["frames"][label]
+            if (frame["menu"], frame["slots"]) != (menu, slots):
+                raise RuntimeError(f"Unexpected Stellaris tablet for {label}: {frame}")
         routes = client.stellaris.routes(plan["minecraft"]) | client.stellaris.tabs(plan["minecraft"])
         for label, (source, menu, screen, slots) in routes.items():
             required[label] = screen

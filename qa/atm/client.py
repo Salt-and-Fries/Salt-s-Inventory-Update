@@ -949,6 +949,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "stellaris":
             frames.update(stellaris.routes(mc))
             frames.update(stellaris.tabs(mc))
+            frames.update(stellaris.tablet(mc))
+            if stellaris.tablet(mc):
+                required.update(("st-wiki-owner", "st-reader-owner", "st-reader-server", "st-return-server"))
             required.update(label + "-route" for label in stellaris.routes(mc) | stellaris.tabs(mc))
             required.update(label + "-server" for label in stellaris.tabs(mc))
         if scenario == "disposal" and loader == "neoforge" and mc in ("1.21.1", "26.1.2"):

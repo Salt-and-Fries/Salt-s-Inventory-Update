@@ -23,12 +23,13 @@ public final class OwnedDeviceFixture {
 
     // NativeReference schedules its steps in the mod constructor, before
     // Security Craft has registered its items. Resolve them only during play.
-    public record Transfer(int slot, Supplier<Item> resolve, int count) {
+    public record Transfer(int slot, Supplier<Item> resolve, int count, int displayed) {
+        private Transfer(int slot, Supplier<Item> resolve, int count) { this(slot, resolve, count, count); }
         public Item item() { return resolve.get(); }
 
         public boolean delivered(AbstractContainerMenu menu) {
             var result = menu.getSlot(slot).getItem();
-            return result.is(item()) && result.getCount() == 1;
+            return result.is(item()) && result.getCount() == displayed;
         }
 
         public boolean linked(AbstractContainerMenu menu) {
@@ -45,7 +46,8 @@ public final class OwnedDeviceFixture {
     public static Transfer transfer(String id, Function<String, Item> items) {
         return switch (id) {
             case "securitycraft:alarm" -> new Transfer(36, () -> items.apply("securitycraft:smart_module"), 1);
-            case "securitycraft:inventory_scanner" -> new Transfer(0, () -> Items.DIAMOND, 3);
+            case "securitycraft:inventory_scanner" -> new Transfer(0, () -> Items.DIAMOND, 3, 1);
+            case "securitycraft:secure_trading_station" -> new Transfer(0, () -> Items.EMERALD, 3);
             case "securitycraft:projector" -> new Transfer(0, () -> Items.OAK_STAIRS, 1);
             case "securitycraft:security_camera" -> new Transfer(0, () -> items.apply("securitycraft:lens"), 1);
             case "securitycraft:keycard_reader" -> new Transfer(36, () -> items.apply("securitycraft:keycard_lv1"), 1);

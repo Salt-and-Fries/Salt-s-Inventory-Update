@@ -49,6 +49,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
+import org.siu.fixture.StellarTablet;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -14495,6 +14496,53 @@ public final class InWorldGameplayHarness {
             add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
         }
 
+        private static void appClick(int x, int y) {
+            var page = nativeScreen();
+            mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+        }
+
+        private static void clickAppSlot(net.minecraft.world.inventory.Slot slot) {
+            appClick(number(nativeScreen(), "leftPos") + slot.x + 8, number(nativeScreen(), "topPos") + slot.y + 8);
+        }
+
+        static void app(String label, String icon, String menu) {
+            boolean reader = menu.equals(StellarTablet.READER);
+            add(label, () -> {
+                var button = StellarTablet.icon((net.minecraft.client.gui.screens.Screen) nativeScreen(), icon);
+                appClick(button.getX() + 8, button.getY() + 8);
+            }, () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                    && mc.player.containerMenu.getType() == registryValue("MENU", menu), () -> {
+                check(label + "-owner", mc.player.containerMenu.slots.size() == (reader ? 37 : 0) && sessions().isEmpty());
+                capture(label);
+            }, 10);
+            if (reader) {
+                add("st-loaded", () -> {
+                    clickAppSlot(mc.player.containerMenu.slots.stream()
+                            .filter(slot -> slot.container == mc.player.getInventory()
+                                    && slot.getItem().getItem() == registryValue("ITEM", StellarTablet.CARD)).findFirst().orElseThrow());
+                    clickAppSlot(StellarTablet.input(mc.player.containerMenu, mc.player));
+                }, () -> StellarTablet.input(mc.player.containerMenu, mc.player).getItem().getItem()
+                        == registryValue("ITEM", StellarTablet.CARD) && mc.player.containerMenu.getCarried().isEmpty(),
+                        () -> capture("st-loaded"), 9);
+                add("st-server-card", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", menu)
+                                && StellarTablet.input(player().containerMenu, player()).getItem().getItem()
+                                        == registryValue("ITEM", StellarTablet.CARD)
+                                && player().containerMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check("st-reader-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            add(label + "-return", () -> StellarTablet.back((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                    () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("MainTabletScreen")
+                            && mc.player.getInventory().countItem((net.minecraft.world.item.Item) registryValue("ITEM", StellarTablet.CARD)) == 1,
+                    () -> capture(label + "-return"), 10);
+            if (reader) add("st-server-return", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", "stellaris:tablet")
+                            && player().getInventory().countItem((net.minecraft.world.item.Item) registryValue("ITEM", StellarTablet.CARD)) == 1
+                            && player().containerMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("st-return-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         static void nativePage(String label, String source, String menu) {
             boolean tablet = label.equals("st-tablet");
             add(label + "-prepare", () -> server(() -> {
@@ -14502,6 +14550,10 @@ public final class InWorldGameplayHarness {
                 var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
                 if (tablet) {
                     p.setItemInHand(hand, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", source)));
+                    if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", StellarTablet.CARD)));
+                        p.inventoryMenu.broadcastFullState();
+                    }
                 } else {
                     p.setItemInHand(hand, ItemStack.EMPTY);
                     var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", source);
@@ -14524,6 +14576,10 @@ public final class InWorldGameplayHarness {
                         && nativeScreen().getClass().getName().contains(".stellaris.client.screens."));
                 capture(label);
             }, 12);
+            if (tablet && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                app("st-wiki", "wiki", "stellaris:wiki");
+                app("st-reader", "sd_card_reader", StellarTablet.READER);
+            }
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
                     () -> check(label + "-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
@@ -14546,6 +14602,7 @@ public final class InWorldGameplayHarness {
             }
             var definition = field(activeWindow, "apiDefinition");
             String region = switch (label) {
+                case "st-selected" -> "recipes";
                 case "st-antenna" -> VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "actions" : "whitelist";
                 case "st-engineering_station", "st-laboratory", "st-engine_upgrade", "st-station_plan",
                         "st-rocket_return", "st-vaccine", "st-research_return" -> "tabs";
@@ -14580,6 +14637,19 @@ public final class InWorldGameplayHarness {
             if (label.equals("st-engineering_station")) {
                 tab("st-engine_upgrade", 1, "engine_upgrade");
                 tab("st-station_plan", 2, "space_station_planner");
+                add("st-selected", () -> {
+                    var at = projectedPoint(new DesktopWindowBounds(-37, 14, 2, 2), -1);
+                    clickAt(at[0], at[1]);
+                }, () -> StellarTablet.selected((net.minecraft.client.gui.screens.Screen)
+                                field(field(activeWindow, "apiState"), "screen")),
+                        () -> {
+                            layout("st-selected", "stellaris:space_station_planner");
+                            capture("st-selected");
+                        }, 9);
+                add("st-selected-verify", () -> server(() -> serverMenu().getType()
+                                == registryValue("MENU", "stellaris:space_station_planner")
+                                && serverMenu().getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
+                        InWorldGameplayHarness::taskDone, () -> check("st-selected-server", Boolean.TRUE.equals(task.join())), 6);
                 tab("st-rocket_return", 0, "rocket_station");
             }
             if (label.equals("st-laboratory")) {

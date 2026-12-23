@@ -44,6 +44,8 @@ record StellarWindow(String name, boolean modern) implements DesktopNativeTempla
                     case "laboratory_research", "laboratory_vaccine" -> 2;
                     default -> 0;
                 };
+                if (name.equals("space_station_planner"))
+                    layers.exterior("recipes", new DesktopWindowBounds(-72, 0, 72, 138), -72, 0);
                 // Vaccine draws both controls ten pixels lower than Research.
                 int railTop = name.equals("laboratory_vaccine") ? 50 : 40;
                 if (tabs > 0) layers.exterior("tabs", new DesktopWindowBounds(180, railTop, 16, tabs * 16),

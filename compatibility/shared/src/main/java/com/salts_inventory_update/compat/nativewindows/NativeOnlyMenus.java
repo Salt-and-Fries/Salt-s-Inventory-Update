@@ -37,9 +37,9 @@ final class NativeOnlyMenus {
         // All eight tabs reuse one slotless FluxMenu. Its live provider owns
         // the tile or held configurator and tracks the viewer until removed().
         "fluxnetworks:flux_menu",
-        // Stellaris' zero-slot flight/tablet views own input, navigation
-        // and mission state. The two machine dashboards have no inventory.
-        "stellaris:tablet_menu", "stellaris:tablet", "stellaris:wiki",
+        // The tablet owns navigation across its apps, including the SD
+        // reader's card return on Escape. Flight and dashboard pages are slotless.
+        "stellaris:tablet_menu", "stellaris:tablet", "stellaris:wiki", "stellaris:sd_card_reader",
         "stellaris:planet_selection_menu", "stellaris:galaxy_menu", "stellaris:wait_menu",
         "stellaris:gravity_manipulator", "stellaris:electric_light",
         // Extreme Reactors uses ZeroCore's own menu listener and control
