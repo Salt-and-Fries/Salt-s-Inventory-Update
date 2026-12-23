@@ -18,10 +18,17 @@ public final class HeadlessItemDefaults {
                 .filter(m -> m.getName().equals("set") && m.getParameterCount() == 2).findFirst().orElseThrow();
             set.invoke(builder, key, 64);
             Object components = builder.getClass().getMethod("build").invoke(builder);
-            for (var item : List.of(Items.DIRT, Items.SAND, Items.OAK_LOG, Items.COAL)) {
+            for (var item : List.of(Items.DIRT, Items.SAND, Items.OAK_LOG, Items.COAL, Items.BUNDLE)) {
                 Object holder = item.builtInRegistryHolder();
                 try {
-                    holder.getClass().getMethod("bindComponents", mapType).invoke(holder, components);
+                    Method bind = holder.getClass().getMethod("bindComponents", mapType);
+                    if (item == Items.BUNDLE) {
+                        Object single = mapType.getMethod("builder").invoke(null);
+                        set.invoke(single, key, 1);
+                        bind.invoke(holder, single.getClass().getMethod("build").invoke(single));
+                    } else {
+                        bind.invoke(holder, components);
+                    }
                 } catch (NoSuchMethodException ignored) {
                     // Older versions already have their item defaults after bootstrap.
                 }

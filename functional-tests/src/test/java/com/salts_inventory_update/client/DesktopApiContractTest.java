@@ -141,7 +141,7 @@ final class DesktopApiContractTest {
         player.containerMenu = player.inventoryMenu;
         var type = menuType("selection");
         var menu = new TestMenu(type);
-        var tool = net.minecraft.world.item.Items.STICK;
+        var tool = net.minecraft.world.item.Items.DIRT;
         var bundle = new ItemStack(net.minecraft.world.item.Items.BUNDLE);
         var slot = menu.getSlot(0);
         slot.set(new ItemStack(tool));
