@@ -134,6 +134,8 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
+        if not reference and scenario in ("laserio", "dire"):
+            laserio.stage_catalog(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = receipt["artifacts"] if "artifacts" in receipt else forge.artifacts(destination, receipt["files"])
@@ -888,6 +890,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
                 raise RuntimeError("Missing pack mod " + mod)
+    if scenario in ("laserio", "dire"):
+        required.update(("catalog-sample-cancelled", "catalog-sample-server", "catalog-sample-click"))
+        frames.update(("catalog-sample-drag", "catalog-sample-applied"))
     for name in menus:
         required.update(name + "-" + suffix for suffix in (
             "captured-session", "window-size-positive", "api-definition", "session-closed"))

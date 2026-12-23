@@ -7664,6 +7664,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("dire-sensor-states-server", Boolean.TRUE.equals(task.join())), 5);
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
+        addCatalogSample();
     }
 
     private static void laserNodeControls() {
@@ -8827,6 +8828,70 @@ public final class InWorldGameplayHarness {
         add(action + "-server", () -> server(() -> tankAmount(serverMenu()) == (fill ? 1000 : 0)
                 && tankCursor(player().inventoryMenu.getCarried(), fill)),
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static double[] catalogSampleOrigin() {
+        Object browser = windowKind("JEI");
+        double x = (int) call(screen(), "jeiGridX", browser) + 8;
+        double y = (int) call(screen(), "jeiGridY", browser) + 8;
+        for (int column = 0; column < 10; column++, x += 18) {
+            Object hit = call(screen(), "jeiEntryAt", browser, x, y);
+            if (hit == null) break;
+            var entry = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) call(hit, "entry");
+            if (searchItem(entry).is(Items.CRAFTING_TABLE)) return new double[]{x, y};
+        }
+        return null;
+    }
+
+    private static boolean catalogSample(AbstractContainerMenu menu) {
+        ItemStack sample = menu.getSlot(1).getItem();
+        return sample.is(Items.CRAFTING_TABLE) && sample.getCount() == 1 && menu.getCarried().isEmpty();
+    }
+
+    private static void addCatalogSample() {
+        String label = "catalog-sample";
+        add(label + "-browser", () -> {
+            moveQaWindow(activeWindow, 30, 50);
+            if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+        }, () -> windowKind("JEI") != null, () -> {}, 10);
+        add(label + "-find", () -> {
+            Object browser = windowKind("JEI");
+            moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 16, 45);
+            call(screen(), "setJeiSearchText", browser, "crafting table");
+        }, () -> catalogSampleOrigin() != null, () -> {}, 10);
+        for (boolean apply : new boolean[]{false, true}) {
+            String phase = label + (apply ? "-drag" : "-cancel");
+            add(phase, () -> {
+                var origin = catalogSampleOrigin();
+                var dest = slotPoint(1);
+                mouse("mouseClicked", origin[0], origin[1], left(), 0, 0);
+                mouse("mouseDragged", dest[0], dest[1], left(), dest[0] - origin[0], dest[1] - origin[1]);
+                hudPointerAt(dest[0], dest[1]);
+                if (!apply) mouse("mouseReleased", 2, 2, left(), 0, 0);
+            }, () -> carried() == 0 && !currentSession().menu().getSlot(1).hasItem()
+                    && (field(screen(), "ingredientDrag") != null) == apply,
+                    () -> {
+                        if (apply) capture(phase);
+                        else check(label + "-cancelled", field(windowKind("JEI"), "jeiMode").toString().equals("INGREDIENTS"));
+                    }, 6);
+        }
+        add(label + "-applied", () -> {
+            var dest = slotPoint(1);
+            mouse("mouseReleased", dest[0], dest[1], left(), 0, 0);
+        }, () -> carried() == 0 && catalogSample(currentSession().menu()) && field(screen(), "ingredientDrag") == null,
+                () -> capture(label + "-applied"), 8);
+        add(label + "-authority", () -> server(() -> catalogSample(serverMenu())
+                        && player().getInventory().countItem(Items.CRAFTING_TABLE) == 0),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        add(label + "-recipes", () -> {
+            var origin = catalogSampleOrigin();
+            clickAt(origin[0], origin[1]);
+        }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
+                () -> check(label + "-click", field(screen(), "ingredientDrag") == null && carried() == 0), 8);
+        add(label + "-close", () -> {
+            call(screen(), "setJeiSearchText", windowKind("JEI"), "");
+            InventoryDesktopScreen.openOrToggleJei(mc);
+        }, () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
     private static void addGhostFilter(String name) {
@@ -16378,6 +16443,7 @@ public final class InWorldGameplayHarness {
                     capture(label + "-toggle");
                 }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
+        if (LaserFixture.FILTER.equals(label)) addCatalogSample();
         if (label.startsWith("id-")) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
