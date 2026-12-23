@@ -34,15 +34,19 @@ final class MysticCodeSources {
                 throw new IllegalStateException("Cannot identify Mystic Code backing item", failure);
             }
             var inventory = player.getInventory();
-            if (source != null && !source.isEmpty() && (source == player.getMainHandItem() || source == player.getOffhandItem())) {
-                for (int index = 0; index < inventory.getContainerSize(); index++) {
-                    if (inventory.getItem(index) != source) continue;
-                    var item = source.getItem();
-                    // Authoritative menus retain the same stack while writing scrolls. Client
-                    // inventory snapshots can legitimately replace their local copy.
-                    boolean authoritative = player instanceof ServerPlayer;
-                    return new DesktopItemSources.Source(index, MENU + "/" + index, source,
-                        candidate -> authoritative ? candidate == source : candidate.is(item));
+            boolean authoritative = player instanceof ServerPlayer;
+            if (source != null && !source.isEmpty()) {
+                var item = source.getItem();
+                // initializeContents replaces the client's hotbar stack after the menu bound
+                // mcode but before the source lease is acquired. Follow the native constructor's
+                // main-hand preference for snapshots, keeping server validation by identity.
+                var held = !authoritative && player.getMainHandItem().is(item) ? player.getMainHandItem() : source;
+                if (held == player.getMainHandItem() || held == player.getOffhandItem()) {
+                    for (int index = 0; index < inventory.getContainerSize(); index++) {
+                        if (inventory.getItem(index) == held)
+                            return new DesktopItemSources.Source(index, MENU + "/" + index, held,
+                                candidate -> authoritative ? candidate == source : candidate.is(item));
+                    }
                 }
             }
             throw new IllegalStateException("Mystic Code is no longer held");
