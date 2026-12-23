@@ -335,6 +335,11 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        if (extension.name == 'forge' && extension.parent.name == '1.20.1') {
+            ['main', 'forge'].each { part ->
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/framed/src/${part}/java"))
+            }
+        }
         def framedFile = ['1.21.1':9137677, '26.1.2':10398621][extension.parent.name]
         if (extension.name == 'neoforge' && framedFile != null) {
             def framedApi = extension.parent.name == '1.21.1' ? 'classic' : 'modern'

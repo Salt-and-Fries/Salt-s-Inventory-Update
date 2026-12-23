@@ -216,7 +216,9 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.xycraft.blocks(minecraft)
     if scenario == "lantern":
         return client.lantern.BLOCKS
-    if scenario in ("framing", "framingae", "uncraft",):
+    if scenario == "framing":
+        return client.framing.blocks(minecraft)
+    if scenario in ("framingae", "uncraft"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "flow":
         return client.flow.BLOCKS

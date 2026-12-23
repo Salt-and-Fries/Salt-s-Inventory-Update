@@ -12,13 +12,17 @@ public final class FramedWindows {
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> FramedMenus.install());
         NativeWindowPolish.install(FramedMenus.MOD, FramedMenus.CHEST, NativeWindowPolish::slots);
-        NativeWindowPolish.install(FramedMenus.MOD, FramedMenus.DOUBLE, NativeWindowPolish::slots);
+        if (!FramedMenus.LEGACY)
+            NativeWindowPolish.install(FramedMenus.MOD, FramedMenus.DOUBLE, NativeWindowPolish::slots);
         NativeWindowPolish.install(FramedMenus.MOD, FramedMenus.SAW, FramedWindows::saw);
         NativeWindowPolish.install(FramedMenus.MOD, FramedMenus.POWERED, view -> DesktopNativeLayout.builder()
                 .keep("saw", new DesktopWindowBounds(7, 16, 162, 64), 0, 0).build());
     }
 
     private static DesktopNativeLayout saw(DesktopNativeView view) {
+        // The 9.x screen has no search field. Its recipe grid starts at y=18.
+        if (FramedMenus.LEGACY) return DesktopNativeLayout.builder().scrollable(true)
+                .keep("recipes", new DesktopWindowBounds(11, 16, 232, 116), 0, 0).build();
         // Keep the live search box clear of the replaced native caption.
         // Recipes, scrollbar, additive wells and hovered preview share one origin.
         var layout = DesktopNativeLayout.builder().scrollable(true)

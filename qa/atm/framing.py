@@ -1,13 +1,23 @@
 """Open real FramedBlocks storage and both saws from a clean pack install."""
 from . import ae2, pack
 
-PROFILES = {"1.21.1": ("atm10", "10.6.3"), "26.1.2": ("atm11", "11.4.1")}
+PACKS = {"1.21.1": ("atm10", "10.6.3"), "26.1.2": ("atm11", "11.4.1")}
+PROFILES = (*PACKS, "1.20.1")
+FORGE = {"project": 441647, "file": 7386520, "path": "mods/FramedBlocks-9.4.3.jar", "size": 4251314,
+         "sha512": "19a098bbf9ee7ee39f6b785bbce5f87b9dca58a491fa16eba2f38cfa106f37ee"
+                   "90c1ce56686a50adef8f5d3086e3c22a6127ed02bdf3f80d57297c8f7c1b49fc"}
 BLOCKS = {"fb-chest": "framedblocks:framed_chest",
           "fb-secret": "framedblocks:framed_secret_storage",
           "fb-double": "framedblocks:framed_chest",
           "fb-saw": "framedblocks:framing_saw",
           "fb-powered": "framedblocks:powered_framing_saw"}
-FRAMES = set(BLOCKS)
+FRAMES = {"fb-pick", "fb-back"}
+CHECKS = {label + "-authority" for label in FRAMES}
+STATES = FRAMES
+
+
+def blocks(version):
+    return {name: block for name, block in BLOCKS.items() if name != "fb-double" or version != "1.20.1"}
 
 
 def checks(labels):
@@ -15,13 +25,11 @@ def checks(labels):
             for suffix in ("menu-type", "api-definition", "captured-session", "session-closed", "slots")}
 
 
-STATES = {"fb-pick", "fb-back"}
-CHECKS = checks(FRAMES) | {label + "-authority" for label in STATES}
-FRAMES.update(STATES)
-
-
 def stage(version, game, encoder=False):
-    source, release = PROFILES[version]
+    if version == "1.20.1":
+        pack.download(FORGE, game)
+        return "47.4.0", {"framedblocks": "9.4.3"}, {"files": [FORGE]}
+    source, release = PACKS[version]
     lock = pack.read_lock(source)
     projects = [441647]
     expected = {"framedblocks": release}

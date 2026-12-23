@@ -6738,7 +6738,8 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("framing")) {
             addContainer("fb-chest", "framedblocks:framed_chest", 0, "framedblocks:framed_chest");
             addContainer("fb-secret", "framedblocks:framed_secret_storage", 0, "framedblocks:framed_chest");
-            addContainer("fb-double", "framedblocks:framed_chest", 0, "framedblocks:framed_double_chest");
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer("fb-double", "framedblocks:framed_chest", 0, "framedblocks:framed_double_chest");
             addContainer("fb-saw", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
             addContainer("fb-powered", "framedblocks:powered_framing_saw", 0, "framedblocks:powered_framing_saw");
             return;

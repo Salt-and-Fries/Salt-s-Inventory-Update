@@ -1,7 +1,7 @@
 """AE2 replaces the ordinary saw screen and changes its slot list."""
 from . import framing
 
-PROFILES = framing.PROFILES
+PROFILES = framing.PACKS
 BLOCKS = {"fb-encoder": framing.BLOCKS["fb-saw"]}
 FRAMES = set(BLOCKS)
 STATES = {"fb-pattern", "fb-craft"}

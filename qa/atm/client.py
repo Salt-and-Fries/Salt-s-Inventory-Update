@@ -748,6 +748,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "framing":
+            blocks = framing.blocks(mc)
+            frames.update(blocks)
+            required.update(framing.checks(blocks))
         if scenario == "apotheosis":
             for name in apotheosis.routes(mc):
                 frames.update((name, name + "-loaded"))

@@ -9,6 +9,7 @@ public final class CompatibilityBootstrap {
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedMenus", "initializeCommon");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenMachines", "initializeCommon");
             initialize("draconicevolution", "com.salts_inventory_update.compat.draconic.DraconicMachines", "initializeCommon");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
@@ -87,6 +88,7 @@ public final class CompatibilityBootstrap {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedWindows", "initializeClient");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenClient", "initializeClient");
             initialize("draconicevolution", "com.salts_inventory_update.compat.draconic.DraconicClient", "initializeClient");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");

@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 public final class FramedMenus {
+    static final boolean LEGACY = DesktopEnvironment.isModLoaded("forge");
     static final String MOD = "framedblocks";
     static final String CHEST = MOD + ":framed_chest";
     static final String DOUBLE = MOD + ":framed_double_chest";
@@ -32,6 +33,8 @@ public final class FramedMenus {
                 // Both chest variants put the player's 36 slots last. The
                 // ordinary chest type is also used by framed secret storage.
                 if (id.equals(CHEST) || id.equals(DOUBLE)) {
+                    // 9.x resolves a block entity from a position in the opening buffer.
+                    if (LEGACY) NativeMenuSupport.bindNative(type, true);
                     DesktopMenuBindings.registerStorage(type, (menu, slot) -> slot.index < menu.slots.size() - 36);
                     continue;
                 }
