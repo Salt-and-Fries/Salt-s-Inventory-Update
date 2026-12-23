@@ -46,6 +46,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
+import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -1083,9 +1084,14 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
+        var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (structure != null) {
+                structure.build(Client.level(p), origin, name, Client::block);
+                return;
+            }
             if (name.equals("ae2-radio")) {
                 AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item);
                 return;
@@ -1121,6 +1127,9 @@ final class NativeReference {
         }),
                 () -> reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+        if (structure != null) steps.add(new Step(name + "-formed", () -> {},
+                () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
+                        require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (name.equals("rs-storage_monitor")) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
@@ -1251,6 +1260,11 @@ final class NativeReference {
         if (name.equals("ae2-radio")) radio(id);
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (name.equals("mek-formed-matrix") || name.equals("mek-formed-boiler")) {
+            String machine = name.substring("mek-formed-".length());
+            machinePage("mek-" + machine + "-stats", id, -13, 19, machine + "_stats");
+            machinePage("mek-" + machine + "-main", id, -13, 19, machine.equals("matrix") ? "induction_matrix" : "thermoelectric_boiler");
+        }
         if (name.equals("mek-digital_miner")) {
             machinePage("mek-miner-settings", id, 117, 61, "digital_miner_config");
             machinePage("mek-miner-return", id, 10, 11, "digital_miner");
@@ -1277,6 +1291,8 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (structure != null) steps.add(new Step(name + "-dismantle",
+                () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
         if (name.equals("rs-storage_monitor")) {
             String label = RefinedFixture.PREVIEW;
             steps.add(new Step(label + "-pattern", () -> server(p ->

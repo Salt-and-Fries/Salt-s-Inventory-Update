@@ -35,6 +35,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
+import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3462,6 +3463,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset) {
+        var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
         boolean reactor = label.equals(PowahFixture.REACTOR);
@@ -3474,6 +3476,10 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (structure != null) {
+                    structure.build(level, pos, label, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (label.equals("ae2-radio")) {
                     AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, pos,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3532,6 +3538,12 @@ public final class InWorldGameplayHarness {
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+        if (structure != null) add(label + "-build", () -> {},
+                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                        && MekanismStructures.formed(mc.level, position.get()), () -> {
+                    var formed = server(() -> MekanismStructures.formed(serverLevel(), position.get()));
+                    addFirst(label + "-verify", () -> {}, formed::isDone, () -> check(label + "-formed", formed.join()), 3);
+                }, 15);
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
         if (label.equals("rs-storage_monitor")) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
@@ -3590,6 +3602,8 @@ public final class InWorldGameplayHarness {
                 int colon = blockId.indexOf(':');
                 String block = blockId.substring(colon + 1);
                 String menu = switch (block) {
+                    case "induction_casing" -> "induction_matrix";
+                    case "boiler_casing" -> "thermoelectric_boiler";
                     case "basic_mid_chemical_tank" -> "chemical_tank";
                     case "advanced_crystallizing_factory" -> "advanced_factory";
                     default -> block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
@@ -3684,6 +3698,12 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (label.equals("mek-formed-matrix") || label.equals("mek-formed-boiler")) {
+            String machine = label.substring("mek-formed-".length());
+            machinePage("mek-" + machine + "-stats", () -> machineTab(-26, 6), machine + "_stats");
+            machinePage("mek-" + machine + "-main", () -> machineTab(-26, 6),
+                    machine.equals("matrix") ? "induction_matrix" : "thermoelectric_boiler");
+        }
         if (label.equals("mek-digital_miner")) {
             machinePage("mek-miner-settings", () -> machineClick(117, 61), "digital_miner_config");
             machinePage("mek-miner-return", () -> machineClick(10, 11), "digital_miner");
@@ -3742,6 +3762,10 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (structure != null) add(label + "-dismantle", () -> server(() -> {
+            structure.restore(serverLevel());
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 5);
     }
 
     private static void addExpansion() {

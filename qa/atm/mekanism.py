@@ -36,13 +36,26 @@ MORE_MACHINES = (
 BLOCKS.update({"mek-gen-" + block: "mekanismgenerators:" + block for block in GENERATORS})
 BLOCKS.update({"mek-mm-" + block: "mekmm:" + block for block in MORE_MACHINES})
 
+STRUCTURES = {
+    "mek-formed-tank": ("dynamic_tank", "dynamic_tank"),
+    "mek-formed-matrix": ("induction_casing", "induction_matrix"),
+    "mek-formed-boiler": ("boiler_casing", "thermoelectric_boiler"),
+    "mek-formed-evaporation": ("thermal_evaporation_controller", "thermal_evaporation_controller"),
+    "mek-formed-sps": ("sps_casing", "sps_casing"),
+}
+BLOCKS.update({label: "mekanism:" + pair[0] for label, pair in STRUCTURES.items()})
+
 PAGES = {
+    "mek-matrix-stats": "matrix_stats", "mek-matrix-main": "induction_matrix",
+    "mek-boiler-stats": "boiler_stats", "mek-boiler-main": "thermoelectric_boiler",
     "mek-miner-settings": "digital_miner_config", "mek-miner-return": "digital_miner",
     "mek-drive-frequency": "qio_frequency_select_tile", "mek-drive-return": "qio_drive_array",
 }
 
 
 def menu(label):
+    if label in STRUCTURES:
+        return "mekanism:" + STRUCTURES[label][1]
     namespace, block = BLOCKS[label].split(":")
     if namespace == "mekmm":
         name = {"basic_mid_chemical_tank": "chemical_tank", "basic_recycling_factory": "factory",
