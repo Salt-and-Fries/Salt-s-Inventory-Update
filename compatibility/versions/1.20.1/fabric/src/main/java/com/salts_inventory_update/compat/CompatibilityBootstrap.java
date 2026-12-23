@@ -7,6 +7,9 @@ import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("forge")) {
+            initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
+        }
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornWindows", "initializeCommon");
         initialize("ad_astra", "com.salts_inventory_update.compat.adastra.AdAstraWindows", "initializeCommon");
         initialize("kibe", "com.salts_inventory_update.compat.kibe.KibeWindows", "initializeCommon");
@@ -54,6 +57,9 @@ public final class CompatibilityBootstrap {
         initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("forge")) {
+            initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
+        }
         if (DesktopEnvironment.isModLoaded("forge")) initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");
         initialize("ad_astra", "com.salts_inventory_update.compat.adastra.AdAstraClient", "initializeClient");

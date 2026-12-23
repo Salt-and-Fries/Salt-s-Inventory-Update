@@ -7,6 +7,10 @@ import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
+            initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
+            initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeEnchanting");
+        }
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("powah", "com.salts_inventory_update.compat.powah.PowahWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderMachines", "initializeCommon");
@@ -29,6 +33,10 @@ public final class CompatibilityBootstrap {
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.server.TomsStorageServerCompat", "initialize");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
+            initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
+            initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeEnchanting");
+        }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("witchery", "com.salts_inventory_update.compat.nativewindows.WitcheryGraphics", "initialize");
             initialize("betteradvancedtooltips", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
