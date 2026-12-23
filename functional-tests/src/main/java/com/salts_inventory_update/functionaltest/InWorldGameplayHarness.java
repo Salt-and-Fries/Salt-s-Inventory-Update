@@ -5911,7 +5911,7 @@ public final class InWorldGameplayHarness {
         for (int source : List.of(9, 10)) {
             add("dank-transfer-" + source, () -> {
                 var point = slotPoint(0, source, windowKind("INVENTORY"));
-                DankFixture.shift(() -> clickAt(point[0], point[1]));
+                DankFixture.shift(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> DankFixture.contains(activeSession.menu(), source == 9 ? 64 : 97) && carried() == 0,
                     () -> {}, 7);
         }

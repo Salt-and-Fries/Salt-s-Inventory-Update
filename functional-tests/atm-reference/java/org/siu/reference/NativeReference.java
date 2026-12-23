@@ -1291,8 +1291,12 @@ final class NativeReference {
 
     private void dankControls(String id) {
         for (int source : List.of(9, 10)) {
-            steps.add(new Step("dank-transfer-" + source, () -> DankFixture.shift(() ->
-                    Client.click(containerScreen(), playerSource(source))),
+            steps.add(new Step("dank-transfer-" + source, () -> {
+                var slot = playerSource(source);
+                var owner = containerScreen();
+                DankFixture.shift(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            },
                     () -> DankFixture.contains(mc.player.containerMenu, source == 9 ? 64 : 97), 7, () -> {}));
         }
         steps.add(new Step("dank-point", () -> Client.hover(mc, containerScreen(), 16, 26),
