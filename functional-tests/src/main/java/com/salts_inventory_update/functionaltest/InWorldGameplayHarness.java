@@ -3877,6 +3877,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.startsWith("farm-")) addFarmControls(label);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
@@ -6816,6 +6817,45 @@ public final class InWorldGameplayHarness {
         add(label + "-quick-verify", () -> server(() -> PocketFixture.iron(PocketFixture.stack(serverMenu(), 0), 12)
                         && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-quick-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void addFarmControls(String label) {
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() > 0, () -> {}, 6);
+        if (!label.equals("farm-market")) {
+            add(label + "-take", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() > 0, () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(0, left()),
+                    () -> carried() == 0 && FarmingFixture.loaded(currentSession().menu(), label),
+                    () -> capture(label + "-loaded"), 6);
+            add(label + "-verify", () -> server(() -> FarmingFixture.loaded(serverMenu(), label)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
+        add(label + "-list", () -> {}, () -> FarmingFixture.seeds(currentSession().menu()) >= 0, () -> {}, 7);
+        Runnable filter = () -> {
+            var point = projectedPoint(new DesktopWindowBounds(185, 17, 1, 1), -1);
+            clickAt(point[0], point[1]);
+        };
+        add(label + "-filter", filter, () -> FarmingFixture.filtered(currentSession().menu()),
+                () -> capture(label + "-filtered"), 7);
+        add(label + "-reset", filter, () -> currentSession().menu().getSlot(13).hasItem()
+                && FarmingFixture.seeds(currentSession().menu()) >= 0, () -> {}, 7);
+        add(label + "-select", () -> clickSlot(FarmingFixture.seeds(currentSession().menu()), left()),
+                () -> FarmingFixture.selected(currentSession().menu()), () -> capture(label + "-selected"), 8);
+        add(label + "-buy", () -> clickSlot(1, left()),
+                () -> FarmingFixture.purchase((ItemStack) field(screen(), "sharedCarried")), () -> {}, 7);
+        add(label + "-deposit", () -> {
+            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && FarmingFixture.delivered(mc.player, currentSession().menu()),
+                () -> capture(label + "-bought"), 7);
+        add(label + "-verify", () -> server(() -> FarmingFixture.delivered(player(), serverMenu())
+                        && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addCuttingBoardControls(String label) {

@@ -3,7 +3,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
+import com.salts_inventory_update.compat.nativewindows.CatalogInput;
 import com.salts_inventory_update.compat.nativewindows.FarmMenus;
 import com.salts_inventory_update.compat.nativewindows.FarmWindows.Ghosts;
 import com.salts_inventory_update.compat.nativewindows.KitchenClick;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Pseudo;
  * after search, category selection or scrolling. Never transfer a display stack. */
 @Pseudo
 @Mixin(targets = "net.blay09.mods.farmingforblockheads.client.gui.screen.MarketScreen", remap = false)
-abstract class MarketScreenMixin implements DesktopNativeWidgetInput {
+abstract class MarketScreenMixin implements CatalogInput {
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
         var point = context.nativeSourceAt(x, y).orElse(null);
         if (point == null || !(context instanceof DesktopInputContext<?, ?> input)) return false;

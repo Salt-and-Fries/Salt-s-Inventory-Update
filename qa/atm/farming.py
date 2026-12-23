@@ -16,6 +16,11 @@ def blocks(version):
             if version.startswith("26.") or label == "farm-market"}
 
 
+def frames(label):
+    states = ("filtered", "selected", "bought") if label == "farm-market" else ("loaded",)
+    return [label + "-" + state for state in states]
+
+
 def screen(label):
     return PACKAGE + label.split("-")[1].title().replace("_", "") + "Screen"
 

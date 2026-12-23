@@ -390,7 +390,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("client-lock", "server-lock", "released", "menu-type", "api-definition"))
     elif scenario == "farming":
         menus = set(farming.blocks(mc))
-        required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
+        frames.update(frame for name in menus for frame in farming.frames(name))
+        required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition", "server"))
     elif scenario == "cookbook":
         menus = set(kitchen.TABLE | kitchen.BOOKS)
         frames.update(name + "-selected" for name in menus)

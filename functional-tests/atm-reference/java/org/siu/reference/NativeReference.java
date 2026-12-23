@@ -1560,6 +1560,34 @@ final class NativeReference {
                 "Server Pocket Storage contents mismatch " + label)), () -> true, 5, () -> {}));
     }
 
+    private void farmControls(String name, String id) {
+        java.util.function.IntConsumer click = index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index));
+        if (!name.equals("farm-market")) {
+            steps.add(new Step(name + "-take", () -> click.accept(FarmingFixture.storageSlots(name)),
+                    () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            steps.add(new Step(name + "-insert", () -> click.accept(0),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && FarmingFixture.loaded(mc.player.containerMenu, name),
+                    6, () -> capture(name + "-loaded", id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(FarmingFixture.loaded(p.containerMenu, name),
+                    "Incorrect Farming machine input")), () -> true, 4, () -> {}));
+            return;
+        }
+        steps.add(new Step(name + "-list", () -> {}, () -> FarmingFixture.seeds(mc.player.containerMenu) >= 0, 7, () -> {}));
+        Runnable filter = () -> Client.click(containerScreen(), 185, 17);
+        steps.add(new Step(name + "-filter", filter, () -> FarmingFixture.filtered(mc.player.containerMenu),
+                7, () -> capture(name + "-filtered", id)));
+        steps.add(new Step(name + "-reset", filter, () -> mc.player.containerMenu.getSlot(13).hasItem()
+                && FarmingFixture.seeds(mc.player.containerMenu) >= 0, 7, () -> {}));
+        steps.add(new Step(name + "-select", () -> click.accept(FarmingFixture.seeds(mc.player.containerMenu)),
+                () -> FarmingFixture.selected(mc.player.containerMenu), 8, () -> capture(name + "-selected", id)));
+        steps.add(new Step(name + "-buy", () -> click.accept(1),
+                () -> FarmingFixture.purchase(mc.player.containerMenu.getCarried()), 7, () -> {}));
+        steps.add(new Step(name + "-deposit", () -> click.accept(15),
+                () -> FarmingFixture.delivered(mc.player, mc.player.containerMenu), 7, () -> capture(name + "-bought", id)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(FarmingFixture.delivered(p, p.containerMenu),
+                "Market did not exchange one emerald for one seed")), () -> true, 4, () -> {}));
+    }
+
     private void cuttingBoardControls(String label, String id) {
         java.util.function.IntConsumer click = index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index));
         steps.add(new Step(label + "-log", () -> click.accept(10),
@@ -2438,6 +2466,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
+        if (name.startsWith("farm-")) farmControls(name, id);
         if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);
         if (name.startsWith("neural-")) neuralControls(name, id);

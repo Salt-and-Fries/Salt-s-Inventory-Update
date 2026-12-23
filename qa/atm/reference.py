@@ -357,6 +357,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "farming":
         for label in plan["blocks"]:
             required[label] = farming.screen(label)
+            required.update(dict.fromkeys(farming.frames(label), farming.screen(label)))
     if plan["scenario"] == "cookbook":
         screen = kitchen.PACKAGE + ("RecipeBookScreen" if plan["minecraft"] == "1.20.1" else "KitchenScreen")
         if kitchen.BOARD in plan["blocks"]:
@@ -660,9 +661,10 @@ def verify(plan, expected, output):
             if frame["slots"] != 36:
                 raise RuntimeError("Unexpected physical Pocket Storage slots for " + label)
         if label.startswith("farm-"):
-            owner = plan["blocks"][label]
-            if (frame["block"], frame["menu"], frame["slots"]) != (owner, owner, farming.SLOTS[label]):
-                raise ValueError("Wrong Farming menu " + label)
+            name = "-".join(label.split("-")[:2])
+            owner = plan["blocks"][name]
+            if (frame["block"], frame["menu"], frame["slots"]) != (owner, owner, farming.SLOTS[name]):
+                raise RuntimeError("Wrong Farming menu " + label)
         if label.startswith(kitchen.BOARD):
             board = "minecraft:crafting" if plan["minecraft"] == "1.21.1" else kitchen.BOARD_ID
             if (frame["block"], frame["menu"], frame["slots"]) != (kitchen.BOARD_ID, board, 46):

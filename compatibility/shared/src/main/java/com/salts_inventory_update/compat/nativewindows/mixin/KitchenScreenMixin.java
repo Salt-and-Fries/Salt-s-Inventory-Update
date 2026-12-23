@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.compat.nativewindows.CatalogInput;
 import com.salts_inventory_update.compat.nativewindows.KitchenClick;
 import com.salts_inventory_update.compat.nativewindows.KitchenView;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -19,7 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
         "net.blay09.mods.cookingforblockheads.client.gui.screen.KitchenScreen",
         "net.blay09.mods.cookingforblockheads.client.gui.screen.RecipeBookScreen"
 }, remap = false)
-abstract class KitchenScreenMixin implements com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput {
+abstract class KitchenScreenMixin implements CatalogInput {
     @Unique
     private Slot siu$cell(AbstractContainerScreen<?> screen, double x, double y) {
         for (int i = 0; i < 21; i++) {
