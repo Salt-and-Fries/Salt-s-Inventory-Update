@@ -8495,7 +8495,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void fitNewInventory(InventoryWindow inventory, @Nullable InventoryWindow pendingContainer) {
-        if (inventory.pinMode != PinMode.UNPINNED || inventory.locked || !inventory.allowRecipePlacement
+        // Newly created windows default to locked. This controls dragging, not
+        // initial placement. Explicit pin, lock and move actions opt out below.
+        if (inventory.pinMode != PinMode.UNPINNED || !inventory.allowRecipePlacement
             || inventory.persistentHidden || this.externallyPresented() || this.movingWindow != null || this.resizingWindow != null
             || this.attachmentOwner(inventory) != null || this.attachedChild(inventory) != null) return;
         if (pendingContainer == null && this.windows.stream().noneMatch(other -> other.kind == WindowKind.CONTAINER
