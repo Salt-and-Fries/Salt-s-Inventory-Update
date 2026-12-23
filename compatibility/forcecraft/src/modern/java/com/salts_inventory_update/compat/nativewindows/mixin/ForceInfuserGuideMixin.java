@@ -63,7 +63,7 @@ abstract class ForceInfuserGuideMixin extends AbstractContainerScreen<AbstractCo
             "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"),
             cancellable = true)
     private void siu$guideClick(MouseButtonEvent event, boolean twice, CallbackInfoReturnable<Boolean> result) {
-        if (!guideShown || DesktopClientApi.currentNativeMenu() != menu) return;
+        if (!guideShown || DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return;
         if (!buttonGuideClose.mouseClicked(event, twice) && !buttonGuideLeft.mouseClicked(event, twice))
             buttonGuideRight.mouseClicked(event, twice);
         result.setReturnValue(true);

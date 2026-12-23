@@ -426,6 +426,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "forcecraft":
         menus = set(forcecraft.blocks(mc)) | set(forcecraft.items(mc))
+        actions = forcecraft.interactions(mc)
+        frames.update(actions)
+        required.update(label + "-" + suffix for action, label in actions.items() if action.endswith("-loaded")
+                        for suffix in ("restored", "server-restored"))
+        if "fc-infuser-guide" in actions:
+            required.add("fc-infuser-guide-server")
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
         required.update(label + "-" + suffix for label in forcecraft.items(mc)

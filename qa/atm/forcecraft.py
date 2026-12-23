@@ -27,6 +27,14 @@ def items(version):
     return {"fc-held-" + name: "forcecraft:" + name for name in paths}
 
 
+def interactions(version):
+    loaded = {label + "-loaded": label for label, item in items(version).items()
+              if item in ("forcecraft:force_pack", "forcecraft:force_belt", "forcecraft:item_card")}
+    if version.startswith("26."):
+        loaded.update({"fc-infuser-guide": "fc-infuser", "fc-infuser-guide-entry": "fc-infuser"})
+    return loaded
+
+
 def menu(subject):
     return {"forcecraft:force_infuser": "forcecraft:infuser",
             "forcecraft:force_rod": "forcecraft:force"}.get(subject, subject)

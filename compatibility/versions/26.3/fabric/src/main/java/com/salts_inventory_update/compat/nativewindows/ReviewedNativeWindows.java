@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        FishingMenus.initialize();
         ForceCraftMenus.initialize(null);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
@@ -125,6 +126,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        FishingWindows.install();
         ForceCraftWindow.install(null);
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);

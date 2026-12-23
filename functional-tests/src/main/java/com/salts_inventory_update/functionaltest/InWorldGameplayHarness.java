@@ -3885,11 +3885,21 @@ public final class InWorldGameplayHarness {
                     VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
                     return null;
                 }
+                if (SCENARIO.equals("fishing")) {
+                    if (label.equals("fish-box")) {
+                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", FishingProbe.ROD)));
+                        p.inventoryMenu.broadcastFullState();
+                    }
+                    return null;
+                }
                 if (SCENARIO.equals("vitae")) {
                     VitaeFixture.prepare(p, blockId);
                     return null;
                 }
-                if (SCENARIO.equals("forcecraft")) return null;
+                if (SCENARIO.equals("forcecraft")) {
+                    ForceCraftFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (SCENARIO.equals("mgu")) {
                     GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
@@ -4028,8 +4038,8 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
-        if (label.startsWith("nv-") && expectedSlots == 0) {
-            VitaeProbe.nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+        if ((label.startsWith("nv-") || label.equals("fish-stand")) && expectedSlots == 0) {
+            nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
                             net.minecraft.core.Direction.NORTH, position.get(), false)));
             return;
@@ -4238,8 +4248,9 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
+            if (label.startsWith("fish-")) RouterProbe.layout(label, "gear");
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
-            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")) {
+            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-") || label.startsWith("fish-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4421,6 +4432,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
         if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
         if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
@@ -4535,6 +4547,8 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
         if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
+        if (label.equals("fish-box")) FishingProbe.rod(label);
+        if (label.equals("fish-bin")) FishingProbe.sound();
         if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
         if (label.equals("nv-sanguine_crafter")) VitaeProbe.samples(false);
         if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
@@ -7380,6 +7394,10 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("fishing")) {
+            FishingProbe.run();
             return;
         }
         if (SCENARIO.equals("vitae")) {
@@ -10809,6 +10827,52 @@ public final class InWorldGameplayHarness {
         }, () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
+    private static void forceGuide() {
+        String label = ForceCraftFixture.GUIDE;
+        var tome = (java.util.function.Supplier<net.minecraft.world.item.Item>) () ->
+                (net.minecraft.world.item.Item) registryValue("ITEM", ForceCraftFixture.TOME);
+        BooleanSupplier shown = () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "guideShown"));
+        addTankInventory(label);
+        add(label + "-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add(label + "-insert", () -> clickSlot(10, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(10).getItem().is(tome.get()), () -> {}, 10);
+        add(label + "-open", () -> clickProjected(new DesktopWindowBounds(129, 22, 1, 1), -1), shown,
+                () -> capture(label), 9);
+        add(label + "-entry", () -> clickProjected(new DesktopWindowBounds(13, 165, 1, 1), -1),
+                () -> shown.getAsBoolean() && ((Number) field(field(field(activeWindow, "apiState"), "screen"),
+                        "selectedEntry")).intValue() == 0, () -> capture(label + "-entry"), 6);
+        add(label + "-exit", () -> clickProjected(new DesktopWindowBounds(176, 31, 1, 1), -1),
+                () -> !shown.getAsBoolean() && carried() == 0, () -> {}, 7);
+        add(label + "-verify", () -> server(() -> serverMenu().getSlot(10).getItem().is(tome.get())
+                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void forceCard(String label, String menuId) {
+        addTankInventory(label);
+        add(label + "-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add(label + "-sample", () -> clickSlot(1, left()),
+                () -> carried() == 3 && currentSession().menu().getSlot(0).hasItem(), () -> {}, 7);
+        add(label + "-return", () -> pickPlayer(9),
+                () -> carried() == 0 && ForceCraftFixture.edited(currentSession().menu(), mc.player), () -> {}, 7);
+        add(label + "-record", () -> clickProjected(new DesktopWindowBounds(160, 17, 1, 1), -1),
+                () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 10);
+        add(label + "-save", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        add(label + "-resneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1, () -> {
+                    mc.options.keyShift.setDown(false);
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(label + "-restored", currentSession().menu().getType() == registryValue("MENU", menuId)
+                            && ForceCraftFixture.edited(currentSession().menu(), mc.player) && carried() == 0);
+                    capture(label + "-loaded");
+                }, 12);
+        add(label + "-verify", () -> server(() -> ForceCraftFixture.edited(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void editTheurgy(String label, String menuId) {
         var editor = TheurgyFixture.of(label, VersionInfo.MINECRAFT_VERSION);
         add(label + "-mode", () -> clickProjected(new DesktopWindowBounds(editor.modeX(), editor.modeY(), 1, 1), -1),
@@ -13635,6 +13699,68 @@ public final class InWorldGameplayHarness {
                 }, 9);
     }
 
+    private static void nativeMenu(String label, String menu, Runnable use) {
+        add(label, use::run, () -> nativeScreen() != null && mc.player.containerMenu != mc.player.inventoryMenu
+                && mc.player.containerMenu.getType() == registryValue("MENU", menu), () -> {
+            check(label + "-native", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty());
+            capture(label);
+        }, 10);
+        add(label + "-return", () -> call(nativeScreen(), "onClose"),
+                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                () -> check(label + "-closed", sessions().isEmpty()), 7);
+    }
+
+    private static final class FishingProbe {
+        static final String BOX = "starcatcher:tackle_box.png";
+        static final String ROD = "starcatcher:starcatcher_rod";
+
+        static void run() {
+            addContainer("fish-box", "starcatcher:tackle_box", 0, BOX, 55);
+            addContainer("fish-bin", "selling_bin:selling_bin", 0, "selling_bin:selling_bin_menu",
+                    VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? 39 : 38);
+            addContainer("fish-stand", "starcatcher:tournament_stand", 0, "starcatcher:stand_menu", 0);
+            addItemIntegration("fish-held", "starcatcher:tackle_box_blue", BOX);
+        }
+
+        static void rod(String label) {
+            addTankInventory(label);
+            addTransferFocus(label);
+            var rod = (net.minecraft.world.item.Item) registryValue("ITEM", ROD);
+            add("fish-equip", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> currentSession().menu().getSlot(0).getItem().is(rod), () -> {
+                for (int slot = 1; slot <= 3; slot++) slotPoint(slot);
+                check("fish-wing", number(activeWindow, "width") == 176 + DesktopInsets.SALT.horizontal());
+                capture("fish-equipped");
+            }, 9);
+            add("fish-rod-check", () -> server(() -> serverMenu().getSlot(0).getItem().is(rod)
+                    && player().getInventory().countItem(rod) == 0
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("fish-rod-authority", Boolean.TRUE.equals(task.join())), 5);
+            add("fish-unequip", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !currentSession().menu().getSlot(0).hasItem(), () ->
+                    check("fish-folded", number(activeWindow, "width") == 154 + DesktopInsets.SALT.horizontal()), 8);
+            add("fish-rod-return", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                            && player().getInventory().countItem(rod) == 1),
+                    InWorldGameplayHarness::taskDone, () -> check("fish-return-authority",
+                            Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+
+        static void sound() {
+            var prior = new java.util.concurrent.atomic.AtomicBoolean();
+            add("fish-mute", () -> {
+                prior.set((boolean) field(field(currentSession().menu(), "be"), "sound"));
+                clickProjected(new DesktopWindowBounds(146, 46, 1, 1), -1);
+            }, () -> (boolean) field(field(currentSession().menu(), "be"), "sound") != prior.get(),
+                    () -> capture("fish-sound"), 9);
+            add("fish-sound-check", () -> server(() -> (boolean) field(field(serverMenu(), "be"), "sound") != prior.get()),
+                    InWorldGameplayHarness::taskDone, () -> check("fish-sound-authority", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
     private static final class VitaeProbe {
         static void run() {
             block("alternator", "alternator", 0);
@@ -13674,17 +13800,6 @@ public final class InWorldGameplayHarness {
                 add(label + "-look-up", () -> HostedInput.aim(mc, mc.player.getEyePosition().add(0, 8, 0)),
                         () -> true, () -> {}, 6);
             nativeMenu(label, "neovitae:" + menu, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        }
-
-        static void nativeMenu(String label, String menu, Runnable use) {
-            add(label, use::run, () -> nativeScreen() != null && mc.player.containerMenu != mc.player.inventoryMenu
-                    && mc.player.containerMenu.getType() == registryValue("MENU", menu), () -> {
-                check(label + "-native", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty());
-                capture(label);
-            }, 10);
-            add(label + "-return", () -> call(nativeScreen(), "onClose"),
-                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                    () -> check(label + "-closed", sessions().isEmpty()), 7);
         }
 
         static boolean enabled(net.minecraft.world.inventory.AbstractContainerMenu menu) {
@@ -20237,6 +20352,8 @@ public final class InWorldGameplayHarness {
                     stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
+                if (SCENARIO.equals("forcecraft"))
+                    ForceCraftFixture.prepare(p, itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
@@ -20351,6 +20468,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
             else if (label.startsWith("pnc-held-") || label.startsWith("ie-item-")) RouterProbe.layout(label, "machine");
             else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
+            else if (label.equals("fish-held")) RouterProbe.layout(label, "gear");
             else if (label.equals("nv-sigil_holding")) {
                 RouterProbe.layout(label, "face");
                 check(label + "-cells", currentSession().menu().slots.size() == 41);
@@ -20375,6 +20493,10 @@ public final class InWorldGameplayHarness {
                     for (int i = 0; i < 16; i++) slotPoint(i);
                     check("ie-cylinders-server", Boolean.TRUE.equals(task.join()));
                 }, 4);
+        if (ForceCraftFixture.CARD.equals(itemId)) forceCard(label, heldMenu);
+        if (ForceCraftFixture.storageItem(itemId) != null)
+            insertAndReopen(label, heldMenu, ready, ForceCraftFixture.storageItem(itemId), 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (SilentFixture.BOOK.equals(label)) {

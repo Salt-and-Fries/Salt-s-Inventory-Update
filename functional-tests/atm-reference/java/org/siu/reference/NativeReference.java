@@ -2279,6 +2279,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
+            if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, Client::item);
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
@@ -2365,6 +2366,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (ForceCraftFixture.CARD.equals(id)) forceCard(name, id);
         if (plan.scenario.equals("theurgy")) editTheurgy(name, id);
         if (name.equals(SilentFixture.BOOK)) {
             steps.add(new Step(name + "-aim", () -> Client.hover(mc, containerScreen(), 34, 26),
@@ -2517,11 +2519,13 @@ final class NativeReference {
             steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
                     "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
         }
-        if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER)) {
+        String forceStorageItem = ForceCraftFixture.storageItem(id);
+        if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER) || forceStorageItem != null) {
             boolean filter = id.equals(QuarryFixture.FILTER);
-            String item = filter ? "minecraft:coal" : EnergizedFixture.insert(id);
-            int target = filter ? 0 : 36;
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), filter ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
+            boolean gridFirst = filter || forceStorageItem != null;
+            String item = forceStorageItem != null ? forceStorageItem : filter ? "minecraft:coal" : EnergizedFixture.insert(id);
+            int target = gridFirst ? 0 : 36;
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), gridFirst ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
             steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
                     () -> mc.player.containerMenu.getSlot(target).getItem().is(Client.item(item))
@@ -2644,6 +2648,50 @@ final class NativeReference {
                 () -> capture(prefix + "-result", id)));
         steps.add(new Step(prefix + "-store", source,
                 () -> CyclopsRecipe.planks(playerSource(9).getItem()), 6, () -> {}));
+    }
+
+    private void forceGuide(String id) {
+        String name = ForceCraftFixture.GUIDE;
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(ForceCraftFixture.TOME)), 6, () -> {}));
+        steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+                () -> mc.player.containerMenu.getSlot(10).getItem().is(Client.item(ForceCraftFixture.TOME))
+                        && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> {}));
+        steps.add(new Step(name + "-open", () -> Client.click(containerScreen(), 129, 22),
+                () -> Boolean.TRUE.equals(screenField(containerScreen(), "guideShown")), 9, () -> capture(name, id)));
+        steps.add(new Step(name + "-entry", () -> Client.click(containerScreen(), 13, 165),
+                () -> ((Number) screenField(containerScreen(), "selectedEntry")).intValue() == 0,
+                6, () -> capture(name + "-entry", id)));
+        steps.add(new Step(name + "-exit", () -> Client.click(containerScreen(), 176, 31),
+                () -> Boolean.FALSE.equals(screenField(containerScreen(), "guideShown"))
+                        && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> server(p -> require(
+                        p.containerMenu.getSlot(10).getItem().is(Client.item(ForceCraftFixture.TOME))
+                        && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
+                        "ForceCraft guide changed inventory"))));
+    }
+
+    private void forceCard(String name, String id) {
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+        steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3 && mc.player.containerMenu.getSlot(0).hasItem(),
+                7, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> ForceCraftFixture.edited(mc.player.containerMenu, mc.player), 7, () -> {}));
+        steps.add(new Step(name + "-record", () -> Client.click(containerScreen(), 160, 17),
+                () -> true, 10, () -> {}));
+        close(name + "-save", false);
+        steps.add(new Step(name + "-resneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && ForceCraftFixture.edited(view.getMenu(), mc.player),
+                12, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(name + "-loaded", id);
+                }));
+        steps.add(new Step(name + "-verify", () -> server(p -> require(ForceCraftFixture.edited(p.containerMenu, p),
+                "ForceCraft card recipe or original logs changed on reopen")), () -> true, 5, () -> {}));
     }
 
     private void editTheurgy(String name, String id) {
@@ -4567,6 +4615,19 @@ final class NativeReference {
                 }
             }
         }
+        if (name.equals("fish-box")) {
+            steps.add(new Step("fish-equipped", () -> {
+                var owner = containerScreen();
+                var slot = playerSource(9);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("starcatcher:starcatcher_rod")),
+                    8, () -> capture("fish-equipped", id)));
+        }
+        if (name.equals("fish-bin")) {
+            steps.add(new Step("fish-sound", () -> Client.click(containerScreen(), 146, 46),
+                    () -> true, 10, () -> capture("fish-sound", id)));
+        }
         if (name.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
                 steps.add(new Step(choice.name(), () -> Client.click(containerScreen(), choice.x(), choice.y()),
@@ -4597,6 +4658,7 @@ final class NativeReference {
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
         }
+        if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
             if (name.equals(GrindingFixture.SAW)) {
                 steps.add(new Step("mgu-upgrade-pick", () -> Client.click(containerScreen(), playerSource(9)),
@@ -6433,12 +6495,21 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
-        if (plan.scenario.equals("fishing")) return;
+        if (plan.scenario.equals("fishing")) {
+            if (id.equals("starcatcher:tackle_box")) {
+                player.getInventory().setItem(9, new ItemStack(Client.item("starcatcher:starcatcher_rod")));
+                player.inventoryMenu.broadcastFullState();
+            }
+            return;
+        }
         if (plan.scenario.equals("vitae")) {
             VitaeFixture.prepare(player, id);
             return;
         }
-        if (plan.scenario.equals("forcecraft")) return;
+        if (plan.scenario.equals("forcecraft")) {
+            ForceCraftFixture.prepare(player, id, Client::item);
+            return;
+        }
         if (plan.scenario.equals("mgu")) {
             GrindingFixture.prepare(player, id, Client::item);
             return;

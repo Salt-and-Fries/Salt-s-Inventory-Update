@@ -758,6 +758,8 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (block, "", 0):
                 raise RuntimeError(f"Unexpected standalone charger widget for {label}: {frame}")
+    if plan["scenario"] == "fishing":
+        required.update({"fish-equipped": client.fishing.BOX[1], "fish-sound": client.fishing.ROUTES["fish-bin"][1]})
     if plan["scenario"] == "vitae":
         for label, source in {**client.vitae.BLOCKS, **client.vitae.ITEMS}.items():
             menu, screen = client.vitae.route(label)
@@ -876,6 +878,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "forcecraft":
         item_screens.update({item: client.forcecraft.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label: client.forcecraft.screen(block, plan["minecraft"]) for label, block in plan["blocks"].items()})
+        subjects = plan["blocks"] | plan["items"]
+        required.update({action: client.forcecraft.screen(subjects[label], plan["minecraft"])
+                         for action, label in client.forcecraft.interactions(plan["minecraft"]).items()})
     if plan["scenario"] == "mgu":
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
@@ -1359,7 +1364,8 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if plan["scenario"] == "forcecraft" and label.startswith("fc-"):
-            source = item or plan["blocks"][label]
+            owner = client.forcecraft.interactions(plan["minecraft"]).get(label, label)
+            source = (plan["items"] | plan["blocks"])[owner]
             expected_item_menu = client.forcecraft.menu(source)
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     source, expected_item_menu, client.forcecraft.screen(source, plan["minecraft"])):

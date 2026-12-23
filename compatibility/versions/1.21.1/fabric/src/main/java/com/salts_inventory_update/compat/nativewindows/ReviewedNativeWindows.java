@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        FishingMenus.initialize();
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
@@ -171,6 +172,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        FishingWindows.install();
         ProductiveWindow.install();
         MobGrindingWindow.install(false);
         ModularBeeWindow.install();

@@ -66,18 +66,20 @@ public final class EngineeringStructure {
                 var value = (BlockState) state.invoke(info);
                 if (!value.isAir()) palette.put((BlockPos) position.invoke(info), value);
             }
-            // Keep a real exterior block within reach and the body to the
-            // east of the player, even on the wide arc furnace and radio tower.
+            // Anchor the bottom course first. The radio tower overhang at
+            // x=0 starts ten blocks up and would sink its base below bedrock.
             // ShelfLogic opens only on a crate bank. The support frame at
             // y=0 explicitly passes the click back to vanilla.
             var corner = palette.keySet().stream().filter(pos -> !key.equals("SHELF") || pos.getY() > 0)
-                    .min(Comparator.<BlockPos>comparingInt(pos -> pos.getX())
-                    .thenComparingInt(pos -> pos.getY()).thenComparingInt(pos -> pos.getZ())).orElseThrow();
+                    .min(Comparator.<BlockPos>comparingInt(pos -> pos.getY())
+                    .thenComparingInt(pos -> pos.getX()).thenComparingInt(pos -> pos.getZ())).orElseThrow();
             var base = origin.subtract(corner);
             palette.forEach((offset, value) -> {
                 var pos = base.offset(offset);
                 previous.put(pos, level.getBlockState(pos));
                 level.setBlock(pos, value, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                if (level.getBlockState(pos) != value)
+                    throw new IllegalStateException("Cannot place " + id + " material " + value + " at " + pos);
             });
             var trigger = base.offset((BlockPos) type.getMethod("getTriggerOffset").invoke(machine));
             boolean formed = (boolean) type.getMethod("createStructure", Level.class, BlockPos.class,

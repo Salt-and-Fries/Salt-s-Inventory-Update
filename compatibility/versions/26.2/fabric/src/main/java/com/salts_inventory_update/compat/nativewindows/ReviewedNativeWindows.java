@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        FishingMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         ReliquaryMenus.initialize(false);
@@ -127,6 +128,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        FishingWindows.install();
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {

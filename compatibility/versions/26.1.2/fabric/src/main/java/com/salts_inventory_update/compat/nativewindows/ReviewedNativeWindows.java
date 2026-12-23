@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        FishingMenus.initialize();
         ProductiveMenus.initialize();
         ModularBeeMenus.initialize();
         ForceCraftMenus.initialize(null);
@@ -158,6 +159,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        FishingWindows.install();
         ProductiveWindow.install();
         ModularBeeWindow.install();
         ForceCraftWindow.install(null);
