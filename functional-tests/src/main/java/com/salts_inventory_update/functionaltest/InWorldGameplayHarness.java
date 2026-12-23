@@ -33,6 +33,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
+import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.OccultNetwork;
@@ -3568,6 +3569,8 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
+                    if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -4019,6 +4022,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.equals("jewelry-station")) jewelcrafting();
+        if (label.startsWith("spells-")) spellcraft(label);
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
@@ -4085,6 +4089,10 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (SpellbookFixture.BOOK.equals(label)) {
+            add(label + "-release", () -> server(() -> SpellbookFixture.equipped(player(), false)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals("transporter-item") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
             for (boolean replace : List.of(true, false)) {
                 add(label + (replace ? "-replaced" : "-removed"), () -> server(() -> {
@@ -10130,6 +10138,42 @@ public final class InWorldGameplayHarness {
     private static void jewelryInventorySlot() {
         var point = slotPoint(0, 9, windowKind("INVENTORY"));
         clickAt(point[0], point[1]);
+    }
+
+    private static void spellcraft(String label) {
+        addTankInventory(label);
+        var inputs = SpellbookFixture.inputs(label);
+        for (int i = 0; i < inputs.length; i++) {
+            int source = 9 + i, target = inputs[i];
+            add(label + "-pick-" + source, () -> pickPlayer(source),
+                () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(label + "-put-" + target, () -> clickSlot(target, left()),
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && currentSession().menu().getSlot(target).hasItem(), () -> {}, 8);
+        }
+        boolean book = SpellbookFixture.BOOK.equals(label);
+        if (book || SpellbookFixture.FORGE.equals(label)) {
+            add(label + "-select", () -> {
+                // Original quill and first spell card, relative to the book and paper sockets.
+                var anchor = slotPoint(book ? 36 : 37);
+                clickAt(anchor[0] + (book ? 25 : 93), anchor[1] + (book ? 13 : 0));
+            }, () -> book ? SpellbookFixture.inscribed(currentSession().menu())
+                    : currentSession().menu().getSlot(39).hasItem(), () -> {}, 9);
+        }
+        int output = SpellbookFixture.output(label);
+        add(label + "-preview", () -> {},
+            () -> SpellbookFixture.scroll(label, currentSession().menu().getSlot(output).getItem()),
+            () -> capture(label + "-preview"), 9);
+        add(label + "-extract", () -> {
+            // The extraction socket is on the tall exterior parchment, below the trimmed main pane.
+            if (book) clickAt(number(activeWindow, "x") + number(activeWindow, "width") + 40, number(activeWindow, "y") + 147);
+            else clickSlot(output, left());
+        }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add(label + "-keep", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && SpellbookFixture.complete(label, mc.player, currentSession().menu()), () -> capture(label + "-crafted"), 9);
+        add(label + "-server", () -> server(() -> SpellbookFixture.complete(label, player(), serverMenu())
+                && (!book || SpellbookFixture.equipped(player(), true))),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-balance", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void jewelcrafting() {

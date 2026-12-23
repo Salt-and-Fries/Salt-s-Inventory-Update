@@ -10,9 +10,10 @@ BLOCKS = {"spells-anvil": MOD + ":arcane_anvil", "spells-inscription": MOD + ":i
           "spells-forge": MOD + ":scroll_forge"}
 SCREENS = {"spells-anvil": "ArcaneAnvilScreen", "spells-inscription": "InscriptionTableScreen",
            "spells-forge": "ScrollForgeScreen"}
-FRAMES = set(BLOCKS)
+FRAMES = set(BLOCKS) | {name + "-" + phase for name in BLOCKS for phase in ("preview", "crafted")}
 CHECKS = {name + "-" + phase for name in BLOCKS for phase in
-          ("captured-session", "api-definition", "menu-type", "window-size-positive", "session-closed")}
+          ("captured-session", "api-definition", "menu-type", "window-size-positive", "session-closed", "balance")}
+CHECKS.add("spells-inscription-released")
 SPELLS = (855414, 10427296, "irons_spellbooks-1.20.1-3.16.5.jar", 15771537,
           "a260abb03f4730d0f0ff87ea7469fc102679e2e2a1fb2df4799e8422352a6431"
           "084305821008559b285f843b53ad03b0e9acb99707f7148bd6f904ff0b61d2fc")

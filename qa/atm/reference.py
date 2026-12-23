@@ -252,11 +252,13 @@ def verify(plan, expected, output):
         for label, owner in industrial.frames(plan["minecraft"]).items():
             required[label] = required[owner]
     if plan["scenario"] == "spells":
-        for label, block in client.spells.BLOCKS.items():
+        for label in client.spells.FRAMES:
+            owner = label.removesuffix("-crafted").removesuffix("-preview")
+            block = client.spells.BLOCKS[owner]
             frame = report["frames"][label]
-            screen = client.spells.PACKAGE + block.split(":")[1] + "." + client.spells.SCREENS[label]
-            if (frame["menu"], frame["slots"], frame["screen"]) != (
-                    block + "_menu", 40 if label == "spells-forge" else 39, screen):
+            screen = client.spells.PACKAGE + block.split(":")[1] + "." + client.spells.SCREENS[owner]
+            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
+                    block, block + "_menu", 40 if owner == "spells-forge" else 39, screen):
                 raise RuntimeError(f"Incorrect spell station original {label}: {frame}")
             required[label] = screen
     if plan["scenario"] == "jewelry":

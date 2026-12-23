@@ -44,6 +44,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
+import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.OccultNetwork;
@@ -748,6 +749,37 @@ final class NativeReference {
         frames.put(label, new Frame("", Client.screen(mc).getClass().getName(), "", 0,
             mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(label);
+    }
+
+    private void spellcraft(String label, String block) {
+        var inputs = SpellbookFixture.inputs(label);
+        for (int i = 0; i < inputs.length; i++) {
+            int source = 9 + i, target = inputs[i];
+            steps.add(new Step(label + "-pick-" + source, () -> Client.click(containerScreen(), playerSource(source)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+            steps.add(new Step(label + "-put-" + target, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(target).hasItem(),
+                8, () -> {}));
+        }
+        if (SpellbookFixture.BOOK.equals(label)) {
+            steps.add(new Step(label + "-write", () -> Client.click(containerScreen(), 50, 42),
+                () -> SpellbookFixture.inscribed(mc.player.containerMenu), 9, () -> {}));
+        }
+        if (SpellbookFixture.FORGE.equals(label)) {
+            steps.add(new Step(label + "-select", () -> Client.click(containerScreen(), 136, 25),
+                () -> mc.player.containerMenu.getSlot(39).hasItem(), 9, () -> {}));
+        }
+        int output = SpellbookFixture.output(label);
+        steps.add(new Step(label + "-preview", () -> {},
+            () -> SpellbookFixture.scroll(label, mc.player.containerMenu.getSlot(output).getItem()),
+            9, () -> capture(label + "-preview", block)));
+        steps.add(new Step(label + "-extract", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(output)),
+            () -> SpellbookFixture.scroll(label, mc.player.containerMenu.getCarried()), 8, () -> {}));
+        steps.add(new Step(label + "-keep", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> SpellbookFixture.complete(label, mc.player, mc.player.containerMenu), 9, () -> {
+                server(p -> require(SpellbookFixture.complete(label, p, p.containerMenu), "Unbalanced " + label));
+                capture(label + "-crafted", block);
+            }));
     }
 
     private void jewelcrafting(String block) {
@@ -2559,6 +2591,7 @@ final class NativeReference {
             place(p, id);
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
+            if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
             if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
             if (id.equals(AeFluxFixture.ACCESSOR)) {
                 p.getInventory().setItem(12, ItemStack.EMPTY);
@@ -2671,6 +2704,7 @@ final class NativeReference {
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.equals("jewelry-station")) jewelcrafting(id);
+        if (name.startsWith("spells-")) spellcraft(name, id);
         if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
         if (name.equals("xy-fabricator")) {
