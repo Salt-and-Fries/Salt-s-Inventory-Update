@@ -2341,6 +2341,7 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, plan.minecraft, Client::item);
+            if (id.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
@@ -2588,17 +2589,20 @@ final class NativeReference {
             steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
                     "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
         }
-        String forceStorageItem = ForceCraftFixture.storageItem(id);
-        if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER) || forceStorageItem != null) {
+        boolean disguise = id.equals(OwnedDeviceFixture.DISGUISE);
+        String storedItem = disguise ? "minecraft:oak_stairs" : ForceCraftFixture.storageItem(id);
+        if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER) || storedItem != null) {
             boolean filter = id.equals(QuarryFixture.FILTER);
-            boolean gridFirst = filter || forceStorageItem != null;
-            String item = forceStorageItem != null ? forceStorageItem : filter ? "minecraft:coal" : EnergizedFixture.insert(id);
+            boolean gridFirst = filter || storedItem != null;
+            String item = storedItem != null ? storedItem : filter ? "minecraft:coal" : EnergizedFixture.insert(id);
             int target = gridFirst ? 0 : 36;
             steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), gridFirst ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
             steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
                     () -> mc.player.containerMenu.getSlot(target).getItem().is(Client.item(item))
                             && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            if (disguise) steps.add(new Step(name + "-rotate", () -> Client.click(containerScreen(), -50, 22),
+                    () -> true, 7, () -> {}));
             close(name + "-save", false);
             if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("resneak-" + name,
                     () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
@@ -2612,8 +2616,9 @@ final class NativeReference {
                         capture(name + "-loaded", id);
                     }));
             steps.add(new Step("verify-" + name, () -> server(p -> require(p.getInventory().getItem(9).isEmpty()
-                    && p.containerMenu.getSlot(target).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
-                    () -> true, 3, () -> {}));
+                    && p.containerMenu.getSlot(target).getItem().is(Client.item(item))
+                    && (!disguise || OwnedDeviceFixture.savedStairs(p.containerMenu)), "Lost item or state " + item)),
+                    () -> !disguise || OwnedDeviceFixture.savedStairs(mc.player.containerMenu), 5, () -> {}));
         }
         if (id.equals(AeKeyFixture.ARCANE_WT)) {
             steps.add(new Step("ae2-arcane-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),

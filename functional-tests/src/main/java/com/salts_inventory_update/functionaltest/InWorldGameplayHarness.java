@@ -20153,6 +20153,9 @@ public final class InWorldGameplayHarness {
             () -> check(label + "-wrong-tier", !currentSession().menu().getSlot(1).hasItem()), 6);
         add(label + "-insert", () -> clickSlot(target, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && stored.getAsBoolean(), () -> {}, 8);
+        if (label.equals("sc-held-disguise_module"))
+            add(label + "-rotate", () -> clickProjected(new DesktopWindowBounds(-50, 22, 1, 1), -1),
+                    () -> true, () -> {}, 7);
         reopenAndCheck(label, menuId, insert, target, sneak, open, stored);
     }
 
@@ -21256,6 +21259,7 @@ public final class InWorldGameplayHarness {
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
                 if (SCENARIO.equals("forcecraft"))
                     ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                if (itemId.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
                 if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
@@ -21398,6 +21402,13 @@ public final class InWorldGameplayHarness {
                     check("ie-cylinders-server", Boolean.TRUE.equals(task.join()));
                 }, 4);
         if (ForceCraftFixture.CARD.equals(itemId)) forceCard(label, heldMenu);
+        if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
+            insertAndReopen(label, heldMenu, ready, "minecraft:oak_stairs", 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
+                            Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
+        }
         if (ForceCraftFixture.storageItem(itemId) != null)
             insertAndReopen(label, heldMenu, ready, ForceCraftFixture.storageItem(itemId), 0, false,
                     () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));

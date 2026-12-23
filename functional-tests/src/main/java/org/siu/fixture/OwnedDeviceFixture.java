@@ -19,6 +19,18 @@ import net.minecraft.world.level.block.state.properties.Property;
 public final class OwnedDeviceFixture {
     private OwnedDeviceFixture() {}
 
+    public static final String DISGUISE = "securitycraft:disguise_module";
+
+    public static boolean savedStairs(AbstractContainerMenu menu) {
+        try {
+            var state = (BlockState) menu.getClass().getMethod("getSavedState").invoke(menu);
+            return state != null && state.is(Blocks.OAK_STAIRS)
+                    && state.getValue(BlockStateProperties.HORIZONTAL_FACING) != Direction.NORTH;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect disguise selection", failure);
+        }
+    }
+
     public static final String BOAT = "securitycraft:oak_security_sea_boat";
     public static final String TOOL = "securitycraft:universal_block_modifier";
 

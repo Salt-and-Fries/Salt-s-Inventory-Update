@@ -447,7 +447,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "security":
         menus = set(security.BLOCKS) | set(security.ITEMS)
-        frames.update({"security-boat", "security-boat-active"})
+        frames.update({"security-boat", "security-boat-active", "sc-held-disguise_module-loaded"})
+        required.update("sc-held-disguise_module-" + suffix
+                        for suffix in ("restored", "server-restored", "state-restored"))
         required.update({"security-boat-menu-type", "security-boat-server", "security-boat-client",
                          "security-boat-close", "security-boat-remove"})
         frames.update(label + "-active" for label in security.ACTIVE)

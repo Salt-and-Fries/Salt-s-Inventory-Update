@@ -1000,6 +1000,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.sushi.FOOD_FRAMES, drawers.ADDON))
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
+        required["sc-held-disguise_module-loaded"] = client.security.screen("securitycraft:disguise_module")
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
         required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
         required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
@@ -1412,7 +1413,7 @@ def verify(plan, expected, output):
             menu = drawers.CABINET if owner == "drawer-armory_cabinet" else drawers.TITANIUM
             if frame["menu"] != menu or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong drawer menu for " + label)
-        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
+        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter", "security") else label)
         if label in requester:
             item = requester[label]
         if label == "ae2-requester":
