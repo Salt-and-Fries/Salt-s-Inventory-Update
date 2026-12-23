@@ -3632,6 +3632,10 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("de-")) {
                     DraconicFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.equals("de-reactor_stabilizer")) {
+                        p.getInventory().setItem(9, new ItemStack(DraconicProbe.deItem("awakened_draconium_ingot"), 2));
+                        p.inventoryMenu.broadcastFullState();
+                    }
                     if (label.equals("de-draconium_chest")) {
                         p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                         p.inventoryMenu.broadcastFullState();
@@ -12738,7 +12742,7 @@ public final class InWorldGameplayHarness {
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
             int playerSlots = switch (label) {
-                case "de-generator", "de-energy_core", "de-draconium_chest", "de-flux_gate", "de-fluid_gate", "de-grinder",
+                case "de-generator", "de-energy_core", "de-draconium_chest", "de-reactor_stabilizer", "de-flux_gate", "de-fluid_gate", "de-grinder",
                         "de-entity_detector", "de-entity_detector_advanced" -> 36;
                 case "de-disenchanter" -> 40;
                 default -> 41;
@@ -12748,6 +12752,7 @@ public final class InWorldGameplayHarness {
                 case "de-energy_core", "de-flux_gate", "de-fluid_gate", "de-entity_detector", "de-entity_detector_advanced" -> 0;
                 case "de-disenchanter" -> 3;
                 case "de-crafting_core", "de-grinder" -> 2;
+                case "de-reactor_stabilizer" -> 6;
                 case "de-draconium_chest" -> VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 276 : 277;
                 default -> 4;
             };
@@ -12774,6 +12779,7 @@ public final class InWorldGameplayHarness {
             var tile = field(menu, "tile");
             if (key.equals("match")) return call(field(tile, "entityFilter"), "isAndGroup");
             if (key.equals("feedMode")) return call(field(field(tile, "smeltingLogic"), key), "get");
+            if (key.equals("outputSignal")) return call(field(call(menu, "siu$component"), "rsMode"), "get");
             if (key.equals("redstone")) return call(tile, "getRSMode");
             if (key.equals("north")) return call(((Object[]) field(tile, "ioModes"))[0], "get");
             return call(field(tile, key), "get");
@@ -12800,7 +12806,7 @@ public final class InWorldGameplayHarness {
 
         static void controls(String name) {
             add(name + "-state", () -> server(() -> {
-                var tile = serverLevel().getBlockEntity(origin);
+                var tile = serverLevel().getBlockEntity(machinePosition(name));
                 return serverMenu().stillValid(player()) && field(serverMenu(), "tile") == tile
                         && ((java.util.Set<?>) call(tile, "getAccessingPlayers")).contains(player())
                         && serverMenu().getCarried().isEmpty();
@@ -12808,6 +12814,10 @@ public final class InWorldGameplayHarness {
             if (name.endsWith("_gate")) {
                 flow(name, "maxFlow", 35, 135);
                 flow(name, "minFlow", 61, 47);
+                return;
+            }
+            if (name.equals("de-reactor_stabilizer")) {
+                reactor(name);
                 return;
             }
             if (name.equals("de-draconium_chest")) {
@@ -12899,6 +12909,54 @@ public final class InWorldGameplayHarness {
             activeWindow = window;
             var layout = machineLayout();
             return layout.regions().stream().anyMatch(r -> r.id().equals(region));
+        }
+
+        private static BlockPos machinePosition(String name) {
+            return name.equals("de-reactor_stabilizer") ? origin.south(4) : origin;
+        }
+
+        private static void reactor(String name) {
+            var ingot = deItem("awakened_draconium_ingot");
+            add("de-reactor-select", () -> {}, () -> call(currentSession().menu(), "siu$component") == mc.level.getBlockEntity(origin),
+                    () -> check("de-reactor-virtual", com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(
+                            currentSession().menu(), currentSession().menu().getSlot(37))), 6);
+            addTankInventory(name);
+            add("de-reactor-pick", () -> pickPlayer(9), () -> carried() == 2, () -> {}, 6);
+            add("de-reactor-one", () -> clickSlot(37, right()), () -> carried() == 1
+                    && currentSession().menu().getSlot(37).getItem().getCount() == 1, () -> capture("de-reactor-one"), 8);
+            add("de-reactor-rest", () -> clickSlot(37, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(37).getItem().getCount() == 2, () -> {}, 7);
+            add("de-reactor-take", () -> clickSlot(37, left()), () -> carried() == 2
+                    && currentSession().menu().getSlot(37).getItem().isEmpty(), () -> {}, 7);
+            add("de-reactor-empty", () -> server(() -> {
+                var menu = serverMenu();
+                return call(menu, "siu$component") == serverLevel().getBlockEntity(origin)
+                        && player().getInventory().countItem(ingot) == 0 && player().inventoryMenu.getCarried().is(ingot)
+                        && player().inventoryMenu.getCarried().getCount() == 2
+                        && Double.valueOf(0).equals(value(menu, "reactableFuel"));
+            }), InWorldGameplayHarness::taskDone, () -> check("de-reactor-recovered", Boolean.TRUE.equals(task.join())), 5);
+            add("de-reactor-fuel", () -> clickSlot(37, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(37).getItem().getCount() == 2, () -> capture("de-reactor-fueled"), 7);
+            change("de-reactor-charge", "reactorState", 209, 207, false);
+            add("de-reactor-online", () -> server(() -> {
+                var menu = serverMenu();
+                return Double.valueOf(288).equals(value(menu, "reactableFuel"))
+                        && value(menu, "reactorState").toString().equals("WARMING_UP")
+                        && player().getInventory().countItem(ingot) == 0 && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check("de-reactor-locked", Boolean.TRUE.equals(task.join())
+                    && !currentSession().menu().getSlot(37).isActive() && !panelReady("fuel")), 6);
+            change("de-reactor-safety", "failSafeMode", 209, 173, false);
+            add("de-reactor-panel", () -> press(209, 151), () -> panelReady("reactor-signal"),
+                    () -> capture("de-reactor-panel"), 8);
+            change("de-reactor-mode", "outputSignal", 288, 133, false);
+            add("de-reactor-signal", () -> server(() -> {
+                var clicked = serverLevel().getBlockEntity(origin);
+                var opposite = serverLevel().getBlockEntity(origin.south(8));
+                return "TEMP_INV".equals(call(field(clicked, "rsMode"), "get").toString())
+                        && "TEMP".equals(call(field(opposite, "rsMode"), "get").toString());
+            }), InWorldGameplayHarness::taskDone, () -> check("de-reactor-only-owner", Boolean.TRUE.equals(task.join())), 6);
+            add("de-reactor-hide", () -> press(209, 151), () -> !panelReady("reactor-signal"),
+                    () -> check("de-reactor-restored", carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()), 7);
         }
 
         private static void chestShift(int slotId) {
@@ -13229,15 +13287,43 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
         }
 
+        private static void skyButton(String name, int x, int y, java.util.function.BooleanSupplier changed) {
+            var pointer = new double[2];
+            add(name + "-hover", () -> {
+                var root = call(call(nativeScreen(), "getModularGui"), "getRoot");
+                pointer[0] = ((Number) call(root, "xMin")).doubleValue() + x;
+                pointer[1] = ((Number) call(root, "yMin")).doubleValue() + y;
+                hudPointerAt(pointer[0], pointer[1]);
+            }, () -> true, () -> {}, 6);
+            add(name, () -> {
+                mouseOn(nativeScreen(), "mouseClicked", pointer[0], pointer[1], left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", pointer[0], pointer[1], left(), 0, 0);
+            }, () -> changed.getAsBoolean() && sessions().isEmpty(), () -> capture(name), 7);
+        }
+
+        private static void celestial() {
+            skyButton("de-sky-time", 150, 24, () -> Boolean.FALSE.equals(value(mc.player.containerMenu, "weatherMode")));
+            skyButton("de-sky-panel", 209, 10, () -> Boolean.TRUE.equals(field(
+                    call(call(nativeScreen(), "getModularGui"), "getProvider"), "isRSActive")));
+            skyButton("de-sky-mode", 229, 29, () -> ((Number) value(mc.player.containerMenu, "rsMode")).intValue() == 1);
+            add("de-sky-verify", () -> server(() -> {
+                var menu = player().containerMenu;
+                return menu.slots.isEmpty() && Boolean.FALSE.equals(value(menu, "weatherMode"))
+                        && ((Number) value(menu, "rsMode")).intValue() == 1
+                        && menu.getCarried().isEmpty() && field(menu, "tile") == serverLevel().getBlockEntity(origin);
+            }), InWorldGameplayHarness::taskDone, () -> check("de-sky-server", Boolean.TRUE.equals(task.join())), 5);
+            skyButton("de-sky-weather", 50, 24, () -> Boolean.TRUE.equals(value(mc.player.containerMenu, "weatherMode")));
+        }
+
         private static void machine(String name, String block, String menu, int slots) {
             if (switch (name) {
                 case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate",
-                        "de-grinder", "de-energy_core", "de-draconium_chest", "de-entity_detector", "de-entity_detector_advanced" -> true;
+                        "de-grinder", "de-energy_core", "de-draconium_chest", "de-reactor_stabilizer", "de-entity_detector", "de-entity_detector_advanced" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);
                 add(name + "-released", () -> server(() -> {
-                    var tile = serverLevel().getBlockEntity(origin);
+                    var tile = serverLevel().getBlockEntity(machinePosition(name));
                     return player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()
                             && !((java.util.Set<?>) call(tile, "getAccessingPlayers")).contains(player());
                 }), InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
@@ -13264,6 +13350,7 @@ public final class InWorldGameplayHarness {
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-owner", Boolean.TRUE.equals(task.join())
                     && mc.player.containerMenu.getType() == registryValue("MENU", menu)
                     && mc.player.containerMenu.slots.size() == slots), 6);
+            if (name.equals("de-celestial_manipulator")) celestial();
             add(name + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                     () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> {}, 7);

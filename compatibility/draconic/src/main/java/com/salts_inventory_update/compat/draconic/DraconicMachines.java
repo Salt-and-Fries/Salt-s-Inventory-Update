@@ -14,11 +14,13 @@ import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
+import com.brandon3055.draconicevolution.inventory.ReactorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
@@ -42,6 +44,8 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static final String DETECTOR = MOD + ":entity_detector";
     static final String GRINDER = MOD + ":grinder";
     static final String CHEST = MOD + ":draconium_chest";
+    static final String REACTOR = MOD + ":reactor";
+    static final ResourceLocation REACTOR_CONTROL = DraconicVersion.channel("reactor");
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
@@ -71,17 +75,22 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
             bind(DETECTOR);
             bind(ENERGY);
             bind(CHEST);
+            bind(REACTOR);
         });
     }
 
     private static void bind(String key) {
         var type = NativeMenuSupport.type(key);
         if (type == null || !BOUND.add(type)) return;
-        DraconicVersion.bind(type);
+        var slots = DraconicVersion.slots();
+        if (key.equals(REACTOR)) DesktopMenuBindings.register(type, new ReactorControls.DerivedSlots(slots), true, null, null, slots);
+        else slots.bind(type);
         DesktopMenuBindings.registerStorage(type, (menu, slot) ->
                 menu instanceof DraconiumChestMenu chest && chest.chestInv.indexOf(slot) >= 0);
         DesktopServerApi.registerWindow(type, key.equals(CHEST) ? new DraconiumChest() : new DraconicMachines());
-        if (key.equals(ENERGY) || key.equals(GRINDER) || key.equals(DETECTOR)) {
+        if (key.equals(REACTOR)) {
+            DesktopServerApi.registerNativePayload(type, REACTOR_CONTROL, ReactorControls::apply);
+        } else if (key.equals(ENERGY) || key.equals(GRINDER) || key.equals(DETECTOR)) {
             if (!key.equals(ENERGY)) DesktopServerApi.registerNativePayload(type, FILTER, DraconicFilters::apply);
             DesktopServerApi.registerNativePayload(type, SIGNAL, DraconicMachines::signal);
             if (!key.equals(DETECTOR)) DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
@@ -96,11 +105,15 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     private static boolean supported(AbstractContainerMenu menu) {
         return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu
                 || menu instanceof FusionCraftingCoreMenu || menu instanceof GrinderMenu || menu instanceof EntityDetectorMenu
-                || menu instanceof EnergyCoreMenu || menu instanceof DraconiumChestMenu;
+                || menu instanceof EnergyCoreMenu || menu instanceof DraconiumChestMenu || menu instanceof ReactorMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
         return supported(menu);
+    }
+
+    @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+        if (context.menu() instanceof ReactorMenu menu) ReactorControls.prepare(menu);
     }
 
     @Override public boolean usesNativeOpening() { return true; }

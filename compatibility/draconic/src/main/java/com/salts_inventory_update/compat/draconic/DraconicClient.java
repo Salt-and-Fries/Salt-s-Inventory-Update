@@ -15,6 +15,7 @@ import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
+import com.brandon3055.draconicevolution.inventory.ReactorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
@@ -35,6 +36,8 @@ public final class DraconicClient {
         DesktopClientApi.onClientStarted(client -> {
             DraconicMachines.register();
             DesktopEnvironment.registerIntegration(DraconicMachines.MOD, () -> {
+                install(DraconicMachines.REACTOR, 222, (menu, player, title) -> new DraconicWindow<>(
+                        (ReactorMenu) menu, player, title, new ReactorView()));
                 install(DraconicMachines.ENERGY, 117, (menu, player, title) -> new SliderWindow<>(
                         (EnergyCoreMenu) menu, player, title, new EnergyCorePalette()));
                 install(DraconicMachines.CHEST, 268, (menu, player, title) -> new SliderWindow<>(
@@ -75,8 +78,15 @@ public final class DraconicClient {
                 target.siu$recipeOwner(null);
         }
 
+        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
+                                            net.minecraft.resources.ResourceLocation channel, byte[] data) {
+            if (channel.equals(DraconicMachines.REACTOR_CONTROL) && context.model() instanceof ReactorMenu menu)
+                ReactorControls.received(menu, data);
+        }
+
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             var image = context.nativeView().imageBounds();
+            if (context.model() instanceof ReactorMenu reactor) return ReactorView.layout(reactor);
             if (context.model() instanceof DraconicExpansion panel && panel.siu$expanded()) {
                 if (panel instanceof EnergyCoreMenu)
                     return DesktopNativeLayout.builder().keep("palette", EnergyCorePalette.BOUNDS, 0, 0).build();

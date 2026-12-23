@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.draconic;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.gui.modular.ModularGuiContainer;
 import codechicken.lib.gui.modular.elements.GuiElement;
+import codechicken.lib.gui.modular.elements.GuiSlots;
 import codechicken.lib.gui.modular.elements.GuiTextField;
 import codechicken.lib.gui.modular.lib.GuiRender;
 import codechicken.lib.gui.modular.lib.container.ContainerGuiProvider;
@@ -21,6 +22,7 @@ import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
+import com.brandon3055.draconicevolution.inventory.ReactorMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
@@ -72,12 +74,26 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         if (expansion instanceof EnergyCorePalette palette) palette.reset();
     }
 
+    /** CCL groups the main grid and hotbar under one plain positioning element.
+     * Keep that anchor in the constraint graph while hiding both sets of cells. */
+    static GuiElement<?> playerAnchor(GuiElement<?> root) {
+        for (var child : root.getChildren()) {
+            if (child.getClass() == GuiElement.class && child.getChildren().size() == 2
+                    && child.getChildren().stream().allMatch(GuiSlots.class::isInstance)) {
+                child.setEnabled(false);
+                return child;
+            }
+        }
+        throw new IllegalStateException("Missing modular inventory anchor");
+    }
+
     private void syncExpansion() {
         if (expansion != null && getMenu() instanceof DraconicExpansion.Layout panel)
             panel.siu$expanded(expansion.siu$expanded());
     }
 
     @Override public @Nullable DesktopWindowBounds desktopNativeModalBounds() {
+        if (expansion instanceof ReactorView) return null;
         if (expansion instanceof DraconiumView chest) return chest.overlay(leftPos, topPos);
         if (expansion == null || !expansion.siu$expanded()) return null;
         return expansion instanceof EnergyCorePalette ? EnergyCorePalette.BOUNDS
@@ -90,6 +106,7 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
         pointerX = x;
         pointerY = y;
+        if (expansion instanceof ReactorView view && getMenu() instanceof ReactorMenu reactor) view.refresh(reactor);
         if (expansion instanceof EnergyCorePalette palette)
             palette.arrange(getModularGui().getRoot(), leftPos, topPos);
         var render = new PanelRender(graphics);
@@ -260,6 +277,28 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         var owner = ACTIVE.get();
         if (owner == null || owner.getMenu().tile != tile) return false;
         var menu = owner.getMenu();
+        if (menu instanceof ReactorMenu reactor && (action == 0 || action == 99)) {
+            var buffer = Unpooled.buffer();
+            try {
+                var request = DraconicVersion.request(buffer, menu.player);
+                write.accept(request);
+                int command;
+                if (action == 0) {
+                    command = request.readByte();
+                    if (command < 0 || command > 3) return true;
+                } else {
+                    var mode = com.brandon3055.draconicevolution.blocks.reactor.tileentity.TileReactorComponent.RSMode
+                            .valueOf(request.readString());
+                    var selected = ((ReactorControls.Selection) reactor).siu$component();
+                    if (selected == null || !selected.getBlockPos().equals(request.readPos())) return true;
+                    command = 4 + mode.ordinal();
+                }
+                DesktopClientApi.routeNativePayload(owner, DraconicMachines.REACTOR_CONTROL, new byte[]{(byte) command});
+            } finally {
+                buffer.release();
+            }
+            return true;
+        }
         if (menu instanceof FusionCraftingCoreMenu && action == 0) {
             DesktopClientApi.routeNativePayload(owner, DraconicMachines.CRAFT, new byte[0]);
             return true;

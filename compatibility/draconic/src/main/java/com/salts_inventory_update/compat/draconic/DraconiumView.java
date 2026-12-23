@@ -4,7 +4,6 @@ import codechicken.lib.gui.modular.ModularGui;
 import codechicken.lib.gui.modular.elements.GuiColourPicker;
 import codechicken.lib.gui.modular.elements.GuiElement;
 import codechicken.lib.gui.modular.elements.GuiRectangle;
-import codechicken.lib.gui.modular.elements.GuiSlots;
 import codechicken.lib.gui.modular.lib.container.ContainerScreenAccess;
 import codechicken.lib.gui.modular.lib.geometry.Constraint;
 import codechicken.lib.gui.modular.lib.geometry.GeoParam;
@@ -24,16 +23,8 @@ final class DraconiumView extends DraconiumChestGui implements DraconicExpansion
         DraconiumChest.prepare(screen.getMenu());
         super.buildGui(gui, screen);
         root = gui.getRoot();
-        for (var child : root.getChildren()) {
-            if (child.getClass() == GuiElement.class && child.getChildren().size() == 2
-                    && child.getChildren().stream().allMatch(GuiSlots.class::isInstance)) {
-                child.setEnabled(false);
-                // Replace the 162-pixel player strip with a six-pixel gap.
-                // The right-hand grid follows the same relative constraint.
-                child.constrain(GeoParam.WIDTH, Constraint.literal(6));
-                break;
-            }
-        }
+        // Both relative constraints now meet at a six-pixel center gap.
+        DraconicWindow.playerAnchor(root).constrain(GeoParam.WIDTH, Constraint.literal(6));
         if (furnaceProgress.getParent() instanceof GuiRectangle furnace)
             furnace.constrain(GeoParam.LEFT, Constraint.relative(root.get(GeoParam.LEFT), 88));
     }

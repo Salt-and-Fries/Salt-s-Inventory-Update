@@ -9,7 +9,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.MenuType;
+import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jspecify.annotations.Nullable;
@@ -18,8 +18,8 @@ import org.jspecify.annotations.Nullable;
 final class DraconicVersion {
     private DraconicVersion() {}
 
-    static void bind(MenuType<?> type) {
-        SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS.bind(type);
+    static WrappedInventorySlots slots() {
+        return SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS;
     }
 
     static ResourceLocation channel(String path) {

@@ -859,6 +859,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update(("de-grinder-blocked", "de-grinder-weapon"))
                 else:
                     controls.update((name + "-range", name + "-signal"))
+            required.add("de-sky-server")
+            frames.update(("de-sky-time", "de-sky-panel", "de-sky-mode", "de-sky-weather"))
+            required.update("de-reactor_stabilizer-" + phase for phase in ("layout", "captured-session", "session-closed"))
+            required.update(("de-reactor-virtual", "de-reactor-recovered", "de-reactor-locked",
+                             "de-reactor-only-owner", "de-reactor-restored"))
+            controls.update(("de-reactor-charge", "de-reactor-safety", "de-reactor-mode"))
+            frames.update(("de-reactor-one", "de-reactor-fueled", "de-reactor-panel"))
             required.update("de-draconium_chest-" + phase for phase in ("layout", "captured-session", "session-closed"))
             required.update(("de-chest-store", "de-chest-shift", "de-chest-no-partial", "de-chest-result",
                              "de-chest-jei", "de-chest-conserved"))
