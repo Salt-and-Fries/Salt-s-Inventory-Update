@@ -187,6 +187,10 @@ public final class StepCrafterFixture {
         click((AbstractWidget) read(screen, REFINED + "support.amount.AbstractAmountScreen", "confirmButton"), press);
     }
 
+    public static void dismiss(Screen screen, BiConsumer<Integer, Integer> press) {
+        click((AbstractWidget) read(screen, REFINED + "support.amount.AbstractAmountScreen", "cancelButton"), press);
+    }
+
     public static boolean monitor(AbstractContainerMenu menu, boolean pending) {
         var tasks = (List<?>) field(menu, "stepcrafter.stepcraftingmonitor.AbstractStepCraftingMonitorContainerMenu", "tasks");
         return tasks.size() == (pending ? 1 : 0);

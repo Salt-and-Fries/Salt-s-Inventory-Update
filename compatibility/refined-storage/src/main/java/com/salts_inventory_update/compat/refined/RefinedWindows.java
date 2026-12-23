@@ -84,7 +84,9 @@ public final class RefinedWindows {
                 bind(type, GridScrollPacket.PACKET_TYPE, GridScrollPacket.STREAM_CODEC, GridScrollPacket::handle);
                 bind(type, AutocraftingPreviewRequestPacket.PACKET_TYPE, AutocraftingPreviewRequestPacket.STREAM_CODEC, AutocraftingPreviewRequestPacket::handle);
                 bind(type, AutocraftingPreviewMaxAmountRequestPacket.PACKET_TYPE, AutocraftingPreviewMaxAmountRequestPacket.STREAM_CODEC, AutocraftingPreviewMaxAmountRequestPacket::handle);
-                bind(type, AutocraftingPreviewCancelRequestPacket.PACKET_TYPE, AutocraftingPreviewCancelRequestPacket.STREAM_CODEC, (packet, ctx) -> AutocraftingPreviewCancelRequestPacket.handle(ctx));
+                // Start submits the order and closes the preview in the same input event.
+                // The dialog waits for this second request's acknowledgement to return.
+                bindOrdered(type, AutocraftingPreviewCancelRequestPacket.PACKET_TYPE, AutocraftingPreviewCancelRequestPacket.STREAM_CODEC, (packet, ctx) -> AutocraftingPreviewCancelRequestPacket.handle(ctx));
                 bind(type, AutocraftingRequestPacket.PACKET_TYPE, AutocraftingRequestPacket.STREAM_CODEC, AutocraftingRequestPacket::handle);
             }
             switch (name) {
