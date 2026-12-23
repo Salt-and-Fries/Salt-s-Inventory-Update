@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
@@ -37,6 +38,9 @@ public final class ArsLectern {
             var type = NativeMenuSupport.type(ID);
             if (type == null || !BOUND.add(type)) return;
             NativeMenuSupport.bindNative(type, false);
+            // The listing is virtual. The only homogeneous grid of real slots
+            // belongs to the recipe and must never be bulk-sorted or emptied.
+            DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             DesktopExternalItemSources.register(type, ArsLecternSources::acquire);
             ArsLecternWire.register(type);
         });

@@ -46,7 +46,7 @@ CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-r
 FRAMES.update({"ars-installed", "ars-destination"})
 CHECKS.update({"ars-nexus-rejected", "ars-nexus-server", "ars-destination-native", "ars-destination-return"})
 CHECKS.update({"ars-worn-menu", "ars-worn-locked", "ars-worn-closed"})
-CHECKS.update({"ars-linked-active", "ars-linked-range", "ars-linked-restored"})
+CHECKS.update({"ars-linked-active", "ars-linked-range", "ars-linked-restored", "ars-recipe-client", "ars-recipe-server"})
 CHECKS.update({"ars-filtered", "ars-index-session", "ars-index-lock", "ars-index-withdrawn", "ars-index-restored"})
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)

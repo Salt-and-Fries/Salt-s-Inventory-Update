@@ -11347,7 +11347,7 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static boolean sortableMagica(AbstractContainerMenu menu) {
+    private static boolean storageSortAvailable(AbstractContainerMenu menu) {
         return (boolean) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopSortSlots"), "isStorage", menu);
     }
 
@@ -11364,7 +11364,7 @@ public final class InWorldGameplayHarness {
                     activeWindow = windowSession(activeSession.sessionId());
                     check("magica-rift-session", activeWindow != null && currentSession().menu().slots.size() == 45
                             && currentSession().menu().getType() == registryValue("MENU", MagicaFixture.RIFT)
-                            && sortableMagica(currentSession().menu()));
+                            && storageSortAvailable(currentSession().menu()));
                     for (int i = 0; i < 9; i++) slotPoint(i);
                     capture("magica-rift");
                 }, 12);
@@ -11505,8 +11505,12 @@ public final class InWorldGameplayHarness {
     }
 
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
-        add("ars-contents", () -> {}, InWorldGameplayHarness::arsListing,
-                () -> capture("ars-listed"), 12);
+        add("ars-contents", () -> {}, InWorldGameplayHarness::arsListing, () -> {
+            check("ars-recipe-client", !storageSortAvailable(currentSession().menu()));
+            capture("ars-listed");
+        }, 12);
+        add("ars-recipe-authority", () -> server(() -> !storageSortAvailable(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("ars-recipe-server", Boolean.TRUE.equals(task.join())), 4);
         add("ars-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
         add("ars-search", () -> CreativeInput.type(screen(), "amethyst", true),
                 () -> ArsFixture.filtered(field(field(activeWindow, "apiState"), "screen"), currentSession().menu()),
@@ -16272,7 +16276,7 @@ public final class InWorldGameplayHarness {
                 var menu = currentSession().menu();
                 int count = menu.slots.size() - 36;
                 var sample = mc.player.getInventory().getItem(9);
-                check(label + "-slots", count == (sneak ? 40 : 16) && !sortableMagica(menu)
+                check(label + "-slots", count == (sneak ? 40 : 16) && !storageSortAvailable(menu)
                         && menu.getSlot(0).mayPlace(sample)
                         && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE))
                         && menu.getSlot(1).mayPlace(sample) == sneak);
@@ -16286,7 +16290,8 @@ public final class InWorldGameplayHarness {
                 int count = currentSession().menu().slots.size() - 36;
                 int expected = label.equals("ars-binder") ? 25 : label.equals("ars-caster")
                         && VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 54 : 27;
-                check(label + "-slots", count == expected);
+                check(label + "-slots", count == expected
+                        && storageSortAvailable(currentSession().menu()) != label.equals("ars-binder"));
                 for (int i = 0; i < count; i++) slotPoint(i);
             }, 5);
             insertAndReopen(label, ArsFixture.menu(itemId), ready, ArsFixture.insert(itemId), 0, false,

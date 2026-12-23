@@ -37,9 +37,9 @@ record ArsMenus(String mod, String path) {
                 return;
             }
             NativeMenuSupport.bindNative(type, true);
-            if (!mod.equals(GLYPHS)) DesktopMenuBindings.registerStorage(type,
-                (owner, slot) -> path.equals("spirit_wrapper") ? slot.index == 36
-                        : slot.index >= 0 && slot.index < owner.slots.size() - 36);
+            DesktopMenuBindings.registerStorage(type, (owner, slot) -> !mod.equals(GLYPHS)
+                    && (path.equals("spirit_wrapper") ? slot.index == 36
+                            : slot.index >= 0 && slot.index < owner.slots.size() - 36));
         });
     }
 }
