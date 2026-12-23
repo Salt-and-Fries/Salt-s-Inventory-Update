@@ -25,6 +25,8 @@ MACHINES = (
     "security_station", "pressure_chamber_valve",
 )
 BLOCKS = {"pnc-" + path: PREFIX + path for path in MACHINES}
+STATION = "pnc-charging_station"
+FRAMES = {STATION + "-upgrades", STATION + "-redstone"}
 MENUS = {"elevator_base": "elevator", "security_station": "security_station_main",
          **dict.fromkeys(("small_tank", "medium_tank", "large_tank", "huge_tank"), "fluid_tank")}
 SCREENS = {"refinery": "RefineryControllerScreen", "pressure_chamber_valve": "PressureChamberScreen",

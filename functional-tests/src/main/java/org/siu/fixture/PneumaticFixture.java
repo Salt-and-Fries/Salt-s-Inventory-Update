@@ -13,6 +13,34 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class PneumaticFixture {
     private PneumaticFixture() {}
 
+    public static final String STATION = "pnc-charging_station";
+
+    public static boolean configured(Object menu, String minecraft, int redstone) {
+        try {
+            var field = minecraft.equals("1.20.1") ? "te" : "blockEntity";
+            var station = menu.getClass().getField(field).get(menu);
+            return station.getClass().getField("upgradeOnly").getBoolean(station)
+                    && Integer.valueOf(redstone).equals(station.getClass().getMethod("getRedstoneMode").invoke(station));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Charging Station", failure);
+        }
+    }
+
+    public static boolean expanded(Object screen) {
+        try {
+            var stats = (java.util.List<?>) screen.getClass().getMethod("getStatWidgets").invoke(screen);
+            for (var stat : stats) {
+                var type = stat.getClass();
+                if ((boolean) type.getMethod("isLeftSided").invoke(stat)
+                        && (boolean) type.getMethod("isStatOpen").invoke(stat)
+                        && (boolean) type.getMethod("isDoneExpanding").invoke(stat)) return true;
+            }
+            return false;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect animated tabs", failure);
+        }
+    }
+
     public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String path,
                              Function<String, Block> block) {
         player.getInventory().clearContent();

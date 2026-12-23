@@ -2469,6 +2469,24 @@ final class NativeReference {
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
     }
 
+    private void pneumaticControls(String name, String id) {
+        steps.add(new Step(name + "-upgrades", () -> Client.click(containerScreen(), 136, 87),
+                () -> PneumaticFixture.configured(mc.player.containerMenu, plan.minecraft, 0),
+                6, () -> capture(name + "-upgrades", id)));
+        steps.add(new Step(name + "-tab-hover", () -> Client.hover(mc, containerScreen(), -8, 33),
+                () -> true, 6, () -> {}));
+        steps.add(new Step(name + "-tab", () -> Client.click(containerScreen(), -8, 33),
+                () -> PneumaticFixture.expanded(containerScreen()), 7, () -> {}));
+        steps.add(new Step(name + "-mode-hover", () -> Client.hover(mc, containerScreen(), -59, 59),
+                () -> true, 6, () -> {}));
+        steps.add(new Step(name + "-redstone", () -> Client.click(containerScreen(), -59, 59),
+                () -> PneumaticFixture.configured(mc.player.containerMenu, plan.minecraft, 1), 8, () -> {
+            capture(name + "-redstone", id);
+            server(p -> require(PneumaticFixture.configured(p.containerMenu, plan.minecraft, 1),
+                    "Charging Station lost the selected mode"));
+        }));
+    }
+
     private void logisticsNode(String name, String id) {
         steps.add(new Step(name + "-network", () -> {}, () -> LogisticsFixture.listed(containerScreen()),
                 6, () -> capture(name + "-network", id)));
@@ -3972,6 +3990,7 @@ final class NativeReference {
         if (name.equals(LaserFixture.NODE)) laserNode(id);
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
+        if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
         if (name.equals(LogisticsFixture.NODE)) logisticsNode(name, id);
         if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
         if (name.startsWith("dire-")) direControls(name, id);

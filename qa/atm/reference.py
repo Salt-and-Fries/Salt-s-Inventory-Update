@@ -668,6 +668,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "pnc":
         required.update({name: client.pnc.screen(block, plan["minecraft"]) for name, block in plan["blocks"].items()})
+        required.update(dict.fromkeys(client.pnc.FRAMES, required[client.pnc.STATION]))
     if plan["scenario"] == "logistics":
         # Both editor modes use the same wrench. Check the exact individual screen below.
         item_screens.update(dict.fromkeys(client.logistics.ITEMS.values(), client.logistics.PKG))
@@ -1098,7 +1099,7 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("pnc-"):
-            block = client.pnc.BLOCKS[label]
+            block = client.pnc.BLOCKS[client.pnc.STATION if label in client.pnc.FRAMES else label]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.pnc.menu(block), client.pnc.screen(block, plan["minecraft"])):
                 raise RuntimeError(f"Wrong PneumaticCraft machine {label}: {frame}")
