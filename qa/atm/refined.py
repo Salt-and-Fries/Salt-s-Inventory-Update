@@ -143,9 +143,14 @@ def native_tier_menu(label, block):
 
 
 STEP_BLOCKS = {"rs-" + block: "stepcrafter:" + block for block in (
-    "step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager", "step_crafting_monitor",
+    "step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager",
 )}
 STEP_BLOCKS["rs-grid"] = "refinedstorage:grid"
+# Leave the same Step Crafter on the network between request and cancellation.
+STEP_BLOCKS["rs-crafting_grid"] = "refinedstorage:crafting_grid"
+STEP_BLOCKS["rs-step_crafting_monitor"] = "stepcrafter:step_crafting_monitor"
+STEP_ORDER = {"rs-step-output", "rs-step-preview"}
+STEP_TASK = {"rs-step-task", "rs-step-cancel"}
 STEP_GRID = {"rs-grid-deposit", "rs-grid-extract"}
 STEP_FILTER = {"rs-step-filter", "rs-step-editor", "rs-step-confirm"}
 STEP_PATTERN = {name.replace("rs-step-", "rs-step-pattern-") for name in STEP_FILTER}
@@ -160,6 +165,38 @@ def stage_steps(version, game):
     expected["stepcrafter"] = {"1.21.1": "1.21.1-0.1.12", "26.1.2": "26.1.2-1.0.6"}[version]
     pack.download(pin, game)
     receipt["files"].append(pin)
+    return runtime, expected, receipt
+
+
+CHEMICAL_MENU = "refinedstorage_mekanism_integration:chemical_storage_block"
+CHEMICAL = {"rs-chemical-" + name: mod + ":" + name + "_chemical_storage_block"
+            for mod, name in (("refinedstorage_mekanism_integration", "64b"),
+                              ("refinedstorage_mekanism_integration", "creative"),
+                              ("extradisks", "65536b"), ("extradisks", "infinite"))}
+
+
+def gear_items(version):
+    # Version 1.0.0 did not tag the monitor as wearable.
+    types = ["portable_grid_item", "wireless_grid"]
+    if version == "26.1.2":
+        types.append("wireless_autocrafting_monitor")
+    return {"rs-worn-" + name: ITEMS["rs-" + name] for name in types}
+
+
+def stage_gear(version, game):
+    runtime, expected, receipt = stage(version, game)
+    pins = {file["project"]: file for file in pack.read_lock(receipt["source"])["files"]}
+    projects = [1230729, 309927]
+    if version == "1.21.1":
+        projects.extend((1230504, 268560, 351491))
+        expected.update(refinedstorage_curios_integration="1.0.0", curios="9.6.1+1.21.1",
+                        refinedstorage_mekanism_integration="1.2.0", mekanism="10.7.19",
+                        extradisks="1.21.1-4.0.15")
+    else:
+        expected.update(refinedstorage_curios_integration="2.0.1", curios="15.0.1+26.1.2")
+    for project in projects:
+        pack.download(pins[project], game)
+        receipt["files"].append(pins[project])
     return runtime, expected, receipt
 
 

@@ -41,6 +41,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
+import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -56,6 +57,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -542,6 +544,20 @@ final class NativeReference {
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
+    private void occultism(OccultismFixture fixture) {
+        var name = fixture.label;
+        steps.add(new Step(name + "-seed", () -> server(p -> fixture.seed(p, p.containerMenu)),
+            () -> fixture.ready(mc.player.containerMenu), 10, () -> capture(name + "-loaded", fixture.block)));
+        steps.add(new Step(name + "-pickup",
+            () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.output)),
+            () -> fixture.matches(mc.player.containerMenu.getCarried()), 9, () -> server(p ->
+                require(fixture.consumed(p.containerMenu, p.containerMenu.getCarried()), "Unconsumed " + name))));
+        steps.add(new Step(name + "-store",
+            () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.slots)),
+            () -> mc.player.containerMenu.getCarried().isEmpty(), 9, () -> server(p ->
+                require(fixture.transferred(p, p.containerMenu), "Missing output " + name))));
+    }
+
     private void workshopTools() {
         for (boolean mat : new boolean[]{true, false}) {
             String id = mat ? WorkshopFixture.MAT : WorkshopFixture.COMPUTER;
@@ -841,6 +857,7 @@ final class NativeReference {
     }
 
     private void refinedItem(String name, String id) {
+        boolean equipped = name.startsWith("rs-worn-");
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
             if (name.equals(RefinedFixture.CRAFTING)) {
@@ -858,11 +875,17 @@ final class NativeReference {
                     () -> mc.options.keyShift.setDown(false)));
             steps.add(new Step("release-" + name, () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
         }
-        steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+        if (equipped) steps.add(new Step("equip-" + name, () -> server(RefinedGear::exchange),
+                () -> mc.player.getMainHandItem().isEmpty() && RefinedGear.equipped(mc.player).is(Client.item(id)), 8, () -> {}));
+        steps.add(new Step("open-" + name, () -> {
+            if (equipped) RefinedGear.open(name);
+            else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
-                    require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
+                    var source = equipped ? RefinedGear.equipped(mc.player) : mc.player.getMainHandItem();
+                    require(source.is(Client.item(id)), "Item source changed at " + name);
                     capture(name, id);
                 }));
         if (RefinedFixture.classicUpgrade(name)) {
@@ -879,6 +902,8 @@ final class NativeReference {
         if (name.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
+        if (equipped) steps.add(new Step("unequip-" + name, () -> server(RefinedGear::exchange),
+                () -> RefinedGear.equipped(mc.player).isEmpty() && mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
         steps.add(new Step("retained-" + name, () -> server(p -> require(
                 p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
                         && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem()))
@@ -943,7 +968,7 @@ final class NativeReference {
             return;
         }
         if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons") || plan.scenario.equals("rsclassic")
-                || plan.scenario.equals("rstiers")) {
+                || plan.scenario.equals("rsgear") || plan.scenario.equals("rstiers")) {
             refinedItem(name, id);
             return;
         }
@@ -1501,6 +1526,17 @@ final class NativeReference {
             }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
+                    StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
+                return;
+            }
+            if (name.startsWith("occult-")) {
+                p.getInventory().clearContent();
+                p.inventoryMenu.broadcastFullState();
+                var block = Client.block(id);
+                var level = Client.level(p);
+                level.setBlock(origin, block.defaultBlockState(), 3);
+                block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
                 return;
             }
             if (name.startsWith("workshop-")) {
@@ -1577,6 +1613,7 @@ final class NativeReference {
         }
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
+        if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.equals("workshop-workbench")) workshopTable();
         if (name.equals("workshop-post_box")) workshopPost();
         if (name.startsWith("starlight-")) {
@@ -1743,6 +1780,8 @@ final class NativeReference {
                     () -> StepCrafterFixture.group(mc.player.containerMenu, true), 6, () -> {}));
         }
         if (name.equals("rs-step_requester")) stepEditor(id, StepCrafterFixture.Device.REQUESTER);
+        if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepPreview(id);
+        if (name.equals("rs-step_crafting_monitor")) stepCancel(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
@@ -2054,6 +2093,40 @@ final class NativeReference {
                 () -> true, 4, () -> {}));
     }
 
+    private void captureStepDialog(String name, String id) {
+        var owner = mc.player.containerMenu;
+        frames.put(name, new Frame(id, Client.screen(mc).getClass().getName(), BuiltInRegistries.MENU.getKey(owner.getType()).toString(),
+                owner.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
+    private void stepPreview(String id) {
+        steps.add(new Step("rs-step-output", () -> {}, () -> RefinedFixture.active(containerScreen(), true),
+                6, () -> capture("rs-step-output", id)));
+        steps.add(new Step("rs-step-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
+        steps.add(new Step("rs-step-request", () -> StepCrafterFixture.request(() -> Client.click(containerScreen(), 15, 27)),
+                () -> StepCrafterFixture.preview(Client.screen(mc)), 5, () -> {}));
+        steps.add(new Step("rs-step-preview", () -> StepCrafterFixture.amount(Client.screen(mc), plan.minecraft,
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.preview(Client.screen(mc)),
+                5, () -> captureStepDialog("rs-step-preview", id)));
+        steps.add(new Step("rs-step-start", () -> StepCrafterFixture.start(Client.screen(mc),
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && RefinedFixture.active(view, true), 12, () -> {}));
+        steps.add(new Step("rs-step-queued", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, true),
+                "Step request did not reach the machine")), () -> true, 4, () -> {}));
+    }
+
+    private void stepCancel(String id) {
+        steps.add(new Step("rs-step-task", () -> {}, () -> StepCrafterFixture.monitor(mc.player.containerMenu, true),
+                7, () -> capture("rs-step-task", id)));
+        steps.add(new Step("rs-step-cancel", () -> {
+            var button = StepCrafterFixture.cancel(containerScreen());
+            Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+        }, () -> StepCrafterFixture.monitor(mc.player.containerMenu, false), 8, () -> capture("rs-step-cancel", id)));
+        steps.add(new Step("rs-step-cancel-server", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, false),
+                "Step task was not cancelled")), () -> true, 4, () -> {}));
+    }
+
     private void stepEditor(String id, StepCrafterFixture.Device device) {
         var prefix = device.prefix;
         Runnable source = () -> Client.click(containerScreen(), playerSource(9));
@@ -2075,13 +2148,8 @@ final class NativeReference {
         steps.add(new Step(prefix + "-focus", hover, () -> true, 5, () -> {}));
         steps.add(new Step(prefix + "-open", () -> device.open(filter), () -> StepCrafterFixture.editor(Client.screen(mc)), 6, () -> {}));
         steps.add(new Step(prefix + "-editor", () -> StepCrafterFixture.edit(Client.screen(mc), plan.minecraft, device,
-                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.editor(Client.screen(mc)), 5, () -> {
-            var owner = mc.player.containerMenu;
-            frames.put(prefix + "-editor", new Frame(id, Client.screen(mc).getClass().getName(),
-                    BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
-                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-            saveFrame(prefix + "-editor");
-        }));
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.editor(Client.screen(mc)),
+                5, () -> captureStepDialog(prefix + "-editor", id)));
         steps.add(new Step(prefix + "-confirm", () -> StepCrafterFixture.confirm(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu(), device),

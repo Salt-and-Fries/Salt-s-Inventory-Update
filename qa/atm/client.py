@@ -10,13 +10,14 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, appliances, workshop, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, appliances, workshop, occultism, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "magnets": magnets, "chisel": chisel, "corelib": corelib, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "magnets": magnets, "chisel": chisel, "corelib": corelib, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
+            "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
@@ -185,6 +186,10 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = refined.stage_steps(version, game)
         write(EVIDENCE / "steps-fixtures.json", receipt)
+    elif scenario == "rsgear":
+        mc = version
+        runtime, expected, receipt = refined.stage_gear(version, game)
+        write(EVIDENCE / "rsgear-fixtures.json", receipt)
     elif scenario == "rstiers":
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
@@ -302,11 +307,18 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
         frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_PATTERN
-                      | refined.STEP_NAMES | set(refined.STEP_GROUPS))
+                      | refined.STEP_NAMES | refined.STEP_ORDER | refined.STEP_TASK | set(refined.STEP_GROUPS))
         required.update({"rs-step-server", "rs-step-owned", "rs-step-name-server",
+                         "rs-step-grid-owned", "rs-step-queued-server", "rs-step-cancel-server",
                          "rs-step-pattern-server", "rs-step-pattern-owned"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + "-server" for name in refined.STEP_GRID)
+    elif scenario == "rsgear":
+        worn = set(refined.gear_items(mc))
+        menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())
+        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
+        required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
+        required.update(name + "-bound" for name in worn if "wireless" in name)
     elif scenario == "rstiers":
         menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_TIER_ITEMS if loader == "forge" else refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)

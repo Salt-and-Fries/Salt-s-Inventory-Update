@@ -30,6 +30,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
+import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -45,6 +46,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -3509,6 +3511,17 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("rs-")) {
                     RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                             registryValue("BLOCK", id));
+                    if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
+                        StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
+                                registryValue("BLOCK", "stepcrafter:step_crafter"));
+                    return null;
+                }
+                if (label.startsWith("occult-")) {
+                    p.getInventory().clearContent();
+                    p.inventoryMenu.broadcastFullState();
+                    var tile = (net.minecraft.world.level.block.Block) block;
+                    level.setBlock(pos, tile.defaultBlockState(), 3);
+                    tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     return null;
                 }
                 if (label.startsWith("workshop-")) {
@@ -3751,6 +3764,8 @@ public final class InWorldGameplayHarness {
                     () -> StepCrafterFixture.group(activeSession.menu(), true), () -> {}, 6);
         }
         if (label.equals("rs-step_requester")) addStepEditor(StepCrafterFixture.Device.REQUESTER);
+        if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
+        if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
@@ -3781,6 +3796,7 @@ public final class InWorldGameplayHarness {
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
+        if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
         if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
@@ -3938,14 +3954,9 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("steps") || SCENARIO.equals("rstiers") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
-            || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
-            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
-            || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou") || SCENARIO.equals("appliances") || SCENARIO.equals("workshop") || SCENARIO.equals("magnets")
-            || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
-            || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
+        // The hosted initializer already validates each scenario and stages its game directory.
+        // A second scenario list here can silently omit the actual in-world exercise.
+        return Boolean.parseBoolean(System.getenv("SIU_QA_STAGED_CLIENT"));
     }
 
     private static final class ComputerCraftProbe {
@@ -5393,6 +5404,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("occultism")) {
+            for (var fixture : OccultismFixture.values()) addContainer(fixture.label, fixture.block, 0);
+            return;
+        }
         if (SCENARIO.equals("workshop")) {
             WorkshopProbe.schedule();
             return;
@@ -5500,11 +5515,25 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("steps")) {
-            for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager",
-                    "step_requester_manager", "step_crafting_monitor")) {
+            for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager")) {
                 addContainer("rs-" + name, "stepcrafter:" + name, 0);
             }
             addContainer("rs-grid", "refinedstorage:grid", 0);
+            addContainer("rs-crafting_grid", "refinedstorage:crafting_grid", 0);
+            addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
+            return;
+        }
+        if (SCENARIO.equals("rsgear")) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                for (var size : List.of("64b", "creative", "65536b", "infinite")) {
+                    String mod = size.equals("64b") || size.equals("creative") ? "refinedstorage_mekanism_integration" : "extradisks";
+                    addContainer("rs-chemical-" + size, mod + ":" + size + "_chemical_storage_block", 0);
+                }
+            }
+            addRefinedItem("rs-worn-portable_grid_item", "refinedstorage:creative_portable_grid");
+            addRefinedItem("rs-worn-wireless_grid", "refinedstorage:creative_wireless_grid");
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
+                addRefinedItem("rs-worn-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
             return;
         }
         if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
@@ -5790,7 +5819,13 @@ public final class InWorldGameplayHarness {
         addStickOptions(StickFixture.REFINED);
     }
 
+    private static boolean gearLocked(net.minecraft.world.entity.player.Player player, int slot) {
+        return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                "locked", player, RefinedGear.GROUP, slot);
+    }
+
     private static void addRefinedItem(String label, String id) {
+        boolean equipped = label.startsWith("rs-worn-");
         add(label + "-fixture", () -> server(() -> {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
                     (net.minecraft.world.item.Item) registryValue("ITEM", id),
@@ -5811,7 +5846,15 @@ public final class InWorldGameplayHarness {
                     () -> RefinedFixture.bound(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(false), 6);
             add(label + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         }
-        add("open-" + label, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+        if (equipped) add(label + "-equipped", () -> server(() -> {
+            RefinedGear.exchange(player());
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                && RefinedGear.equipped(mc.player).is((net.minecraft.world.item.Item) registryValue("ITEM", id)), () -> {}, 8);
+        add("open-" + label, () -> {
+            if (equipped) RefinedGear.open(label);
+            else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        },
                 () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
@@ -5821,6 +5864,12 @@ public final class InWorldGameplayHarness {
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             capture(label);
         }, 12);
+        if (equipped) add(label + "-lock", () -> server(() -> gearLocked(player(), RefinedGear.INDEX)
+                && !gearLocked(player(), 0) && player().getMainHandItem().isEmpty()
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())
+                        && (label.endsWith("_monitor") || gearLocked(mc.player, RefinedGear.INDEX))
+                        && !gearLocked(mc.player, 0)), 4);
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
@@ -5843,6 +5892,13 @@ public final class InWorldGameplayHarness {
         if (label.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        if (equipped) add(label + "-unequip", () -> server(() -> {
+            if (gearLocked(player(), RefinedGear.INDEX)) return false;
+            RefinedGear.exchange(player());
+            return true;
+        }), () -> taskDone() && !gearLocked(mc.player, RefinedGear.INDEX)
+                && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id)),
+                () -> check(label + "-released", Boolean.TRUE.equals(task.join()) && RefinedGear.equipped(mc.player).isEmpty()), 8);
         add(label + "-retention", () -> server(() -> {
             var hand = player().getMainHandItem();
             return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
@@ -6128,17 +6184,56 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("rs-step-name-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void stepDialogClick(int x, int y) {
+        var dialog = nativeScreen();
+        mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+        mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+    }
+
+    private static void addStepPreview() {
+        var cell = new DesktopWindowBounds(7, 19, 16, 16);
+        add("rs-step-output", () -> {}, () -> refinedGridActive(true), () -> capture("rs-step-output"), 6);
+        add("rs-step-point", () -> {
+            var point = projectedPoint(cell, -1);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {}, 6);
+        add("rs-step-request", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
+                () -> StepCrafterFixture.preview(nativeScreen()),
+                () -> check("rs-step-grid-owned", mc.player.containerMenu == activeSession.menu()), 5);
+        add("rs-step-preview", () -> StepCrafterFixture.amount((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::stepDialogClick),
+                () -> StepCrafterFixture.preview(nativeScreen()), () -> capture("rs-step-preview"), 5);
+        add("rs-step-start", () -> StepCrafterFixture.start((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        InWorldGameplayHarness::stepDialogClick),
+                () -> nativeScreen() == screen() && mc.player.containerMenu == mc.player.inventoryMenu
+                        && sessions().size() == 1 && refinedGridActive(true), () -> {}, 12);
+        addStepQueueCheck("rs-step-queued", true);
+    }
+
+    private static void addStepQueueCheck(String label, boolean pending) {
+        add(label + "-authority", () -> server(() -> StepCrafterFixture.queued(serverLevel(player()), origin, pending)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void addStepCancel() {
+        add("rs-step-task", () -> {}, () -> StepCrafterFixture.monitor(activeSession.menu(), true),
+                () -> capture("rs-step-task"), 7);
+        add("rs-step-cancel", () -> {
+            var owner = field(field(activeWindow, "apiState"), "screen");
+            var button = StepCrafterFixture.cancel(owner);
+            clickProjected(new DesktopWindowBounds(button.getX() - number(owner, "leftPos"),
+                    button.getY() - number(owner, "topPos"), button.getWidth(), button.getHeight()), -1);
+        }, () -> StepCrafterFixture.monitor(activeSession.menu(), false), () -> capture("rs-step-cancel"), 8);
+        addStepQueueCheck("rs-step-cancel", false);
+    }
+
     private static void addStepEditor(StepCrafterFixture.Device device) {
         var prefix = device.prefix;
         Runnable filter = () -> {
             var point = slotPoint(StepCrafterFixture.index(activeSession.menu()));
             clickAt(point[0], point[1]);
         };
-        java.util.function.BiConsumer<Integer, Integer> press = (x, y) -> {
-            var dialog = nativeScreen();
-            mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
-            mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
-        };
+        java.util.function.BiConsumer<Integer, Integer> press = InWorldGameplayHarness::stepDialogClick;
         add(prefix + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
@@ -7870,6 +7965,36 @@ public final class InWorldGameplayHarness {
         return new double[]{x, y};
     }
 
+    private static void occultism(OccultismFixture fixture) {
+        var name = fixture.label;
+        add(name + "-seed", () -> {
+            var session = currentSession();
+            check(name + "-route", session.menu().getType() == registryValue("MENU", fixture.menu)
+                && session.menu().slots.size() == fixture.slots + 36);
+            for (int i = 0; i < fixture.slots; i++) {
+                var point = slotPoint(i);
+                var hit = call(screen(), "slotAt", point[0], point[1]);
+                if (hit == null || (int) call(hit, "sessionId") != session.sessionId() || (int) call(hit, "slotId") != i)
+                    throw new IllegalStateException(name + " lost machine slot " + i);
+            }
+            server(() -> {
+                fixture.seed(player(), serverMenu());
+                return null;
+            });
+        }, () -> taskDone() && fixture.ready(currentSession().menu()), () -> {
+            check(name + "-result", carried() == 0);
+            capture(name + "-loaded");
+        }, 12);
+        add(name + "-transfer", () -> {
+            setNativeViewShift(true);
+            try { clickSlot(fixture.output, left()); }
+            finally { setNativeViewShift(false); }
+        }, () -> carried() == 0 && !currentSession().menu().getSlot(fixture.output).hasItem()
+            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+        add(name + "-server", () -> server(() -> fixture.transferred(player(), serverMenu())),
+            InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static final class WorkshopProbe {
         private static net.minecraft.world.level.block.Block block(String id) {
             return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
@@ -8992,16 +9117,20 @@ public final class InWorldGameplayHarness {
         }
 
         private static int color(Path path, int color) throws java.io.IOException {
+            return color(path, color, color == 0x5555ff ? 0 : color == 0xaa00aa ? 10 : 20, color == 0x5555ff ? 19 : 9);
+        }
+
+        private static int color(Path path, int color, int offset, int height) throws java.io.IOException {
             // The 1.21.1 font shader shades full-bright glyphs by 252/255. Count only
             // these exact two renderings in the text rows, never gray slot bevels elsewhere.
             int shaded = color == 0x5555ff ? 0x5454fc : color == 0xaa00aa ? 0xa800a8 : 0x545454;
             var image = javax.imageio.ImageIO.read(path.toFile());
             var window = windowKind("CREATIVE");
             int x0 = (int) call(screen(), "creativePanelX", window) + 24;
-            int y0 = (int) call(screen(), "creativePanelY", window) + 12 + (color == 0x5555ff ? 0 : color == 0xaa00aa ? 10 : 20);
+            int y0 = (int) call(screen(), "creativePanelY", window) + 12 + offset;
             double scale = image.getWidth() / (double) mc.getWindow().getGuiScaledWidth();
             int total = 0;
-            for (int y = (int) (y0 * scale); y < (y0 + (color == 0x5555ff ? 19 : 9)) * scale; y++)
+            for (int y = (int) (y0 * scale); y < (y0 + height) * scale; y++)
                 for (int x = (int) (x0 * scale); x < (x0 + 88) * scale; x++) {
                     int pixel = image.getRGB(x, y) & 0xffffff;
                     if (pixel == color || pixel == shaded) total++;
@@ -9038,6 +9167,25 @@ public final class InWorldGameplayHarness {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
+                    if (mode.equals("jade")) CAPTURE_CHECKS.put(name, path -> {
+                        try {
+                            int before = color(path.resolveSibling("tooltips-category.png"), 0x5555ff, 0, 9);
+                            int after = color(path, 0x5555ff, 0, 9);
+                            record("tooltips-jade-category", after > before + 220 ? "PASS" : "FAIL",
+                                "Jade glyph pixels off " + before + " on " + after);
+                        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                    });
+                    if (mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
+                        try {
+                            boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                            int beforeId = color(path, 0x5555ff, 20, 9);
+                            int afterId = color(path, 0x5555ff, 30, 9);
+                            int identifier = color(path, 0x555555, modern ? 30 : 20, 9);
+                            record("tooltips-jade-search", (modern ? beforeId > 220 : beforeId == 0)
+                                    && afterId == 0 && identifier > 300 ? "PASS" : "FAIL",
+                                "Blue and identifier glyph pixels by search row " + beforeId + "/" + afterId + "/" + identifier);
+                        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                    });
                     if (mode.equals("hidden")) CAPTURE_CHECKS.put(name, path -> {
                         try {
                             int shown = color(path.resolveSibling("tooltips-search.png"), 0x5555ff);

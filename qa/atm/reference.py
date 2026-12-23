@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "chisel-", "corelib-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "magnets-", "chisel-", "corelib-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
+    "occultism": "com.klikli_dev.occultism.client.gui.",
     "refurbished_furniture": "com.mrcrayfish.furniture.refurbished.client.gui.screen.",
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
     "lootr": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
@@ -66,6 +67,7 @@ SCREEN_PACKAGES = {
     "mekanismgenerators": "mekanism.generators.client.gui.",
     "mekmm": "com.jerry.mek",
     "refinedstorage": "com.refinedmods.refinedstorage.common.",
+    "refinedstorage_mekanism_integration": "com.refinedmods.refinedstorage.common.",
     "extradisks": "com.refinedmods.refinedstorage.common.",
     "extrastorage": "edivad.extrastorage.",
     "cabletiers": "com.ultramega.cabletiers.common.",
@@ -117,7 +119,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario in ("starlight", "appliances", "workshop", "magnets", "corelib"):
+    if scenario in ("starlight", "appliances", "workshop", "occultism", "magnets", "corelib"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
@@ -131,6 +133,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "rsgear":
+        return refined.CHEMICAL if minecraft == "1.21.1" else {}
     if scenario == "rstiers":
         return refined.tier_blocks(loader)
     if scenario == "rsaddons":
@@ -163,6 +167,9 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "occultism":
+        for key, screen in client.PANELS["occultism"].SCREENS.items():
+            required[key] = required[key + "-loaded"] = screen
     if plan["scenario"] == "workshop":
         prefix = SCREEN_PACKAGES["refurbished_furniture"]
         required.update({name: prefix + kind for name, kind in client.PANELS["workshop"].SCREENS.items()})
@@ -270,6 +277,10 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(refined.STEP_FILTER, SCREEN_PACKAGES["stepcrafter"] + "steprequester.StepRequesterScreen"))
         required["rs-step-editor"] = SCREEN_PACKAGES["stepcrafter"] + "resourceconfiguration.ResourceConfigurationScreen"
         required["rs-step-pattern-editor"] = required["rs-step-editor"]
+        required.update(dict.fromkeys(refined.STEP_ORDER, SCREEN_PACKAGES["refinedstorage"]))
+        required["rs-step-preview"] = SCREEN_PACKAGES["stepcrafter"] + "stepcrafter.preview.StepCraftingPreviewScreen"
+        required.update(dict.fromkeys(refined.STEP_TASK, SCREEN_PACKAGES["stepcrafter"]
+                                      + "stepcrafter.stepcraftingmonitor.StepCraftingMonitorScreen"))
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
@@ -420,6 +431,11 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("occult-"):
+            fixture = client.PANELS["occultism"]
+            name = label.removesuffix("-loaded")
+            if frame["block"] != fixture.BLOCKS[name] or (frame["menu"], frame["slots"]) != fixture.MENUS[name]:
+                raise RuntimeError("Unexpected Occultism menu " + label)
         if label.startswith("workshop-") and label != "workshop-name":
             kind = {"workshop-mat": "door_mat", "workshop-computer": "computer",
                     "workshop-workbench": "workbench", "workshop-search": "workbench",
@@ -486,6 +502,10 @@ def verify(plan, expected, output):
         if plan["scenario"] == "steps" and label.startswith("rs-"):
             if label in refined.STEP_GRID:
                 owner = "refinedstorage:grid"
+            elif label in refined.STEP_ORDER:
+                owner = "refinedstorage:crafting_grid"
+            elif label in refined.STEP_TASK:
+                owner = "stepcrafter:step_crafting_monitor"
             elif label in refined.STEP_NAMES or label in refined.STEP_PATTERN:
                 owner = "stepcrafter:step_crafter"
             elif label in refined.STEP_GROUPS:
@@ -513,6 +533,11 @@ def verify(plan, expected, output):
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
+        if plan["scenario"] == "rsgear":
+            if label in refined.CHEMICAL and frame["menu"] != refined.CHEMICAL_MENU:
+                raise RuntimeError("Wrong Refined Storage chemical menu " + label)
+            if item:
+                expected_item_menu = refined.menu(label.removeprefix("rs-worn-"))
         if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
             item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
         if plan["scenario"] == "rstiers" and item:
@@ -679,6 +704,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     refined.gear_items(mc) if scenario == "rsgear" else
                      refined.CLASSIC_TIER_ITEMS if scenario == "rstiers" and mc == "1.20.1" else
                      refined.UNIVERSAL if scenario == "rstiers" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else

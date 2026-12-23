@@ -1,0 +1,34 @@
+"""Exact pack builds of Occultism and its required libraries."""
+
+from . import pack
+
+PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+BLOCKS = {"occult-miner": "occultism:dimensional_mineshaft", "occult-battle": "occultism:dimensional_battlefield",
+          "occult-anvil": "occultism:iesnium_anvil", "occult-grind": "occultism:spirit_grindstone"}
+MENUS = {"occult-miner": ("occultism:otherworld_miner", 46), "occult-battle": ("occultism:otherworld_butcher", 64),
+         "occult-anvil": ("minecraft:anvil", 39), "occult-grind": ("minecraft:grindstone", 39)}
+SCREENS = {"occult-miner": "com.klikli_dev.occultism.client.gui.DimensionalMineshaftScreen",
+           "occult-battle": "com.klikli_dev.occultism.client.gui.DimensionalBattlefieldScreen",
+           "occult-anvil": "net.minecraft.client.gui.screens.inventory.AnvilScreen",
+           "occult-grind": "net.minecraft.client.gui.screens.inventory.GrindstoneScreen"}
+FRAMES = set(BLOCKS) | {name + "-loaded" for name in BLOCKS}
+CHECKS = {name + "-" + action for name in BLOCKS for action in
+          ("captured-session", "route", "result", "authority", "session-closed")}
+
+
+def stage(version, game):
+    lock = pack.read_lock(PROFILES[version])
+    classic = version == "1.21.1"
+    expected = ({"occultism": "1.228.0", "geckolib": "4.9.6", "curios": "9.6.1+1.21.1",
+                 "modonomicon": "1.123.4", "smartbrainlib": "1.16.11"} if classic else
+                {"occultism": "1.268.1", "geckolib": "5.5.3", "curios": "15.0.1+26.1.2",
+                 "modonomicon": "2.26.0", "codedefinedgui": "1.13.0", "magicparticleslib": "1.4.0"})
+    projects = [309927, 361026, 388172, 538392]
+    if classic:
+        projects.append(661293)
+    files = []
+    for project in projects:
+        pin, = [entry for entry in lock["files"] if entry["project"] == project]
+        pack.download(pin, game)
+        files.append(pin)
+    return lock["neoforge"], expected, {"source": PROFILES[version], "files": files}

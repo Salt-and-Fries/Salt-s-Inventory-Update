@@ -24,6 +24,8 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.startsWith("rs-worn-")) return "refinedstorage:" + label.substring("rs-worn-".length());
+        if (label.startsWith("rs-chemical-")) return "refinedstorage_mekanism_integration:chemical_storage_block";
         if (label.startsWith("rs-step_")) return "stepcrafter:" + label.substring(3);
         if (label.startsWith("rs-classic-cable-")) return "cabletiers:" + label.substring("rs-classic-cable-".length());
         if (label.startsWith("rs-classic-extra-")) return "extrastorage:" + label.substring("rs-classic-extra-".length());
@@ -289,7 +291,7 @@ public final class RefinedFixture {
     }
 
     public static boolean wireless(String label) {
-        return label.startsWith("rs-classic-wireless_")
+        return label.startsWith("rs-classic-wireless_") || label.startsWith("rs-worn-wireless_")
                 || label.startsWith("rs-wireless_") && !label.equals("rs-wireless_transmitter");
     }
 
@@ -320,7 +322,7 @@ public final class RefinedFixture {
         }
     }
 
-    private static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
+    static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
         if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing Refined Storage block");
         if (level.getBlockState(pos).is(block)) return;
         if (block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {

@@ -1,13 +1,17 @@
 package org.siu.fixture;
 
 import java.util.function.BiConsumer;
+import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 /** Both devices share an untyped local editor. Crafter patterns are real items,
  * requester templates are ghosts and add a batch-size field. */
@@ -15,6 +19,8 @@ public final class StepCrafterFixture {
     private static final String BASE = "com.ultramega.stepcrafter.common.";
     private static final String EDITOR = BASE + "resourceconfiguration.ResourceConfigurationScreen";
     private static final String NAME = "Copper line";
+    private static final String REFINED = "com.refinedmods.refinedstorage.common.";
+    private static final int REQUEST = 37;
     private StepCrafterFixture() {}
 
     public enum Device {
@@ -48,8 +54,12 @@ public final class StepCrafterFixture {
     }
 
     private static Object field(Object owner, String declaringType, String name) {
+        return read(owner, BASE + declaringType, name);
+    }
+
+    private static Object read(Object owner, String declaringType, String name) {
         try {
-            var base = Class.forName(BASE + declaringType);
+            var base = Class.forName(declaringType);
             var field = base.getDeclaredField(name);
             field.setAccessible(true);
             return field.get(owner);
@@ -110,6 +120,75 @@ public final class StepCrafterFixture {
         }
     }
 
+    // Leave the log input missing. The request remains in the real task queue
+    // until a player cancels it from the next screen on the same network.
+    public static void attach(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
+        var target = pos.south().west();
+        RefinedFixture.place(player, level, target, block);
+        var machine = level.getBlockEntity(target);
+        try {
+            var method = machine.getClass().getDeclaredMethod("getPatternResourceContainer");
+            method.setAccessible(true);
+            ((net.minecraft.world.Container) method.invoke(machine)).setItem(0, RefinedFixture.oakPattern());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot seed Step pattern", failure);
+        }
+    }
+
+    public static boolean queued(ServerLevel level, BlockPos pos, boolean pending) {
+        var machine = level.getBlockEntity(pos.south().west());
+        var node = read(machine, REFINED + "api.support.network.AbstractNetworkNodeContainerBlockEntity", "mainNetworkNode");
+        try {
+            var tasks = (List<?>) node.getClass().getMethod("getTasks").invoke(node);
+            if (!pending) return tasks.isEmpty();
+            if (tasks.size() != 1) return false;
+            var task = tasks.get(0);
+            var key = task.getClass().getMethod("getResource").invoke(task);
+            return key.getClass().getMethod("item").invoke(key) == Items.OAK_PLANKS
+                    && (long) task.getClass().getMethod("getAmount").invoke(task) == REQUEST;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Step tasks", failure);
+        }
+    }
+
+    public static void request(Runnable press) {
+        HostedInput.modified("ALT", press::run);
+    }
+
+    public static boolean preview(Object screen) {
+        return screen != null && screen.getClass().getName().equals(BASE + "stepcrafter.preview.StepCraftingPreviewScreen");
+    }
+
+    private static void click(AbstractWidget widget, BiConsumer<Integer, Integer> press) {
+        if (!widget.visible || !widget.active) throw new IllegalStateException("Inactive " + widget.getClass().getName());
+        press.accept(widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
+    }
+
+    public static void amount(Screen screen, String version, BiConsumer<Integer, Integer> press) {
+        var box = (EditBox) read(screen, REFINED + "support.amount.AbstractAmountScreen", "amountField");
+        click(box, press);
+        try {
+            CreativeInput.replace(screen, box, Integer.toString(REQUEST), version.equals("1.21.1"));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit Step request", failure);
+        }
+    }
+
+    public static void start(Screen screen, BiConsumer<Integer, Integer> press) {
+        click((AbstractWidget) read(screen, REFINED + "support.amount.AbstractAmountScreen", "confirmButton"), press);
+    }
+
+    public static boolean monitor(AbstractContainerMenu menu, boolean pending) {
+        var tasks = (List<?>) field(menu, "stepcrafter.stepcraftingmonitor.AbstractStepCraftingMonitorContainerMenu", "tasks");
+        return tasks.size() == (pending ? 1 : 0);
+    }
+
+    public static AbstractWidget cancel(Object screen) {
+        var button = (AbstractWidget) field(screen, "stepcrafter.stepcraftingmonitor.StepCraftingMonitorScreen", "cancelButton");
+        if (!button.visible || !button.active) throw new IllegalStateException("Cannot cancel the current task");
+        return button;
+    }
+
     public static boolean editor(Object screen) {
         return screen != null && screen.getClass().getName().equals(EDITOR);
     }
@@ -145,8 +224,7 @@ public final class StepCrafterFixture {
         var field = screen.getClass().getDeclaredField(name);
         field.setAccessible(true);
         var widget = (AbstractWidget) field.get(screen);
-        if (!widget.active || !widget.visible) throw new IllegalStateException("Inactive " + name);
-        click.accept(widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
+        click(widget, click);
         return widget;
     }
 
