@@ -6383,6 +6383,10 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
+        if (plan.scenario.equals("vitae")) {
+            VitaeFixture.prepare(player, id);
+            return;
+        }
         if (plan.scenario.equals("forcecraft")) return;
         if (plan.scenario.equals("mgu")) {
             GrindingFixture.prepare(player, id, Client::item);

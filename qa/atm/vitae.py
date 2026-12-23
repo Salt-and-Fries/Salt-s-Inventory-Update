@@ -17,6 +17,8 @@ CHECKS.update(label + "-" + suffix for label in SELECTORS for suffix in ("native
 CHECKS.update("nv-" + kind + "_routing_node-authority" for kind in ("input", "output", "omni"))
 CHECKS.update("nv-sigil_holding-" + suffix for suffix in ("cells", "layout", "menu-type", "captured-session", "client-lock",
                                                          "server-lock", "released", "session-closed"))
+CHECKS.update({"nv-picker-layout", "nv-return-layout", "nv-filter-copied", "nv-filter-cleared",
+               "nv-template-copied", "nv-template-cleared", "nv-fluid-authority", "nv-fluid-cleared"})
 LIBRARIES_263 = [
     {"project": 388172, "file": 8945638, "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
      "size": 1159026, "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e8"

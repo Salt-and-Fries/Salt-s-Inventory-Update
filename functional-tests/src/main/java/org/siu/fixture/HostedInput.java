@@ -34,18 +34,22 @@ public final class HostedInput {
     }
 
     public static void shiftClick(Screen screen, String version, double x, double y) {
+        shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    public static void shiftButton(Screen screen, String version, double x, double y, int mouseButton) {
         Action click = () -> {
             screen.mouseMoved(x, y);
             if (version.equals("1.20.1") || version.equals("1.21.1")) {
                 for (String action : new String[]{"mouseClicked", "mouseReleased"})
-                    Screen.class.getMethod(action, double.class, double.class, int.class).invoke(screen, x, y, 0);
+                    Screen.class.getMethod(action, double.class, double.class, int.class).invoke(screen, x, y, mouseButton);
                 return;
             }
             // Modern vanilla checks modifiers carried by the mouse event, while
             // native mod controls can still query the physical Shift key.
             var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
             var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-            var button = info.getConstructor(int.class, int.class).newInstance(InputConstants.MOUSE_BUTTON_LEFT, 1);
+            var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, 1);
             var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
             Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
             Screen.class.getMethod("mouseReleased", type).invoke(screen, event);

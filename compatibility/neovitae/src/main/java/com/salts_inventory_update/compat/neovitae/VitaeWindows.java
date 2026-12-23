@@ -1,9 +1,12 @@
 package com.salts_inventory_update.compat.neovitae;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class VitaeWindows {
     private VitaeWindows() {}
@@ -11,7 +14,24 @@ public final class VitaeWindows {
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> VitaeMenus.bind());
         for (String menu : VitaeMenus.MACHINES) {
-            NativeWindowPolish.install(VitaeMenus.MOD, VitaeMenus.MOD + ":" + menu, view -> layout(menu));
+            NativeWindowPolish.installTemplate(VitaeMenus.MOD, VitaeMenus.MOD + ":" + menu, () -> new Panel(menu));
+        }
+    }
+
+    private record Panel(String menu) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public boolean supportsGhostIngredients() {
+            return menu.equals("routing_node") || menu.equals("sanguine_crafter");
+        }
+
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+            if (menu.equals("routing_node")) {
+                for (var widget : context.nativeView().widgets()) {
+                    if (widget.id().equals("vitae/components")) {
+                        return DesktopNativeLayout.builder().keep("components", widget.bounds(), 0, 0).build();
+                    }
+                }
+            }
+            return layout(menu);
         }
     }
 

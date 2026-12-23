@@ -16,6 +16,14 @@ public final class VitaeFixture {
 
     private VitaeFixture() {}
 
+    public static void prepare(ServerPlayer player, String id) {
+        if (id.equals("neovitae:input_routing_node") || id.equals("neovitae:sanguine_crafter")) {
+            player.getInventory().setItem(9, new ItemStack(net.minecraft.world.item.Items.COAL, 3));
+            player.getInventory().setItem(10, new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+            player.inventoryMenu.broadcastFullState();
+        }
+    }
+
     public static void seal(ServerPlayer player, ServerLevel level, BlockPos pos, Item key) {
         var tile = level.getBlockEntity(pos);
         if (tile == null) throw new IllegalStateException("Dungeon seal missing at " + pos);

@@ -3885,6 +3885,10 @@ public final class InWorldGameplayHarness {
                     VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
                     return null;
                 }
+                if (SCENARIO.equals("vitae")) {
+                    VitaeFixture.prepare(p, blockId);
+                    return null;
+                }
                 if (SCENARIO.equals("forcecraft")) return null;
                 if (SCENARIO.equals("mgu")) {
                     GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -4529,6 +4533,8 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
         if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
+        if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
+        if (label.equals("nv-sanguine_crafter")) VitaeProbe.samples(false);
         if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
         if (label.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
@@ -13619,6 +13625,90 @@ public final class InWorldGameplayHarness {
 
         static boolean enabled(net.minecraft.world.inventory.AbstractContainerMenu menu) {
             return Boolean.TRUE.equals(call(menu, "isSideEnabled", call(menu, "getCurrentSlot")));
+        }
+
+        private static boolean modal() {
+            var definition = field(activeWindow, "apiDefinition");
+            return ((DesktopNativeLayout) call(definition, "layout")).regions().stream()
+                    .anyMatch(r -> r.id().equals("components"));
+        }
+
+        private static void inventoryClick(int id, int count, String step) {
+            add(step, () -> {
+                var p = slotPoint(0, id, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == count, () -> {}, 7);
+        }
+
+        private static double[] cell(int index) {
+            var slot = currentSession().menu().getSlot(index);
+            return projectedPoint(new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18), -1);
+        }
+
+        private static void point(int index, int button) {
+            var p = cell(index);
+            mouse("mouseClicked", p[0], p[1], button, 0, 0);
+            mouse("mouseReleased", p[0], p[1], button, 0, 0);
+        }
+
+        private static boolean sample(net.minecraft.world.inventory.AbstractContainerMenu menu, int index, boolean present) {
+            var stack = menu.getSlot(index).getItem();
+            return present ? stack.is(Items.COAL) && stack.getCount() == 1 : stack.isEmpty();
+        }
+
+        private static boolean fluid(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+            var fluid = call(menu, "getCurrentFluidGhost", 0);
+            return !Boolean.TRUE.equals(call(fluid, "isEmpty"))
+                    && call(fluid, "getFluid") == net.minecraft.world.level.material.Fluids.WATER;
+        }
+
+        static void samples(boolean node) {
+            int index = node ? 0 : 29;
+            String label = node ? "nv-filter" : "nv-template";
+            addTankInventory(label);
+            inventoryClick(9, 3, label + "-take");
+            add(label + "-copy", () -> point(index, left()),
+                    () -> sample(currentSession().menu(), index, true) && carried() == 3,
+                    () -> capture(label + "-copy"), 12);
+            inventoryClick(9, 0, label + "-return");
+            add(label + "-applied", () -> server(() -> sample(serverMenu(), index, true)
+                    && player().getInventory().getItem(9).getCount() == 3), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-copied", Boolean.TRUE.equals(task.join())), 7);
+            if (node) {
+                add("nv-component-picker", () -> {
+                    var p = cell(index);
+                    HostedInput.shiftButton(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1], right());
+                }, VitaeProbe::modal, () -> {
+                    RouterProbe.layout("nv-picker", "components");
+                    capture("nv-component-picker");
+                }, 9);
+                add("nv-component-escape", () -> {
+                    try {
+                        CreativeInput.key(screen(), 256, VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+                    } catch (ReflectiveOperationException failure) {
+                        throw new IllegalStateException(failure);
+                    }
+                }, () -> !sessions().isEmpty() && !modal(), () -> RouterProbe.layout("nv-return", "face"), 8);
+            }
+            add(label + "-clear", () -> point(index, right()),
+                    () -> sample(currentSession().menu(), index, false), () -> {}, 8);
+            add(label + "-check", () -> server(() -> sample(serverMenu(), index, false)
+                            && player().getInventory().getItem(9).getCount() == 3),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-cleared",
+                            Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+            if (!node) return;
+            add("nv-fluid-tab", () -> clickProjected(new DesktopWindowBounds(32, 43, 1, 1), -1),
+                    () -> true, () -> {}, 6);
+            inventoryClick(10, 1, "nv-bucket");
+            add("nv-fluid-sample", () -> point(0, left()), () -> fluid(currentSession().menu()) && carried() == 1,
+                    () -> capture("nv-fluid-sample"), 8);
+            inventoryClick(10, 0, "nv-bucket-return");
+            add("nv-fluid-check", () -> server(() -> fluid(serverMenu())
+                            && player().getInventory().getItem(10).is(Items.WATER_BUCKET)),
+                    InWorldGameplayHarness::taskDone, () -> check("nv-fluid-authority", Boolean.TRUE.equals(task.join())), 7);
+            add("nv-fluid-clear", () -> point(0, right()), () -> !fluid(currentSession().menu()), () -> {}, 8);
+            add("nv-fluid-recheck", () -> server(() -> !fluid(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("nv-fluid-cleared", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
         }
 
         static void controls(String label) {

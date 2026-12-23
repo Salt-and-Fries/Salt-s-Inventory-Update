@@ -89,6 +89,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "VitaeRoutingMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",
     "ActuallySackScreenMixin",
