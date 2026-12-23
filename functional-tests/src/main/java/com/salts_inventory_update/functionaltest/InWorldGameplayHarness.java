@@ -84,6 +84,7 @@ import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
+import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3778,6 +3779,9 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("pnc-")) {
                     PneumaticFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.equals(PneumaticWork.PUZZLE))
+                        PneumaticWork.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
                 if (label.equals(LogisticsFixture.NODE)) {
@@ -4257,6 +4261,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
+        if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
         if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
@@ -7155,6 +7160,10 @@ public final class InWorldGameplayHarness {
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
             return;
         }
+        if (SCENARIO.equals("pncwork")) {
+            pneumaticWork();
+            return;
+        }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
@@ -8371,6 +8380,96 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void pneumaticWork() {
+        var routes = new java.util.LinkedHashMap<String, String[]>();
+        for (String spec : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+            var route = spec.split("=", 5);
+            routes.put(route[0], route);
+        }
+        java.util.function.Consumer<String> record = name -> {
+            String[] route = routes.get(name);
+            var owner = mc.player.containerMenu;
+            check(name + "-menu-type", owner.getType() == registryValue("MENU", route[2])
+                    && owner.slots.size() == Integer.parseInt(route[4]) && nativeScreen().getClass().getName().equals(route[3])
+                    && sessions().isEmpty());
+            capture(name);
+        };
+        for (String name : List.of(PneumaticWork.PROGRAMMER, "pnc-native-remote", PneumaticWork.EDIT, PneumaticWork.MARKET)) {
+            String[] page = routes.get(name);
+            String subject = page[1];
+            boolean block = name.equals(PneumaticWork.PROGRAMMER);
+            boolean sneak = name.equals(PneumaticWork.EDIT);
+            add(name + "-seed", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                if (block) {
+                    PneumaticFixture.place(p, serverLevel(p), origin, subject,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    PneumaticWork.prepare(p, serverLevel(p), origin, name, VersionInfo.MINECRAFT_VERSION,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                } else p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", subject)));
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && (block ? mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", subject)
+                    : mc.player.getMainHandItem().getItem() == registryValue("ITEM", subject)), () -> {}, 9);
+            if (sneak) add(name + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add(name + "-open", () -> {
+                if (block) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+                else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }, () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(page[3]), () -> {
+                if (sneak) mc.options.keyShift.setDown(false);
+                record.accept(name);
+            }, 12);
+            add(name + "-owner", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", page[2])),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            PneumaticWork.controls(name, VersionInfo.MINECRAFT_VERSION,
+                    (label, start, ready, ticks, finish) -> add(label, start, ready, finish, ticks),
+                    () -> (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) nativeScreen(),
+                    (x, y, click) -> {
+                        hudPointerAt(x, y);
+                        if (click) {
+                            Object window = nativeScreen();
+                            mouseOn(window, "mouseClicked", x, y, left(), 0, 0);
+                            mouseOn(window, "mouseReleased", x, y, left(), 0, 0);
+                        }
+                    }, record);
+            if (block) add(name + "-authority", () -> server(() -> {
+                int count = 0;
+                for (int i = 0; i < 36; i++) {
+                    var stack = player().getInventory().getItem(i);
+                    if (stack.getItem() == registryValue("ITEM", PneumaticWork.PROGRAM)) count += stack.getCount();
+                }
+                return count == 1 && !player().containerMenu.getSlot(0).hasItem();
+            }), InWorldGameplayHarness::taskDone, () -> check("pnc-programmer-returned", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(name + "-released", sessions().isEmpty()), 7);
+        }
+        addContainer(PneumaticWork.PUZZLE, routes.get(PneumaticWork.PUZZLE)[1], 0, routes.get(PneumaticWork.PUZZLE)[2]);
+        add("pnc-board-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)),
+                InWorldGameplayHarness::taskDone, () -> check("pnc-board-cleared", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void pneumaticBoard() {
+        String board = PneumaticWork.BOARD;
+        add(board, () -> clickProjected(new DesktopWindowBounds(110, 107, 60, 20), -1),
+                () -> sessions().size() == 1 && sessions().get(0).menu().slots.size() == 35
+                        && PneumaticWork.playing(mc.level.getBlockEntity(origin), true),
+                () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(board + "-menu-type", currentSession().menu().getType() ==
+                            registryValue("MENU", "pneumaticcraft:security_station_hacking"));
+                    RouterProbe.layout(board, "machine");
+                    capture(board);
+                }, 12);
+        add("pnc-board-verify", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), true)
+                        && serverMenu().slots.size() == 35),
+                InWorldGameplayHarness::taskDone, () -> check("pnc-board-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void pneumaticPickers() {

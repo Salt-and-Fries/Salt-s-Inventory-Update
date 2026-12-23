@@ -95,6 +95,7 @@ import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
+import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -2115,7 +2116,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
                 || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES);
         if (sneak) steps.add(new Step("sneak-" + name,
@@ -2144,6 +2145,7 @@ final class NativeReference {
             steps.add(new Step(name + "-toggle", () -> Client.click(containerScreen(), 13, 13),
                     () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
         }
+        if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
         if (PneumaticTools.FILTER.equals(name)) pneumaticPickers(id);
         if (LogisticsFixture.edits(name)) logisticsControls(name, id);
         if (LogisticsFixture.PATTERN.equals(name)) steps.add(new Step(name + "-feedback",
@@ -2494,6 +2496,24 @@ final class NativeReference {
                 () -> DireFixture.state(containerScreen(), "showBlockStates", true), 8, () -> capture("dire-sensor-states", id)));
         steps.add(new Step("dire-sensor-authority", () -> server(p -> require(DireFixture.sensor(p.containerMenu, p),
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
+    }
+
+    private void pneumaticPages(String name, String id) {
+        PneumaticWork.controls(name, plan.minecraft, (label, start, ready, ticks, finish) ->
+                steps.add(new Step(label, start, ready, ticks, finish)), this::containerScreen, (x, y, click) -> {
+            pointer(mc, containerScreen(), x, y);
+            if (click) Client.clickAbsolute(containerScreen(), x, y);
+        }, label -> capture(label, id));
+        if (name.equals(PneumaticWork.PUZZLE)) {
+            steps.add(new Step(PneumaticWork.BOARD, () -> Client.click(containerScreen(), 140, 117),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu && screen.getMenu().slots.size() == 35
+                            && PneumaticWork.playing(mc.level.getBlockEntity(origin), true), 12, () -> {
+                capture(PneumaticWork.BOARD, id);
+                server(p -> require(PneumaticWork.playing(Client.level(p).getBlockEntity(origin), true),
+                        "Missing server practice board"));
+            }));
+        }
     }
 
     private void pneumaticPickers(String id) {
@@ -3780,6 +3800,8 @@ final class NativeReference {
             }
             if (name.startsWith("pnc-")) {
                 PneumaticFixture.place(p, Client.level(p), origin, id, Client::block);
+                if (plan.scenario.equals("pncwork"))
+                    PneumaticWork.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::item);
                 return;
             }
             if (name.equals(LogisticsFixture.NODE)) {
@@ -4056,6 +4078,7 @@ final class NativeReference {
         if (name.equals(LaserFixture.NODE)) laserNode(id);
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
+        if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
         if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
         if (PneumaticTools.charging(name)) {
             steps.add(new Step(name + "-editor", () -> Client.click(containerScreen(), 99, 31),

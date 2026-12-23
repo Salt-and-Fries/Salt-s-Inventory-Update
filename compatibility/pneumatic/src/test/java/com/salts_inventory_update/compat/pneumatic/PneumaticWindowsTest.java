@@ -64,6 +64,25 @@ final class PneumaticWindowsTest {
         }
     }
 
+    @Test void everyOriginalMenuHasOneRoute() {
+        var routes = new java.util.HashSet<>(PneumaticMachines.TYPES);
+        assertEquals(51, routes.size());
+        for (String nativeMenu : PneumaticMachines.NATIVE)
+            assertTrue(routes.add(nativeMenu), nativeMenu);
+        assertEquals(58, routes.size());
+    }
+
+    @Test void puzzleKeepsAllRowsAndControlsWithoutAnInventory() {
+        var image = new DesktopWindowBounds(0, 0, 176, 238);
+        var view = new DesktopNativeView("puzzle", image, image, List.of(), List.of());
+        var layout = PneumaticLayout.compose("security_station_hacking", view);
+        for (int row = 0; row < 7; row++) for (int col = 0; col < 5; col++)
+            retained(layout, new DesktopWindowBounds(7 + col * 31, 21 + row * 31, 18, 18));
+        retained(layout, new DesktopWindowBounds(8, 7, 160, 9));
+        retained(layout, new DesktopWindowBounds(152, 95, 18, 18));
+        retained(layout, new DesktopWindowBounds(152, 143, 18, 18));
+    }
+
     @Test void frameEditsCannotCrossBetweenHeldOrPlacedTargets() {
         assertTrue(PneumaticMachines.frameTarget(true, 0, -1));
         assertTrue(PneumaticMachines.frameTarget(false, 7, 7));

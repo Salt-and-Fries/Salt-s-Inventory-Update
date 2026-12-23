@@ -4,7 +4,7 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.pneumatic.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["PneumaticFieldsMixin", "PneumaticToolMixin", "PneumaticFrameMixin"],
-  "client": ["PneumaticTabsMixin", "PneumaticPickerMixin", "PneumaticSendMixin", "PneumaticUpdateMixin"],
+  "mixins": ["PneumaticFieldsMixin", "PneumaticControllerMixin", "PneumaticStationMixin", "PneumaticToolMixin", "PneumaticFrameMixin"],
+  "client": ["PneumaticTabsMixin", "PneumaticBoardScreenMixin", "PneumaticPickerMixin", "PneumaticSendMixin", "PneumaticUpdateMixin"],
   "injectors": { "defaultRequire": 1 }
 }

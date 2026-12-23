@@ -84,6 +84,7 @@ public final class PneumaticMenus {
 
         @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, State> context) {
             ((Fields) context.menu()).siu$pneumaticHosted(true);
+            PneumaticBoard.opened(context.menu(), context.player());
         }
 
         @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu, State> context) {
@@ -91,6 +92,7 @@ public final class PneumaticMenus {
         }
 
         @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, State> context) {
+            PneumaticBoard.closed(context.menu());
             ((Fields) context.menu()).siu$pneumaticHosted(false);
         }
     };
@@ -104,6 +106,15 @@ public final class PneumaticMenus {
     static void install() { CompatibilityRegistrations.register(MOD, PneumaticMenus::bind); }
 
     private static synchronized void bind() {
+        // The programmer positions its canvas from the actual display. The
+        // remote designer and Amadron own their own stack of local pickers.
+        for (String name : PneumaticMachines.NATIVE) {
+            var type = NativeMenuSupport.type(MOD + ":" + name);
+            if (type != null && INSTALLED.add(type)) DesktopServerApi.registerWindow(type,
+                    new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+                        @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) { return false; }
+                    });
+        }
         for (String name : PneumaticMachines.TYPES) {
             var type = NativeMenuSupport.type(MOD + ":" + name);
             if (type == null || !INSTALLED.add(type)) continue;

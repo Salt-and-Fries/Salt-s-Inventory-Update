@@ -11,7 +11,9 @@ import java.lang.reflect.Constructor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import me.desht.pneumaticcraft.common.hacking.secstation.ISimulationController;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
+import me.desht.pneumaticcraft.common.inventory.SecurityStationHackingMenu;
 import me.desht.pneumaticcraft.common.inventory.LogisticsMenu;
 import me.desht.pneumaticcraft.common.network.PacketGuiButton;
 import me.desht.pneumaticcraft.common.network.PacketSyncSmartChest;
@@ -40,6 +42,10 @@ public final class PneumaticWire {
     public static final ResourceLocation FRAME = ResourceIds.of(PneumaticMenus.MOD, "sync_semiblock");
 
     private PneumaticWire() {}
+
+    static ISimulationController simulation(SecurityStationHackingMenu board) {
+        return board.te == null ? null : board.te.getSimulationController();
+    }
 
     static net.minecraftforge.fluids.FluidStack filter(net.minecraft.world.level.material.Fluid selected) {
         return new net.minecraftforge.fluids.FluidStack(selected, 1000);

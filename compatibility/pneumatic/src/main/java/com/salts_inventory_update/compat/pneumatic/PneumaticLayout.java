@@ -24,7 +24,7 @@ final class PneumaticLayout {
                     image.height() / 2 - 8, width, 41), 0, 0);
         } else {
             int top = switch (machine) {
-                case "pressure_chamber_valve" -> 4; // chamber volume in the original caption
+                case "pressure_chamber_valve", "security_station_hacking" -> 4; // dynamic status captions
                 case "charging_armor", "charging_drone", "charging_jackhammer",
                      "charging_minigun", "charging_amadron" -> 4; // return button starts at y=5
                 case "reinforced_chest", "tag_workbench", "security_station_main" -> 15;

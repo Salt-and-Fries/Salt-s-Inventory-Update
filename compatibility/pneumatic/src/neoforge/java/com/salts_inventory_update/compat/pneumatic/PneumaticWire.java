@@ -6,7 +6,9 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import io.netty.buffer.ByteBuf;
 import java.util.function.BiConsumer;
+import me.desht.pneumaticcraft.common.hacking.secstation.ISimulationController;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
+import me.desht.pneumaticcraft.common.inventory.SecurityStationHackingMenu;
 import me.desht.pneumaticcraft.common.inventory.LogisticsMenu;
 import me.desht.pneumaticcraft.common.network.PacketGuiButton;
 import me.desht.pneumaticcraft.common.network.PacketSyncSmartChest;
@@ -30,6 +32,10 @@ final class PneumaticWire {
     static final ResourceLocation FRAME = me.desht.pneumaticcraft.common.network.PacketSyncSemiblock.TYPE.id();
 
     private PneumaticWire() {}
+
+    static ISimulationController simulation(SecurityStationHackingMenu board) {
+        return board.blockEntity == null ? null : board.blockEntity.getSimulationController();
+    }
 
     static net.neoforged.neoforge.fluids.FluidStack filter(net.minecraft.world.level.material.Fluid selected) {
         return new net.neoforged.neoforge.fluids.FluidStack(selected, 1000);

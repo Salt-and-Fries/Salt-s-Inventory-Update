@@ -47,7 +47,12 @@ public final class PneumaticWindows implements DesktopNativeTemplate<AbstractCon
         }
     }
 
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        PneumaticBoard.opened(context.model(), context.minecraft().player);
+    }
+
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        PneumaticBoard.closed(context.model());
         stream.clear();
     }
 }
