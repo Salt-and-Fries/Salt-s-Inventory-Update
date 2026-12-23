@@ -1,0 +1,58 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ProductiveWindowTest {
+    private static DesktopNativeView view(DesktopNativeView.Slot... slots) {
+        var image = new DesktopWindowBounds(0, 0, 202, 166);
+        return new DesktopNativeView("test", image, image, List.of(slots), List.of());
+    }
+
+    private static DesktopNativeView.Slot slot(int id, int x, int y, boolean player) {
+        return new DesktopNativeView.Slot(id, new DesktopWindowBounds(x, y, 18, 18), player, true);
+    }
+
+    @Test void expansionAddsOnlyTheUpgradeStripAndKeepsItsHitMapping() {
+        var bottle = slot(0, 85, 16, false);
+        var player = slot(11, 7, 83, true);
+        var base = ProductiveWindow.layout("advanced_beehive", view(bottle, player));
+        assertEquals(1, base.regions().size());
+        assertTrue(base.placements(player.bounds()).isEmpty());
+        assertEquals(1, base.placements(bottle.bounds()).size());
+
+        var first = slot(11, 177, 7, false);
+        var last = slot(14, 177, 61, false);
+        var expanded = ProductiveWindow.layout("advanced_beehive", view(bottle, first, last, player));
+        assertEquals(2, expanded.regions().size());
+        assertEquals(new DesktopWindowBounds(170, 54, 18, 18), expanded.placements(last.bounds()).get(0).bounds());
+        assertTrue(expanded.placements(first.bounds()).get(0).interactive());
+        assertTrue(expanded.placements(player.bounds()).isEmpty());
+    }
+
+    @Test void gaugesRemainAvailableWithoutIngredients() {
+        var plan = ProductiveWindow.layout("foundry_controller", view(slot(0, 177, 7, false)));
+        assertEquals(1, plan.placements(new DesktopWindowBounds(7, 16, 44, 54)).size());
+        assertEquals(1, plan.placements(new DesktopWindowBounds(155, 16, 14, 54)).size());
+    }
+
+    @Test void cryoCatalogueKeepsSearchAndOmitsInventoryBesideIt() {
+        var plan = ProductiveWindow.layout("cryo_stasis", view());
+        assertEquals(1, plan.placements(new DesktopWindowBounds(10, 147, 85, 9)).size());
+        assertEquals(1, plan.placements(new DesktopWindowBounds(107, 53, 18, 18)).size());
+        assertTrue(plan.placements(new DesktopWindowBounds(107, 83, 18, 18)).isEmpty());
+        assertTrue(plan.placements(new DesktopWindowBounds(107, 141, 18, 18)).isEmpty());
+    }
+
+    @Test void indexerIncludesItsThirteenthColumnAndEighthRow() {
+        var first = slot(0, 11, 15, false);
+        var last = slot(103, 227, 141, false);
+        var menu = ProductiveWindow.layout("gene_indexer", view(first, last, slot(104, 47, 173, true)));
+        assertEquals(new DesktopWindowBounds(11, 15, 234, 144), menu.regions().get(0).source());
+        assertTrue(menu.placements(last.bounds()).get(0).interactive());
+    }
+}
