@@ -24,6 +24,7 @@ abstract class ControlBoxEditorMixin implements DesktopNativeTextInput {
             desc = @Desc(owner = ControlBoxUiContainer.class, value = "onGuiAction", args = {String.class, CompoundTag.class})))
     private boolean siu$edit(ControlBoxUiContainer menu, String action, CompoundTag data) {
         var screen = (AbstractContainerScreen<?>) (Object) this;
+        System.out.println("SIU_PEN action=" + action + " menu=" + (screen.getMenu() == menu));
         return screen.getMenu() == menu && PenEditor.useOriginalTransport(screen, action, data);
     }
 }

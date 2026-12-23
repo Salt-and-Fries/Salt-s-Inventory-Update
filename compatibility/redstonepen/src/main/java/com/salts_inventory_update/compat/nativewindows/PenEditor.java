@@ -38,6 +38,8 @@ public final class PenEditor extends CompactNativeTemplate<OrderedFrames> {
                     new byte[]{(byte) (values.getBoolean("withrca") ? 1 : 0)});
             default -> throw new IllegalArgumentException("Unexpected control box edit");
         };
+        System.out.println("SIU_PEN action=" + action + " outcome=" + outcome + " hosted="
+                + (DesktopClientApi.findHostedMenu(screen.getMenu().containerId, screen.getMenu().getType()) == screen.getMenu()));
         return outcome == DesktopNativePayload.UNHOSTED;
     }
 
