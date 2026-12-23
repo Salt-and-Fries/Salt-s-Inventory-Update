@@ -1,7 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,8 +12,8 @@ final class StationPackets {
     static final Class<?> BUFFER = RegistryFriendlyByteBuf.class;
     private StationPackets() {}
 
-    static RegistryFriendlyByteBuf buffer(byte[] bytes, RegistryAccess registries) {
-        return NativePayloads.buffer(bytes, registries);
+    static RegistryFriendlyByteBuf buffer(byte[] bytes, Player player) {
+        return NativePayloads.buffer(bytes, player.registryAccess());
     }
 
     static void register(MenuType<AbstractContainerMenu> menu) throws ReflectiveOperationException {

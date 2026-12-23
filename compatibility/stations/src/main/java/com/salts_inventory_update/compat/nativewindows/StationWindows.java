@@ -21,7 +21,7 @@ public final class StationWindows implements DesktopNativeTemplate<AbstractConta
                 var constructor = Class.forName(StationSupport.MENU).asSubclass(AbstractContainerMenu.class)
                     .getConstructor(int.class, Inventory.class, StationPackets.BUFFER);
                 DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
-                    var buffer = StationPackets.buffer(data, player.registryAccess());
+                    var buffer = StationPackets.buffer(data, player);
                     try {
                         var menu = constructor.newInstance(id, player.getInventory(), buffer);
                         if (buffer.isReadable()) throw new IllegalArgumentException("Trailing station opening data");

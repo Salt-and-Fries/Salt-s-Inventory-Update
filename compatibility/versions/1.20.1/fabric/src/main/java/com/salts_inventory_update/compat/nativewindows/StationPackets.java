@@ -6,7 +6,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler
 import com.salts_inventory_update.compat.ResourceIds;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Method;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -16,7 +16,7 @@ final class StationPackets {
     static final Class<?> BUFFER = FriendlyByteBuf.class;
     private StationPackets() {}
 
-    static FriendlyByteBuf buffer(byte[] bytes, RegistryAccess registries) {
+    static FriendlyByteBuf buffer(byte[] bytes, Player player) {
         return new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
     }
 
@@ -48,7 +48,7 @@ final class StationPackets {
     private static DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> handler(
             Method decode, java.util.function.Function<FriendlyByteBuf, Object> codec) {
         return context -> {
-            var data = buffer(context.data(), context.player().registryAccess());
+            var data = buffer(context.data(), context.player());
             try {
                 var packet = decode.invoke(codec.apply(data), data);
                 if (data.isReadable()) throw new IllegalArgumentException("Trailing station request data");
