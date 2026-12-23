@@ -323,6 +323,18 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        def framedFile = ['1.21.1':9137677, '26.1.2':10398621][extension.parent.name]
+        if (extension.name == 'neoforge' && framedFile != null) {
+            def framedApi = extension.parent.name == '1.21.1' ? 'classic' : 'modern'
+            ['main', framedApi].each { part ->
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/framed/src/${part}/java"))
+            }
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'framedblocks-441647') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:framedblocks-441647:${framedFile}") { transitive = false }
+        }
         def flowFile = ['1.21.1':6787236, '26.1.2':9567236, '26.2':9565960, '26.3':9567172][extension.parent.name]
         if (extension.name == 'neoforge' && flowFile != null) {
             def flowFormat = extension.parent.name == '1.21.1' ? 'variants' : 'resources'

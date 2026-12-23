@@ -10,6 +10,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenMachines", "initializeCommon");
+            initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedMenus", "initializeCommon");
             initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowMenus", "initializeCommon");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
         }
@@ -61,6 +62,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenClient", "initializeClient");
+            initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedWindows", "initializeClient");
             initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");
         }
