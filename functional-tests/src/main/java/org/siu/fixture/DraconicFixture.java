@@ -94,6 +94,14 @@ public final class DraconicFixture {
             var state = block.defaultBlockState();
             level.setBlock(origin, state, 3);
             block.setPlacedBy(level, origin, state, player, new ItemStack(block.asItem()));
+            if (id.equals("draconicevolution:crafting_core")) {
+                // Six independent, unobstructed paths on the east face. The core
+                // discovers and links the real injectors through its normal scan.
+                var injector = registry.apply("draconicevolution:wyvern_crafting_injector").defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.WEST);
+                for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+                    level.setBlock(origin.offset(4, dy, dz), injector, 3);
+            }
             return;
         }
 

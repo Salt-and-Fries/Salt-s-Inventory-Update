@@ -12352,6 +12352,7 @@ public final class InWorldGameplayHarness {
             int expected = playerSlots + switch (label) {
                 case "de-flux_gate", "de-fluid_gate" -> 0;
                 case "de-disenchanter" -> 3;
+                case "de-crafting_core" -> 2;
                 default -> 4;
             };
             var definition = field(activeWindow, "apiDefinition");
@@ -12401,6 +12402,10 @@ public final class InWorldGameplayHarness {
             if (name.endsWith("_gate")) {
                 flow(name, "maxFlow", 35, 135);
                 flow(name, "minFlow", 61, 47);
+                return;
+            }
+            if (name.equals("de-crafting_core")) {
+                fusion(name);
                 return;
             }
             if (name.equals("de-disenchanter")) {
@@ -12463,6 +12468,103 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(step + "-server", Long.valueOf(amount).equals(task.join())), 6);
         }
 
+        private static final String[] FUSION_INPUTS = {"draconium_core", "draconium_ingot", "draconium_ingot",
+                "basic_relay_crystal", "wyvern_energy_core", "basic_relay_crystal"};
+
+        private static net.minecraft.world.item.Item deItem(String key) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", "draconicevolution:" + key);
+        }
+
+        private static boolean injectors(Object tile, boolean filled) {
+            var attached = (List<?>) call(tile, "getInjectors");
+            if (attached.size() != FUSION_INPUTS.length) return false;
+            var required = new java.util.ArrayList<net.minecraft.world.item.Item>();
+            for (var item : FUSION_INPUTS) required.add(deItem(item));
+            for (var injector : attached) {
+                var stack = (ItemStack) call(injector, "getInjectorStack");
+                if (!filled) {
+                    if (!stack.isEmpty()) return false;
+                } else {
+                    if (stack.getCount() != 1 || !required.remove(stack.getItem())) return false;
+                }
+            }
+            return !filled || required.isEmpty();
+        }
+
+        private static boolean supply(boolean filled) {
+            var inventory = player().getInventory();
+            if (inventory.countItem(Items.DIAMOND_AXE) != (filled ? 0 : 1)) return false;
+            for (var item : FUSION_INPUTS) {
+                int count = java.util.Collections.frequency(java.util.Arrays.asList(FUSION_INPUTS), item);
+                if (inventory.countItem(deItem(item)) != (filled ? 0 : count)) return false;
+            }
+            return true;
+        }
+
+        private static void fusion(String name) {
+            addTankInventory(name);
+            // Leave one free inventory slot for two existing machine stacks.
+            // JEI's own preview counts the input cells freed later and allows
+            // the transfer. The server must not commit just the first return.
+            add("de-fusion-seed", () -> server(() -> {
+                var inventory = player().getInventory();
+                inventory.clearContent();
+                for (int i = 0; i < 35; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+                inventory.setItem(9, new ItemStack(Items.DIAMOND_AXE));
+                for (int i = 0; i < FUSION_INPUTS.length; i++)
+                    inventory.setItem(10 + i, new ItemStack(deItem(FUSION_INPUTS[i])));
+                var tile = field(serverMenu(), "tile");
+                call(tile, "setCatalystStack", new ItemStack(Items.COAL, 3));
+                call(tile, "setOutputStack", new ItemStack(Items.BOOK));
+                player().inventoryMenu.broadcastFullState();
+                return supply(false) && injectors(tile, false);
+            }), () -> taskDone() && currentSession().menu().getSlot(41).getItem().getCount() == 3
+                    && currentSession().menu().getSlot(42).getItem().is(Items.BOOK)
+                    && mc.player.getInventory().countItem(Items.STONE) == 28 * 64,
+                    () -> check("de-fusion-owned", Boolean.TRUE.equals(task.join())), 10);
+            var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+            var point = nativeCraftingButton("de-jei", deItem("wyvern_axe"), true, transfer);
+            add("de-fusion-short", () -> clickAt(point[0], point[1]),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 10);
+            add("de-fusion-verify", () -> server(() -> {
+                var inventory = player().getInventory();
+                var menu = serverMenu();
+                var catalyst = menu.getSlot(41).getItem();
+                var output = menu.getSlot(42).getItem();
+                return inventory.countItem(Items.STONE) == 28 * 64 && inventory.getItem(35).isEmpty()
+                        && inventory.countItem(Items.COAL) == 0 && inventory.countItem(Items.BOOK) == 0
+                        && supply(false) && injectors(field(menu, "tile"), false)
+                        && catalyst.is(Items.COAL) && catalyst.getCount() == 3
+                        && output.is(Items.BOOK) && output.getCount() == 1;
+            }), InWorldGameplayHarness::taskDone, () -> check("de-rollback", Boolean.TRUE.equals(task.join())
+                    && carried() == 0), 6);
+            add("de-fusion-room", () -> server(() -> {
+                player().getInventory().setItem(34, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(34).isEmpty(), () -> {}, 7);
+            add("de-fusion-fill", () -> transfer[0].transfer().accept(true),
+                    () -> currentSession().menu().getSlot(41).getItem().is(Items.DIAMOND_AXE)
+                            && currentSession().menu().getSlot(42).getItem().isEmpty()
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            add("de-fusion-authority", () -> server(() -> {
+                var inventory = player().getInventory();
+                var menu = serverMenu();
+                return inventory.countItem(Items.STONE) == 27 * 64 && inventory.countItem(Items.COAL) == 3
+                        && inventory.countItem(Items.BOOK) == 1 && menu.getSlot(41).getItem().is(Items.DIAMOND_AXE)
+                        && menu.getSlot(42).getItem().isEmpty() && supply(true) && injectors(field(menu, "tile"), true);
+            }), InWorldGameplayHarness::taskDone, () -> check("de-conserved", Boolean.TRUE.equals(task.join())
+                    && carried() == 0), 6);
+            add("de-fusion-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null && call(field(currentSession().menu(), "tile"), "getActiveRecipe") != null,
+                    () -> capture("de-fusion-ready"), 8);
+            add("de-fusion-craft", () -> machineClick(109, 119),
+                    () -> Boolean.TRUE.equals(call(field(currentSession().menu(), "tile"), "isCrafting")),
+                    () -> capture("de-fusion-started"), 8);
+            add("de-fusion-confirm", () -> server(() -> call(field(serverMenu(), "tile"), "isCrafting")),
+                    InWorldGameplayHarness::taskDone, () -> check("de-crafting-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         private static void disenchant(String name) {
             addTankInventory(name);
             for (int input : new int[]{0, 1}) {
@@ -12511,7 +12613,7 @@ public final class InWorldGameplayHarness {
 
         private static void machine(String name, String block, String menu, int slots) {
             if (switch (name) {
-                case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-flux_gate", "de-fluid_gate" -> true;
+                case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);

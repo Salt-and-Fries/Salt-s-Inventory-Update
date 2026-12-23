@@ -7,6 +7,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
+import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -31,9 +32,12 @@ import net.minecraft.world.inventory.MenuType;
 public final class DraconicMachines implements DesktopServerWindowHandler<AbstractContainerMenu, Void> {
     static final String MOD = "draconicevolution";
     static final String FLOW_GATE = MOD + ":flow_gate";
+    static final String FUSION = MOD + ":fusion_crafting_core";
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
+    static final ResourceLocation CRAFT = DraconicVersion.channel("craft");
+    static final ResourceLocation TRANSFER = DraconicVersion.channel("transfer");
     static final ResourceLocation FLOW = DraconicVersion.channel("flow");
     static final ResourceLocation CONTROL = DraconicVersion.channel("control");
     static final ResourceLocation EXTRACT = DraconicVersion.channel("extract");
@@ -49,6 +53,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         DesktopEnvironment.registerIntegration(MOD, () -> {
             bind(FLOW_GATE);
             bind(GENERATOR);
+            bind(FUSION);
             bind(TRANSFUSER);
             bind(DISENCHANTER);
         });
@@ -60,13 +65,17 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         DraconicVersion.bind(type);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new DraconicMachines());
-        if (key.equals(DISENCHANTER)) DesktopServerApi.registerNativePayload(type, EXTRACT, DraconicMachines::extract);
+        if (key.equals(FUSION)) {
+            DesktopServerApi.registerNativePayload(type, CRAFT, DraconicMachines::craft);
+            DesktopServerApi.registerNativePayload(type, TRANSFER, DraconicMachines::transfer);
+        } else if (key.equals(DISENCHANTER)) DesktopServerApi.registerNativePayload(type, EXTRACT, DraconicMachines::extract);
         else if (key.equals(FLOW_GATE)) DesktopServerApi.registerNativePayload(type, FLOW, DraconicMachines::flow);
         else DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
     }
 
     private static boolean supported(AbstractContainerMenu menu) {
-        return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu;
+        return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu
+                || menu instanceof FusionCraftingCoreMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -139,6 +148,24 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         } finally {
             buffer.release();
         }
+    }
+
+    private static void craft(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (context.data().length == 0 && context.menu() instanceof FusionCraftingCoreMenu menu && active(context, menu)) {
+            menu.tile.startCraft();
+            context.broadcastChanges();
+        }
+    }
+
+    private static void transfer(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (!(context.menu() instanceof FusionCraftingCoreMenu menu) || !active(context, menu)
+                || menu.tile.isCrafting() || !context.carriedStack().isEmpty()) return;
+        byte[] data = context.data();
+        if (data.length < 2 || data.length > 257 || (data[0] != 0 && data[0] != 1)) return;
+        var id = ResourceLocation.tryParse(new String(data, 1, data.length - 1, StandardCharsets.UTF_8));
+        if (id == null) return;
+        var recipe = DraconicVersion.recipe(context.player(), id);
+        if (recipe != null && FusionTransfer.move(menu, recipe, data[0] == 1)) context.broadcastChanges();
     }
 
     private static void extract(DesktopServerPayloadContext<AbstractContainerMenu> context) {

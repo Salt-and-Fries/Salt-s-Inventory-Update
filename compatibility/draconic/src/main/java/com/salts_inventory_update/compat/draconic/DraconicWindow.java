@@ -12,16 +12,19 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
+import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -121,10 +124,21 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         // CCL normally refreshes this on the next tick, which can still
         // refer to the previous desktop window during a fast click.
         getModularGui().getDirectRoot().updateMouseOver(x, y, false);
+        return withOwner(() -> release ? getModularGui().mouseReleased(x, y, button) : getModularGui().mouseClicked(x, y, button));
+    }
+
+    public void recipeTransfer(Runnable action) {
+        if (getMenu() instanceof FusionCraftingCoreMenu) withOwner(() -> {
+            action.run();
+            return true;
+        });
+    }
+
+    private boolean withOwner(BooleanSupplier action) {
         var previous = ACTIVE.get();
         ACTIVE.set(this);
         try {
-            return release ? getModularGui().mouseReleased(x, y, button) : getModularGui().mouseClicked(x, y, button);
+            return action.getAsBoolean();
         } finally {
             if (previous == null) ACTIVE.remove();
             else ACTIVE.set(previous);
@@ -153,10 +167,23 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         return false;
     }
 
+    public static boolean transfer(ResourceLocation recipe, boolean maximum) {
+        var owner = ACTIVE.get();
+        if (owner == null || !(owner.getMenu() instanceof FusionCraftingCoreMenu)) return false;
+        var id = recipe.toString().getBytes(StandardCharsets.UTF_8);
+        DesktopClientApi.routeNativePayload(owner, DraconicMachines.TRANSFER,
+                ByteBuffer.allocate(1 + id.length).put((byte) (maximum ? 1 : 0)).put(id).array());
+        return true;
+    }
+
     public static boolean tileAction(Object tile, Consumer<MCDataOutput> write, int action) {
         var owner = ACTIVE.get();
         if (owner == null || owner.getMenu().tile != tile) return false;
         var menu = owner.getMenu();
+        if (menu instanceof FusionCraftingCoreMenu && action == 0) {
+            DesktopClientApi.routeNativePayload(owner, DraconicMachines.CRAFT, new byte[0]);
+            return true;
+        }
         boolean extract = menu instanceof DisenchanterMenu && action == 1;
         boolean gate = menu instanceof FlowGateMenu && (action == 0 || action == 1);
         if (!extract && !gate) return false;

@@ -1,6 +1,6 @@
 """Real Draconic Evolution machines using the publisher's modular CodeChickenLib renderer."""
 
-from . import pack
+from . import fts, pack
 
 MOD = "draconicevolution"
 SCREEN = "com.brandon3055.draconicevolution.client.gui."
@@ -60,9 +60,11 @@ def stage(version, game):
     if source == "atm10":
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
-        files = [next(f for f in lock["files"] if f["project"] == project) for project in (223565, 231382, 242818)]
+        files = [next(f for f in lock["files"] if f["project"] == project) for project in (223565, 231382, 242818, 238222, 1689768)]
     else:
-        runtime, files = source, FORGE
+        runtime = source
+        files = [*FORGE, *(record for record in fts.pins(version) if record["project"] in (238222, 1689768))]
+    jei = {key: fts.PROFILES[version][1][key] for key in ("jei", "mezz_config")}
     for record in files:
         pack.download(record, game)
-    return runtime, {MOD: de, "brandonscore": brandons, "codechickenlib": ccl}, {"source": source, "files": files}
+    return runtime, {MOD: de, "brandonscore": brandons, "codechickenlib": ccl, **jei}, {"source": source, "files": files}
