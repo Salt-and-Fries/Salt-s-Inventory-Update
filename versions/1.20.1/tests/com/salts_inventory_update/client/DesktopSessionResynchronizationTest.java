@@ -6,12 +6,15 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.network.DesktopPackets.DesktopOpenSessionPayload;
+import com.salts_inventory_update.network.DesktopPackets.DesktopSlotPayload;
+import io.netty.buffer.Unpooled;
 import java.lang.reflect.*;
 import java.util.*;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.NonNullList;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
@@ -38,6 +41,39 @@ final class DesktopSessionResynchronizationTest {
         set(InventoryDesktopScreen.class,"singleton",previousSingleton);
         for(int id:snapshots)cache().remove(id);
     }
+
+    @Test @SuppressWarnings("unchecked")
+    void cursorOnlyRevisionGovernsNextClickWithoutReopeningOrTouchingAnotherMenu() throws Exception {
+        var states = (Map<Integer, Integer>) field(DesktopContainerClient.class, "SESSION_STATE_IDS");
+        var before = new LinkedHashMap<>(states);
+        Method next = DesktopContainerClient.class.getDeclaredMethod("stateIdFor", int.class);
+        next.setAccessible(true);
+        var wire = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            states.clear();
+            states.put(17, 32767);
+            states.put(18, 14);
+            assertNull(DesktopSlotPayload.revision(17, -1, 1));
+            assertNull(DesktopSlotPayload.revision(17, 5, 5));
+            assertNull(DesktopSlotPayload.revision(0, 2, 3));
+            assertFalse(DesktopContainerClient.consumeRevision(new DesktopSlotPayload(17, 0, 9, ItemStack.EMPTY)));
+            DesktopSlotPayload.revision(17, 32767, 0).write(wire);
+            assertTrue(DesktopContainerClient.consumeRevision(new DesktopSlotPayload(wire)));
+            assertEquals(0, next.invoke(null, 17));
+            assertTrue(DesktopContainerClient.consumeRevision(DesktopSlotPayload.revision(17, 0, 1)));
+            assertEquals(1, next.invoke(null, 17));
+            assertEquals(14, next.invoke(null, 18));
+            states.remove(17);
+            assertTrue(DesktopContainerClient.consumeRevision(DesktopSlotPayload.revision(17, 1, 2)));
+            assertEquals(-1, next.invoke(null, 17));
+            assertEquals(Map.of(18, 14), states);
+        } finally {
+            states.clear();
+            states.putAll(before);
+            wire.release();
+        }
+    }
+
     @Test void sameLifetimeSnapshotRetainsPublicHandleNativeMenuAndPreview() throws Exception {
         Fixture fixture=fixture();
         var update=payload(29,new ItemStack(Items.OAK_PLANKS,12),17);

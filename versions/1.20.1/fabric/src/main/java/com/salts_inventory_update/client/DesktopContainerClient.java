@@ -238,6 +238,7 @@ public final class DesktopContainerClient {
                     authorizedToken, openingData == null ? new byte[0] : openingData.data()));
         });
         register(DesktopSlotPayload.TYPE, DesktopSlotPayload::new, payload -> {
+            if (consumeRevision(payload)) return;
             if (payload.sessionId() > DesktopPackets.PLAYER_MENU_SESSION) {
                 SESSION_STATE_IDS.put(payload.sessionId(), payload.stateId());
             }
@@ -1290,6 +1291,15 @@ public final class DesktopContainerClient {
             return playerMenuToken;
         }
         return SESSION_TOKENS.getOrDefault(sessionId, 0L);
+    }
+
+    static boolean consumeRevision(DesktopSlotPayload payload) {
+        if (!payload.revisionOnly()) return false;
+        if (payload.sessionId() > DesktopPackets.PLAYER_MENU_SESSION && payload.stack().isEmpty() && payload.stateId() >= 0) {
+            // Never resurrect a closed menu. Open snapshots establish the key.
+            SESSION_STATE_IDS.replace(payload.sessionId(), payload.stateId());
+        }
+        return true;
     }
 
     private static int stateIdFor(int sessionId) {

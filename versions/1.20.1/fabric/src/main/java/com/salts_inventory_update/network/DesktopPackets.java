@@ -923,6 +923,20 @@ public final class DesktopPackets {
 
     public record DesktopSlotPayload(int sessionId, int slotIndex, int stateId, ItemStack stack) implements DesktopPacket {
         public static final ResourceLocation TYPE = DesktopPackets.id("desktop_slot");
+        // Real slot deltas have non-negative indices. Legacy cursor sync has
+        // no session id, so a menu that advances without changing a physical
+        // slot needs to publish its revision separately before the cursor.
+        private static final int REVISION_ONLY = -1;
+
+        public static @org.jspecify.annotations.Nullable DesktopSlotPayload revision(int sessionId, int previous, int current) {
+            if (sessionId <= PLAYER_MENU_SESSION || previous < 0 || current < 0 || previous == current) return null;
+            // Vanilla's 15-bit state id can wrap from 32767 to 0.
+            return new DesktopSlotPayload(sessionId, REVISION_ONLY, current, ItemStack.EMPTY);
+        }
+
+        public boolean revisionOnly() {
+            return slotIndex == REVISION_ONLY;
+        }
 
         public DesktopSlotPayload(FriendlyByteBuf buf) {
             this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), AutomaticCountCodec.read(buf));

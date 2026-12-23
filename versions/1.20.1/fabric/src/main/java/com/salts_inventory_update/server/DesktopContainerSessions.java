@@ -3521,6 +3521,7 @@ public final class DesktopContainerSessions {
         syncPlayerMenuState(player);
         ItemStack canonical = sessions.playerClickSnapshots.publishCursor(player.inventoryMenu);
         for (Session session : sessions.sessions.values()) {
+            session.publishRevision(player);
             if (!ItemStack.matches(canonical, session.menu.getCarried())) {
                 session.menu.setCarried(canonical.copy());
             }
@@ -3595,12 +3596,7 @@ public final class DesktopContainerSessions {
             if (session.menu == menu && session.visibleToClient) {
                 int slotIndex = menu.getResultSlotIndex();
                 Slot resultSlot = menu.getSlot(slotIndex);
-                send(player, new DesktopSlotPayload(
-                    session.sessionId,
-                    slotIndex,
-                    menu.getStateId(),
-                    resultSlot.getItem().copy()
-                ));
+                session.publishSlot(player, slotIndex, resultSlot.getItem());
                 return;
             }
         }
@@ -4344,6 +4340,7 @@ public final class DesktopContainerSessions {
         private final byte[] openingData;
         private final int replacesSessionId;
         private boolean initialSnapshotSent;
+        private int publishedStateId = -1;
         private @Nullable CompoundTag merchantSyncState;
         private @Nullable MenuProvider nativeProvider;
         private @Nullable Consumer<FriendlyByteBuf> nativeWriter;
@@ -4381,6 +4378,19 @@ public final class DesktopContainerSessions {
             this.sourceKey = sourceKey;
             this.openingData = openingData.clone();
             this.replacesSessionId = replacesSessionId;
+        }
+
+        private void publishSlot(ServerPlayer player, int slot, ItemStack stack) {
+            publishedStateId = menu.getStateId();
+            send(player, new DesktopSlotPayload(sessionId, slot, publishedStateId, stack.copy()));
+        }
+
+        private void publishRevision(ServerPlayer player) {
+            var revision = DesktopSlotPayload.revision(sessionId, publishedStateId, menu.getStateId());
+            if (revision != null) {
+                publishedStateId = revision.stateId();
+                send(player, revision);
+            }
         }
 
         private void releaseSourceLock() {
@@ -4891,13 +4901,14 @@ public final class DesktopContainerSessions {
                         : this.session.companion.owners.keySet().stream().mapToInt(Integer::intValue).toArray(), false
                 ));
             }
+            this.session.publishedStateId = menu.getStateId();
             send(this.player, new DesktopOpenSessionPayload(
                 this.session.sessionId,
                 this.session.menuTypeId,
                 this.session.specialKind,
                 this.session.entityId,
                 this.session.columns,
-                menu.getStateId(),
+                this.session.publishedStateId,
                 this.session.visibleToClient,
                 this.session.transferSupported(),
                 this.session.sourceKey,
@@ -4914,7 +4925,7 @@ public final class DesktopContainerSessions {
         @Override
         public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
             DesktopDebug.trace("server send slot player={} session={} slot={} stack={}", this.player.getName().getString(), this.session.sessionId, slot, stack);
-            send(this.player, new DesktopSlotPayload(this.session.sessionId, slot, menu.getStateId(), stack.copy()));
+            this.session.publishSlot(this.player, slot, stack);
         }
 
         @Override
@@ -4922,6 +4933,7 @@ public final class DesktopContainerSessions {
             // Native clicked()/slotsChanged() may broadcast before the shared
             // cursor commits. Publish only the final canonical cursor/revision.
             if (CURSOR_MUTATION_MENU.get() == menu) return;
+            this.session.publishRevision(this.player);
             ItemStack canonicalCarried = this.canonicalCarried(menu);
             DesktopDebug.trace("server send carried player={} session={} stack={}", this.player.getName().getString(), this.session.sessionId, canonicalCarried);
             send(this.player, new DesktopCarriedPayload(canonicalCarried));

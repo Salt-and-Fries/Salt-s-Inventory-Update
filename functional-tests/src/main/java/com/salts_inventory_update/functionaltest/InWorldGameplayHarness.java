@@ -14746,9 +14746,16 @@ public final class InWorldGameplayHarness {
                 long stored = ((Number) call(call(menu, "getFrequency"), "getTotalItemCount")).longValue();
                 // 1.20 mirrors the canonical stack into every open menu. Later
                 // targets empty detached cursors as soon as the callback returns.
-                return new long[]{stored, player().inventoryMenu.getCarried().getCount(), menu.getCarried().getCount()};
+                return new long[]{stored, player().inventoryMenu.getCarried().getCount(), menu.getCarried().getCount(),
+                        menu.getStateId()};
             }), InWorldGameplayHarness::taskDone, () -> {
-                var observed = (long[]) task.join();
+                var server = (long[]) task.join();
+                if (legacy) {
+                    var clickState = (Number) call(DesktopContainerClient.class, "stateIdFor", currentSession().sessionId());
+                    record(step + "-revision", clickState.longValue() == server[3] ? "PASS" : "FAIL",
+                            "Next action state " + clickState + ", server menu state " + server[3]);
+                }
+                var observed = java.util.Arrays.copyOf(server, 3);
                 var wanted = new long[]{expected, cursor, legacy ? cursor : 0};
                 boolean exact = java.util.Arrays.equals(observed, wanted);
                 record(step + "-balance", exact ? "PASS" : "FAIL", "QIO, player cursor, menu cursor "
