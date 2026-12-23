@@ -11,6 +11,8 @@
     "RefinedFlowWorkMixin",
     "RefinedTaskWatcherMixin",
     "RefinedNetworkMixin",
+    "RefinedExtraStorageMixin",
+    "RefinedDiskInterfaceMixin",
     "RefinedPatternSource",
     "RefinedPatternGridMixin",
     "ChargerTickMixin",

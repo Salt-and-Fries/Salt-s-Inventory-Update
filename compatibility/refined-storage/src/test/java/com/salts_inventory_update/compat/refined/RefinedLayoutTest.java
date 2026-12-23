@@ -24,6 +24,20 @@ final class RefinedLayoutTest {
         return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets));
     }
 
+    @Test void tieredMachinesResolveOnlyTheirOwnMenuTypes() {
+        var menus = RefinedTiers.menus(List.of("grid"));
+        assertEquals(43, menus.size());
+        assertEquals(43, menus.stream().distinct().count());
+        for (String tier : List.of("elite", "ultra", "mega", "creative")) {
+            assertTrue(menus.contains("cabletiers:" + tier + "_destructor"));
+            assertTrue(menus.contains("cabletiers:" + tier + "_disk_interface"));
+            assertTrue(menus.contains("cabletiers:" + tier + "_autocrafter"));
+        }
+        assertTrue(menus.containsAll(List.of("grid", "extrastorage:advanced_exporter", "extrastorage:iron_crafter",
+                "extrastorage:block_256k", "extrastorage:block_1048576b_fluid")));
+        assertFalse(menus.stream().anyMatch(id -> id.startsWith("extradisks:")));
+    }
+
     @Test void stretchableGridKeepsEveryResourceAndSearchControlButNoInventoryRows() {
         for (int rows : List.of(3, 11, 15, 26)) {
             int end = 19 + 18 * rows;

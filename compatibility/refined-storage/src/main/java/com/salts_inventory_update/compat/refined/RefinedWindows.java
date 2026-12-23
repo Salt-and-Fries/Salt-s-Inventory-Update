@@ -26,7 +26,7 @@ public final class RefinedWindows {
     private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
     private static final Set<String> GRIDS = Set.of("grid", "crafting_grid", "pattern_grid",
             "portable_grid_block", "portable_grid_item", "wireless_grid", "wireless_crafting_grid");
-    private static final List<String> MENUS = List.of("controller", "disk_drive", "disk_interface",
+    private static final List<String> MENUS = RefinedTiers.menus(List.of("controller", "disk_drive", "disk_interface",
             "grid", "crafting_grid", "pattern_grid", "portable_grid_block", "portable_grid_item", "wireless_grid",
             "item_storage_block", "fluid_storage_block", "interface", "detector", "wireless_transmitter",
             "network_transmitter", "importer", "exporter", "external_storage", "destructor", "constructor",
@@ -36,7 +36,7 @@ public final class RefinedWindows {
             "refinedstorage_quartz_arsenal:wireless_crafting_grid", "refinedtypes:network_energizer",
             "refinedflowanalytics:flow_grid", "refinedflowanalytics:flow_monitor", "refinedflowanalytics:flow_detector",
             "rsinsertexportupgrade:insert_upgrade", "rsinsertexportupgrade:export_upgrade",
-            "rsinsertexportupgrade:magnet_upgrade");
+            "rsinsertexportupgrade:magnet_upgrade"));
 
     private RefinedWindows() {}
 
@@ -59,6 +59,10 @@ public final class RefinedWindows {
             // A single priority edit writes INSERT then EXTRACT on the same channel.
             // Keep both edits until acknowledged, without coalescing their different keys.
             bindOrdered(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
+            if (key.startsWith("cabletiers:")) RefinedCables.bind(type, name);
+            if (key.startsWith("extrastorage:") && !name.endsWith("_crafter")) resources(type);
+            if (name.equals("wireless_autocrafting_monitor") && DesktopEnvironment.isModLoaded("universalgrid"))
+                RefinedUniversal.monitor(type);
             if (GRIDS.contains(name)) {
                 RefinedVersion.bindGrid(type);
                 bind(type, GridExtractPacket.PACKET_TYPE, GridExtractPacket.STREAM_CODEC, GridExtractPacket::handle);
@@ -75,6 +79,7 @@ public final class RefinedWindows {
                     bind(type, CraftingGridRecipeTransferPacket.PACKET_TYPE, CraftingGridRecipeTransferPacket.STREAM_CODEC, CraftingGridRecipeTransferPacket::handle);
                 }
                 case "pattern_grid" -> {
+                    if (DesktopEnvironment.isModLoaded("cabletiers")) RefinedCables.pattern(type);
                     resources(type);
                     bind(type, PatternGridClearPacket.PACKET_TYPE, PatternGridClearPacket.STREAM_CODEC, (packet, ctx) -> PatternGridClearPacket.handle(ctx));
                     bind(type, PatternGridCreatePatternPacket.PACKET_TYPE, PatternGridCreatePatternPacket.STREAM_CODEC, (packet, ctx) -> PatternGridCreatePatternPacket.handle(ctx));
@@ -109,10 +114,12 @@ public final class RefinedWindows {
                      "flow_monitor" -> resources(type);
             }
         }
+        com.salts_inventory_update.compat.CompatibilityBootstrap.initialize("extrastorage",
+                "com.salts_inventory_update.compat.refined.RefinedExtraStorage", "install");
         return Set.copyOf(available);
     }
 
-    private static void resources(MenuType<AbstractContainerMenu> type) {
+    static void resources(MenuType<AbstractContainerMenu> type) {
         bind(type, ResourceSlotChangePacket.PACKET_TYPE, ResourceSlotChangePacket.STREAM_CODEC, ResourceSlotChangePacket::handle);
         bind(type, ResourceSlotAmountChangePacket.PACKET_TYPE, ResourceSlotAmountChangePacket.STREAM_CODEC, ResourceSlotAmountChangePacket::handle);
         bind(type, ResourceFilterSlotChangePacket.PACKET_TYPE, ResourceFilterSlotChangePacket.STREAM_CODEC, ResourceFilterSlotChangePacket::handle);

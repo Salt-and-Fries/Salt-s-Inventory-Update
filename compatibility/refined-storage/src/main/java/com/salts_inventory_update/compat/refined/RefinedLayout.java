@@ -26,7 +26,7 @@ final class RefinedLayout {
         // progress labels and tabs. The desktop supplies the draggable title.
         var body = new DesktopWindowBounds(4, top, width - 8, height - top);
         var plan = DesktopNativeLayout.builder().keep("work", body, left, 0);
-        if (!view.screenType().endsWith(".AutocrafterScreen") && !view.screenType().endsWith(".MagnetScreen")) {
+        if (!view.screenType().endsWith("AutocrafterScreen") && !view.screenType().endsWith(".MagnetScreen")) {
             int right = view.widgets().stream().map(DesktopNativeView.Widget::bounds)
                     .filter(w -> w.x() > 6 && w.x() < width - 6 && w.y() <= 15 && w.y() + w.height() > 6)
                     .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);

@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from qa.atm import client, fabric, reference
+from qa.atm import client, fabric, reference, refined
 
 
 def write_jar(path, mod, version="1.0"):
@@ -25,6 +25,16 @@ class FabricFixtureTests(unittest.TestCase):
         self.assertEqual(request.call_args.args[0].full_url,
                          "https://cdn.modrinth.com/data/VQhDBNs8/versions/ydaPp966/"
                          "aeinfinitybooster-fabric-2.1.2%2Bmc1.20.1.jar")
+
+    def test_original_disk_interfaces_report_the_publisher_client_type_only(self):
+        for tier in ("elite", "ultra", "mega", "creative"):
+            label = f"rs-cable-{tier}_disk_interface"
+            block = refined.TIERED_CABLES[label]
+            self.assertEqual(block, f"cabletiers:{tier}_disk_interface")
+            self.assertEqual(refined.native_tier_menu(label, block), f"cabletiers:{tier}_destructor")
+            normal = f"rs-cable-{tier}_interface"
+            self.assertEqual(refined.native_tier_menu(normal, refined.TIERED_CABLES[normal]),
+                             f"cabletiers:{tier}_interface")
 
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
         for scenario in ("refined", "rsroutes", "rsaddons", "rstiers"):

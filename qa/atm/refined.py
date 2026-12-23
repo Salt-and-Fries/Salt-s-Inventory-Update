@@ -93,7 +93,11 @@ def tier_blocks(loader):
     return TIERED_CABLES if loader == "fabric" else TIERED_CABLES | EXTRA_BLOCKS | DISKS
 
 
-def tier_menu(label, block):
+def native_tier_menu(label, block):
+    # Both published clients call Menus.getTieredDestructors in the disk
+    # interface constructor. Only the unmodified observer expects that ID.
+    if label in TIERED_CABLES and block.endswith("_disk_interface"):
+        return block.removesuffix("_disk_interface") + "_destructor"
     if label in DISKS:
         return "refinedstorage:" + block.split("_", 1)[1]
     return block

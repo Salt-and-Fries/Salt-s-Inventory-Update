@@ -524,7 +524,11 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rstiers" and label in plan["blocks"]:
             block = plan["blocks"][label]
-            if (frame["block"], frame["menu"]) != (block, refined.tier_menu(label, block)):
+            if label in refined.TIERED_CABLES and label.endswith("_disk_interface"):
+                expected = "com.ultramega.cabletiers.common.storage.diskinterface.TieredDiskInterfaceScreen"
+                if frame["screen"] != expected:
+                    raise RuntimeError(f"Wrong disk interface screen for {label}: {frame['screen']}")
+            if (frame["block"], frame["menu"]) != (block, refined.native_tier_menu(label, block)):
                 raise RuntimeError(f"Wrong tiered storage menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
