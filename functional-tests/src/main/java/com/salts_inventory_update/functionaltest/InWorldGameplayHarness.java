@@ -4288,7 +4288,14 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
-            if (label.startsWith("fish-")) RouterProbe.layout(label, "gear");
+            if (label.startsWith("fish-")) {
+                boolean bin = label.equals("fish-bin");
+                RouterProbe.layout(label, bin ? "stall" : "gear");
+                String key = (VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "block." : "item.")
+                        + (bin ? "selling_bin.selling_bin" : "starcatcher.tackle_box");
+                check(label + "-title", translatedTitle(key));
+                check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
+            }
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
             if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-") || label.startsWith("fish-")) {
                 var menu = currentSession().menu();
@@ -5686,14 +5693,6 @@ public final class InWorldGameplayHarness {
             addStickOptions(StickFixture.APPLIED);
         }
 
-        private static void nativeClick(int x, int y) {
-            var view = nativeScreen();
-            double px = (int) call(view, "getGuiLeft") + x;
-            double py = (int) call(view, "getGuiTop") + y;
-            mouseOn(view, "mouseClicked", px, py, left(), 0, 0);
-            mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
-        }
-
         static void instrument(String name, String id) {
             add(name + "-seed", () -> server(() -> {
                 player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item(id)));
@@ -5767,7 +5766,7 @@ public final class InWorldGameplayHarness {
                             && sessions().isEmpty(), () -> capture("ae2-flux-accessor"), 8);
             for (boolean output : new boolean[]{false, true}) {
                 String label = output ? "ae2-flux-output" : "ae2-flux-fast";
-                add(label, () -> AeNetworkProbe.nativeClick(15, output ? 86 : 31),
+                add(label, () -> nativeClick(15, output ? 86 : 31),
                         () -> AeFluxFixture.configured(mc.player.containerMenu, output), () -> capture(label), 8);
                 add(label + "-server", () -> server(() -> AeFluxFixture.stored(serverLevel().getBlockEntity(origin), output)),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
@@ -7618,6 +7617,13 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("fluxgrid")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var route = entry.split("=");
+                FluxProbe.run(route[0], route[1], route[2]);
+            }
             return;
         }
         if (SCENARIO.equals("reactors")) {
@@ -14206,6 +14212,79 @@ public final class InWorldGameplayHarness {
                     && !serverMenu().getSlot(history).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())
                             && carried() == 0 && mc.player.getInventory().countItem(Items.EMERALD) == 7), 7);
+        }
+    }
+
+    private static void nativeClick(int x, int y) {
+        var view = nativeScreen();
+        double px = (int) call(view, "getGuiLeft") + x;
+        double py = (int) call(view, "getGuiTop") + y;
+        mouseOn(view, "mouseClicked", px, py, left(), 0, 0);
+        mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static final class FluxProbe {
+        static void run(String label, String source, String menu) {
+            boolean held = source.endsWith("_configurator");
+            boolean admin = source.equals("fluxnetworks:admin_configurator");
+            var owner = new java.util.concurrent.atomic.AtomicReference<AbstractContainerMenu>();
+            add(label + "-prepare", () -> server(() -> {
+                var level = serverLevel();
+                var p = player();
+                var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                p.setItemInHand(hand, ItemStack.EMPTY);
+                if (held) {
+                    level.removeBlock(origin, false);
+                    p.setItemInHand(hand, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", source)));
+                } else {
+                    var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", source);
+                    level.setBlock(origin, block.defaultBlockState(), 3);
+                    block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                }
+                return null;
+            }), () -> taskDone() && (held
+                    ? mc.level.isEmptyBlock(origin) && mc.player.getMainHandItem().getItem() == registryValue("ITEM", source)
+                    : mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", source)),
+                    () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(held ? origin.below() : origin)), 8);
+            add(label + "-open", () -> {
+                var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                if (admin) mc.gameMode.useItem(mc.player, hand);
+                else mc.gameMode.useItemOn(mc.player, hand, HostedInput.hit(mc, held ? origin.below() : origin));
+            }, () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu, () -> {
+                owner.set(mc.player.containerMenu);
+                var provider = field(owner.get(), "mProvider");
+                check(label + "-provider", owner.get().getType() == registryValue("MENU", menu)
+                        && owner.get().slots.isEmpty() && sessions().isEmpty()
+                        && nativeScreen().getClass().getSimpleName().equals(held ? "GuiFluxAdminHome" : "GuiFluxDeviceHome")
+                        && (held ? provider.getClass().getName().endsWith((admin ? "ItemAdmin" : "ItemFlux") + "Configurator$Provider")
+                                 : provider == mc.level.getBlockEntity(origin)));
+                capture(label);
+            }, 12);
+            if (label.equals("fn-flux_controller")) {
+                var tabs = List.of("Selection", "Wireless", "Connections", "Statistics", "Members", "Settings", "Create", "Home");
+                for (int i = 0; i < tabs.size(); i++) {
+                    var tab = tabs.get(i);
+                    String page = "fn-" + tab.toLowerCase(java.util.Locale.ROOT);
+                    String screen = tab.equals("Home") ? "GuiFluxDeviceHome" : "GuiTab" + tab;
+                    int x = tab.equals("Create") ? 156 : 20 + ((i + 1) % tabs.size()) * 18;
+                    add(page, () -> nativeClick(x, -8),
+                            () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(screen),
+                            () -> {
+                                check(page + "-owner", nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                                        && view.getMenu() == owner.get() && owner.get() == mc.player.containerMenu && sessions().isEmpty());
+                                capture(page);
+                            }, 8);
+                }
+            }
+            add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null, () -> {}, 7);
+            add(label + "-closed", () -> server(() -> {
+                var p = player();
+                return p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
+                        && (!held || p.getMainHandItem().getItem() == registryValue("ITEM", source));
+            }), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-return", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
         }
     }
 

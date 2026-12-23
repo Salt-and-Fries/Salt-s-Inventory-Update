@@ -2359,6 +2359,8 @@ final class NativeReference {
             else if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
             else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
             else if (plan.scenario.equals("ars")) ArsFixture.open(mc, id);
+            else if (id.equals("fluxnetworks:flux_configurator"))
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin.below()));
             else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view

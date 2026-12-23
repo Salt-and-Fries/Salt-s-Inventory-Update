@@ -27,6 +27,9 @@ final class NativeOnlyMenus {
         // Hephaestus' modern workbench moves the world camera to the table,
         // sets its own GUI scale and restores both from the real screen lifecycle.
         "hephaestus_tools:arsenal_workbench",
+        // All eight tabs reuse one slotless FluxMenu. Its live provider owns
+        // the tile or held configurator and tracks the viewer until removed().
+        "fluxnetworks:flux_menu",
         // Extreme Reactors uses ZeroCore's own menu listener and control
         // tree for the slotless machine dashboards and port editors.
         "bigreactors:reactorcontroller", "bigreactors:reactoraccessportfluid", "bigreactors:reactorcontrolrod",
