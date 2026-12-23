@@ -1,0 +1,115 @@
+# Occultism and Modonomicon
+
+These are isolated GitHub Actions clients and integrated servers, each using
+the same original builds as its corresponding pack. [The fixture](../../qa/atm/occultism.py)
+selects files from the [pack locks](../../qa/atm/README.md). ATM10 uses 1.21.1
+NeoForge with Occultism 1.228.0 (10080419) and Modonomicon 1.123.4 (10412313).
+ATM11 uses 26.1.2 NeoForge with Occultism 1.268.1 (10302953),
+Modonomicon 2.26.0 (10414142) and Code Defined GUI 1.13.0. Occultism
+1.268.1 loads its JEI plugin on client logout while opening a world. Without
+JEI even the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234856746) failed, as did [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234876415).
+Both ATM11 profiles now include its pack JEI and Mezz Config. This leaves
+standalone upstream launch without JEI unresolved.
+
+| Profile | ATM10 original | ATM10 desktop | ATM11 original | ATM11 desktop |
+| --- | --- | --- | --- | --- |
+| occultism | [cda2fb34](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234851665) | [1a5506b7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237529959) | [5390ea4f](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235980341) | [1a5506b7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237535562) |
+| satchels | [0614a539](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239051162) | [76e768e6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248039847) | [281f5c12](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243535680) | [76e768e6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248045219) |
+| occnet | [0a565218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243117650) | [10840d4d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249676926) | [0614a539](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239046053) | [10840d4d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249682034) |
+| spirits, first three entities | [44bbae6b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246591449) | [44bbae6b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246601560) | [44bbae6b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246596228) | [44bbae6b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246606465) |
+
+## Machines and inherited menus
+
+The dimensional mineshaft (10 machine cells) and dimensional battlefield
+(28 machine cells) open through their actual blocks. Compare the empty and
+loaded controls with the original title and texture. SIU removes the lower
+36 player slots from the host and exposes them in the inventory window.
+On 26.1.2 the native layout required extra title clearance and emitted a
+duplicate title. The padding correction followed the first desktop runs.
+The same profiles use the Iesnium Anvil and Spirit Grindstone, taking
+actual repair results with Shift and checking input consumption on the
+server. Each desktop run recorded 36 checks and eight captures.
+
+## Satchels and tablet
+
+The large storage satchel grows from 117 cells on ATM10 to 119 on ATM11.
+The last row and item shading must follow the upstream build. The six common
+cases use the main hand, offhand, worn Curios backpack hotkey, both ritual
+tiers and ender storage. A matching decoy checks that item type alone never
+selects a lock. The probes cover restricted ritual ingredients, final-slot
+persistence, forced source replacement, lock release and a new session.
+ATM11 adds both hands of the wormhole tablet and keeps the full ring artwork.
+The server binds each session to the actual source reference.
+
+The desktop runs recorded 108 checks with six captures and 144 with eight.
+At GUI scale 2 in a 1280 × 900 frame, the largest panel cannot fit wholly
+beside a centered, locked player inventory. The fixture moves the inventory
+to check separation and restores its lock. SIU leaves the chosen lock intact.
+Further checks should include player-selected positions and narrow viewports.
+
+## Storage controller, stable wormhole and storage remote
+
+The original requests and periodic replies have no desktop session ID.
+`OccultStorage` accepts only known operations from the authenticated, visible
+menu, checks the loaded controller and link, and routes replies to that
+window. The original controller still determines stock, crafting and cost.
+The list uses virtual controls distinct from real crafting and player slots.
+Snapshots use an ordered stream per session, capped at 16 MiB with at most
+24 KiB per fragment. This shares the Refined Storage Classic framing covered
+by [a831ce97](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240048732).
+
+The [first ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243106823) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243112240) withdrawal probes
+exposed a cursor loss. Native take and insert handlers send their held-item
+reply before broadcasting state. SIU now commits the server's computed cursor
+to the active session at that point, before detached-menu synchronization can
+clear it. The same callback order was checked in the five published builds.
+Search later exposed an obsolete hover target on the clear button in
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248029404) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248034889). Dispatch now uses the
+current native cell hit test and handles mode tabs independently.
+
+The two 10840d4d jobs each recorded 85 checks and 11 captures. They use
+actual controller contents (23 emeralds and seven diamonds), a linked
+wormhole and a bound remote. They withdraw diamonds, allow only two to fit
+back, repeat insertion against full storage and check all five remaining
+on the cursor. They also exercise search, clear, mode selection, JEI
+emerald-block transfer into the actual remote grid, collection and
+conservation. The shared JEI bridge retains station coverage in
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243122955) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243128031) at 0a565218.
+Large lists, concurrent players, linked machine orders and scaling still
+need dedicated live checks.
+
+## Spirits and guidebooks
+
+Use the owner's empty hand while crouching to open a Foliot or transporter.
+A timer on a 26.1.2 transporter crashes the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244235933) and
+[unadjusted desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244539224) because the native layout lacks
+`frame.main.age_bar`. The standard transport ritual has no expiry.
+The reference therefore records a timed standard Foliot and permanent
+transporter. SIU also exercises the timed transporter by supplying that
+single missing native node. Both classic filters (14 virtual cells and
+text) and modern item filters retain upstream persistence and ownership.
+The entity tests verify real slot contents and close on removal.
+[ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248055382) also checks the physical list filter.
+
+Both calling books, the modern familiar tablet and the Dictionary of Spirits
+use standalone screens. The managed-machine book needs two linked endpoints
+for upstream synchronization. The fixture links it to a placed furnace.
+Modonomicon's node view and double-page reader stay native. The original
+node view saves state on `onClose` and uses the Escape handler to close the
+screen stack. No duplicate inventory or hosted session should remain.
+
+## Remaining targets
+
+The same registration paths include Occultism on Forge 1.20.1 (8194681),
+NeoForge 26.2 (9405797) and 26.3 (10302959). Inspecting those releases
+does not establish gameplay parity. Exercise the same four fixture groups
+on each, especially Forge packet IDs, recipe decoding and older spirit
+filters. Inspect dedicated server and simultaneous-player behavior separately.
+
+Across the twelve Modonomicon releases listed in [targets](targets.csv) the
+book manager owns normal book screens. This does not demonstrate every
+book's content, Fabric behavior or the newer optional associated-entry
+tooltip. The pack's ATM11 Dictionary of Spirits contains no associated-item
+entries. A content pack defining one is needed to test holding Alt over a
+linked stack. The listing's 26.1.2 NeoForge 2.27.0 also differs from the
+actual ATM11 build.
