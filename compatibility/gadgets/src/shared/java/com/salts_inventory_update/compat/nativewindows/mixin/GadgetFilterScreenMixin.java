@@ -3,7 +3,8 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
-import com.salts_inventory_update.compat.ResourceIds;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
@@ -17,7 +18,8 @@ abstract class GadgetFilterScreenMixin implements DesktopNativeWidgetInput {
         if (point == null || point.x() < 7 || point.x() >= 169 || point.y() < 17 || point.y() >= 71) return false;
         if (button == 0 || button == 1) {
             int cell = (int) (point.x() - 7) / 18 + (int) (point.y() - 17) / 18 * 9;
-            ((DesktopInputContext<?, ?>) context).sendPayload(ResourceIds.of("salts_inventory_compat", "mininggadgets/sample"),
+            ((DesktopInputContext<?, ?>) context).sendPayload(
+                    BuiltInRegistries.MENU.getKey(((AbstractContainerMenu) context.model()).getType()),
                     new byte[]{(byte) cell});
         }
         return true;

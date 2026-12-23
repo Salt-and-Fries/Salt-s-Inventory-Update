@@ -7,7 +7,7 @@ import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
-import com.salts_inventory_update.compat.ResourceIds;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,7 +38,7 @@ record MiningFilter(WrappedInventorySlots inventory) implements DesktopMenuBindi
             }
             throw new IllegalStateException("Missing filter gadget");
         });
-        DesktopServerApi.registerPayload(type, ResourceIds.of("salts_inventory_compat", "mininggadgets/sample"),
+        DesktopServerApi.registerPayload(type, BuiltInRegistries.MENU.getKey(type),
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             if (!context.visible() || context.player().isSpectator()
                     || !(context.menu() instanceof FilterContainer) || context.data().length != 1) return;

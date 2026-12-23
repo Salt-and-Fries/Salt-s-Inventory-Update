@@ -5416,6 +5416,15 @@ public final class InWorldGameplayHarness {
         }
 
         private static void held() {
+            var help = new DesktopWindowBounds(182, 7, 2, 2);
+            java.util.function.BooleanSupplier active = () -> RouterFixture.help(field(field(activeWindow, "apiState"), "screen"));
+            add("mr-help-on", () -> clickProjected(help, -1), active::getAsBoolean, () -> {}, 6);
+            add("mr-help", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(15, 25, 2, 2), 0);
+                hudPointerAt(point[0], point[1]);
+                call(screen(), "mouseMoved", point[0], point[1]);
+            }, active::getAsBoolean, () -> capture("mr-help"), 7);
+            add("mr-help-off", () -> clickProjected(help, -1), () -> !active.getAsBoolean(), () -> {}, 6);
             ItemStack[] before = new ItemStack[1];
             add("mr-toggle", () -> {
                 before[0] = mc.player.getMainHandItem().copy();
@@ -5435,6 +5444,23 @@ public final class InWorldGameplayHarness {
             add("mr-ghost-verify", () -> server(() -> !serverMenu().getSlot(0).hasItem()
                             && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(Items.DIAMOND) == 5),
                     InWorldGameplayHarness::taskDone, () -> check("mr-ghost-conserved", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void chemical(String id, RouterFixture.Chemical control) {
+            String[] selected = new String[1];
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", id);
+            add(control.step(), () -> {
+                selected[0] = control.read(mc.player.getMainHandItem());
+                clickProjected(new DesktopWindowBounds(control.x() - 8, control.y() - 8, 16, 16), -1);
+            }, () -> mc.player.getMainHandItem().is(item)
+                    && !selected[0].equals(control.read(mc.player.getMainHandItem())), () -> {
+                selected[0] = control.read(mc.player.getMainHandItem());
+                capture(control.step());
+            }, 8);
+            add(control.step() + "-state", () -> server(() -> player().getMainHandItem().is(item)
+                            && selected[0].equals(control.read(player().getMainHandItem()))
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check(control.step() + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static void modFilter() {
@@ -15489,6 +15515,8 @@ public final class InWorldGameplayHarness {
         if (mining) addMiningFilter(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
+        var chemical = RouterFixture.Chemical.forItem(itemId);
+        if (chemical != null) RouterProbe.chemical(itemId, chemical);
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
         if (chisel) chiselActions(label);
         if (magnet) {

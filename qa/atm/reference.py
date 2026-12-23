@@ -429,6 +429,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child", "mr-parent"),
                                      devices[client.modular.PULLER][1]))
         required.update(dict.fromkeys((*client.modular.MOD_STEPS, "mr-nested"), devices[client.modular.BASE + "mod_filter"][1]))
+        required.update({label: devices[item][1] for label, item in client.modular.CHEMICAL.items() if item in devices})
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
@@ -797,6 +798,8 @@ def verify(plan, expected, output):
                 item = client.modular.PULLER
             if label in client.modular.MOD_STEPS:
                 item = client.modular.BASE + "mod_filter"
+            if label in client.modular.CHEMICAL:
+                item = client.modular.CHEMICAL[label]
             if item:
                 expected_item_menu = devices[item][0]
         if plan["scenario"] == "aether" and label.startswith("aether-"):

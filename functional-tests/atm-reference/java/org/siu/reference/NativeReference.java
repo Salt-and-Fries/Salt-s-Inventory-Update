@@ -1454,6 +1454,21 @@ final class NativeReference {
                 "Installed filter missing after return")), () -> true, 5, () -> {}));
     }
 
+    private void chemicalModule(String id, RouterFixture.Chemical control) {
+        String[] selected = new String[1];
+        steps.add(new Step(control.step(), () -> {
+            selected[0] = control.read(mc.player.getMainHandItem());
+            Client.click(containerScreen(), control.x(), control.y());
+        }, () -> mc.player.getMainHandItem().is(Client.item(id))
+                && !selected[0].equals(control.read(mc.player.getMainHandItem())), 8, () -> {
+            selected[0] = control.read(mc.player.getMainHandItem());
+            capture(control.step(), id);
+        }));
+        steps.add(new Step(control.step() + "-state", () -> server(p -> require(
+                p.getMainHandItem().is(Client.item(id)) && selected[0].equals(control.read(p.getMainHandItem())),
+                "Chemical module setting did not reach server")), () -> true, 6, () -> {}));
+    }
+
     private void routerModFilter(String id) {
         steps.add(new Step("mr-mod-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 5, 5, () -> {}));
@@ -1472,6 +1487,12 @@ final class NativeReference {
     }
 
     private void routerFilter(String id) {
+        steps.add(new Step("mr-help-on", () -> Client.click(containerScreen(), 183, 8),
+                () -> RouterFixture.help(containerScreen()), 6, () -> {}));
+        steps.add(new Step("mr-help", () -> Client.hover(mc, containerScreen(), 16, 26),
+                () -> RouterFixture.help(containerScreen()), 7, () -> capture("mr-help", id)));
+        steps.add(new Step("mr-help-off", () -> Client.click(containerScreen(), 183, 8),
+                () -> !RouterFixture.help(containerScreen()), 6, () -> {}));
         ItemStack[] before = new ItemStack[1];
         steps.add(new Step("mr-toggle", () -> {
             before[0] = mc.player.getMainHandItem().copy();
@@ -1702,6 +1723,8 @@ final class NativeReference {
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
+        var chemical = RouterFixture.Chemical.forItem(id);
+        if (chemical != null) chemicalModule(id, chemical);
         if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT

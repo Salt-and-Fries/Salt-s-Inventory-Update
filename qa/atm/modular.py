@@ -6,8 +6,10 @@ BASE = "modularrouters:"
 ROUTER = BASE + "modular_router"
 PULLER = BASE + "puller_module_1"
 ROUTER_STEPS = ("mr-eco", "mr-installed", "mr-back")
-FILTER_STEPS = ("mr-toggle", "mr-ghost")
+FILTER_STEPS = ("mr-help", "mr-toggle", "mr-ghost")
 MOD_STEPS = ("mr-mod-added", "mr-mod-removed")
+CHEMICAL = {"mr-direction": "mekanisticrouters:chemical_module_mk1",
+            "mr-section": "mekanisticrouters:chemical_refill_module"}
 FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + ("mr-child", "mr-nested", "mr-parent")
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
