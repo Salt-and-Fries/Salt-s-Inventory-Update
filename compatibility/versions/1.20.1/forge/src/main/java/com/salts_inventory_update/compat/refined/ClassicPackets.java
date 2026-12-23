@@ -6,7 +6,7 @@ import com.refinedmods.refinedstorage.network.craftingmonitor.*;
 import com.refinedmods.refinedstorage.network.grid.*;
 import com.refinedmods.refinedstorage.network.sync.*;
 import io.netty.buffer.Unpooled;
-import java.lang.reflect.Constructor;
+import com.salts_inventory_update.compat.LegacyContexts;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,31 +24,16 @@ import net.minecraftforge.network.NetworkEvent;
 final class ClassicPackets {
     private ClassicPackets() {}
 
-    private static final Constructor<NetworkEvent.Context> CONTEXT = contextConstructor();
-    private static Constructor<NetworkEvent.Context> contextConstructor() {
-        try {
-            var constructor = NetworkEvent.Context.class.getDeclaredConstructor(Connection.class, NetworkDirection.class, int.class);
-            constructor.setAccessible(true);
-            return constructor;
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Forge message context is unavailable", e);
-        }
-    }
-
     record Packet<P>(Class<? extends BaseContainerMenu> owner, Class<P> type, BiConsumer<P, FriendlyByteBuf> encoder,
                      Function<FriendlyByteBuf, P> decoder, BiConsumer<P, Supplier<NetworkEvent.Context>> handler,
                      BiPredicate<BaseContainerMenu, FriendlyByteBuf> guard) {
         void receive(FriendlyByteBuf data, Connection connection, NetworkDirection direction) {
             P packet = decoder.apply(data);
             if (data.isReadable()) throw new IllegalArgumentException("Trailing Refined Storage packet bytes");
-            try {
-                var context = CONTEXT.newInstance(connection, direction, 0);
-                // Desktop dispatch already runs on the receiving game thread.
-                // Forge enqueueWork runs inline here, inside the menu scope.
-                handler.accept(packet, () -> context);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Unable to construct Forge message context", e);
-            }
+            var context = LegacyContexts.play(connection, direction);
+            // Desktop dispatch already runs on the receiving game thread.
+            // Forge enqueueWork runs inline here, inside the menu scope.
+            handler.accept(packet, () -> context);
         }
 
         byte[] encode(int id, Object message) {

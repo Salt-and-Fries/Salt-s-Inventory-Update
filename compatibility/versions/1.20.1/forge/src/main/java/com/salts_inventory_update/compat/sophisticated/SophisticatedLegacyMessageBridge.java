@@ -1,6 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated;
 
-import java.lang.reflect.Constructor;
+import com.salts_inventory_update.compat.LegacyContexts;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -153,7 +153,7 @@ public final class SophisticatedLegacyMessageBridge {
                 throw new IllegalArgumentException("Trailing Sophisticated message bytes: " + buffer.readableBytes());
             }
             BiConsumer handlerFunction = (BiConsumer) invoke(type, "handler");
-            NetworkEvent.Context networkContext = context(connection, direction);
+            NetworkEvent.Context networkContext = LegacyContexts.play(connection, direction);
             handlerFunction.accept(message, (Supplier<NetworkEvent.Context>) () -> networkContext);
         } finally {
             buffer.release();
@@ -179,16 +179,6 @@ public final class SophisticatedLegacyMessageBridge {
             || name.equals("net.p3pp3rf1y.sophisticatedbackpacks.network.SBPPacketHandler")
             || name.equals("net.p3pp3rf1y.sophisticatedstorage.network.StoragePacketHandler"))) {
             throw new IllegalArgumentException("Unsupported Sophisticated packet handler " + name);
-        }
-    }
-
-    private static NetworkEvent.Context context(Connection connection, NetworkDirection direction) {
-        try {
-            Constructor<NetworkEvent.Context> constructor = NetworkEvent.Context.class.getDeclaredConstructor(Connection.class, NetworkDirection.class, int.class);
-            constructor.setAccessible(true);
-            return constructor.newInstance(connection, direction, 0);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Unable to create Sophisticated network context", exception);
         }
     }
 

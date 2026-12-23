@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.ssn;
 
 import io.netty.buffer.Unpooled;
+import com.salts_inventory_update.compat.LegacyContexts;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.function.Supplier;
@@ -33,8 +34,7 @@ public final class SsnTransport {
     public static void receive(Object message,Player player,boolean server){
         try{
             var connection=server?((net.minecraft.server.level.ServerPlayer)player).connection.connection:Minecraft.getInstance().getConnection().getConnection();
-            var ctor=NetworkEvent.Context.class.getDeclaredConstructor(net.minecraft.network.Connection.class,NetworkDirection.class,int.class);ctor.setAccessible(true);
-            var context=ctor.newInstance(connection,server?NetworkDirection.PLAY_TO_SERVER:NetworkDirection.PLAY_TO_CLIENT,0);
+            var context=LegacyContexts.play(connection,server?NetworkDirection.PLAY_TO_SERVER:NetworkDirection.PLAY_TO_CLIENT);
             Supplier<NetworkEvent.Context> supplier=()->context;
             Method handler=Arrays.stream(message.getClass().getDeclaredMethods()).filter(m->m.getName().equals("handleInternal")).findFirst().orElse(null);
             if(handler==null)handler=Arrays.stream(message.getClass().getDeclaredMethods()).filter(m->m.getName().equals("lambda$handle$0")).findFirst().orElseThrow();

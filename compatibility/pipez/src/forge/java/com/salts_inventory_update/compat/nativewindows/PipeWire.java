@@ -8,9 +8,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import com.salts_inventory_update.compat.ResourceIds;
-import net.minecraft.network.Connection;
+import com.salts_inventory_update.compat.LegacyContexts;
 import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkEvent;
 
 final class PipeWire {
     private static final Control[] TYPES = Control.values();
@@ -30,13 +29,6 @@ final class PipeWire {
     }
 
     static void execute(Message<?> packet, ServerPlayer player) {
-        try {
-            var constructor = NetworkEvent.Context.class.getDeclaredConstructor(
-                    Connection.class, NetworkDirection.class, int.class);
-            constructor.setAccessible(true);
-            packet.executeServerSide(constructor.newInstance(player.connection.connection, NetworkDirection.PLAY_TO_SERVER, 0));
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot supply Forge context for Pipez", failure);
-        }
+        packet.executeServerSide(LegacyContexts.play(player.connection.connection, NetworkDirection.PLAY_TO_SERVER));
     }
 }
