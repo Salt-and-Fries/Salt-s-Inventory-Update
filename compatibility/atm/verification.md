@@ -487,7 +487,7 @@ Each run records its own tested revision. A passed case applies to that configur
 ## Inventory overlays, portable sources and equipment
 
 - [Source leases](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189267912), [menu resilience](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189274413) and
-  [the API reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189281188) passed at `00f7bdab`. Worn backpacks
+  [the API contract](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189281188) passed at `00f7bdab`. Worn backpacks
   on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190258914) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189584745) exercised the Curios
   source lock, hotkey, forced replacement and release.
 - [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187485098) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187493154) at
@@ -532,4 +532,71 @@ Each run records its own tested revision. A passed case applies to that configur
   progressed through the portable cell but failed opening ExpandedAE's
   name editor. A desktop success cannot establish original-game parity
   for a view the upstream build cannot display.
+
+
+## Sessions, held items and attachments
+
+- At `cbd1c776`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194198099) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194192541) exercised 27 default Ender IO stations and a real
+  item and energy conduit bundle beside the smelter. Both followed the face hit, changed tabs,
+  toggled the extraction state, opened a nested filter and came back. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194212089)
+  and [desktop comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195825832) on 1.21.1 show the same channels and individual controls.
+  The comparison also exposed an incorrect I/O panel. The window grew but the player grid
+  was still visible where the 3D preview belonged. EnderCore renders this scene during
+  the caption pass on 1.21.1. `661f2c78` suppresses just the label flag and checks both
+  the dark background and rendered block. [26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195819827) uses a separate scene renderer.
+- [Coordinate input](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194224286) first reached the wrong server menu, then [lost keystrokes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195420985).
+  The desktop now ignores the constructor's initial text notification. An absolute edit
+  can replace an adjacent unsent edit to the same field on the same session. Other commands
+  preserve their order. The server uses the actual sheet and hand. The original scripts
+  [on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197267926) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197274095) and the desktops [on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197256197)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197262435) passed at `527f5e0e`. [Paired sheet](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198681493) and [printout](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198675639)
+  captures accompany the ghost resource, paper consumption, rename and closure checks.
+- [1.21.1 signal filters](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198650896) passed at `d28d2587`. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198669790)
+  and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198657753) failed the dye wheel interaction. Minecraft's 26.1.2
+  container screen can end scrolling without dispatching to the hovered child. The
+  original uses its existing clickable picker. The explicit desktop template now
+  forwards presses and scrolling inside the owning session with the same inverse geometry.
+  [Native 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200958254), [desktop 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200951927), [desktop 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200964134)
+  and the [two](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201000456) [machine runs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200994707) passed at `875640eb`. Timer, count,
+  single channel and both double-channel changes require server state. The server preserves
+  the active signal and live count.
+- [Stash previews](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196952205) and [overlap](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196958106) passed at `fea2ff17` with 59 checks
+  per release. [Tank and mounted storage checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196704661) passed. [Powah Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200130429)
+  and [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202261148) on 1.20.1 exercised reactor assembly with incidental pickups,
+  bucket filling and transfer. The [Fabric review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201392877) contains 23 paired views.
+- [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199830537) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199836657) inventory scans at `32f73f8b` each passed 29
+  checks with six frames. The inspection context now reports the owner's top so that
+  scan information clears both the title and screen edge. The 26.1.2 fixture checks
+  the complete Curios build string. [Relics on 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198644577) retains the localized
+  research hint. A native 1.21.1 deposit could change the carried item without
+  advancing the player's menu revision. Core now compares the already published
+  stack while the inventory is active, even with zero detached menus. [Live transfer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200969627)
+  and snapshot tests for [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200975618), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200982010) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200987540)
+  passed at `875640eb`.
+- Creative catalog render scopes preserve the original item renderer and clean up after
+  nested draws and exceptions. [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199672624), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200757976) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200763287)
+  ran the shared tests on Fabric. The earlier NeoForge selections found zero tests.
+
+## Pack routes and new machine families
+
+- [ATM10 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198998772), [ATM10 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198986420) and [ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198992449)
+  at `85fe7ce5` exposed an audit error. Macaw's registered example chest is not used
+  by the drawer counter. Both installed StorageTileEntity factories call ChestMenu.threeRows.
+  The desktop runs passed server pickup and return but failed the exact menu assertion.
+  `4443421f` corrects the type. [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199004164) stopped earlier on the duplicate
+  Theurgy creative entry. `77b037c1` orders original ATM11 block checks before Creative
+  and retains that failure as a failure.
+- [54 original Mekanism routes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200124523) at `1dee5119` include the four tiers of factory,
+  personal storage, tanks, machinery and QIO. The fixture checks the exact menu for each
+  block. This establishes the original layouts only. Multiblocks, held devices, Robit,
+  nested configuration windows and linked networks require further work.
+- [Refined Storage 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199581063) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199586259) recorded the original
+  stations at `406358fb`. Late registration of a Fabric compile dependency in `5878701b`
+  broke project configuration even on other loaders. The [initial layout run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201380570)
+  and the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201387038) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201575426) clients never reached validation.
+  Moving registration before Loom resolution restored the [four-target suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202244247)
+  at `4a9a0cff` with 16 executed cases. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202249520) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202255215)
+  gameplay jobs still failed. The latter transferred items through the grid but could
+  not return the cursor through an obscured cell. Pattern Grid also consulted a client
+  property during server slot classification.
 
