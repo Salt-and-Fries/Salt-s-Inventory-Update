@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -16,6 +18,8 @@ public final class KitchenWindows {
     }
 
     static void installStorage() {
+        DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
+                KitchenAppliances.MOD, KitchenAppliances::install));
         for (var appliance : KitchenAppliances.values()) {
             if (appliance == KitchenAppliances.OVEN) continue;
             NativeWindowPolish.install(KitchenAppliances.MOD, appliance.menu, view -> compose(appliance, view));

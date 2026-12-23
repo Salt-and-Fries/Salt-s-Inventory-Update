@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.SessionFragments;
 import net.minecraft.network.chat.Component;
 import net.blay09.mods.cookingforblockheads.menu.KitchenMenu;
@@ -12,6 +13,8 @@ public final class KitchenClient {
 
     public static void initializeClient() {
         KitchenWindows.installStorage();
+        DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
+                KitchenAppliances.MOD, KitchenSessions::install));
         NativeWindowPolish.installTemplate(KitchenAppliances.MOD, KitchenAppliances.OVEN.menu, KitchenView::new);
         for (String menu : KitchenSessions.MENUS)
             NativeWindowPolish.installTemplate(KitchenAppliances.MOD, menu, KitchenView::new);

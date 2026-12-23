@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
@@ -32,9 +34,13 @@ public final class KitchenSessions {
 
     public static void initializeCommon() {
         KitchenAppliances.initializeCommon();
+        DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(KitchenAppliances.MOD, KitchenSessions::install));
+    }
+
+    static synchronized void install() {
         for (String name : MENUS) {
             var type = NativeMenuSupport.type(name);
-            if (type == null) continue;
+            if (type == null || !KitchenAppliances.INSTALLED.add(type)) continue;
             boolean openingData = !name.endsWith(":cooking_table") || KitchenClick.TABLE_POSITION;
             NativeMenuSupport.bindNative(type, openingData, new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
@@ -42,7 +48,6 @@ public final class KitchenSessions {
                     return slot.index >= 0 && slot.index < 21;
                 }
             }, null);
-            NativeMenuSupport.support(type, KitchenMenu.class.getName(), openingData);
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             bind(type, RequestAvailableCraftablesMessage.TYPE, KitchenCodecs.AVAILABLE, RequestAvailableCraftablesMessage::handle);
             bind(type, RequestSelectionRecipesMessage.TYPE, KitchenCodecs.SELECT, RequestSelectionRecipesMessage::handle);
