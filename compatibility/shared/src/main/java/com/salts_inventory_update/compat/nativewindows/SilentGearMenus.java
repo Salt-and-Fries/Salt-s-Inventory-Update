@@ -80,7 +80,7 @@ final class SilentGearMenus {
             var item = Class.forName("net.silentchaos512.gear.item.blueprint.book.BlueprintBookItem");
             var select = item.getMethod("setSelectedSlot", ItemStack.class, int.class);
             var id = Objects.requireNonNull(BuiltInRegistries.MENU.getKey(book)).withPath("desktop_select_blueprint");
-            DesktopServerApi.registerPayload(book, id,
+            DesktopServerApi.registerNativePayload(book, id,
                     (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> select(context, item, select));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot bind Blueprint Book selection", failure);
