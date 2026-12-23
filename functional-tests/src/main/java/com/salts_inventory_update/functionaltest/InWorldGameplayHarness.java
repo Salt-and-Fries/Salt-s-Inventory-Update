@@ -4057,7 +4057,8 @@ public final class InWorldGameplayHarness {
                         && Boolean.FALSE.equals(field(definition, "failed"))
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals(
-                                label.startsWith("aether-") ? label : "machine")));
+                                label.startsWith("aether-") ? label :
+                                label.equals("colony-rack") || label.equals("colony-grave") ? "native-slots" : "machine")));
             }
             if (label.startsWith("evil-") && !label.equals("evil-blood_chest")) {
                 int sockets = 0;

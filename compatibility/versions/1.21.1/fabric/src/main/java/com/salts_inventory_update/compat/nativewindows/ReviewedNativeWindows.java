@@ -32,6 +32,7 @@ public final class ReviewedNativeWindows {
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
+        ColonyMenus.initialize();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
@@ -157,6 +158,7 @@ public final class ReviewedNativeWindows {
             UncraftingWindow.install();
         }
         McJtyWindows.initializeClient(128);
+        ColonyWindows.install();
         NativeWindowPolish.installTemplate("torchmaster", "torchmaster:feral_flare_lantern", LanternWindow::new);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
