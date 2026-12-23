@@ -19,9 +19,11 @@ final class ArtificeWindow implements DesktopNativeTemplate<AbstractContainerMen
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        // Each socket occupies a 24 pixel cell. Eight cells extend past the original 176 pixel image.
-        int halfWidth = 60;
-        int top = 12;
+        // The musket barrel rotates within six pixels of the native left edge.
+        // Keep the full preview below the original underlined title. A longer
+        // modifier row may extend beyond both ends of the 176-pixel preview.
+        int halfWidth = 88;
+        int top = 16;
         for (var slot : context.nativeView().slots()) {
             if (!slot.active() || slot.player()) continue;
             halfWidth = Math.max(halfWidth, Math.abs(slot.bounds().x() + 9 - 88) + 12);
