@@ -236,7 +236,7 @@ def selection(mc, scenario):
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
     elif scenario == "farming":
         from . import farming
-        files = farming.PINS[mc]["fabric"]
+        files = farming.pins(mc, "fabric")
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
     elif scenario == "corelib":

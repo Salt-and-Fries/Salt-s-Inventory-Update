@@ -7,10 +7,7 @@ from . import kitchen
 MOD = "farmingforblockheads"
 PACKAGE = "net.blay09.mods.farmingforblockheads.client.gui.screen."
 PACKS = {"1.21.1": ("atm10", "21.1.14", "21.0.68"), "26.1.2": ("atm11", "26.1.2.6", "26.1.2.16")}
-PINS = {mc: {loader: [pin, next(p for p in kitchen.PINS[mc][loader] if p["project_id"] == "MBAkmtvl")]
-             for loader, pin in loaders.items()}
-        for mc, loaders in json.loads(Path(__file__).with_suffix(".json").read_bytes()).items()}
-PROFILES = tuple(PINS)
+PROFILES = kitchen.PROFILES
 SLOTS = {"farm-market": 50, "farm-shipping_bin": 48, "farm-fishing_barrel": 45}
 
 
@@ -23,5 +20,11 @@ def screen(label):
     return PACKAGE + label.split("-")[1].title().replace("_", "") + "Screen"
 
 
+def pins(mc, loader):
+    market = json.loads(Path(__file__).with_suffix(".json").read_bytes())[mc][loader]
+    balm, = [p for p in kitchen.PINS[mc][loader] if p["project_id"] == "MBAkmtvl"]
+    return [market, balm]
+
+
 def stage(version, game):
-    return kitchen.stage_pair(version, game, MOD, PACKS, PINS)
+    return kitchen.stage_pair(version, game, MOD, PACKS, pins)

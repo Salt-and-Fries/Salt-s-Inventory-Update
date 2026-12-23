@@ -39,7 +39,7 @@ def screen(label):
 
 
 def stage(version, game):
-    return stage_pair(version, game, MOD, PACKS, PINS)
+    return stage_pair(version, game, MOD, PACKS, lambda mc, loader: PINS[mc][loader])
 
 
 def stage_pair(version, game, project, packs, pins):
@@ -50,7 +50,7 @@ def stage_pair(version, game, project, packs, pins):
             target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
                        if t["minecraft"] == version and t["loader"] == loader]
             runtime = target["qa_runtime"]["neoforge"]
-        files = pins[version][loader]
+        files = pins(version, loader)
         mods = game / "mods"
         mods.mkdir(parents=True, exist_ok=True)
         expected = {}
