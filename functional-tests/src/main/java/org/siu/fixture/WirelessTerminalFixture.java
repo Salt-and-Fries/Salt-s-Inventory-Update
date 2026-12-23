@@ -76,6 +76,7 @@ public final class WirelessTerminalFixture {
             ScanFixture.seed(player, lookup.apply(ScanFixture.TOOL));
             createGrid(server, access, lookup, Items.CLAY_BALL);
         } else if (CRAFTING.equals(item)) createGrid(server, access, lookup);
+        else if (AeRequesterFixture.WIRELESS.equals(item)) access = AeRequesterFixture.radio(server, access);
         // Use the public linking and charging APIs. These work with both the
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
@@ -114,7 +115,7 @@ public final class WirelessTerminalFixture {
     }
 
     public static boolean startsGrid(String item) {
-        return CRAFTING.equals(item) || AeKeyFixture.ARCANE_WT.equals(item);
+        return CRAFTING.equals(item) || AeKeyFixture.ARCANE_WT.equals(item) || AeRequesterFixture.WIRELESS.equals(item);
     }
 
     static void createGrid(MinecraftServer server, BlockPos access, Function<String, Item> lookup) {

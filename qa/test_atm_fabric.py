@@ -45,7 +45,7 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertIn(profile, client.PROFILES)
                 self.assertIn(profile, reference.PROFILES)
                 fixture_mod = "sophisticatedbackpacks" if profile.startswith("backpack-") else "sophisticatedstorage"
-                ae = {"XxWD5pD3": "ae2", "JiOqfoFM": "extendedae", "UhW5uCKw": "glodium",
+                ae = {"XxWD5pD3": "ae2", "JiOqfoFM": "extendedae", "UhW5uCKw": "glodium", "E6BFl96N": "merequester",
                       "jjuIRIVr": "megacells", "9s6osm5g": "cloth-config", "pNabrMMw": "ae2wtlib"}
 
                 def stage(pin, path):

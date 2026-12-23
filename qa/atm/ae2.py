@@ -223,10 +223,28 @@ def wireless_actions(version):
     return actions
 
 
+REQUESTER = "merequester:requester"
+REQUESTER_TERM = "merequester:requester_terminal"
+REQUESTER_WT = "merequester:wireless_requester_terminal"
+REQUESTER_CLIENT = "com.almostreliable.merequester."
+REQUESTER_SCREENS = {REQUESTER: REQUESTER_CLIENT + "client.RequesterScreen",
+                     REQUESTER_TERM: REQUESTER_CLIENT + "client.RequesterTerminalScreen",
+                     REQUESTER_WT: REQUESTER_CLIENT + "compat.wtlib.ReqWirelessTerminalScreen"}
+
+
+def requester_actions(version):
+    actions = {"ae2-request-disabled": REQUESTER, "ae2-request-template": REQUESTER,
+               "ae2-request-terminal-active": REQUESTER_TERM}
+    if version != "1.20.1":
+        actions["ae2-request-wireless-disabled"] = REQUESTER_WT
+    return actions
+
+
 def checks(version):
     if version in PORTABLE_RUNTIME:
         return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
     card_checks = {name + "-single-session" for name in card_actions(version)}
+    card_checks.update(name + "-authority" for name in requester_actions(version))
     card_checks.update(f"ae2-card-{action}-{edit}-{check}" for action, edits in card_edits(version).items()
                        for edit in edits for check in ("hit", "authority"))
     if version == "1.20.1":
@@ -251,6 +269,7 @@ FABRIC_BLOCKS = {
         "caner", "ex_drive", "ex_inscriber", "ex_interface", "ex_io_port",
         "ex_molecular_assembler", "ex_pattern_provider", "ingredient_buffer", "wireless_connect")},
     **{"ae2-" + name: "megacells:" + name for name in ("mega_interface", "mega_pattern_provider")},
+    "ae2-requester": REQUESTER,
 }
 FABRIC_PARTS = {item: view.replace("com.glodblock.github.extendedae.", FABRIC_PREFIX)
                 for item, view in PARTS.items() if item.startswith("extendedae:") and item != "extendedae:smart_annihilation_plane"}
@@ -258,6 +277,7 @@ FABRIC_PARTS["megacells:cell_dock"] = FORGE_PARTS["megacells:cell_dock"]
 FABRIC_WIRELESS = {item: WIRELESS[item] for item in (CRAFTING, ENCODING, ACCESS, UNIVERSAL)}
 FABRIC_WIRELESS[EXTENDED] = FABRIC_PREFIX + "xmod.wt.GuiUWirelessExPAT"
 FABRIC_ITEMS = {
+    "ae2-part-requester_terminal": REQUESTER_TERM,
     "ae2-pattern_modifier": "extendedae:pattern_modifier",
     **{"ae2-" + item.split(":")[1]: item for item in FABRIC_WIRELESS},
     **{"ae2-part-" + item.split(":")[1]: item for item in FABRIC_PARTS},
@@ -265,6 +285,7 @@ FABRIC_ITEMS = {
 FABRIC_CHECKS = WUT_CHECKS | FILTER_CLEARANCE | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
                  "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
 FABRIC_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
+FABRIC_CHECKS.update(name + "-authority" for name in requester_actions("1.20.1"))
 FABRIC_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
     "ex_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect",
     "mega_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
@@ -276,8 +297,9 @@ def frames(version):
     if version in PORTABLE_RUNTIME:
         return set(wireless_actions(version))
     if version == "1.20.1":
-        return REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version))
+        return REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version)) | set(requester_actions(version))
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version)) | {"ae2-void-matter"}
+    expected.update(requester_actions(version))
     if version == "26.1.2":
         expected.add("ae2-wut-extended-access")
     if "ae2jeiintegration" in PINS[version][1]:
@@ -332,6 +354,9 @@ FORGE_FILES = [
 EXTRA_FILES = {
     "1.20.1": [
         *FORGE_FILES,
+        (688367, 8298547, "merequester-forge-1.20.1-1.2.1.jar", 168495,
+         "1a8ed595acc1a1bb8c3d0c918540fa6ca1cab69bc23d80476374d7dba6c4febd"
+         "0ea0d4e5f0d3d52b0d22084b6e9d73ad34c3b286ff09caf1f227bee46a2f8969"),
         (1359517, 8050975, "ae2omnicells-1.20.1-forge-1.1.6.jar", 838472,
          "36284ed5fd55f41d915808965730b7408e1dd43a9a4187343f20ec7bd3e23584"
          "01b53b4d0c2a3a99009a19b850091603b7ecda9e5af8579b7eeda236a25bec8e"),
@@ -375,6 +400,7 @@ EXTRA_FILES = {
 }
 PINS = {
     "1.20.1": ("forge", {
+        "merequester": "1.20.1-1.2.1",
         "ae2insertexportcard": "1.20.1-1.3.0",
         "ae2omnicells": "1.1.6",
         "ae2": "15.4.12", "guideme": "20.1.15", "advanced_ae": "1.3.6-1.20.1", "ae2addonlib": "1.0.4-1.20.1",
@@ -383,6 +409,7 @@ PINS = {
         "megacells": "2.4.6-1.20.1", "ae2wtlib": "15.3.3-forge", "expandedae": "1.4.3", "ae2ct": "1.20.1-1.1.1",
     }),
     "1.21.1": ("atm10", {
+        "merequester": "1.21.1-1.5.1",
         "ae2importexportcard": "1.21.1-1.9.1", "curios": "9.6.1+1.21.1",
         "appliedflowanalytics": "1.21.1-1.0.2",
         "ae2omnicells": "1.1.6",
@@ -393,6 +420,7 @@ PINS = {
         "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
     }),
     "26.1.2": ("atm11", {
+        "merequester": "26.1.2-1.5.2",
         "ae2importexportcard": "26.1.2-2.3.1", "curios": "15.0.1+26.1.2",
         "appliedflowanalytics": "26.1.2-2.0.1",
         "ae2omnicells": "1.1.7",
@@ -422,7 +450,7 @@ def stage(version, game):
         return runtime, expected, {"source": source, "files": extra}
     lock = pack.read_lock(source)
     # AE2 Addon Lib and the Wireless Terminals API are included by their publishers.
-    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929, 982512, 309927]
+    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929, 982512, 309927, 688367]
     if "megacells" in expected:
         projects.append(622112)
     if "expandedae" in expected:
@@ -462,6 +490,8 @@ def blocks(version):
             owners["expandedae"].append("giga_pattern_provider")
     else:
         owners["extendedae"].append("pulverizer")
+    # Keep the requester powered across the following two terminal opens.
+    owners["merequester"] = ["requester"]
     return {"ae2-" + name: owner + ":" + name for owner, names in owners.items() for name in names}
 
 
@@ -469,14 +499,16 @@ def items(version):
     if version in PORTABLE_RUNTIME:
         return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, UNIVERSAL, OMNI)}
     if version == "1.20.1":
-        return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
+        return {"ae2-part-requester_terminal": REQUESTER_TERM,
+                "ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
                 **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS if key != OMNI},
                 **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS},
                 **dict.fromkeys(ARMOR_SCREENS, HELMET),
                 # Keep Omni Cells' known upstream 15.x client construction failure visible at the end.
                 "ae2-portable_omni_cell_1k": OMNI}
-    tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
+    tools = {"ae2-part-requester_terminal": REQUESTER_TERM, "ae2-wireless_requester_terminal": REQUESTER_WT}
+    tools.update({"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")})
     tools["ae2-block-picker-terminal"] = BASIC
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":

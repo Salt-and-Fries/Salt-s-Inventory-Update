@@ -6,10 +6,27 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import aearcane, aeflux, aekeys, aenet, client, pack, reference
+from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_requester_powered_block_precedes_remote_rows(self):
+        for mc, release in (("1.20.1", 8298547), ("1.21.1", 9714170), ("26.1.2", 9714194)):
+            with self.subTest(mc=mc), patch.object(pack, "download"):
+                _, expected, receipt = ae2.stage(mc, Path("fixtures"))
+                self.assertIn("merequester", expected)
+                self.assertEqual([pin["file"] for pin in receipt["files"] if pin["project"] == 688367], [release])
+                self.assertEqual(list(ae2.blocks(mc).values())[-1], ae2.REQUESTER)
+                terminals = [ae2.REQUESTER_TERM] + ([] if mc == "1.20.1" else [ae2.REQUESTER_WT])
+                self.assertEqual(list(ae2.items(mc).values())[:len(terminals)], terminals)
+                self.assertEqual(set(ae2.requester_actions(mc).values()), {ae2.REQUESTER, *terminals})
+                self.assertTrue({name + "-authority" for name in ae2.requester_actions(mc)} <= ae2.checks(mc))
+        self.assertEqual(list(ae2.FABRIC_BLOCKS.values())[-1], ae2.REQUESTER)
+        self.assertEqual(next(iter(ae2.FABRIC_ITEMS.values())), ae2.REQUESTER_TERM)
+        self.assertNotIn(ae2.REQUESTER_WT, ae2.FABRIC_ITEMS.values())
+        for mc in ("26.2", "26.3"):
+            self.assertNotIn("merequester", ae2.PINS[mc][1])
+
     def test_arcane_and_essentia_profiles_include_both_terminal_parents(self):
         for version, release in (("1.21.1", 9979840), ("26.1.2", 9979852)):
             with self.subTest(version=version), patch.object(pack, "download") as download:

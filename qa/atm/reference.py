@@ -46,6 +46,7 @@ SCREEN_PACKAGES = {
     "ae2": "appeng.client.",
     "appflux": aeflux.FLUX_SCREEN,
     "appliedthaumaturge": aearcane.CLIENT + "ArcaneAssemblerScreen",
+    "merequester": ae2.REQUESTER_SCREENS[ae2.REQUESTER],
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
@@ -163,6 +164,7 @@ def verify(plan, expected, output):
         for label in ("mek-mm-cnc_lathe", "mek-mm-cnc_rolling_mill"):
             required[label] = "mekanism.client.gui.machine.GuiElectricMachine"
     item_screens = {
+        **ae2.REQUESTER_SCREENS,
         **sticks.SCREENS,
         **aenet.SCREENS,
         aeflux.PORTABLE: "appeng.client.gui.me.common.MEStorageScreen",
@@ -184,6 +186,8 @@ def verify(plan, expected, output):
         required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
+    requester = ae2.requester_actions(plan["minecraft"]) if "ae2-requester" in plan["blocks"] else {}
+    required.update({label: ae2.REQUESTER_SCREENS[item] for label, item in requester.items()})
     if plan["scenario"] == "aefabric":
         item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)
         item_screens["extendedae:pattern_modifier"] = ae2.FABRIC_PREFIX + "client.gui.GuiPatternModifier"
@@ -362,6 +366,10 @@ def verify(plan, expected, output):
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
+        if label in requester:
+            item = requester[label]
+        if label == "ae2-requester":
+            item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "mekdevices":
             if label in ("mek-module", "mek-options") and frame["menu"] != "mekanism:module_tweaker":

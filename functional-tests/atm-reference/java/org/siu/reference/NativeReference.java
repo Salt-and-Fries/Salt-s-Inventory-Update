@@ -67,6 +67,8 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AeRequesterFixture;
+import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.AeStickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
@@ -827,9 +829,9 @@ final class NativeReference {
         }
         if (name.startsWith("ae2-part-")) {
             steps.add(new Step("mount-" + name, () -> server(p ->
-                    AePartFixture.mount(mc.getSingleplayerServer(), p, origin, id, Client::item)),
-                    () -> AePartFixture.ready(mc, origin, Client.item(id)), 14, () -> {}));
-            steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, origin),
+                    AePartFixture.mount(mc.getSingleplayerServer(), p, AeRequesterFixture.part(origin, id), id, Client::item)),
+                    () -> AePartFixture.ready(mc, AeRequesterFixture.part(origin, id), Client.item(id)), 14, () -> {}));
+            steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, AeRequesterFixture.part(origin, id)),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
@@ -884,10 +886,11 @@ final class NativeReference {
             }
             terminalActions(name, id);
             close(name, false);
+            if (id.equals(AeRequesterFixture.TERMINAL) && plan.minecraft.equals("1.20.1")) removeRequester();
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (id.equals(AeFluxFixture.PORTABLE) || plan.scenario.equals("aearcane") ||
+            if (id.equals(AeFluxFixture.PORTABLE) || id.equals(AeRequesterFixture.WIRELESS) || plan.scenario.equals("aearcane") ||
                     WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
@@ -998,6 +1001,7 @@ final class NativeReference {
             }
         }
         close(name, false);
+        if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
     }
 
     private void craftingTree(String id) {
@@ -1121,7 +1125,40 @@ final class NativeReference {
                 "Server did not restore filter " + name)), () -> true, 3, () -> {}));
     }
 
+    private void requesterAuthority(String label, RequestState expected) {
+        steps.add(new Step(label + "-authority", () -> server(p -> require(
+                expected.stored(mc.getSingleplayerServer(), p, origin, plan.minecraft),
+                "Server request or template stock diverged at " + label)), () -> true, 4, () -> {}));
+    }
+
+    private void requesterToggle(String label, String id, RequestState before, RequestState after) {
+        steps.add(new Step(label + "-row", () -> {}, () -> before.shown(containerScreen()), 6, () -> {}));
+        steps.add(new Step(label, () -> AeRequesterFixture.toggle(containerScreen(), (x, y) ->
+                Client.clickAbsolute(containerScreen(), x, y)), () -> after.shown(containerScreen()), 8, () -> capture(label, id)));
+        requesterAuthority(label, after);
+    }
+
+    private void requester() {
+        requesterToggle("ae2-request-disabled", AeRequesterFixture.BLOCK, RequestState.EMPTY, RequestState.DISABLED);
+        Runnable source = () -> Client.click(containerScreen(), playerSource(AeRequesterFixture.SOURCE));
+        steps.add(new Step("ae2-request-pick", source, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
+        steps.add(new Step("ae2-request-template", () -> Client.click(containerScreen(), AeRequesterFixture.ghost(containerScreen(), false)),
+                () -> RequestState.TEMPLATE.shown(containerScreen()) && mc.player.containerMenu.getCarried().getCount() == 3,
+                8, () -> capture("ae2-request-template", AeRequesterFixture.BLOCK)));
+        steps.add(new Step("ae2-request-return", source, () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        requesterAuthority("ae2-request-template", RequestState.TEMPLATE);
+    }
+
+    private void removeRequester() {
+        steps.add(new Step("ae2-request-reset", () -> server(p -> AeRequesterFixture.remove(mc.getSingleplayerServer(), origin)),
+                () -> true, 5, () -> {}));
+    }
+
     private void terminalActions(String label, String id) {
+        if (id.equals(AeRequesterFixture.TERMINAL))
+            requesterToggle("ae2-request-terminal-active", id, RequestState.TEMPLATE, RequestState.ACTIVE);
+        if (id.equals(AeRequesterFixture.WIRELESS))
+            requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.TEMPLATE);
         if (id.equals(AeCardFixture.ITEM)) {
             for (var action : AeCardFixture.steps(label)) {
                 steps.add(new Step(action.label, () -> action.press(containerScreen(),
@@ -1255,6 +1292,10 @@ final class NativeReference {
             }
             if (name.equals("ae2-radio")) {
                 AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item, plan.minecraft);
+                return;
+            }
+            if (id.equals(AeRequesterFixture.BLOCK)) {
+                AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
                 return;
             }
             if (name.startsWith("rs-")) {
@@ -1433,6 +1474,7 @@ final class NativeReference {
                     () -> true, 3, () -> {}));
         }
         if (name.equals("ae2-radio")) radio(id);
+        if (id.equals(AeRequesterFixture.BLOCK)) requester();
         if (name.equals("ae2-arcane_assembler")) {
             for (boolean available : List.of(false, true)) {
                 String label = available ? "ae2-arcane-available" : "ae2-arcane-primal";

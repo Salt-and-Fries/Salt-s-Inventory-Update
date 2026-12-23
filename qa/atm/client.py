@@ -407,7 +407,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)
         required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)
         required.update(ae2.FABRIC_CHECKS)
-        frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS))
+        frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc))
         if mc not in ae2.PORTABLE_RUNTIME:

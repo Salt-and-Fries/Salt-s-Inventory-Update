@@ -113,6 +113,9 @@ GLODIUM = (
 )
 AE_RELEASES = (
     AE_BASE,
+    ("E6BFl96N", "NmhR6jIY", "merequester-fabric-1.20.1-1.1.4.jar",
+     "29e7ce3c499298c625c515bfdc3658edcfa50efe3dd7e9841233279fda2b65153"
+     "216d736557a3437ed4cbb21b917905b4e145404bf5b6761c5c534677178eebf"),
     ("JiOqfoFM", "Wmmw6SrO", "ExtendedAE-1.20-1.0.2-fabric.jar",
      "89c415a25d4b59e9df3241cdf03f4283ec86cebf39c8cc425e462e45342ebb0b"
      "b69737015621a801a3925d2b2e3338ea4f6a56c3dc47a08fa1ba78f8fba4123c"),
