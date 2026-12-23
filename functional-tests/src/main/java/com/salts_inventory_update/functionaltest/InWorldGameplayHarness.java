@@ -3811,7 +3811,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
-                        || label.startsWith("sushi-") || label.startsWith("ate-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
+                        || label.startsWith("sushi-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -4328,7 +4328,8 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                     || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -8146,7 +8147,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
