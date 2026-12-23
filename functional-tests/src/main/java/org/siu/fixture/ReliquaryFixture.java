@@ -3,7 +3,6 @@ package org.siu.fixture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -32,8 +31,9 @@ public final class ReliquaryFixture {
     }
 
     private static ItemStack charm(Item item, int index, String version) {
-        var type = index == 0 ? EntityType.ZOMBIE : EntityType.CREEPER;
-        Object key = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+        String type = index == 0 ? "minecraft:zombie" : "minecraft:creeper";
+        Object key = BuiltInRegistries.ENTITY_TYPE.keySet().stream()
+                .filter(id -> id.toString().equals(type)).findFirst().orElseThrow();
         if (version.equals("1.20.1")) key = key.toString();
         try {
             return (ItemStack) item.getClass().getMethod("getStackFor", key.getClass()).invoke(item, key);
