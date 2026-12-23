@@ -38,9 +38,13 @@ SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced",
           **dict.fromkeys(("crafter1", "crafter2", "crafter3"), "crafter"),
           "advanced_connector": "connector"}
 BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
-FRAMES = set(BLOCKS)
+TIMER_STATES = ("rf-timer-paused", "rf-timer-running")
+FRAMES = set(BLOCKS).union(TIMER_STATES)
 CHECKS = {label + "-" + suffix for label in BLOCKS
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
+
+
+CHECKS.update(state + "-server" for state in TIMER_STATES)
 
 
 def menu(block):

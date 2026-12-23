@@ -45,10 +45,25 @@ record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContai
         // The two-pixel bevel belongs to the publisher's outside window.
         // The remaining inset contains gauges as close as three pixels to the edge.
         int bodyHeight = playerTop == height ? height - 4 : playerTop - 2;
-        int bodyWidth = width - 4;
-        var layout = DesktopNativeLayout.builder()
-                .keep("machine", new DesktopWindowBounds(2, 2, bodyWidth, bodyHeight), 0, 0);
-        if (playerTop < height && playerLeft >= 24) {
+        // XNet's .gui files specify sidesize(80,0). The extra strip is part
+        // of the connector list, including channels 1–3 and the local column.
+        int left = name.equals("controller") || name.equals("router") ? -78 : 2;
+        int bodyWidth = width - 2 - left;
+        var layout = DesktopNativeLayout.builder();
+        boolean column = name.equals("composer") || name.equals("screen") || name.equals("controller");
+        if (column && playerTop < height) {
+            // These editors extend the same list or module grid past the first
+            // player row. Split vertically through the gutter, never through a row.
+            int bankWidth = playerLeft - left;
+            int bankHeight = height - (name.equals("composer") ? 18 : 4);
+            layout.keep("controls", new DesktopWindowBounds(left, 2, bankWidth, bankHeight), 0, 0)
+                    .keep("machine", new DesktopWindowBounds(playerLeft, 2, bodyWidth - bankWidth, bodyHeight),
+                            bankWidth, (bankHeight - bodyHeight) / 2);
+            bodyHeight = bankHeight;
+        } else {
+            layout.keep("machine", new DesktopWindowBounds(left, 2, bodyWidth, bodyHeight), 0, 0);
+        }
+        if (!column && playerTop < height && playerLeft >= 24) {
             // Large machines put real sockets, filters and energy gauges next to
             // the inventory. Keep the entire bank together, clear of the player.
             int bankWidth = playerLeft - 2;

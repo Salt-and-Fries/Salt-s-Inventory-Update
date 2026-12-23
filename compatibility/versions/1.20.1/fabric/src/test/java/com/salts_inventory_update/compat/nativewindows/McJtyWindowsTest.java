@@ -34,6 +34,30 @@ class McJtyWindowsTest {
         for (var region : layout.regions()) assertFalse(region.contains(85, 161));
     }
 
+    @Test void composerAndScreenNeverCutThroughTheLastModuleRows() {
+        var composer = McJtyWindows.layout("composer", view(336, 238, 164, 141));
+        var screen = McJtyWindows.layout("screen", view(256, 224, 84, 141));
+        for (var layout : List.of(composer, screen)) {
+            assertEquals(220, layout.height());
+            assertEquals("controls", layout.sourceAt(12, 140).orElseThrow().regionId());
+            assertTrue(layout.regions().stream().noneMatch(r -> r.contains(164, 141)));
+        }
+        assertEquals(1, composer.placements(new DesktopWindowBounds(97, 132, 18, 18)).size());
+        assertEquals(1, screen.placements(new DesktopWindowBounds(6, 133, 18, 18)).size());
+    }
+
+    @Test void xnetSideSizeKeepsChannelOneAndTheEntireLocalScrollbar() {
+        var controller = McJtyWindows.layout("controller", view(256, 236, 90, 156));
+        var router = McJtyWindows.layout("router", view(256, 236, 0, 0));
+        for (var layout : List.of(controller, router)) {
+            assertEquals(332, layout.width());
+            assertEquals(-39, layout.sourceAt(39, 22).orElseThrow().x());
+            assertEquals(229, layout.sourceAt(162, 227).orElseThrow().y());
+        }
+        assertTrue(controller.regions().stream().noneMatch(r -> r.contains(90, 156)));
+        assertEquals(245, router.sourceAt(323, 227).orElseThrow().x());
+    }
+
     @Test void hiddenCardNeverCapturesTheEdgeOfThePatternPanel() {
         var template = new McJtyWindows("modular_storage");
         var card = new DesktopWindowBounds(-19, 65, 18, 18);

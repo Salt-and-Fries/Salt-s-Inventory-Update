@@ -75,6 +75,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -3227,6 +3228,16 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (name.equals("rf-timer")) {
+            for (boolean pause : new boolean[]{true, false}) {
+                String state = pause ? "rf-timer-paused" : "rf-timer-running";
+                steps.add(new Step(state, () -> Client.click(containerScreen(), 11, 38),
+                        () -> McJtyFixture.pauses(mc.level, origin, plan.minecraft) == pause, 8, () -> capture(state, id)));
+                steps.add(new Step(state + "-authority", () -> server(p -> require(
+                        McJtyFixture.pauses(Client.level(p), origin, plan.minecraft) == pause, state)),
+                        () -> true, 4, () -> {}));
+            }
+        }
         if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
         if (name.startsWith("mek-formed-logic-")) {

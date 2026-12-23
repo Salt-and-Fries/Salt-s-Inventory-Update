@@ -64,6 +64,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -4080,6 +4081,17 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (label.equals("rf-timer")) {
+            for (boolean pause : new boolean[]{true, false}) {
+                String state = pause ? "rf-timer-paused" : "rf-timer-running";
+                add(state, () -> machineClick(11, 38),
+                        () -> McJtyFixture.pauses(mc.level, position.get(), VersionInfo.MINECRAFT_VERSION) == pause,
+                        () -> capture(state), 8);
+                add(state + "-authority", () -> server(() ->
+                                McJtyFixture.pauses(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
+                        InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
+            }
+        }
         if (label.equals("mr-router")) RouterProbe.placed();
         if (label.startsWith("mek-formed-logic-")) {
             boolean fusion = label.endsWith("fusion");
