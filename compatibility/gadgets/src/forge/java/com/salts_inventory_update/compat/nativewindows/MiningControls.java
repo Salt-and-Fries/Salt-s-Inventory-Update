@@ -12,6 +12,10 @@ import net.minecraft.world.inventory.MenuType;
 final class MiningControls {
     private MiningControls() {}
 
+    static void bindFilter(MenuType<AbstractContainerMenu> type) {
+        MiningFilter.bind(type, SaltsInventoryCompatibilityForge.ITEM_SLOTS, false);
+    }
+
     static void bind(MenuType<AbstractContainerMenu> type) {
         SaltsInventoryCompatibilityForge.ITEM_SLOTS.bind(type);
         DesktopServerApi.registerNativePayload(type, ResourceIds.of(GadgetMenus.MINING, "main_network_channel"),

@@ -4,12 +4,16 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 MINE = "mininggadgets"
 BUILD = "buildinggadgets2"
+LASER = MINE + ":mininggadget"
+FILTER_SCREEN = "com.direwolf20.mininggadgets.client.screens.FilterScreen"
+FILTER = "mining-filter"
+FILTER_FRAMES = (FILTER + "-sample", FILTER + "-clear")
 BLOCKS = {"gadget-template": BUILD + ":template_manager", "gadget-table": MINE + ":modificationtable"}
 MENUS = {"gadget-template": (BUILD + ":templatemanager", 38),
          "gadget-table": (MINE + ":modificationtable", 37)}
 SCREENS = {BUILD: "com.direwolf20.buildinggadgets2.client.screen.TemplateManagerGUI",
            MINE: "com.direwolf20.mininggadgets.client.screens.ModificationTableScreen"}
-ACTIONS = {"gadget-template": ("loaded", "materials", "preview"),
+ACTIONS = {"gadget-template": ("loaded", "materials", "preview", "saved"),
            "gadget-table": ("loaded", "installed", "hover", "retrieved")}
 FORGE = [
     {"project": 351748, "file": 4864219, "path": "mods/mininggadgets-1.15.7.jar", "size": 642648,

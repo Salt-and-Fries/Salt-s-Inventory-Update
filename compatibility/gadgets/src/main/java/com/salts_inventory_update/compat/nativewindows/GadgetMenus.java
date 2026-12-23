@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class GadgetMenus {
     static final String MINING = "mininggadgets";
     static final String BUILDING = "buildinggadgets2";
+    static final String FILTER = MINING + ":filter_container";
     static final String TABLE = MINING + ":modificationtable";
     static final String MANAGER = BUILDING + ":templatemanager";
 
@@ -31,8 +32,11 @@ public final class GadgetMenus {
         var type = NativeMenuSupport.type(mod.equals(MINING) ? TABLE : MANAGER);
         if (type == null || !INSTALLED.add(type)) return;
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
-        if (mod.equals(MINING)) MiningControls.bind(type);
-        else {
+        if (mod.equals(MINING)) {
+            MiningControls.bind(type);
+            var filter = NativeMenuSupport.type(FILTER);
+            if (filter != null && INSTALLED.add(filter)) MiningControls.bindFilter(filter);
+        } else {
             NativeMenuSupport.bindNative(type, true);
             BuildingControls.bind(type);
         }

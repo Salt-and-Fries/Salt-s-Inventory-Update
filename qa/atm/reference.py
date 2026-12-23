@@ -467,6 +467,8 @@ def verify(plan, expected, output):
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "gadgets":
+        item_screens[client.gadgets.LASER] = client.gadgets.FILTER_SCREEN
+        required.update(dict.fromkeys(client.gadgets.FILTER_FRAMES, client.gadgets.FILTER_SCREEN))
         for name, actions in client.gadgets.ACTIONS.items():
             required.update(dict.fromkeys((name + "-" + suffix for suffix in actions), required[name]))
     if plan["scenario"] == "quarry":
@@ -838,6 +840,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if label == client.gadgets.FILTER or label in client.gadgets.FILTER_FRAMES:
+            item = client.gadgets.LASER
+            expected_item_menu = "mininggadgets:filter_container"
+            if frame["slots"] != 63:
+                raise RuntimeError("Wrong Mining Gadget filter slots")
         if label.startswith("gadget-"):
             name = "-".join(label.split("-")[:2])
             if (frame["block"], frame["menu"], frame["slots"]) != (
@@ -1181,6 +1188,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.artifice.ITEMS if scenario == "artifice" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
+                     {client.gadgets.FILTER: client.gadgets.LASER} if scenario == "gadgets" else
                      quarry.items(mc, loader) if scenario == "quarry" else
                      pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else

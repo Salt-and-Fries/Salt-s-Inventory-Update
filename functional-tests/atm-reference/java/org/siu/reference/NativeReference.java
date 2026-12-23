@@ -1613,6 +1613,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
+            if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
@@ -1647,12 +1648,16 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,
+                () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> GadgetFixture.settings(Client.screen(mc)), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
-            if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
+            if (id.equals(GadgetFixture.LASER)) GadgetFixture.edit(Client.screen(mc), plan.minecraft);
+            else if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
             else if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
             else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
             else if (plan.scenario.equals("ars")) ArsFixture.open(mc, id);
@@ -1665,6 +1670,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(GadgetFixture.LASER)) miningFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
@@ -1862,6 +1868,24 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void miningFilter(String name, String id) {
+        for (boolean set : new boolean[]{true, false}) {
+            String label = name + (set ? "-sample" : "-clear");
+            steps.add(new Step(label + "-cursor", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == (set ? 3 : 0), 5, () -> {}));
+            steps.add(new Step(label + "-aim", () -> {
+                var screen = containerScreen();
+                pointer(mc, screen, (int) screenField(screen, "leftPos") + 16, (int) screenField(screen, "topPos") + 26);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(36), 6, () -> {}));
+            steps.add(new Step(label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> GadgetFixture.filterState(mc.player.containerMenu, set)
+                            && mc.player.containerMenu.getCarried().getCount() == (set ? 3 : 0),
+                    7, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(GadgetFixture.filterState(p.containerMenu, set)
+                    && p.containerMenu.getCarried().getCount() == (set ? 3 : 0), "Wrong sample or cursor")), () -> true, 4, () -> {}));
+        }
+    }
+
     private void gadgetControls(String name, String id) {
         boolean table = name.equals(GadgetFixture.TABLE);
         // The 1.x modification table wraps its 36 player cells in SlotItemHandler.
@@ -1878,6 +1902,14 @@ final class NativeReference {
                 steps.add(new Step(label, () -> Client.click(containerScreen(), 190, 92),
                         () -> GadgetFixture.materials(containerScreen()) == materials, 6, () -> capture(label, id)));
             }
+            steps.add(new Step(name + "-type", () -> {
+                Client.click(containerScreen(), 35, 0);
+                EnderIoFixture.typeName(containerScreen(), GadgetFixture.EDIT);
+            }, () -> GadgetFixture.typed(containerScreen()), 6, () -> {}));
+            steps.add(new Step(name + "-saved", () -> Client.click(containerScreen(), 190, 22),
+                    () -> GadgetFixture.saved(mc.player.containerMenu), 8, () -> capture(name + "-saved", id)));
+            steps.add(new Step(name + "-authority", () -> server(p -> require(GadgetFixture.saved(p.containerMenu),
+                    "Missing saved template name")), () -> true, 5, () -> {}));
             return;
         }
         steps.add(new Step(name + "-card", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),

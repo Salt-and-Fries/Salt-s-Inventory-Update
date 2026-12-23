@@ -12,6 +12,10 @@ import net.minecraft.world.inventory.MenuType;
 final class MiningControls {
     private MiningControls() {}
 
+    static void bindFilter(MenuType<AbstractContainerMenu> type) {
+        MiningFilter.bind(type, SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS, true);
+    }
+
     static void bind(MenuType<AbstractContainerMenu> type) {
         SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS.bind(type);
         DesktopServerApi.registerNativePayload(type, InsertUpgradePayload.TYPE.id(),

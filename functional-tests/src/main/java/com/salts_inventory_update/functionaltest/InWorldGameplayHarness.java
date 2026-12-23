@@ -6187,6 +6187,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("gadgets")) {
             addContainer(GadgetFixture.TEMPLATE, "buildinggadgets2:template_manager", 0, "buildinggadgets2:templatemanager");
             addContainer(GadgetFixture.TABLE, "mininggadgets:modificationtable", 0, "mininggadgets:modificationtable");
+            addItemIntegration(GadgetFixture.FILTER, GadgetFixture.LASER);
             return;
         }
         if (SCENARIO.equals("quarry")) {
@@ -7286,6 +7287,14 @@ public final class InWorldGameplayHarness {
                 add(label, () -> clickProjected(new DesktopWindowBounds(190, 92, 1, 1), -1),
                         () -> GadgetFixture.materials(owner.get()) == materials, () -> capture(label), 6);
             }
+            add(name + "-type", () -> {
+                clickProjected(new DesktopWindowBounds(35, 0, 1, 1), -1);
+                EnderIoFixture.typeName(screen(), GadgetFixture.EDIT);
+            }, () -> GadgetFixture.typed(owner.get()), () -> {}, 6);
+            add(name + "-saved", () -> clickProjected(new DesktopWindowBounds(190, 22, 1, 1), -1),
+                    () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-saved"), 8);
+            add(name + "-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             return;
         }
         var card = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.CARD);
@@ -8382,6 +8391,22 @@ public final class InWorldGameplayHarness {
         add(action + "-server", () -> server(() -> tankAmount(serverMenu()) == (fill ? 1000 : 0)
                 && tankCursor(player().inventoryMenu.getCarried(), fill)),
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static void addMiningFilter(String name) {
+        addTankInventory(name);
+        for (boolean set : new boolean[]{true, false}) {
+            String label = name + (set ? "-sample" : "-clear");
+            add(label + "-cursor", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == (set ? 3 : 0), () -> {}, 5);
+            add(label, () -> clickSlot(36, left()),
+                    () -> GadgetFixture.filterState(currentSession().menu(), set) && carried() == (set ? 3 : 0),
+                    () -> capture(label), 7);
+            add(label + "-authority", () -> server(() -> GadgetFixture.filterState(serverMenu(), set)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static void addTankInventory(String label) {
@@ -15272,6 +15297,7 @@ public final class InWorldGameplayHarness {
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
         boolean module = itemId.equals(QuarryFixture.FILTER);
+        boolean mining = itemId.equals(GadgetFixture.LASER);
         boolean pocket = label.startsWith("pocket-");
         boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
@@ -15279,8 +15305,8 @@ public final class InWorldGameplayHarness {
         boolean hearts = SCENARIO.equals("bhearts");
         boolean artifice = SCENARIO.equals("artifice");
         boolean ars = SCENARIO.equals("ars");
-        boolean protect = heldMenu != null || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
-        boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+        boolean protect = heldMenu != null || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
+        boolean sneak = mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -15316,6 +15342,8 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (mining) stack = GadgetFixture.filter(p, stack,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
@@ -15356,9 +15384,13 @@ public final class InWorldGameplayHarness {
                 () -> sessions().isEmpty() && ready.getAsBoolean(), () -> {}, 10);
         if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        if (mining) add("settings-" + label,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> GadgetFixture.settings(nativeScreen()), () -> {}, 8);
         add("open-"+label,()->{
             if (aeTool || protect) {
-                if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
+                else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
                 else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
                 else if (hearts) HeartFixture.open(mc, itemId);
                 else if (artifice) ArtificeFixture.open();
@@ -15388,6 +15420,7 @@ public final class InWorldGameplayHarness {
                         : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : artifice ? ArtificeFixture.MENU
                         : ars ? ArsFixture.menu(itemId)
+                        : mining ? GadgetFixture.FILTER_MENU
                         : module ? QuarryFixture.FILTER_MENU
                         : pocket ? "pocketstorage:psu_container"
                         : book ? itemId.replace("no_filter_edition", "no_filter_book")
@@ -15417,6 +15450,7 @@ public final class InWorldGameplayHarness {
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
+        if (mining) addMiningFilter(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));

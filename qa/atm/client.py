@@ -422,11 +422,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "gadgets":
-        menus = set(gadgets.BLOCKS)
+        menus = set(gadgets.BLOCKS) | {gadgets.FILTER}
+        frames.update(gadgets.FILTER_FRAMES)
+        required.update(gadgets.FILTER + "-" + suffix for suffix in
+                        ("client-lock", "server-lock", "menu-type", "sample-server", "clear-server", "released"))
         for name, actions in gadgets.ACTIONS.items():
             frames.update(name + "-" + action for action in actions)
             required.add(name + "-menu-type")
-        required.add("gadget-table-server")
+        required.update(("gadget-table-server", "gadget-template-server"))
     elif scenario == "quarry":
         menus = set(quarry.blocks(mc, loader)) | set(quarry.items(mc, loader))
         for item in quarry.items(mc, loader):

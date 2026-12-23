@@ -6,7 +6,11 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 @Mod("salts_inventory_compat")
 public final class SaltsInventoryCompatibilityNeoForge {
-    public static final WrappedInventorySlots ITEM_SLOTS = new WrappedInventorySlots(slot -> slot.container);
+    public static final WrappedInventorySlots ITEM_SLOTS = new WrappedInventorySlots(slot -> {
+        if (!(slot instanceof net.neoforged.neoforge.items.SlotItemHandler wrapped)) return slot.container;
+        var handler = wrapped.getItemHandler();
+        return handler instanceof net.neoforged.neoforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
+    });
 
     public SaltsInventoryCompatibilityNeoForge(IEventBus bus) {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);

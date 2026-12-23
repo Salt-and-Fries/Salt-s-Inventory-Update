@@ -74,6 +74,7 @@
     "KitchenActionMixin",
     "KitchenScreenMixin",
     "MarketScreenMixin",
+    "GadgetFilterScreenMixin",
     "ClassicQuarryMoverScreenMixin",
     "XyFabricatorInput",
     "XyLayerBlend",

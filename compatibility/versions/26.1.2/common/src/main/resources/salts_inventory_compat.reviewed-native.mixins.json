@@ -69,6 +69,7 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "GadgetFilterScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",
     "QuarryMarkerDeltas",

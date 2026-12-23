@@ -15,6 +15,9 @@ public final class GadgetWindows {
 
     public static void initializeMining() {
         DesktopClientApi.onClientStarted(client -> GadgetMenus.install(GadgetMenus.MINING));
+        NativeWindowPolish.installTemplate(GadgetMenus.MINING, GadgetMenus.FILTER,
+                () -> new Machine("mininggadgets.tooltip.single.filters",
+                        DesktopNativeLayout.automatic(new DesktopWindowBounds(7, 17, 162, 54))));
         NativeWindowPolish.installTemplate(GadgetMenus.MINING, GadgetMenus.TABLE,
                 () -> new Machine("block.mininggadgets.modificationtable", table()));
     }
