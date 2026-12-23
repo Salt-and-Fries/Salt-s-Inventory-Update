@@ -3957,10 +3957,10 @@ public final class InWorldGameplayHarness {
 
         static void flowHistory() {
             add("ae2-flow-stock", () -> server(() -> {
-                AePartFixture.insertCopper(mc.getSingleplayerServer(), origin);
+                AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.COPPER_INGOT);
                 return null;
-            }), () -> taskDone() && AePartFixture.flowListed(content()), () -> {}, 4);
-            add("ae2-flow-list", () -> flowPointer(30, 31, -1), () -> AePartFixture.flowListed(content()),
+            }), () -> taskDone() && AePartFixture.flowListed(content(), Items.COPPER_INGOT), () -> {}, 4);
+            add("ae2-flow-list", () -> flowPointer(30, 31, -1), () -> AePartFixture.flowListed(content(), Items.COPPER_INGOT),
                     () -> capture("ae2-flow-list"), 5);
             add("ae2-flow-details", () -> flowPointer(30, 31, left()), () -> AePartFixture.flowDetailed(content()), () -> {
                 check("ae2-flow-history", sessions().size() == 1 && AePartFixture.flowDetailed(content()));
@@ -3968,7 +3968,13 @@ public final class InWorldGameplayHarness {
             }, 6);
             add("ae2-flow-estimates", () -> flowPointer(176, 162, -1), () -> AePartFixture.flowDetailed(content()),
                     () -> capture("ae2-flow-estimates"), 5);
-            add("ae2-flow-return", () -> flowPointer(30, 31, 3), () -> AePartFixture.flowListed(content()),
+            add("ae2-flow-return", () -> {
+                flowPointer(30, 31, 3);
+                server(() -> {
+                    AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.IRON_INGOT);
+                    return null;
+                });
+            }, () -> taskDone() && AePartFixture.flowListed(content(), Items.IRON_INGOT),
                     () -> capture("ae2-flow-return"), 5);
         }
 

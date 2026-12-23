@@ -662,16 +662,19 @@ final class NativeReference {
                         "Mounted part did not retain " + edit.label)), () -> true, 3, () -> {}));
             }
             if (AePartFixture.FLOW_TERMINAL.equals(id)) {
-                steps.add(new Step("ae2-flow-stock", () -> server(p -> AePartFixture.insertCopper(mc.getSingleplayerServer(), origin)),
-                        () -> AePartFixture.flowListed(containerScreen()), 4, () -> {}));
+                steps.add(new Step("ae2-flow-stock", () -> server(p -> AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.COPPER_INGOT)),
+                        () -> AePartFixture.flowListed(containerScreen(), Items.COPPER_INGOT), 4, () -> {}));
                 steps.add(new Step("ae2-flow-list", () -> Client.hover(mc, containerScreen(), 30, 31),
-                        () -> AePartFixture.flowListed(containerScreen()), 5, () -> capture("ae2-flow-list", id)));
+                        () -> AePartFixture.flowListed(containerScreen(), Items.COPPER_INGOT), 5, () -> capture("ae2-flow-list", id)));
                 steps.add(new Step("ae2-flow-details", () -> Client.click(containerScreen(), 30, 31),
                         () -> AePartFixture.flowDetailed(containerScreen()), 6, () -> capture("ae2-flow-details", id)));
                 steps.add(new Step("ae2-flow-estimates", () -> Client.hover(mc, containerScreen(), 176, 162),
                         () -> AePartFixture.flowDetailed(containerScreen()), 5, () -> capture("ae2-flow-estimates", id)));
-                steps.add(new Step("ae2-flow-return", () -> Client.click(containerScreen(), 30, 31, 3),
-                        () -> AePartFixture.flowListed(containerScreen()), 5, () -> capture("ae2-flow-return", id)));
+                // The list displays only the last interval. Require a fresh resource after Back.
+                steps.add(new Step("ae2-flow-return", () -> {
+                    Client.click(containerScreen(), 30, 31, 3);
+                    server(p -> AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.IRON_INGOT));
+                }, () -> AePartFixture.flowListed(containerScreen(), Items.IRON_INGOT), 5, () -> capture("ae2-flow-return", id)));
             }
             terminalActions(name, id);
             close(name, false);

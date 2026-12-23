@@ -103,14 +103,14 @@ public final class AePartFixture {
         }
     }
 
-    private static Object copper() throws ReflectiveOperationException {
+    private static Object key(Item item) throws ReflectiveOperationException {
         return Class.forName("appeng.api.stacks.AEItemKey").getMethod("of", ItemStack.class)
-                .invoke(null, new ItemStack(Items.COPPER_INGOT));
+                .invoke(null, new ItemStack(item));
     }
 
     /** The flow history starts recording once a part is active. Using the live
      * grid here exercises the addon's storage hooks and asynchronous updates. */
-    public static void insertCopper(MinecraftServer server, BlockPos pos) {
+    public static void insertFlow(MinecraftServer server, BlockPos pos, Item item) {
         try {
             var part = Class.forName("appeng.api.parts.PartHelper").getMethod("getPart", BlockGetter.class,
                     BlockPos.class, Direction.class).invoke(null, server.overworld(), pos, Direction.WEST);
@@ -122,9 +122,9 @@ public final class AePartFixture {
             var mode = Class.forName("appeng.api.config.Actionable");
             var insert = Class.forName("appeng.api.storage.MEStorage")
                     .getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
-            if ((long) insert.invoke(storage, copper(), 37L, mode.getField("MODULATE").get(null),
+            if ((long) insert.invoke(storage, key(item), 37L, mode.getField("MODULATE").get(null),
                     source.getMethod("empty").invoke(null)) != 37L)
-                throw new IllegalStateException("Flow fixture rejected copper");
+                throw new IllegalStateException("Flow fixture rejected " + item);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot insert into the mounted flow terminal's grid", failure);
         }
@@ -136,15 +136,17 @@ public final class AePartFixture {
         return member.get(owner);
     }
 
-    public static boolean flowListed(Object screen) {
+    public static boolean flowListed(Object screen, Item item) {
         try {
             if ((boolean) read(screen, "showingDetails")) return false;
             var buttons = (List<?>) read(screen, "itemButtons");
-            if (buttons.isEmpty()) return false;
-            var content = read(buttons.get(0), "resourceContent");
-            return content != null && copper().equals(read(content, "resourceKey"));
+            for (var button : buttons) {
+                var content = read(button, "resourceContent");
+                if (content != null && key(item).equals(read(content, "resourceKey"))) return true;
+            }
+            return false;
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot identify copper flow", failure);
+            throw new IllegalStateException("Cannot identify flow for " + item, failure);
         }
     }
 
@@ -154,7 +156,7 @@ public final class AePartFixture {
             var graph = read(screen, "graph");
             if ((boolean) graph.getClass().getMethod("isLoading").invoke(graph)) return false;
             var amounts = (long[]) graph.getClass().getMethod("getProductionData").invoke(graph);
-            return copper().equals(graph.getClass().getMethod("getItemKey").invoke(graph))
+            return key(Items.COPPER_INGOT).equals(graph.getClass().getMethod("getItemKey").invoke(graph))
                     && java.util.Arrays.stream(amounts).sum() == 37L;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the detailed flow samples", failure);
