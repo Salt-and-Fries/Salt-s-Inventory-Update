@@ -2,11 +2,13 @@ package org.siu.fixture;
 
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class PneumaticFixture {
     private PneumaticFixture() {}
@@ -27,7 +29,10 @@ public final class PneumaticFixture {
             }
         }
         var machine = block.apply(path);
-        level.setBlock(pos, machine.defaultBlockState(), 3);
+        var state = machine.defaultBlockState();
+        if (path.equals("pneumaticcraft:pressure_chamber_valve"))
+            state = state.setValue(BlockStateProperties.FACING, Direction.WEST);
+        level.setBlock(pos, state, 3);
         machine.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(machine.asItem()));
     }
 }
