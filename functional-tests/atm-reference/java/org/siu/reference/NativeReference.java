@@ -4259,6 +4259,7 @@ final class NativeReference {
             }
             if (factory != null) {
                 factory.form(p, Client.level(p), origin, id, Client.block(id));
+                if (name.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p, Client.item(EngineeringStructure.CRATE));
                 return;
             }
             if (structure != null) {
@@ -4445,6 +4446,12 @@ final class NativeReference {
                 12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
         if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                 () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
+        if (name.equals(EngineeringStructure.SHELF)) {
+            steps.add(new Step("ie-shelf-ready", () -> {},
+                    () -> mc.player.getMainHandItem().is(Client.item(EngineeringStructure.CRATE)), 5, () -> {}));
+            steps.add(new Step("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 8, () -> {}));
+        }
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
@@ -5109,12 +5116,17 @@ final class NativeReference {
         if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
         var ieToggle = EngineeringStructure.toggle(name);
+        if (name.equals(EngineeringStructure.SHELF))
+            steps.add(new Step("ie-shelf-front", () -> {}, () -> EngineeringStructure.activeCells(mc.player.containerMenu) == 27,
+                    8, () -> server(p -> require(EngineeringStructure.activeCells(p.containerMenu) == 27, "Missing crate"))));
         if (ieToggle != null) {
             var before = new java.util.concurrent.atomic.AtomicBoolean();
             steps.add(new Step(ieToggle.frame(), () -> {
                 before.set(ieToggle.read(mc.player.containerMenu));
                 Client.click(containerScreen(), ieToggle.x() + ieToggle.width() / 2, ieToggle.y() + 8);
-            }, () -> ieToggle.read(mc.player.containerMenu) != before.get(), 9, () -> capture(ieToggle.frame(), id)));
+            }, () -> ieToggle.read(mc.player.containerMenu) != before.get()
+                    && (!name.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(mc.player.containerMenu) == 0),
+                    9, () -> capture(ieToggle.frame(), id)));
             steps.add(new Step(ieToggle.frame() + "-server", () -> server(p ->
                     require(ieToggle.read(p.containerMenu) != before.get(), "Unchanged " + ieToggle.field())),
                     () -> true, 5, () -> {}));

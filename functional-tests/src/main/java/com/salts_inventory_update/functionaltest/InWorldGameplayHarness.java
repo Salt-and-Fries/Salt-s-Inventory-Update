@@ -3697,6 +3697,8 @@ public final class InWorldGameplayHarness {
                 }
                 if (factory != null) {
                     factory.form(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
+                    if (label.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", EngineeringStructure.CRATE));
                     return null;
                 }
                 if (structure != null) {
@@ -3985,6 +3987,13 @@ public final class InWorldGameplayHarness {
         if (factory != null) add(label + "-formed", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> EngineeringStructure.formed(mc.level, position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)),
                 () -> {}, 9);
+        if (label.equals(EngineeringStructure.SHELF)) {
+            add("ie-shelf-ready", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                    == registryValue("ITEM", EngineeringStructure.CRATE), () -> {}, 5);
+            add("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, position.get()),
+                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null && sessions().isEmpty(),
+                    () -> {}, 8);
+        }
         if (structure != null) add(label + "-build", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && MekanismStructures.formed(mc.level, position.get()), () -> {
@@ -4636,13 +4645,18 @@ public final class InWorldGameplayHarness {
         var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
                 ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
         var ieToggle = EngineeringStructure.toggle(label);
+        if (label.equals(EngineeringStructure.SHELF))
+            add("ie-shelf-front", () -> server(() -> EngineeringStructure.activeCells(serverMenu())),
+                    () -> taskDone() && EngineeringStructure.activeCells(currentSession().menu()) == 27,
+                    () -> check("ie-crate-visible", Integer.valueOf(27).equals(task.join())), 8);
         if (ieToggle != null) {
             var before = new java.util.concurrent.atomic.AtomicBoolean();
             add(ieToggle.frame(), () -> {
                 before.set(ieToggle.read(currentSession().menu()));
                 var at = projectedPoint(new DesktopWindowBounds(ieToggle.x(), ieToggle.y(), ieToggle.width(), 16), -1);
                 clickAt(at[0], at[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ieToggle.read(currentSession().menu()) != before.get(),
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ieToggle.read(currentSession().menu()) != before.get()
+                            && (!label.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(currentSession().menu()) == 0),
                     () -> capture(ieToggle.frame()), 9);
             add(ieToggle.frame() + "-read", () -> server(() -> ieToggle.read(serverMenu()) != before.get()),
                     InWorldGameplayHarness::taskDone, () -> check(ieToggle.frame() + "-server", Boolean.TRUE.equals(task.join())), 5);

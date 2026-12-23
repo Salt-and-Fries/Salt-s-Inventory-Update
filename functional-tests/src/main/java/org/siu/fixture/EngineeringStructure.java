@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Materialise IE's actual structure palette and call the publisher's
  * formation operation with its unrotated trigger. No menu is constructed here. */
 public final class EngineeringStructure {
+    public static final String SHELF = "ie-formed-shelf", CRATE = "immersiveengineering:crate";
     private static final String REGISTRY = "blusunrize.immersiveengineering.common.blocks.multiblocks.IEMultiblocks";
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
 
@@ -48,6 +49,22 @@ public final class EngineeringStructure {
             if (!sample.is(net.minecraft.world.item.Items.IRON_INGOT) || sample.getCount() != 1) return false;
         }
         return menu.getCarried().isEmpty();
+    }
+
+    public static void giveCrate(ServerPlayer player, net.minecraft.world.item.Item crate) {
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(crate));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void insertCrate(net.minecraft.client.Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    }
+
+    public static int activeCells(AbstractContainerMenu menu) {
+        int count = 0;
+        for (int i = 0; i < menu.slots.size() - 36; i++)
+            if (menu.getSlot(i).isActive()) count++;
+        return count;
     }
 
     public void form(ServerPlayer player, Level level, BlockPos origin, String id, Block expected) {

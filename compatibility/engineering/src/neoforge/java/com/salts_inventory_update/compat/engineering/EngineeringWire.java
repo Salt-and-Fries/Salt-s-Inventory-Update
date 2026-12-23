@@ -7,6 +7,7 @@ import blusunrize.immersiveengineering.common.gui.IScreenMessageReceive;
 import blusunrize.immersiveengineering.common.network.MessageContainerData;
 import blusunrize.immersiveengineering.common.network.MessageContainerUpdate;
 import blusunrize.immersiveengineering.common.network.MessageMaintenanceKit;
+import blusunrize.immersiveengineering.common.network.MessageSetGhostSlots;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import net.minecraft.core.RegistryAccess;
@@ -29,6 +30,10 @@ public final class EngineeringWire {
 
     static void receive(IEContainerMenu menu, RegistryAccess registries, byte[] data) {
         menu.receiveSync(DesktopPayloadCodecs.decode(registries, MessageContainerData.CODEC, data).synced());
+    }
+
+    static java.util.Map<Integer, net.minecraft.world.item.ItemStack> samples(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        return DesktopPayloadCodecs.decode(context.player().registryAccess(), MessageSetGhostSlots.CODEC, context.data()).stacksToSet();
     }
 
     static boolean update(DesktopServerPayloadContext<AbstractContainerMenu> context) {

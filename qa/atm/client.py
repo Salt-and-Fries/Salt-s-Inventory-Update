@@ -751,6 +751,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(engineering.machines(mc, scenario))
         frames.update(engineering.toggles(mc, scenario))
         required.update(name + "-server" for name in engineering.toggles(mc, scenario))
+        if "ie-formed-shelf" in menus:
+            required.add("ie-crate-visible")
         if scenario == "iejobs":
             required.update(("ie-jei-target", "ie-jei-server", "ie-jei-stale", "ie-ghost-cancelled", "ie-ghost-server", "ie-ghost-click"))
             frames.update(("ie-jei", "ie-jei-preview", "ie-ghost-drag", "ie-ghost-applied"))

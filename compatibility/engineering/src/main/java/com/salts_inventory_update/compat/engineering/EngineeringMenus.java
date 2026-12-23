@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.engineering;
 
 import blusunrize.immersiveengineering.common.gui.CrateMenu;
+import blusunrize.immersiveengineering.common.gui.AssemblerMenu;
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
 import blusunrize.immersiveengineering.common.gui.IESlot;
 import blusunrize.immersiveengineering.common.gui.ItemContainer;
@@ -44,6 +45,7 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
             "fermenter", "refinery", "arcfurnace", "autoworkbench", "mixer", "shelf", "radiotower", "chunkloader");
     static final ResourceLocation DATA = ResourceLocation.tryParse(MOD + ":container_data");
     public static final ResourceLocation UPDATE = ResourceLocation.tryParse(MOD + ":container_update");
+    public static final ResourceLocation GHOST = ResourceLocation.tryParse(MOD + ":set_ghost_slot");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     public interface Observed {
@@ -76,6 +78,9 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
             }
         }, null);
         DesktopServerApi.registerWindow(type, new EngineeringMenus());
+        if (name.equals("assembler") || name.equals("sorter") || name.equals("item_batcher"))
+            DesktopServerApi.registerNativePayload(type, GHOST,
+                    (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) EngineeringMenus::samples);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> switch (name) {
             case "woodencrate", "cart_crate" -> slot.index < menu.slots.size() - 36;
             case "craftingtable" -> slot.index >= 10 && slot.index < menu.slots.size() - 36;
@@ -131,6 +136,36 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
 
     @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
         if (context.menu() instanceof Observed menu) menu.siu$listen(null);
+    }
+
+    // IE's original packet targets player.containerMenu. Keep the complete
+    // request atomic and constrain multi-slot edits to one assembler pattern.
+    private static void samples(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        var menu = context.menu();
+        if (!context.visible() || context.player().isSpectator() || !menu.stillValid(context.player())
+                || !context.carriedStack().isEmpty()) {
+            context.reject("Inactive Immersive Engineering sample target");
+            return;
+        }
+        var values = EngineeringWire.samples(context);
+        int limit = menu instanceof AssemblerMenu ? 9 : 1;
+        if (values.isEmpty() || values.size() > limit) {
+            context.reject("Invalid Immersive Engineering sample count");
+            return;
+        }
+        int bank = values.keySet().iterator().next() / 10;
+        for (var entry : values.entrySet()) {
+            int i = entry.getKey();
+            var stack = entry.getValue();
+            if (i < 0 || i >= menu.slots.size() || i / 10 != bank
+                    || !(menu.getSlot(i) instanceof IESlot.ItemHandlerGhost ghost) || !ghost.isActive()
+                    || !stack.isEmpty() && stack.getCount() > ghost.getMaxStackSize(stack)) {
+                context.reject("Invalid Immersive Engineering sample slot");
+                return;
+            }
+        }
+        values.forEach((i, stack) -> menu.setItem(i, menu.getStateId(), stack));
+        context.broadcastChanges();
     }
 
     private static void update(DesktopServerPayloadContext<AbstractContainerMenu> context) {

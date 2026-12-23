@@ -6,12 +6,14 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.compat.SessionFragments;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeBatchLayouts;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingOwner;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -20,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class EngineeringClient extends CompactNativeTemplate<SessionFragments> {
+    private static final Component EMPTY = Component.translatable("gui.immersiveengineering.empty");
     private final String titleKey;
 
     private EngineeringClient(String name) {
@@ -57,6 +60,17 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
         return NativeBatchLayouts.center(super.nativeLayout(context), context.fontWidth(title(context)) + 72);
     }
 
+    @Override public void render(DesktopRenderContext<AbstractContainerMenu, SessionFragments> context) {
+        if (!titleKey.equals("block.immersiveengineering.shelf")) return;
+        // IE draws only installed crates. Slot pairs alternate front and back
+        // and all 27 cells of a given crate share the same visibility.
+        var menu = context.model();
+        for (int i = 0; i < menu.slots.size() - 36; i += 2 * 27)
+            if (menu.getSlot(i).isActive() || menu.getSlot(i + 1).isActive()) return;
+        context.text(EMPTY, context.contentX() + (context.contentWidth() - context.fontWidth(EMPTY)) / 2,
+                context.contentY() + 65, 0xff404040, false);
+    }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> EngineeringMenus.bind());
         for (String name : EngineeringMenus.MENUS)
@@ -92,12 +106,13 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             // Add runs through row 99. IE's inventory label starts on that same row.
             case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 100);
             case "shelf" -> new DesktopWindowBounds(0, 0, 352, 138);
-            // The output button reaches through row 76.
-            case "mixer" -> new DesktopWindowBounds(0, 0, 176, 77);
+            // The final framed input cells extend into IE's inventory label row.
+            case "mixer" -> new DesktopWindowBounds(0, 0, 176, 78);
+            case "autoworkbench" -> new DesktopWindowBounds(0, 0, 176, 95);
             // The radio console owns no player tray.
             case "radiotower" -> view.imageBounds();
             case "cokeoven", "alloysmelter", "blastfurnace", "blastfurnace_advanced", "assembler", "squeezer",
-                    "fermenter", "refinery", "arcfurnace", "autoworkbench", "chunkloader" ->
+                    "fermenter", "refinery", "arcfurnace", "chunkloader" ->
                     new DesktopWindowBounds(0, 0, view.imageBounds().width(), view.imageBounds().height() - 91);
             default -> throw new IllegalArgumentException("Missing Immersive Engineering panel " + name);
         };
@@ -105,6 +120,15 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
 
     @Override public SessionFragments createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
         return new SessionFragments();
+    }
+
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+        if (context.model() instanceof NativeCraftingOwner assembler && context instanceof DesktopNativeContext<?, ?> owner)
+            assembler.siu$recipeOwner(owner);
+    }
+
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+        if (context.model() instanceof NativeCraftingOwner assembler) assembler.siu$recipeOwner(null);
     }
 
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context,

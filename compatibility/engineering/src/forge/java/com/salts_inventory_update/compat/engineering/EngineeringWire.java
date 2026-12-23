@@ -4,6 +4,7 @@ import blusunrize.immersiveengineering.common.blocks.wooden.ModWorkbenchBlockEnt
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
 import blusunrize.immersiveengineering.common.gui.MaintenanceKitContainer;
 import blusunrize.immersiveengineering.common.network.MessageContainerData;
+import blusunrize.immersiveengineering.common.network.MessageSetGhostSlots;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.compat.engineering.mixin.EngineeringSnapshotMixin;
 import io.netty.buffer.Unpooled;
@@ -57,6 +58,26 @@ public final class EngineeringWire {
             output.writeInt(id);
             output.writeNbt(tag);
         });
+    }
+
+    public static byte[] samples(MessageSetGhostSlots message) {
+        return write(message::toBytes);
+    }
+
+    static java.util.Map<Integer, net.minecraft.world.item.ItemStack> samples(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        // The publisher constructor preallocates from an unbounded int.
+        // Decode the same pairs only after applying the pattern-size bound.
+        var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(context.data()));
+        try {
+            int size = input.readInt();
+            if (size < 1 || size > 9) return java.util.Map.of();
+            var values = new java.util.HashMap<Integer, net.minecraft.world.item.ItemStack>();
+            for (int i = 0; i < size; i++)
+                if (values.put(input.readInt(), input.readItem()) != null) return java.util.Map.of();
+            return input.isReadable() ? java.util.Map.of() : values;
+        } finally {
+            input.release();
+        }
     }
 
     static boolean update(DesktopServerPayloadContext<AbstractContainerMenu> context) {

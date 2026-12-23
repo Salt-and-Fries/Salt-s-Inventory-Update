@@ -4,6 +4,6 @@
   "package": "com.salts_inventory_update.compat.engineering.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EngineeringSyncMixin"],
-  "client": ["EngineeringLabelsMixin"],
+  "client": ["EngineeringLabelsMixin", "EngineeringRecipeMixin"],
   "injectors": { "defaultRequire": 1 }
 }
