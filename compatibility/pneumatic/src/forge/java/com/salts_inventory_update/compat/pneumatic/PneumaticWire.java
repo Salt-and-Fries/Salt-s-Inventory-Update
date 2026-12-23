@@ -4,10 +4,10 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.LegacyContexts;
-import com.salts_inventory_update.compat.pneumatic.mixin.PneumaticChestInvoker;
 import com.salts_inventory_update.compat.ResourceIds;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.lang.reflect.Constructor;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -54,7 +54,26 @@ public final class PneumaticWire {
         if (PneumaticMachines.editsText(name))
             accept(type, TEXT, PacketUpdateTextfield::new, PacketUpdateTextfield::handle);
         if (name.equals("smart_chest"))
-            accept(type, CHEST, PneumaticChestInvoker::siu$read, PacketSyncSmartChest::handle);
+            accept(type, CHEST, chestDecoder(), PacketSyncSmartChest::handle);
+    }
+
+    // The 6.x publisher registers this package-private decoder in its SimpleChannel.
+    // Resolve once at registration, keeping both the original wire format and handler.
+    private static Function<FriendlyByteBuf, PacketSyncSmartChest> chestDecoder() {
+        Constructor<PacketSyncSmartChest> constructor;
+        try {
+            constructor = PacketSyncSmartChest.class.getDeclaredConstructor(FriendlyByteBuf.class);
+            constructor.setAccessible(true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing PneumaticCraft smart chest decoder", failure);
+        }
+        return bytes -> {
+            try {
+                return constructor.newInstance(bytes);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalArgumentException("Invalid PneumaticCraft smart chest update", failure);
+            }
+        };
     }
 
     private static <P> void accept(MenuType<AbstractContainerMenu> type, ResourceLocation id,
