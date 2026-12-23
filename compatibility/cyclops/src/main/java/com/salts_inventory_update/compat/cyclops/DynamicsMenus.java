@@ -27,11 +27,15 @@ public final class DynamicsMenus {
     static final String MOD = "integrateddynamics";
     static final List<String> BLOCKS = List.of("mechanical_squeezer", "mechanical_drying_basin", "coal_generator",
             "materializer", "delay", "proxy", "variablestore", "logic_programmer");
-    static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration");
+    static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration",
+            "wrench_config");
+    static final String PORTABLE = "integratedterminals:part_terminal_storage_item";
     static final List<String> PARTS = List.of("integrateddynamics:part_reader", "integrateddynamics:part_writer",
             "integrateddynamics:part_display", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
             "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting",
             "integratedcrafting:part_interface_crafting_settings",
+            "integratedcrafting:part_interface_crafting_attuned_recipes",
+            "integratedcrafting:part_interface_crafting_attuned_offsets",
             "integratedterminals:part_terminal_storage_part", "integratedterminals:part_terminal_crafting_jobs",
             "integratedscripting:part_terminal_scripting");
     static final String DRIVE = "integratedscripting:scripting_drive";
@@ -49,17 +53,21 @@ public final class DynamicsMenus {
             // Both Integrated Tunnels and the Crafting Writer open the stock
             // part_writer. Only standalone addon editors need another binding.
             PARTS.forEach(id -> CyclopsMenus.bind(id, true, type -> controls(type, id)));
+            CyclopsMenus.bind(PORTABLE, true, type -> controls(type, PORTABLE));
             CyclopsMenus.bind(DRIVE, false, type -> controls(type, DRIVE));
         });
     }
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         switch (name) {
-            case "integratedterminals:part_terminal_storage_part" -> TerminalControls.register(type);
+            case "integratedterminals:part_terminal_storage_part", PORTABLE -> TerminalControls.register(type);
             case "integratedscripting:part_terminal_scripting" -> ScriptControls.register(type);
             case "integratedcrafting:part_interface_crafting_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, CraftingSettings::allows);
+            case "integratedcrafting:part_interface_crafting_attuned_recipes" ->
+                    route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, AttunedRecipes::allows);
             case "delay", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
+                    "integratedcrafting:part_interface_crafting_attuned_offsets",
                     "integrateddynamics:aspect_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, PartValues::allows);
             case "labeller" -> route(type, ItemStackRenamePacket.ID, ItemStackRenamePacket.CODEC);

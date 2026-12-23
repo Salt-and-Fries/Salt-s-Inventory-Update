@@ -35,6 +35,9 @@ public final class CyclopsMenus {
                 // and terminals also reposition their cells as the page changes.
                 return menu instanceof ContainerExtended && switch (id) {
                     case "evilcraft:origins_of_darkness", "integrateddynamics:on_the_dynamics_of_integration",
+                         "integrateddynamics:wrench_config", "integratedterminals:part_terminal_storage_item",
+                         "integratedcrafting:part_interface_crafting_attuned_recipes",
+                         "integratedcrafting:part_interface_crafting_attuned_offsets",
                          "integrateddynamics:part_reader", "integrateddynamics:part_writer",
                          "integrateddynamics:part_settings", "integrateddynamics:part_offset",
                          "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings",

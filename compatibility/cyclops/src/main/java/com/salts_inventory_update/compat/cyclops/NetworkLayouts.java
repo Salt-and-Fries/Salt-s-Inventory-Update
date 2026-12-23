@@ -29,7 +29,12 @@ final class NetworkLayouts {
             case "integrateddynamics:aspect_settings" ->
                     body(4, 16, image.width() - 8, firstPlayer - 1)
                         .exterior("back", new DesktopWindowBounds(7, 5, 12, 10), -13, 20).build();
-            case "integrateddynamics:part_offset" -> body(4, 4, 206, firstPlayer - 1)
+            case "integratedcrafting:part_interface_crafting_attuned_recipes" ->
+                    body(4, 4, 187, firstPlayer - 1)
+                            .exterior("settings", new DesktopWindowBounds(-21, 0, 21, 39), -21, 20)
+                            .build();
+            case "integrateddynamics:part_offset", "integratedcrafting:part_interface_crafting_attuned_offsets" ->
+                    body(4, 4, 206, firstPlayer - 1)
                     .hide(new DesktopWindowBounds(4, 4, 68, 11)).build();
             case "integratedcrafting:part_interface_crafting_settings" ->
                     body(4, 4, 206, firstPlayer - 1)
@@ -39,7 +44,8 @@ final class NetworkLayouts {
             case "integratedterminals:part_terminal_crafting_jobs" ->
                     body(4, 16, 248, 218)
                             .hide(new DesktopWindowBounds(234, 196, 18, 22)).build();
-            case "integratedterminals:part_terminal_storage_part" -> storage(view);
+            case "integratedterminals:part_terminal_storage_part" -> storage(view, "machine");
+            case DynamicsMenus.PORTABLE -> storage(view, "editor");
             case "integratedscripting:part_terminal_scripting" ->
                     body(84, 4, 168, firstPlayer - 1)
                         .hide(new DesktopWindowBounds(84, 4, 100, 11))
@@ -50,11 +56,11 @@ final class NetworkLayouts {
         };
     }
 
-    private static DesktopNativeLayout storage(DesktopNativeView view) {
+    private static DesktopNativeLayout storage(DesktopNativeView view, String region) {
         var image = view.imageBounds();
         int width = image.width() - 5;
         int bottom = image.height() - 94;
-        var plan = body(0, 0, width, bottom);
+        var plan = DesktopNativeLayout.builder().keep(region, new DesktopWindowBounds(0, 0, width, bottom), 0, 0);
         // The terminal expands after a tab is selected, but its three variable
         // filters and save button follow the centered inventory, not the grid.
         // Use the native hotbar origin even though the hotbar itself is detached.

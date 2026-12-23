@@ -14,6 +14,7 @@ public final class DynamicsClient {
         DynamicsMenus.BLOCKS.forEach(name -> install(name, "machine"));
         DynamicsMenus.ITEMS.forEach(name -> install(name, "editor"));
         DynamicsMenus.PARTS.forEach(DynamicsClient::network);
+        network(DynamicsMenus.PORTABLE);
         network(DynamicsMenus.DRIVE);
     }
 
@@ -35,6 +36,8 @@ public final class DynamicsClient {
         var image = view.imageBounds();
         int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y()).min().orElse(image.height() - 82) - 1;
+        if (name.equals("wrench_config"))
+            return plan.keep(region, new DesktopWindowBounds(4, 4, image.width() - 8, bottom - 4), 0, 0).build();
         int top = switch (name) {
             case "delay", "materializer", "proxy", "variablestore" -> 16;
             default -> 4;

@@ -71,6 +71,14 @@ past the outer edge as well as the actual button state.
   past the right edge. The sibling 26.1.2 captures were used to compare
   artwork because the 26.2 original could not start.
 
+At `0027735a` the 1.21.1 run [51299246011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51299246011) passed 293 checks with
+32 frames and the 26.1.2 run [51299253935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51299253935) passed 261 checks with 28
+frames. The taller nested Mod Filter used to cover the top row of the
+inventory when opened from an installed Puller. Both runs verify
+`mr-inventory-clear` before any user drag. The `mr-nested` captures
+show the full inventory below the taller editor. This adjustment applies
+to default placement on growth, preserving user positions.
+
 ## Limits
 
 These are isolated hosted clients. They do not establish performance
@@ -78,5 +86,3 @@ under pack load, dedicated-server simultaneity, all controller bindings,
 or every possible filter combination. Forge gameplay uses development
 mappings. Regex and inspection dialogs and the Sync Upgrade require
 separate review outside the container editor cases.
-The taller nested Mod Filter can initially cover part of an already open
-inventory. Its drag test moves it away before using the lower window.

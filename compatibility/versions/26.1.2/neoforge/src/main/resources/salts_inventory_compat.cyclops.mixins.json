@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "CyclopsSyncMixin", "DynamicsOwnerMixin", "EvilOwnerMixin", "ValueFields",
-    "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick",
+    "PortableOwnerMixin", "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick",
     "ScriptSelection", "ScriptRename", "ScriptFile", "ScriptSyncMixin"
   ],
   "client": ["TerminalReplyMixin"],
