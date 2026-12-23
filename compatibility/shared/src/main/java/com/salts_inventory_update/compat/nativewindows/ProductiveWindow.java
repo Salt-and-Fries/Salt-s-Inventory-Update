@@ -21,7 +21,7 @@ final class ProductiveWindow {
             case "gene_indexer" -> NativeWindowPolish.slots(view);
             case "feeding_trough", "feeder" -> {
                 var grid = NativeWindowPolish.slots(view).regions().get(0).source();
-                int width = Math.max(grid.width(), name.equals("feeder") ? 80 : 120);
+                int width = Math.max(grid.width(), name.equals("feeder") ? 104 : 120);
                 yield DesktopNativeLayout.builder().canvas(width, grid.height())
                         .keep("feed", grid, (width - grid.width()) / 2, 0).build();
             }

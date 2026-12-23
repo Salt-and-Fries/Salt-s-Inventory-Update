@@ -4168,6 +4168,12 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
+            if (label.equals("pb-feeder") || label.startsWith("mb-")) {
+                var title = call(screen(), "apiTitle", activeWindow);
+                check(label + "-full-title", title instanceof net.minecraft.network.chat.Component component
+                        && !component.getString().isBlank()
+                        && component.getString().equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
+            }
             if (label.startsWith("tl-")) check(label + "-provider", TransferLabelFixture.opened(
                     currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label))));
             if (label.startsWith("mystical-")) {

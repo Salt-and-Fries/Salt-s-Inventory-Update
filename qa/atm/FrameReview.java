@@ -172,37 +172,36 @@ class FrameReview {
         return best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
     }
 
-    // Scale-2 captures reduced to GUI pixels for scanning a whole set of
-    // centered windows. Keep the full pairs for inspecting details and edges.
+    // One pixel per GUI unit. Cropping to a centered chest misses the top
+    // title bar and removes the controls on wide or offset windows.
     static final class Overview {
-        static final int ROW = 360, WIDTH = 640, COLUMNS = 3;
+        static final int ROW = 472, WIDTH = 1280, ROWS = 4;
         BufferedImage page;
         Graphics2D canvas;
         int used, number;
 
         void add(String label, BufferedImage a, BufferedImage b) throws IOException {
             if (page == null) {
-                page = new BufferedImage(WIDTH * COLUMNS, ROW * 5, BufferedImage.TYPE_INT_RGB);
+                page = new BufferedImage(WIDTH, ROW * ROWS, BufferedImage.TYPE_INT_RGB);
                 canvas = page.createGraphics();
                 canvas.setColor(Color.WHITE);
                 canvas.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
             }
-            int x = WIDTH * (used % COLUMNS);
-            int y = ROW * (used / COLUMNS);
-            canvas.drawString("Original  |  SIU   " + label, x + 5, y + 16);
+            int x = 0;
+            int y = ROW * used;
+            canvas.drawString("Original   " + label, 5, y + 16);
+            canvas.drawString("SIU   " + label, WIDTH / 2 + 5, y + 16);
             for (var frame : new BufferedImage[] {a, b}) {
-                canvas.drawImage(frame, x, y + 22, x + WIDTH / 2, y + ROW,
-                        320, 52, 960, 728, null);
+                canvas.drawImage(frame, x, y + 22, WIDTH / 2, ROW - 22, null);
                 x += WIDTH / 2;
             }
-            if (++used == 5 * COLUMNS) flush();
+            if (++used == ROWS) flush();
         }
 
         void flush() throws IOException {
             if (page == null) return;
             canvas.dispose();
-            int rows = (used + COLUMNS - 1) / COLUMNS;
-            ImageIO.write(page.getSubimage(0, 0, page.getWidth(), ROW * rows), "png",
+            ImageIO.write(page.getSubimage(0, 0, page.getWidth(), ROW * used), "png",
                     REPORT.resolve("overview-%03d.png".formatted(++number)).toFile());
             page = null;
             used = 0;

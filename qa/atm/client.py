@@ -425,12 +425,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "modbees":
         required.update(label + "-" + suffix for label in modbees.blocks(mc)
-                        for suffix in ("menu-type", "api-definition", "session-closed"))
+                        for suffix in ("menu-type", "api-definition", "session-closed", "full-title"))
     elif scenario == "productive":
         menus = set(productive.blocks(mc)) - productive.inactive(mc)
         required.update(label + "-inactive" for label in productive.inactive(mc))
         frames.update(productive.states(mc))
-        required.add("pb-simulation-server")
+        required.update({"pb-simulation-server", "pb-feeder-full-title"})
         if mc != "1.20.1":
             required.add("pm-priority-server")
         required.update(label + "-" + suffix for label in menus

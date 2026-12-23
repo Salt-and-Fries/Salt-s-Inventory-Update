@@ -69,8 +69,8 @@ class ProductiveWindowTest {
 
     @Test void feederLeavesRoomForItsTitleWithoutSquashingTheSlotGrid() {
         var feeder = ProductiveWindow.layout("feeder", view(slot(0, 61, 34, false), slot(2, 97, 34, false)));
-        assertEquals(80, feeder.minimumWidth());
-        assertEquals(13, feeder.regions().get(0).x());
+        assertEquals(104, feeder.minimumWidth());
+        assertEquals(25, feeder.regions().get(0).x());
         assertEquals(54, feeder.regions().get(0).source().width());
     }
 
