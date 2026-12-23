@@ -14560,7 +14560,9 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                ItemStack stack=new ItemStack((net.minecraft.world.item.Item)item);
+                var tool = (net.minecraft.world.item.Item) item;
+                ItemStack stack = label.equals(IndustrialFixture.DRILL) && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                        ? IndustrialFixture.forgeDrill(tool) : new ItemStack(tool);
                 if (itemId.equals(MekanismDevices.READER))
                     MekanismDevices.powerReader(serverLevel(p), p, stack,
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));

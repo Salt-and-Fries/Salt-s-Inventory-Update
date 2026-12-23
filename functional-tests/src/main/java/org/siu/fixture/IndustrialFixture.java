@@ -55,6 +55,17 @@ public final class IndustrialFixture {
         return item.startsWith("industrialforegoing:infinity_") && !item.equals("industrialforegoing:infinity_backpack");
     }
 
+    /** Forge uses the same addNbt(0, 0, false) when crafting a new drill.
+     * A bare ItemStack omits the CanCharge tag its toggle writes into. */
+    public static ItemStack forgeDrill(Item item) {
+        try {
+            return (ItemStack) item.getClass().getMethod("createStack", long.class, int.class, boolean.class)
+                    .invoke(item, 0L, 0, false);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot create a crafted Forge Infinity drill", error);
+        }
+    }
+
     public static void seedSample(ServerPlayer player) {
         player.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
     }

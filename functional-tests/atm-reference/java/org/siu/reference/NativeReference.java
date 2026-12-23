@@ -1410,7 +1410,8 @@ final class NativeReference {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
             }
-            var held = new ItemStack(Client.item(id));
+            var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
+                    ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
