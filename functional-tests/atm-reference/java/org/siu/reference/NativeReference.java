@@ -1288,6 +1288,23 @@ final class NativeReference {
     private void neuralControls(String name, String id) {
         steps.add(new Step(name + "-populate", () -> server(p -> NeuralFixture.load(p.containerMenu, id, Client::item)),
                 () -> NeuralFixture.loaded(mc.player.containerMenu, id), 32, () -> capture(name + "-loaded", id)));
+        for (var action : NeuralFixture.actions(id, plan.minecraft.equals("1.20.1"))) {
+            String key = action.frame(name);
+            steps.add(new Step(key, () -> {
+                var view = Client.screen(mc);
+                if (action == NeuralFixture.Action.ESC) view.onClose();
+                else if (view instanceof AbstractContainerScreen<?>)
+                    Client.click(containerScreen(), action.x, action.y, action.opens() ? 1 : 0);
+                else Client.clickAbsolute(view, (view.width - 176) / 2 + action.x, (view.height - 100) / 2 + action.y);
+            }, () -> action.ready(id, mc.player.containerMenu, Client.screen(mc), Client.screen(mc)), 8, () -> {
+                if (Client.screen(mc) instanceof AbstractContainerScreen<?>) capture(key, id);
+                else captureStepDialog(key, id);
+            }));
+            if (action.changesMenu()) {
+                steps.add(new Step(key + "-server", () -> server(p ->
+                        require(action.accepted(id, p.containerMenu), "Machine rejected " + key)), () -> true, 2, () -> {}));
+            }
+        }
     }
 
     private void dankControls(String id) {

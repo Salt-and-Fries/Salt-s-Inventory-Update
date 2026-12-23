@@ -268,6 +268,7 @@ def verify(plan, expected, output):
         for label, key in (plan["blocks"] | plan["items"]).items():
             screen = neural.PACKAGE + neural.SCREENS[key.split(":")[1]]
             required[label] = required[label + "-loaded"] = screen
+        required.update({key: screen for key, screen, _ in neural.actions(plan["minecraft"])})
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
@@ -600,7 +601,7 @@ def verify(plan, expected, output):
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
         if label.startswith("neural-"):
-            owner = (plan["blocks"] | plan["items"])[label.removesuffix("-loaded")]
+            owner = (plan["blocks"] | plan["items"])["-".join(label.split("-")[:2])]
             if (frame["block"], frame["menu"]) != (owner, owner):
                 raise RuntimeError("Unexpected Hostile Networks owner for " + label)
         if label.startswith("station-") and (frame["menu"], frame["slots"]) != (client.PANELS["stations"].MENU, 100):

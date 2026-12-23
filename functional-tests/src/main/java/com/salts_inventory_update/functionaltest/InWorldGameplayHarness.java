@@ -6218,6 +6218,32 @@ public final class InWorldGameplayHarness {
                     check(label + "-state", carried() == 0 && sessions().size() == 1);
                     capture(label + "-loaded");
                 }, 32);
+        for (var action : NeuralFixture.actions(id, VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) {
+            String key = action.frame(label);
+            add(key, () -> {
+                if (action == NeuralFixture.Action.ESC) {
+                    call(nativeScreen(), "onClose");
+                } else if (nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("DataCenterFabConfigScreen")) {
+                    clickAmountDialog("DataCenterFabConfigScreen", action.x, action.y);
+                } else {
+                    var point = projectedPoint(new DesktopWindowBounds(action.x - 1, action.y - 1, 2, 2), action.opens() ? 0 : -1);
+                    var view = screen();
+                    int button = action.opens() ? right() : left();
+                    mouseOn(view, "mouseClicked", point[0], point[1], button, 0, 0);
+                    mouseOn(view, "mouseReleased", point[0], point[1], button, 0, 0);
+                }
+            }, () -> sessions().size() == 1 && action.ready(id, currentSession().menu(),
+                        field(field(activeWindow, "apiState"), "screen"), nativeScreen())
+                        && (!action.returns() || nativeScreen() instanceof InventoryDesktopScreen),
+                    () -> {
+                        check(key + "-owner", carried() == 0 && sessions().size() == 1);
+                        capture(key);
+                    }, 8);
+            if (action.changesMenu()) {
+                add(key + "-authority", () -> server(() -> action.accepted(id, serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(key + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
     }
 
     private static void addRefinedTransmitter() {

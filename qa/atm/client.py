@@ -333,6 +333,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(name + "-loaded" for name in menus)
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-state"))
         required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released"))
+        for key, _, server in neural.actions(mc):
+            frames.add(key)
+            required.add(key + "-owner")
+            if server:
+                required.add(key + "-server")
     elif scenario == "rsgear":
         worn = set(refined.gear_items(mc))
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())

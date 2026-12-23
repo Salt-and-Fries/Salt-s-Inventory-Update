@@ -23,6 +23,22 @@ def blocks(version):
             if key != "deep_learner" and (key != "data_center" or version != "1.20.1")}
 
 
+def actions(version):
+    legacy = version == "1.20.1"
+    drops = ("second", "fixed", "reset", "first", "pick")
+    queue = ("queue", "append", "remove", "wipe")
+    panels = {"deep_learner": ("next", "previous"),
+              "loot_fabricator": drops if legacy else ("power",) + drops + queue}
+    if not legacy:
+        panels["sim_chamber"] = ("redstone", "training")
+        panels["data_center"] = ("power", "edit") + drops + queue + ("back", "reopen", "esc")
+    for path, names in panels.items():
+        for name in names:
+            editor = path == "data_center" and name not in ("power", "back", "esc")
+            server = name in ("redstone", "training", "power", "fixed", "reset", "pick") + queue
+            yield "neural-" + path + "-" + name, PACKAGE + ("DataCenterFabConfigScreen" if editor else SCREENS[path]), server
+
+
 def stage(version, game):
     source, release, placebo = PROFILES[version]
     if source:
