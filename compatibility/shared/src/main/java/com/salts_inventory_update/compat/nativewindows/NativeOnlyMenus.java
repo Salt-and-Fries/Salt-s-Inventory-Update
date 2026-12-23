@@ -25,6 +25,9 @@ final class NativeOnlyMenus {
         // Hephaestus' modern workbench moves the world camera to the table,
         // sets its own GUI scale and restores both from the real screen lifecycle.
         "hephaestus_tools:arsenal_workbench",
+        // Slotless Neo Vitae selectors and status editors route against the live menu.
+        "neovitae:alternator", "neovitae:dungeon_seal", "neovitae:experience_tome", "neovitae:trainer",
+        "neovitae:ritual_diviner", "neovitae:ritual_ledger", "neovitae:ritual_configurator",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",

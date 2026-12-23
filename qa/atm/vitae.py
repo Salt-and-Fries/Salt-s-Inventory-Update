@@ -10,8 +10,13 @@ BLOCKS = {"nv-" + name: "neovitae:" + name for name in (
 ITEMS = {"nv-" + name: "neovitae:" + name for name in (
     "experience_tome", "sigil_holding", "ritual_diviner", "ritual_ledger", "training_bracelet")}
 FRAMES = set(BLOCKS) | set(ITEMS)
-CHECKS = {label + "-" + suffix for label in BLOCKS
-          for suffix in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory")}
+SELECTORS = {"nv-alternator", "nv-dungeon_seal"} | (set(ITEMS) - {"nv-sigil_holding"})
+CHECKS = {label + "-" + suffix for label in set(BLOCKS) - SELECTORS
+          for suffix in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory", "slot-count")}
+CHECKS.update(label + "-" + suffix for label in SELECTORS for suffix in ("native", "closed"))
+CHECKS.update("nv-" + kind + "_routing_node-authority" for kind in ("input", "output", "omni"))
+CHECKS.update("nv-sigil_holding-" + suffix for suffix in ("cells", "menu-type", "captured-session", "client-lock",
+                                                         "server-lock", "released", "session-closed"))
 PINS = [
     {"project": 388172, "file": 8945638, "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
      "size": 1159026, "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e8"

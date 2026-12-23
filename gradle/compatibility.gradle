@@ -404,6 +404,8 @@ gradle.projectsEvaluated {
         } else if (extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }
+        if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.3'])
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/neovitae/src/main/java'))
         if (extension.parent.name in ['1.21.1', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/modular-bees/src/main/java'))
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'

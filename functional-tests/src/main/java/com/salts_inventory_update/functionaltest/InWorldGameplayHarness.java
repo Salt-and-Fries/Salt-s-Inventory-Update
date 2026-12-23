@@ -4011,6 +4011,12 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
+        if (label.startsWith("nv-") && expectedSlots == 0) {
+            VitaeProbe.nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
+                            net.minecraft.core.Direction.NORTH, position.get(), false)));
+            return;
+        }
         if (label.equals(ArsenalFixture.MODERN)) {
             add(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
@@ -4215,7 +4221,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
-            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-")) {
+            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4508,6 +4514,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
+        if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
         if (label.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
                 add(choice.name(), () -> clickProjected(new DesktopWindowBounds(choice.x(), choice.y(), 1, 1), -1),
@@ -7274,6 +7281,10 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("vitae")) {
+            VitaeProbe.run();
             return;
         }
         if (SCENARIO.equals("arsenal") || SCENARIO.equals("arsenalnext")) {
@@ -13453,6 +13464,70 @@ public final class InWorldGameplayHarness {
             add(action + "-check", () -> server(() -> ((Enum<?>) call(serverLevel().getBlockEntity(origin), "getMode"))
                             .name().equals(expected)), InWorldGameplayHarness::taskDone,
                     () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+    }
+
+    private static final class VitaeProbe {
+        static void run() {
+            block("alternator", "alternator", 0);
+            block("athanor", "arc_menu", 50);
+            block("teleposer", "teleposer", 37);
+            block("tabula_vitae", "tabula_vitae", 44);
+            block("hellfire_forge", "hellfire_forge", 42);
+            block("sanguine_crafter", "sanguine_crafter", 74);
+            for (var side : List.of("input", "output", "omni")) block(side + "_routing_node", "routing_node", 63);
+            block("master_routing_node", "master_routing_node", 38);
+            block("dungeon_seal", "dungeon_seal", 0);
+            block("spirit_cache", "spirit_cache", 63);
+            selector("experience_tome", "experience_tome");
+            addItemIntegration("nv-sigil_holding", "neovitae:sigil_holding", "neovitae:sigil_holding");
+            selector("ritual_diviner", "ritual_diviner");
+            selector("ritual_ledger", "ritual_ledger");
+            selector("training_bracelet", "trainer");
+        }
+
+        static void block(String source, String menu, int slots) {
+            addContainer("nv-" + source, "neovitae:" + source, 0, "neovitae:" + menu, slots);
+        }
+
+        static void selector(String source, String menu) {
+            String label = "nv-" + source;
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "neovitae:" + source);
+            add(label + "-equip", () -> server(() -> {
+                var owner = player();
+                owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
+                if (source.equals("training_bracelet"))
+                    owner.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", "neovitae:sentient_plate")));
+                owner.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 7);
+            if (source.equals("ritual_diviner"))
+                add(label + "-look-up", () -> HostedInput.aim(mc, mc.player.getEyePosition().add(0, 8, 0)),
+                        () -> true, () -> {}, 6);
+            nativeMenu(label, "neovitae:" + menu, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+        }
+
+        static void nativeMenu(String label, String menu, Runnable use) {
+            add(label, use::run, () -> nativeScreen() != null && mc.player.containerMenu != mc.player.inventoryMenu
+                    && mc.player.containerMenu.getType() == registryValue("MENU", menu), () -> {
+                check(label + "-native", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty());
+                capture(label);
+            }, 10);
+            add(label + "-return", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(label + "-closed", sessions().isEmpty()), 7);
+        }
+
+        static boolean enabled(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+            return Boolean.TRUE.equals(call(menu, "isSideEnabled", call(menu, "getCurrentSlot")));
+        }
+
+        static void controls(String label) {
+            add(label + "-toggle", () -> clickProjected(new DesktopWindowBounds(32, 26, 1, 1), -1),
+                    () -> enabled(currentSession().menu()), () -> {}, 10);
+            add(label + "-check", () -> server(() -> enabled(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
         }
     }
 
@@ -19697,7 +19772,7 @@ public final class InWorldGameplayHarness {
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
-                || MagicaFixture.book(itemId) || label.equals("aa-drill_blue");
+                || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -19852,6 +19927,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
             else if (label.startsWith("pnc-held-")) RouterProbe.layout(label, "machine");
             else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
+            else if (label.equals("nv-sigil_holding")) check(label + "-cells", currentSession().menu().slots.size() == 41);
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
