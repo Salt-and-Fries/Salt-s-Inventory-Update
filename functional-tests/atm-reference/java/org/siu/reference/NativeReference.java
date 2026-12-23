@@ -168,6 +168,7 @@ final class NativeReference {
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
+        if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
             spirits(SpiritFixture.FOLIOT);
             spirits(SpiritFixture.TRANSPORTER);
@@ -775,7 +776,34 @@ final class NativeReference {
                 && mc.player.getMainHandItem().is(Client.item(SpellbookFixture.PAGE)), 7, () -> {}));
     }
 
+    private void arsPage(ArsFixture.Page page) {
+        steps.add(new Step(page.label + "-seed", () -> server(p -> page.seed(p, Client.level(p), origin,
+                        Client.item(page.item()), Client.block(ArsFixture.Page.TABLE))),
+                () -> Client.screen(mc) == null && mc.player.getMainHandItem().is(Client.item(page.item())), 14, () -> {
+                    if (page != ArsFixture.Page.BOOK) return;
+                    frames.put("ars-hud", new Frame(page.item(), "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("ars-hud");
+                }));
+        steps.add(new Step(page.label + "-open", () -> page.open(mc, origin),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), page.type(plan.minecraft)), 13, () -> {
+                    frames.put(page.label, new Frame(page.item(), Client.screen(mc).getClass().getName(), "", 0,
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(page.label);
+                }));
+        steps.add(new Step(page.label + "-close", () -> page.close(Client.screen(mc)),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                        && mc.player.inventoryMenu.getCarried().isEmpty()
+                        && mc.player.getMainHandItem().is(Client.item(page.item())), 7, () -> {}));
+    }
+
     private void arsRemote(String block) {
+        var ready = new java.util.concurrent.atomic.AtomicBoolean();
+        steps.add(new Step("ars-nether", () -> {}, () -> {
+            if (ready.get()) return true;
+            server(p -> ready.set(ArsFixture.prepareRemote(Client.level(p))));
+            return false;
+        }, 4, () -> {}));
         steps.add(new Step("ars-bind", () -> server(p -> ArsFixture.bind(p, Client.level(p), Client.block(block),
                         Client.item(ArsFixture.INDEX))),
                 () -> mc.player.getMainHandItem().is(Client.item(ArsFixture.INDEX)), 12, () -> {}));
@@ -4580,7 +4608,8 @@ final class NativeReference {
                 container.setItem(1, new ItemStack(Items.PAPER));
             } else if (id.equals("computercraft:disk_drive")) {
                 container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
-            } else if (!id.startsWith("aether_ii:") && !id.startsWith("energizedpower:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
+            // A populated Nexus dispenses its stored item before opening any menu.
+            } else if (!id.equals(ArsFixture.NEXUS) && !id.startsWith("aether_ii:") && !id.startsWith("energizedpower:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
                     && container.getContainerSize() > 0) {
                 container.setItem(0, FurnitureFixture.sample(id));
             }

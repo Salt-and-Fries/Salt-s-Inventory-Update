@@ -274,6 +274,18 @@ def verify(plan, expected, output):
         for label, owner in industrial.frames(plan["minecraft"]).items():
             required[label] = required[owner]
     if plan["scenario"] == "ars":
+        for label, screen in client.ars.PAGES.items():
+            if label == "ars-guide" and plan["minecraft"] == "1.20.1":
+                screen = "vazkii.patchouli.client.book.gui.GuiBookLanding"
+            page = report["frames"][label]
+            item = "ars_nouveau:" + ("worn_notebook" if label == "ars-guide" else "novice_spell_book")
+            if (page["screen"], page["block"], page["menu"], page["slots"]) != (screen, item, "", 0):
+                raise RuntimeError("Incorrect Ars standalone screen " + label)
+            required[label] = screen
+        hud = report["frames"]["ars-hud"]
+        if (hud["screen"], hud["block"], hud["menu"]) != ("", "ars_nouveau:novice_spell_book", "minecraft:inventory"):
+            raise RuntimeError("Incorrect spell HUD owner")
+        required["ars-hud"] = ""
         for label, block in client.ars.blocks(plan["minecraft"]).items():
             frame = report["frames"][label]
             if label in client.ars.JARS:

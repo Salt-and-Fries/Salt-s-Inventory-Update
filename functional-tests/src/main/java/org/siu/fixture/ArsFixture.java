@@ -36,6 +36,67 @@ public final class ArsFixture {
 
     private ArsFixture() {}
 
+    /** Book and wheel share the held caster. The table's packet opens a glyph
+     * screen and the worn notebook uses the release's native document reader. */
+    public enum Page {
+        BOOK("book", "book.GuiSpellBook"),
+        RADIAL("radial", "radial_menu.GuiRadialMenu"),
+        GLYPHS("glyphs", "book.GlyphUnlockMenu"),
+        GUIDE("guide", "documentation.IndexScreen");
+
+        public static final String TABLE = "ars_nouveau:scribes_table";
+        public final String label;
+        private final String screen;
+
+        Page(String label, String screen) {
+            this.label = "ars-" + label;
+            this.screen = "com.hollingsworth.arsnouveau.client.gui." + screen;
+        }
+
+        public String type(String version) {
+            return this == GUIDE && version.equals("1.20.1")
+                    ? "vazkii.patchouli.client.book.gui.GuiBookLanding" : screen;
+        }
+
+        public String item() {
+            return this == GUIDE ? "ars_nouveau:worn_notebook" : "ars_nouveau:novice_spell_book";
+        }
+
+        public void seed(ServerPlayer player, ServerLevel level, BlockPos pos, Item item, Block table) {
+            if (this == GLYPHS) {
+                level.setBlock(pos, table.defaultBlockState(), 3);
+                table.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(table));
+            }
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public void open(Minecraft mc, BlockPos pos) {
+            switch (this) {
+                case BOOK -> press("OPEN_BOOK");
+                case RADIAL -> press("OPEN_RADIAL_HUD");
+                case GLYPHS -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                case GUIDE -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            }
+        }
+
+        public void close(net.minecraft.client.gui.screens.Screen screen) {
+            if (this == RADIAL) press("OPEN_RADIAL_HUD");
+            else screen.onClose();
+        }
+
+        private static void press(String name) {
+            try {
+                var bindings = Class.forName("com.hollingsworth.arsnouveau.client.registry.ModKeyBindings");
+                HostedInput.press((net.minecraft.client.KeyMapping) bindings.getField(name).get(null));
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot press " + name, error);
+            }
+        }
+    }
+
     public static String menu(String item) {
         return switch (item) {
             case BINDER -> "not_enough_glyphs:spell_holder";
@@ -95,11 +156,18 @@ public final class ArsFixture {
         return home.getServer().getLevel(Level.NETHER);
     }
 
+    public static boolean prepareRemote(ServerLevel home) {
+        var target = remote(home);
+        target.setChunkForced(REMOTE.getX() >> 4, REMOTE.getZ() >> 4, true);
+        // Forge's lectern drops unresolved Bookwyrm UUIDs immediately. A loaded
+        // chunk may not yet have started tracking entities in a fresh dimension.
+        return target.isPositionEntityTicking(REMOTE);
+    }
+
     /** Bind using the publisher's actual secondary-use callback in a loaded Nether chunk.
      * The player stays in the Overworld and opens the remote block with ordinary item use. */
     public static void bind(ServerPlayer player, ServerLevel home, Block lectern, Item index) {
         var target = remote(home);
-        keepLoaded(target, true);
         target.setBlock(REMOTE, lectern.defaultBlockState(), 3);
         lectern.setPlacedBy(target, REMOTE, target.getBlockState(REMOTE), player, new ItemStack(lectern.asItem()));
         connect(player, target, REMOTE);
@@ -121,16 +189,7 @@ public final class ArsFixture {
         var target = remote(home);
         target.removeBlock(REMOTE, false);
         target.removeBlock(REMOTE.below(), false);
-        keepLoaded(target, false);
-    }
-
-    private static void keepLoaded(ServerLevel level, boolean keep) {
-        try {
-            level.getClass().getMethod("setChunkForced", int.class, int.class, boolean.class)
-                    .invoke(level, REMOTE.getX() >> 4, REMOTE.getZ() >> 4, keep);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot maintain the remote Nether chunk", failure);
-        }
+        target.setChunkForced(REMOTE.getX() >> 4, REMOTE.getZ() >> 4, false);
     }
 
     /** A real Bookwyrm, connected using the same endpoint as a Dominion Wand. */

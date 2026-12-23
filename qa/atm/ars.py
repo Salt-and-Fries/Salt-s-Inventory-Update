@@ -18,6 +18,9 @@ SCREENS = {"ars-lectern": ("com.hollingsworth.arsnouveau.client.container.Crafti
            "ars-altar": ("com.mystchonky.arsocultas.content.altar.AltarScreen", ALTAR)}
 ITEMS = {"ars-curio": "ars_elemental:curio_bag", "ars-caster": "ars_elemental:caster_bag",
          "ars-binder": "not_enough_glyphs:spell_binder"}
+GUI = "com.hollingsworth.arsnouveau.client.gui."
+PAGES = {"ars-book": GUI + "book.GuiSpellBook", "ars-radial": GUI + "radial_menu.GuiRadialMenu",
+         "ars-glyphs": GUI + "book.GlyphUnlockMenu", "ars-guide": GUI + "documentation.IndexScreen"}
 HOLDER = "alexthw.ars_elemental.client.CurioHolderScreen"
 SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
                 "ars-caster": (HOLDER, "ars_elemental:caster_holder"),
@@ -30,6 +33,9 @@ NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded", "ars-rem
 OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
+FRAMES.update(PAGES)
+FRAMES.add("ars-hud")
+CHECKS.update(name + "-" + phase for name in PAGES for phase in ("native", "return"))
 FRAMES.update(NETWORK)
 FRAMES.update(name + "-loaded" for name in JARS)
 FRAMES.update({"spirits-filtered", "ars-jei", "ars-filled"})

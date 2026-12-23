@@ -75,13 +75,34 @@ public final class HostedInput {
         if (!"github-hosted".equals(System.getenv("RUNNER_ENVIRONMENT"))
                 || !"true".equals(System.getenv("GITHUB_ACTIONS"))
                 || System.getenv("DISPLAY") == null)
-            throw new IllegalStateException("Physical modifiers require the isolated hosted display");
+            throw new IllegalStateException("Physical keys require the isolated hosted display");
+    }
+
+    /** Exercise the configured GLFW key through the game's normal key event handlers. */
+    static void press(KeyMapping mapping) throws ReflectiveOperationException {
+        requireHostedDisplay();
+        var key = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        withKey(Class.forName("org.lwjgl.glfw.GLFW"), key.getValue(), () -> {});
+    }
+
+    private static void withKey(Class<?> glfw, int key, Action action) throws ReflectiveOperationException {
+        var poll = glfw.getMethod("glfwPollEvents");
+        try (var control = Modifier.open(glfw, key)) {
+            try {
+                control.set(true);
+                poll.invoke(null);
+                action.run();
+            } finally {
+                control.set(false);
+                poll.invoke(null);
+            }
+        }
     }
 
     /** Hold across native input ticks on SDL, where GLFW polling does not exist. */
     public static void shift(boolean down) {
         requireHostedDisplay();
-        try (var shift = Modifier.open(null, "SHIFT")) {
+        try (var shift = Modifier.open(null, 0)) {
             shift.set(down);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot change hosted Shift state", failure);
@@ -92,17 +113,7 @@ public final class HostedInput {
         requireHostedDisplay();
         try {
             var glfw = Class.forName("org.lwjgl.glfw.GLFW");
-            var poll = glfw.getMethod("glfwPollEvents");
-            try (var control = Modifier.open(glfw, modifier)) {
-                try {
-                    control.set(true);
-                    poll.invoke(null);
-                    action.run();
-                } finally {
-                    control.set(false);
-                    poll.invoke(null);
-                }
-            }
+            withKey(glfw, glfw.getField("GLFW_KEY_LEFT_" + modifier).getInt(null), action);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot use " + modifier + " on the hosted display", failure);
         }
@@ -113,7 +124,7 @@ public final class HostedInput {
     // callbacks on the display GLFW closes during JVM shutdown.
     private record Modifier(Object display, int scan, Object event, Object sync, Object closeDisplay)
             implements AutoCloseable {
-        static Modifier open(Class<?> glfw, String modifier) throws ReflectiveOperationException {
+        static Modifier open(Class<?> glfw, int key) throws ReflectiveOperationException {
             var library = Class.forName("com.sun.jna.NativeLibrary");
             var instance = library.getMethod("getInstance", String.class);
             var function = library.getMethod("getFunction", String.class);
@@ -128,7 +139,6 @@ public final class HostedInput {
             if (display == null) throw new IllegalStateException("Missing hosted X11 display");
             try {
                 if (glfw != null) {
-                    int key = glfw.getField("GLFW_KEY_LEFT_" + modifier).getInt(null);
                     scan = (int) glfw.getMethod("glfwGetKeyScancode", int.class).invoke(null, key);
                 } else {
                     // XK_Shift_L. Resolve the actual X11 keycode on the hosted display.

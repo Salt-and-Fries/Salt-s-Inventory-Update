@@ -6004,6 +6004,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("ars")) {
+            for (var page : ArsFixture.Page.values()) arsPage(page);
             addContainer("ars-nexus", ArsFixture.NEXUS, 0, "minecraft:generic_3x3");
             addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
             addContainer("ars-jar", ArsFixture.JAR, 0, "ars_ocultas:spirit_wrapper");
@@ -10608,6 +10609,27 @@ public final class InWorldGameplayHarness {
             () -> check("spells-research-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 6);
     }
 
+    private static void arsPage(ArsFixture.Page page) {
+        var item = (java.util.function.Supplier<net.minecraft.world.item.Item>)
+                () -> (net.minecraft.world.item.Item) registryValue("ITEM", page.item());
+        add(page.label + "-seed", () -> server(() -> {
+            page.seed(player(), serverLevel(), origin, item.get(),
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", ArsFixture.Page.TABLE));
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && mc.player.getMainHandItem().is(item.get()),
+            () -> { if (page == ArsFixture.Page.BOOK) capture("ars-hud"); }, 14);
+        add(page.label + "-open", () -> page.open(mc, origin),
+                () -> OccultGuide.displayed(mc, nativeScreen(), page.type(VersionInfo.MINECRAFT_VERSION)),
+                () -> {
+                    check(page.label + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                    capture(page.label);
+                }, 13);
+        add(page.label + "-close", () -> page.close((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                () -> check(page.label + "-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())
+                        && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+    }
+
     private static void arsOffhand(String item, String label) {
         var hand = net.minecraft.world.InteractionHand.OFF_HAND;
         add(label + "-seed", () -> server(() -> {
@@ -10689,6 +10711,12 @@ public final class InWorldGameplayHarness {
 
     private static void arsRemote() {
         String type = "ars_nouveau:storage_lectern";
+        add("ars-nether", () -> server(() -> ArsFixture.prepareRemote(serverLevel())), () -> {
+            if (!taskDone()) return false;
+            if (Boolean.TRUE.equals(task.join())) return true;
+            server(() -> ArsFixture.prepareRemote(serverLevel()));
+            return false;
+        }, () -> {}, 4);
         add("ars-bind", () -> server(() -> {
             ArsFixture.bind(player(), serverLevel(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", type),
                     (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.INDEX));
