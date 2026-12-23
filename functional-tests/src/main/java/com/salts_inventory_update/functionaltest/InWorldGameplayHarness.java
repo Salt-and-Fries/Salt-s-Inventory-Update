@@ -8962,7 +8962,10 @@ public final class InWorldGameplayHarness {
             () -> mc.player.isCrouching(), () -> {}, 5);
         add(label + "-use", () -> book.open(mc, origin), () -> book.displayed(mc, nativeScreen()), () -> {
             mc.options.keyShift.setDown(false);
-            check(label + "-native", sessions().isEmpty() && !DesktopClientApi.currentWorkspace().isPresent());
+            // currentWorkspace() is retained for the player's lifetime. A
+            // native book must leave it empty, hidden and without a session.
+            check(label + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                && DesktopClientApi.currentWorkspace().map(w -> w.windows().isEmpty()).orElse(true));
             capture(label);
         }, 10);
         add(label + "-escape", () -> {
