@@ -9852,8 +9852,24 @@ public final class InWorldGameplayHarness {
             add(step, () -> {
                 previous[0] = field(call(currentSession().menu(), "getTileEntity"), side);
                 machineClick(side.equals("dumpLeft") ? 12 : 164, 77);
-            }, () -> previous[0] != field(call(currentSession().menu(), "getTileEntity"), side),
-                    () -> capture(step), 7);
+            }, () -> previous[0] != field(call(currentSession().menu(), "getTileEntity"), side), () -> {
+                var body = machineLayout().regions().stream().filter(r -> r.id().equals("machine")).findFirst().orElseThrow();
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                int x = (int) call(context, "contentX") + body.x() - body.source().x();
+                int y = (int) call(context, "contentY") + body.y() - body.source().y();
+                int guiWidth = (int) call(mc.getWindow(), "getGuiScaledWidth");
+                CAPTURE_CHECKS.put(step, path -> {
+                    try {
+                        var image = javax.imageio.ImageIO.read(path.toFile());
+                        // Exclude button frames, tank outlines and the bottom bevel.
+                        assertTextPixels(image, image.getWidth() / (double) guiWidth, step + "-text",
+                                x + (side.equals("dumpLeft") ? 19 : 92), y + 73, 65, 8, false);
+                    } catch (java.io.IOException failure) {
+                        throw new IllegalStateException("Cannot inspect separator text", failure);
+                    }
+                });
+                capture(step);
+            }, 7);
             add(step + "-sync", () -> server(() -> field(call(serverMenu(), "getTileEntity"), side)),
                     InWorldGameplayHarness::taskDone, () -> check(step + "-authority", previous[0] != task.join()
                             && task.join() == field(call(currentSession().menu(), "getTileEntity"), side)), 4);

@@ -7,7 +7,7 @@
     "GuiInteractionAccess",
     "MachineMenuMixin"
   ],
-  "client": ["MachineScreenMixin"],
+  "client": ["MachineScreenMixin", "MachineTextMixin"],
   "injectors": {
     "defaultRequire": 1
   }

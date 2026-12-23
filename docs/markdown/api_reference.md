@@ -1159,6 +1159,7 @@ public record DesktopNativeRegion(String id, DesktopWindowBounds source, int x, 
 ```java
 import java.util.Optional;
 public record DesktopNativeRenderTarget(int pixelWidth, int pixelHeight, double guiScale) {
+    public static int scissorOffset(boolean horizontal);
     public static Optional<DesktopNativeRenderTarget> current();
 }
 ```
