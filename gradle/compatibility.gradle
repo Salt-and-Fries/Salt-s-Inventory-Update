@@ -288,6 +288,10 @@ gradle.projectsEvaluated {
         if (extension.parent.name in ['26.1.2', '26.2', '26.3']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/modern/java'))
+            if (extension.name == 'neoforge') {
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/neoforge/java'))
+                extension.sourceSets.main.resources.srcDir(root.file('compatibility/rftools/src/neoforge/resources'))
+            }
         } else if (extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }

@@ -218,13 +218,9 @@ final class NativeReference {
         boolean infinity = plan.scenario.equals("infinity");
         if (infinity) plan.items.forEach(this::heldItem);
         boolean mcjty = plan.scenario.equals("rftools");
-        if (mcjty) {
-            breakProjectors(true);
-            // Check the four independent positions before reusing the main station.
-            for (String label : McJtyFixture.PROJECTORS) container(label, plan.blocks.get(label));
-        }
+        if (mcjty) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
-            if (!name.equals(BOUNDARY) && !(mcjty && name.startsWith("rf-shield_block"))) container(name, id);
+            if (!name.equals(BOUNDARY)) container(name, id);
         });
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
