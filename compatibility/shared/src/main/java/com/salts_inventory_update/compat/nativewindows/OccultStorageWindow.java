@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 
 /** Preserve the publisher's variable-height listing, order slot and two mode tabs.
  * Only the native player panel is removed. Every reply stays with its original screen. */
@@ -102,13 +103,35 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
         context.state().clear();
     }
 
+    private static Object member(Class<?> type, Object screen, String name) throws ReflectiveOperationException {
+        var field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(screen);
+    }
+
+    private static Class<?> terminal() throws ClassNotFoundException {
+        return Class.forName(OccultStorage.ROOT + "client.gui.storage.StorageControllerGuiBase");
+    }
+
+    /** Use each release's own item hit tester. Only the visible page is inspected on click. */
+    public static ItemStack cellAt(Object screen, boolean modern, int x, int y) {
+        try {
+            var owner = modern ? member(terminal(), screen, "itemGrid") : screen;
+            var cells = (java.util.List<?>) member(modern ? owner.getClass() : terminal(), owner, modern ? "slots" : "itemSlots");
+            if (cells == null || cells.isEmpty()) return ItemStack.EMPTY;
+            var hit = cells.get(0).getClass().getMethod("isMouseOverSlot", int.class, int.class);
+            for (var cell : cells)
+                if ((boolean) hit.invoke(cell, x, y)) return (ItemStack) ForeignMenuAccess.invoke(cell, "getStack");
+            return ItemStack.EMPTY;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing Occultism storage cell", e);
+        }
+    }
+
     /** The field descriptor changed from EditBox to its scaled subclass in 26.x. */
     public static EditBox search(Object screen) {
         try {
-            var type = Class.forName(OccultStorage.ROOT + "client.gui.storage.StorageControllerGuiBase");
-            var field = type.getDeclaredField("searchBar");
-            field.setAccessible(true);
-            return (EditBox) field.get(screen);
+            return (EditBox) member(terminal(), screen, "searchBar");
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Missing Occultism search field", e);
         }

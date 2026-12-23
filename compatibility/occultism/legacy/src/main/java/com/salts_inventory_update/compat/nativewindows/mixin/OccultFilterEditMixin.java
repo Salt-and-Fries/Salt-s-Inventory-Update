@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "com.klikli_dev.occultism.client.gui.spirit.SpiritTransporterGui", remap = false)
@@ -20,6 +21,19 @@ abstract class OccultFilterEditMixin implements DesktopNativeTextInput {
 
     @Override public boolean desktopNativeTextInputFocused() {
         return tagFilterTextField != null && tagFilterTextField.isFocused();
+    }
+
+    // Native mouseClicked calls EditBox.mouseClicked directly and returns before
+    // the parent can move focus back from the blacklist button.
+    @Inject(method = {"mouseClicked", "m_6375_"}, at = @At("HEAD"), remap = false)
+    private void siu$focus(double x, double y, int button, CallbackInfoReturnable<Boolean> ci) {
+        var screen = (AbstractContainerScreen<?>) (Object) this;
+        var menu = screen.getMenu();
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu
+                && tagFilterTextField.isMouseOver(x, y)) {
+            screen.setFocused(tagFilterTextField);
+            tagFilterTextField.setFocused(true);
+        }
     }
 
     // The original keyPressed copies the field *before* processing backspace or

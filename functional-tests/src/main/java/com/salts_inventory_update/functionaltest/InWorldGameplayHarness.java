@@ -8775,8 +8775,10 @@ public final class InWorldGameplayHarness {
     private static void occultControl(String name) {
         var gui = occultTerminal();
         var control = (net.minecraft.client.gui.components.AbstractWidget) field(gui, name);
-        clickProjected(new DesktopWindowBounds(control.getX() - number(gui, "leftPos"),
-            control.getY() - number(gui, "topPos"), control.getWidth(), control.getHeight()), -1);
+        // Native mode tabs extend a few pixels under the dark frame. Hit
+        // their exposed icon, without waiting for a new hover frame.
+        clickProjected(new DesktopWindowBounds(control.getX() - number(gui, "leftPos") + control.getWidth() / 2,
+            control.getY() - number(gui, "topPos") + control.getHeight() / 2, 1, 1), -1);
     }
 
     private static void occultSearch() {
@@ -8799,10 +8801,16 @@ public final class InWorldGameplayHarness {
             capture("occnet-filtered");
         }, 6);
         add("occnet-clear", () -> occultControl("clearTextButton"),
-            () -> ((net.minecraft.client.gui.components.EditBox) field(occultTerminal(), "searchBar")).getValue().isEmpty(),
-            () -> check("occnet-blur", !((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused()), 6);
+            // Classic forceFocus and modern requestSearchFocus both put the
+            // caret back into the cleared bar on the following frame.
+            () -> ((net.minecraft.client.gui.components.EditBox) field(occultTerminal(), "searchBar")).getValue().isEmpty()
+                && ((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused(),
+            () -> check("occnet-refocus", carried() == 0 && OccultNetwork.CONTROLLER.populated(currentSession().menu())), 6);
         add("occnet-machines", () -> occultControl("autocraftingModeButton"), () -> !occultInventoryMode(),
-            () -> capture("occnet-machines"), 6);
+            () -> {
+                check("occnet-blur", !((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused());
+                capture("occnet-machines");
+            }, 6);
         add("occnet-list", () -> occultControl("inventoryModeButton"), InWorldGameplayHarness::occultInventoryMode,
             () -> check("occnet-restored", sessions().size() == 1 && carried() == 0), 6);
     }
@@ -8909,8 +8917,12 @@ public final class InWorldGameplayHarness {
             }, () -> initial[0] != (boolean) call(mc.level.getEntity(entity.get()), "isFilterBlacklist"), () -> {}, 7);
             add("spirits-tag", () -> {
                 clickProjected(new DesktopWindowBounds(19, 126, 1, 1), -1);
+                var gui = field(field(activeWindow, "apiState"), "screen");
+                var text = (net.minecraft.client.gui.components.EditBox) field(gui, "tagFilterTextField");
+                check("spirits-tag-focus", text.isFocused() && ((DesktopNativeTextInput) gui).desktopNativeTextInputFocused());
                 CreativeInput.type(screen(), "c:oresx", true);
                 call(screen(), "keyPressed", 259, 0, 0);
+                check("spirits-tag-edited", text.getValue().equals("c:ores"));
             }, () -> "c:ores".equals(call(mc.level.getEntity(entity.get()), "getTagFilter")),
                 () -> capture("spirits-filtered"), 8);
             add("spirits-settings", () -> server(() -> {
