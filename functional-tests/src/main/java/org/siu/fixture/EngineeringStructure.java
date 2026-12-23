@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,6 +21,26 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class EngineeringStructure {
     private static final String REGISTRY = "blusunrize.immersiveengineering.common.blocks.multiblocks.IEMultiblocks";
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
+
+    public record Toggle(String frame, String field, int x, int y, int width) {
+        public boolean read(AbstractContainerMenu menu) {
+            try {
+                Object value = menu.getClass().getField(field).get(menu);
+                return (Boolean) ((java.util.function.Supplier<?>) value).get();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read " + field + " from " + menu, error);
+            }
+        }
+    }
+
+    public static Toggle toggle(String label) {
+        return switch (label) {
+            case "ie-formed-assembler" -> new Toggle("ie-recursive", "recursiveIngredients", 162, 69, 16);
+            case "ie-formed-mixer" -> new Toggle("ie-output", "outputAll", 106, 61, 30);
+            case "ie-formed-shelf" -> new Toggle("ie-side", "backside", 266, 138, 16);
+            default -> null;
+        };
+    }
 
     public void form(ServerPlayer player, Level level, BlockPos origin, String id, Block expected) {
         String key = id.substring(id.indexOf(':') + 1).toUpperCase(Locale.ROOT);
@@ -39,7 +60,10 @@ public final class EngineeringStructure {
             }
             // Keep a real exterior block within reach and the body to the
             // east of the player, even on the wide arc furnace and radio tower.
-            var corner = palette.keySet().stream().min(Comparator.<BlockPos>comparingInt(pos -> pos.getX())
+            // ShelfLogic opens only on a crate bank. The support frame at
+            // y=0 explicitly passes the click back to vanilla.
+            var corner = palette.keySet().stream().filter(pos -> !key.equals("SHELF") || pos.getY() > 0)
+                    .min(Comparator.<BlockPos>comparingInt(pos -> pos.getX())
                     .thenComparingInt(pos -> pos.getY()).thenComparingInt(pos -> pos.getZ())).orElseThrow();
             var base = origin.subtract(corner);
             palette.forEach((offset, value) -> {

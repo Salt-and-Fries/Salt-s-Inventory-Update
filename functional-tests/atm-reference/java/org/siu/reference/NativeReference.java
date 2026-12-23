@@ -5036,6 +5036,17 @@ final class NativeReference {
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
+        var ieToggle = EngineeringStructure.toggle(name);
+        if (ieToggle != null) {
+            var before = new java.util.concurrent.atomic.AtomicBoolean();
+            steps.add(new Step(ieToggle.frame(), () -> {
+                before.set(ieToggle.read(mc.player.containerMenu));
+                Client.click(containerScreen(), ieToggle.x() + ieToggle.width() / 2, ieToggle.y() + 8);
+            }, () -> ieToggle.read(mc.player.containerMenu) != before.get(), 9, () -> capture(ieToggle.frame(), id)));
+            steps.add(new Step(ieToggle.frame() + "-server", () -> server(p ->
+                    require(ieToggle.read(p.containerMenu) != before.get(), "Unchanged " + ieToggle.field())),
+                    () -> true, 5, () -> {}));
+        }
         if (name.equals("ie-crate") && plan.minecraft.equals("1.21.1")) {
             steps.add(new Step("ie-editor", () -> Client.click(containerScreen(), 24, 10),
                     () -> true, 4, () -> {}));

@@ -4619,6 +4619,18 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
+        var ieToggle = EngineeringStructure.toggle(label);
+        if (ieToggle != null) {
+            var before = new java.util.concurrent.atomic.AtomicBoolean();
+            add(ieToggle.frame(), () -> {
+                before.set(ieToggle.read(currentSession().menu()));
+                var at = projectedPoint(new DesktopWindowBounds(ieToggle.x(), ieToggle.y(), ieToggle.width(), 16), -1);
+                clickAt(at[0], at[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ieToggle.read(currentSession().menu()) != before.get(),
+                    () -> capture(ieToggle.frame()), 9);
+            add(ieToggle.frame() + "-read", () -> server(() -> ieToggle.read(serverMenu()) != before.get()),
+                    InWorldGameplayHarness::taskDone, () -> check(ieToggle.frame() + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals("ie-crate") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             add("ie-editor", () -> machineClick(24, 10), () -> true, () -> {}, 4);
             add("ie-rename", () -> EngineeringFixture.rename(screen()),

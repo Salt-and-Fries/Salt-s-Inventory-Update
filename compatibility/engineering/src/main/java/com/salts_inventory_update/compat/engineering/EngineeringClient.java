@@ -92,10 +92,12 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
             // Add runs through row 99. IE's inventory label starts on that same row.
             case "turret_gun", "turret_chem" -> new DesktopWindowBounds(0, 0, 176, 100);
             case "shelf" -> new DesktopWindowBounds(0, 0, 352, 138);
+            // The output button reaches through row 76.
+            case "mixer" -> new DesktopWindowBounds(0, 0, 176, 77);
             // The radio console owns no player tray.
             case "radiotower" -> view.imageBounds();
             case "cokeoven", "alloysmelter", "blastfurnace", "blastfurnace_advanced", "assembler", "squeezer",
-                    "fermenter", "refinery", "arcfurnace", "autoworkbench", "mixer", "chunkloader" ->
+                    "fermenter", "refinery", "arcfurnace", "autoworkbench", "chunkloader" ->
                     new DesktopWindowBounds(0, 0, view.imageBounds().width(), view.imageBounds().height() - 91);
             default -> throw new IllegalArgumentException("Missing Immersive Engineering panel " + name);
         };

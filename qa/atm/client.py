@@ -743,6 +743,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(name + suffix for name in circuitry.items(loader) for suffix in ("-client-lock", "-server-lock"))
     elif scenario == "iefactory":
         menus = set(engineering.machines(mc))
+        frames.update(engineering.toggles(mc))
+        required.update(name + "-server" for name in engineering.toggles(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout", "-formed"))
     elif scenario == "engineering":
         menus = set(engineering.MENUS) | set(engineering.ITEMS)

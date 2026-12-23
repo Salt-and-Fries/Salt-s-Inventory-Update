@@ -575,6 +575,10 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != target:
                 raise RuntimeError(f"Unexpected Immersive Engineering multiblock for {label}: {frame}")
+        for label, block in client.engineering.toggles(plan["minecraft"]).items():
+            required[label] = client.engineering.SCREEN + block.title() + "Screen"
+            if report["frames"][label]["menu"] != "immersiveengineering:" + block:
+                raise RuntimeError(f"Wrong multiblock for {label}")
     if plan["scenario"] == "engineering":
         for label, (item, _, screen) in client.engineering.HELD.items():
             item_screens[client.engineering.MOD + ":" + item] = client.engineering.SCREEN + screen

@@ -53,6 +53,13 @@ MACHINES = {
 NEO_MACHINES = {"shelf": "shelf", "radio_tower": "radiotower", "chunk_loader": "chunkloader"}
 
 
+def toggles(mc):
+    actions = {"ie-recursive": "assembler", "ie-output": "mixer"}
+    if mc == "1.21.1":
+        actions["ie-side"] = "shelf"
+    return actions
+
+
 def machines(mc):
     routes = MACHINES if mc == "1.20.1" else MACHINES | NEO_MACHINES
     return {"ie-formed-" + block: (MOD + ":" + block, MOD + ":" + menu)
