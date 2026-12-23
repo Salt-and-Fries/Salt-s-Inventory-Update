@@ -5695,10 +5695,14 @@ public final class InWorldGameplayHarness {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin, item,
                     key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key));
             return null;
-        }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 24);
+        }), () -> taskDone() && mc.player.getMainHandItem().is(item),
+                () -> StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), false), 24);
+        boolean sneak = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        if (sneak) add("rs-stick-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), () -> {}, 6);
         add("rs-stick-bind", () -> {
-            StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), false);
-            StickFixture.bindController(mc, origin);
+            try { StickFixture.bindController(mc, origin); }
+            finally { if (sneak) mc.options.keyShift.setDown(false); }
         }, () -> StickFixture.REFINED.linked(mc.player.getMainHandItem(), origin), () -> {
             StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), true);
             check("rs-stick-tooltip", mc.player.getMainHandItem().is(item));

@@ -1672,10 +1672,13 @@ final class NativeReference {
     private void refinedStick() {
         steps.add(new Step("rs-stick-equip", () -> server(p -> RefinedFixture.prepareHeld(p, Client.level(p), origin,
                 Client.item(StickFixture.ITEM), Client::block)), () -> mc.player.getMainHandItem().is(Client.item(StickFixture.ITEM)),
-                24, () -> {}));
+                24, () -> StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), false)));
+        boolean sneak = plan.minecraft.equals("1.21.1");
+        if (sneak) steps.add(new Step("rs-stick-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 6, () -> {}));
         steps.add(new Step("rs-stick-bind", () -> {
-            StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), false);
-            StickFixture.bindController(mc, origin);
+            try { StickFixture.bindController(mc, origin); }
+            finally { if (sneak) mc.options.keyShift.setDown(false); }
         }, () -> StickFixture.REFINED.linked(mc.player.getMainHandItem(), origin), 6,
                 () -> StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), true)));
         steps.add(new Step("rs-stick-link", () -> server(p -> require(StickFixture.REFINED.linked(p.getMainHandItem(), origin),
