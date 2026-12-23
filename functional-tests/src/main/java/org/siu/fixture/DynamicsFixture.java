@@ -5,6 +5,7 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -14,8 +15,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -24,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String BOOK = "integrateddynamics:on_the_dynamics_of_integration";
     public static final String PORTABLE = "integratedterminals:terminal_storage_portable";
+    public static final String AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_part";
+    public static final String PLAN = "integratedterminals:part_terminal_storage_crafting_plan_part";
 
     /** Page numbers restart at zero in each section. */
     public record BookPage(Object section, int page) {}
@@ -161,6 +166,25 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                 && player.getInventory().countItem(Items.DIAMOND) == 13 && player.inventoryMenu.getCarried().isEmpty();
     }
 
+    /** Find the recipe entry among the stored ingredients even when sort order changes. */
+    public static int chestOption(AbstractContainerMenu menu) {
+        try {
+            var type = menu.getClass();
+            String name = (String) type.getMethod("getSelectedTab").invoke(menu);
+            var tab = type.getMethod("getTabClient", String.class).invoke(menu, name);
+            if (tab == null) return -1;
+            int channel = (int) type.getMethod("getSelectedChannel").invoke(menu);
+            var slots = (List<?>) tab.getClass().getMethod("getSlots", int.class, int.class, int.class)
+                    .invoke(tab, channel, 0, 9);
+            for (int i = 0; i < slots.size(); i++) {
+                if (slots.get(i).getClass().getSimpleName().equals("TerminalStorageSlotIngredientCraftingOption")) return i;
+            }
+            return -1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect network crafting options", failure);
+        }
+    }
+
     public static boolean created(AbstractContainerMenu menu) {
         try {
             var entries = (java.util.Map<?, ?>) menu.getClass().getMethod("getLastScripts").invoke(menu);
@@ -194,8 +218,15 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                              Block block, Function<String, Item> items) {
         level.removeBlock(pos, false);
         level.removeBlock(pos.east(), false);
+        if (level.getBlockState(pos.north()).is(Blocks.CRAFTING_TABLE)) level.removeBlock(pos.north(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         String itemId = switch (label) {
+            case "idnet-request" -> {
+                setBlock(player, level, pos.north(), Blocks.CRAFTING_TABLE);
+                setBlock(player, level, pos.east(), Blocks.CHEST);
+                ((Container) level.getBlockEntity(pos.east())).setItem(0, new ItemStack(Items.OAK_PLANKS, 8));
+                yield "integratedterminals:part_terminal_storage";
+            }
             case "idnet-stocked" -> {
                 player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                 setBlock(player, level, pos.east(), Blocks.CHEST);
@@ -217,10 +248,34 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         };
         setBlock(player, level, pos, block);
         if (itemId.endsWith(":scripting_drive")) return;
-        if (label.equals("idnet-stocked"))
+        if (label.equals("idnet-stocked") || label.equals("idnet-request"))
             mount(player, pos, Direction.EAST, "integratedtunnels:part_interface_item", items);
+        if (label.equals("idnet-request")) {
+            mount(player, pos, Direction.NORTH, "integratedcrafting:part_interface_crafting", items);
+            prepareChestCard(level, pos);
+        }
         // The cable itself opens nothing. The client must raycast the west face.
         mount(player, pos, Direction.WEST, itemId, items);
+    }
+
+    private static void prepareChestCard(ServerLevel level, BlockPos pos) {
+        try {
+            // Build the same recipe card as the upstream fixture. The cable,
+            // interface and workbench still have to expose it through the network.
+            var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
+            var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
+            var card = (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
+                    .invoke(null, level, RecipeType.CRAFTING, id);
+            var parts = Class.forName("org.cyclops.integrateddynamics.core.helper.PartHelpers");
+            var cable = parts.getMethod("getPartContainerChecked", Level.class, BlockPos.class, Direction.class)
+                    .invoke(null, level, pos, Direction.NORTH);
+            var state = Class.forName("org.cyclops.integrateddynamics.api.part.IPartContainer")
+                    .getMethod("getPartState", Direction.class).invoke(cable, Direction.NORTH);
+            var inventory = state.getClass().getMethod("getInventoryVariables").invoke(state);
+            ((Container) inventory).setItem(0, card);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not seed crafting interface", failure);
+        }
     }
 
     private static void setBlock(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {

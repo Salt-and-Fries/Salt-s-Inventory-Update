@@ -3956,6 +3956,16 @@ final class NativeReference {
         }
         if (name.startsWith("idnet-")) {
             for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
+            if (name.equals("idnet-request")) {
+                steps.add(new Step("idnet-options", () -> Client.click(containerScreen(), 33, 11),
+                        () -> DynamicsFixture.chestOption(mc.player.containerMenu) >= 0,
+                        9, () -> capture("idnet-options", id)));
+                steps.add(new Step("idnet-amount", () -> Client.click(containerScreen(),
+                        39 + 18 * DynamicsFixture.chestOption(mc.player.containerMenu), 48),
+                        () -> DynamicsFixture.AMOUNT.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
+                                mc.player.containerMenu.getType()))), 8, () -> capture("idnet-amount", id)));
+                machinePage("idnet-plan", id, 106, 43, DynamicsFixture.PLAN);
+            }
             if (name.equals("idnet-stocked")) {
                 steps.add(new Step("idnet-selected", () -> Client.click(containerScreen(), 33, 11),
                         () -> DynamicsFixture.selected(mc.player.containerMenu, 13), 9, () -> capture("idnet-selected", id)));

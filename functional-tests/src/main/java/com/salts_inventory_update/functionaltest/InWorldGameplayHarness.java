@@ -5540,6 +5540,14 @@ public final class InWorldGameplayHarness {
     }
 
     private static void networkActions(String label, java.util.function.Supplier<BlockPos> position) {
+        if (label.equals("idnet-request")) {
+            add("idnet-options", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),
+                    () -> DynamicsFixture.chestOption(currentSession().menu()) >= 0, () -> capture("idnet-options"), 9);
+            machinePage("idnet-amount", () -> clickProjected(new DesktopWindowBounds(
+                    38 + 18 * DynamicsFixture.chestOption(currentSession().menu()), 47, 2, 2), -1), DynamicsFixture.AMOUNT);
+            machinePage("idnet-plan", () -> clickProjected(new DesktopWindowBounds(
+                    105, 42, 2, 2), -1), DynamicsFixture.PLAN);
+        }
         if (label.equals("idnet-stocked")) {
             add("idnet-selected", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),
                     () -> DynamicsFixture.selected(currentSession().menu(), 13),

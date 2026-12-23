@@ -8,13 +8,15 @@ TERM = "integratedterminals:"
 SCRIPT = "integratedscripting:"
 CRAFT = "integratedcrafting:"
 SETTINGS = "org.cyclops.integrateddynamics.core.client.gui.container.ContainerScreen"
+TERMINAL = "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorage"
 ITEMS = {"idnet-tool-wrench": MOD + "wrench", "idnet-tool-portable": TERM + "terminal_storage_portable"}
 TOOLS = {
     MOD + "wrench": (MOD + "wrench_config", dynamics.PACKAGE + "WrenchConfig"),
-    TERM + "terminal_storage_portable": (TERM + "part_terminal_storage_item",
-                                         "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorage"),
+    TERM + "terminal_storage_portable": (TERM + "part_terminal_storage_item", TERMINAL),
 }
 PAGES = {
+    "idnet-amount": (TERM + "part_terminal_storage_crafting_option_amount_part", TERMINAL + "CraftingOptionAmount"),
+    "idnet-plan": (TERM + "part_terminal_storage_crafting_plan_part", TERMINAL + "CraftingPlan"),
     "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
     "idnet-back-reader": (MOD + "part_reader", dynamics.PACKAGE + "PartReader"),
     "idnet-offsets": (MOD + "part_offset", SETTINGS + "PartOffset"),
@@ -56,6 +58,7 @@ def routes(mc):
     # Retain the disconnected layouts. Both the terminal tabs and the script
     # editor depend on actual resources on the attached cable network.
     result["idnet-stocked"] = result["idnet-integratedterminals-part_terminal_storage"]
+    result["idnet-request"] = result["idnet-stocked"]
     if mc == "1.21.1":
         result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
     return result
@@ -65,6 +68,7 @@ def interactions(mc):
     result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting",
                             "idnet-scaley", "idnet-scalex", "idnet-compact",
                             "idnet-recipe", "idnet-result"), "idnet-stocked")
+    result["idnet-options"] = "idnet-request"
     if mc == "1.21.1":
         result["idnet-created"] = "idnet-disk"
     return result
