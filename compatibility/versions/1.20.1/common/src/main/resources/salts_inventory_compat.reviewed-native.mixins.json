@@ -41,6 +41,8 @@
   ],
   "client": [
     "StationRepliesMixin",
+    "StationRequestsMixin",
+    "StationRecipeFillMixin",
     "LibzHostedTabsMixin",
     "LibzSkillViewportMixin",
     "LibzPageScissorMixin",

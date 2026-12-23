@@ -15,7 +15,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
+import com.salts_inventory_update.compat.nativewindows.StationJei;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -70,7 +71,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
-final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
+final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
     private final java.util.Map<IRecipeSlotDrawable,HitGeometry> controllerHitBounds=new java.util.WeakHashMap<>();
@@ -325,6 +326,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
+        return StationJei.supports(menu);
+    }
+
+    @Override
     public RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu) {
         if (recipe == null || menu == null) {
             this.debugTransfer("plan-null-input", "plan skipped reason=null-input recipe={} menu={}", recipe == null ? "null" : recipe.uid(), this.describeMenu(menu));
@@ -345,6 +351,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
             return null;
         }
 
+        if (supportsNativeTransfer(menu)) return StationJei.plan(menu, layout, handler);
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

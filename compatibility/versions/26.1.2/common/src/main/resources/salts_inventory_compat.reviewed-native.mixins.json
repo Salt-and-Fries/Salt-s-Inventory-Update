@@ -37,6 +37,8 @@
   ],
   "client": [
     "StationRepliesMixin",
+    "StationRequestsMixin",
+    "StationRecipeFillMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",

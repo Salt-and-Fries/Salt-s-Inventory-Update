@@ -29,6 +29,8 @@
   ],
   "client": [
     "StationRepliesMixin",
+    "StationRequestsMixin",
+    "StationRecipeFillMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",
     "LibzPageDimMixin",

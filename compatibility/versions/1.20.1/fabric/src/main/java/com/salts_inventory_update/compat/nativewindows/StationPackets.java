@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
@@ -18,6 +19,42 @@ final class StationPackets {
 
     static FriendlyByteBuf buffer(byte[] bytes, Player player) {
         return new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
+    }
+
+    static void send(DesktopInputContext<?, ?> input, Object packet) {
+        try {
+            if (packet.getClass().getName().equals(StationSupport.ROOT + "net.ViewPayload")) {
+                var request = packet.getClass().getMethod("request").invoke(packet);
+                var filter = (java.util.Optional<?>) request.getClass().getMethod("filter").invoke(request);
+                if (filter.isPresent()) {
+                    var fragment = Class.forName(StationSupport.ROOT + "net.ViewFragmentPayload");
+                    if (((int[]) filter.get()).length > fragment.getField("CHUNK_SIZE").getInt(null)) {
+                        var parts = (java.util.List<?>) fragment.getMethod("split", packet.getClass()).invoke(null, packet);
+                        for (var part : parts) if (!send(input, part, "view_fragment", 5)) break;
+                        return;
+                    }
+                }
+                send(input, packet, "view", 0);
+            } else if (packet.getClass().getName().equals(StationSupport.ROOT + "net.FillRecipePayload"))
+                send(input, packet, "fill_recipe", 1);
+            else throw new IllegalArgumentException("Unexpected crafting station request");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalArgumentException("Cannot encode station request", failure);
+        }
+    }
+
+    private static boolean send(DesktopInputContext<?, ?> input, Object packet, String channel, int discriminator)
+            throws ReflectiveOperationException {
+        boolean fabric = DesktopEnvironment.isModLoaded("fabricloader");
+        var data = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            if (!fabric) data.writeVarInt(discriminator);
+            var field = packet.getClass().getField("STREAM_CODEC");
+            field.getType().getMethod("encode", BUFFER, Object.class).invoke(field.get(null), data, packet);
+            byte[] bytes = new byte[data.readableBytes()];
+            data.readBytes(bytes);
+            return input.sendPayload(ResourceIds.of(StationSupport.MOD, fabric ? channel : "main"), bytes);
+        } finally { data.release(); }
     }
 
     static void register(MenuType<AbstractContainerMenu> menu) throws ReflectiveOperationException {

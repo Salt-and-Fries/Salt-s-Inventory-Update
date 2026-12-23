@@ -1,10 +1,14 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.lang.reflect.Method;
+import java.util.List;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -39,10 +43,20 @@ final class StationSupport {
         }
     }
 
+    // RecipeFill may scan all player cells. Never let a template consume a protected item source.
+    static boolean permitsFill(Player player, List<?> templates) {
+        if (player == null || player.isSpectator() || templates.isEmpty() || templates.size() > 9) return false;
+        for (Object template : templates)
+            if (!(template instanceof ItemStack stack) || DesktopItemSources.matchesLockedSource(player, stack)) return false;
+        return true;
+    }
+
     /** Only codecs explicitly registered for this menu can reach this method. */
     static void receive(DesktopServerPayloadContext<AbstractContainerMenu> context, Object packet) {
         var menu = context.menu();
-        if (!menu.getClass().getName().equals(MENU) || context.player().isSpectator()
+        // stillValid checks the same dimension, station block entity identity and reach.
+        if (!context.visible() || menu.containerId != context.sessionId()
+                || !menu.getClass().getName().equals(MENU) || context.player().isSpectator()
                 || !menu.stillValid(context.player())) return;
         var type = packet.getClass();
         try {
@@ -54,9 +68,11 @@ final class StationSupport {
                 var request = type.getMethod("request");
                 menu.getClass().getMethod("handleViewRequest", int.class, int.class, request.getReturnType()).invoke(menu,
                     type.getMethod("requestId").invoke(packet), type.getMethod("sidesVersion").invoke(packet), request.invoke(packet));
-            } else if (type.getName().equals(ROOT + "net.FillRecipePayload"))
+            } else if (type.getName().equals(ROOT + "net.FillRecipePayload")) {
+                if (!context.carriedStack().isEmpty() || !permitsFill(context.player(),
+                        (List<?>) type.getMethod("templates").invoke(packet))) return;
                 menu.getClass().getMethod("handleFill", type).invoke(menu, packet);
-            else throw new IllegalArgumentException("Unexpected station packet " + type);
+            } else throw new IllegalArgumentException("Unexpected station packet " + type);
             context.broadcastChanges();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Station action " + type, failure);
