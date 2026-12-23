@@ -107,6 +107,7 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        extension.sourceSets.test.java.srcDir(root.file('compatibility/shared/src/test/java'))
         if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/main/java'))
         if (extension.parent.name in ['26.1.2', '26.2', '26.3'])
