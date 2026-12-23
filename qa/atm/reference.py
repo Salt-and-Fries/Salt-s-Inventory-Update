@@ -295,6 +295,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
+            expected_item_menu = "ae2:network_analyser"
         if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
                 and item not in (ae2.OMNI, ae2.BASIC) and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")

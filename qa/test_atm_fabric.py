@@ -35,7 +35,8 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury"}
+                    names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
+                             "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -49,6 +50,10 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("aenet-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
+                                                     "aeinfinitybooster", "ae2netanalyser"})
+                    self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:961856:5266839")
                 elif profile.startswith("refined-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "refinedstorage"})
                     release = {"1.21.1": "PMoDGaFz", "26.1.2": "kRu67Bk2"}[mc]

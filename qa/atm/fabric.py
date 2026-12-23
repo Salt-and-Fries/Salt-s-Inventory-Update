@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
+from . import pack
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -29,7 +30,7 @@ REFINED = {
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
 PROFILES += tuple(f"refined-{mc}-fabric" for mc in REFINED)
-PROFILES += ("aefabric-1.20.1-fabric", "powah-1.20.1-fabric")
+PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
      "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
@@ -46,21 +47,41 @@ POWAH_RELEASES = (
 
 # Exact Fabric releases. The coverage lock's AE2 build is 15.4.11. Exercise the
 # 15.4.12 publisher update here with the add-ons that actually shipped for it.
-AE_RELEASES = (
-    ("XxWD5pD3", "hRMIJ07u", "appliedenergistics2-fabric-15.4.12.jar",
+AE_BASE = (
+    "XxWD5pD3", "hRMIJ07u", "appliedenergistics2-fabric-15.4.12.jar",
      "b37fe52ed322ef444637272bb272d012aa24d11a41cfcd7429f1d72b1c6592ec"
-     "df908b324a7bcb7175bc193a9dde305cfb189c300d7290bb239e3069c1f303b7"),
+     "df908b324a7bcb7175bc193a9dde305cfb189c300d7290bb239e3069c1f303b7"
+)
+GLODIUM = (
+    "UhW5uCKw", "sIc0jtl4", "Glodium-1.20-1.1-fabric.jar",
+     "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e93"
+     "53975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"
+)
+AE_RELEASES = (
+    AE_BASE,
     ("JiOqfoFM", "Wmmw6SrO", "ExtendedAE-1.20-1.0.2-fabric.jar",
      "89c415a25d4b59e9df3241cdf03f4283ec86cebf39c8cc425e462e45342ebb0b"
      "b69737015621a801a3925d2b2e3338ea4f6a56c3dc47a08fa1ba78f8fba4123c"),
-    ("UhW5uCKw", "sIc0jtl4", "Glodium-1.20-1.1-fabric.jar",
-     "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e93"
-     "53975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"),
+    GLODIUM,
     ("jjuIRIVr", "NINqmdmJ", "megacells-fabric-2.4.6-1.20.1.jar",
      "1a3b63876be10bc8dc4c5fcbb7f9f782e1f7ce42f070cffd871ace519f9ad945"
      "b5cbc28aeb2d810cc8bb671d6fa5dc1dd0188edcb4d2cd00c32a03779402613b"),
     CLOTH_CONFIG,
 )
+
+
+AE_NETWORK = (
+    AE_BASE, GLODIUM, CLOTH_CONFIG,
+    ("VQhDBNs8", "ydaPp966", "aeinfinitybooster-fabric-2.1.2-mc1.20.1.jar",
+     "164abad190db9ebde0964cea7bc58b9f049df3295ccdfd748bc24275c06ab0f5"
+     "ac0b40e0a3f00b9b0f31ff68fd71b75801480cc38814a7619f83bdac1fd5a85a"),
+)
+ANALYSER = {
+    "project_id": "961856", "version_id": "5266839", "curseforge": True,
+    "filename": "AE2NetworkAnalyzer-1.20-1.0.1-fabric.jar", "size": 828129,
+    "sha512": "19050f2df79efabb7744bc63cd82f6a7612d1b83a40cfd4457ef7aa39894910f"
+              "da9745945b6662544cdaca12cd65699f4e553bcbe745203dbb94edb6eefd2cea",
+}
 
 
 def selection(mc, scenario):
@@ -71,15 +92,18 @@ def selection(mc, scenario):
             raise ValueError("No matching Refined Storage Fabric release")
         release, filename, digest = REFINED[mc]
         files = [{"project_id": "KDvYkUg3", "version_id": release, "filename": filename, "sha512": digest}]
-    elif scenario in ("aefabric", "powah"):
+    elif scenario in ("aefabric", "aenet", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":
                 raise ValueError("Powah Fabric requires Minecraft 1.20.1")
             raise ValueError("AE2 Fabric requires the 1.20.1 port")
+        releases = {"aefabric": AE_RELEASES, "aenet": AE_NETWORK, "powah": POWAH_RELEASES}
         files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
-                 for project, release, filename, digest in (AE_RELEASES if scenario == "aefabric" else POWAH_RELEASES)]
+                 for project, release, filename, digest in releases[scenario]]
         if scenario == "aefabric":
             files.append(target["integrations"]["ae2-wireless-terminals"])
+        if scenario == "aenet":
+            files.append(ANALYSER)
     else:
         files = [target["integrations"][name] for name in FEATURES[scenario]]
         release, filename, digest = CONFIG_PORT[mc]
@@ -99,6 +123,10 @@ def metadata(path):
 
 
 def download(pin, destination):
+    if pin.get("curseforge"):
+        pack.download(dict(path=destination.name, file=int(pin["version_id"]), size=pin["size"], sha512=pin["sha512"]),
+                      destination.parent)
+        return
     url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{pin['filename']}"
     req = Request(url, headers={"User-Agent": "SIU-Compatibility-QA/1.0"})
     with urlopen(req, timeout=90) as response:
@@ -126,7 +154,8 @@ def stage(mc, scenario, directory):
         if mod in expected:
             raise RuntimeError("Duplicate Fabric mod " + mod)
         expected[mod] = version
-        artifacts.append({"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
+        group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
+        artifacts.append({"coordinate": f"{group}:{pin['project_id']}:{pin['version_id']}",
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
     return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
             "scenario": scenario, "artifacts": artifacts}, expected
