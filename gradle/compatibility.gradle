@@ -8,6 +8,18 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    def pipez = ['1.20.1': 4916633, '1.21.1': 8351631, '1.21.11': 8351633,
+                 '26.1.2': 8351634, '26.2': 8630085, '26.3': 9027386][target.parent.name]
+    if (pipez && target.name in ['neoforge', 'forge']) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/pipez/src/${part}/java"))
+        }
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'pipez-443900') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:pipez-443900:${pipez}") { transitive = false }
+    }
     def dank = ['1.20.1': [forge: '7300650', fabric: '7300644'],
                 '1.21.1': [neoforge: '7539725', fabric: '7539722'],
                 '26.1.2': [neoforge: '9262867', fabric: '9262860']][target.parent.name]?.get(target.name)

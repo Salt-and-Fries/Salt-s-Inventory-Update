@@ -526,6 +526,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 if name == "apoth-vanilla":
                     frames.add(name + "-info")
                     required.add(name + "-returned")
+        if scenario == "pipez":
+            frames.update({"pipe-tab-0", "pipe-tab-1"})
         if scenario == "meter":
             for name in meter.blocks(mc):
                 frames.add(name)

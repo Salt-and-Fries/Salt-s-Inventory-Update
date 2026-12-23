@@ -3848,6 +3848,12 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
         if (label.equals("meter-meter")) meterActions();
+        if (label.equals("pipe-universal")) {
+            pipeTab(1);
+            pipeTab(0);
+            machinePage("pipe-filter", () -> machineClick(48, 89), "pipez:filter");
+            machinePage("pipe-return", () -> machineClick(55, 115), "pipez:extract");
+        }
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
@@ -13169,6 +13175,14 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void pipeTab(int index) {
+        add("pipe-tab-" + index, () -> {
+            var point = projectedPoint(new DesktopWindowBounds(-17, 9 + index * 25, 14, 14), -1);
+            clickAt(point[0], point[1]);
+        }, () -> number(field(field(activeWindow, "apiState"), "screen"), "currentindex") == index,
+                () -> capture("pipe-tab-" + index), 5);
     }
 
     private static String meterMode(AbstractContainerMenu menu, boolean legacy) {
