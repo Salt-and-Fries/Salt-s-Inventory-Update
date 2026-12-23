@@ -1,0 +1,90 @@
+package com.salts_inventory_update.compat.modular;
+
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
+import me.desht.modularrouters.network.messages.BulkFilterUpdateMessage;
+import me.desht.modularrouters.network.messages.FilterUpdateMessage;
+import me.desht.modularrouters.network.messages.ModuleFilterMessage;
+import me.desht.modularrouters.network.messages.ModuleSettingsMessage;
+import me.desht.modularrouters.network.messages.OpenGuiMessage;
+import me.desht.modularrouters.network.messages.RouterSettingsMessage;
+import me.desht.modularrouters.util.MFLocator;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.handling.ServerPayloadContext;
+
+final class RouterControls {
+    private RouterControls() {}
+
+    static boolean same(MFLocator left, MFLocator right) {
+        return left.equals(right);
+    }
+
+    static void bind(MenuType<AbstractContainerMenu> type, String id) {
+        route(type, OpenGuiMessage.TYPE, OpenGuiMessage.STREAM_CODEC, OpenGuiMessage::handleData,
+                (c, p) -> RouterLinks.allows(c.menu(), c.player(), p.op().name(), p.locator()));
+        if (RouterMenus.ROUTER.equals(id)) {
+            route(type, RouterSettingsMessage.TYPE, RouterSettingsMessage.STREAM_CODEC, RouterSettingsMessage::handleData,
+                    (c, p) -> p.pos().equals(RouterMenus.position(c.menu())));
+            return;
+        }
+        route(type, ModuleFilterMessage.TYPE, ModuleFilterMessage.STREAM_CODEC, ModuleFilterMessage::handleData,
+                (c, p) -> RouterLinks.ghost(c.menu(), p.slot()));
+        if (RouterMenus.MODULES.contains(id)) {
+            route(type, ModuleSettingsMessage.TYPE, ModuleSettingsMessage.STREAM_CODEC, ModuleSettingsMessage::handleData,
+                    (c, p) -> p.locator().equals(RouterMenus.locator(c.menu())) && settings(id, p));
+        } else if (id.equals("modularrouters:bulk_item_filter")) {
+            route(type, BulkFilterUpdateMessage.TYPE, BulkFilterUpdateMessage.STREAM_CODEC, BulkFilterUpdateMessage::handleData,
+                    (c, p) -> p.locator().equals(RouterMenus.locator(c.menu())));
+        } else {
+            route(type, FilterUpdateMessage.TYPE, FilterUpdateMessage.STREAM_CODEC, FilterUpdateMessage::handleData,
+                    (c, p) -> p.locator().equals(RouterMenus.locator(c.menu()))
+                            && p.newFilterStack().is(p.locator().getTargetItem(c.player()).getItem()));
+        }
+    }
+
+    // A module editor may change its own settings, never its installed upgrades,
+    // targets or an unrelated component from the held stack.
+    private static boolean settings(String id, ModuleSettingsMessage packet) {
+        String kind = switch (id) {
+            case "mekanisticrouters:chemical_module" -> "mekanisticrouters:chemical_settings";
+            case "mekanisticrouters:chemical_refill_module" -> "mekanisticrouters:refill_settings";
+            default -> id.replace(":module_", ":") + "_settings";
+        };
+        for (var entry : packet.patch().entrySet()) {
+            var key = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
+            if (key == null || !key.toString().equals("modularrouters:common_module_settings")
+                    && !key.toString().equals(kind)) return false;
+        }
+        return true;
+    }
+
+    private static <P extends CustomPacketPayload> void route(MenuType<AbstractContainerMenu> type,
+            CustomPacketPayload.Type<P> channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
+            BiConsumer<P, IPayloadContext> handler,
+            BiPredicate<DesktopServerPayloadContext<AbstractContainerMenu>, P> allowed) {
+        DesktopServerApi.registerNativePayload(type, channel.id(),
+                (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
+            var player = context.player();
+            if (!context.visible() || player.isSpectator() || !context.menu().stillValid(player)) return;
+            P message = DesktopPayloadCodecs.decode(player.registryAccess(), codec, context.data());
+            if (!allowed.test(context, message)) {
+                context.reject("Router control does not belong to this menu");
+                return;
+            }
+            DesktopSessions.withSessionTransition(player, context.sessionId(),
+                    () -> handler.accept(message, new ServerPayloadContext(player.connection, channel.id())));
+            context.broadcastChanges();
+        });
+    }
+}

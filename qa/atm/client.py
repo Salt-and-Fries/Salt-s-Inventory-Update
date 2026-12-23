@@ -983,8 +983,6 @@ def launch(profile):
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
         f":{mc}:{loader}:runFullGameplayQa",
     ]
-    if profile == "mekanism-1.20.1":
-        command.append("-PqaTrace=true")
     try:
         run_client(command, log)
         with log.open(encoding="utf8", errors="replace") as stream:

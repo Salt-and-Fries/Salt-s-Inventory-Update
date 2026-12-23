@@ -1,0 +1,55 @@
+package com.salts_inventory_update.compat.modular;
+
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
+import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+
+public final class RouterClient {
+    private RouterClient() {}
+
+    public static void initializeClient() {
+        DesktopClientApi.onClientStarted(client -> RouterMenus.bind());
+        NativeWindowPolish.installTemplate("modularrouters", RouterMenus.ROUTER,
+                () -> new CompactNativeTemplate<>(RouterClient::router));
+        for (String id : RouterMenus.MODULES)
+            NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
+                    () -> new CompactNativeTemplate<>(view -> editor(view, true)));
+        for (String id : RouterMenus.FILTERS)
+            NativeWindowPolish.installTemplate("modularrouters", id,
+                    () -> new CompactNativeTemplate<>(view -> editor(view, false)));
+    }
+
+    private static DesktopNativeLayout router(DesktopNativeView view) {
+        // The native status row shares its centre with the old caption. Keep the
+        // warning, eco mode and redstone control, including their original hot areas.
+        var layout = DesktopNativeLayout.builder()
+                .keep("router", new DesktopWindowBounds(4, 4, 166, 86), 0, 0)
+                .hide(new DesktopWindowBounds(24, 4, 106, 11));
+        if (view.widgets().stream().anyMatch(w -> w.visible() && w.bounds().x() < 0))
+            layout.exterior("energy", new DesktopWindowBounds(-24, 8, 28, 78), -26, 24);
+        return layout.build();
+    }
+
+    private static DesktopNativeLayout editor(DesktopNativeView view, boolean module) {
+        int width = view.imageBounds().width();
+        int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
+                .mapToInt(slot -> slot.bounds().y()).min().orElse(view.imageBounds().height() - 83);
+        // The first slot row starts directly below the caption. Back and Help
+        // occupy opposite corners of the caption and must remain actionable.
+        var layout = DesktopNativeLayout.builder()
+                .keep("editor", new DesktopWindowBounds(4, 16, width - 8, bottom - 17), 0, 0);
+        int y = 0;
+        for (var widget : view.widgets()) {
+            if (!widget.visible() || widget.bounds().y() >= 16) continue;
+            if (!widget.type().endsWith("BackButton") && !(module && widget.type().contains("MouseOverHelp"))) continue;
+            var b = widget.bounds();
+            var icon = new DesktopWindowBounds(b.x(), b.y(), b.width(), Math.min(b.height(), 16 - b.y()));
+            layout.keep(widget.id(), icon, width - 5, y);
+            y += icon.height() + 2;
+        }
+        return layout.build();
+    }
+}

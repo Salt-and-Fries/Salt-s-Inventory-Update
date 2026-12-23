@@ -328,6 +328,19 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def modular = [
+            '1.20.1:forge': 5056687, '1.21.1:neoforge': 9119568,
+            '26.1.2:neoforge': 8210018, '26.2:neoforge': 8281270
+        ][extension.parent.name + ':' + extension.name]
+        if (modular != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/modular-routers/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${extension.name}/java"))
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'modular-routers-250294') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:modular-routers-250294:${modular}") { transitive = false }
+        }
         def mek = ['1.20.1:forge': ['6552911', '6552914'], '1.21.1:neoforge': ['7904058', '7904061']][extension.parent.name + ':' + extension.name]
         if (mek != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/mekanism/src/main/java'))
