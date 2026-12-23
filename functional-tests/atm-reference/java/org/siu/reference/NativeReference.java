@@ -133,6 +133,7 @@ final class NativeReference {
             inventory("pack-inventory", 20);
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
+        if (plan.scenario.equals("tabfocus")) creativeSearch();
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
@@ -838,10 +839,21 @@ final class NativeReference {
         steps.add(new Step("pack-creative", () -> Client.screen(mc, new CreativeModeInventoryScreen(
             mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 16, () -> capture("pack-creative", "")));
+        boolean ordinarySearch = plan.scenario.equals("tabfocus");
         steps.add(new Step("creative-tab-search", () -> Client.click(containerScreen(), 178, -14),
             () -> containerScreen().children().stream().anyMatch(child ->
-                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible && !box.isFocused()),
+                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible && box.isFocused() == ordinarySearch),
             10, () -> capture("creative-tab-search", "")));
+        if (ordinarySearch) {
+            boolean star = plan.minecraft.equals("1.20.1");
+            String query = star ? "atm star" : "crafting table";
+            steps.add(new Step("pack-creative-filter", () -> CreativeInput.type(containerScreen(), query, star),
+                () -> containerScreen().children().stream().anyMatch(child ->
+                    child instanceof net.minecraft.client.gui.components.EditBox box && query.equals(box.getValue()))
+                    && containerScreen().getMenu().slots.stream().anyMatch(slot ->
+                        slot.getItem().is(Client.item(star ? "allthetweaks:atm_star" : "minecraft:crafting_table"))),
+                10, () -> capture("pack-creative-filter", "")));
+        }
         close("pack-creative", false);
         steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));

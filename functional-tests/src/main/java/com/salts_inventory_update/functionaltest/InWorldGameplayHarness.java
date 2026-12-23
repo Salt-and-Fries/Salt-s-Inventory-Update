@@ -5383,6 +5383,10 @@ public final class InWorldGameplayHarness {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
             return;
         }
+        if (SCENARIO.equals("tabfocus")) {
+            addPackCreativeSearch();
+            return;
+        }
         if (SCENARIO.equals("witchery")) {
             WitcheryProbe.schedule();
             return;
@@ -5753,7 +5757,8 @@ public final class InWorldGameplayHarness {
                 }
                 capture("pack-creative");
             }, 16);
-        add("pack-creative-bottom-tab", () -> {
+        boolean ordinarySearch = SCENARIO.equals("tabfocus");
+        if (!ordinarySearch) add("pack-creative-bottom-tab", () -> {
             var window = windowKind("CREATIVE");
             var page = (List<?>) call(screen(), "creativeTabsForPage", window);
             String control = SCENARIO.equals("atm10") ? "DarkModeButton" : "AetherIIGuidebook";
@@ -5781,19 +5786,24 @@ public final class InWorldGameplayHarness {
             }));
         }, 6);
         addCreativeTabCheck("Search");
+        boolean star = ordinarySearch && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        String query = star ? "atm star" : "crafting table";
         add("pack-creative-type", () -> {
-            check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);
-            var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
-            clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-            for (char ch : "crafting table".toCharArray()) {
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "charTyped", ch, 0);
-                else call(screen(), "charTyped", construct(ClassFor("net.minecraft.client.input.CharacterEvent"), (int) ch));
+            if (ordinarySearch) {
+                check("creative-auto-focus", field(screen(), "editingCreativeSearchWindow") == windowKind("CREATIVE"));
+            } else {
+                check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);
+                var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
             }
-        }, () -> "crafting table".equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
+            CreativeInput.type(screen(), query, VersionInfo.MINECRAFT_VERSION.startsWith("1."));
+        }, () -> query.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
             Object owner = windowKind("CREATIVE");
             check("pack-creative-result", field(screen(), "editingCreativeSearchWindow") == owner
                 && ((Collection<?>) call(screen(), "creativeVisibleItems", owner)).stream()
-                    .anyMatch(item -> ((ItemStack) item).is(Items.CRAFTING_TABLE)));
+                    .anyMatch(item -> ((ItemStack) item).is(star
+                            ? (net.minecraft.world.item.Item) registryValue("ITEM", "allthetweaks:atm_star")
+                            : Items.CRAFTING_TABLE)));
             capture("pack-creative-filter");
         }, 12);
         add("pack-creative-secondary", () -> {
@@ -5804,7 +5814,7 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> {
             Object owner = windowKind("CREATIVE");
             // The XyCraft focus mixin ships only with the ATM10 build.
-            String expected = SCENARIO.equals("atm10") ? "" : "crafting table";
+            String expected = SCENARIO.equals("atm10") ? "" : query;
             check("pack-creative-right-click", expected.equals(field(owner, "creativeSearch"))
                 && field(screen(), "editingCreativeSearchWindow") == owner && carried() == 0);
         }, 6);
