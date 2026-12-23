@@ -640,7 +640,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(idnet.routes(mc))
         frames.update(idnet.PAGES)
         frames.update(idnet.interactions(mc))
-        required.add("idnet-extracted-server")
+        required.update({"idnet-extracted-server", "idnet-crafting-server",
+                         "idnet-selected-slots", "idnet-crafting-slots"})
         if mc == "1.21.1":
             required.add("idnet-created-server")
         required.update(name + suffix for name in idnet.PAGES for suffix in ("-replaced", "-authority"))

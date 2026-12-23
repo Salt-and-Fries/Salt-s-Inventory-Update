@@ -5488,11 +5488,24 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void terminalSlots(String label, int expected) {
+        capture(label);
+        int visible = 0;
+        var menu = currentSession().menu();
+        for (int i = 0; i < menu.slots.size(); i++) {
+            var cell = menu.getSlot(i);
+            if (!cell.isActive() || cell.x < 0 || cell.y < 0 || cell.container == mc.player.getInventory()) continue;
+            projectedPoint(new DesktopWindowBounds(cell.x - 1, cell.y - 1, 18, 18), i);
+            visible++;
+        }
+        check(label + "-slots", visible >= expected && number(activeWindow, "width") >= 200);
+    }
+
     private static void networkActions(String label, java.util.function.Supplier<BlockPos> position) {
         if (label.equals("idnet-stocked")) {
             add("idnet-selected", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),
                     () -> DynamicsFixture.selected(currentSession().menu(), 13),
-                    () -> capture("idnet-selected"), 9);
+                    () -> terminalSlots("idnet-selected", 3), 9);
             add("idnet-extracted", () -> {
                 var point = projectedPoint(new DesktopWindowBounds(36, 47, 2, 2), -1);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
@@ -5502,6 +5515,12 @@ public final class InWorldGameplayHarness {
                             DynamicsFixture.extracted(player(), serverLevel(), position.get())),
                     InWorldGameplayHarness::taskDone,
                     () -> check("idnet-extracted-server", Boolean.TRUE.equals(task.join())), 5);
+            add("idnet-crafting", () -> clickProjected(new DesktopWindowBounds(56, 10, 2, 2), -1),
+                    () -> DynamicsFixture.crafting(currentSession().menu()),
+                    () -> terminalSlots("idnet-crafting", 10), 9);
+            add("idnet-crafting-owner", () -> server(() -> DynamicsFixture.crafting(serverMenu())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-crafting-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.equals("idnet-disk")) {
             add("idnet-created", () -> clickProjected(new DesktopWindowBounds(39, 225, 2, 2), -1),

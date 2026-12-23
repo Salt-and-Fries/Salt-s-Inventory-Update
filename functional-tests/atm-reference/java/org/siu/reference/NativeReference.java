@@ -3858,6 +3858,11 @@ final class NativeReference {
                 steps.add(new Step("idnet-extracted-server", () -> server(p ->
                         require(DynamicsFixture.extracted(p, Client.level(p), origin), "Missing server extraction")),
                         () -> true, 3, () -> {}));
+                steps.add(new Step("idnet-crafting", () -> Client.click(containerScreen(), 57, 11),
+                        () -> DynamicsFixture.crafting(mc.player.containerMenu), 9, () -> capture("idnet-crafting", id)));
+                steps.add(new Step("idnet-crafting-server", () -> server(p ->
+                        require(DynamicsFixture.crafting(p.containerMenu), "Server did not select crafting tab")),
+                        () -> true, 4, () -> {}));
             }
             if (name.equals("idnet-disk")) {
                 steps.add(new Step("idnet-created", () -> Client.click(containerScreen(), 40, 226),

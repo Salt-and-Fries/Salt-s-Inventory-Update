@@ -17,6 +17,7 @@ final class NetworkLayouts {
             case "integrateddynamics:part_reader", "integrateddynamics:part_writer" ->
                     body(4, 4, 187, firstPlayer - 1)
                         .hide(new DesktopWindowBounds(4, 4, 75, 11))
+                        .hide(new DesktopWindowBounds(174, 132, 17, 9))
                         .exterior("settings", new DesktopWindowBounds(-21, 0, 21, 39), -21, 20)
                         .build();
             case "integrateddynamics:part_display" -> body(4, 11, 168, firstPlayer - 1)
@@ -32,19 +33,13 @@ final class NetworkLayouts {
                     .hide(new DesktopWindowBounds(4, 4, 68, 11)).build();
             case "integratedcrafting:part_interface_crafting_settings" ->
                     body(4, 4, 206, firstPlayer - 1)
-                        .exterior("offsets", new DesktopWindowBounds(-21, 0, 21, 21), -21, 20).build();
+                        .exterior("offsets", new DesktopWindowBounds(-21, 9, 21, 21), -21, 20).build();
             case "integrateddynamics:part_settings" ->
                     body(4, 4, Math.max(206, image.width() - 8), firstPlayer - 1).build();
             case "integratedterminals:part_terminal_crafting_jobs" ->
-                    body(4, 16, 248, 218).build();
-            case "integratedterminals:part_terminal_storage_part" -> {
-                // This menu has no title on the source plate. Preserve the
-                // channel selector, search and variable-height terminal rows.
-                int bottom = image.height() - 94;
-                yield body(0, 0, image.width() - 3, bottom)
-                        .exterior("storage-actions", new DesktopWindowBounds(image.width(), bottom + 9, 19, 76),
-                                image.width() + 9, 20).build();
-            }
+                    body(4, 16, 248, 218)
+                            .hide(new DesktopWindowBounds(234, 196, 18, 22)).build();
+            case "integratedterminals:part_terminal_storage_part" -> storage(view);
             case "integratedscripting:part_terminal_scripting" ->
                     body(84, 4, 168, firstPlayer - 1)
                         .hide(new DesktopWindowBounds(84, 4, 100, 11))
@@ -53,6 +48,31 @@ final class NetworkLayouts {
             case DynamicsMenus.DRIVE -> body(4, 14, 168, 37).build();
             default -> throw new IllegalArgumentException("Unknown network menu " + id);
         };
+    }
+
+    private static DesktopNativeLayout storage(DesktopNativeView view) {
+        var image = view.imageBounds();
+        int width = image.width() - 5;
+        int bottom = image.height() - 94;
+        var plan = body(0, 0, width, bottom);
+        // The terminal expands after a tab is selected, but its three variable
+        // filters and save button follow the centered inventory, not the grid.
+        // Use the native hotbar origin even though the hotbar itself is detached.
+        var hotbar = view.slots().get(0).bounds();
+        var filters = new DesktopWindowBounds(hotbar.x() + 170, hotbar.y() - 59, 20, 76);
+        // Reserve the left toolbar's unused foot on tall terminals. An exterior
+        // rail fixed to the grid width cannot follow a clamped or scrolled body.
+        if (bottom >= 310) plan.keep("storage-actions", filters, 0, bottom - 76);
+        else plan.keep("storage-actions", filters, width + 2, 21);
+
+        // In centered mode the grid already includes the recipe panel. In
+        // side-by-side mode the native hotbar moves 60 px right and the recipe
+        // panel would otherwise be lost with the detached player slots.
+        int center = (image.width() - 56) / 2;
+        if (hotbar.x() > center)
+            plan.keep("crafting", new DesktopWindowBounds(center - 137, bottom + 1, 120, 68),
+                    (width - 120) / 2, bottom);
+        return plan.build();
     }
 
     private static DesktopNativeLayout.Builder body(int left, int top, int width, int bottom) {

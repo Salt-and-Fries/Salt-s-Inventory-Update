@@ -91,6 +91,18 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         }
     }
 
+    public static boolean crafting(AbstractContainerMenu menu) {
+        try {
+            var type = menu.getClass();
+            String name = (String) type.getMethod("getSelectedTab").invoke(menu);
+            Object tab = type.getMethod("getTabCommon", String.class).invoke(menu, name);
+            return tab != null && tab.getClass().getSimpleName()
+                    .equals("TerminalStorageTabIngredientComponentItemStackCraftingCommon");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read crafting tab", failure);
+        }
+    }
+
     public static boolean extracted(ServerPlayer player, ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos.east()) instanceof Container chest && chest.isEmpty()
                 && player.getInventory().countItem(Items.DIAMOND) == 13 && player.inventoryMenu.getCarried().isEmpty();
