@@ -5,6 +5,7 @@ import com.refinedmods.refinedstorage.common.support.containermenu.AbstractResou
 import com.refinedmods.refinedstorage.common.support.containermenu.ResourceSlot;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.compat.refined.RefinedClient;
+import com.salts_inventory_update.compat.refined.RefinedStepInput;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,7 +22,9 @@ abstract class RefinedResourceSlotMixin implements DesktopNativeWidgetInput {
 
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
         var screen = (AbstractBaseScreen<?>) (Object) this;
-        if (!(screen.getMenu() instanceof AbstractResourceContainerMenu menu)) return false;
+        var menu = screen.getMenu();
+        boolean step = menu.getClass().getName().startsWith("com.ultramega.stepcrafter.common.");
+        if (!step && !(menu instanceof AbstractResourceContainerMenu)) return false;
         if (button == 0 && RefinedClient.editor(menu) && RefinedClient.back(context, x, y)) {
             screen.onClose();
             return true;
@@ -34,12 +37,13 @@ abstract class RefinedResourceSlotMixin implements DesktopNativeWidgetInput {
         for (var cell : context.nativeView().slots()) {
             if (cell.player() || !cell.active() || !DesktopNativeRegion.contains(cell.bounds(), point.x(), point.y()))
                 continue;
+            if (step) return RefinedStepInput.press(screen, cell.menuSlotId(), button);
             if (!(menu.getSlot(cell.menuSlotId()) instanceof ResourceSlot slot) || slot.supportsItemSlotInteractions())
                 return false;
             if (!slot.isDisabled() && canInteractWithResourceSlot(slot,
                     screen.getLeftPos() + point.x(), screen.getTopPos() + point.y())
                     && !tryOpenResourceAmountScreen(slot)) {
-                menu.sendResourceSlotChange(cell.menuSlotId(), button == 1);
+                ((AbstractResourceContainerMenu) menu).sendResourceSlotChange(cell.menuSlotId(), button == 1);
             }
             return true;
         }

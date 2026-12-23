@@ -62,8 +62,10 @@ ARMOR_SCREENS = {
 }
 WT = "de.mari_023.ae2wtlib."
 WIRELESS = {
-    BASIC: "appeng.client.gui.me.common.MEStorageScreen",
+    # The crafting terminal fixture creates the powered drive and wireless
+    # access point after removing the independent Requester test network.
     CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
+    BASIC: "appeng.client.gui.me.common.MEStorageScreen",
     UNIVERSAL: WT + "wct.WCTScreen",
     OMNI: "appeng.client.gui.me.common.MEStorageScreen",
     "advanced_ae:wireless_quantum_crafter_terminal": ADVANCED + "QuantumCrafterWirelessTermScreen",
@@ -510,12 +512,12 @@ def items(version):
                 "ae2-portable_omni_cell_1k": OMNI}
     tools = {"ae2-part-requester_terminal": REQUESTER_TERM, "ae2-wireless_requester_terminal": REQUESTER_WT}
     tools.update({"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")})
-    tools["ae2-block-picker-terminal"] = BASIC
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
     tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS
                   if item != EXPANDED or "expandedae" in PINS[version][1]})
+    tools["ae2-block-picker-terminal"] = BASIC
     quantum = "quantum_crafter_terminal" if version == "1.21.1" else "quantum_crafter_terminal_part"
     for item in PARTS:
         owner, name = item.split(":")

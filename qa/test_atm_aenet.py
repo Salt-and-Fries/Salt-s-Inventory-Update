@@ -38,6 +38,10 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertIn("merequester", expected)
                 self.assertEqual([pin["file"] for pin in receipt["files"] if pin["project"] == 688367], [release])
                 self.assertEqual(list(ae2.blocks(mc).values())[-1], ae2.REQUESTER)
+                order = list(ae2.items(mc).values())
+                self.assertLess(order.index(ae2.CRAFTING), order.index(ae2.BASIC))
+                if mc == "1.20.1":
+                    self.assertEqual(order[-1], ae2.OMNI)
                 terminals = [ae2.REQUESTER_TERM] + ([] if mc == "1.20.1" else [ae2.REQUESTER_WT])
                 self.assertEqual(list(ae2.items(mc).values())[:len(terminals)], terminals)
                 self.assertEqual(set(ae2.requester_actions(mc).values()), {ae2.REQUESTER, *terminals})
