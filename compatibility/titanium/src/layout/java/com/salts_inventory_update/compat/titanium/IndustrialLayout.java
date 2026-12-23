@@ -24,13 +24,17 @@ final class IndustrialLayout {
                 .keep("controller", grid, (width - grid.width()) / 2, 0).build();
     }
 
-    static DesktopNativeLayout transport(boolean augments, int titleWidth) {
+    static DesktopNativeLayout transport(boolean augments, int titleWidth, boolean help) {
         var panel = new DesktopWindowBounds(4, 15, 168, 66);
         // Allow translated upgrade names plus compact title controls without
         // letting a long resource-pack label push the upgrade rail off screen.
         int width = Math.max(panel.width(), Math.min(252, titleWidth + 30));
+        int left = (width - panel.width()) / 2;
         var layout = DesktopNativeLayout.builder().canvas(width, panel.height())
-                .keep("transport", panel, (width - panel.width()) / 2, 0);
+                .keep("transport", panel, left, 0);
+        // The Forge transporter lists installed addons on its title-row info icon.
+        // Place the tooltip target beside the whitelist button, outside its bounds.
+        if (help) layout.move("transport-help", HELP, left + 150, 7);
         if (augments) layout.exterior("augments", AUGMENTS,
                 width + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top());
         return layout.build();

@@ -95,6 +95,15 @@ show matching charging state, all 32 cells, the intact tall fluid plate,
 the corrected short switch panel and the 13-stone Void/Refill tooltip.
 Server checks inspect all 32 backing cells and the player inventory.
 
+Forge 3.5.22 initializes the drill's charge flag during crafting. A bare
+admin-created stack has no such tag, and both [51269919186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51269919186) and [51269913820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51269913820)
+failed to pause charging. The fixture now uses the publisher's
+`createStack(0, 0, false)`, which runs the same initializer as crafting.
+Original [51271480519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271480519) and SIU [51271473951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271473951) at `107a4bce` show the red X
+and disabled message, followed by the original enabled state. The SIU run
+passed 276 checks and captured 32 frames. The uninitialized command stack
+is a separate upstream edge case and remains outside this pass.
+
 ## Conveyor and transporter
 
 Seven conveyor upgrades and three transporter connectors use distinct custom
@@ -109,6 +118,16 @@ splitter ratio in both directions and toggles whitelist and regulated mode.
 Desktop [51261298910](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261298910) at `6f0f0586` passed 270 checks before ghost copy
 was added. Both runs include actual placement of the Infinity Backpack and
 charging toggles while placed.
+
+The expanded ATM10 check [51270103440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51270103440) at `f4aeeb37` passed 290 checks,
+including immediate ghost copy and clear on both transporters and conveyors.
+The Forge and ATM10 extraction panels showed a truncated upgrade name.
+Center the original body within a wider canvas when needed and place the
+augment plate at the adjusted edge. Forge also has a title-row information
+button listing installed addons. Preserve it beside the whitelist switch
+on the item, fluid and world transporters. NeoForge uses an augment rail
+instead. The 26.1.2 machine rerun [51270109445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51270109445) at `f4aeeb37` passed
+542 checks with the active outline and original colored gauges intact.
 
 The 26.1.2 beta shipped a stale connector map. The original
 [51261915416](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261915416) missed an installed part, then [51264292068](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264292068) showed no live

@@ -22,7 +22,7 @@ class IndustrialLayoutTest {
 
     @Test void transportUsesItsOwnInventoryOriginAndOnlyProjectsInstalledUpgradeWells() {
         for (boolean augments : new boolean[]{true, false}) {
-            var layout = IndustrialLayout.transport(augments, 80);
+            var layout = IndustrialLayout.transport(augments, 80, false);
             assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(7, 141, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(64, 6, 48, 9)).isEmpty());
@@ -33,7 +33,7 @@ class IndustrialLayoutTest {
 
     @Test void translatedUpgradeCentersThePanelAndRetainsItsRail() {
         for (int titleWidth : new int[]{112, 158, 215, 400}) {
-            var layout = IndustrialLayout.transport(true, titleWidth);
+            var layout = IndustrialLayout.transport(true, titleWidth, false);
             int left = (layout.width() - 168) / 2;
             var panel = layout.placements(new DesktopWindowBounds(4, 15, 168, 66));
             assertEquals(1, panel.size());
@@ -44,6 +44,16 @@ class IndustrialLayoutTest {
             assertEquals(layout.width() + DesktopInsets.SALT.horizontal() + 4,
                     placement(layout, new DesktopWindowBounds(179, 10, 18, 18)).x());
             assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
+        }
+    }
+
+    @Test void forgeTransporterHelpStaysClearOfWhitelistButtonAndTitle() {
+        for (int titleWidth : new int[]{96, 181}) {
+            var layout = IndustrialLayout.transport(false, titleWidth, true);
+            int left = (layout.width() - 168) / 2;
+            assertEquals("transport-help", layout.sourceAt(left + 157, 14).orElseThrow().regionId());
+            assertEquals("transport", layout.sourceAt(left + 138, 14).orElseThrow().regionId());
+            assertEquals(1, layout.placements(new DesktopWindowBounds(158, 4, 14, 14)).size());
         }
     }
 

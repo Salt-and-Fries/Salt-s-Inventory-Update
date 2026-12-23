@@ -26,8 +26,13 @@ DISPLAY_CONTROLS = {label + "-" + state: label
                     for state in ("hide", "show")}
 
 
+def transport_help(version):
+    return {label + "-help": block for label, block in TRANSPORT.items()
+            if version == "1.20.1" and label.startswith("transporter-")}
+
+
 def reference_transport(version):
-    frames = TRANSPORT | TRANSPORT_CONTROLS
+    frames = TRANSPORT | TRANSPORT_CONTROLS | transport_help(version)
     if version == "26.1.2":
         # IF 3.7.5 shows the old filter until the chunk is re-tracked.
         for label in ("transporter-item-ghost", "transporter-item-cleared"):

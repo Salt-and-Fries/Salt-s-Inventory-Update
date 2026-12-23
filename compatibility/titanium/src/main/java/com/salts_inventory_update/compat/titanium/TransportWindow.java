@@ -30,7 +30,8 @@ final class TransportWindow implements DesktopNativeTemplate<AbstractContainerMe
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         if (layout == null)
-            layout = IndustrialLayout.transport(IndustrialLayout.augments(context.nativeView()), context.fontWidth(title(context)));
+            layout = IndustrialLayout.transport(IndustrialLayout.augments(context.nativeView()), context.fontWidth(title(context)),
+                    IndustrialVersion.TRANSPORT_HELP && context.model() instanceof ContainerTransporter);
         return layout;
     }
 }

@@ -47,8 +47,9 @@ public final class IndustrialFixture {
     }
 
     public static boolean help(String name, String version) {
-        return !version.equals("1.20.1") && (name.equals("industrial-enchantment_applicator")
-                || name.equals("industrial-enchantment_factory"));
+        if (version.equals("1.20.1")) return name.startsWith("transporter-");
+        return name.equals("industrial-enchantment_applicator")
+                || name.equals("industrial-enchantment_factory");
     }
 
     public static boolean sneak(String item) {
