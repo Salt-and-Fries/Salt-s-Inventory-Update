@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
+import static com.salts_inventory_update.compat.ae2.nativeview.RequesterAccess.invoke;
+
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import appeng.menu.AEBaseMenu;
@@ -28,10 +31,26 @@ public final class RequesterDesktop {
         var body=screen.desktopContentBounds();var nativeGraphics=graphics;
         nativeGraphics.enableScissor(body.getX(),body.getY(),body.getX()+body.getWidth(),body.getY()+Math.max(0,body.getHeight()-4));
         try{screen.extractDesktopContent(nativeGraphics,mouseX,mouseY);}finally{nativeGraphics.disableScissor();}
-        var footer=(net.minecraft.client.renderer.Rect2i)invoke(screen,"getFooterBounds");
-        var texture=(net.minecraft.resources.Identifier)field(screen,"texture");
-        var source=appeng.client.gui.style.Blitter.texture(texture,256,256).src(footer.getX(),footer.getY(),footer.getWidth(),footer.getHeight());
-        com.salts_inventory_update.compat.ae2.nativeview.style.DesktopFrameEdges.bottom(nativeGraphics,source,Math.min(176,footer.getWidth()),body.getX(),body.getY()+body.getHeight()-4,body.getWidth());
+        // Older builds supply per-screen textures. Current builds share one main sheet
+        // and only draw a separate right rail when there are more rows to scroll.
+        var legacy = optionalField(screen, "texture");
+        var footer = (net.minecraft.client.renderer.Rect2i) (legacy != null
+                ? invoke(screen, "getFooterBounds") : AddonFields.field(screen, "FOOTER_BBOX"));
+        var texture = (net.minecraft.resources.Identifier) (legacy != null
+                ? legacy : AddonFields.field(screen, "TEXTURE"));
+        var source = appeng.client.gui.style.Blitter.texture(texture, 256, 256)
+                .src(footer.getX(), footer.getY(), footer.getWidth(), footer.getHeight());
+        int width = Math.min(176, footer.getWidth());
+        int y = body.getY() + body.getHeight() - 4;
+        com.salts_inventory_update.compat.ae2.nativeview.style.DesktopFrameEdges.bottom(
+                nativeGraphics, source, width, body.getX(), y, legacy != null ? body.getWidth() : width);
+        if (legacy == null && ((appeng.client.gui.widgets.Scrollbar) AddonFields.field(screen, "scrollbar")).isVisible()) {
+            var rail = (net.minecraft.client.renderer.Rect2i) AddonFields.field(screen, "SCROLLBAR_BOTTOM_BBOX");
+            var panel = (net.minecraft.resources.Identifier) AddonFields.field(screen, "SCROLLBAR_TEXTURE");
+            appeng.client.gui.style.Blitter.texture(panel, 64, 64)
+                    .src(rail.getX(), rail.getY() + rail.getHeight() - 4, rail.getWidth(), 4)
+                    .dest(body.getX() + width - 2, y).blit(nativeGraphics);
+        }
     }
     private static boolean supports(Object menu){return menu.getClass().getName().startsWith("com.almostreliable.merequester.");}
     public static void register(MenuType<AEBaseMenu> type) {
@@ -57,13 +76,15 @@ public final class RequesterDesktop {
     public static void update(DesktopServerSessionContext<AEBaseMenu,?> c) {
         if(!supports(c.menu()))return;
         var trackers=new ArrayList<Object>();
-        Object own=field(c.menu(),"requestTracker");
+        Object own=optionalField(c.menu(),"requestTracker");
         if(own!=null)trackers.add(own);
-        Object all=field(c.menu(),"byId");if(all instanceof Map<?,?> map)trackers.addAll(map.values());
+        Object all=optionalField(c.menu(),"byId");if(all instanceof Map<?,?> map)trackers.addAll(map.values());
         var entries=new ListTag();
         for(Object t:trackers){
+            var manager = invoke(t, "getServer");
             var output=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,c.player().registryAccess());
-            invoke(invoke(t,"getServer"),"serialize",output);var data=output.buildResult();
+            invoke(manager,"serialize",output);var data=output.buildResult();
+            data.putInt("request_count", ((Number) invoke(manager, "size")).intValue());
             data.putString("unique_name",(String)invoke(t,"getName"));data.putLong("sort_by",((Number)invoke(t,"getSortBy")).longValue());
             var entry=new CompoundTag();entry.putLong("id",((Number)invoke(t,"getId")).longValue());entry.put("data",data);entries.add(entry);
         }
@@ -74,7 +95,7 @@ public final class RequesterDesktop {
         var packets=new ArrayList<byte[]>();var reset=new CompoundTag();reset.putBoolean("reset",true);packets.add(encode(reset));
         for(var entry:entries){var packet=new CompoundTag();var one=new ListTag();one.add(entry);packet.put("entries",one);packets.add(encode(packet));}
         for(var packet:packets)c.sendToClient(SYNC,packet);
-        LAST.put(c.menu(),snapshot.copy());
+        LAST.put(c.menu(),snapshot);
     }
     private static byte[] encode(CompoundTag packet){var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeNbt(packet);byte[] bytes=new byte[b.readableBytes()];b.readBytes(bytes);if(bytes.length>32768)throw new IllegalStateException("Native requester data exceeds window payload limit");return bytes;}finally{b.release();}}
     public static void receive(Object screen,byte[] bytes) {
@@ -87,7 +108,7 @@ public final class RequesterDesktop {
             if(data.getBooleanOr("reset",false))invoke(screen,"updateFromMenu",true,-1L,(Object)null);
             for(var entry:data.getListOrEmpty("entries")){
                 var row=(CompoundTag)entry;var tag=row.getCompoundOrEmpty("data");
-                var reference=invoke(screen,"getById",row.getLongOr("id",0L),tag.getStringOr("unique_name",""),tag.getLongOr("sort_by",0L));
+                var reference=RequesterAccess.reference(screen,row.getLongOr("id",0L),tag.getStringOr("unique_name",""),tag.getLongOr("sort_by",0L),tag.getIntOr("request_count",0));
                 var input=net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,net.minecraft.client.Minecraft.getInstance().level.registryAccess(),tag);
                 invoke(invoke(reference,"getRequestManager"),"deserialize",input);
                 invoke(screen,"refreshList");
@@ -121,10 +142,5 @@ public final class RequesterDesktop {
             };
         }
         return false;
-    }
-    private static Object field(Object owner,String name){for(Class<?> t=owner.getClass();t!=null;t=t.getSuperclass())try{var f=t.getDeclaredField(name);f.setAccessible(true);return f.get(owner);}catch(NoSuchFieldException absent){}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}return null;}
-    private static Object invoke(Object owner,String name,Object...args){
-        for(Class<?> t=owner.getClass();t!=null;t=t.getSuperclass())for(var m:t.getDeclaredMethods())if(m.getName().equals(name)&&m.getParameterCount()==args.length){try{m.setAccessible(true);return m.invoke(owner,args);}catch(ReflectiveOperationException e){throw new IllegalStateException("Unsupported native requester method "+name,e);}}
-        throw new IllegalStateException("Missing native requester method "+name);
     }
 }

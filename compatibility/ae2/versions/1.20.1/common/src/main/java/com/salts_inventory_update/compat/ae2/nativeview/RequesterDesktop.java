@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
+import static com.salts_inventory_update.compat.ae2.nativeview.RequesterAccess.invoke;
+
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.compat.ResourceIds;
@@ -21,7 +24,7 @@ public final class RequesterDesktop {
     private RequesterDesktop() { }
     public static void bottom(appeng.client.gui.AEBaseScreen<?> screen,com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor graphics) {
         var footer=(net.minecraft.client.renderer.Rect2i)invoke(screen,"getFooterBounds");
-        var texture=(ResourceLocation)field(screen,"texture");var body=screen.desktopContentBounds();
+        var texture=(ResourceLocation)AddonFields.field(screen,"texture");var body=screen.desktopContentBounds();
         int x=body.getX(),y=body.getY()+body.getHeight()-4,v=footer.getY()+footer.getHeight()-4;
         int sourceWidth=Math.min(176,footer.getWidth()),width=body.getWidth();var g=graphics.unwrap();
         g.blit(texture,x,y,footer.getX(),v,4,4);
@@ -43,7 +46,7 @@ public final class RequesterDesktop {
                 var tracker=invoke(c.menu(),"getRequestTracker",owner);
                 if(tracker==null||((Number)invoke(tracker,"getId")).longValue()!=owner||slot>=((Number)invoke(invoke(tracker,"getServer"),"size")).intValue())return;
                 if(kind==0){boolean enabled=b.readBoolean();if(b.isReadable())return;invoke(c.menu(),"updateRequesterState",owner,slot,enabled);}
-                else if(kind==1){long batch=b.readLong(),stock=b.readLong();if(b.isReadable()||batch<0||stock<0)return;invoke(c.menu(),"updateRequesterNumbers",owner,slot,batch,stock);}
+                else if(kind==1){long amount=b.readLong(),batch=b.readLong();if(b.isReadable()||amount<0||batch<0)return;invoke(c.menu(),"updateRequesterNumbers",owner,slot,amount,batch);}
                 else if(kind==2){var stack=b.readItem();if(b.isReadable())return;invoke(c.menu(),"applyDragAndDrop",c.player(),slot,owner,stack);}
                 c.broadcastChanges();
             } finally { b.release(); }
@@ -52,9 +55,9 @@ public final class RequesterDesktop {
     public static void update(DesktopServerSessionContext<AEBaseMenu,?> c) {
         if(!supports(c.menu()))return;
         var trackers=new ArrayList<Object>();
-        Object own=field(c.menu(),"requestTracker");
+        Object own=optionalField(c.menu(),"requestTracker");
         if(own!=null)trackers.add(own);
-        Object all=field(c.menu(),"byId");if(all instanceof Map<?,?> map)trackers.addAll(map.values());
+        Object all=optionalField(c.menu(),"byId");if(all instanceof Map<?,?> map)trackers.addAll(map.values());
         var entries=new ListTag();
         for(Object t:trackers){
             var data=(CompoundTag)invoke(invoke(t,"getServer"),"serialize");
@@ -68,7 +71,7 @@ public final class RequesterDesktop {
         var packets=new ArrayList<byte[]>();var reset=new CompoundTag();reset.putBoolean("reset",true);packets.add(encode(reset));
         for(var entry:entries){var packet=new CompoundTag();var one=new ListTag();one.add(entry);packet.put("entries",one);packets.add(encode(packet));}
         for(var packet:packets)c.sendToClient(SYNC,packet);
-        LAST.put(c.menu(),snapshot.copy());
+        LAST.put(c.menu(),snapshot);
     }
     private static byte[] encode(CompoundTag packet){var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeNbt(packet);byte[] bytes=new byte[b.readableBytes()];b.readBytes(bytes);if(bytes.length>32768)throw new IllegalStateException("Native requester data exceeds window payload limit");return bytes;}finally{b.release();}}
     public static void receive(Object screen,byte[] bytes) {
@@ -84,11 +87,6 @@ public final class RequesterDesktop {
         var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeByte(kind);b.writeLong(owner);b.writeVarInt(slot);tail.accept(b);byte[] bytes=new byte[b.readableBytes()];b.readBytes(bytes);AEWindow.sendAddonPayload(menu,ACTION,bytes);return true;}finally{b.release();}
     }
     public static boolean state(long id,int slot,boolean enabled){return send(0,id,slot,b->b.writeBoolean(enabled));}
-    public static boolean numbers(long id,int slot,long batch,long stock){return send(1,id,slot,b->{b.writeLong(batch);b.writeLong(stock);});}
+    public static boolean numbers(long id,int slot,long amount,long batch){return send(1,id,slot,b->{b.writeLong(amount);b.writeLong(batch);});}
     public static boolean drop(long id,int slot,ItemStack stack){return send(2,id,slot,b->b.writeItem(stack));}
-    private static Object field(Object owner,String name){for(Class<?> t=owner.getClass();t!=null;t=t.getSuperclass())try{var f=t.getDeclaredField(name);f.setAccessible(true);return f.get(owner);}catch(NoSuchFieldException absent){}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}return null;}
-    private static Object invoke(Object owner,String name,Object...args){
-        for(Class<?> t=owner.getClass();t!=null;t=t.getSuperclass())for(var m:t.getDeclaredMethods())if(m.getName().equals(name)&&m.getParameterCount()==args.length){try{m.setAccessible(true);return m.invoke(owner,args);}catch(ReflectiveOperationException e){throw new IllegalStateException("Unsupported native requester method "+name,e);}}
-        throw new IllegalStateException("Missing native requester method "+name);
-    }
 }

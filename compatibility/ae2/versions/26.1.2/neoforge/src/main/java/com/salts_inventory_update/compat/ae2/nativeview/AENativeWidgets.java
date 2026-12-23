@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
+
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.WidgetContainer;
 import appeng.client.gui.style.WidgetStyle;
@@ -30,11 +32,5 @@ public final class AENativeWidgets {
             style.setLeft(w.getX()-screen.getGuiLeft());style.setTop(w.getY()-screen.getGuiTop());
             style.setWidth(w.getWidth());style.setHeight(w.getHeight());styles.put(entry.getKey(),style);
         }
-    }
-    private static Object field(Object owner,String name){
-        for(Class<?> t=owner.getClass();t!=null;t=t.getSuperclass())try{
-            var field=t.getDeclaredField(name);field.setAccessible(true);return field.get(owner);
-        }catch(NoSuchFieldException next){}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
-        throw new IllegalStateException("Native AE widget field changed: "+name);
     }
 }
