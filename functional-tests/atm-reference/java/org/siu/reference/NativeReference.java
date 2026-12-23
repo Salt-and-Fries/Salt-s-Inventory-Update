@@ -2423,6 +2423,41 @@ final class NativeReference {
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
     }
 
+    private void transferLabelControls(String name, String id) {
+        var item = Client.item(TransferLabelFixture.item(name));
+        int count = TransferLabelFixture.count(name);
+        steps.add(new Step(name + "-rule", () -> Client.click(containerScreen(), 22, 73),
+                () -> TransferLabelFixture.whitelist(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step(name + "-mode", () -> {
+            var screen = containerScreen();
+            int x = (int) screenField(screen, "leftPos") + 23, y = (int) screenField(screen, "topPos") + 38;
+            pointer(mc, screen, x, y);
+            try {
+                screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                        .invoke(screen, (double) x, (double) y, 0d, -1d);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot scroll Transfer Labels", failure);
+            }
+        }, () -> TransferLabelFixture.regulating(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == count, 4, () -> {}));
+        steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(), 52, 29),
+                () -> mc.player.containerMenu.getCarried().getCount() == count
+                        && TransferLabelFixture.sampled(mc.player.containerMenu, name), 8, () -> {}));
+        steps.add(new Step(name + "-restore", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+        steps.add(new Step(name + "-take-label", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
+        steps.add(new Step(name + "-upgrade", () ->
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name))),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item), 9, () -> {
+            capture(name + "-configured", id);
+            server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item),
+                    "Failed to save label settings or return the sample"));
+        }));
+    }
+
     private void classicProvider(String id) {
         steps.add(new Step("classic-provider-leave", () -> Client.click(containerScreen(), 14, 60),
                 () -> true, 6, () -> {}));
@@ -3805,6 +3840,7 @@ final class NativeReference {
         if (name.startsWith("gadget-")) gadgetControls(name, id);
         if (name.equals(LaserFixture.NODE)) laserNode(id);
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
+        if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
         if (name.startsWith("dire-")) direControls(name, id);
         if (name.startsWith("quarry-")) quarryControls(name, id);

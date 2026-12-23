@@ -4162,6 +4162,7 @@ public final class InWorldGameplayHarness {
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
+        if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
@@ -7880,6 +7881,28 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void transferLabelControls(String name) {
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(name));
+        int count = TransferLabelFixture.count(name);
+        add(name + "-rule", () -> clickProjected(new DesktopWindowBounds(22, 73, 1, 1), -1),
+                () -> TransferLabelFixture.whitelist(currentSession().menu()), () -> {}, 8);
+        add(name + "-mode", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(23, 38, 1, 1), -1);
+            scroll(point[0], point[1], -1);
+        }, () -> TransferLabelFixture.regulating(currentSession().menu()), () -> {}, 8);
+        addTankInventory(name);
+        add(name + "-pick", () -> pickPlayer(9), () -> carried() == count, () -> {}, 4);
+        add(name + "-sample", () -> clickProjected(new DesktopWindowBounds(52, 29, 1, 1), -1),
+                () -> carried() == count && TransferLabelFixture.sampled(currentSession().menu(), name), () -> {}, 8);
+        add(name + "-restore", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 4);
+        add(name + "-take-label", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 4);
+        add(name + "-upgrade", () -> clickSlot(TransferLabelFixture.upgrade(name), left()),
+                () -> carried() == 0 && TransferLabelFixture.upgraded(currentSession().menu(), name, item),
+                () -> capture(name + "-configured"), 9);
+        add(name + "-verify", () -> server(() -> TransferLabelFixture.configured(player(), serverMenu(), name, item)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void classicProvider() {

@@ -425,6 +425,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "labels":
         menus = set(labels.BLOCKS)
+        frames.update(labels.FRAMES)
+        required.update(name + "-server" for name in labels.EDITORS)
         required.update(name + "-" + check for name in menus for check in ("menu-type", "mounted", "provider"))
     elif scenario == "classicpipes":
         menus = set(classicpipes.BLOCKS)

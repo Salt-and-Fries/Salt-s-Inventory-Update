@@ -616,6 +616,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "labels":
         required.update(dict.fromkeys(client.labels.BLOCKS, client.labels.SCREEN))
+        required.update(dict.fromkeys(client.labels.FRAMES, client.labels.SCREEN))
     if plan["scenario"] == "classicpipes":
         required.update({name: client.classicpipes.route(name)[0] for name in plan["blocks"]})
         required.update({name: required[owner] for name, owner in client.classicpipes.FRAMES.items()})

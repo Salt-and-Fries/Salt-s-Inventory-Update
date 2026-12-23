@@ -34,7 +34,7 @@ public final class HostedInput {
     }
 
     public static void shiftClick(Screen screen, String version, double x, double y) {
-        modified("SHIFT", () -> {
+        Action click = () -> {
             screen.mouseMoved(x, y);
             if (version.equals("1.20.1") || version.equals("1.21.1")) {
                 for (String action : new String[]{"mouseClicked", "mouseReleased"})
@@ -49,7 +49,19 @@ public final class HostedInput {
             var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
             Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
             Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
-        });
+        };
+        if (!version.equals("26.3")) {
+            modified("SHIFT", click);
+            return;
+        }
+        requireHostedDisplay();
+        try {
+            // 26.3 uses SDL_GetKeyboardState for native modifier checks.
+            // Pump the X11 key transitions without consuming queued events.
+            withKey(null, 0, click);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot use SDL Shift on the hosted display", failure);
+        }
     }
 
     @FunctionalInterface
@@ -86,7 +98,8 @@ public final class HostedInput {
     }
 
     private static void withKey(Class<?> glfw, int key, Action action) throws ReflectiveOperationException {
-        var poll = glfw.getMethod("glfwPollEvents");
+        var poll = glfw == null ? Class.forName("org.lwjgl.sdl.SDLEvents").getMethod("SDL_PumpEvents")
+                : glfw.getMethod("glfwPollEvents");
         try (var control = Modifier.open(glfw, key)) {
             try {
                 control.set(true);

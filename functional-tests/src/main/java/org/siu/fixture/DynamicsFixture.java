@@ -128,8 +128,11 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                 var type = screen.getClass();
                 int width = (int) type.getMethod("getGridXSize").invoke(screen);
                 int height = (int) type.getMethod("getGridYSize").invoke(screen);
+                // A centered recipe consumes four rows. The terminal keeps at
+                // least two ingredient rows even on the five-row SMALL preset.
+                int rows = narrow ? 2 : 5;
                 return (narrow ? width == 9 * 18 : width > 9 * 18)
-                        && (shortGrid ? height == 5 * 18 : height > 5 * 18);
+                        && (shortGrid ? height == rows * 18 : height > 5 * 18);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing terminal grid dimensions", failure);
             }
