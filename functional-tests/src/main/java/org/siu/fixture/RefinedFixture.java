@@ -51,40 +51,79 @@ public final class RefinedFixture {
         place(player, level, pos, lookup.apply(block));
     }
 
-    public static final String INSERT = "rsinsertexportupgrade:insert_upgrade";
     public static final String CRAFTING = "rs-wireless_crafting_grid";
+    public static final List<Upgrade> UPGRADES =
+            List.of(new Upgrade("insert", 0), new Upgrade("export", 1), new Upgrade("magnet", 2));
 
-    public static net.minecraft.world.inventory.Slot upgradeSocket(AbstractContainerMenu menu) {
-        return menu.slots.stream().filter(slot -> slot.x == 204 && slot.y == 6
-                && slot.getClass().getSimpleName().equals("UpgradeSlot")).findFirst().orElseThrow();
+    public record Upgrade(String name, int index) {
+        public String id() { return "rsinsertexportupgrade:" + name + "_upgrade"; }
+        public String label() { return "rs-" + name; }
+        public String action() { return index == 0 ? "rs-upgrade" : label(); }
+        public boolean magnet() { return name.equals("magnet"); }
+        public int source() { return 9 + index; }
+
+        public net.minecraft.world.inventory.Slot socket(AbstractContainerMenu menu) {
+            return menu.slots.stream().filter(slot -> slot.x == 204 && slot.y == 6 + 18 * index
+                    && slot.getClass().getSimpleName().equals("UpgradeSlot")).findFirst().orElseThrow();
+        }
+
+        public AbstractWidget button(AbstractContainerScreen<?> owner) {
+            for (var child : owner.children()) {
+                if (!(child instanceof AbstractWidget widget) || !widget.visible
+                        || !widget.getClass().getSimpleName().equals("UpgradeSideButtonWidget")) continue;
+                try {
+                    var type = widget.getClass().getDeclaredField("type");
+                    type.setAccessible(true);
+                    if (((Enum<?>) type.get(widget)).name().equalsIgnoreCase(name)) return widget;
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Expected an upgrade type", failure);
+                }
+            }
+            throw new IllegalStateException("Missing " + name + " upgrade action");
+        }
+
+        public boolean selected(Object screen) {
+            try {
+                if (magnet()) {
+                    var menu = ((AbstractContainerScreen<?>) screen).getMenu();
+                    var type = menu.getClass().getField("TO_NETWORK").get(null);
+                    var properties = Class.forName("com.refinedmods.refinedstorage.common.support.AbstractBaseContainerMenu")
+                            .getDeclaredField("propertyMap");
+                    properties.setAccessible(true);
+                    var property = ((java.util.Map<?, ?>) properties.get(menu)).get(type);
+                    return ((net.minecraft.world.inventory.DataSlot) property).get() == 1;
+                }
+                var field = screen.getClass().getDeclaredField("selectedInventorySlots");
+                field.setAccessible(true);
+                return ((int[]) field.get(screen))[9] == 1;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Expected a wireless selection editor", failure);
+            }
+        }
+
+        public boolean stored(AbstractContainerMenu menu, Item item) {
+            var stack = socket(menu).getItem();
+            if (!stack.is(item) || stack.getCount() != 1) return false;
+            try {
+                String prefix = "com.ultramega.refinedwirelessupgrades.common.menu.";
+                if (magnet()) {
+                    var config = Class.forName(prefix + "MagnetConfiguration");
+                    return (boolean) config.getMethod("getOption", ItemStack.class, String.class)
+                            .invoke(null, stack, "ToNetwork");
+                }
+                var config = Class.forName(prefix + "UpgradeConfiguration");
+                var selected = config.getMethod("getSelectedInventorySlots", ItemStack.class);
+                return ((int[]) selected.invoke(null, stack))[9] == 1;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Expected wireless upgrade selection storage", failure);
+            }
+        }
     }
 
-    public static AbstractWidget upgradeButton(AbstractContainerScreen<?> owner) {
+    public static AbstractWidget magnetTarget(AbstractContainerScreen<?> owner) {
         return owner.children().stream().filter(child -> child instanceof AbstractWidget widget && widget.visible
-                        && widget.getClass().getSimpleName().equals("UpgradeSideButtonWidget"))
+                        && widget.getClass().getSimpleName().equals("MagnetOptionSideButtonWidget"))
                 .map(AbstractWidget.class::cast).findFirst().orElseThrow();
-    }
-
-    public static boolean selected(Object screen) {
-        try {
-            var field = screen.getClass().getDeclaredField("selectedInventorySlots");
-            field.setAccessible(true);
-            return ((int[]) field.get(screen))[9] == 1;
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Expected a wireless selection editor", failure);
-        }
-    }
-
-    public static boolean upgradeStored(AbstractContainerMenu menu, Item insert) {
-        var stack = upgradeSocket(menu).getItem();
-        if (!stack.is(insert) || stack.getCount() != 1) return false;
-        try {
-            var config = Class.forName("com.ultramega.refinedwirelessupgrades.common.menu.UpgradeConfiguration");
-            var selected = config.getMethod("getSelectedInventorySlots", ItemStack.class);
-            return ((int[]) selected.invoke(null, stack))[9] == 1;
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Expected wireless upgrade selection storage", failure);
-        }
     }
 
     public static boolean wireless(String label) {

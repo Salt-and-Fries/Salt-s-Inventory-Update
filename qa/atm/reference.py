@@ -202,9 +202,12 @@ def verify(plan, expected, output):
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
-        required["rs-upgrade-installed"] = SCREEN_PACKAGES["refinedstorage"]
-        required.update(dict.fromkeys(("rs-insert-upgrade", "rs-insert-selected"),
-                                      "com.ultramega.refinedwirelessupgrades.common.screen.UpgradeScreen"))
+        for label, menu in refined.UPGRADE_MENUS.items():
+            if menu == refined.WIRELESS_MENU:
+                required[label] = SCREEN_PACKAGES["refinedstorage"]
+            else:
+                screen = "MagnetScreen" if label.startswith("rs-magnet-") else "UpgradeScreen"
+                required[label] = "com.ultramega.refinedwirelessupgrades.common.screen." + screen
     if plan["scenario"] == "refined":
         required.update(dict.fromkeys(refined.FRAMES, SCREEN_PACKAGES["refinedstorage"]))
     if plan["scenario"] == "powah":
@@ -321,12 +324,11 @@ def verify(plan, expected, output):
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
-        if plan["scenario"] == "rsaddons" and label in ("rs-upgrade-installed", "rs-insert-upgrade", "rs-insert-selected"):
+        if plan["scenario"] == "rsaddons" and label in refined.UPGRADE_MENUS:
             item = refined.ADDON_ITEMS["rs-wireless_crafting_grid"]
-            expected_item_menu = ("refinedstorage_quartz_arsenal:wireless_crafting_grid" if label == "rs-upgrade-installed"
-                                  else "rsinsertexportupgrade:insert_upgrade")
+            expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
-            expected_item_menu = "refinedstorage_quartz_arsenal:wireless_crafting_grid"
+            expected_item_menu = refined.WIRELESS_MENU
         if plan["scenario"] == "rsroutes" and item:
             expected_item_menu = refined.menu(label.removeprefix("rs-"))
         if item == ae2.HELMET:

@@ -1,22 +1,36 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.compat.refined.RefinedFlowSession;
 import com.ultramega.refinedflowanalytics.screen.FlowGridScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** The publisher normally finds its active graph through Minecraft.screen.
  * Bind the specific graph that requested the data, including after resize. */
 @Pseudo
 @Mixin(targets = "com.ultramega.refinedflowanalytics.screen.FlowGridScreen", remap = false)
 abstract class RefinedFlowScreenMixin {
-    @Inject(method = "requestCurrentGenerationStats", at = @At("HEAD"), remap = false)
-    private void siu$bindGraph(CallbackInfo ci) {
+    @WrapMethod(method = "requestCurrentGenerationStats", remap = false)
+    private void siu$bindGraph(Operation<Void> original) {
         var screen = (FlowGridScreen) (Object) this;
-        ((RefinedFlowSession) (Object) screen.getMenu()).siu$attachFlow(packet ->
+        var menu = screen.getMenu();
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) {
+            original.call();
+            return;
+        }
+        ((RefinedFlowSession) (Object) menu).siu$attachFlow(packet ->
                 screen.updateMenuState(packet.requestId(), packet.state()));
+        // The original request tracker only starts a generation when it sees
+        // the exact active menu. Send via the owning desktop at its next tick.
+        var previous = menu.entity.containerMenu;
+        menu.entity.containerMenu = menu;
+        try {
+            original.call();
+        } finally {
+            menu.entity.containerMenu = previous;
+        }
     }
 }

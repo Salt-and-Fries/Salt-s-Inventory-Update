@@ -144,7 +144,10 @@ public final class RefinedWindows {
                 try {
                     handler.handle(packet, context::player);
                 } finally {
-                    context.setCarriedStack(menu.getCarried());
+                    // Opening a child or returning to its grid may have replaced
+                    // this session. Only the live owner may commit a cursor.
+                    if (DesktopSessions.hasOpenSessionMatching(context.player(), open -> open == menu))
+                        context.setCarriedStack(menu.getCarried());
                 }
             });
             context.broadcastChanges();

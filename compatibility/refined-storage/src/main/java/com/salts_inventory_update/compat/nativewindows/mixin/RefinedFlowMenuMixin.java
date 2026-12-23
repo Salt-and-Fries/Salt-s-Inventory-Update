@@ -27,7 +27,7 @@ abstract class RefinedFlowMenuMixin implements RefinedFlowSession {
     @Inject(method = "sendMenuStateUpdate", at = @At("HEAD"), cancellable = true, remap = false)
     private void siu$queueRequest(Player player, long request, MenuState state, CallbackInfo ci) {
         var menu = (AbstractContainerMenu) (Object) this;
-        if (player instanceof ServerPlayer || player.containerMenu == menu || siu$receiver == null) return;
+        if (player instanceof ServerPlayer || siu$receiver == null) return;
         siu$pending = new MenuStateUpdateMessage(menu.containerId, request, state);
         ci.cancel();
     }

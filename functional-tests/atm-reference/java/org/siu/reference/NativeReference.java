@@ -573,7 +573,8 @@ final class NativeReference {
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
             if (name.equals(RefinedFixture.CRAFTING)) {
-                p.getInventory().setItem(9, new ItemStack(Client.item(RefinedFixture.INSERT)));
+                for (var upgrade : RefinedFixture.UPGRADES)
+                    p.getInventory().setItem(upgrade.source(), new ItemStack(Client.item(upgrade.id())));
                 p.inventoryMenu.broadcastChanges();
             }
         }),
@@ -593,7 +594,8 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
-        if (name.equals(RefinedFixture.CRAFTING)) refinedUpgrade(id);
+        if (name.equals(RefinedFixture.CRAFTING))
+            for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
         steps.add(new Step("retained-" + name, () -> server(p -> require(
                 p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
@@ -601,28 +603,33 @@ final class NativeReference {
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
     }
 
-    private void refinedUpgrade(String id) {
-        steps.add(new Step("rs-upgrade-pickup", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().is(Client.item(RefinedFixture.INSERT)), 6, () -> {}));
-        steps.add(new Step("rs-upgrade-install", () ->
-                Client.click(containerScreen(), RefinedFixture.upgradeSocket(mc.player.containerMenu)),
+    private void refinedUpgrade(String id, RefinedFixture.Upgrade upgrade) {
+        String action = upgrade.action();
+        steps.add(new Step(action + "-pickup", () -> Client.click(containerScreen(), playerSource(upgrade.source())),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(upgrade.id())), 6, () -> {}));
+        steps.add(new Step(action + "-install", () ->
+                Client.click(containerScreen(), upgrade.socket(mc.player.containerMenu)),
                 () -> mc.player.containerMenu.getCarried().isEmpty()
-                        && RefinedFixture.upgradeSocket(mc.player.containerMenu).getItem().is(Client.item(RefinedFixture.INSERT)),
-                10, () -> capture("rs-upgrade-installed", id)));
-        steps.add(new Step("rs-upgrade-open", () -> {
-            var button = RefinedFixture.upgradeButton(containerScreen());
+                        && upgrade.socket(mc.player.containerMenu).getItem().is(Client.item(upgrade.id())),
+                10, () -> capture(action + "-installed", id)));
+        steps.add(new Step(action + "-open", () -> {
+            var button = upgrade.button(containerScreen());
             Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
-                && screen.getClass().getSimpleName().equals("UpgradeScreen") && screen.getMenu() == mc.player.containerMenu,
-                10, () -> capture("rs-insert-upgrade", id)));
-        steps.add(new Step("rs-upgrade-select", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> RefinedFixture.selected(containerScreen()) && mc.player.containerMenu.getCarried().isEmpty(),
-                8, () -> capture("rs-insert-selected", id)));
-        steps.add(new Step("rs-upgrade-return", () -> containerScreen().onClose(),
+                && screen.getClass().getSimpleName().equals(upgrade.magnet() ? "MagnetScreen" : "UpgradeScreen")
+                && screen.getMenu() == mc.player.containerMenu, 10, () -> capture(upgrade.label() + "-upgrade", id)));
+        steps.add(new Step(action + "-select", () -> {
+            if (upgrade.magnet()) {
+                var toggle = RefinedFixture.magnetTarget(containerScreen());
+                Client.clickAbsolute(containerScreen(), toggle.getX() + 9, toggle.getY() + 9);
+            } else Client.click(containerScreen(), playerSource(9));
+        }, () -> upgrade.selected(containerScreen()) && mc.player.containerMenu.getCarried().isEmpty(),
+                8, () -> capture(upgrade.label() + "-selected", id)));
+        steps.add(new Step(action + "-return", () -> containerScreen().onClose(),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                         && screen.getClass().getSimpleName().equals("CraftingGridScreen") && screen.getMenu() == mc.player.containerMenu,
-                10, () -> server(p -> require(RefinedFixture.upgradeStored(p.containerMenu, Client.item(RefinedFixture.INSERT))
-                        && p.getInventory().getItem(9).isEmpty(), "Upgrade choice or slot ownership changed"))));
+                10, () -> server(p -> require(upgrade.stored(p.containerMenu, Client.item(upgrade.id()))
+                        && p.getInventory().getItem(upgrade.source()).isEmpty(), "Upgrade choice or slot ownership changed"))));
     }
 
     private void heldItem(String name, String id) {
