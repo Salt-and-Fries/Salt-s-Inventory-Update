@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
@@ -63,6 +64,7 @@ import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
+import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -134,6 +136,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("spirits")) for (var fixture : SpiritFixture.values()) spirits(fixture);
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
@@ -549,6 +552,27 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void spirits(SpiritFixture fixture) {
+        var label = fixture.label;
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step(label + "-spawn", () -> server(p -> entity.set(fixture.spawn(p, Client.level(p), origin))),
+            () -> mc.level.getEntity(entity.get()) != null && mc.player.getInventory().getItem(9).is(Items.DIAMOND), 10, () -> {}));
+        steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+            () -> mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step(label + "-interact", () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu,
+            10, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+            () -> mc.player.containerMenu.getCarried().is(Items.DIAMOND), 6, () -> {}));
+        steps.add(new Step(label + "-store", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+            () -> fixture.stocked(mc.player.containerMenu), 7, () -> capture(label, "")));
+        steps.add(new Step(label + "-server", () -> server(p -> require(fixture.stocked(p.containerMenu)
+            && p.getInventory().getItem(9).isEmpty(), "Spirit lost items " + label)), () -> true, 5, () -> {}));
+        steps.add(new Step(label + "-remove", () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
+            () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7,
+            () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale spirit menu " + label))));
     }
 
     private void occultStorage(OccultNetwork fixture) {
@@ -1670,7 +1694,7 @@ final class NativeReference {
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
             }
-            if (name.startsWith("occult-")) {
+            if (name.startsWith("occult-") || name.startsWith("drawer-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
@@ -1719,7 +1743,9 @@ final class NativeReference {
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
-        if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")) steps.add(new Step(name + "-sneak",
+        if (name.startsWith("drawer-")) steps.add(new Step(name + "-aim",
+                () -> DrawerFixture.aim(mc, origin), () -> true, 7, () -> {}));
+        if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor") || DrawerFixture.controller(name)) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
@@ -1731,6 +1757,7 @@ final class NativeReference {
             }
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : name.startsWith("drawer-") ? DrawerFixture.hit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
@@ -1739,7 +1766,8 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
-                    if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")) mc.options.keyShift.setDown(false);
+                    if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+                            || DrawerFixture.controller(name)) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     capture(name, id);
                 }));

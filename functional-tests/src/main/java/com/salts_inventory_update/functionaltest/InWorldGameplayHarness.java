@@ -32,6 +32,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
@@ -52,6 +53,7 @@ import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
+import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -3520,7 +3522,7 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
-                if (label.startsWith("occult-")) {
+                if (label.startsWith("occult-") || label.startsWith("drawer-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3594,7 +3596,9 @@ public final class InWorldGameplayHarness {
                 }, 15);
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
-        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+        if (label.startsWith("drawer-")) add(label + "-aim", () -> DrawerFixture.aim(mc, position.get()),
+                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor") || DrawerFixture.controller(label)) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
         if (reactor) {
             add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
@@ -3617,6 +3621,7 @@ public final class InWorldGameplayHarness {
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : label.startsWith("drawer-") ? DrawerFixture.hit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
                                 new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
@@ -3656,6 +3661,10 @@ public final class InWorldGameplayHarness {
                         && Boolean.FALSE.equals(field(definition, "failed"))
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
+            }
+            if (label.startsWith("drawer-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
@@ -3747,7 +3756,7 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor") || DrawerFixture.controller(label)) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid();
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
@@ -5427,6 +5436,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("spirits")) {
+            for (var fixture : SpiritFixture.values()) occultSpirit(fixture);
+            return;
+        }
         if (SCENARIO.equals("occnet")) {
             for (var fixture : OccultNetwork.values()) occultStorage(fixture);
             return;
@@ -5544,6 +5557,12 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("waystones")) {
             new WaystonesProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("drawers")) {
+            for (String name : DrawerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                addContainer("drawer-" + name, "functionalstorage:" + name, 0,
+                        name.equals("armory_cabinet") ? DrawerFixture.ARMORY : DrawerFixture.ADDON);
             return;
         }
         if (SCENARIO.equals("dank")) {
@@ -8422,6 +8441,49 @@ public final class InWorldGameplayHarness {
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     == (fixture == OccultNetwork.REMOTE);
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
+    }
+
+    private static void occultSpirit(SpiritFixture fixture) {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        var label = fixture.label;
+        add(label + "-spawn", () -> server(() -> {
+            entity.set(fixture.spawn(player(), serverLevel(player()), origin));
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(entity.get()) != null
+            && mc.player.getInventory().getItem(9).is(Items.DIAMOND), () -> {}, 10);
+        add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+        add(label + "-interact", () -> {
+            var spirit = mc.level.getEntity(entity.get());
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
+                call(mc.gameMode, "interact", mc.player, spirit, new net.minecraft.world.phys.EntityHitResult(spirit), hand);
+            else call(mc.gameMode, "interact", mc.player, spirit, hand);
+        }, () -> sessions().size() == 1, () -> {
+            mc.options.keyShift.setDown(false);
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            var menu = currentSession().menu();
+            check(label + "-route", activeWindow != null && menu.getType() == registryValue("MENU", fixture.menuId)
+                && menu.slots.size() == fixture.slots(VersionInfo.MINECRAFT_VERSION));
+        }, 12);
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add(label + "-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 3, () -> {}, 7);
+        add(label + "-store", () -> clickSlot(36, left()),
+            () -> carried() == 0 && fixture.stocked(currentSession().menu()), () -> {
+                check(label + "-stock", mc.player.getInventory().getItem(9).isEmpty());
+                capture(label);
+            }, 7);
+        add(label + "-server", () -> server(() -> fixture.stocked(serverMenu())
+            && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-remove", () -> server(() -> {
+            serverLevel(player()).getEntity(entity.get()).discard();
+            return null;
+        }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(entity.get()) == null,
+            () -> check(label + "-closed", carried() == 0), 9);
+        add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
     }
 
     private static void occultStorage(OccultNetwork fixture) {

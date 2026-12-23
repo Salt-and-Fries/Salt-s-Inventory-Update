@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "magnets-", "chisel-", "corelib-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "magnets-", "chisel-", "corelib-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -36,6 +36,7 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
 }
 SCREEN_PACKAGES = {
+    "functionalstorage": drawers.ADDON,
     "hostilenetworks": neural.PACKAGE,
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
     "occultism": "com.klikli_dev.occultism.client.gui.",
@@ -103,6 +104,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return aenet.BLOCKS
     if scenario == "aearcane":
         return aearcane.BLOCKS
+    if scenario == "drawers":
+        return drawers.blocks(minecraft)
     if scenario in ("aekeys", "dank"):
         return {}
     if scenario == "steps":
@@ -134,7 +137,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "occnet", "sticks", "chisel"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "occnet", "spirits", "sticks", "chisel"):
         return {}
     if scenario == "mekdevices":
         return {}
@@ -176,6 +179,8 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if "drawer-armory_cabinet" in required:
+        required["drawer-armory_cabinet"] = drawers.ARMORY
     if plan["scenario"] == "occultism":
         for key, screen in client.PANELS["occultism"].SCREENS.items():
             required[key] = required[key + "-loaded"] = screen
@@ -423,6 +428,8 @@ def verify(plan, expected, output):
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
+    elif plan["scenario"] == "spirits":
+        required.update(client.PANELS["spirits"].SCREENS)
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
@@ -462,6 +469,8 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("spirits-") and (frame["menu"], frame["slots"]) != client.PANELS["spirits"].menu(label, plan["minecraft"]):
+            raise RuntimeError("Unexpected Occultism spirit menu " + label)
         if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):
             raise RuntimeError("Unexpected Occultism terminal " + label)
         if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):
@@ -484,6 +493,10 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected native appliance menu for " + label)
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if label.startswith("drawer-"):
+            menu = drawers.CABINET if label == "drawer-armory_cabinet" else drawers.TITANIUM
+            if frame["menu"] != menu:
+                raise RuntimeError("Wrong drawer menu for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         if label in requester:
             item = requester[label]
