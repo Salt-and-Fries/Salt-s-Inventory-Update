@@ -145,6 +145,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "mekanism":
         required.update(dict.fromkeys(mekanism.PAGES, SCREEN_PACKAGES["mekanism"]))
         required["mek-smelter-panel"] = SCREEN_PACKAGES["mekanism"]
+        # More Machine registers both of these menus with Mekanism's stock screen.
+        for label in ("mek-mm-cnc_lathe", "mek-mm-cnc_rolling_mill"):
+            required[label] = "mekanism.client.gui.machine.GuiElectricMachine"
     item_screens = {
         **sticks.SCREENS,
         **aenet.SCREENS,

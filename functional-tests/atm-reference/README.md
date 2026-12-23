@@ -522,6 +522,79 @@ their original controls and close on the server. These cases cover an
 unbound analyser and a canceled color change. They do not exercise
 cross-dimensional radio range, live overlays or a complete profiler run.
 
+The same radio steps ran on the following original and SIU pairs.
+Only the older Fabric pair also includes an unbound network analyser.
+Both 26.2 and 26.3 use the continuous side panel and passed 37 checks.
+AE2 15 uses a separate panel. Comparing [51214035911](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214035911) with the Fabric
+original exposed a stray one-pixel join at the footer. The new Fabric
+capture shows two complete edges with clear space between them and
+43 passing checks. No ordinary Forge installation is inferred from the
+Fabric result.
+
+| Target | Original | SIU |
+| --- | --- | --- |
+| 1.20.1 Fabric | [51214042692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214042692) `560c8c14` | [51215667001](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215667001) `e3f4fd31` |
+| 26.2 NeoForge | [51213578529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213578529) `af12ccd2` | [51213572117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213572117) `af12ccd2` |
+| 26.3 NeoForge | [51213589928](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213589928) `af12ccd2` | [51213584387](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213584387) `af12ccd2` |
+
+The 1.20.1 Forge named development launch failed on both [51213553958](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213553958)
+and [51213547798](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213547798). AEInfinityBooster 2.1.2 contains literal SRG injection
+selectors without a refmap. ModDev maps method references but leaves
+these strings in the old namespace. Only the QA copy of the pinned
+Forge file receives four additional name translations from the same
+ModDev mappings. The tool verifies the byte-for-byte inverse, accounts
+for repeated injector names and records the exact selectors, original,
+intermediate and final hashes in the remap lineage. A successful named
+launch cannot establish production SRG behavior.
+
+### Applied Flux and EnderDrives
+
+| Target | Original | SIU | SIU checks and captures |
+| --- | --- | --- | --- |
+| 1.20.1 named Forge `cde77adb` | [51214278706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214278706) | [51214284582](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214284582) | 53 and 11 |
+| 1.21.1 NeoForge `5b91e234` | [51212827617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212827617) | [51212834027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212834027) | 62 and 14 |
+| 26.1.2 NeoForge `5b91e234` | [51212868648](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212868648) | [51212876372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212876372) | 62 and 14 |
+
+Use a Pattern Provider with a Network Tool in the player inventory.
+The induction upgrade well remains just right of the original pattern
+and return rows. The partner toolbox retains all nine slots. The
+desktop separates it and the player inventory. Installing the card
+changed the actual server slot and closing the provider closed its
+companion. Using a charged 1k FE cell shows 17 FE and the original
+three storage rows beneath search. On NeoForge the Flux Accessor
+keeps its compact native controls, including Fast Mode and Output
+only, with server confirmation. Exercise bus bindings separately.
+
+Both disk types open the native Ender Frequency Selector directly.
+Stepping the first color changed the number to 256 in Global mode.
+The same orange, white and white columns and value remained after
+close, server confirmation and reopen. Check direct entry, privacy and
+multiple owners separately. The Forge row used ModDev's named
+derivatives of the published inputs.
+
+### Additional AE2 resource types
+
+| Target at `cde77adb` | Original | SIU | SIU checks and captures |
+| --- | --- | --- | --- |
+| 1.20.1 named Forge | [51214267564](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214267564) | [51214273054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214273054) | 39 and 6 |
+| 1.21.1 NeoForge | [51214244641](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214244641) | [51214250425](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214250425) | 52 and 8 |
+| 26.1.2 NeoForge | [51214255970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214255970) | [51214261891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214261891) | 26 and 4 |
+
+On 1.20.1 and 1.21.1 the portable hydrogen cell shows 0.017 B,
+burn time and density. On both NeoForge targets a powered terminal
+attached through a storage bus to the prepared laser shows 57 Warden
+Souls. The amount, key and tooltip agree with the original and the
+laser count remains unchanged. Check chemical recipe transfer and
+soul containers separately. The 1.20.1 run uses remapped copies.
+
+Comparing the 1.21.1 Source cell exposed two caption problems. The
+desktop inherited the fluid menu title, and both clients displayed
+`ars_nouveau.category.source` because the installed Ars Nouveau
+version renamed it. Source cells now use their item's localized name.
+Only the 1.21.1 renderer falls back to `ars_nouveau.section.source`
+when the old translation is absent and the new one is available.
+The runs above predate these caption corrections.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
