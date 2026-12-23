@@ -9,9 +9,9 @@ import net.minecraft.world.phys.BlockHitResult;
 public final class XyFixture {
     private XyFixture() {}
 
-    public static boolean experimental(String version, String label) {
+    public static boolean experimental(String label) {
         return label.equals("xy-engineering_table") || label.equals("xy-proto")
-                || label.equals("xy-charger") && version.equals("26.1.2");
+                || label.equals("xy-charger");
     }
 
     public static boolean disabled(Minecraft mc, Block block) {

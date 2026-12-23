@@ -23,9 +23,7 @@ FORGE = (
 def experimental(mc):
     labels = {"xy-engineering_table"}
     if mc != "1.20.1":
-        labels.add("xy-proto")
-    if mc == "26.1.2":
-        labels.add("xy-charger")
+        labels.update(("xy-proto", "xy-charger"))
     return labels
 
 

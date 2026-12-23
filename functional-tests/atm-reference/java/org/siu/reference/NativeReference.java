@@ -122,6 +122,7 @@ final class NativeReference {
     private final Map<String, String> loaded = new TreeMap<>();
     private final Map<String, Frame> frames = new LinkedHashMap<>();
     private final List<String> closed = new ArrayList<>();
+    private final List<String> gated = new ArrayList<>();
     private final ArrayDeque<Step> steps = new ArrayDeque<>();
     private final long started = System.currentTimeMillis();
     private Minecraft mc;
@@ -2583,10 +2584,13 @@ final class NativeReference {
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
-        if (XyFixture.experimental(plan.minecraft, name)) {
+        if (XyFixture.experimental(name)) {
             steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
                     () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
-                    () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Gated block opened " + id))));
+                    () -> {
+                        server(p -> require(p.containerMenu == p.inventoryMenu, "Gated block opened " + id));
+                        gated.add(name);
+                    }));
             return;
         }
         steps.add(new Step("open-" + name, () -> {
@@ -4204,7 +4208,7 @@ final class NativeReference {
         finished = true;
         try {
             var report = Map.of("plan", plan, "status", status, "loadedMods", loaded, "frames", frames,
-                    "closedBlocks", closed, "elapsedMs", System.currentTimeMillis() - started,
+                    "closedBlocks", closed, "gatedBlocks", gated, "elapsedMs", System.currentTimeMillis() - started,
                     "lastStep", step == null ? "async completion" : step.name);
             Files.writeString(output.resolve("results.json"), gson.toJson(report));
         } catch (IOException failure) {

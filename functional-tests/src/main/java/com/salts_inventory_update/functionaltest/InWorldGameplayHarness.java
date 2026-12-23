@@ -5569,7 +5569,7 @@ public final class InWorldGameplayHarness {
                 if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
                 String block = "xycraft_machines:" + name;
                 String label = "xy-" + name;
-                if (XyFixture.experimental(VersionInfo.MINECRAFT_VERSION, label)) {
+                if (XyFixture.experimental(label)) {
                     add(label + "-gated", () -> {}, () -> true, () -> check(label + "-disabled",
                             XyFixture.disabled(mc, (net.minecraft.world.level.block.Block) registryValue("BLOCK", block))), 1);
                 } else {

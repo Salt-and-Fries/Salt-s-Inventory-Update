@@ -224,10 +224,12 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    gated = set()
     if plan["scenario"] == "xycraft":
         # The reference driver must attempt these blocks, observe disabled
         # feature flags and verify no menu opens on either logical side.
-        for label in client.xycraft.experimental(plan["minecraft"]):
+        gated = client.xycraft.experimental(plan["minecraft"])
+        for label in gated:
             required.pop(label)
     if plan["scenario"] == "lantern":
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
@@ -601,7 +603,9 @@ def verify(plan, expected, output):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-    if set(report["frames"]) != set(required) or report["closedBlocks"] != list(plan["blocks"]):
+    if report.get("gatedBlocks", []) != [name for name in plan["blocks"] if name in gated]:
+        raise RuntimeError("Incomplete native feature-gate coverage")
+    if set(report["frames"]) != set(required) or report["closedBlocks"] != [name for name in plan["blocks"] if name not in gated]:
         raise RuntimeError("Incomplete native menu or close coverage")
     hashes = {}
     for label, prefix in required.items():
