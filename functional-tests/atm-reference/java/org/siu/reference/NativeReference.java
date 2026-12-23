@@ -61,6 +61,7 @@ import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -567,8 +568,13 @@ final class NativeReference {
     }
 
     private void refinedItem(String name, String id) {
-        steps.add(new Step("seed-" + name, () -> server(p ->
-                RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block)),
+        steps.add(new Step("seed-" + name, () -> server(p -> {
+            RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
+            if (name.equals(RefinedFixture.CRAFTING)) {
+                p.getInventory().setItem(9, new ItemStack(Client.item(RefinedFixture.INSERT)));
+                p.inventoryMenu.broadcastChanges();
+            }
+        }),
                 () -> mc.player.getMainHandItem().is(Client.item(id)), 24, () -> {}));
         if (RefinedFixture.wireless(name)) {
             steps.add(new Step("sneak-" + name, () -> mc.options.keyShift.setDown(true),
@@ -585,11 +591,36 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals(RefinedFixture.CRAFTING)) refinedUpgrade(id);
         close(name, false);
         steps.add(new Step("retained-" + name, () -> server(p -> require(
                 p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
                         && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
+    }
+
+    private void refinedUpgrade(String id) {
+        steps.add(new Step("rs-upgrade-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(RefinedFixture.INSERT)), 6, () -> {}));
+        steps.add(new Step("rs-upgrade-install", () ->
+                Client.click(containerScreen(), RefinedFixture.upgradeSocket(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && RefinedFixture.upgradeSocket(mc.player.containerMenu).getItem().is(Client.item(RefinedFixture.INSERT)),
+                10, () -> capture("rs-upgrade-installed", id)));
+        steps.add(new Step("rs-upgrade-open", () -> {
+            var button = RefinedFixture.upgradeButton(containerScreen());
+            Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                && screen.getClass().getSimpleName().equals("UpgradeScreen") && screen.getMenu() == mc.player.containerMenu,
+                10, () -> capture("rs-insert-upgrade", id)));
+        steps.add(new Step("rs-upgrade-select", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> RefinedFixture.selected(containerScreen()) && mc.player.containerMenu.getCarried().isEmpty(),
+                8, () -> capture("rs-insert-selected", id)));
+        steps.add(new Step("rs-upgrade-return", () -> containerScreen().onClose(),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getClass().getSimpleName().equals("CraftingGridScreen") && screen.getMenu() == mc.player.containerMenu,
+                10, () -> server(p -> require(RefinedFixture.upgradeStored(p.containerMenu, Client.item(RefinedFixture.INSERT))
+                        && p.getInventory().getItem(9).isEmpty(), "Upgrade choice or slot ownership changed"))));
     }
 
     private void heldItem(String name, String id) {
@@ -707,6 +738,12 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(AeNetworkFixture.ANALYSER) && !plan.minecraft.equals("1.20.1")) {
+            steps.add(new Step("ae2-color", () -> Client.click(containerScreen(), 207, 26),
+                    () -> AeNetworkFixture.nativeScreen(Client.screen(mc), "ae2-color"), 5, () -> capture("ae2-color", id)));
+            steps.add(new Step("ae2-color-return", () -> Client.click(containerScreen(), 84, 75),
+                    () -> AeNetworkFixture.nativeScreen(Client.screen(mc), "ae2-color-return"), 5, () -> capture("ae2-color-return", id)));
+        }
         if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
         for (var signal : EnderIoFixture.signals(name)) {
             steps.add(new Step(signal.label, () -> {
@@ -1001,6 +1038,10 @@ final class NativeReference {
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.equals("ae2-radio")) {
+                AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item);
+                return;
+            }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 return;
@@ -1154,11 +1195,35 @@ final class NativeReference {
                     require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
                     () -> true, 3, () -> {}));
         }
+        if (name.equals("ae2-radio")) radio(id);
         if (name.equals("rs-grid")) refinedGrid(id);
         if (name.equals("rs-detector")) refinedDetector(id);
         if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+    }
+
+    private void radio(String source) {
+        for (var card : AeNetworkFixture.CARDS) {
+            Runnable inventorySlot = () -> Client.click(containerScreen(), playerSource(card.index()));
+            steps.add(new Step("ae2-radio-pickup-" + card.item(), inventorySlot,
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(card.id())), 4, () -> {}));
+            for (boolean install : new boolean[]{true, false}) {
+                String label = card.label(install);
+                steps.add(new Step(label, () -> Client.click(containerScreen(), AeNetworkFixture.booster(mc.player.containerMenu)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == (install ? 0 : 1)
+                                && card.matches(mc.player.containerMenu, Client.item(card.id()), install),
+                        8, () -> capture(label, source)));
+                if (!install) steps.add(new Step(label + "-store", inventorySlot,
+                        () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+                steps.add(new Step(label + "-server", () -> server(p -> {
+                    var stack = p.getInventory().getItem(card.index());
+                    require(card.matches(p.containerMenu, Client.item(card.id()), install)
+                            && (install ? stack.isEmpty() : stack.is(Client.item(card.id())) && stack.getCount() == 1),
+                            "Server mismatch for " + label);
+                }), () -> true, 3, () -> {}));
+            }
+        }
     }
 
     // 26.1.2 stops wheel dispatch in AbstractContainerScreen. Ender IO advances

@@ -206,6 +206,7 @@ public final class AE2ServerIntegration {
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AEBaseMenu, ToolboxState>() {
             @Override
             public boolean supports(net.minecraft.server.level.ServerPlayer player, AEBaseMenu menu) {
+                if (com.salts_inventory_update.compat.ae2.menu.NativeMenuRegistry.nativeInstrument(menu)) return false;
                 return menu.stillValid(player);
             }
 

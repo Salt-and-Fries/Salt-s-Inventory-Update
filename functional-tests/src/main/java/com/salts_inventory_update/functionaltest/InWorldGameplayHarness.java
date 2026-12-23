@@ -50,6 +50,7 @@ import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -3470,6 +3471,11 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.equals("ae2-radio")) {
+                    AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, pos,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (label.startsWith("rs-")) {
                     RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                             registryValue("BLOCK", id));
@@ -3633,6 +3639,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
+        if (label.equals("ae2-radio")) AeNetworkProbe.radio();
         if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
@@ -3820,7 +3827,7 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism")
-            || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
+            || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
@@ -3934,6 +3941,68 @@ public final class InWorldGameplayHarness {
             call(screen, "mouseMoved", x, y);
             call(screen, "mouseClicked", x, y, 0);
             call(screen, "mouseReleased", x, y, 0);
+        }
+    }
+
+    private static final class AeNetworkProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void radio() {
+            for (var card : AeNetworkFixture.CARDS) {
+                Runnable inventorySlot = () -> {
+                    var point = slotPoint(0, card.index(), windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                };
+                add("ae2-radio-pickup-" + card.item(), inventorySlot, () -> carried() == 1
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+                for (boolean install : new boolean[]{true, false}) {
+                    String label = card.label(install);
+                    add(label, () -> clickSlot(AeNetworkFixture.booster(currentSession().menu()).index, left()),
+                            () -> carried() == (install ? 0 : 1) && !DesktopContainerClient.hasPendingSlotMutations()
+                                    && card.matches(currentSession().menu(), item(card.id()), install),
+                            () -> capture(label), 8);
+                    if (!install) add(label + "-store", inventorySlot, () -> carried() == 0
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+                    add(label + "-server", () -> server(() -> {
+                        var stack = player().getInventory().getItem(card.index());
+                        return card.matches(serverMenu(), item(card.id()), install)
+                                && (install ? stack.isEmpty() : stack.is(item(card.id())) && stack.getCount() == 1);
+                    }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                }
+            }
+        }
+
+        private static void nativeClick(int x, int y) {
+            var view = nativeScreen();
+            double px = (int) call(view, "getGuiLeft") + x;
+            double py = (int) call(view, "getGuiTop") + y;
+            mouseOn(view, "mouseClicked", px, py, left(), 0, 0);
+            mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
+        }
+
+        static void instrument(String name, String id) {
+            add(name + "-seed", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item(id)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(id)), () -> {}, 6);
+            add(name, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> AeNetworkFixture.nativeScreen(nativeScreen(), name), () -> {
+                        check(name + "-native", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu);
+                        capture(name);
+                    }, 10);
+            if (id.equals(AeNetworkFixture.ANALYSER) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                add("ae2-color", () -> nativeClick(207, 26), () -> AeNetworkFixture.nativeScreen(nativeScreen(), "ae2-color"),
+                        () -> capture("ae2-color"), 5);
+                add("ae2-color-return", () -> nativeClick(84, 75),
+                        () -> AeNetworkFixture.nativeScreen(nativeScreen(), "ae2-color-return"), () -> capture("ae2-color-return"), 5);
+            }
+            add(name + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
+            add(name + "-server", () -> server(() -> player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-closed", Boolean.TRUE.equals(task.join())), 3);
         }
     }
 
@@ -4804,6 +4873,16 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("aenet")) {
+            AdvancedAeProbe.survival();
+            addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
+            if (!WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
+                AeNetworkProbe.instrument("ae2-analyser", AeNetworkFixture.ANALYSER);
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    AeNetworkProbe.instrument("ae2-profiler", AeNetworkFixture.PROFILER);
+            }
             return;
         }
         if (AE_FABRIC) {

@@ -70,17 +70,7 @@ public final class WirelessTerminalFixture {
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
                                String item, String label, String version, boolean integrated, Function<String, Item> lookup) {
-        var commands = server.getCommands();
-        var source = server.createCommandSourceStack().withSuppressedOutput();
-        int x = access.getX(), y = access.getY(), z = access.getZ();
-        if (CRAFTING.equals(item)) {
-            // The access point only connects on its back. Turn the drive's
-            // nonconducting front out of line with the power source and radio.
-            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point[facing=north]");
-            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:drive[facing=east]");
-            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 2) + " ae2:creative_energy_cell");
-            loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
-        }
+        if (CRAFTING.equals(item)) createGrid(server, access, lookup);
         // Use the public linking and charging APIs. These work with both the
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
@@ -116,6 +106,18 @@ public final class WirelessTerminalFixture {
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, terminal);
         player.inventoryMenu.broadcastFullState();
+    }
+
+    static void createGrid(MinecraftServer server, BlockPos access, Function<String, Item> lookup) {
+        var commands = server.getCommands();
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        int x = access.getX(), y = access.getY(), z = access.getZ();
+        // The access point only connects on its back. Turn the drive's
+        // nonconducting front out of line with the power source and radio.
+        commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point[facing=north]");
+        commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:drive[facing=east]");
+        commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 2) + " ae2:creative_energy_cell");
+        loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
     }
 
     private static Object key() throws ReflectiveOperationException {

@@ -3,6 +3,8 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -47,6 +49,42 @@ public final class RefinedFixture {
             level.setBlock(pos.south(), Blocks.AIR.defaultBlockState(), 3);
         }
         place(player, level, pos, lookup.apply(block));
+    }
+
+    public static final String INSERT = "rsinsertexportupgrade:insert_upgrade";
+    public static final String CRAFTING = "rs-wireless_crafting_grid";
+
+    public static net.minecraft.world.inventory.Slot upgradeSocket(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> slot.x == 204 && slot.y == 6
+                && slot.getClass().getSimpleName().equals("UpgradeSlot")).findFirst().orElseThrow();
+    }
+
+    public static AbstractWidget upgradeButton(AbstractContainerScreen<?> owner) {
+        return owner.children().stream().filter(child -> child instanceof AbstractWidget widget && widget.visible
+                        && widget.getClass().getSimpleName().equals("UpgradeSideButtonWidget"))
+                .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+    }
+
+    public static boolean selected(Object screen) {
+        try {
+            var field = screen.getClass().getDeclaredField("selectedInventorySlots");
+            field.setAccessible(true);
+            return ((int[]) field.get(screen))[9] == 1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected a wireless selection editor", failure);
+        }
+    }
+
+    public static boolean upgradeStored(AbstractContainerMenu menu, Item insert) {
+        var stack = upgradeSocket(menu).getItem();
+        if (!stack.is(insert) || stack.getCount() != 1) return false;
+        try {
+            var config = Class.forName("com.ultramega.refinedwirelessupgrades.common.menu.UpgradeConfiguration");
+            var selected = config.getMethod("getSelectedInventorySlots", ItemStack.class);
+            return ((int[]) selected.invoke(null, stack))[9] == 1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected wireless upgrade selection storage", failure);
+        }
     }
 
     public static boolean wireless(String label) {

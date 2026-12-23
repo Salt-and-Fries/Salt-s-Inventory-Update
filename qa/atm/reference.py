@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
+from . import ae2, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -80,6 +80,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return cc.BLOCKS
     if scenario == "aeaddons":
         return ae2.blocks(minecraft)
+    if scenario == "aenet":
+        return aenet.BLOCKS
     if scenario == "aefabric":
         return ae2.FABRIC_BLOCKS
     if scenario == "tanks":
@@ -132,6 +134,7 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
         **sticks.SCREENS,
+        **aenet.SCREENS,
         **dict.fromkeys(refined.ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(refined.ADDON_ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(enderio.filters(plan["minecraft"]).values(), "com.enderio."),
@@ -158,6 +161,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
+    if plan["scenario"] == "aenet":
+        required.update(aenet.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
     if plan["scenario"] == "aefabric":
         wireless = ae2.FABRIC_ACTIONS
@@ -183,6 +188,10 @@ def verify(plan, expected, output):
     if plan["scenario"] == "energized":
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
+    if plan["scenario"] == "rsaddons":
+        required["rs-upgrade-installed"] = SCREEN_PACKAGES["refinedstorage"]
+        required.update(dict.fromkeys(("rs-insert-upgrade", "rs-insert-selected"),
+                                      "com.ultramega.refinedwirelessupgrades.common.screen.UpgradeScreen"))
     if plan["scenario"] == "refined":
         required.update(dict.fromkeys(refined.FRAMES, SCREEN_PACKAGES["refinedstorage"]))
     if plan["scenario"] == "powah":
@@ -291,7 +300,11 @@ def verify(plan, expected, output):
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
-        if plan["scenario"] == "rsaddons" and item:
+        if plan["scenario"] == "rsaddons" and label in ("rs-upgrade-installed", "rs-insert-upgrade", "rs-insert-selected"):
+            item = refined.ADDON_ITEMS["rs-wireless_crafting_grid"]
+            expected_item_menu = ("refinedstorage_quartz_arsenal:wireless_crafting_grid" if label == "rs-upgrade-installed"
+                                  else "rsinsertexportupgrade:insert_upgrade")
+        elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = "refinedstorage_quartz_arsenal:wireless_crafting_grid"
         if plan["scenario"] == "rsroutes" and item:
             expected_item_menu = refined.menu(label.removeprefix("rs-"))
@@ -434,6 +447,7 @@ def launch(profile, cable_boundary=False):
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
+                     aenet.items(mc) if scenario == "aenet" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.ITEMS if scenario == "rsroutes" else

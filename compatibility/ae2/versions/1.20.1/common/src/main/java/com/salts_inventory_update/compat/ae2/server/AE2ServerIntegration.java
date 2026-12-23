@@ -197,6 +197,7 @@ public final class AE2ServerIntegration {
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AEBaseMenu, ToolboxState>() {
             @Override
             public boolean supports(net.minecraft.server.level.ServerPlayer player, AEBaseMenu menu) {
+                if (com.salts_inventory_update.compat.ae2.menu.NativeMenuRegistry.nativeInstrument(menu)) return false;
                 boolean channel=com.salts_inventory_update.compat.ae2.menu.DesktopUpdateNetwork.supports(player);
                 LOG.debug("AE2 desktop support for {}: updateChannel={}, valid={}",menu.getType(),channel,menu.stillValid(player));
                 return channel && menu.stillValid(player);
