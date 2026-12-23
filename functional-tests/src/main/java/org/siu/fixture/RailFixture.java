@@ -7,12 +7,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,6 +49,47 @@ public final class RailFixture {
 
     private static boolean track(String id) {
         return id.endsWith("_track");
+    }
+
+    private static Object tank(AbstractContainerMenu menu) throws ReflectiveOperationException {
+        var gauge = menu.getClass().getMethod("getFluidGauge").invoke(menu);
+        return gauge.getClass().getField("tank").get(gauge);
+    }
+
+    /** Fill only the server tank after the empty window was already shown.
+     * The client must receive a subsequent widget update for that window. */
+    public static boolean fill(AbstractContainerMenu menu) {
+        try {
+            Object tank = tank(menu);
+            var setter = java.util.Arrays.stream(tank.getClass().getMethods())
+                    .filter(m -> m.getName().equals("setFluid") && m.getParameterCount() == 1
+                            && m.getParameterTypes()[0].getSimpleName().equals("FluidStack"))
+                    .findFirst().orElseThrow();
+            var stack = setter.getParameterTypes()[0].getConstructor(Fluid.class, int.class);
+            setter.invoke(tank, stack.newInstance(Fluids.WATER, 2000));
+            return filled(menu);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot seed Railcraft tank", error);
+        }
+    }
+
+    public static boolean filled(AbstractContainerMenu menu) {
+        try {
+            Object tank = tank(menu);
+            return Integer.valueOf(2000).equals(tank.getClass().getMethod("getFluidAmount").invoke(tank));
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read Railcraft gauge", error);
+        }
+    }
+
+    public static boolean filtered(AbstractContainerMenu menu) {
+        try {
+            Object detector = menu.getClass().getMethod("getItemDetector").invoke(menu);
+            var mode = (Enum<?>) detector.getClass().getMethod("getPrimaryMode").invoke(detector);
+            return mode.name().equals("FILTERED");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read Railcraft detector mode", error);
+        }
     }
 
     public enum Cart {

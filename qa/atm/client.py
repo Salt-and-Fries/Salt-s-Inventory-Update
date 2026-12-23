@@ -771,6 +771,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "railcraft":
         menus = set(railcraft.routes(mc))
+        frames.update(("rail-filter", "rail-water"))
+        required.update(("rail-filter-server", "rail-water-server"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout", "-ready"))
     elif scenario in ("iefactory", "iejobs"):
         menus = set(engineering.machines(mc, scenario))

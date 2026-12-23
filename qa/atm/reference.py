@@ -595,6 +595,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"]) != (menu, menu):
                 raise RuntimeError(f"Unexpected Railcraft vehicle for {label}: {frame}")
     if plan["scenario"] == "railcraft":
+        required["rail-filter"] = client.railcraft.SCREEN + "detector.ItemDetectorScreen"
+        required["rail-water"] = client.railcraft.SCREEN + "FluidManipulatorScreen"
         for label, target in client.railcraft.routes(plan["minecraft"]).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != target:

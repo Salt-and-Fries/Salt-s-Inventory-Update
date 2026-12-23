@@ -4698,6 +4698,18 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
+        if (label.equals("rail-fluid_loader"))
+            add("rail-water", () -> server(() -> RailFixture.fill(serverMenu())),
+                    () -> taskDone() && RailFixture.filled(currentSession().menu()), () -> {
+                        check("rail-water-server", Boolean.TRUE.equals(task.join()));
+                        capture("rail-water");
+                    }, 8);
+        if (label.equals("rail-item_detector")) {
+            add("rail-filter", () -> machineClick(156, 26), () -> RailFixture.filtered(currentSession().menu()),
+                    () -> capture("rail-filter"), 8);
+            add("rail-mode", () -> server(() -> RailFixture.filtered(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("rail-filter-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
         var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
                 ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
@@ -14346,10 +14358,26 @@ public final class InWorldGameplayHarness {
                         && nativeScreen().getClass().getName().startsWith("it.zerono.mods.extremereactors."));
                 capture(label);
             }, 12);
+            if (label.equals("er-reactor-controller")) {
+                for (boolean enabled : new boolean[]{true, false}) {
+                    String state = enabled ? "er-start" : "er-stop";
+                    add(state, () -> nativeClick(enabled ? 171 : 196, 29),
+                            () -> running(mc.player.containerMenu) == enabled, () -> capture(state), 12);
+                    add(state + "-verify", () -> server(() -> running(player().containerMenu) == enabled),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 6);
+                }
+            }
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
                     () -> check(label + "-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
             restore(label, fixture);
+        }
+
+        private static boolean running(AbstractContainerMenu menu) {
+            var tile = call(menu, "getTileEntity");
+            var owner = ((java.util.Optional<?>) call(tile, "getMultiblockController")).orElseThrow();
+            return (boolean) call(owner, "isMachineActive");
         }
 
         static void restore(String label, ReactorFixture fixture) {
@@ -14421,6 +14449,38 @@ public final class InWorldGameplayHarness {
                 return stack.is(Items.DIRT) && stack.getCount() == 3 && player().inventoryMenu.getCarried().isEmpty()
                         && menu.slots.subList(36, menu.slots.size()).stream().noneMatch(slot -> slot.hasItem());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("er-reprocessor-wasteinjector")) cyanite();
+        }
+
+        private static net.minecraft.world.item.Item waste() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", "bigreactors:cyanite_ingot");
+        }
+
+        // A single ingot is valid but insufficient for a recipe. Nothing
+        // should be consumed while the input is shifted back to the player.
+        private static void cyanite() {
+            add("er-cyanite-seed", () -> server(() -> {
+                player().getInventory().setItem(10, new ItemStack(waste()));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(waste()), () -> {}, 6);
+            add("er-cyanite-pick", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            add("er-cyanite", () -> clickSlot(36, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && currentSession().menu().getSlot(36).getItem().is(waste()), () -> capture("er-cyanite"), 7);
+            add("er-cyanite-verify", () -> server(() -> {
+                var stack = serverMenu().getSlot(36).getItem();
+                return stack.is(waste()) && stack.getCount() == 1 && player().getInventory().countItem(waste()) == 0;
+            }), InWorldGameplayHarness::taskDone, () -> check("er-cyanite-server", Boolean.TRUE.equals(task.join())), 5);
+            add("er-cyanite-shift", () -> {
+                var point = slotPoint(36);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                    && !currentSession().menu().getSlot(36).hasItem() && mc.player.getInventory().countItem(waste()) == 1,
+                    () -> {}, 8);
+            add("er-cyanite-return", () -> server(() -> !serverMenu().getSlot(36).hasItem()
+                            && player().getInventory().countItem(waste()) == 1 && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("er-cyanite-conserved", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 

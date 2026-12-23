@@ -5175,6 +5175,15 @@ final class NativeReference {
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
+        if (name.equals("rail-fluid_loader"))
+            steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
+                    () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));
+        if (name.equals("rail-item_detector")) {
+            steps.add(new Step("rail-filter", () -> Client.click(containerScreen(), 156, 26),
+                    () -> RailFixture.filtered(mc.player.containerMenu), 8, () -> capture("rail-filter", id)));
+            steps.add(new Step("rail-filter-server", () -> server(p -> require(
+                    RailFixture.filtered(p.containerMenu), "Unchanged item detector")), () -> true, 5, () -> {}));
+        }
         if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
         var ieToggle = EngineeringStructure.toggle(name);
         if (name.equals(EngineeringStructure.SHELF))
