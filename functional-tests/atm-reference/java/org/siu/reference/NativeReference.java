@@ -2267,11 +2267,13 @@ final class NativeReference {
     }
 
     private void direTool(String id) {
+        // ToolSettingContainer uses an InvWrapper in 1.21.1. Menu slot zero is player slot 9 on both releases.
+        java.util.function.Supplier<Slot> tool = () -> containerScreen().getMenu().slots.get(0);
         steps.add(new Step("dire-tool-select", () -> {
-            var slot = playerSource(9);
+            var slot = tool.get();
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(9), 7, () -> {}));
-        steps.add(new Step("dire-tool-upgraded", () -> Client.click(containerScreen(), playerSource(9)),
+        }, () -> screenField(containerScreen(), "hoveredSlot") == tool.get(), 7, () -> {}));
+        steps.add(new Step("dire-tool-upgraded", () -> Client.click(containerScreen(), tool.get()),
                 () -> DireFixture.state(containerScreen(), "toolSlot", 9) && DireFixture.upgraded(mc.player, true, false),
                 7, () -> capture("dire-tool-upgraded", id)));
         steps.add(new Step("dire-tool-hover", () -> Client.hover(mc, containerScreen(), 13, 33),
@@ -2279,7 +2281,7 @@ final class NativeReference {
         steps.add(new Step("dire-tool-disabled", () -> Client.click(containerScreen(), 13, 33),
                 () -> DireFixture.upgraded(mc.player, false, false), 7, () -> capture("dire-tool-disabled", id)));
         steps.add(new Step("dire-tool-options", () -> Client.click(containerScreen(), 13, 33, 1),
-                () -> screenField(containerScreen(), "shownAbilityButton") != null, 6, () -> {}));
+                () -> !DireFixture.state(containerScreen(), "shownAbilityButton", null), 6, () -> {}));
         steps.add(new Step("dire-tool-listen", () -> Client.click(containerScreen(), 156, 15),
                 () -> DireFixture.state(containerScreen(), "bindingEnabled", true), 6, () -> {}));
         steps.add(new Step("dire-tool-bound", () -> DireFixture.bind(containerScreen(), plan.minecraft),

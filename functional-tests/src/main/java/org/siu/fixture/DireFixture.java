@@ -101,7 +101,7 @@ public final class DireFixture {
             try {
                 var field = type.getDeclaredField(name);
                 field.setAccessible(true);
-                return value.equals(field.get(screen));
+                return java.util.Objects.equals(value, field.get(screen));
             } catch (NoSuchFieldException inherited) {
                 // The direction toggle is declared on BaseMachineScreen.
             } catch (IllegalAccessException inaccessible) {
