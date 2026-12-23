@@ -17,7 +17,8 @@ public final class MeterFixture {
     }
 
     public static boolean formed(Minecraft client, BlockPos pos) {
-        return client.level.getBlockState(pos).getValues().entrySet().stream()
-                .anyMatch(e -> e.getKey().getName().equals("controller") && Boolean.TRUE.equals(e.getValue()));
+        var state = client.level.getBlockState(pos);
+        var controller = state.getBlock().getStateDefinition().getProperty("controller");
+        return controller != null && Boolean.TRUE.equals(state.getValue(controller));
     }
 }
