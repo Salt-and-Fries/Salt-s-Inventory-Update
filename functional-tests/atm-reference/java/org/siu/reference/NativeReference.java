@@ -212,10 +212,11 @@ final class NativeReference {
         // the teardown cannot refill the selected slot as the bag is placed.
         boolean infinity = plan.scenario.equals("infinity");
         if (infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("rftools")) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
-        if (plan.scenario.equals("rftools")) breakProjectors();
+        if (plan.scenario.equals("rftools")) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
@@ -3244,7 +3245,7 @@ final class NativeReference {
                 7, () -> {}));
     }
 
-    private void breakProjectors() {
+    private void breakProjectors(boolean baseline) {
         steps.add(new Step("rf-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 6, () -> {}));
         // A vanilla break in the same chunk distinguishes creative prediction
@@ -3255,9 +3256,12 @@ final class NativeReference {
             var level = Client.level(p);
             var pos = McJtyFixture.position(origin, control);
             level.setBlock(pos, furnace.defaultBlockState(), 3);
-            McJtyFixture.placed(p, level, pos, furnace);
+            require(McJtyFixture.ready(level, pos, furnace), "Missing furnace");
+            System.out.println("ATM_PROJECTOR " + (baseline ? "initial" : "final")
+                    + " control " + pos + " chunk " + level.getChunkAt(pos).getFullStatus());
         }), () -> McJtyFixture.ready(mc.level, McJtyFixture.position(origin, control), furnace), 8, () -> {}));
-        var removals = new java.util.ArrayList<>(List.of(McJtyFixture.PROJECTORS));
+        var removals = new java.util.ArrayList<String>();
+        if (!baseline) removals.addAll(List.of(McJtyFixture.PROJECTORS));
         removals.add(0, control);
         for (String name : removals) {
             steps.add(new Step(name + "-break", () -> require(McJtyFixture.breakBlock(mc, origin, name),
@@ -3329,7 +3333,13 @@ final class NativeReference {
                 var station = McJtyFixture.position(origin, name);
                 level.setBlock(station, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
-                if (name.startsWith("rf-")) McJtyFixture.placed(p, level, station, block);
+                if (name.startsWith("rf-")) {
+                    // Rely on ordinary chunk tracking so fixture setup cannot mask
+                    // a dropped update and leave a ghost block on the next break.
+                    require(McJtyFixture.ready(level, station, block), "Invalid server machine " + name);
+                    System.out.println("ATM_PROJECTOR " + name + " at " + station
+                            + " chunk " + level.getChunkAt(station).getFullStatus());
+                }
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
                     require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
