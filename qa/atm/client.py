@@ -25,6 +25,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1",
             "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "drawers-1.20.1", "drawers-1.21.1", "drawers-26.1.2",
             "industrial-1.20.1", "industrial-1.21.1", "industrial-26.1.2",
+            "infinity-1.20.1", "infinity-1.21.1", "infinity-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -181,10 +182,10 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
-    elif scenario in ("dank", "drawers", "industrial"):
+    elif scenario in ("dank", "drawers", "industrial", "infinity"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        fixture = {"dank": dank, "drawers": drawers, "industrial": industrial}[scenario]
+        fixture = {"dank": dank, "drawers": drawers, "industrial": industrial, "infinity": industrial}[scenario]
         runtime, expected, receipt = fixture.stage(version, destination)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -312,6 +313,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mek-separator-dumpLeft-text", "mek-separator-dumpRight-text"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
+    elif scenario == "infinity":
+        menus = set(industrial.INFINITY)
+        required.update(name + suffix for name in menus for suffix in (
+                        "-menu-type", "-client-lock", "-server-lock", "-released"))
     elif scenario == "industrial":
         menus = set(industrial.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
@@ -776,9 +781,10 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial"):
+    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "infinity"):
         stations = (mekanism.DEVICES if scenario == "mekdevices" else
                     industrial.blocks(mc) if scenario == "industrial" else
+                    industrial.INFINITY if scenario == "infinity" else
                     mekanism.BLOCKS if scenario == "mekanism" else
                     enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)

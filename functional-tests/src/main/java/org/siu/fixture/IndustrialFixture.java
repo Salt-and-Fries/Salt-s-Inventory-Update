@@ -15,6 +15,10 @@ public final class IndustrialFixture {
 
     private IndustrialFixture() {}
 
+    public static boolean sneak(String item) {
+        return item.startsWith("industrialforegoing:infinity_") && !item.equals("industrialforegoing:infinity_backpack");
+    }
+
     public static String upgrade(String version) {
         return "industrialforegoing:speed_addon_" + (version.equals("1.20.1") ? "1" : "tier_1");
     }

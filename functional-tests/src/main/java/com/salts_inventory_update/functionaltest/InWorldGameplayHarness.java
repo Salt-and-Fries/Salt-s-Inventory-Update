@@ -5295,11 +5295,13 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
-                || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial")) {
+                || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial")
+                || SCENARIO.equals("infinity")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 3);
                 if (SCENARIO.equals("mekanism")) addContainer(pair[0], pair[1], 0, pair[2]);
                 else if (SCENARIO.equals("industrial")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
+                else if (SCENARIO.equals("infinity")) addItemIntegration(pair[0], pair[1]);
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
@@ -13420,8 +13422,10 @@ public final class InWorldGameplayHarness {
         boolean carving = label.equals("carving-tool");
         boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book;
-        boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
+        boolean infinity = SCENARIO.equals("infinity");
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || infinity;
+        boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -13502,6 +13506,7 @@ public final class InWorldGameplayHarness {
             if (aeTool || protect) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
+                        : infinity ? DrawerFixture.ADDON
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
                         : chisel ? "rechiseled:chisel_container"

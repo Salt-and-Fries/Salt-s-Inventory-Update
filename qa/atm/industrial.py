@@ -6,6 +6,8 @@ MOD = "industrialforegoing"
 SOULS = "industrialforegoingsouls"
 CHAMBER = "industrial-dissolution_chamber"
 FRAMES = {CHAMBER + suffix for suffix in ("-redstone", "-sides", "-top", "-upgraded")}
+INFINITY = {"infinity-" + tool: MOD + ":infinity_" + tool
+            for tool in ("drill", "hammer", "saw", "launcher", "trident", "nuke", "backpack")}
 # Lead with distinct panel geometries, including machines without an ordinary
 # inventory. Keep the IF Souls tile in the same run as its parent.
 MACHINES = (

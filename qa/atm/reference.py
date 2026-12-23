@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -115,7 +115,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return drawers.blocks(minecraft)
     if scenario == "industrial":
         return industrial.blocks(minecraft)
-    if scenario in ("aekeys", "dank"):
+    if scenario in ("aekeys", "dank", "infinity"):
         return {}
     if scenario == "steps":
         return refined.STEP_BLOCKS
@@ -325,6 +325,8 @@ def verify(plan, expected, output):
             required["learner-worn-hud"] = ""
             required["directive-tooltip"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
             required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]
+    if plan["scenario"] == "infinity":
+        item_screens.update(dict.fromkeys(industrial.INFINITY.values(), drawers.ADDON))
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
@@ -573,6 +575,8 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if label in industrial.INFINITY:
+            expected_item_menu = drawers.TITANIUM
         if label.startswith("cookbook-"):
             owner = (kitchen.TABLE | kitchen.BOOKS)["-".join(label.split("-")[:2])]
             expected_item_menu = owner.replace("no_filter_edition", "no_filter_book")
@@ -861,6 +865,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
                      dank.ITEMS if scenario == "dank" else
+                     industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else
