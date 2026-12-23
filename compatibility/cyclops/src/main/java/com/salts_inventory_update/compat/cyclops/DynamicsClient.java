@@ -33,7 +33,9 @@ public final class DynamicsClient {
             default -> 4;
         };
         if (name.equals("variablestore")) bottom = 107;
-        plan.keep(region, new DesktopWindowBounds(4, top, image.width() - 8, bottom - top), 0, 0);
+        boolean programmer = name.equals("logic_programmer") || name.equals("logic_programmer_portable");
+        int left = programmer ? 84 : 4;
+        plan.keep(region, new DesktopWindowBounds(left, top, image.width() - left - 4, bottom - top), 0, 0);
         switch (name) {
             case "coal_generator" -> plan.hide(new DesktopWindowBounds(4, 4, 74, 11));
             case "mechanical_squeezer", "mechanical_drying_basin" ->
@@ -43,7 +45,7 @@ public final class DynamicsClient {
             case "logic_programmer", "logic_programmer_portable" -> {
                 // Search, operations and all three variable filters are one native
                 // panel. It extends below the input area and moves with the frame.
-                plan.exterior("operations", new DesktopWindowBounds(-79, 0, 79, 239), -79, 0);
+                plan.exterior("operations", new DesktopWindowBounds(0, 0, 79, 239), -79, 0);
             }
         }
         return plan.build();

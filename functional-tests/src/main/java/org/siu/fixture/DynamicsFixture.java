@@ -44,7 +44,7 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
             case "id-delay" -> List.of(new DynamicsFixture("id-interval", 105, 104, false),
                     new DynamicsFixture("id-capacity", 105, 128, false));
             case "id-logic_programmer", "id-portable_logic_programmer" ->
-                    List.of(new DynamicsFixture(menu + "-item", -34, 26, true));
+                    List.of(new DynamicsFixture(menu + "-item", 45, 26, true));
             default -> List.of();
         };
     }
@@ -54,7 +54,10 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
             var type = menu.getClass();
             if (programmer) {
                 var selected = type.getMethod("getActiveElement").invoke(menu);
-                return selected != null && selected.getClass().getSimpleName().equals("ValueTypeItemStackLPElement");
+                if (selected == null) return false;
+                var expected = Class.forName("org.cyclops.integrateddynamics.core.evaluate.variable.ValueTypes")
+                        .getField("OBJECT_ITEMSTACK").get(null);
+                return selected.getClass().getMethod("getValueType").invoke(selected) == expected;
             }
             return Integer.valueOf(2).equals(type.getMethod("getLastUpdateValue").invoke(menu))
                     && Integer.valueOf(label.equals("id-capacity") ? 6 : 5)
