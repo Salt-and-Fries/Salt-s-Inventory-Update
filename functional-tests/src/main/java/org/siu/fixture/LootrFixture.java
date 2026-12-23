@@ -1,0 +1,70 @@
+package org.siu.fixture;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+
+/** Let Lootr generate its own player-specific inventory from an unopened world container. */
+public final class LootrFixture {
+    private final List<ItemStack> contents = new ArrayList<>();
+    private int first = -1;
+
+    public static void place(ServerLevel level, BlockPos pos, Block block) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        var owner = level.getBlockEntity(pos);
+        if (owner == null || !owner.getClass().getName().contains(".lootr."))
+            throw new IllegalStateException("Missing Lootr block entity");
+        try {
+            var table = BuiltInLootTables.SIMPLE_DUNGEON;
+            owner.getClass().getMethod("setLootTable", table.getClass()).invoke(owner, table);
+            owner.getClass().getMethod("setLootTableSeed", long.class).invoke(owner, 456123L);
+            owner.setChanged();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    private static Object read(Level level, BlockPos pos, String name) {
+        var owner = level.getBlockEntity(pos);
+        if (owner == null) throw new IllegalStateException("Lost Lootr container at " + pos);
+        try { return owner.getClass().getMethod(name).invoke(owner); }
+        catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static int openers(Level level, BlockPos pos) {
+        return (int) read(level, pos, "getPhysicalOpenerCount");
+    }
+
+    public static boolean marked(Level level, BlockPos pos) {
+        return (boolean) read(level, pos, "isClientOpened");
+    }
+
+    public static boolean real(AbstractContainerMenu menu) {
+        return menu instanceof ChestMenu chest && chest.getContainer().getContainerSize() == 27
+            && chest.getContainer().getClass().getName().equals("noobanidus.mods.lootr.common.data.LootrInventory");
+    }
+
+    public void remember(AbstractContainerMenu menu) {
+        for (int i = 0; i < 27; i++) {
+            var stack = menu.getSlot(i).getItem();
+            contents.add(stack.copy());
+            if (first == -1 && !stack.isEmpty()) first = i;
+        }
+        if (first == -1) throw new IllegalStateException("Loot table was empty");
+    }
+
+    public int first() { return first; }
+    public boolean matches(ItemStack stack) { return ItemStack.matches(stack, contents.get(first)); }
+    public boolean persisted(AbstractContainerMenu menu) {
+        for (int i = 0; i < 27; i++)
+            if (!ItemStack.matches(menu.getSlot(i).getItem(), i == first ? ItemStack.EMPTY : contents.get(i))) return false;
+        return true;
+    }
+}

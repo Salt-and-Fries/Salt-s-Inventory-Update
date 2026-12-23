@@ -30,6 +30,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -3472,6 +3473,10 @@ public final class InWorldGameplayHarness {
                             registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("loot-")) {
+                    LootrFixture.place(level, pos, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
@@ -3797,7 +3802,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4778,6 +4783,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("lootr")) {
+            for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
             return;
         }
         if (SCENARIO.equals("witchery")) {
@@ -6744,6 +6753,66 @@ public final class InWorldGameplayHarness {
                     if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
             record(check, changed > 3 ? "PASS" : "FAIL", changed + " changed cell pixels");
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+    }
+
+    private static final class LootrProbe {
+        private final String name;
+        private final String block;
+        private final LootrFixture snapshot = new LootrFixture();
+        private int playerSlot;
+
+        LootrProbe(String kind) {
+            name = "loot-" + kind;
+            block = (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "lootr:lootr_" : "lootr:") + kind;
+        }
+
+        private void openers(String stage, boolean open) {
+            String label = name + "-" + stage + (open ? "-open" : "-closed");
+            // Count after several native five-tick rechecks, not during the click itself.
+            add(label + "-settle", () -> {}, () -> true, () -> {}, open ? 25 : 10);
+            add(label + "-server", () -> server(() -> LootrFixture.openers(serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> {
+                    int count = (int) task.join();
+                    record(label, count == (open ? 1 : 0) ? "PASS" : "FAIL", "Server physical openers " + count);
+                }, 4);
+        }
+
+        void schedule() {
+            addContainer(name, block, 0);
+            STEPS.removeLast(); // Retain the actual window for pickup before the normal close.
+            openers("first", true);
+            add(name + "-authority", () -> server(() -> LootrFixture.real(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
+                check(name + "-menu", Boolean.TRUE.equals(task.join()));
+                check(name + "-client-marker", LootrFixture.marked(mc.level, origin));
+                snapshot.remember(currentSession().menu());
+                playerSlot = 9;
+                while (playerSlot < 36 && mc.player.inventoryMenu.getSlot(playerSlot).hasItem()) playerSlot++;
+                if (playerSlot == 36) throw new IllegalStateException("Lootr requires an empty player slot");
+            }, 5);
+            add(name + "-take", () -> clickSlot(snapshot.first(), left()), () -> carried() > 0,
+                () -> check(name + "-cursor", snapshot.matches(mc.player.inventoryMenu.getCarried())), 7);
+            add(name + "-keep", InWorldGameplayHarness::storeInPlayer,
+                () -> carried() == 0 && snapshot.matches(mc.player.inventoryMenu.getSlot(playerSlot).getItem()), () -> {}, 8);
+            add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+            openers("first", false);
+            add(name + "-reopened", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                    net.minecraft.core.Direction.NORTH, origin, false)), () -> !sessions().isEmpty(), () -> {
+                activeSession = sessions().get(sessions().size() - 1);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-reopen", activeWindow != null && snapshot.persisted(currentSession().menu())
+                    && LootrFixture.marked(mc.level, origin));
+                capture(name + "-reopened");
+            }, 12);
+            openers("reopen", true);
+            add(name + "-persist", () -> server(() -> LootrFixture.real(serverMenu()) && snapshot.persisted(serverMenu())
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && snapshot.matches(player().inventoryMenu.getSlot(playerSlot).getItem())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-persisted", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                () -> check(name + "-session-closed", nativeScreen() == null && carried() == 0), 6);
+            openers("reopen", false);
+        }
     }
 
     private static final class WitcheryProbe {

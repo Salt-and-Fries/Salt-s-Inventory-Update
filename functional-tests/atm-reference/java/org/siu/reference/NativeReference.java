@@ -41,6 +41,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -890,6 +891,10 @@ final class NativeReference {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("loot-")) {
+                LootrFixture.place(Client.level(p), origin, Client.block(id));
+                return;
+            }
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
@@ -922,6 +927,14 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> capture(name, id)));
+        if (name.startsWith("loot-")) {
+            steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
+                new LootrFixture().remember(mc.player.containerMenu);
+                require(LootrFixture.marked(mc.level, origin), "Missing client open marker " + name);
+                server(p -> require(LootrFixture.real(p.containerMenu) && LootrFixture.openers(Client.level(p), origin) == 1,
+                    "Wrong active Lootr inventory or physical opener count " + name));
+            }));
+        }
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (name.startsWith("furniture-")) {

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
+    "lootr": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "mcwfurnitures": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "handcrafted": "net.minecraft.client.gui.screens.inventory.",
     "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
@@ -86,6 +87,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "lootr":
+        return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
     if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "sticks"):
@@ -279,6 +282,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Giga Pattern Provider grids for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label.startswith("loot-") and (frame["menu"], frame["slots"]) != ("minecraft:generic_9x3", 63):
+            raise RuntimeError("Wrong Lootr player storage for " + label)
         if label in craftingtweaks.FRAMES and (frame["menu"], frame["block"]) != ("minecraft:crafting", "minecraft:crafting_table"):
             raise RuntimeError("Wrong crafting table for " + label)
         if label in energized.CARTS and not frame["block"] == frame["menu"] == energized.CARTS[label]:
