@@ -98,8 +98,10 @@ public final class OccultStorage {
             // broadcast. The desktop synchronizer clears detached cursors on that
             // broadcast. Commit the server result here, before it can be discarded.
             var action = CURSOR.get();
-            if (action != null && action.player() == player && action.menu() == owner && player.containerMenu == owner)
+            if (action != null && action.player() == player && action.menu() == owner && player.containerMenu == owner) {
                 action.setCarriedStack(owner.getCarried());
+                CURSOR.remove();
+            }
             return true;
         }
         var data = encode(packet, kind, player);
@@ -217,6 +219,7 @@ public final class OccultStorage {
         var menu = context.menu();
         var previous = player.containerMenu;
         var previousAction = CURSOR.get();
+        var previousCarried = menu.getCarried();
         try {
             if (action == Action.TAKE || action == Action.INSERT) {
                 menu.setCarried(context.carriedStack());
@@ -227,9 +230,11 @@ public final class OccultStorage {
                 ServerPlayer.class, player);
         } finally {
             player.containerMenu = previous;
+            // A rejected request may not send a cursor reply. Restore only the
+            // temporary copy in that case and leave committed Forge mirrors alone.
+            if (CURSOR.get() == context) menu.setCarried(previousCarried);
             if (previousAction == null) CURSOR.remove();
             else CURSOR.set(previousAction);
-            menu.setCarried(ItemStack.EMPTY);
         }
         context.broadcastChanges();
     }

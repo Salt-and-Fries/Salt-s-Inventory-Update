@@ -11,7 +11,6 @@ import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.ItemStack;
 
 /** Position-backed menus must keep their original block entity and opening buffer. */
 public final class XyMachines {
@@ -70,11 +69,13 @@ public final class XyMachines {
         // The publisher reads player.containerMenu to find the ghost recipe.
         // It may copy the mouse item but never consume it or change the desktop cursor.
         DesktopSessions.withSessionTransition(player, c.sessionId(), () -> {
+            // Forge mirrors the cursor on every menu. Newer sessions leave it empty.
+            var previous = menu.getCarried();
             menu.setCarried(c.carriedStack());
             try {
                 apply.run();
             } finally {
-                menu.setCarried(ItemStack.EMPTY);
+                menu.setCarried(previous);
             }
             c.broadcastChanges();
         });

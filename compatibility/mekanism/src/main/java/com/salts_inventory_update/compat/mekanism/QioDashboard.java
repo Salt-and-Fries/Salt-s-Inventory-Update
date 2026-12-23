@@ -13,7 +13,6 @@ import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.ItemStack;
 
 /** A QIO subscription belongs to a single live menu, even with several dashboards on one frequency. */
 public final class QioDashboard implements DesktopServerWindowHandler<AbstractContainerMenu, QioDashboard.Viewer> {
@@ -56,12 +55,15 @@ public final class QioDashboard implements DesktopServerWindowHandler<AbstractCo
                 || viewer.menu() != context.menu() || !viewer.live()) return;
         DesktopSessions.withSessionTransition(player, context.sessionId(), () -> {
             var menu = viewer.menu();
+            var previous = menu.getCarried();
             menu.setCarried(context.carriedStack());
             try {
                 action.run();
+                // The session owns cleanup as well as the resulting cursor.
                 context.setCarriedStack(menu.getCarried());
-            } finally {
-                menu.setCarried(ItemStack.EMPTY);
+            } catch (RuntimeException | Error failure) {
+                menu.setCarried(previous);
+                throw failure;
             }
         });
         context.broadcastChanges();
