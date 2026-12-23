@@ -4,6 +4,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
@@ -88,13 +89,13 @@ public final class MekanismMachines {
     }
 
     private static void bindControls(MenuType<AbstractContainerMenu> type) {
-        DesktopServerApi.registerNativePayload(type, PacketWindowSelect.TYPE.id(), context -> {
+        DesktopServerApi.registerNativePayload(type, PacketWindowSelect.TYPE.id(), (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             if (!context.visible() || !accessible(player, context.menu())) return;
             var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketWindowSelect.STREAM_CODEC, context.data());
             ((MekanismContainer) context.menu()).setSelectedWindow(player.getUUID(), packet.selectedWindow());
         });
-        DesktopServerApi.registerNativePayload(type, PacketGuiInteract.TYPE.id(), context -> {
+        DesktopServerApi.registerNativePayload(type, PacketGuiInteract.TYPE.id(), (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             if (!context.visible() || player.isSpectator() || !accessible(player, context.menu())) return;
             var tile = owner(context.menu());

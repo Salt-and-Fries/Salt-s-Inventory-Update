@@ -2,6 +2,7 @@ package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 
 import com.salts_inventory_update.platform.fabric.api.client.networking.v1.ClientPlayNetworking;
 import java.security.SecureRandom;
@@ -998,8 +999,11 @@ public final class DesktopContainerClient {
             || sessionAuth(sessionId) == null) {
             return false;
         }
-        boolean replaceable = isReplaceableNativeValue(sessionId, channel);
-        if (replaceable ? !canAcceptMutationIntent() : !canDispatchOptimisticMutationNow()) {
+        var handler = nativePayloadHandler(sessionId, channel);
+        boolean replaceable = handler instanceof DesktopServerPayloadHandler.LatestValue<?>
+            || handler != null && channel.toString().equals("minecraft:rename_item");
+        boolean ordered = replaceable || handler instanceof DesktopServerPayloadHandler.Ordered<?>;
+        if (ordered ? !canAcceptMutationIntent() : !canDispatchOptimisticMutationNow()) {
             return false;
         }
         byte[] intentData = data.clone();
@@ -1025,19 +1029,15 @@ public final class DesktopContainerClient {
                 sessionId, auth.token(), auth.stateId(), channel, intentData
             );
         };
-        boolean queued = replaceable
-            ? queueMutation(label, Set.of(sessionId), intent)
-            : queueMutation("custom", Set.of(sessionId), intent);
-        return replaceable ? queued : immediateMutationDispatched("custom", queued);
+        boolean queued = queueMutation(label, Set.of(sessionId), intent);
+        return ordered ? queued : immediateMutationDispatched(label, queued);
     }
 
-    private static boolean isReplaceableNativeValue(int sessionId, ResourceLocation channel) {
+    private static DesktopServerPayloadHandler<?> nativePayloadHandler(int sessionId, ResourceLocation channel) {
         var scope = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
-        if (scope == null || scope.input() == null || scope.input().sessionId() != sessionId) return false;
-        var handler = com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(
+        if (scope == null || scope.input() == null || scope.input().sessionId() != sessionId) return null;
+        return com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(
             scope.screen().getMenu().getType(), channel);
-        return handler != null && (channel.toString().equals("minecraft:rename_item")
-            || handler instanceof com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler.LatestValue<?>);
     }
 
     public static boolean syncCarried(ItemStack carried) {
