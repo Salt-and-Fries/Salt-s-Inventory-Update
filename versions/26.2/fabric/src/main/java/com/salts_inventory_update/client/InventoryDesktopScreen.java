@@ -12580,13 +12580,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private @Nullable SlotHit ingredientTarget(NativeIngredientDrag<InventoryWindow> drag, double x, double y, boolean release) {
+    private @Nullable DesktopWindowBounds ingredientTarget(NativeIngredientDrag<InventoryWindow> drag, double x, double y, boolean release) {
         InventoryWindow window = this.windowAt(x, y);
         if (!sampleOwner(window) || this.builtinOwnsPoint(window, x, y)) return null;
         SlotHit hit = window.slotAt(this, x, y);
-        if (hit == null || !drag.over((NativeTemplateWindow) window.apiDefinition, this.apiContext(window, null, (int)x, (int)y),
-                hit.menu(), hit.slot(), x, y, release)) return null;
-        return hit;
+        var context = this.apiContext(window, null, (int)x, (int)y);
+        if (hit != null && hit.menu() != context.model()) return null;
+        return drag.over((NativeTemplateWindow) window.apiDefinition, context, hit == null ? null : hit.slot(),
+                hit == null ? null : new DesktopWindowBounds(hit.x(), hit.y(), 16, 16), x, y, release);
     }
 
     private boolean renderIngredientDrag(GuiGraphicsExtractor graphics, int x, int y) {
@@ -12597,8 +12598,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
         if (!drag.dragging()) return false;
-        SlotHit hit = this.ingredientTarget(drag, x, y, false);
-        if (hit != null) graphics.fill(hit.x(), hit.y(), hit.x() + 16, hit.y() + 16, 0x80FFFFFF);
+        var hit = this.ingredientTarget(drag, x, y, false);
+        if (hit != null) graphics.fill(hit.x(), hit.y(), hit.x() + hit.width(), hit.y() + hit.height(), 0x80FFFFFF);
         graphics.nextStratum();
         this.jeiAccess().render(graphics, drag.entry(), x - 8, y - 8);
         return true;

@@ -1234,6 +1234,7 @@ public interface DesktopNativeSlotGeometry {
     @Nullable DesktopWindowBounds desktopSlotBounds(int menuSlotId, DesktopWindowBounds original);
     default java.util.List<DesktopNativeView.Widget> prepareDesktopPanels();
     int desktopSlotAt(double x, double y);
+    default boolean desktopGhostWidget(DesktopWindowBounds bounds);
 }
 ```
 

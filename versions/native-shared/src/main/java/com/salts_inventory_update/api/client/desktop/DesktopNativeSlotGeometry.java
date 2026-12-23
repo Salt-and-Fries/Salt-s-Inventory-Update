@@ -21,4 +21,13 @@ public interface DesktopNativeSlotGeometry {
     /** Ask the real screen to resolve overlapping widgets and slots. Return
      * a menu index or -1. The desktop still checks placement and eligibility. */
     int desktopSlotAt(double x, double y);
+
+    /**
+     * Opt in to a live sample widget with no menu slot. Return true only for
+     * an exact visible, enabled widget rectangle in native image coordinates.
+     * This query must not change state. Core also requires an opted-in
+     * template, a matching recipe browser target, an unobstructed pointer and
+     * a complete projection of the cell. Physical slots are never eligible.
+     */
+    default boolean desktopGhostWidget(DesktopWindowBounds bounds) { return false; }
 }

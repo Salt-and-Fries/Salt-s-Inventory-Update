@@ -1,6 +1,10 @@
 package com.salts_inventory_update.client.automatic;
 
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotGeometry;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -14,7 +18,6 @@ import com.salts_inventory_update.mixin.client.AutomaticContainerScreenAccessor;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
@@ -90,30 +93,63 @@ public final class NativeIngredientDrag<W> implements AutoCloseable {
         return null;
     }
 
-    /** The host has already selected the topmost non-occluded slot at this pointer.
-     * Intersect its clipped native projection with the provider's current destination. */
-    public boolean over(NativeTemplateWindow owner, DesktopWindowContext<?, ?> context, AbstractContainerMenu menu,
-                        Slot slot, double x, double y, boolean release) {
+    static boolean acceptsWidget(DesktopNativeSlotGeometry geometry, DesktopNativeView view, DesktopNativeLayout layout,
+                                 String region, DesktopWindowBounds bounds) {
+        if (!geometry.desktopGhostWidget(bounds)) return false;
+        for (var slot : view.slots())
+            if (slot.active() && DesktopNativeRegion.intersects(slot.bounds(), bounds)) return false;
+        for (var part : layout.regions())
+            if (part.id().equals(region)) return part.interactive() && part.covers(bounds);
+        return false;
+    }
+
+    /** The desktop has already selected the topmost window and tested its controls.
+     * A slotless sample needs the screen's explicit agreement on the exact target.
+     * A rejected physical slot never falls through to the widget path. */
+    public @Nullable DesktopWindowBounds over(NativeTemplateWindow owner, DesktopWindowContext<?, ?> context,
+            @Nullable Slot slot, @Nullable DesktopWindowBounds highlight, double x, double y, boolean release) {
         Drag drag = active.get(owner);
-        if (drag == null || closed || !live(owner) || context.state() != owner.initial
-                || context.model() != menu || menu != owner.initial.screen.getMenu() || !slot.isActive()
-                || !DesktopMenuBindings.isVirtualSlot(menu, slot)) return false;
+        var screen = owner.initial.screen;
+        var menu = screen.getMenu();
+        if (drag == null || closed || !live(owner) || context.state() != owner.initial || context.model() != menu
+                || !context.visible()) return null;
+        if (slot == null) {
+            if (!(screen instanceof DesktopNativeSlotGeometry)) return null;
+        } else if (!slot.isActive() || !DesktopMenuBindings.isVirtualSlot(menu, slot)) return null;
         var point = owner.sourceAt(context, x, y).orElse(null);
-        if (point == null) return false;
-        var view = (AutomaticContainerScreenAccessor) owner.initial.screen;
+        if (point == null) return null;
+        var view = (AutomaticContainerScreenAccessor) screen;
         try {
-            var target = findTarget(drag.targets(), point.x() + view.salts_inventory_update$nativeLeft(),
-                    point.y() + view.salts_inventory_update$nativeTop());
-            if (target == null) return false;
-            if (release) NativeTemplateContexts.runNativeAction(context, screen -> {
-                if (screen == owner.initial.screen) drag.accept(target);
+            int left = view.salts_inventory_update$nativeLeft(), top = view.salts_inventory_update$nativeTop();
+            var target = findTarget(drag.targets(), point.x() + left, point.y() + top);
+            if (target == null) return null;
+            if (slot == null) {
+                var box = target.bounds();
+                var bounds = new DesktopWindowBounds(box.x() - left, box.y() - top, box.width(), box.height());
+                if (!acceptsWidget((DesktopNativeSlotGeometry) screen, owner.view, owner.layout(), point.regionId(), bounds))
+                    return null;
+                int dx = (int) Math.round(x - point.x()) + bounds.x();
+                int dy = (int) Math.round(y - point.y()) + bounds.y();
+                // Both ends must still be inside the same scrolled viewport.
+                if (!inside(owner, context, point.regionId(), dx, dy) || !inside(owner, context, point.regionId(),
+                        dx + box.width() - 1, dy + box.height() - 1)) return null;
+                highlight = new DesktopWindowBounds(dx, dy, box.width(), box.height());
+            }
+            if (release) NativeTemplateContexts.runNativeAction(context, activeScreen -> {
+                if (activeScreen == screen) drag.accept(target);
             });
-            return target.highlight();
+            return target.highlight() ? highlight : null;
         } catch (RuntimeException | LinkageError failure) {
             DesktopDebug.warn("catalog sample target failed: {}", failure.toString());
             close();
-            return false;
+            return null;
         }
+    }
+
+    private static boolean inside(NativeTemplateWindow owner, DesktopWindowContext<?, ?> context, String region,
+                                  int x, int y) {
+        var point = owner.sourceAt(context, x, y).orElse(null);
+        return point != null && point.regionId().equals(region);
     }
 
     @Override public void close() {

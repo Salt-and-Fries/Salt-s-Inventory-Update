@@ -38,6 +38,33 @@ class NativeTemplateContextsTest {
         assertNull(NativeIngredientDrag.findTarget(List.of(), 30, 41));
     }
 
+    @Test void sampleWidgetsMustOptInAndFitAnInteractiveRegionWithoutRealSlots() {
+        var cell = new DesktopWindowBounds(5, 18, 18, 18);
+        class Geometry implements DesktopNativeSlotGeometry {
+            public DesktopWindowBounds desktopSlotBounds(int id, DesktopWindowBounds bounds) { return bounds; }
+            public int desktopSlotAt(double x, double y) { return -1; }
+        }
+        var filter = new Geometry() {
+            @Override public boolean desktopGhostWidget(DesktopWindowBounds bounds) { return cell.equals(bounds); }
+        };
+        var face = new DesktopWindowBounds(3, 15, 171, 64);
+        var empty = new DesktopNativeView("filter", face, face, List.of(), List.of());
+        var real = new DesktopNativeView("filter", face, face,
+                List.of(new DesktopNativeView.Slot(0, new DesktopWindowBounds(22, 19, 18, 18), true, true)), List.of());
+        var panel = new DesktopNativeRegion("panel", face, 0, 0);
+        var layout = new DesktopNativeLayout(List.of(panel), 0, 0, 0, false);
+        assertTrue(NativeIngredientDrag.acceptsWidget(filter, empty, layout, "panel", cell));
+        assertFalse(NativeIngredientDrag.acceptsWidget(new Geometry(), empty, layout, "panel", cell));
+        assertFalse(NativeIngredientDrag.acceptsWidget(filter, real, layout, "panel", cell));
+        assertFalse(NativeIngredientDrag.acceptsWidget(filter, empty, layout, "other", cell));
+        assertFalse(NativeIngredientDrag.acceptsWidget(filter, empty, layout, "panel", new DesktopWindowBounds(6, 18, 18, 18)));
+        for (var excluded : List.of(panel.cut(new DesktopWindowBounds(5, 18, 1, 1)),
+                new DesktopNativeRegion("panel", face, 0, 0, false, List.of()))) {
+            var hidden = new DesktopNativeLayout(List.of(excluded), 0, 0, 0, false);
+            assertFalse(NativeIngredientDrag.acceptsWidget(filter, empty, hidden, "panel", cell));
+        }
+    }
+
     @BeforeAll static void bootstrap(){net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}
     @Test void legacyPayloadOnlyClaimsMatchingNativeInputAndDoesNotReplayRejectedMessages() {
         var channel = new net.minecraft.resources.ResourceLocation("test", "legacy");

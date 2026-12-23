@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import rearth.oritech.api.screen.UIComponent;
 import rearth.oritech.api.screen.widgets.ButtonWidget;
 import rearth.oritech.api.screen.widgets.OverlayWidget;
+import rearth.oritech.client.ui.ItemFilterScreen;
 
 /** The publisher's components are separate from Screen.children(). Its
  * recipe viewer exclusions already describe each visible extension panel. */
@@ -44,6 +45,20 @@ abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContai
             if (slot.isActive() && x >= slot.x - 1 && x < slot.x + 17
                     && y >= slot.y - 1 && y < slot.y + 17) return slot.index;
         return -1;
+    }
+
+    @Override public boolean desktopGhostWidget(DesktopWindowBounds bounds) {
+        if (!((Object) this instanceof ItemFilterScreen filter) || hasActiveOverlay()) return false;
+        for (var component : components) {
+            if (!(component instanceof FilterCellAccessor cell) || !component.isVisible()) continue;
+            // Oritech offsets the drawn widget one pixel above and left
+            // of its JEI sample rectangle on both releases.
+            var target = filter.getItemContainer(cell.siuOritechFilterIndex());
+            if (target.x() - leftPos == bounds.x() && target.y() - topPos == bounds.y()
+                    && target.width() == bounds.width() && target.height() == bounds.height()
+                    && component.getX() + 1 == bounds.x() && component.getY() + 1 == bounds.y()) return true;
+        }
+        return false;
     }
 
     @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
