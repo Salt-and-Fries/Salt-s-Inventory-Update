@@ -1091,7 +1091,8 @@ def verify(plan, expected, output):
             expected_item_menu = client.rftools.menu(item, label)
         if item in client.circuitry.TOOLS:
             expected_item_menu = client.circuitry.TOOLS[item]
-        if plan["scenario"] == "fieldnet":
+        if plan["scenario"] in ("fieldnet", "fieldchem") and label.removesuffix("-preview") in plan["items"]:
+            item = plan["items"][label.removesuffix("-preview")]
             expected_item_menu = client.fieldnet.menu(item)
         if item in client.idnet.TOOLS:
             expected_item_menu = client.idnet.TOOLS[item][0]
