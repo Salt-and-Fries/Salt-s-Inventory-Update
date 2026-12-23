@@ -50,6 +50,8 @@
     "RefinedFlowScreenMixin",
     "RefinedUpgradeMixin",
     "RefinedDialogMixin",
+    "RefinedAdvancedFilterMixin",
+    "RefinedSidedInputMixin",
     "RefinedResourceSlotMixin",
     "EasyAnvilsRenameMixin",
     "BumblezoneFlowerPacketMixin",

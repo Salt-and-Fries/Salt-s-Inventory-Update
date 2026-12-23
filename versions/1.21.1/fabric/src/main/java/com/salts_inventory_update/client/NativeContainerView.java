@@ -113,7 +113,9 @@ public final class NativeContainerView {
         if (!(incoming instanceof DesktopNativeDialog dialog)) return null;
         if (incoming instanceof AbstractContainerScreen<?> container && (container.getMenu().containerId != 0
                 || registeredMenuType(container.getMenu()) != null)) return null;
-        return dialog.desktopNativeParent();
+        var frame = AutomaticNativeScope.current();
+        var owner = frame != null && frame.input() != null ? frame.screen() : active != null ? active.presentation : null;
+        return dialog.desktopNativeParent(owner);
     }
 
     private boolean beginDialog(Minecraft mc, Screen incoming, Screen parent, boolean fromDesktop) {

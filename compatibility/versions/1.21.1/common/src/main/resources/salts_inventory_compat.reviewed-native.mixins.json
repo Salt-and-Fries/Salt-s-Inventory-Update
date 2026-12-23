@@ -57,6 +57,8 @@
     "RefinedFlowScreenMixin",
     "RefinedUpgradeMixin",
     "RefinedDialogMixin",
+    "RefinedAdvancedFilterMixin",
+    "RefinedSidedInputMixin",
     "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",

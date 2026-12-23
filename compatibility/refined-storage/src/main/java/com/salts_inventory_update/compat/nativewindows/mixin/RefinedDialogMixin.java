@@ -15,5 +15,5 @@ import org.spongepowered.asm.mixin.Shadow;
         "com.refinedmods.refinedstorage.common.cape.TenthAnniversaryScreen"}, remap = false)
 abstract class RefinedDialogMixin implements DesktopNativeDialog {
     @Shadow(remap = false) @Final private Screen parent;
-    @Override public Screen desktopNativeParent() { return parent; }
+    @Override public Screen desktopNativeParent(Screen inputOwner) { return parent; }
 }

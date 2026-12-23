@@ -7,6 +7,14 @@ import com.salts_inventory_update.api.client.desktop.*;
 /** Consumer callbacks see only public interfaces and their own state, never the host's state. */
 final class NativeTemplateContexts {
     private NativeTemplateContexts() { }
+    static boolean dialogReply(Object template, String channel) {
+        return template instanceof DesktopNativeDialog.Replies replies && replies.opensNativeDialog(channel);
+    }
+
+    static boolean canOpenDialog(Object liveMenu, Object screenMenu, boolean visible, boolean active) {
+        return visible && active && liveMenu != null && liveMenu == screenMenu;
+    }
+
     @SuppressWarnings("unchecked")
     static <C> C view(DesktopWindowContext<?,?> context,Object state,DesktopNativeView nativeView,
             java.util.function.BiFunction<Double,Double,java.util.Optional<DesktopNativeLayout.Point>> sourceAt) {

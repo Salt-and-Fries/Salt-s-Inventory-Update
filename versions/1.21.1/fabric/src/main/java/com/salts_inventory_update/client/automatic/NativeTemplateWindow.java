@@ -351,7 +351,22 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         return call(()->template.appendTooltip(extension(c),x,y),false)||super.appendTooltip(c,x,y);
     }
     @Override public RecipeBookComponent createRecipeBook(DesktopWindowContext<AbstractContainerMenu,State> c){var custom=call(()->template.createRecipeBook(extension(c)),null);return custom!=null?custom:super.createRecipeBook(c);}
-    @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu,State> c,ResourceLocation channel,byte[] data){run(()->template.customPayload(extension(c),channel,data));}
+    @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu,State> c,ResourceLocation channel,byte[] data) {
+        run(() -> {
+            if (!NativeTemplateContexts.dialogReply(template, channel.toString())) {
+                template.customPayload(extension(c), channel, data);
+                return;
+            }
+            if (!(c instanceof DesktopInputContext<?,?> input)
+                    || !NativeTemplateContexts.canOpenDialog(c.model(), c.state().screen.getMenu(), c.visible(),
+                    c.minecraft().screen instanceof com.salts_inventory_update.client.InventoryDesktopScreen
+                    || c.minecraft().screen == c.state().screen)) return;
+            AutomaticNativeScope.call(inputFrame(c,input), () -> {
+                template.customPayload(extension(c), channel, data);
+                return null;
+            });
+        });
+    }
     @Override public List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,State> c){
         var result=new ArrayList<DesktopWindowBounds>();result.addAll(call(()->template.textInputBounds(extension(c)),List.of()));
         var a=(AutomaticContainerScreenAccessor)c.state().screen;

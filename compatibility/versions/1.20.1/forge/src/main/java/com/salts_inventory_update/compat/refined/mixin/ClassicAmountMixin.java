@@ -12,5 +12,5 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(targets = "com.refinedmods.refinedstorage.screen.AmountSpecifyingScreen", remap = false)
 abstract class ClassicAmountMixin implements DesktopNativeDialog {
     @Shadow(remap = false) @Final private BaseScreen<?> parent;
-    @Override public Screen desktopNativeParent() { return parent; }
+    @Override public Screen desktopNativeParent(Screen inputOwner) { return parent; }
 }

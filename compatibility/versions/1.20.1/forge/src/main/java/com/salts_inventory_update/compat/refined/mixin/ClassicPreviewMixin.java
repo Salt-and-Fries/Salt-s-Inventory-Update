@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
         "com.refinedmods.refinedstorage.screen.grid.AlternativesScreen"}, remap = false)
 abstract class ClassicPreviewMixin implements DesktopNativeDialog {
     @Shadow(remap = false) @Final private Screen parent;
-    @Override public Screen desktopNativeParent() {
+    @Override public Screen desktopNativeParent(Screen inputOwner) {
         // RS replaces the amount page but stores the grid as its return target.
         // Admit that transition only from the page of the very same grid.
         if ((Object) this instanceof CraftingPreviewScreen

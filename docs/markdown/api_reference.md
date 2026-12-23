@@ -1072,7 +1072,10 @@ public interface DesktopNativeContext<T,S> extends DesktopWindowContext<T,S> {
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
 public interface DesktopNativeDialog {
-    @Nullable Screen desktopNativeParent();
+    @Nullable Screen desktopNativeParent(@Nullable Screen inputOwner);
+    interface Replies {
+        boolean opensNativeDialog(String channel);
+    }
 }
 ```
 

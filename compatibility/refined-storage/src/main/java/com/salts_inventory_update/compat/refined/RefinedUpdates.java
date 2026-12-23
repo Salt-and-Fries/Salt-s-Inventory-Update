@@ -30,6 +30,7 @@ public final class RefinedUpdates {
         }
     }
 
+    static final String FILTER_REPLY = "cabletiers:should_open_advanced_filter";
     private static final ThreadLocal<AbstractContainerMenu> WATCHER = new ThreadLocal<>();
     private static final Map<String, Update<?>> UPDATES = new HashMap<>();
     static {
@@ -107,6 +108,13 @@ public final class RefinedUpdates {
     static void apply(Player player, AbstractContainerMenu owner, String channel, byte[] data) {
         var update = UPDATES.get(channel);
         if (update == null) return;
+        // The reply consults the client's Shift state, then sends a change
+        // or opens a local editor. Keep the desktop's real previous menu
+        // available to the host for restoration when that editor closes.
+        if (FILTER_REPLY.equals(channel)) {
+            update.apply(player, data);
+            return;
+        }
         var previous = player.containerMenu;
         player.containerMenu = owner;
         try {

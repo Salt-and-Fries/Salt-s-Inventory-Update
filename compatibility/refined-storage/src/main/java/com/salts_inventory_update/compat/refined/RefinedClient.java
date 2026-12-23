@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.refined;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeDialog;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
@@ -40,7 +41,11 @@ public final class RefinedClient {
         return DesktopNativeRegion.contains(new DesktopWindowBounds(backX(context), context.contentY(), 64, 13), x, y);
     }
 
-    abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeDialog.Replies {
+        @Override public boolean opensNativeDialog(String channel) {
+            return RefinedUpdates.FILTER_REPLY.equals(channel);
+        }
+
         @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int index) {
             return context.nativeView().screenType().endsWith(".UpgradeScreen");
         }
