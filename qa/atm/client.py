@@ -741,6 +741,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in evil.ITEMS for suffix in ("-server-lock", "-client-lock"))
     elif scenario == "dynamics":
         menus = set(dynamics.BLOCKS) | set(dynamics.ITEMS)
+        if mc == "26.2":
+            required.update({"id-observer-initial", "id-observer-unloaded", "id-observer-same-pool", "id-observer-restarted"})
         frames.update(dynamics.ACTIONS)
         frames.update(dynamics.PAGES)
         required.update({"id-parchment", "id-contents"})
