@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.modular;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
@@ -32,6 +33,10 @@ public final class RouterClient {
             var title = context.originalTitle();
             if (RouterMenus.position(context.model()) == null) return title;
             return title.copy().append(" ").append(Component.translatable("modularrouters.guiText.label.installed"));
+        }
+
+        @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> context, int x, int y) {
+            return context.model() instanceof RouterHelp host && host.siu$popup().draw(context, x, y);
         }
     }
 

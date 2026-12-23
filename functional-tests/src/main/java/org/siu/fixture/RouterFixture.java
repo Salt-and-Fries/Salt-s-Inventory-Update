@@ -94,6 +94,21 @@ public final class RouterFixture {
         }
     }
 
+    /** The long, six-line filter description crosses the right edge in the staged 640-wide viewport. */
+    public static void verifyHelp(java.awt.image.BufferedImage image, double scale, int edge, int y) {
+        int text = 0, background = 0;
+        for (int row = y; row < y + 42; row++) {
+            for (int x = edge + 4; x < edge + 42; x++) {
+                int pixel = image.getRGB((int) (x * scale), (int) (row * scale));
+                int red = (pixel >> 16) & 255, green = (pixel >> 8) & 255, blue = pixel & 255;
+                if (red >= 195 && green >= 195 && blue >= 195) text++;
+                if (red < 100 && green < 100 && blue < 100) background++;
+            }
+        }
+        if (text < 8 || background < 250)
+            throw new IllegalStateException("Module help clipped beyond the window: " + text + " text, " + background + " background");
+    }
+
     public static boolean help(Object screen) {
         try {
             Object help = screen.getClass().getMethod("getMouseOverHelp").invoke(screen);

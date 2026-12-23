@@ -5451,6 +5451,18 @@ public final class InWorldGameplayHarness {
                 var point = projectedPoint(new DesktopWindowBounds(15, 25, 2, 2), 0);
                 hudPointerAt(point[0], point[1]);
                 call(screen(), "mouseMoved", point[0], point[1]);
+                int edge = number(activeWindow, "x") + number(activeWindow, "width");
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put("mr-help", path -> {
+                    try {
+                        var image = javax.imageio.ImageIO.read(path.toFile());
+                        double scale = image.getWidth() / (double) width;
+                        RouterFixture.verifyHelp(image, scale, edge, (int) point[1]);
+                        check("mr-help-outside", true);
+                    } catch (java.io.IOException e) {
+                        throw new IllegalStateException("Cannot read module help capture", e);
+                    }
+                });
             }, active::getAsBoolean, () -> capture("mr-help"), 7);
             add("mr-help-off", () -> clickProjected(help, -1), () -> !active.getAsBoolean(), () -> {}, 6);
             ItemStack[] before = new ItemStack[1];
