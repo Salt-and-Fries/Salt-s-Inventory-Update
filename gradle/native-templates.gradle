@@ -5,7 +5,8 @@ gradle.projectsEvaluated {
     def nativeCompiles=[]
     def nativeInputs=[]
     ['1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3'].each { mc ->
-      ['fabric',mc=='1.20.1'?'forge':'neoforge'].each { loader ->
+      def loaders = root.project(":$mc").childProjects.keySet().findAll { it in ['fabric', 'forge', 'neoforge'] }
+      loaders.each { loader ->
         def target=root.project(":$mc:$loader")
         def extension=root.project(":compatibility:$mc:$loader")
         nativeCompiles.add(target.tasks.named('compileJava'))

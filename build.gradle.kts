@@ -183,7 +183,7 @@ prism {
     }
 
     version("26.1.2") {
-        fabric {
+        if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.1.2", "fabric_loader", "0.19.2")
             fabricApi(qaRuntimeVersion("26.1.2", "fabric_api", "0.149.0+26.1.2"))
         }
@@ -193,7 +193,7 @@ prism {
     }
 
     version("26.2") {
-        fabric {
+        if (rootProject.findProject(":26.2:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.2", "fabric_loader", "0.19.3")
             fabricApi(qaRuntimeVersion("26.2", "fabric_api", "0.153.0+26.2"))
         }
@@ -204,7 +204,7 @@ prism {
 
     version("26.3") {
         neoFormVersion = "26.3-1"
-        fabric {
+        if (rootProject.findProject(":26.3:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.3", "fabric_loader", "0.19.5")
             fabricApi(qaRuntimeVersion("26.3", "fabric_api", "0.161.0+26.3"))
         }
@@ -214,7 +214,7 @@ prism {
     }
 
     version("1.21.11") {
-        fabric {
+        if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("1.21.11", "fabric_loader", "0.19.2")
             fabricApi(qaRuntimeVersion("1.21.11", "fabric_api", "0.141.4+1.21.11"))
         }
@@ -224,7 +224,7 @@ prism {
     }
 
     version("1.21.1") {
-        fabric {
+        if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("1.21.1", "fabric_loader", "0.16.10")
             fabricApi(qaRuntimeVersion("1.21.1", "fabric_api", "0.116.1+1.21.1"))
         }
@@ -234,7 +234,7 @@ prism {
     }
 
     version("1.20.1") {
-        fabric {
+        if (rootProject.findProject(":1.20.1:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("1.20.1", "fabric_loader", "0.16.10")
             fabricApi(qaRuntimeVersion("1.20.1", "fabric_api", "0.92.6+1.20.1"))
         }
@@ -254,7 +254,7 @@ prism {
             license = "MIT"
         }
         version("1.20.1") {
-            fabric {
+            if (rootProject.findProject(":1.20.1:fabric") != null) fabric {
                 loaderVersion = "0.18.2"
                 fabricApi("0.92.6+1.20.1")
             }
@@ -263,7 +263,7 @@ prism {
             }
         }
         version("1.21.1") {
-            fabric {
+            if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
                 loaderVersion = "0.18.2"
                 fabricApi("0.116.1+1.21.1")
             }
@@ -272,21 +272,21 @@ prism {
             }
         }
         version("1.21.11") {
-            fabric {
+            if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
                 loaderVersion = "0.19.2"
                 fabricApi("0.141.4+1.21.11")
             }
             neoforge { loaderVersion = "21.11.42" }
         }
         version("26.1.2") {
-            fabric {
+            if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.149.0+26.1.2")
             }
             neoforge { loaderVersion = "26.1.2.59-beta" }
         }
         version("26.2") {
-            fabric {
+            if (rootProject.findProject(":26.2:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.153.0+26.2")
             }
@@ -294,7 +294,7 @@ prism {
         }
         version("26.3") {
             neoFormVersion = "26.3-1"
-            fabric {
+            if (rootProject.findProject(":26.3:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.161.0+26.3")
             }
@@ -313,7 +313,7 @@ prism {
             license = "MIT AND LGPL-3.0-or-later"
         }
         version("26.1.2") {
-            fabric {
+            if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.1.2", "fabric_loader", "0.19.2")
                 fabricApi(qaRuntimeVersion("26.1.2", "fabric_api", "0.149.0+26.1.2"))
             }
@@ -323,7 +323,7 @@ prism {
         }
 
         version("26.2") {
-            fabric {
+            if (rootProject.findProject(":26.2:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.2", "fabric_loader", "0.19.3")
                 fabricApi(qaRuntimeVersion("26.2", "fabric_api", "0.153.0+26.2"))
             }
@@ -334,7 +334,7 @@ prism {
 
         version("26.3") {
             neoFormVersion = "26.3-1"
-            fabric {
+            if (rootProject.findProject(":26.3:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.3", "fabric_loader", "0.19.5")
                 fabricApi(qaRuntimeVersion("26.3", "fabric_api", "0.161.0+26.3"))
             }
@@ -344,7 +344,7 @@ prism {
         }
 
         version("1.21.11") {
-            fabric {
+            if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("1.21.11", "fabric_loader", "0.19.2")
                 fabricApi(qaRuntimeVersion("1.21.11", "fabric_api", "0.141.4+1.21.11"))
             }
@@ -354,7 +354,7 @@ prism {
         }
 
         version("1.21.1") {
-            fabric {
+            if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("1.21.1", "fabric_loader", "0.16.10")
                 fabricApi(qaRuntimeVersion("1.21.1", "fabric_api", "0.116.1+1.21.1"))
             }
@@ -364,7 +364,7 @@ prism {
         }
 
         version("1.20.1") {
-            fabric {
+            if (rootProject.findProject(":1.20.1:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("1.20.1", "fabric_loader", "0.16.10")
                 fabricApi(qaRuntimeVersion("1.20.1", "fabric_api", "0.92.6+1.20.1"))
             }

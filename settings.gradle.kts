@@ -34,100 +34,118 @@ plugins {
 
 rootProject.name = "Salt's Inventory Update"
 
+// Prism resolves Fabric API while configuring each Fabric project, even
+// for an unrelated Forge game. Isolate only a single packaged launch.
+// Builds, tests, multi-task requests and the default IDE model stay complete.
+val requestedGame = providers.gradleProperty("qaMinecraft").orNull
+val requestedLoader = providers.gradleProperty("qaLoader").orNull
+val launchTask = gradle.startParameter.taskNames.singleOrNull()
+val packagedLaunch = providers.gradleProperty("compatibilityQaManifest").isPresent &&
+    requestedGame != null && requestedLoader in setOf("forge", "neoforge", "fabric") &&
+    launchTask in listOf(":$requestedGame:$requestedLoader:runAtmReference",
+                         ":$requestedGame:$requestedLoader:runFullGameplayQa")
+val fabricGames = when {
+    !packagedLaunch -> null
+    requestedLoader == "fabric" -> setOf(requireNotNull(requestedGame))
+    else -> emptySet<String>()
+}
+fabricGames?.let { gradle.extra["packagedFabricGames"] = it }
+fun includeFabric(game: String) = fabricGames?.contains(game) ?: true
+
 prism {
     sharedCommon("versions/common")
 
     version("26.1.2") {
         common()
-        fabric()
+        if (includeFabric("26.1.2")) fabric()
         neoforge()
     }
     version("26.2") {
         common()
-        fabric()
+        if (includeFabric("26.2")) fabric()
         neoforge()
     }
     version("26.3") {
         common()
-        fabric()
+        if (includeFabric("26.3")) fabric()
         neoforge()
     }
     version("1.21.11") {
         common()
-        fabric()
+        if (includeFabric("1.21.11")) fabric()
         neoforge()
     }
     version("1.21.1") {
         common()
-        fabric()
+        if (includeFabric("1.21.1")) fabric()
         neoforge()
     }
     version("1.20.1") {
         common()
-        fabric()
+        if (includeFabric("1.20.1")) fabric()
         forge()
     }
     mod("controlify") {
         version("1.20.1") {
             common()
-            fabric()
+            if (includeFabric("1.20.1")) fabric()
             forge()
         }
         version("1.21.1") {
             common()
-            fabric()
+            if (includeFabric("1.21.1")) fabric()
             neoforge()
         }
         version("1.21.11") {
             common()
-            fabric()
+            if (includeFabric("1.21.11")) fabric()
             neoforge()
         }
         version("26.1.2") {
             common()
-            fabric()
+            if (includeFabric("26.1.2")) fabric()
             neoforge()
         }
         version("26.2") {
             common()
-            fabric()
+            if (includeFabric("26.2")) fabric()
             neoforge()
         }
         version("26.3") {
             common()
-            fabric()
+            if (includeFabric("26.3")) fabric()
             neoforge()
         }
     }
     mod("compatibility") {
         version("26.1.2") {
             common()
-            fabric()
+            if (includeFabric("26.1.2")) fabric()
             neoforge()
         }
         version("26.2") {
             common()
-            fabric()
+            if (includeFabric("26.2")) fabric()
             neoforge()
         }
         version("26.3") {
             common()
-            fabric()
+            if (includeFabric("26.3")) fabric()
             neoforge()
         }
         version("1.21.11") {
             common()
-            fabric()
+            if (includeFabric("1.21.11")) fabric()
             neoforge()
         }
         version("1.21.1") {
             common()
-            fabric()
+            if (includeFabric("1.21.1")) fabric()
             neoforge()
         }
         version("1.20.1") {
             common()
-            fabric()
+            if (includeFabric("1.20.1")) fabric()
             forge()
         }
     }
@@ -138,6 +156,7 @@ prism {
 for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")) {
     project(":compatibility:$gameVersion").projectDir = file("compatibility/versions/$gameVersion")
     for (loader in listOf("common", "fabric", if (gameVersion == "1.20.1") "forge" else "neoforge")) {
+        if (loader == "fabric" && !includeFabric(gameVersion)) continue
         project(":compatibility:$gameVersion:$loader").projectDir = file("compatibility/versions/$gameVersion/$loader")
     }
 }
@@ -147,6 +166,7 @@ project(":controlify").projectDir = file("controlify")
 for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")) {
     project(":controlify:$gameVersion").projectDir = file("controlify/versions/$gameVersion")
     for (loader in listOf("common", "fabric", if (gameVersion == "1.20.1") "forge" else "neoforge")) {
+        if (loader == "fabric" && !includeFabric(gameVersion)) continue
         project(":controlify:$gameVersion:$loader").projectDir = file("controlify/versions/$gameVersion/$loader")
     }
 }

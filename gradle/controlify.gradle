@@ -8,7 +8,10 @@ gradle.projectsEvaluated {
         it.path.startsWith(':controlify:') && it.name in ['fabric', 'forge', 'neoforge']
     }
     def matrix = new groovy.json.JsonSlurper().parse(root.file('controlify/targets.json')).targets
-    def expected = matrix.collect { ":controlify:${it.minecraft}:${it.loader}" }.sort()
+    def launchFabric = gradle.ext.has('packagedFabricGames') ? gradle.ext.packagedFabricGames : null
+    def expected = matrix.findAll {
+        launchFabric == null || it.loader != 'fabric' || it.minecraft in launchFabric
+    }.collect { ":controlify:${it.minecraft}:${it.loader}" }.sort()
     if (targets.collect { it.path }.sort() != expected)
         throw new GradleException('Controller projects must cover the complete pinned Salt version/loader matrix.')
     // Controlify's typed Minecraft API needs each loader's remapped dependency.
@@ -26,11 +29,10 @@ gradle.projectsEvaluated {
             }
         }
     }
-    root.project(':1.21.1:fabric').sourceSets.test.java.srcDir(
-            root.file('controlify/functional-tests/src/test/java'))
-    targets.findAll { it.name == 'fabric' && it.parent.name != '1.21.1' }.each { target ->
+    targets.findAll { it.name == 'fabric' }.each { target ->
+        def subdir = target.parent.name == '1.21.1' ? '' : "versions/${target.parent.name}/"
         root.project(":${target.parent.name}:fabric").sourceSets.test.java.srcDir(
-                root.file("controlify/functional-tests/versions/${target.parent.name}/src/test/java"))
+                root.file("controlify/functional-tests/${subdir}src/test/java"))
     }
     def productionJar = { target ->
         // Legacy Forge's jar task writes named development bytecode to devlibs.
