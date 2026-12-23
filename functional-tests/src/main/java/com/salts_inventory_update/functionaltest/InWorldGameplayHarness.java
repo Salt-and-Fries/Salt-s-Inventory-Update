@@ -8962,9 +8962,8 @@ public final class InWorldGameplayHarness {
                 capture("boats-riding");
             }, 9);
         add("boats-transfer", () -> {
-            setNativeViewShift(true);
-            try { clickSlot(0, left()); }
-            finally { setNativeViewShift(false); }
+            var point = slotPoint(0);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }, () -> carried() == 0 && boatOpen(0, 7) && !DesktopContainerClient.hasPendingSlotMutations(),
             () -> check("boats-quick", mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get()), 8);
         add("boats-toggle", () -> check("boats-toggle-rider", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
@@ -9000,6 +8999,19 @@ public final class InWorldGameplayHarness {
                 && DesktopClientApi.currentWorkspace().map(w -> w.windows().isEmpty()).orElse(true));
             capture(label);
         }, 10);
+        if (book == OccultGuide.DICTIONARY) {
+            add("occult-intro-click", () -> {
+                var map = nativeScreen();
+                mouseOn(map, "mouseClicked", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
+                mouseOn(map, "mouseReleased", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
+            }, () -> OccultGuide.displayed(mc, nativeScreen(), OccultGuide.INTRO_SCREEN), () -> {
+                check("occult-intro-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                capture("occult-intro");
+            }, 8);
+            add("occult-intro-back", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> book.displayed(mc, nativeScreen()), () -> check("occult-intro-return", sessions().isEmpty()
+                    && mc.player.getMainHandItem().is(item.get())), 8);
+        }
         add(label + "-escape", () -> {
             try {
                 CreativeInput.key((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256,

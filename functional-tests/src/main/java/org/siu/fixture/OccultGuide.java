@@ -20,6 +20,10 @@ public enum OccultGuide {
     FAMILIAR("familiar", "familiar_tablet", "occultism.client.gui.tablet.FamiliarTabletScreen"),
     DICTIONARY("dictionary", "dictionary_of_spirits", "modonomicon.client.gui.book.node.BookParentNodeScreen");
 
+    // Center of the unlocked "getting_started/intro" node in both originals
+    // at the pinned 1280 x 900, GUI scale 2. Do not bypass BookCategoryNodeScreen's hit test.
+    public static final int INTRO_X = 62, INTRO_Y = 218;
+    public static final String INTRO_SCREEN = "com.klikli_dev.modonomicon.client.gui.book.entry.BookEntryDoublePageScreen";
     public final String label, item, screen;
 
     OccultGuide(String label, String item, String screen) {
@@ -70,7 +74,11 @@ public enum OccultGuide {
     }
 
     public boolean displayed(Minecraft mc, Object actual) {
-        return actual != null && actual.getClass().getName().equals(screen)
+        return displayed(mc, actual, screen);
+    }
+
+    public static boolean displayed(Minecraft mc, Object actual, String expected) {
+        return actual != null && actual.getClass().getName().equals(expected)
             && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty();
     }
 }

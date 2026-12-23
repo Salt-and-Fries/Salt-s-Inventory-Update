@@ -624,6 +624,17 @@ final class NativeReference {
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                 saveFrame(label);
             }));
+        if (book == OccultGuide.DICTIONARY) {
+            steps.add(new Step("occult-intro-click", () -> Client.clickAbsolute(Client.screen(mc), OccultGuide.INTRO_X,
+                OccultGuide.INTRO_Y), () -> OccultGuide.displayed(mc, Client.screen(mc), OccultGuide.INTRO_SCREEN),
+                10, () -> {
+                    frames.put("occult-intro", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("occult-intro");
+                }));
+            steps.add(new Step("occult-intro-back", () -> Client.screen(mc).onClose(),
+                () -> book.displayed(mc, Client.screen(mc)), 8, () -> {}));
+        }
         // Modonomicon closes the screen stack from keyPressed. onClose only saves the current book state.
         steps.add(new Step(label + "-close", () -> {
             try {

@@ -14,7 +14,8 @@ CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-r
 
 def guides(version):
     expected = {"occult-calling": ROOT + "BookOfCallingGui", "occult-machine": ROOT + "BookOfCallingManagedMachineGui",
-                "occult-dictionary": "com.klikli_dev.modonomicon.client.gui.book.node.BookParentNodeScreen"}
+                "occult-dictionary": "com.klikli_dev.modonomicon.client.gui.book.node.BookParentNodeScreen",
+                "occult-intro": "com.klikli_dev.modonomicon.client.gui.book.entry.BookEntryDoublePageScreen"}
     if version.startswith("26."):
         expected["occult-familiar"] = "com.klikli_dev.occultism.client.gui.tablet.FamiliarTabletScreen"
     return expected
