@@ -12,12 +12,17 @@ final class DankLayout {
     static DesktopNativeLayout bag(int rows, DesktopNativeView view) {
         int height = 18 * rows;
         int width = view.screenType().endsWith(".CDankStorageScreen") ? 68 : 84;
+        int gap = 31 + height + 54;
         // The ID, editor and Save button share the inventory label's row.
         // Retain those controls as a single strip without the label or player slots.
         var plan = DesktopNativeLayout.builder()
                 .keep("toolbar", new DesktopWindowBounds(169 - width, 4, width, 12), (162 - width) / 2, 0)
                 .keep("bag", new DesktopWindowBounds(7, 17, 162, height), 0, 14)
-                .keep("frequency", new DesktopWindowBounds(59, 17 + height, 110, 14), 26, 14 + height);
+                // The borderless editor ends one pixel inside the first player
+                // row. Keep its entire hit target so it retains keyboard focus.
+                .keep("frequency", new DesktopWindowBounds(59, 17 + height, 110, 15), 26, 14 + height)
+                .region(new DesktopNativeRegion("editor-base", new DesktopWindowBounds(59, gap, 110, 1),
+                        26, 28 + height, false, List.of()));
         // The wrench reveals two left-hand buttons. A closed drawer must not
         // reserve input or cover a neighbouring window.
         boolean drawer = false;
@@ -28,7 +33,6 @@ final class DankLayout {
                     // The original 26.1.2 controls float on transparent pixels.
                     // Frame them with the bag's own bevel and the empty strip
                     // between the player rows and hotbar. Never sample a slot.
-                    int gap = 17 + height + 14 + 54;
                     plan.region(backing("cap", 0, 0, 100, 4, -100, 19))
                             .region(backing("rim", 0, gap, 100, 1, -100, 23))
                             .region(backing("left", 0, 5, 6, 36, -100, 24))

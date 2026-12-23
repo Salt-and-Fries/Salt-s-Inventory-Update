@@ -625,7 +625,13 @@ final class NativeReference {
                 saveFrame(label);
             }));
         // Modonomicon closes the screen stack from keyPressed. onClose only saves the current book state.
-        steps.add(new Step(label + "-close", () -> CreativeInput.key(Client.screen(mc), 256, plan.minecraft.equals("1.21.1")),
+        steps.add(new Step(label + "-close", () -> {
+            try {
+                CreativeInput.key(Client.screen(mc), 256, plan.minecraft.equals("1.21.1"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot send Escape to " + label, failure);
+            }
+        },
             () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 

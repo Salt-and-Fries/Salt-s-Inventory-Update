@@ -37,12 +37,18 @@ final class DankLayoutTest {
         for (int rows : List.of(1, 2, 3, 4, 5, 6, 9)) for (boolean classic : List.of(true, false)) {
             var layout = layout(rows, classic, false);
             assertEquals(162, layout.width());
-            assertEquals(28 + rows * 18, layout.height());
+            assertEquals(29 + rows * 18, layout.height());
             for (int slot = 0; slot < rows * 9; slot++)
                 roundTrip(layout, new DesktopWindowBounds(7 + slot % 9 * 18, 17 + slot / 9 * 18, 18, 18));
             roundTrip(layout, new DesktopWindowBounds(classic ? 101 : 85, 4, 12, 12));
             roundTrip(layout, new DesktopWindowBounds(classic ? 143 : 127, 4, 26, 12));
             roundTrip(layout, new DesktopWindowBounds(155, 18 + 18 * rows, 12, 12));
+            roundTrip(layout, new DesktopWindowBounds(92, 20 + 18 * rows, 56, 12));
+            roundTrip(layout, new DesktopWindowBounds(88, 20 + 18 * rows, 68, 12));
+            var seam = layout.regions().stream().filter(r -> r.id().equals("editor-base")).findFirst().orElseThrow();
+            assertFalse(seam.interactive());
+            assertEquals(28 + 18 * rows, seam.y());
+            assertEquals(new DesktopWindowBounds(59, 85 + 18 * rows, 110, 1), seam.source());
             assertTrue(layout.placements(new DesktopWindowBounds(-100, -100, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(7, 31 + rows * 18, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(7, 20 + rows * 18, 51, 9)).isEmpty());
