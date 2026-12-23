@@ -6474,11 +6474,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (transitionState != null) {
             this.clampWindowIntoDesktop(window);
             if (replacedBounds != null && visible && !session.isCompanion() && !window.persistentHidden) {
-                var inventory = this.windowForStateKey("local:inventory");
-                if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed
-                        && com.salts_inventory_update.layout.InventoryPlacement.grewOver(
-                            replacedBounds, this.recipePlacementBounds(window), this.recipePlacementBounds(inventory)))
-                    this.fitNewInventory(inventory, window);
+                this.fitInventoryAfterGrowth(window, replacedBounds);
             }
 
         }
@@ -8584,6 +8580,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             left = Math.min(left, Math.min(jeiRecipeStationTabsX(window), jeiRecipeOptionButtonBackgroundRect(window).x()));
         }
         return new DesktopWindowBounds(left, bounds.y(), bounds.width() + bounds.x() - left, bounds.height());
+    }
+
+    // A page replacement and a live drawer expansion can both cover a
+    // previously clear inventory. Only the replacement is still outside the z-order.
+    private void fitInventoryAfterGrowth(InventoryWindow container, DesktopWindowBounds before) {
+        var inventory = this.windowForStateKey("local:inventory");
+        if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed
+                && com.salts_inventory_update.layout.InventoryPlacement.grewOver(
+                    before, this.recipePlacementBounds(container), this.recipePlacementBounds(inventory))) {
+            this.fitNewInventory(inventory, this.windows.contains(container) ? null : container);
+        }
     }
 
     private void fitNewInventory(InventoryWindow inventory, @Nullable InventoryWindow pendingContainer) {
@@ -11298,10 +11305,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         int oldWidth = window.width;
         int oldHeight = window.height;
+        var before = (height > oldHeight || width > oldWidth) && window.session != null
+                && !window.session.isCompanion() && !window.persistentHidden && !window.apiDisposed
+                && this.windows.contains(window) ? this.recipePlacementBounds(window) : null;
         window.width = width;
         window.height = height;
         this.clampWindowIntoDesktop(window, 0);
         this.apiResized(window);
+        if (before != null) this.fitInventoryAfterGrowth(window, before);
         DesktopDebug.trace(
             "client internal api resize desktop={} window={} old={}x{} new={}x{}",
             this.desktopId,

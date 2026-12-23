@@ -13541,6 +13541,11 @@ public final class InWorldGameplayHarness {
                     check(label + "-authority", Boolean.TRUE.equals(task.join()) && carried() == 0);
                     var title = (net.minecraft.network.chat.Component) call(screen(), "apiTitle", activeWindow);
                     check(label + "-count", title.getString().endsWith(count + " / 54"));
+                    var parts = call(screen(), "visibleWindowBounds", activeWindow);
+                    var inventory = call(screen(), "visibleWindowBounds", windowKind("INVENTORY"));
+                    check(label + "-clear", Boolean.FALSE.equals(call(parts, "intersectsWithGap", inventory, 0)));
+                    check(label + "-rows", number(activeWindow, "height") == DesktopInsets.SALT.vertical()
+                            + 18 * (1 + count / 9));
                     capture(label);
                 }, 9);
     }
