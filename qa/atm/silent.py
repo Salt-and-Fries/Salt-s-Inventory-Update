@@ -1,5 +1,5 @@
 """Silent Gear machinery and portable books, with the matching Gems and Silent Lib releases."""
-from . import pack
+from . import pack, relics
 
 
 PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
@@ -110,6 +110,12 @@ def stage(version, game):
                              "size": size, "sha512": digest}
                    for project, (file, name, size, digest) in zip(PROJECTS.values(), PINS[version], strict=True)}
     files, expected = [], {}
+    if version == "1.20.1":
+        # Forge scans publisher method signatures for game tests, resolving ICurio on startup.
+        curios = next(pin for pin in relics.FORGE if pin["project"] == 309927)
+        pack.download(curios, game)
+        files.append(curios)
+        expected["curios"] = "5.14.1+1.20.1"
     for mod, project in PROJECTS.items():
         pin = entries[project]
         pack.download(pin, game)

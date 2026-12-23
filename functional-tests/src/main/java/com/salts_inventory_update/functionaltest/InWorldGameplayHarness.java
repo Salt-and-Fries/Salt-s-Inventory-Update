@@ -3836,7 +3836,11 @@ public final class InWorldGameplayHarness {
                 if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
-                level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
+                var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
+                if (label.equals("shell-forge")) initial = initial.setValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+                level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
                 if (label.equals("tf-uncraft")) {

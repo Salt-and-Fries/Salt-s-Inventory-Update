@@ -1154,7 +1154,9 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("silent-"):
             subject = (plan["blocks"] | plan["items"])[label]
-            expected_item_menu = client.silent.menu(subject)
+            # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.
+            expected_item_menu = ("silentgear:super_mixer" if subject == "silentgear:crude_mixer"
+                                  else client.silent.menu(subject))
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     subject, expected_item_menu, client.silent.screen(subject, plan["minecraft"])):
                 raise RuntimeError(f"Wrong Silent Gear screen {label}: {frame}")

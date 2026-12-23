@@ -5816,7 +5816,11 @@ final class NativeReference {
             ClassicPipeFixture.place(player, level, origin, id, Client::block);
             return;
         }
-        level.setBlock(origin, block.defaultBlockState(), 3);
+        var initial = block.defaultBlockState();
+        if (id.equals("playershells:shell_forge")) initial = initial.setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+        level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         var entity = level.getBlockEntity(origin);
         if (entity instanceof Container container) {
