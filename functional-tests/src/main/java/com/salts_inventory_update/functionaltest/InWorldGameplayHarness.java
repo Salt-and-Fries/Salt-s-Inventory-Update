@@ -4196,6 +4196,7 @@ public final class InWorldGameplayHarness {
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
+            if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
             if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
@@ -4221,6 +4222,7 @@ public final class InWorldGameplayHarness {
             }, 7);
         }
         if (label.startsWith("de-")) DraconicProbe.controls(label);
+        if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
@@ -7224,6 +7226,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("amendments")) {
             AmendmentsProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("actual")) {
+            ActuallyProbe.run();
             return;
         }
         if (SCENARIO.equals("draconic")) {
@@ -13035,6 +13041,187 @@ public final class InWorldGameplayHarness {
             } finally {
                 lock.close();
             }
+        }
+    }
+
+    private static final class ActuallyProbe {
+        static void run() {
+            booklet();
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var parts = entry.split("=");
+                var label = parts[0];
+                switch (label) {
+                    case "aa-firework_box" -> firework(label, parts[1], parts[2]);
+                    case "aa-crafter_on_a_stick" -> crafter(label, parts[1]);
+                    case "aa-filter", "aa-drill_blue", "aa-travelers_sack", "aa-void_sack" ->
+                            addItemIntegration(label, parts[1], parts[2]);
+                    default -> addContainer(label, parts[1], 0, parts[2], Integer.parseInt(parts[3]));
+                }
+            }
+        }
+
+        private static void equip(String label, String id) {
+            add(label + "-equip", () -> server(() -> {
+                player().getInventory().clearContent();
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id), () -> {}, 6);
+        }
+
+        private static void booklet() {
+            String book = "actuallyadditions:booklet";
+            equip("aa-book", book);
+            add("aa-guide", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName()
+                            .equals("vazkii.patchouli.client.book.gui.GuiBookLanding") && sessions().isEmpty(),
+                    () -> capture("aa-book"), 10);
+            add("aa-book-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                    () -> check("aa-book-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", book)
+                            && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 6);
+        }
+
+        private static void crafter(String label, String id) {
+            equip(label, id);
+            add(label + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(label + "-crafting", currentSession().menu().getType() == registryValue("MENU", "minecraft:crafting")
+                        && currentSession().menu().slots.size() == 46 && activeWindow != null
+                        && mc.player.containerMenu == mc.player.inventoryMenu);
+                capture(label);
+            }, 9);
+            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check(label + "-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
+                            && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
+        }
+
+        private static void firework(String label, String block, String menu) {
+            add(label + "-place", () -> server(() -> {
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                serverLevel().setBlock(origin, ((net.minecraft.world.level.block.Block) registryValue("BLOCK", block)).defaultBlockState(), 3);
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", block), () -> {}, 7);
+            add(label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                            net.minecraft.core.Direction.UP, origin, false)),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("GuiFireworkBox")
+                            && mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                            && mc.player.containerMenu.slots.isEmpty() && sessions().isEmpty(), () -> capture(label), 10);
+            add(label + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                    () -> check(label + "-return", mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty() && sessions().isEmpty()), 7);
+        }
+
+        static void layout(String label, String expected) {
+            var menu = currentSession().menu();
+            var definition = field(activeWindow, "apiDefinition");
+            boolean charger = label.equals("aa-energizer") || label.equals("aa-enervator");
+            int playerSlots = 0;
+            for (int i = 0; i < menu.slots.size(); i++) {
+                var slot = menu.getSlot(i);
+                var cell = new DesktopWindowBounds(slot.x, slot.y, 16, 16);
+                if (slot.container == mc.player.getInventory() && !(charger && i >= 38)) {
+                    if (!machineLayout().placements(cell).isEmpty()) throw new IllegalStateException("Duplicated inventory " + i);
+                    playerSlots++;
+                } else {
+                    projectedPoint(cell, i);
+                    boolean virtual = com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, slot);
+                    if (virtual != slot.getClass().getSimpleName().equals("SlotFilter"))
+                        throw new IllegalStateException("Wrong filter role for " + label + " slot " + i);
+                }
+            }
+            check(label + "-layout", playerSlots == 36 && menu.getType() == registryValue("MENU", expected)
+                    && definition != null && "".equals(field(definition, "layoutError"))
+                    && Boolean.FALSE.equals(field(definition, "failed"))
+                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals(
+                            label.equals("aa-void_sack") ? "delete" : "machine")));
+        }
+
+        static void controls(String label) {
+            switch (label) {
+                case "aa-powered_furnace" -> toggle(label, "furnace", "isAutoSplit", 8, 13);
+                case "aa-crusher_double" -> toggle(label, "tileGrinder", "isAutoSplit", -2, 8);
+                case "aa-vertical_digger" -> toggle(label, "miner", "onlyMineOres", 62, 85);
+                case "aa-ranged_collector" -> toggle(label, "collector.filter", "isWhitelist", 11, 12);
+                case "aa-travelers_sack", "aa-void_sack" -> {
+                    boolean trash = label.equals("aa-void_sack");
+                    toggle(label, "", "autoInsert", trash ? -7 : -11, trash ? 26 : 18);
+                    toggle(label, "filter", "isWhitelist", trash ? 105 : 145, trash ? 9 : 16);
+                    samples(label, true);
+                }
+                case "aa-filter" -> samples(label, false);
+                case "aa-drill_blue" -> upgrade(label);
+            }
+        }
+
+        private static boolean value(AbstractContainerMenu menu, String path, String key) {
+            Object target = menu;
+            if (!path.isEmpty()) for (String name : path.split("\\.")) target = field(target, name);
+            return (boolean) field(target, key);
+        }
+
+        private static void toggle(String label, String path, String key, int x, int y) {
+            var before = new boolean[1];
+            String action = label + "-" + key;
+            add(action, () -> {
+                before[0] = value(currentSession().menu(), path, key);
+                clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+            }, () -> value(currentSession().menu(), path, key) != before[0]
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(action), 7);
+            add(action + "-verify", () -> server(() -> value(serverMenu(), path, key) != before[0]),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 7);
+        }
+
+        private static void samples(String label, boolean nested) {
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
+                if (nested) player().getInventory().setItem(10, new ItemStack(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", "actuallyadditions:filter")));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 7, () -> {}, 6);
+            add(label + "-hold", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            add(label + "-copy", () -> clickSlot(0, left()), () -> carried() == 7
+                    && currentSession().menu().getSlot(0).getItem().is(Items.EMERALD)
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 1, () -> capture(label + "-sample"), 7);
+            add(label + "-save", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 6);
+            add(label + "-erase", () -> clickSlot(0, left()), () -> currentSession().menu().getSlot(0).getItem().isEmpty()
+                    && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            if (nested) {
+                add(label + "-filter", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(label + "-install", () -> clickSlot(0, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", "actuallyadditions:filter"),
+                        () -> capture(label + "-nested"), 7);
+                add(label + "-recover", () -> clickSlot(0, left()), () -> carried() == 1
+                        && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 7);
+                add(label + "-restore", () -> pickPlayer(10),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            }
+            add(label + "-items", () -> server(() -> player().getInventory().getItem(9).getCount() == 7
+                    && player().getInventory().getItem(9).is(Items.EMERALD) && serverMenu().getSlot(0).getItem().isEmpty()
+                    && (!nested || player().getInventory().getItem(10).getItem() == registryValue("ITEM", "actuallyadditions:filter"))
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 7);
+        }
+
+        private static void upgrade(String label) {
+            addTankInventory(label);
+            String speed = "actuallyadditions:drill_upgrade_speed";
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", speed)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", speed), () -> {}, 7);
+            add(label + "-hold", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(0, left()),
+                    () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", speed)
+                            && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(label + "-speed"), 8);
         }
     }
 
@@ -18867,7 +19054,7 @@ public final class InWorldGameplayHarness {
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
-                || MagicaFixture.book(itemId);
+                || MagicaFixture.book(itemId) || label.equals("aa-drill_blue");
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -19021,6 +19208,7 @@ public final class InWorldGameplayHarness {
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
             else if (label.startsWith("pnc-held-")) RouterProbe.layout(label, "machine");
+            else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
@@ -19032,6 +19220,7 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (SilentFixture.BOOK.equals(label)) {
             add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,
                             () -> clickProjected(new DesktopWindowBounds(25, 17, 18, 18), SilentFixture.PAGE)),

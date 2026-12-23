@@ -7,6 +7,9 @@
   "mixins": [
     "SilentBookSourceMixin",
     "AmendmentsPickupMixin",
+    "ActuallySourceMixin",
+    "ActuallyFilterCursorMixin",
+    "ActuallySackButtons",
     "McJtySourceMixin",
     "KitchenInputs",
     "CucumberMachineMixin",
@@ -85,6 +88,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ActuallySackScreenMixin",
     "SilentBlueprintInput",
     "ClassicPipeAmountMixin",
     "ControlBoxEditorMixin",
