@@ -37,7 +37,7 @@ class FabricFixtureTests(unittest.TestCase):
                              f"cabletiers:{tier}_interface")
 
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
-        for scenario in ("refined", "rsroutes", "rsaddons", "rstiers"):
+        for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps"):
             self.assertEqual({p for p in fabric.PROFILES if p.startswith(scenario + "-")},
                              {f"{scenario}-{v}-fabric" for v in ("1.21.1", "26.1.2")})
             with self.assertRaises(ValueError):
@@ -86,8 +86,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})
                     self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:961856:5266839")
-                elif profile.startswith(("refined-", "rsroutes-", "rsaddons-", "rstiers-")):
+                elif profile.startswith(("refined-", "rsroutes-", "rsaddons-", "rstiers-", "steps-")):
                     required = {"fabric-api", "fabricloader", "refinedstorage"}
+                    if profile.startswith("steps-"):
+                        required.update({"stepcrafter", "cloth-config"})
+                        self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:1398054:" + fabric.STEP_CRAFTER[mc][0])
                     if profile.startswith("rstiers-"):
                         required.update({"refinedstorage_quartz_arsenal", "cloth-config", "cabletiers", "universalgrid"})
                     if profile.startswith("rsaddons-"):

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -46,6 +46,7 @@ SCREEN_PACKAGES = {
     "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "ae2": "appeng.client.",
     "appflux": aeflux.FLUX_SCREEN,
+    "stepcrafter": "com.ultramega.stepcrafter.common.",
     "appliedthaumaturge": aearcane.CLIENT + "ArcaneAssemblerScreen",
     "merequester": ae2.REQUESTER_SCREENS[ae2.REQUESTER],
     "enderio": "com.enderio.",
@@ -97,6 +98,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return aearcane.BLOCKS
     if scenario == "aekeys":
         return {}
+    if scenario == "steps":
+        return refined.STEP_BLOCKS
     if scenario == "aeflux":
         selected = {"ae2-flux-provider": aeflux.PROVIDER}
         if minecraft != "1.20.1":
@@ -239,12 +242,18 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
+    if plan["scenario"] == "rstiers" and plan["minecraft"] == "1.20.1":
+        required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
+        required.update(dict.fromkeys(refined.CLASSIC_DISKS, "de.melanx.extradisks.blocks."))
+        item_screens.update(dict.fromkeys(refined.CLASSIC_UNIVERSAL.values(), "com.refinedmods.refinedstorage.screen.grid.GridScreen"))
     if plan["scenario"] == "rsclassic":
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
         required.update(aenet.actions(plan["minecraft"]))
+    if plan["scenario"] == "steps":
+        required.update(dict.fromkeys(refined.STEP_GRID, SCREEN_PACKAGES["refinedstorage"]))
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
@@ -281,7 +290,7 @@ def verify(plan, expected, output):
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
-    if plan["scenario"] == "rstiers":
+    if plan["scenario"] == "rstiers" and plan["minecraft"] != "1.20.1":
         required.update(dict.fromkeys(refined.TAG_FRAMES, SCREEN_PACKAGES["cabletiers"] + "importer.TieredImporterScreen"))
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
@@ -452,6 +461,10 @@ def verify(plan, expected, output):
             expected_item_menu = aearcane.MENUS.get(item, item)
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
+        if plan["scenario"] == "steps" and label.startswith("rs-"):
+            owner = "refinedstorage:grid" if label in refined.STEP_GRID else refined.STEP_BLOCKS[label]
+            if frame["block"] != owner or frame["menu"] != owner:
+                raise RuntimeError("Incorrect Step Crafter owner for " + label)
         if plan["scenario"] == "aeflux" and label.startswith("ender-"):
             source = label.removesuffix("-edit").removesuffix("-reopen").removesuffix("-personal")
             if (frame["block"], frame["menu"], frame["slots"]) != (aeflux.DRIVES[source], "", 0):
@@ -470,7 +483,7 @@ def verify(plan, expected, output):
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
         if plan["scenario"] == "rstiers" and item:
-            expected_item_menu = "refinedstorage:wireless_grid"
+            expected_item_menu = "refinedstorage:grid" if plan["minecraft"] == "1.20.1" else "refinedstorage:wireless_grid"
         if plan["scenario"] == "rsclassic" and item:
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:
@@ -630,6 +643,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     refined.CLASSIC_UNIVERSAL if scenario == "rstiers" and mc == "1.20.1" else
                      refined.UNIVERSAL if scenario == "rstiers" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else

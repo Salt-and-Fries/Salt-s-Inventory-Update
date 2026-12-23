@@ -101,7 +101,7 @@ REFINED_TIERS = {
     ),
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers") for mc in REFINED)
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
@@ -159,15 +159,31 @@ ANALYSER = {
 }
 
 
+STEP_CRAFTER = {
+    "1.21.1": ("9875229", "stepcrafter-fabric-1.21.1-0.1.12.jar", 599407,
+               "41ceb86486e7c759b9435719da1761e98089ef826c37486012c637118f6abb3d"
+               "89c456b90f98c4d8ae745f8703ecf38778b570b9f91f33cc0011714d43af9593"),
+    "26.1.2": ("9875136", "stepcrafter-fabric-26.1.2-1.0.6.jar", 614767,
+               "b6ce162b1eb7c6e57da791bb83d674d23cc6f034e44b8a274b86e99003cc166c"
+               "cde1a1ccd9cb49e33445aee7357cea44f851a0a7dba70e1dcad02312b229794b"),
+}
+
+
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    if scenario in ("refined", "rsroutes", "rsaddons", "rstiers"):
+    if scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps"):
         if mc not in REFINED:
             raise ValueError("No matching Refined Storage Fabric release")
         release, filename, digest = REFINED[mc]
         files = [{"project_id": "KDvYkUg3", "version_id": release, "filename": filename, "sha512": digest}]
-        if scenario in ("rsaddons", "rstiers"):
+        if scenario == "steps":
+            project, config, filename, digest = next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
+            files.append({"project_id": project, "version_id": config, "filename": filename, "sha512": digest})
+            release, filename, size, digest = STEP_CRAFTER[mc]
+            files.append({"project_id": "1398054", "version_id": release, "filename": filename,
+                          "size": size, "sha512": digest, "curseforge": True})
+        elif scenario in ("rsaddons", "rstiers"):
             addons = REFINED_ADDONS[mc]
             if scenario == "rstiers":
                 # Share only Cloth Config and Quartz Arsenal with the wireless fixture.

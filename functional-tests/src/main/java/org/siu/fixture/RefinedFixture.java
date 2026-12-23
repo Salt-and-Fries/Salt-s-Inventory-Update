@@ -24,6 +24,11 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.startsWith("rs-step_")) return "stepcrafter:" + label.substring(3);
+        if (label.startsWith("rs-classic-cable-")) return "cabletiers:" + label.substring("rs-classic-cable-".length());
+        if (label.startsWith("rs-classic-extra-")) return "extrastorage:" + label.substring("rs-classic-extra-".length());
+        if (label.startsWith("rs-classic-disks-")) return "extradisks:" + label.substring("rs-classic-disks-".length());
+        if (label.equals("rs-classic-wireless_universal_grid")) return "refinedstorage:grid";
         if (label.startsWith("rs-cable-")) return "cabletiers:" + label.substring("rs-cable-".length());
         if (label.startsWith("rs-extra-")) return "extrastorage:" + label.substring("rs-extra-".length());
         if (label.startsWith("rs-disks-")) return "refinedstorage:" + label.substring(label.indexOf('_') + 1);
@@ -69,6 +74,8 @@ public final class RefinedFixture {
     /** RS1 tests the connector shape, not just the block. These ports were
      * placed on a support below. Aim at the exposed top of the bottom head. */
     public static BlockHitResult blockHit(String label, BlockPos pos) {
+        if (label.startsWith("rs-classic-cable-") || label.startsWith("rs-classic-extra-"))
+            label = "rs-classic-" + label.substring(label.lastIndexOf('_') + 1);
         return switch (label) {
             case "rs-classic-importer", "rs-classic-exporter", "rs-classic-external_storage",
                     "rs-classic-constructor", "rs-classic-destructor" -> new BlockHitResult(
@@ -248,7 +255,8 @@ public final class RefinedFixture {
 
     public static boolean bound(ItemStack item) {
         try {
-            if (item.getItem().getClass().getName().startsWith("com.refinedmods.refinedstorage.item."))
+            String type = item.getItem().getClass().getName();
+            if (type.startsWith("com.refinedmods.refinedstorage.item.") || type.startsWith("com.ultramega.universalgrid.item."))
                 return (boolean) item.getItem().getClass().getMethod("isValid", ItemStack.class).invoke(null, item);
             return (boolean) item.getItem().getClass().getMethod("isBound", ItemStack.class).invoke(item.getItem(), item);
         } catch (ReflectiveOperationException failure) {

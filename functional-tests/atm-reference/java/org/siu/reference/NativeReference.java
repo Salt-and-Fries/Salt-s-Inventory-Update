@@ -549,7 +549,7 @@ final class NativeReference {
             steps.add(new Step(label + "-fixture", () -> server(p ->
                 WorkshopFixture.place(p, Client.level(p), origin, id, Client::block)),
                 () -> mat ? mc.player.getMainHandItem().is(Client.block(id).asItem())
-                          : mc.level.getBlockState(origin).getBlock() == Client.block(id), 10, () -> {}));
+                          : WorkshopFixture.powered(mc.level, origin, Client.block(id)), 10, () -> {}));
             steps.add(new Step(label + "-use", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                 WorkshopFixture.hit(origin, mat)), () -> Client.screen(mc) != null
                     && Client.screen(mc).getClass().getName().equals(type), 14, () -> {
@@ -1506,7 +1506,8 @@ final class NativeReference {
                 cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
             }
         }),
-                () -> reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
+                () -> id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
+                        : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->

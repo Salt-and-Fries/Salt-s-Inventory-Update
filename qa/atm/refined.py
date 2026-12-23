@@ -90,7 +90,43 @@ EXTRA_PORT = {"project": 410168, "file": 9221294, "path": "mods/ExtraStorage-26.
               "1debe4a9a41c193eb0fbdb24b7962cd7f37381d2639d4984e7233e5f86192871"}
 
 
+CLASSIC_CABLES = {"rs-classic-cable-" + tier + "_" + part: "cabletiers:" + tier + "_" + part
+                  for tier in ("elite", "ultra", "mega")
+                  for part in ("importer", "exporter", "constructor", "destructor", "interface",
+                               "disk_manipulator", "requester")}
+CLASSIC_EXTRA = {"rs-classic-extra-" + key: "extrastorage:" + key for key in (
+    "advanced_importer", "advanced_exporter", "block_256k", "block_16384k_fluid",
+    "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter",
+)}
+CLASSIC_DISKS = {"rs-classic-disks-" + key: "extradisks:" + key for key in (
+    "256k_storage_block", "16384k_fluid_storage_block", "infinite_storage_block", "infinite_fluid_storage_block",
+)}
+CLASSIC_UNIVERSAL = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid"}
+CLASSIC_TIER_PINS = (
+    (454382, 5104156, "cabletiers-1.20.1-1.2.2.jar", 298768,
+     "a47d2cd4ae9663062a6b8767564f5c445c3461968d74ae53b9c73ededfd268f0"
+     "348856a74e898c12d01404c652897173c560d2718fc76cd497632ec7ec672861"),
+    (351491, 6366217, "ExtraDisks-1.20.1-3.0.3.jar", 240420,
+     "a5a211a44c83915e78df69924d32418d38499e507f28929a1944f76a73acbc49"
+     "7733e9b47c300b7d2a0e9b1c7457ce59d70a30eb67d5e22dfef76275cf591988"),
+    (410168, 5168999, "ExtraStorage-1.20.1-4.0.7.jar", 370532,
+     "45345015591fcb371e030bcdf8e61d118987e401803ab83173eca975aa3b7b22"
+     "4c00f44daed5174e9e85af4f45e9d9e4f9e29e596dc2213cb3a57a9b421176d5"),
+    (638508, 4717006, "EdivadLib-1.20.1-2.0.1.jar", 14561,
+     "1cfd9460c73fd7633bac7df8820f6a8c787a6cb7f28b4a847a4e80d078c87eed"
+     "30bc54d1ebb68f0a2052a4d2deed97d610ee8d8ccc909b7dd7e87415e09bf104"),
+    (536160, 4839781, "universalgrid-1.20.1-1.1.jar", 43879,
+     "a70c721e06fc2a099f2045f3b9db335c1d749f068dcb582bbb0992d7f2f0fb4d"
+     "793991d69d3177976dab40036eb969b610acfbb8d7cf4941392d7534d94fed2d"),
+    (897173, 5355289, "rsinsertexportupgrade-1.20.1-1.4.0.jar", 66932,
+     "205b5f18193e4d8633288c397a7430cb5262120c9286804056bdf21f666de624"
+     "c1289ed623f958f94d02ca2fe66ab7ab03b1a11e49a89c4621991def7eca95a8"),
+)
+
+
 def tier_blocks(loader):
+    if loader == "forge":
+        return CLASSIC_CABLES | CLASSIC_EXTRA | CLASSIC_DISKS
     return TIERED_CABLES if loader == "fabric" else TIERED_CABLES | EXTRA_BLOCKS | DISKS
 
 
@@ -104,8 +140,32 @@ def native_tier_menu(label, block):
     return block
 
 
+STEP_BLOCKS = {"rs-" + block: "stepcrafter:" + block for block in (
+    "step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager", "step_crafting_monitor",
+)}
+STEP_BLOCKS["rs-grid"] = "refinedstorage:grid"
+STEP_GRID = {"rs-grid-deposit", "rs-grid-extract"}
+
+
+def stage_steps(version, game):
+    runtime, expected, receipt = stage(version, game)
+    pin, = [p for p in pack.read_lock(receipt["source"])["files"] if p["project"] == 1398054]
+    expected["stepcrafter"] = {"1.21.1": "1.21.1-0.1.12", "26.1.2": "26.1.2-1.0.6"}[version]
+    pack.download(pin, game)
+    receipt["files"].append(pin)
+    return runtime, expected, receipt
+
+
 def stage_tiers(version, game):
     runtime, expected, receipt = stage(version, game)
+    if version == "1.20.1":
+        for project, file_id, name, size, digest in CLASSIC_TIER_PINS:
+            pin = dict(project=project, file=file_id, path="mods/" + name, size=size, sha512=digest)
+            pack.download(pin, game)
+            receipt["files"].append(pin)
+        expected.update(cabletiers="1.20.1-1.2.2", extradisks="1.20.1-3.0.3", extrastorage="4.0.7",
+                        edivadlib="2.0.1", universalgrid="1.20.1-1.1", rsinsertexportupgrade="1.20.1-1.4.0")
+        return runtime, expected, receipt
     pins = {pin["project"]: pin for pin in pack.read_lock(receipt["source"])["files"]}
     if version == "1.21.1":
         expected.update(cabletiers="1.21.1-0.7.1", extradisks="1.21.1-4.0.15", extrastorage="5.1.0",

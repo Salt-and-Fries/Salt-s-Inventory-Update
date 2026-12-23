@@ -47,11 +47,33 @@ public final class WorkshopFixture {
         var state = block.defaultBlockState();
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
-        if (id.equals(COMPUTER) || id.equals(TABLE)) state = state.setValue(BlockStateProperties.POWERED, true);
+        if (id.equals(COMPUTER) || id.equals(TABLE)) level.setBlock(pos.south(2), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, state, 3);
         block.setPlacedBy(level, pos, state, player, new ItemStack(block.asItem()));
+        if (id.equals(COMPUTER) || id.equals(TABLE)) power(level, pos, blocks);
         if (id.equals(POST)) ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.EMERALD, 7));
         if (id.equals(TABLE)) ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+    }
+
+    // The upstream electricity ticker immediately turns off a node with no active power source.
+    private static void power(Level level, BlockPos pos, Function<String, Block> blocks) {
+        var source = pos.south(2);
+        level.setBlock(source, blocks.apply(MOD + "electricity_generator").defaultBlockState(), 3);
+        var generator = level.getBlockEntity(source);
+        ((Container) generator).setItem(0, new ItemStack(Items.COAL, 8));
+        try {
+            var node = Class.forName("com.mrcrayfish.furniture.refurbished.electricity.IElectricityNode");
+            if (!(boolean) node.getMethod("connectToNode", node).invoke(generator, level.getBlockEntity(pos)))
+                throw new IllegalStateException("Could not connect the workshop generator");
+            generator.getClass().getMethod("togglePower").invoke(generator);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot start the workshop generator", error);
+        }
+    }
+
+    public static boolean powered(Level level, BlockPos pos, Block expected) {
+        var state = level.getBlockState(pos);
+        return state.getBlock() == expected && state.getValue(BlockStateProperties.POWERED);
     }
 
     public static BlockHitResult hit(BlockPos origin, boolean mat) {

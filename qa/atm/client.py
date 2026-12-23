@@ -17,10 +17,11 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "magnets": magnets, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
-            "rstiers-1.21.1", "rstiers-26.1.2",
+            "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
+            "steps-1.21.1", "steps-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -177,9 +178,17 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
+    elif scenario == "steps":
+        mc = version
+        runtime, expected, receipt = refined.stage_steps(version, game)
+        write(EVIDENCE / "steps-fixtures.json", receipt)
     elif scenario == "rstiers":
         mc = version
-        runtime, expected, receipt = refined.stage_tiers(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = refined.stage_tiers(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "rstiers-fixtures.json", receipt)
     elif scenario == "rsaddons":
         mc = version
@@ -287,12 +296,20 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mek-separator-dumpLeft-text", "mek-separator-dumpRight-text"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
+    elif scenario == "steps":
+        menus = set(refined.STEP_BLOCKS)
+        frames.update(refined.STEP_GRID)
+        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
+        required.update(name + "-server" for name in refined.STEP_GRID)
     elif scenario == "rstiers":
-        menus = set(refined.tier_blocks(loader)) | set(refined.UNIVERSAL)
+        menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_UNIVERSAL if loader == "forge" else refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)
-        frames.update(refined.TAG_FRAMES)
-        required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",
-                         "rs-tag-owned", "rs-tag-server"})
+        if loader == "forge":
+            required.update("rs-classic-wireless_universal_grid-" + key for key in ("bound", "retained", "locked"))
+        else:
+            frames.update(refined.TAG_FRAMES)
+            required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",
+                             "rs-tag-owned", "rs-tag-server"})
     elif scenario == "rsaddons":
         menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
         frames.update(refined.PATTERNS)

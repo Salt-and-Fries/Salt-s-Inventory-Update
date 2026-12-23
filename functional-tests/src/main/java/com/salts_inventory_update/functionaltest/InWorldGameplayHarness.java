@@ -3911,7 +3911,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("rstiers") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("steps") || SCENARIO.equals("rstiers") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
             || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -5461,6 +5461,31 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("waystones")) {
             new WaystonesProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("steps")) {
+            for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager",
+                    "step_requester_manager", "step_crafting_monitor")) {
+                addContainer("rs-" + name, "stepcrafter:" + name, 0);
+            }
+            addContainer("rs-grid", "refinedstorage:grid", 0);
+            return;
+        }
+        if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            for (var tier : List.of("elite", "ultra", "mega")) {
+                for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
+                        "disk_manipulator", "requester")) {
+                    var name = tier + "_" + part;
+                    addContainer("rs-classic-cable-" + name, "cabletiers:" + name, 0);
+                }
+            }
+            for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384k_fluid",
+                    "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter"))
+                addContainer("rs-classic-extra-" + block, "extrastorage:" + block, 0);
+            for (var block : List.of("256k_storage_block", "16384k_fluid_storage_block",
+                    "infinite_storage_block", "infinite_fluid_storage_block"))
+                addContainer("rs-classic-disks-" + block, "extradisks:" + block, 0);
+            addRefinedItem("rs-classic-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
             return;
         }
         if (SCENARIO.equals("rstiers")) {

@@ -10,6 +10,17 @@ from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_step_crafter_includes_its_parent_and_grid(self):
+        for mc, release in (("1.21.1", 9875221), ("26.1.2", 9875135)):
+            with self.subTest(mc=mc), patch.object(pack, "download"):
+                _, expected, receipt = refined.stage_steps(mc, Path("fixtures"))
+                self.assertEqual(set(expected), {"refinedstorage", "stepcrafter"})
+                self.assertEqual(receipt["files"][-1]["file"], release)
+                blocks = reference.blocks("steps", mc)
+                self.assertEqual(len(blocks), 6)
+                self.assertEqual(blocks, reference.blocks("steps", mc, loader="fabric"))
+                self.assertEqual(blocks["rs-grid"], "refinedstorage:grid")
+
     def test_sticks_keep_one_network_provider_per_profile(self):
         for mc, release in (("1.21.1", 8588010), ("26.1.2", 8642524)):
             with self.subTest(mc=mc), patch.object(pack, "download"):
