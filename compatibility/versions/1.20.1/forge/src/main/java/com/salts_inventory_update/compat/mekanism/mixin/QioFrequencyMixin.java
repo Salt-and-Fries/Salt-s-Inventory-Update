@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.mekanism.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.salts_inventory_update.compat.mekanism.QioDashboard;
 import com.salts_inventory_update.compat.mekanism.QioDashboard.Viewer;
+import com.salts_inventory_update.compat.mekanism.QioStream;
 import java.util.HashSet;
 import java.util.Set;
 import mekanism.common.network.to_client.PacketQIOItemViewerGuiSync;
@@ -32,7 +33,7 @@ abstract class QioFrequencyMixin implements QioDashboard.Listeners {
             target = "Lnet/minecraftforge/common/util/Lazy;of(Ljava/util/function/Supplier;)Lnet/minecraftforge/common/util/Lazy;"))
     private Lazy<PacketQIOItemViewerGuiSync> siu$sync(Lazy<PacketQIOItemViewerGuiSync> packet) {
         for (var viewer : siu$subscriptions) {
-            if (viewer.live()) viewer.update(packet.get());
+            if (viewer.live()) QioStream.send(viewer, packet.get());
         }
         return packet;
     }

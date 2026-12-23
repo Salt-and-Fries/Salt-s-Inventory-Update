@@ -39,7 +39,8 @@ public interface MachineGeometry extends DesktopNativeSlotGeometry {
             if (!(widget instanceof GuiElement tab) || !(tab instanceof GuiInsetElement<?>
                     || tab instanceof GuiEnergyTab || tab instanceof GuiHeatTab || tab instanceof GuiWarningTab)) continue;
             int shift;
-            if ((tab.getRelativeX() + tab.getWidth()) <= 0) shift = left - (tab.getRelativeX() + tab.getWidth());
+            int edge = tab.getRelativeX() + tab.getWidth();
+            if (edge <= 0) shift = left - edge;
             else if (tab.getRelativeX() >= width) shift = right - tab.getRelativeX();
             else continue;
             if (shift != 0) tab.move(shift, 0);

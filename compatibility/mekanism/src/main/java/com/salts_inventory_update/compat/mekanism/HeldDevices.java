@@ -3,16 +3,10 @@ package com.salts_inventory_update.compat.mekanism;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
-import com.salts_inventory_update.compat.mekanism.mixin.ButtonAccess;
-import com.salts_inventory_update.compat.mekanism.mixin.FrequencyAccess;
 import com.salts_inventory_update.compat.mekanism.mixin.HeldMenuAccess;
 import java.util.List;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.item.PortableQIODashboardContainer;
-import mekanism.common.lib.frequency.FrequencyType;
-import mekanism.common.network.to_server.PacketGuiButtonPress;
-import mekanism.common.network.to_server.PacketGuiButtonPress.ClickedItemButton;
-import mekanism.common.network.to_server.PacketGuiSetFrequency;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,7 +27,7 @@ final class HeldDevices {
         return menu instanceof HeldMenuAccess item && player.getItemInHand(item.siu$hand()) == item.siu$item();
     }
 
-    private static InteractionHand hand(AbstractContainerMenu menu) {
+    static InteractionHand hand(AbstractContainerMenu menu) {
         return menu instanceof PortableQIODashboardContainer dashboard
                 ? dashboard.getHand() : ((HeldMenuAccess) menu).siu$hand();
     }
@@ -61,28 +55,8 @@ final class HeldDevices {
             }
             @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
         });
-        if (selector || path.equals("portable_teleporter")) {
-            var expected = selector ? FrequencyType.QIO : FrequencyType.TELEPORTER;
-            MachinePackets.bind(type, PacketGuiSetFrequency.class, PacketGuiSetFrequency::decode, (context, packet) -> {
-                if (!accessible(context.player(), context.menu())) return;
-                var frequency = (FrequencyAccess) packet;
-                if (frequency.siu$hand() != hand(context.menu()) || frequency.siu$type() != expected) {
-                    context.reject("Frequency does not belong to the held device");
-                    return;
-                }
-                MachinePackets.handle(context, packet);
-            });
-        }
-        if (!portable && !selector) return;
-        var next = portable ? ClickedItemButton.QIO_FREQUENCY_SELECT : ClickedItemButton.BACK_BUTTON;
-        MachinePackets.bind(type, PacketGuiButtonPress.class, PacketGuiButtonPress::decode, (context, packet) -> {
-            if (!accessible(context.player(), context.menu())) return;
-            var click = (ButtonAccess) packet;
-            if (click.siu$hand() != hand(context.menu()) || click.siu$item() != next) {
-                context.reject("Wrong portable QIO destination");
-                return;
-            }
-            MachinePackets.handle(context, packet);
-        });
+        if (path.equals("dictionary") || path.equals("seismic_reader")) return;
+
+        HeldControls.bind(type, path, portable, selector);
     }
 }

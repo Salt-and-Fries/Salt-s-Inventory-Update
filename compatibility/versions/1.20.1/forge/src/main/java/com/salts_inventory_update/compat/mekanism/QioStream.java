@@ -1,23 +1,18 @@
 package com.salts_inventory_update.compat.mekanism;
 
-import com.salts_inventory_update.api.desktop.DesktopPayloadLimits;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.mekanism.mixin.QioUpdateAccess;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
-import java.nio.ByteBuffer;
 import mekanism.common.inventory.container.QIOItemViewerContainer;
 import mekanism.common.lib.inventory.HashedItem.UUIDAwareHashedItem;
 import mekanism.common.network.to_client.PacketQIOItemViewerGuiSync;
 import mekanism.common.content.qio.QIOGlobalItemLookup;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.server.level.ServerPlayer;
 
 /** Send the native viewer codec in ordered session-sized pieces. Decode and sort only once per update. */
-final class QioStream {
-    private static final int PART = DesktopPayloadLimits.MAX_CUSTOM_DATA_BYTES - Integer.BYTES;
-    private static final int LIMIT = 64 * 1024 * 1024;
-    private ByteBuffer pending;
+public final class QioStream {
+    private final QioFrames frames = new QioFrames();
     private boolean initialized;
 
     static void initial(QioDashboard.Viewer viewer) {
@@ -25,42 +20,25 @@ final class QioStream {
         var items = new Object2LongOpenHashMap<UUIDAwareHashedItem>(frequency.getItemDataMap().size());
         frequency.getItemDataMap().forEach((type, data) -> items.put(
                 new UUIDAwareHashedItem(type, QIOGlobalItemLookup.INSTANCE.getOrTrackUUID(type)), data.getCount()));
-        viewer.update(PacketQIOItemViewerGuiSync.batch(items, frequency.getTotalItemCountCapacity(), frequency.getTotalItemTypeCapacity()));
+        send(viewer, PacketQIOItemViewerGuiSync.batch(items, frequency.getTotalItemCountCapacity(), frequency.getTotalItemTypeCapacity()));
     }
 
-    static void send(ServerPlayer player, int session, PacketQIOItemViewerGuiSync update) {
-        var buffer = new FriendlyByteBuf(Unpooled.buffer(256, LIMIT));
+    public static void send(QioDashboard.Viewer viewer, PacketQIOItemViewerGuiSync update) {
+        var player = viewer.player();
+        int session = viewer.sessionId();
+        var buffer = new FriendlyByteBuf(Unpooled.buffer(256, QioFrames.LIMIT));
         try {
             update.encode(buffer);
-            int length = buffer.readableBytes();
-            while (buffer.isReadable()) {
-                int count = Math.min(PART, buffer.readableBytes());
-                var message = ByteBuffer.allocate(Integer.BYTES + count);
-                message.putInt(length);
-                buffer.readBytes(message);
-                if (!DesktopSessions.sendSessionPayload(player, session, MachinePackets.channel(PacketQIOItemViewerGuiSync.class), message.array())) return;
-            }
+            var channel = MachinePackets.channel(PacketQIOItemViewerGuiSync.class);
+            QioFrames.send(buffer.nioBuffer(), bytes -> DesktopSessions.sendSessionPayload(player, session, channel, bytes));
         } finally {
             buffer.release();
         }
     }
 
     void receive(QIOItemViewerContainer menu, byte[] data) {
-        var part = ByteBuffer.wrap(data);
-        int length = part.getInt();
-        if (length <= 0 || length > LIMIT || pending != null && pending.capacity() != length) {
-            throw new IllegalArgumentException("Invalid QIO snapshot length");
-        }
-        if (part.remaining() != Math.min(PART, pending == null ? length : pending.remaining())) {
-            throw new IllegalArgumentException("Invalid QIO snapshot part");
-        }
-        if (pending != null || length > PART) {
-            if (pending == null) pending = ByteBuffer.allocate(length);
-            pending.put(part);
-            if (pending.hasRemaining()) return;
-            part = pending.flip();
-            pending = null;
-        }
+        var part = frames.accept(data);
+        if (part == null) return;
         var buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(part));
         try {
             var update = (QioUpdateAccess) PacketQIOItemViewerGuiSync.decode(buffer);
