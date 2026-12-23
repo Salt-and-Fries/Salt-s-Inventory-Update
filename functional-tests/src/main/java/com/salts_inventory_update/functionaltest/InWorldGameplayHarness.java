@@ -5612,14 +5612,14 @@ public final class InWorldGameplayHarness {
                     () -> check("idnet-extracted-server", Boolean.TRUE.equals(task.join())), 5);
             add("idnet-crafting", () -> clickProjected(new DesktopWindowBounds(56, 10, 2, 2), -1),
                     () -> DynamicsFixture.crafting(currentSession().menu()),
-                    () -> terminalSlots("idnet-crafting", 10), 9);
+                    () -> terminalSlots("idnet-crafting", 13), 9);
             add("idnet-crafting-owner", () -> server(() -> DynamicsFixture.crafting(serverMenu())),
                     InWorldGameplayHarness::taskDone,
                     () -> check("idnet-crafting-server", Boolean.TRUE.equals(task.join())), 5);
             for (var scale : DynamicsFixture.SCALES) {
                 add(scale.label(), () -> clickProjected(new DesktopWindowBounds(8, 118, 2, 2), -1),
                         () -> scale.matches(field(field(activeWindow, "apiState"), "screen")),
-                        () -> terminalSlots(scale.label(), 10), 8);
+                        () -> terminalSlots(scale.label(), 13), 8);
             }
             cyclopsRecipe(CyclopsRecipe.TERMINAL);
             add("idnet-result-owner", () -> server(() -> DynamicsFixture.crafted(player(), serverMenu())),

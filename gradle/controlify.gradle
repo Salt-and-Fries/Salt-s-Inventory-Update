@@ -8,7 +8,7 @@ gradle.projectsEvaluated {
         it.path.startsWith(':controlify:') && it.name in ['fabric', 'forge', 'neoforge']
     }
     def matrix = new groovy.json.JsonSlurper().parse(root.file('controlify/targets.json')).targets
-    def launchFabric = gradle.ext.has('packagedFabricGames') ? gradle.ext.packagedFabricGames : null
+    def launchFabric = gradle.ext.has('focusedFabricGames') ? gradle.ext.focusedFabricGames : null
     def expected = matrix.findAll {
         launchFabric == null || it.loader != 'fabric' || it.minecraft in launchFabric
     }.collect { ":controlify:${it.minecraft}:${it.loader}" }.sort()

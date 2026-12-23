@@ -148,8 +148,9 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
             String name = (String) type.getMethod("getSelectedTab").invoke(menu);
             var cells = (List<?>) type.getMethod("getTabSlots", String.class).invoke(menu, name);
             // Publisher pairs hold a Slot and its callback. Entry zero is the
-            // output, followed by the nine ingredients in row-major order.
-            if (cells.size() != 10) throw new IllegalStateException("Unexpected recipe slots " + cells.size());
+            // output, then nine ingredients in row-major order and the three
+            // variable filters inherited from the ordinary items tab.
+            if (cells.size() != 13) throw new IllegalStateException("Unexpected recipe slots " + cells.size());
             return (Slot) ((java.util.Map.Entry<?, ?>) cells.get(index)).getKey();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing terminal crafting tab", failure);
@@ -269,16 +270,21 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
             var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
             var card = (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
                     .invoke(null, level, RecipeType.CRAFTING, id);
-            var parts = Class.forName("org.cyclops.integrateddynamics.core.helper.PartHelpers");
-            var cable = parts.getMethod("getPartContainerChecked", Level.class, BlockPos.class, Direction.class)
-                    .invoke(null, level, pos, Direction.NORTH);
-            var state = Class.forName("org.cyclops.integrateddynamics.api.part.IPartContainer")
-                    .getMethod("getPartState", Direction.class).invoke(cable, Direction.NORTH);
+            var state = partState(level, pos, Direction.NORTH);
             var inventory = state.getClass().getMethod("getInventoryVariables").invoke(state);
             ((Container) inventory).setItem(0, card);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not seed crafting interface", failure);
         }
+    }
+
+    private static Object partState(ServerLevel level, BlockPos pos, Direction side)
+            throws ReflectiveOperationException {
+        var parts = Class.forName("org.cyclops.integrateddynamics.core.helper.PartHelpers");
+        var cable = parts.getMethod("getPartContainerChecked", Level.class, BlockPos.class, Direction.class)
+                .invoke(null, level, pos, side);
+        return Class.forName("org.cyclops.integrateddynamics.api.part.IPartContainer")
+                .getMethod("getPartState", Direction.class).invoke(cable, side);
     }
 
     private static void setBlock(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
@@ -295,6 +301,12 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         if (portable) return;
         // The wrench opens only after copying a real part in configuration mode.
         try {
+            // The publisher omits defaults from the snapshot. A freshly
+            // mounted reader has nothing to copy until settings are changed.
+            var state = partState(level, pos, Direction.WEST);
+            var settings = Class.forName("org.cyclops.integrateddynamics.api.part.IPartState");
+            settings.getMethod("setUpdateInterval", int.class).invoke(state, 17);
+            settings.getMethod("setChannel", int.class).invoke(state, 2);
             var wrench = tool.getItem();
             var mode = Class.forName("org.cyclops.integrateddynamics.item.ItemWrench$Mode");
             wrench.getClass().getMethod("setMode", ItemStack.class, mode)
@@ -304,6 +316,11 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                     .invoke(null, level, pos, Direction.WEST);
             wrench.getClass().getMethod("copyPartConfig", ItemStack.class,
                     net.minecraft.world.entity.player.Player.class, type).invoke(wrench, tool, player, partPos);
+            var snapshots = Class.forName("org.cyclops.integrateddynamics.core.helper.PartConfigHelpers");
+            var registry = Class.forName("net.minecraft.core.HolderLookup$Provider");
+            if (((java.util.Optional<?>) snapshots.getMethod("getSnapshot", registry, ItemStack.class)
+                    .invoke(null, level.registryAccess(), tool)).isEmpty())
+                throw new IllegalStateException("Reader configuration snapshot was empty");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not copy the reader configuration", failure);
         }

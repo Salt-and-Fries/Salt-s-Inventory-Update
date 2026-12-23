@@ -75,18 +75,25 @@ final class NetworkLayouts {
         // Use the native hotbar origin even though the hotbar itself is detached.
         var hotbar = view.slots().get(0).bounds();
         var filters = new DesktopWindowBounds(hotbar.x() + 170, hotbar.y() - 59, 20, 76);
-        // Reserve the left toolbar's unused foot on tall terminals. An exterior
-        // rail fixed to the grid width cannot follow a clamped or scrolled body.
-        if (bottom >= 310) plan.keep("storage-actions", filters, 0, bottom - 76);
-        else plan.keep("storage-actions", filters, width + 2, 21);
-
         // In centered mode the grid already includes the recipe panel. In
         // side-by-side mode the native hotbar moves 60 px right and the recipe
         // panel would otherwise be lost with the detached player slots.
         int center = (image.width() - 56) / 2;
-        if (hotbar.x() > center)
+        boolean sideRecipe = hotbar.x() > center;
+        boolean shortWide = bottom < 310 && width > 300;
+        int recipeLeft = (width - (shortWide ? 142 : 120)) / 2;
+        if (sideRecipe)
             plan.keep("crafting", new DesktopWindowBounds(center - 137, bottom + 1, 120, 68),
-                    (width - 120) / 2, bottom);
+                    recipeLeft, bottom);
+        // On the five-row preset the final scale button extends below the
+        // ingredient grid. Keep the end of its strip when detaching the bag.
+        if (bottom < 151)
+            plan.keep("toolbar-foot", new DesktopWindowBounds(0, bottom, 20, 151 - bottom), 0, bottom);
+        // Keep filters inside a full-width window, alongside the recipe on
+        // short displays or in the toolbar's unoccupied foot on taller ones.
+        if (bottom >= 310) plan.keep("storage-actions", filters, 0, bottom - 76);
+        else if (shortWide) plan.keep("storage-actions", filters, sideRecipe ? recipeLeft + 122 : 22, bottom);
+        else plan.keep("storage-actions", filters, width + 2, 21);
         return plan.build();
     }
 

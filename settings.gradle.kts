@@ -35,8 +35,8 @@ plugins {
 rootProject.name = "Salt's Inventory Update"
 
 // Prism resolves Fabric API while configuring each Fabric project, even
-// for an unrelated Forge game. Isolate only a single packaged launch.
-// Builds, tests, multi-task requests and the default IDE model stay complete.
+// for an unrelated Forge game. Only isolate one packaged launch or one
+// loader's test task. Aggregate builds and the IDE keep every project.
 val requestedGame = providers.gradleProperty("qaMinecraft").orNull
 val requestedLoader = providers.gradleProperty("qaLoader").orNull
 val launchTask = gradle.startParameter.taskNames.singleOrNull()
@@ -44,12 +44,16 @@ val packagedLaunch = providers.gradleProperty("compatibilityQaManifest").isPrese
     requestedGame != null && requestedLoader in setOf("forge", "neoforge", "fabric") &&
     launchTask in listOf(":$requestedGame:$requestedLoader:runAtmReference",
                          ":$requestedGame:$requestedLoader:runFullGameplayQa")
+val singleTest = Regex(
+    """:(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):test(?: --tests [A-Za-z0-9_.*]+)?"""
+).matchEntire(gradle.startParameter.taskNames.joinToString(" "))
 val fabricGames = when {
+    singleTest != null -> if (singleTest.groupValues[2] == "fabric") setOf(singleTest.groupValues[1]) else emptySet()
     !packagedLaunch -> null
     requestedLoader == "fabric" -> setOf(requireNotNull(requestedGame))
     else -> emptySet<String>()
 }
-fabricGames?.let { gradle.extra["packagedFabricGames"] = it }
+fabricGames?.let { gradle.extra["focusedFabricGames"] = it }
 fun includeFabric(game: String) = fabricGames?.contains(game) ?: true
 
 prism {
