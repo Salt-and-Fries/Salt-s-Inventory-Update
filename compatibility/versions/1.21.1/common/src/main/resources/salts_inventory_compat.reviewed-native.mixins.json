@@ -70,6 +70,7 @@
     "KitchenScreenMixin",
     "MarketScreenMixin",
     "XyFabricatorInput",
+    "XyFrameScissor",
     "MysticalRecipeMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",

@@ -982,15 +982,11 @@ def verify(plan, expected, output):
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
         if label.startswith("xy-"):
-            block = plan["blocks"][label]
-            screen = label[3:].title().replace("_", "") + "UI"
+            owner = "xy-fabricator" if label in client.xycraft.FRAMES else label
+            block = plan["blocks"][owner]
+            screen = owner[3:].title().replace("_", "") + "UI"
             if frame["block"] != block or frame["menu"] != block + "_menu" or not frame["screen"].endswith("." + screen):
                 raise RuntimeError("Wrong XyCraft machine " + label)
-        if plan["scenario"] == "xycraft":
-            machine = "xy-fabricator" if label in client.xycraft.FRAMES else label
-            if machine in plan["blocks"] and (frame["block"] != plan["blocks"][machine]
-                    or frame["menu"] != frame["block"] + "_menu"):
-                raise RuntimeError("Wrong XyCraft owner " + label)
         if plan["scenario"] == "lantern" and label in client.lantern.FRAMES:
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)

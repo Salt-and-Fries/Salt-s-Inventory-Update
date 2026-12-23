@@ -6,6 +6,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -20,6 +22,14 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
         for (String machine : XyMachines.MACHINES) {
             NativeWindowPolish.installTemplate(XyMachines.MOD, XyMachines.menu(machine), () -> new XyWindow(machine));
         }
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        var original = context.originalTitle();
+        // Some builds omit the GUI key while still translating the block.
+        if (original.getString().equals("gui." + XyMachines.MOD + "." + machine))
+            return Component.translatable("block." + XyMachines.MOD + "." + machine);
+        return original;
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
