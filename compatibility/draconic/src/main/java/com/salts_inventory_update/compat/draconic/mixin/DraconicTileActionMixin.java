@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.brandon3055.brandonscore.blocks.TileBCore", remap = false)
 abstract class DraconicTileActionMixin {
     @Inject(method = "sendPacketToServer", at = @At("HEAD"), cancellable = true)
-    private void siu$extract(Consumer<MCDataOutput> write, int action, CallbackInfo callback) {
-        if (DraconicWindow.extract(this, write, action)) callback.cancel();
+    private void siu$panelAction(Consumer<MCDataOutput> write, int action, CallbackInfo callback) {
+        if (DraconicWindow.tileAction(this, write, action)) callback.cancel();
     }
 }

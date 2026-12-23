@@ -12213,12 +12213,16 @@ public final class InWorldGameplayHarness {
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
             int playerSlots = switch (label) {
-                case "de-generator" -> 36;
+                case "de-generator", "de-flux_gate", "de-fluid_gate" -> 36;
                 case "de-disenchanter" -> 40;
                 default -> 41;
             };
             var menu = currentSession().menu();
-            int expected = playerSlots + (label.equals("de-disenchanter") ? 3 : 4);
+            int expected = playerSlots + switch (label) {
+                case "de-flux_gate", "de-fluid_gate" -> 0;
+                case "de-disenchanter" -> 3;
+                default -> 4;
+            };
             var definition = field(activeWindow, "apiDefinition");
             check(label + "-layout", menu.getType() == registryValue("MENU", menuId) && menu.slots.size() == expected
                     && definition != null && "".equals(field(definition, "layoutError"))
@@ -12263,6 +12267,11 @@ public final class InWorldGameplayHarness {
                         && ((java.util.Set<?>) call(tile, "getAccessingPlayers")).contains(player())
                         && serverMenu().getCarried().isEmpty();
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-owner", Boolean.TRUE.equals(task.join())), 5);
+            if (name.endsWith("_gate")) {
+                flow(name, "maxFlow", 35, 135);
+                flow(name, "minFlow", 61, 47);
+                return;
+            }
             if (name.equals("de-disenchanter")) {
                 disenchant(name);
                 return;
@@ -12294,6 +12303,26 @@ public final class InWorldGameplayHarness {
             add(name + "-check", () -> server(() -> player().getInventory().getItem(9).getCount() == 3
                     && player().getInventory().getItem(9).is(Items.COAL) && serverMenu().getSlot(rejected).getItem().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void flow(String name, String key, int y, long amount) {
+            String step = name + "-" + key;
+            add(step + "-focus", () -> machineClick(50, y),
+                    () -> Boolean.TRUE.equals(call(field(field(activeWindow, "apiState"), "screen"),
+                            "desktopNativeTextInputFocused")), () -> {}, 5);
+            add(step + "-type", () -> {
+                try {
+                    CreativeInput.key(screen(), 269, true);
+                    CreativeInput.key(screen(), 259, true);
+                    CreativeInput.type(screen(), Long.toString(amount), true);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot enter gate rate", failure);
+                }
+            }, () -> true, () -> {}, 5);
+            add(step + "-apply", () -> machineClick(140, y),
+                    () -> value(currentSession().menu(), key).equals(amount), () -> capture(step), 8);
+            add(step + "-verify", () -> server(() -> value(serverMenu(), key)),
+                    InWorldGameplayHarness::taskDone, () -> check(step + "-server", Long.valueOf(amount).equals(task.join())), 6);
         }
 
         private static void disenchant(String name) {
@@ -12344,7 +12373,7 @@ public final class InWorldGameplayHarness {
 
         private static void machine(String name, String block, String menu, int slots) {
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (name) {
-                case "de-generator", "de-energy_transfuser", "de-disenchanter" -> true;
+                case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-flux_gate", "de-fluid_gate" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);

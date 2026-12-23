@@ -2,8 +2,10 @@ package com.salts_inventory_update.compat.draconic;
 
 import com.brandon3055.draconicevolution.client.gui.DisenchanterGui;
 import com.brandon3055.draconicevolution.client.gui.EnergyTransfuserGui;
+import com.brandon3055.draconicevolution.client.gui.FlowGateGui;
 import com.brandon3055.draconicevolution.client.gui.GeneratorGui;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
@@ -21,6 +23,8 @@ public final class DraconicClient {
         DesktopClientApi.onClientStarted(client -> {
             DraconicMachines.register();
             DesktopEnvironment.registerIntegration(DraconicMachines.MOD, () -> {
+                install(DraconicMachines.FLOW_GATE, 84, (menu, player, title) -> new DraconicWindow<>(
+                        (FlowGateMenu) menu, player, title, new FlowGateGui()));
                 install(DraconicMachines.GENERATOR, 84, (menu, player, title) -> new DraconicWindow<>(
                         (GeneratorMenu) menu, player, title, new GeneratorGui()));
                 install(DraconicMachines.TRANSFUSER, 122, (menu, player, title) -> new DraconicWindow<>(

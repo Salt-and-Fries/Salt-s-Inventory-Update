@@ -795,6 +795,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update((name + "-preserved", name + "-conserved"))
             controls = {"de-mode-click", "de-mode-reverse", "de-redstone-click",
                         "de-north-click", "de-north-reverse", "de-balancedMode-click"}
+            for name in ("de-flux_gate", "de-fluid_gate"):
+                required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
+                controls.update((name + "-minFlow", name + "-maxFlow"))
             frames.update(controls | {"de-fueled", "de-choose", "de-extracted"})
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")

@@ -7,6 +7,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -19,6 +20,7 @@ import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.SaltsInventoryCompatibilityNeoForge;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
@@ -31,9 +33,11 @@ import net.minecraft.world.inventory.MenuType;
  * each hosted panel can send an action to its corresponding live session. */
 public final class DraconicMachines implements DesktopServerWindowHandler<AbstractContainerMenu, Void> {
     static final String MOD = "draconicevolution";
+    static final String FLOW_GATE = MOD + ":flow_gate";
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
+    static final ResourceLocation FLOW = ResourceLocation.parse("salts_inventory_compat:draconic/flow");
     static final ResourceLocation CONTROL = ResourceLocation.parse("salts_inventory_compat:draconic/control");
     static final ResourceLocation EXTRACT = ResourceLocation.parse("salts_inventory_compat:draconic/extract");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
@@ -46,6 +50,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
 
     static void register() {
         DesktopEnvironment.registerIntegration(MOD, () -> {
+            bind(FLOW_GATE);
             bind(GENERATOR);
             bind(TRANSFUSER);
             bind(DISENCHANTER);
@@ -59,11 +64,12 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new DraconicMachines());
         if (key.equals(DISENCHANTER)) DesktopServerApi.registerNativePayload(type, EXTRACT, DraconicMachines::extract);
+        else if (key.equals(FLOW_GATE)) DesktopServerApi.registerNativePayload(type, FLOW, DraconicMachines::flow);
         else DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
     }
 
     private static boolean supported(AbstractContainerMenu menu) {
-        return menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu;
+        return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -117,6 +123,25 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         mode.set(values[value]);
         mode.validate();
         return true;
+    }
+
+    private static void flow(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (!(context.menu() instanceof FlowGateMenu menu) || !active(context, menu)) return;
+        byte[] data = context.data();
+        if (data.length != 1 + Long.BYTES) return;
+        int signal = Byte.toUnsignedInt(data[0]);
+        long limit = ByteBuffer.wrap(data).getLong(1);
+        if (signal > 1 || limit < 0) return;
+        // The publisher owns the CC override and upper bound on throughput.
+        var buffer = Unpooled.buffer();
+        try {
+            var request = new MCDataByteBuf(buffer, context.player().registryAccess());
+            request.writeString(Long.toString(limit));
+            menu.tile.receivePacketFromClient(request, context.player(), signal);
+            context.broadcastChanges();
+        } finally {
+            buffer.release();
+        }
     }
 
     private static void extract(DesktopServerPayloadContext<AbstractContainerMenu> context) {

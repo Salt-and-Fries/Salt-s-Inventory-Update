@@ -3,6 +3,8 @@ package com.salts_inventory_update.compat.draconic;
 import codechicken.lib.data.MCDataByteBuf;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.gui.modular.ModularGuiContainer;
+import codechicken.lib.gui.modular.elements.GuiElement;
+import codechicken.lib.gui.modular.elements.GuiTextField;
 import codechicken.lib.gui.modular.lib.GuiRender;
 import codechicken.lib.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
@@ -10,8 +12,11 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import io.netty.buffer.Unpooled;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,7 +26,7 @@ import net.minecraft.world.inventory.Slot;
 
 /** The original provider still builds, measures, paints and operates every
  * component. SIU owns the frame, slot contents and shared cursor. */
-public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> {
+public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> implements DesktopNativeTextInput {
     private static final ThreadLocal<DraconicWindow<?>> ACTIVE = new ThreadLocal<>();
     private double pointerX = -10000;
     private double pointerY = -10000;
@@ -104,17 +109,45 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         return true;
     }
 
-    public static boolean extract(Object tile, Consumer<MCDataOutput> write, int action) {
+    @Override public boolean desktopNativeTextInputFocused() {
+        return getMenu() instanceof FlowGateMenu && focused(getModularGui().getRoot());
+    }
+
+    private static boolean focused(GuiElement<?> parent) {
+        if (parent instanceof GuiTextField edit) return edit.isFocused();
+        for (var child : parent.getChildren()) if (child.isEnabled() && focused(child)) return true;
+        return false;
+    }
+
+    public static boolean tileAction(Object tile, Consumer<MCDataOutput> write, int action) {
         var owner = ACTIVE.get();
-        if (owner == null || !(owner.getMenu() instanceof DisenchanterMenu menu)
-                || menu.tile != tile || action != 1) return false;
+        if (owner == null || owner.getMenu().tile != tile) return false;
+        var menu = owner.getMenu();
+        boolean extract = menu instanceof DisenchanterMenu && action == 1;
+        boolean gate = menu instanceof FlowGateMenu && (action == 0 || action == 1);
+        if (!extract && !gate) return false;
         var buffer = Unpooled.buffer();
         try {
             var request = new MCDataByteBuf(buffer, menu.player.registryAccess());
             write.accept(request);
-            var key = request.readResourceLocation();
-            DesktopClientApi.routeNativePayload(owner, DraconicMachines.EXTRACT,
-                    key.toString().getBytes(StandardCharsets.UTF_8));
+            if (gate) {
+                String number = request.readString();
+                if (!number.isEmpty()) {
+                    long limit;
+                    try {
+                        limit = Long.parseLong(number);
+                    } catch (NumberFormatException invalidRate) {
+                        // The native gate leaves its old rate unchanged on invalid or overflowing input.
+                        return true;
+                    }
+                    if (limit >= 0) DesktopClientApi.routeNativePayload(owner, DraconicMachines.FLOW,
+                            ByteBuffer.allocate(1 + Long.BYTES).put((byte) action).putLong(limit).array());
+                }
+            } else {
+                var key = request.readResourceLocation();
+                DesktopClientApi.routeNativePayload(owner, DraconicMachines.EXTRACT,
+                        key.toString().getBytes(StandardCharsets.UTF_8));
+            }
         } finally {
             buffer.release();
         }
