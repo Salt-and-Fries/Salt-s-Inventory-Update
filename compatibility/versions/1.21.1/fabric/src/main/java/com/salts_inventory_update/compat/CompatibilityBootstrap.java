@@ -32,7 +32,7 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeCommon");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeCommon");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeCommon");
-        initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenAppliances", "initializeCommon");
+        initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("extendeddrawersaddon", "com.salts_inventory_update.compat.extendeddrawersaddon.ExtendedDrawersAddonIntegration", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("tiered", "com.salts_inventory_update.compat.tieredz.TieredZIntegration", "initializeCommon");
@@ -84,7 +84,7 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeClient");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeClient");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeClient");
-        initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenWindows", "initializeClient");
+        initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenClient", "initializeClient");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());
         initialize("graveyard", "com.salts_inventory_update.compat.graveyard.GraveyardNativeUi", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("betterend", "com.salts_inventory_update.compat.betterend.BetterEndNativeUi", "initialize");

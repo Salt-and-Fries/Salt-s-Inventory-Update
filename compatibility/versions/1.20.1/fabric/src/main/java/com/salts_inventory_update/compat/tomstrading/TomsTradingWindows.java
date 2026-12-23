@@ -51,7 +51,7 @@ public final class TomsTradingWindows {
     private static int number(Object o,String method){return ((Number)ForeignMenuAccess.invoke(o,method)).intValue();}
     private static <R> R input(DesktopInputContext<AbstractContainerMenu,Void> c,Slot slot,Supplier<R> action){
         var before=POINTER.get();var screen=screen(c.model());
-        var access=(com.salts_inventory_update.compat.nativewindows.mixin.TomsTradingHoverAccess)screen;
+        var access=(com.salts_inventory_update.compat.nativewindows.mixin.NativeHoverAccess)screen;
         var previousSlot=access.salts_inventory_compat$hoveredSlot();
         POINTER.set(new Pointer(screen,slot,c));access.salts_inventory_compat$hoveredSlot(slot);
         try{return action.get();}finally{access.salts_inventory_compat$hoveredSlot(previousSlot);if(before==null)POINTER.remove();else POINTER.set(before);}

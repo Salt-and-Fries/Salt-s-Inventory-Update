@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "KitchenNetworkMixin",
+    "KitchenBookMixin",
+    "KitchenProviderMixin",
     "OccultSatchelMixin",
     "OccultTabletMixin",
     "OccultRemoteMixin",
@@ -34,6 +37,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "KitchenScreenMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",
     "OccultAgeBarMixin",
@@ -69,7 +73,7 @@
     "TravelersWrapperUpdateMixin",
     "TravelersPacketSenderMixin",
     "NativeGuiScreenAccessor",
-    "TomsTradingHoverAccess",
+    "NativeHoverAccess",
     "NativeScreenGeometryAccess",
     "NativeMerchantScreenAccess"
   ],

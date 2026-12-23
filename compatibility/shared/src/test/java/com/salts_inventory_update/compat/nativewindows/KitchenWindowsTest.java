@@ -31,6 +31,24 @@ final class KitchenWindowsTest {
         }
     }
 
+    @Test void recipeBookCropsAtThePaperAndRetainsEachSortButton() {
+        var image = new DesktopWindowBounds(0, 0, 176, 174);
+        var buttons = new ArrayList<DesktopNativeView.Widget>();
+        for (int i = 0; i < 5; i++) buttons.add(new DesktopNativeView.Widget(
+                "sort" + i, "SortButton", null, new DesktopWindowBounds(175, 7 + 20 * i, 20, 20), true, true));
+        var layout = KitchenWindows.recipes(new DesktopNativeView("KitchenScreen", image, image, List.of(), buttons));
+        for (int i = 0; i < 12; i++) mapped(layout, cell(102 + 18 * (i % 3), 11 + 18 * (i / 3)), "recipes");
+        for (int i = 0; i < 9; i++) mapped(layout, cell(24 + 18 * (i % 3), 20 + 18 * (i / 3)), "recipes");
+        assertEquals(1, layout.placements(new DesktopWindowBounds(98, -5, 70, 10)).size());
+        for (var button : buttons) {
+            var hit = layout.placements(button.bounds()).get(0);
+            assertTrue(hit.exterior());
+            assertEquals("sorting", hit.regionId());
+            assertEquals(button.bounds().y(), layout.exteriorSourceAt(hit.bounds().x(), hit.bounds().y()).orElseThrow().y());
+        }
+        assertTrue(layout.placements(cell(8, 92)).isEmpty());
+    }
+
     @Test void ovenFitsBothHeatersAndOnlyTheToolRackIsExterior() {
         var layout = layout(KitchenAppliances.OVEN, List.of());
         for (int shift : new int[]{0, -5}) {

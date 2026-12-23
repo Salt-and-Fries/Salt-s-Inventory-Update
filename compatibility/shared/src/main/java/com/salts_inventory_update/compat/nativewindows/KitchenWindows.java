@@ -10,9 +10,29 @@ public final class KitchenWindows {
     private KitchenWindows() {}
 
     public static void initializeClient() {
+        installStorage();
+        NativeWindowPolish.install(KitchenAppliances.MOD, KitchenAppliances.OVEN.menu,
+                view -> compose(KitchenAppliances.OVEN, view));
+    }
+
+    static void installStorage() {
         for (var appliance : KitchenAppliances.values()) {
+            if (appliance == KitchenAppliances.OVEN) continue;
             NativeWindowPolish.install(KitchenAppliances.MOD, appliance.menu, view -> compose(appliance, view));
         }
+    }
+
+    static DesktopNativeLayout recipes(DesktopNativeView view) {
+        // Keep the search box above the paper, both paging arrows and the count
+        // underneath the matrix. The original player cells start at y=91.
+        var layout = DesktopNativeLayout.builder()
+                .keep("recipes", new DesktopWindowBounds(7, -7, 162, 93), 0, 0);
+        var buttons = DesktopNativeView.union(view.widgets().stream()
+                .filter(button -> button.bounds().x() >= 175)
+                .map(DesktopNativeView.Widget::bounds).toList());
+        buttons.ifPresent(rail -> layout.exterior("sorting", rail, 162 + DesktopInsets.SALT.left() + DesktopInsets.SALT.right(),
+                DesktopInsets.SALT.top() + rail.y() + 7));
+        return layout.build();
     }
 
     static DesktopNativeLayout compose(KitchenAppliances appliance, DesktopNativeView view) {
