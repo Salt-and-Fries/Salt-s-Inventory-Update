@@ -206,7 +206,13 @@ def selection(mc, scenario):
         files = [{"project_id": "254268", "version_id": "8949980", "curseforge": True,
                   "filename": "torchmaster-fabric-1.21.1-21.1.13.jar", "size": 184884,
                   "sha512": "b29690415f707bb059e222209d11f06a34de24f4666db81e45e1b950bb6866a2"
-                            "91a9c1ff459d38722355beeb0ea3b88220979111347b001b5571778f724fd5f0"}]
+                            "91a9c1ff459d38722355beeb0ea3b88220979111347b001b5571778f724fd5f0"},
+                 # The Fabric release includes owo-sentinel, which otherwise
+                 # launches an interactive installer before opening the game.
+                 {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
+                  "filename": "owo-lib-0.12.15.4+1.21.jar",
+                  "sha512": "b9c79035c912ef043722f2a1f0bc0166e0ca047ea5237a86f23198dea487289e"
+                            "0a0f92a96e46bd683ffc39e4190b95450d13456b14f6280587635b51c9393a1b"}]
     elif scenario == "dank":
         release, version, size, digest = dank.FABRIC[mc]
         files = [{"project_id": "335673", "version_id": str(release), "filename": f"dankstorage-fabric-{mc}-{version}.jar",
