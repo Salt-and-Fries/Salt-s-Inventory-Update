@@ -1958,6 +1958,10 @@ final class NativeReference {
                 steps.add(new Step(label, () -> Client.click(containerScreen(), 190, 92),
                         () -> GadgetFixture.materials(containerScreen()) == materials, 6, () -> capture(label, id)));
             }
+            steps.add(new Step(name + "-blank", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item("buildinggadgets2:template")), 5, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(1).hasItem(), 6, () -> {}));
             steps.add(new Step(name + "-type", () -> {
                 Client.click(containerScreen(), 35, 0);
                 EnderIoFixture.typeName(containerScreen(), GadgetFixture.EDIT);

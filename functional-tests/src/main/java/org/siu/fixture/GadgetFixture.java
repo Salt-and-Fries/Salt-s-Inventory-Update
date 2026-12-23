@@ -30,9 +30,35 @@ public final class GadgetFixture {
         level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
-        player.getInventory().setItem(9, new ItemStack(items.apply(name.equals(TABLE) ? LASER : COPY)));
-        if (name.equals(TABLE)) player.getInventory().setItem(10, new ItemStack(items.apply(CARD)));
+        var tool = new ItemStack(items.apply(name.equals(TABLE) ? LASER : COPY));
+        var supply = new ItemStack(items.apply(name.equals(TABLE) ? CARD : "buildinggadgets2:template"));
+        if (name.equals(TEMPLATE)) sample((net.minecraft.server.level.ServerLevel) level, tool, supply);
+        player.getInventory().setItem(9, tool);
+        player.getInventory().setItem(10, supply);
         player.inventoryMenu.broadcastFullState();
+    }
+
+    private static final String BUILDING = "com.direwolf20.buildinggadgets2.";
+
+    private static void sample(net.minecraft.server.level.ServerLevel level, ItemStack gadget, ItemStack template) {
+        try {
+            var nbt = Class.forName(BUILDING + "util.GadgetNBT");
+            var uuid = nbt.getMethod("setUUID", ItemStack.class);
+            var source = uuid.invoke(null, gadget);
+            uuid.invoke(null, template);
+            nbt.getMethod("setCopyUUID", ItemStack.class).invoke(null, gadget);
+            var state = Class.forName(BUILDING + "util.datatypes.StatePos").getConstructor(
+                    net.minecraft.world.level.block.state.BlockState.class, BlockPos.class);
+            var shape = new java.util.ArrayList<>();
+            shape.add(state.newInstance(Blocks.STONE.defaultBlockState(), BlockPos.ZERO));
+            shape.add(state.newInstance(Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.above()));
+            var data = Class.forName(BUILDING + "common.worlddata.BG2Data");
+            var world = data.getMethod("get", net.minecraft.server.level.ServerLevel.class)
+                    .invoke(null, level.getServer().overworld());
+            data.getMethod("addToCopyPaste", java.util.UUID.class, java.util.ArrayList.class).invoke(world, source, shape);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Preparing two-block template", failure);
+        }
     }
 
     public static ItemStack filter(ServerPlayer player, ItemStack laser, Function<String, Item> items) {
@@ -72,8 +98,14 @@ public final class GadgetFixture {
 
     public static boolean saved(AbstractContainerMenu menu) {
         try {
-            var gadget = Class.forName("com.direwolf20.buildinggadgets2.util.GadgetNBT");
-            return EDIT.equals(gadget.getMethod("getTemplateName", ItemStack.class).invoke(null, menu.getSlot(0).getItem()));
+            var gadget = Class.forName(BUILDING + "util.GadgetNBT");
+            var tool = menu.getSlot(0).getItem();
+            var template = menu.getSlot(1).getItem();
+            var copied = gadget.getMethod("hasCopyUUID", ItemStack.class);
+            if (tool.getCount() != 1 || !Boolean.TRUE.equals(copied.invoke(null, tool))) return false;
+            if (!template.isEmpty() && (template.getCount() != 1 || !Boolean.TRUE.equals(copied.invoke(null, template)))) return false;
+            return EDIT.equals(gadget.getMethod("getTemplateName", ItemStack.class)
+                    .invoke(null, template.isEmpty() ? tool : template));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Reading gadget template", failure);
         }

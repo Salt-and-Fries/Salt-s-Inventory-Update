@@ -3804,7 +3804,8 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 RouterProbe.layout(label, "router");
             }
-            if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-") || label.equals("carving-auto")) {
+            if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
+                    || label.startsWith("id-") || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -5821,6 +5822,15 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
+        if (SCENARIO.equals("dynamics")) {
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                String[] route = entry.split("=", 3);
+                if (List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
+                    addItemIntegration(route[0], route[1], route[2]);
+                else addContainer(route[0], route[1], 0, route[2]);
+            }
+            return;
+        }
         if (SCENARIO.equals("modular")) {
             addContainer("mr-router", "modularrouters:modular_router", 0, "modularrouters:modular_router");
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
@@ -7362,8 +7372,15 @@ public final class InWorldGameplayHarness {
                 clickProjected(new DesktopWindowBounds(35, 0, 1, 1), -1);
                 EnderIoFixture.typeName(screen(), GadgetFixture.EDIT);
             }, () -> GadgetFixture.typed(owner.get()), () -> {}, 6);
+            add(name + "-renamed", () -> clickProjected(new DesktopWindowBounds(190, 22, 1, 1), -1),
+                    () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-renamed"), 8);
+            add(name + "-renamed-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-renamed-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-blank", () -> pickup.accept(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-insert", () -> clickSlot(1, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(1).hasItem() && GadgetFixture.typed(owner.get()), () -> {}, 6);
             add(name + "-saved", () -> clickProjected(new DesktopWindowBounds(190, 22, 1, 1), -1),
-                    () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-saved"), 8);
+                    () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-saved"), 14);
             add(name + "-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             return;
