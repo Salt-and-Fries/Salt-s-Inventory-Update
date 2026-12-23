@@ -66,6 +66,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -1367,6 +1368,57 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void routerSettings(String id) {
+        boolean[] initial = new boolean[1];
+        steps.add(new Step("mr-eco", () -> {
+            initial[0] = RouterFixture.eco(mc.player.containerMenu);
+            Client.click(containerScreen(), 140, 18);
+        }, () -> RouterFixture.eco(mc.player.containerMenu) != initial[0], 7, () -> capture("mr-eco", id)));
+        steps.add(new Step("mr-socket", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(RouterFixture.PULLER)), 5, () -> {}));
+        steps.add(new Step("mr-installed", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(RouterFixture.MODULE)),
+                () -> RouterFixture.installed(mc.player.containerMenu, Client.item(RouterFixture.PULLER))
+                        && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> capture("mr-installed", id)));
+        steps.add(new Step("mr-hover", () -> {
+            var slot = mc.player.containerMenu.getSlot(RouterFixture.MODULE);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 7, () -> {}));
+        steps.add(new Step("mr-child", () -> {
+            var slot = mc.player.containerMenu.getSlot(RouterFixture.MODULE);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
+        }, () -> mc.player.containerMenu != mc.player.inventoryMenu
+                && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                8, () -> capture("mr-child", id)));
+        machinePage("mr-back", id, 9, 8, id);
+        steps.add(new Step("mr-persisted", () -> server(p -> require(
+                RouterFixture.installed(p.containerMenu, Client.item(RouterFixture.PULLER))
+                        && RouterFixture.eco(p.containerMenu) != initial[0] && p.containerMenu.getCarried().isEmpty()
+                        && p.getInventory().getItem(9).isEmpty(), "Router settings or module missing after return")),
+                () -> true, 5, () -> {}));
+    }
+
+    private void routerFilter(String id) {
+        ItemStack[] before = new ItemStack[1];
+        steps.add(new Step("mr-toggle", () -> {
+            before[0] = mc.player.getMainHandItem().copy();
+            Client.click(containerScreen(), 15, 83);
+        }, () -> !ItemStack.matches(before[0], mc.player.getMainHandItem()), 9, () -> capture("mr-toggle", id)));
+        steps.add(new Step("mr-ghost-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 5, 5, () -> {}));
+        steps.add(new Step("mr-ghost", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> RouterFixture.copied(mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                8, () -> capture("mr-ghost", id)));
+        steps.add(new Step("mr-check", () -> server(p -> require(
+                RouterFixture.copied(p.containerMenu, p.containerMenu.getCarried())
+                        && !ItemStack.matches(before[0], p.getMainHandItem()), "Filter or settings did not reach server")),
+                () -> true, 6, () -> {}));
+        steps.add(new Step("mr-put", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 5, 5, () -> {}));
+        steps.add(new Step("mr-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> !mc.player.containerMenu.getSlot(0).hasItem() && mc.player.containerMenu.getCarried().isEmpty(),
+                6, () -> {}));
+    }
+
     private void readLore() {
         steps.add(new Step("aether-lore-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
@@ -1522,6 +1574,7 @@ final class NativeReference {
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
             if (id.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
             if (id.equals(AetherFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.SAMPLE)));
+            if (id.equals(RouterFixture.PULLER)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1566,6 +1619,7 @@ final class NativeReference {
                     capture(name, id);
                 }));
         if (id.equals(AetherFixture.BOOK)) readLore();
+        if (id.equals(RouterFixture.PULLER)) routerFilter(id);
         if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT
@@ -2845,6 +2899,7 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
+            if (name.equals("mr-router")) RouterFixture.prepare(p, Client.item(RouterFixture.PULLER));
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
@@ -3172,6 +3227,7 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
         if (name.startsWith("mek-formed-logic-")) {
             boolean fusion = name.endsWith("fusion");

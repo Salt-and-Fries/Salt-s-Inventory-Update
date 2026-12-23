@@ -1,0 +1,42 @@
+package org.siu.fixture;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Shared physical inputs for the stock and hosted Modular Routers probes. */
+public final class RouterFixture {
+    public static final String ROUTER = "modularrouters:modular_router";
+    public static final String PULLER = "modularrouters:puller_module_1";
+    public static final String BASIC = "modularrouters:module_basic";
+    public static final int MODULE = 37;
+
+    private RouterFixture() {}
+
+    public static void prepare(ServerPlayer owner, Item module) {
+        owner.getInventory().clearContent();
+        owner.getInventory().setItem(9, new ItemStack(module));
+        owner.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean installed(AbstractContainerMenu menu, Item item) {
+        return menu.slots.size() > MODULE && menu.getSlot(MODULE).getItem().is(item);
+    }
+
+    public static boolean eco(AbstractContainerMenu menu) {
+        try {
+            var router = menu.getClass().getMethod("getRouter").invoke(menu);
+            return (boolean) router.getClass().getMethod("getEcoMode").invoke(router);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the active router", failure);
+        }
+    }
+
+    public static boolean copied(AbstractContainerMenu menu, ItemStack carried) {
+        var filter = menu.getSlot(0).getItem();
+        return filter.is(Items.DIAMOND) && filter.getCount() == 1
+                && carried.is(Items.DIAMOND) && carried.getCount() == 5;
+    }
+}

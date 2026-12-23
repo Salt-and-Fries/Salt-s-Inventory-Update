@@ -4,6 +4,10 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1", "26.1.2", "26.2")
 BASE = "modularrouters:"
 ROUTER = BASE + "modular_router"
+PULLER = BASE + "puller_module_1"
+ROUTER_STEPS = ("mr-eco", "mr-installed", "mr-back")
+FILTER_STEPS = ("mr-toggle", "mr-ghost")
+FRAMES = ROUTER_STEPS + FILTER_STEPS + ("mr-child",)
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
 

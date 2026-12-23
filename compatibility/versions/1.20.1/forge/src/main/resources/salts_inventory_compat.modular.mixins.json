@@ -4,5 +4,6 @@
   "package": "com.salts_inventory_update.compat.modular.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["RouterOwnerMixin", "RouterLocatorAccess", "RouterSettingsReader"],
+  "client": ["RouterInputMixin"],
   "injectors": { "defaultRequire": 1 }
 }

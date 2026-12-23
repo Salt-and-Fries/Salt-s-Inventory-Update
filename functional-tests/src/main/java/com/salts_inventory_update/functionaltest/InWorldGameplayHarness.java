@@ -55,6 +55,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -3666,6 +3667,7 @@ public final class InWorldGameplayHarness {
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
                 if (label.equals("mek-qio-linked")) prepareQio(pos);
+                if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module());
                 if (connectedCable) {
                     var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
                     var south = pos.south();
@@ -3788,6 +3790,11 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.equals("mr-router")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                RouterProbe.layout(label, "router");
+            }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-") || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4073,6 +4080,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (label.equals("mr-router")) RouterProbe.placed();
         if (label.startsWith("mek-formed-logic-")) {
             boolean fusion = label.endsWith("fusion");
             add(label + "-select", () -> {
@@ -5328,6 +5336,72 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> {}, 6);
+        }
+    }
+
+    private static final class RouterProbe {
+        private static net.minecraft.world.item.Item module() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
+        }
+
+        private static void source(String name, int count) {
+            add(name + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add(name + "-take", () -> {
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == count, () -> {}, 5);
+        }
+
+        private static void placed() {
+            boolean[] initial = new boolean[1];
+            add("mr-eco", () -> {
+                initial[0] = RouterFixture.eco(currentSession().menu());
+                clickProjected(new DesktopWindowBounds(132, 10, 16, 16), -1);
+            }, () -> RouterFixture.eco(currentSession().menu()) != initial[0], () -> capture("mr-eco"), 7);
+            add("mr-eco-state", () -> server(() -> RouterFixture.eco(serverMenu()) != initial[0]),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-eco-server", Boolean.TRUE.equals(task.join())), 5);
+            source("mr-socket", 1);
+            add("mr-installed", () -> clickSlot(RouterFixture.MODULE, left()),
+                    () -> carried() == 0 && RouterFixture.installed(currentSession().menu(), module()),
+                    () -> capture("mr-installed"), 7);
+            machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
+            machinePage("mr-back", () -> clickProjected(new DesktopWindowBounds(8, 7, 2, 2), -1),
+                    RouterFixture.ROUTER, "router");
+            add("mr-restored", () -> server(() -> RouterFixture.installed(serverMenu(), module())
+                            && RouterFixture.eco(serverMenu()) != initial[0] && player().inventoryMenu.getCarried().isEmpty()
+                            && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check("mr-installed-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void held() {
+            ItemStack[] before = new ItemStack[1];
+            add("mr-toggle", () -> {
+                before[0] = mc.player.getMainHandItem().copy();
+                clickProjected(new DesktopWindowBounds(7, 75, 16, 16), -1);
+            }, () -> !ItemStack.matches(before[0], mc.player.getMainHandItem()), () -> capture("mr-toggle"), 9);
+            add("mr-toggle-state", () -> server(() -> !ItemStack.matches(before[0], player().getMainHandItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-toggle-server", Boolean.TRUE.equals(task.join())), 5);
+            source("mr-ghost", 5);
+            add("mr-ghost", () -> clickSlot(0, left()),
+                    () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                    () -> capture("mr-ghost"), 8);
+            add("mr-ghost-state", () -> server(() -> RouterFixture.copied(serverMenu(), player().inventoryMenu.getCarried())),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-ghost-server", Boolean.TRUE.equals(task.join())), 5);
+            add("mr-ghost-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            add("mr-ghost-clear", () -> clickSlot(0, left()), () -> !currentSession().menu().getSlot(0).hasItem()
+                    && carried() == 0, () -> {}, 5);
+            add("mr-ghost-verify", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                            && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(Items.DIAMOND) == 5),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-ghost-conserved", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void layout(String label, String region) {
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                    && Boolean.FALSE.equals(field(definition, "failed"))
+                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals(region)));
         }
     }
 
@@ -14412,6 +14486,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void machinePage(String name, Runnable press, String target) {
+        machinePage(name, press, target, "machine");
+    }
+
+    private static void machinePage(String name, Runnable press, String target, String region) {
         int[] previous = new int[1];
         add(name, () -> {
             previous[0] = currentSession().sessionId();
@@ -14423,7 +14501,7 @@ public final class InWorldGameplayHarness {
             if (name.startsWith("mek-portable-"))
                 check(name + "-retained", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             check(name + "-replaced", activeWindow != null && windowSession(previous[0]) == null
-                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")));
+                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals(region)));
             capture(name);
         }, 8);
         add(name + "-server", () -> server(() -> serverMenu().getType() == registryValue("MENU", target)
@@ -15158,6 +15236,7 @@ public final class InWorldGameplayHarness {
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
+                if (itemId.equals(RouterFixture.PULLER)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
                 if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
@@ -15239,6 +15318,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4
@@ -15252,6 +15332,7 @@ public final class InWorldGameplayHarness {
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
+        if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
         if (chisel) chiselActions(label);
         if (magnet) {

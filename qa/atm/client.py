@@ -612,7 +612,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
+        frames.update(modular.FRAMES)
         required.update(name + "-menu-type" for name in menus)
+        required.update(name + "-layout" for name in menus)
+        required.update({"mr-eco-server", "mr-child-replaced", "mr-back-replaced", "mr-installed-server",
+                         "mr-toggle-server", "mr-ghost-server", "mr-ghost-conserved"})
         required.update(name + suffix for name in modular.held(mc)
                         for suffix in ("-server-lock", "-client-lock"))
     elif scenario == "aether":
