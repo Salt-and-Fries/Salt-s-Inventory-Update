@@ -831,8 +831,17 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for name in ("de-flux_gate", "de-fluid_gate"):
                 required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
                 controls.update((name + "-minFlow", name + "-maxFlow"))
+            for name in ("de-grinder", "de-entity_detector", "de-entity_detector_advanced"):
+                required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed", "restored"))
+                frames.add(name + "-expanded")
+                controls.add(name + "-match")
+                if name == "de-grinder":
+                    controls.update(name + "-" + key for key in ("area", "items", "xp"))
+                    required.update(("de-grinder-blocked", "de-grinder-weapon"))
+                else:
+                    controls.update((name + "-range", name + "-signal"))
             required.update(("de-jei-target", "de-rollback", "de-conserved", "de-crafting-server"))
-            frames.update(("de-jei", "de-fusion-ready", "de-fusion-started"))
+            frames.update(("de-weapon", "de-jei", "de-fusion-ready", "de-fusion-started"))
             frames.update(controls | {"de-fueled", "de-choose", "de-extracted", "de-redstone-tip"})
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")

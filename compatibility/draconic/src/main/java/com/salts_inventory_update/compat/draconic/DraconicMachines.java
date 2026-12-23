@@ -3,10 +3,13 @@ package com.salts_inventory_update.compat.draconic;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
+import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
@@ -33,9 +36,13 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static final String MOD = "draconicevolution";
     static final String FLOW_GATE = MOD + ":flow_gate";
     static final String FUSION = MOD + ":fusion_crafting_core";
+    static final String DETECTOR = MOD + ":entity_detector";
+    static final String GRINDER = MOD + ":grinder";
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
+    static final ResourceLocation FILTER = DraconicVersion.channel("filter");
+    static final ResourceLocation SIGNAL = DraconicVersion.channel("signal");
     static final ResourceLocation CRAFT = DraconicVersion.channel("craft");
     static final ResourceLocation TRANSFER = DraconicVersion.channel("transfer");
     static final ResourceLocation FLOW = DraconicVersion.channel("flow");
@@ -56,6 +63,8 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
             bind(FUSION);
             bind(TRANSFUSER);
             bind(DISENCHANTER);
+            bind(GRINDER);
+            bind(DETECTOR);
         });
     }
 
@@ -65,7 +74,11 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         DraconicVersion.bind(type);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new DraconicMachines());
-        if (key.equals(FUSION)) {
+        if (key.equals(GRINDER) || key.equals(DETECTOR)) {
+            DesktopServerApi.registerNativePayload(type, FILTER, DraconicFilters::apply);
+            DesktopServerApi.registerNativePayload(type, SIGNAL, DraconicMachines::signal);
+            if (key.equals(GRINDER)) DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
+        } else if (key.equals(FUSION)) {
             DesktopServerApi.registerNativePayload(type, CRAFT, DraconicMachines::craft);
             DesktopServerApi.registerNativePayload(type, TRANSFER, DraconicMachines::transfer);
         } else if (key.equals(DISENCHANTER)) DesktopServerApi.registerNativePayload(type, EXTRACT, DraconicMachines::extract);
@@ -75,7 +88,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
 
     private static boolean supported(AbstractContainerMenu menu) {
         return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu
-                || menu instanceof FusionCraftingCoreMenu;
+                || menu instanceof FusionCraftingCoreMenu || menu instanceof GrinderMenu || menu instanceof EntityDetectorMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -92,7 +105,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
                         && machine.tile == tile && machine.tile.getLevel() == player.level() && menu.stillValid(player));
     }
 
-    private static boolean active(DesktopServerPayloadContext<AbstractContainerMenu> context, DETileMenu<?> menu) {
+    static boolean active(DesktopServerPayloadContext<AbstractContainerMenu> context, DETileMenu<?> menu) {
         var player = context.player();
         return context.visible() && player == menu.player && !player.isSpectator()
                 && player.level() == menu.tile.getLevel() && menu.stillValid(player);
@@ -102,6 +115,10 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         if (field == null || !field.flags().allowClientControl) return false;
         if (menu.tile instanceof IRSSwitchable && field == menu.tile.getDataManager().getDataByName("rs_mode")) return true;
         if (menu instanceof GeneratorMenu generator) return field == generator.tile.mode;
+        if (menu instanceof GrinderMenu grinder) {
+            var tile = grinder.tile;
+            return field == tile.aoe || field == tile.showAOE || field == tile.collectItems || field == tile.collectXP;
+        }
         if (menu instanceof TransfuserMenu charger) {
             if (field == charger.tile.balancedMode) return true;
             for (var port : charger.tile.ioModes) if (field == port) return true;
@@ -119,6 +136,9 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
             if (!setMode(mode, value)) return;
         } else if (field instanceof ManagedBool flag && value <= 1) {
             flag.set(value != 0);
+        } else if (field instanceof ManagedByte area && menu instanceof GrinderMenu grinder
+                && area == grinder.tile.aoe && value >= 1 && value <= grinder.tile.getMaxAOE()) {
+            area.set(value);
         } else return;
         context.broadcastChanges();
     }
@@ -129,6 +149,28 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         mode.set(values[value]);
         mode.validate();
         return true;
+    }
+
+    private static void signal(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (!(context.menu() instanceof DETileMenu<?> menu) || !active(context, menu)) return;
+        byte[] data = context.data();
+        if (data.length != 2) return;
+        int action = Byte.toUnsignedInt(data[0]);
+        int value = Byte.toUnsignedInt(data[1]);
+        // Detector actions 0..7 select step size, 8 toggles pulse mode.
+        // Grinder action 1 claims all XP, one, five or ten levels.
+        if (menu instanceof EntityDetectorMenu) {
+            if (action > 8 || value > (action == 8 ? 0 : 1)) return;
+        } else if (!(menu instanceof GrinderMenu) || action != 1 || value > 3) return;
+        var buffer = Unpooled.buffer();
+        try {
+            var request = DraconicVersion.request(buffer, context.player());
+            request.writeByte(value);
+            menu.tile.receivePacketFromClient(request, context.player(), action);
+            context.broadcastChanges();
+        } finally {
+            buffer.release();
+        }
     }
 
     private static void flow(DesktopServerPayloadContext<AbstractContainerMenu> context) {

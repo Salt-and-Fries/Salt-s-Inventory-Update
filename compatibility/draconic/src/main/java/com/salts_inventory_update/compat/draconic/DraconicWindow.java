@@ -8,13 +8,20 @@ import codechicken.lib.gui.modular.lib.GuiRender;
 import codechicken.lib.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
+import com.brandon3055.brandonscore.lib.entityfilter.FilterBase;
+import com.brandon3055.brandonscore.lib.entityfilter.FilterType;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
+import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -28,16 +35,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** The original provider still builds, measures, paints and operates every
  * component. SIU owns the frame, slot contents and shared cursor. */
-public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> implements DesktopNativeTextInput {
+public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> implements DesktopNativeTextInput, DesktopNativeModal {
+    private final @Nullable DraconicExpansion expansion;
     private static final ThreadLocal<DraconicWindow<?>> ACTIVE = new ThreadLocal<>();
     private double pointerX = -10000;
     private double pointerY = -10000;
 
     DraconicWindow(T menu, Inventory player, Component title, ContainerGuiProvider<T> provider) {
         super(menu, player, provider);
+        expansion = provider instanceof DraconicExpansion view ? view : null;
+        syncExpansion();
         getModularGui().setGuiTitle(title);
         getModularGui().renderScreenBackground(false);
     }
@@ -55,6 +66,16 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         topPos = (int) root.yMin();
         imageWidth = (int) root.xSize();
         imageHeight = (int) root.ySize();
+    }
+
+    private void syncExpansion() {
+        if (expansion != null && getMenu() instanceof DraconicExpansion.Layout panel)
+            panel.siu$expanded(expansion.siu$expanded());
+    }
+
+    @Override public @Nullable DesktopWindowBounds desktopNativeModalBounds() {
+        return expansion != null && expansion.siu$expanded()
+                ? new DesktopWindowBounds(0, 0, imageWidth, imageHeight + 15) : null;
     }
 
     public double pointerX() { return pointerX; }
@@ -128,7 +149,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         // GuiScrolling checks its own cached hover in blockMouseOver(child),
         // but CCL visits children before their parent. On entry the first pass
         // updates the viewport, the second resolves the clipped list buttons.
-        if (getMenu() instanceof DisenchanterMenu) root.updateMouseOver(x, y, false);
+        if (getMenu() instanceof DisenchanterMenu || expansion != null) root.updateMouseOver(x, y, false);
         return withOwner(() -> release ? getModularGui().mouseReleased(x, y, button) : getModularGui().mouseClicked(x, y, button));
     }
 
@@ -145,9 +166,28 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         try {
             return action.getAsBoolean();
         } finally {
+            syncExpansion();
             if (previous == null) ACTIVE.remove();
             else ACTIVE.set(previous);
         }
+    }
+
+    @Override public boolean keyPressed(int key, int scan, int modifiers) {
+        return expansion == null ? super.keyPressed(key, scan, modifiers)
+                : withOwner(() -> super.keyPressed(key, scan, modifiers));
+    }
+
+    @Override public boolean charTyped(char character, int modifiers) {
+        return expansion == null ? super.charTyped(character, modifiers)
+                : withOwner(() -> super.charTyped(character, modifiers));
+    }
+
+    public static boolean filter(Object filter, int action, int id, @Nullable FilterType type, @Nullable FilterBase node) {
+        var owner = ACTIVE.get();
+        if (owner == null || DraconicFilters.filter(owner.getMenu()) != filter) return false;
+        DesktopClientApi.routeNativePayload(owner, DraconicMachines.FILTER,
+                DraconicFilters.request(action, id, type, node, owner.getMenu().getCarried()));
+        return true;
     }
 
     public static boolean control(Object manager, IManagedData field) {
@@ -156,6 +196,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         if (!DraconicMachines.allowed(owner.getMenu(), field)) return true;
         int value;
         if (field instanceof ManagedEnum<?> mode) value = mode.get().ordinal();
+        else if (field instanceof ManagedByte area) value = area.get();
         else if (field instanceof ManagedBool flag) value = flag.get() ? 1 : 0;
         else return true;
         DesktopClientApi.routeNativePayload(owner, DraconicMachines.CONTROL, new byte[]{(byte) field.getIndex(), (byte) value});
@@ -163,7 +204,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
     }
 
     @Override public boolean desktopNativeTextInputFocused() {
-        return getMenu() instanceof FlowGateMenu && focused(getModularGui().getRoot());
+        return (getMenu() instanceof FlowGateMenu || expansion != null) && focused(getModularGui().getRoot());
     }
 
     private static boolean focused(GuiElement<?> parent) {
@@ -191,12 +232,16 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         }
         boolean extract = menu instanceof DisenchanterMenu && action == 1;
         boolean gate = menu instanceof FlowGateMenu && (action == 0 || action == 1);
-        if (!extract && !gate) return false;
+        boolean signal = menu instanceof GrinderMenu && action == 1
+                || menu instanceof EntityDetectorMenu && action >= 0 && action <= 8;
+        if (!extract && !gate && !signal) return false;
         var buffer = Unpooled.buffer();
         try {
             var request = DraconicVersion.request(buffer, menu.player);
             write.accept(request);
-            if (gate) {
+            if (signal) {
+                DesktopClientApi.routeNativePayload(owner, DraconicMachines.SIGNAL, new byte[]{(byte) action, request.readByte()});
+            } else if (gate) {
                 String number = request.readString();
                 if (!number.isEmpty()) {
                     long limit;

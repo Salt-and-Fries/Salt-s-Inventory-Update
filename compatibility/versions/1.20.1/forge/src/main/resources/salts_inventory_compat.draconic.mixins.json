@@ -7,6 +7,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": ["DraconicViewerMixin"],
   "client": ["DraconicPointerMixin", "DraconicHeadingMixin", "DraconicControlMixin", "DraconicTileActionMixin",
-             "DraconicFusionMixin", "DraconicNetworkMixin"],
+             "DraconicFusionMixin", "DraconicNetworkMixin", "DraconicFilterMixin",
+             "DraconicExpansionMixin", "DraconicLayoutMixin"],
   "injectors": { "defaultRequire": 1 }
 }

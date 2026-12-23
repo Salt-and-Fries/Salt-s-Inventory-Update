@@ -2,11 +2,15 @@ package com.salts_inventory_update.compat.draconic;
 
 import com.brandon3055.draconicevolution.client.gui.DisenchanterGui;
 import com.brandon3055.draconicevolution.client.gui.EnergyTransfuserGui;
+import com.brandon3055.draconicevolution.client.gui.EntityDetectorGui;
 import com.brandon3055.draconicevolution.client.gui.FlowGateGui;
+import com.brandon3055.draconicevolution.client.gui.GrinderGui;
 import com.brandon3055.draconicevolution.client.gui.FusionCraftingCoreGui;
 import com.brandon3055.draconicevolution.client.gui.GeneratorGui;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
+import com.brandon3055.draconicevolution.inventory.GrinderMenu;
 import com.brandon3055.draconicevolution.inventory.FusionCraftingCoreMenu;
 import com.brandon3055.draconicevolution.inventory.GeneratorMenu;
 import com.brandon3055.draconicevolution.inventory.TransfuserMenu;
@@ -29,6 +33,10 @@ public final class DraconicClient {
         DesktopClientApi.onClientStarted(client -> {
             DraconicMachines.register();
             DesktopEnvironment.registerIntegration(DraconicMachines.MOD, () -> {
+                install(DraconicMachines.DETECTOR, 177, (menu, player, title) -> new DraconicWindow<>(
+                        (EntityDetectorMenu) menu, player, title, new EntityDetectorGui()));
+                install(DraconicMachines.GRINDER, 104, (menu, player, title) -> new DraconicWindow<>(
+                        (GrinderMenu) menu, player, title, new GrinderGui()));
                 install(DraconicMachines.FLOW_GATE, 84, (menu, player, title) -> new DraconicWindow<>(
                         (FlowGateMenu) menu, player, title, new FlowGateGui()));
                 install(DraconicMachines.FUSION, 129, (menu, player, title) -> new DraconicWindow<>(
@@ -63,9 +71,29 @@ public final class DraconicClient {
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             var image = context.nativeView().imageBounds();
+            if (context.model() instanceof DraconicExpansion panel && panel.siu$expanded())
+                return DesktopNativeLayout.builder().keep("filter", image, 0, 0)
+                        .keep("collapse", new DesktopWindowBounds((image.width() - 140) / 2, image.height() + 1, 140, 14),
+                                (image.width() - 140) / 2, image.height() + 1).build();
+            if (context.model() instanceof GrinderMenu) return grinder();
             return DesktopNativeLayout.builder()
                     .keep("machine", new DesktopWindowBounds(0, 0, image.width(), height), 0, 0)
                     .keep("rim", new DesktopWindowBounds(0, image.height() - 4, image.width(), 4), 0, height)
+                    .build();
+        }
+
+        private DesktopNativeLayout grinder() {
+            // Preserve all six full-size control rows in two columns, the
+            // original backing art and the attached external weapon slot.
+            return DesktopNativeLayout.builder()
+                    .keep("machine", new DesktopWindowBounds(0, 0, 270, height), 0, 0)
+                    .keep("left", new DesktopWindowBounds(0, 104, 4, 46), 0, height)
+                    .keep("margin", new DesktopWindowBounds(99, 104, 38, 46), 4, height)
+                    .keep("area", new DesktopWindowBounds(4, 104, 94, 46), 42, height)
+                    .keep("experience", new DesktopWindowBounds(4, 150, 94, 46), 136, height)
+                    .keep("right", new DesktopWindowBounds(230, 104, 40, 46), 230, height)
+                    .keep("rim", new DesktopWindowBounds(0, 196, 270, 4), 0, height + 46)
+                    .exterior("weapon", new DesktopWindowBounds(-22, 174, 22, 23), -22, height + 40)
                     .build();
         }
     }

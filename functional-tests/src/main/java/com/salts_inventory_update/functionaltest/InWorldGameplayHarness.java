@@ -3627,6 +3627,10 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("de-")) {
                     DraconicFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.equals("de-grinder")) {
+                        p.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
+                        p.inventoryMenu.broadcastFullState();
+                    }
                     if (label.equals("de-disenchanter")) {
                         QuarryFixture.prepareMover(p, Items.BOOK, VersionInfo.MINECRAFT_VERSION);
                         p.giveExperienceLevels(30);
@@ -12414,15 +12418,16 @@ public final class InWorldGameplayHarness {
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
             int playerSlots = switch (label) {
-                case "de-generator", "de-flux_gate", "de-fluid_gate" -> 36;
+                case "de-generator", "de-flux_gate", "de-fluid_gate", "de-grinder",
+                        "de-entity_detector", "de-entity_detector_advanced" -> 36;
                 case "de-disenchanter" -> 40;
                 default -> 41;
             };
             var menu = currentSession().menu();
             int expected = playerSlots + switch (label) {
-                case "de-flux_gate", "de-fluid_gate" -> 0;
+                case "de-flux_gate", "de-fluid_gate", "de-entity_detector", "de-entity_detector_advanced" -> 0;
                 case "de-disenchanter" -> 3;
-                case "de-crafting_core" -> 2;
+                case "de-crafting_core", "de-grinder" -> 2;
                 default -> 4;
             };
             var definition = field(activeWindow, "apiDefinition");
@@ -12441,14 +12446,18 @@ public final class InWorldGameplayHarness {
 
         private static Object value(AbstractContainerMenu menu, String key) {
             var tile = field(menu, "tile");
+            if (key.equals("match")) return call(field(tile, "entityFilter"), "isAndGroup");
             if (key.equals("redstone")) return call(tile, "getRSMode");
             if (key.equals("north")) return call(((Object[]) field(tile, "ioModes"))[0], "get");
             return call(field(tile, key), "get");
         }
 
         private static void change(String key, int x, int y, boolean reverse) {
+            change("de-" + key + (reverse ? "-reverse" : "-click"), key, x, y, reverse);
+        }
+
+        private static void change(String name, String key, int x, int y, boolean reverse) {
             var before = new Object[1];
-            String name = "de-" + key + (reverse ? "-reverse" : "-click");
             add(name, () -> {
                 before[0] = value(currentSession().menu(), key);
                 var point = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
@@ -12472,6 +12481,10 @@ public final class InWorldGameplayHarness {
             if (name.endsWith("_gate")) {
                 flow(name, "maxFlow", 35, 135);
                 flow(name, "minFlow", 61, 47);
+                return;
+            }
+            if (name.equals("de-grinder") || name.startsWith("de-entity_detector")) {
+                filter(name);
                 return;
             }
             if (name.equals("de-crafting_core")) {
@@ -12536,6 +12549,54 @@ public final class InWorldGameplayHarness {
                     () -> value(currentSession().menu(), key).equals(amount), () -> capture(step), 8);
             add(step + "-verify", () -> server(() -> value(serverMenu(), key)),
                     InWorldGameplayHarness::taskDone, () -> check(step + "-server", Long.valueOf(amount).equals(task.join())), 6);
+        }
+
+        private static void press(int x, int y) {
+            var point = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+            clickAt(point[0], point[1]);
+        }
+
+        private static void filter(String name) {
+            boolean grinder = name.equals("de-grinder");
+            if (grinder) {
+                change(name + "-area", "aoe", 50, 112, false);
+                change(name + "-items", "collectItems", 50, 141, false);
+                change(name + "-xp", "collectXP", 50, 157, false);
+            } else {
+                change(name + "-range", "range", 56, 169, false);
+                change(name + "-signal", "pulseRsMode", 275, 169, false);
+            }
+            change(name + "-match", "match", grinder ? 206 : 245, 21, false);
+            add(name + "-expand", () -> press(grinder ? 261 : 299, grinder ? 96 : 21),
+                    () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("collapse")), () -> {
+                if (grinder) {
+                    var capacitor = currentSession().menu().getSlot(36);
+                    var point = projectedPoint(new DesktopWindowBounds(capacitor.x, capacitor.y, 16, 16), -1);
+                    check(name + "-blocked", call(screen(), "slotAt", point[0], point[1]) == null);
+                }
+                capture(name + "-expanded");
+            }, 8);
+            add(name + "-collapse", () -> press(grinder ? 135 : 154, grinder ? 208 : 268),
+                    () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                    () -> check(name + "-restored", carried() == 0
+                            && !DesktopContainerClient.hasPendingSlotMutations()), 8);
+            if (!grinder) return;
+            addTankInventory(name);
+            add(name + "-sword", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add(name + "-equip", DraconicProbe::weapon, () -> carried() == 0
+                    && currentSession().menu().getSlot(37).getItem().is(Items.IRON_SWORD), () -> capture("de-weapon"), 8);
+            add(name + "-verify", () -> server(() -> serverMenu().getSlot(37).getItem().is(Items.IRON_SWORD)
+                    && player().getInventory().countItem(Items.IRON_SWORD) == 0), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-weapon", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-unequip", DraconicProbe::weapon, () -> carried() == 1, () -> {}, 6);
+            add(name + "-recover", () -> pickPlayer(9),
+                    () -> carried() == 0 && mc.player.getInventory().getItem(9).is(Items.IRON_SWORD), () -> {}, 6);
+        }
+
+        private static void weapon() {
+            var slot = currentSession().menu().getSlot(37);
+            var point = projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), 37);
+            clickAt(point[0], point[1]);
         }
 
         private static final String[] FUSION_INPUTS = {"draconium_core", "draconium_ingot", "draconium_ingot",
@@ -12683,7 +12744,8 @@ public final class InWorldGameplayHarness {
 
         private static void machine(String name, String block, String menu, int slots) {
             if (switch (name) {
-                case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate" -> true;
+                case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate",
+                        "de-grinder", "de-entity_detector", "de-entity_detector_advanced" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);
