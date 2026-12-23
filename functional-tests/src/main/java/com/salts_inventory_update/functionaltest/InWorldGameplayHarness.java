@@ -8585,7 +8585,7 @@ public final class InWorldGameplayHarness {
             return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner(), null, 0, 0);
         }
         private DesktopCreativeGrid grid() { return context().creativeGrid(); }
-        private int x() { return number(owner(), "x") - 18; }
+        private int x() { return number(owner(), "x") - 12; }
         private int y(int offset) { return number(owner(), "y") + offset; }
         private int panelOffset() {
             var type = ClassFor("com.salts_inventory_update.compat.nativewindows.FurnitureFilters");
@@ -8623,7 +8623,7 @@ public final class InWorldGameplayHarness {
                 }, 10);
             add("categories-scroll-grid", () -> scroll(grid().x() + 8, grid().y() + 8, -1), () -> grid().firstRow() > 0,
                 () -> check("categories-wheel-grid", panelOffset() == 0), 4);
-            add("categories-select", () -> click(39, false), () -> enabled(0), () -> {
+            add("categories-select", () -> click(18, false), () -> enabled(0), () -> {
                 check("categories-single", matches() && grid().firstRow() == 0 && !items().isEmpty());
                 capture("categories-first");
             }, 10);
@@ -8632,20 +8632,20 @@ public final class InWorldGameplayHarness {
                 check("categories-picked", ((ItemStack) field(screen(), "sharedCarried")).is(first));
                 clickAt(grid().x() + 8, grid().y() + 8);
             }, 4);
-            add("categories-combine", () -> click(68, true), () -> enabled(0, 1), () -> {
+            add("categories-combine", () -> click(47, true), () -> enabled(0, 1), () -> {
                 check("categories-combined", matches() && carried() == 0);
                 capture("categories-multi");
             }, 8);
-            add("categories-wheel", () -> scroll(x(), y(39), -1), () -> panelOffset() == 1, () -> {
+            add("categories-wheel", () -> scroll(x(), y(18), -1), () -> panelOffset() == 1, () -> {
                 check("categories-wheel-panel", grid().firstRow() == 0 && enabled(0, 1) && matches());
                 capture("categories-scrolled");
             }, 8);
-            add("categories-previous", () -> click(13, false), () -> panelOffset() == 0,
+            add("categories-previous", () -> click(-8, false), () -> panelOffset() == 0,
                 () -> check("categories-prev", enabled(0, 1) && matches()), 4);
-            add("categories-following", () -> click(152, false), () -> panelOffset() == 1,
+            add("categories-following", () -> click(131, false), () -> panelOffset() == 1,
                 () -> check("categories-next", enabled(0, 1) && matches()), 4);
-            add("categories-isolate", () -> click(39, false), () -> enabled(1), () -> {}, 4);
-            add("categories-deselect", () -> click(39, true), this::enabled, () -> {
+            add("categories-isolate", () -> click(18, false), () -> enabled(1), () -> {}, 4);
+            add("categories-deselect", () -> click(18, true), this::enabled, () -> {
                 check("categories-none", matches() && items().isEmpty() && grid().maxScrollRow() == 0
                     && context().creativeItemAt(grid().x() + 8, grid().y() + 8) == null);
                 capture("categories-empty");
@@ -8663,7 +8663,7 @@ public final class InWorldGameplayHarness {
             }, 8);
             add("categories-return", this::furniture, () -> grid() != null && items().isEmpty(), () -> {
                 check("categories-tab-return", enabled() && matches() && panelOffset() == 1);
-                click(39, false);
+                click(18, false);
             }, 8);
             add("categories-resource-reload", () -> task = (CompletableFuture<?>) call(mc, "reloadResourcePacks"),
                 () -> taskDone() && overlay() == null, () -> {}, 15);

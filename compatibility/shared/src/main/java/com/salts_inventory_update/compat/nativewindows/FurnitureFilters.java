@@ -21,7 +21,9 @@ import net.minecraft.world.item.ItemStack;
 /** Refurbished Furniture keeps category choices across openings but applies them only to the
  * current ItemPickerMenu. Borrow its categories and artwork, never its current screen or menu. */
 abstract class FurnitureFilters implements DesktopBuiltinAttachment {
-    private static final int LEFT = -34, TOP = 3, ROWS = 4, STEP = 29, FIRST = TOP + 23, LAST = FIRST + ROWS * STEP;
+    // Selected tabs have an open right edge. Join the same four pixels to the frame as
+    // the original, and center the 113px strip on the 124px SIU body between the tab rows.
+    private static final int LEFT = -28, TOP = -18, ROWS = 4, STEP = 29, FIRST = TOP + 23, LAST = FIRST + ROWS * STEP;
     private static final List<DesktopWindowRegion> REGIONS = List.of(
         DesktopWindowRegion.visualAndInteractive(LEFT + 6, TOP, 20, 20).withRole(DesktopHitRole.CONTROL),
         DesktopWindowRegion.visualAndInteractive(LEFT, FIRST, 32, ROWS * STEP - 3).withRole(DesktopHitRole.CONTROL),
