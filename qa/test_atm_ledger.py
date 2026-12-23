@@ -45,6 +45,17 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertCountEqual(re.findall(r"'([^']+)'", fabric[1]),
                                   [p for p in profiles if p.endswith("-fabric")], script)
 
+    def test_legacy_mixin_configs_declare_refmaps(self):
+        # Legacy Forge is configured even for a packaged client on another
+        # target. Catch missing refmaps before scheduling gameplay profiles.
+        legacy = ROOT / "compatibility" / "versions" / "1.20.1"
+        for source in ("common", "forge"):
+            resources = legacy / source / "src" / "main" / "resources"
+            for config in resources.glob("*.mixins.json"):
+                with self.subTest(config=config.name):
+                    refmap = json.loads(config.read_text(encoding="utf8")).get("refmap")
+                    self.assertTrue(refmap and refmap.endswith(".refmap.json"))
+
     def test_inventory_matches_the_original_scope(self):
         projects = rows("projects")
         targets = rows("targets")

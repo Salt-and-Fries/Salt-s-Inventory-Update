@@ -1680,3 +1680,41 @@ interaction coverage, dedicated-server behavior or performance parity.
   `a66b9976` correction declares the required Legacy Forge refmap.
   Those earlier jobs provide no gameplay evidence.
 
+
+### Terminal, display and equipment follow-up
+
+* The [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293822614) and [26.1.2 Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293028302)
+  opened the four configured tablets on the sneak-use correction.
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292530161) and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292523646) on the preceding desktop
+  revision attempted to include slot 7 from the placed machine in the
+  handheld screen. This caused an automatic layout fallback. `a1c71054`
+  keeps the tablet's live display with its two-pixel rim and excludes all
+  machine and inventory cells. Its native interior is 128 pixels on older
+  versions and 150 on 26.x. The [shield trace](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293815804) recorded air
+  on both sides before the client reverted the state. The next original
+  compares a vanilla furnace with the same creative break sequence.
+* **Integrated Dynamics**. At `a66b9976` both machine suites passed
+  ([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292547735), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292541964)) against the
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292553601) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292559387) originals. Review
+  found a missing right-hand guidebook page on 1.21.1. `229a8179`
+  adds forward and backward actions and checks both halves. The
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293801668) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293808598) original cable
+  suites also exercised nested settings. Repeat with populated storage.
+* The [26.2 speed editor](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293021679) round-tripped 12.5 on the server
+  with its restored numeric predicate. [Forge Magica](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293059562)
+  and [26.1.2 Magica](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293053875) exercised Rift and the positional
+  sorting policy. [Astral](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294111499) passed on desktop. The
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294117491) reached a standalone screen that the observer
+  initially treated as a menu. [Utility Vest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294730738) passed at
+  `70e6e634` with a test-only Curios body assignment. The first
+  [stock client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292691125) missed a wrapped player slot and the
+  [first SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292682978) failed on equip. The [new original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294724364)
+  advanced to the radial, where the same standalone capture issue applied.
+  Verify body slot availability under actual pack data.
+* See [Direwolf20 integrations](direwolf20.md) for the three Gadgets
+  comparisons. [LaserIO 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293829947) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293835981)
+  passed at `a4f2164f`. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293841361) rejected the modern
+  wheel signature. `ce15a9da` separates that hook. The original Just
+  Dire Things runs reached all 28 menus on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294103868) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294097430). Desktop work remains distinct from these baselines.
+
