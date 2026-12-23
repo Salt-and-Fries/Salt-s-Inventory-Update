@@ -51,6 +51,9 @@ past the outer edge as well as the actual button state.
   recolored panel. On 1.21.1, [51288715091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288715091) showed that earlier publisher
   versions use a null list for the highlight. Only the populated call
   should enter the tooltip layer.
+* `6b4746c0` confirmed the fix on Forge [51290133639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290133639) with 246 checks
+  and 27 captures, and on 1.21.1 [51290120643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290120643) with 291 checks and 32
+  captures including the Mekanistic Routers module editors.
 * Upstream [file 8281270](https://www.curseforge.com/minecraft/mc-mods/modular-routers/files/8281270)
   on NeoForge 26.2.0.90 fails before reaching a world. Both isolated
   original [51285698132](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285698132) and initial desktop [51285991057](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285991057) fail when the
@@ -59,6 +62,14 @@ past the outer edge as well as the actual button state.
   `ScreenEvent.Render.Foreground`. Embedded screens use the translated
   labels pass and invoke the same help provider. This correction does
   not establish a matched 26.2 original.
+* The same file next called the removed `EditBox.setFilter` method in
+  [51288707602](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288707602). Only the publisher's own `TextFieldWidgetMR` regains
+  its configured predicate. Replacement, insertion and deletion validate
+  the proposed text including selection and length limits. At `1647b2b8`
+  [51293021679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293021679) passed 263 checks with 29 frames. Flinger rejected malformed
+  input and the server received speed 12.5. The help text stayed visible
+  past the right edge. The sibling 26.1.2 captures were used to compare
+  artwork because the 26.2 original could not start.
 
 ## Limits
 
@@ -67,3 +78,5 @@ under pack load, dedicated-server simultaneity, all controller bindings,
 or every possible filter combination. Forge gameplay uses development
 mappings. Regex and inspection dialogs and the Sync Upgrade require
 separate review outside the container editor cases.
+The taller nested Mod Filter can initially cover part of an already open
+inventory. Its drag test moves it away before using the lower window.

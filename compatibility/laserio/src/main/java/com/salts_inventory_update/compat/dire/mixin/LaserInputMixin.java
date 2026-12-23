@@ -6,7 +6,6 @@ import com.direwolf20.laserio.common.containers.customslot.FilterBasicSlot;
 import com.direwolf20.laserio.common.items.CardCloner;
 import com.direwolf20.laserio.common.items.cards.BaseCard;
 import com.direwolf20.laserio.common.items.filters.BaseFilter;
-import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
@@ -17,8 +16,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Samples, the cloner and nested editors are native actions. Ordinary inventory
  * clicks still use desktop pickup, shift-transfer and drag handling. */
@@ -34,15 +31,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 abstract class LaserInputMixin extends AbstractContainerScreen<AbstractContainerMenu> implements DesktopNativeWidgetInput {
     protected LaserInputMixin(AbstractContainerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-    }
-
-    // NeoForge added a horizontal delta before the vertical one. The views
-    // still use the first axis for tag paging and count adjustment.
-    @ModifyVariable(method = "mouseScrolled(DDDD)Z", at = @At("HEAD"), argsOnly = true, index = 5, require = 0)
-    private double siu$wheel(double axis, double x, double y, double horizontal, double vertical) {
-        return vertical != 0 && minecraft != null && minecraft.screen != this
-                && DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu
-                ? Math.signum(vertical) : axis;
     }
 
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {

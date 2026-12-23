@@ -12,6 +12,8 @@ The [publisher pins and fixture setup](../../qa/atm/gadgets.py) cover the two pa
 
 The hosted probes used real block interactions and opened the Void Junk filter from the held gadget's settings. The Forge pair used `2d42aa13`. The two NeoForge pairs above used original `a01182da` and desktop `123def0c`.
 
+The two NeoForge runs with the publisher's native menu factory passed again on `75d6669c` ([51292698007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292698007) and [51292705809](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292705809)). I compared all fourteen matched frames per target in [51294077603](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294077603) for Forge, [51294070973](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294070973) for ATM10 and [51294063422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294063422) for ATM11. The icon, tooltip, left tool well, five-button column, template preview, sample and cleared filter all align with the original states. ATM10's in-panel empty helper says “Modification Table” in both versions, while Forge prints instructions and ATM11 leaves the panel blank. The desktop uses the window bar as the sole exterior title. The filter keeps the sample cells but drops the original redundant item-name strip between the sample cells and inventory.
+
 ### Modification Table
 
 The tool well stays attached to the left of the scroll panel. The separate player inventory supplies the tool and the Magnet card. Installing the card, hovering the icon and retrieving it must leave exactly one card in the player's inventory and no duplicate upgrade in the gadget.

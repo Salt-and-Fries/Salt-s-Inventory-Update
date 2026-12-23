@@ -18,6 +18,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class LaserWindows {
     private LaserWindows() {}
 
+    /** Settings borrows a menu from its exact node screen. */
+    public interface Settings {
+        LaserNodeContainer siu$nodeMenu();
+    }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> LaserMenus.install());
         for (String editor : LaserMenus.EDITORS)
