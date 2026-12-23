@@ -9,7 +9,7 @@ gradle.projectsEvaluated {
     def forge = mc == '1.20.1' && loader == 'forge'
     def fabric = loader == 'fabric' && (scenario + '-' + mc + '-fabric') in [
             'reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric',
-            'amendments-1.20.1-fabric', 'amendments-1.21.1-fabric', 'amendments-26.1.2-fabric', 'fts-1.20.1-fabric', 'fts-1.21.1-fabric', 'fts-1.21.11-fabric', 'fts-26.1.2-fabric', 'flow-1.20.1-fabric', 'classicpipes-1.20.1-fabric', 'classicpipes-1.21.1-fabric', 'classicpipes-1.21.11-fabric', 'classicpipes-26.1.2-fabric', 'classicpipes-26.2-fabric',
+            'amendments-1.20.1-fabric', 'amendments-1.21.1-fabric', 'amendments-26.1.2-fabric', 'fts-1.20.1-fabric', 'fts-1.21.1-fabric', 'fts-1.21.11-fabric', 'fts-26.1.2-fabric', 'uncraft-1.21.1-fabric', 'uncraft-26.1.2-fabric', 'uncraft-26.2-fabric', 'flow-1.20.1-fabric', 'classicpipes-1.20.1-fabric', 'classicpipes-1.21.1-fabric', 'classicpipes-1.21.11-fabric', 'classicpipes-26.1.2-fabric', 'classicpipes-26.2-fabric',
             'quarry-1.20.1-fabric', 'quarry-1.21.1-fabric', 'quarry-1.21.11-fabric', 'quarry-26.1.2-fabric', 'quarry-26.2-fabric', 'quarry-26.3-fabric', 'rftools-26.1.2-fabric', 'rftools-26.2-fabric', 'rftools-26.3-fabric',
             'farming-1.20.1-fabric', 'farming-1.21.1-fabric', 'farming-1.21.11-fabric', 'farming-26.1.2-fabric', 'farming-26.2-fabric', 'farming-26.3-fabric',
             'cookbook-1.20.1-fabric', 'cookbook-1.21.1-fabric', 'cookbook-1.21.11-fabric', 'cookbook-26.1.2-fabric', 'cookbook-26.2-fabric', 'cookbook-26.3-fabric',
