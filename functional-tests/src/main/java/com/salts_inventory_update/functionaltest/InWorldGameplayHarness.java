@@ -3643,6 +3643,13 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
+        // Removing a Dyson controller removes all of its structure blocks.
+        // Let that cascade finish before placing the next controller.
+        if (label.startsWith("dyson-")) add(label + "-clear", () -> server(() -> {
+            serverLevel().removeBlock(position.get(), false);
+            return null;
+        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                () -> {}, 5);
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
             TransportFixture.clear(serverLevel(), position.get());
             return null;

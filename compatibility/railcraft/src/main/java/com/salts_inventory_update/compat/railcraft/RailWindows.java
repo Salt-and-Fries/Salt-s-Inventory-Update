@@ -50,9 +50,22 @@ public final class RailWindows extends CompactNativeTemplate<Void> {
     }
 
     private static DesktopNativeLayout layout(String name, DesktopNativeView view) {
-        // The default image uses a 14px title and a 94px player tray.
+        // The player inventory normally starts at H - 94. Loaders and
+        // item detectors use the caption row for filters and their buttons.
         var image = view.imageBounds();
-        var panel = new DesktopWindowBounds(0, 14, image.width(), image.height() - 108);
+        int end = switch (name) {
+            case "item_manipulator", "fluid_manipulator", "item_detector" -> 80;
+            case "hobbyist_steam_engine" -> 74;
+            case "switch_track_routing", "routing_detector" -> 67;
+            default -> image.height() - 94;
+        };
+        var panel = new DesktopWindowBounds(6, 15, image.width() - 12, end - 15);
+        if (name.equals("routing_track") || name.equals("routing_detector") || name.equals("switch_track_routing")) {
+            // The padlock straddles the original title and content rows. Keep
+            // it intact without painting any part of that title a second time.
+            return DesktopNativeLayout.builder().keep("machine", panel, 0, 7)
+                    .move("lock", new DesktopWindowBounds(152, 8, 16, 16), 146, 0).build();
+        }
         return DesktopNativeLayout.builder().keep("machine", panel, 0, 0).build();
     }
 }

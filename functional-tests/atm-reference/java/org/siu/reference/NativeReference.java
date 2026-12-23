@@ -4270,6 +4270,9 @@ final class NativeReference {
         if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
                 () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
+        if (name.startsWith("dyson-")) steps.add(new Step(name + "-clear",
+                () -> server(p -> Client.level(p).removeBlock(origin, false)),
+                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 5, () -> {}));
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
