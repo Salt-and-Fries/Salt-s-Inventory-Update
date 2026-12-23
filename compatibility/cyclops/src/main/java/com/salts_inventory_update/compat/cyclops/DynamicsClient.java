@@ -56,7 +56,8 @@ public final class DynamicsClient {
         int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y()).min().orElse(image.height() - 82) - 1;
         if (name.equals("wrench_config"))
-            return plan.keep(region, new DesktopWindowBounds(4, 4, image.width() - 8, bottom - 4), 0, 0).build();
+            return plan.keep(region, new DesktopWindowBounds(4, 4, image.width() - 8, bottom - 9), 0, 0)
+                    .hide(new DesktopWindowBounds(4, 4, 78, 14)).build();
         int top = switch (name) {
             case "delay", "materializer", "proxy", "variablestore" -> 16;
             default -> 4;

@@ -87,7 +87,7 @@ final class NetworkLayouts {
                     recipeLeft, bottom);
         // On the five-row preset the final scale button extends below the
         // ingredient grid. Keep the end of its strip when detaching the bag.
-        if (bottom < 151)
+        if (bottom < 151 && view.slots().stream().anyMatch(slot -> !slot.player() && slot.active()))
             plan.keep("toolbar-foot", new DesktopWindowBounds(0, bottom, 20, 151 - bottom), 0, bottom);
         // Keep filters inside a full-width window, alongside the recipe on
         // short displays or in the toolbar's unoccupied foot on taller ones.

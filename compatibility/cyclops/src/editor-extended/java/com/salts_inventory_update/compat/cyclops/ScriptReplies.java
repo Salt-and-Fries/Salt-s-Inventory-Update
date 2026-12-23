@@ -1,6 +1,6 @@
 package com.salts_inventory_update.compat.cyclops;
 
-import static com.salts_inventory_update.compat.cyclops.CyclopsMenus.route;
+import static com.salts_inventory_update.compat.cyclops.CyclopsWire.route;
 import static com.salts_inventory_update.compat.cyclops.CyclopsUpdates.allow;
 import static com.salts_inventory_update.compat.cyclops.ScriptControls.present;
 

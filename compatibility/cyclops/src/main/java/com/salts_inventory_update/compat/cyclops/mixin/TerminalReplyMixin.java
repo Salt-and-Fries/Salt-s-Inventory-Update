@@ -30,8 +30,9 @@ abstract class TerminalReplyMixin implements CyclopsUpdates.Reply {
 
     @Override public void siu$address(AbstractContainerMenu menu) { siu$terminal = menu; }
 
-    @WrapOperation(method = {"actionClient", "lambda$actionClient$0"}, at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/player/Player;containerMenu:Lnet/minecraft/world/inventory/AbstractContainerMenu;"),
+    @WrapOperation(method = {"actionClient", "lambda$actionClient$0"}, at = {
+            @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Player;containerMenu:Lnet/minecraft/world/inventory/AbstractContainerMenu;"),
+            @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Player;f_36096_:Lnet/minecraft/world/inventory/AbstractContainerMenu;")},
             require = 1, allow = 2)
     private AbstractContainerMenu siu$terminalMenu(Player player, Operation<AbstractContainerMenu> read) {
         return siu$terminal == null ? read.call(player) : siu$terminal;

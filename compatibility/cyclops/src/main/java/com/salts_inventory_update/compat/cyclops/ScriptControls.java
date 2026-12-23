@@ -1,36 +1,19 @@
 package com.salts_inventory_update.compat.cyclops;
 
-import static com.salts_inventory_update.compat.cyclops.CyclopsMenus.route;
-
 import com.salts_inventory_update.compat.cyclops.mixin.ScriptFile;
 import com.salts_inventory_update.compat.cyclops.mixin.ScriptSelection;
 import com.salts_inventory_update.compat.cyclops.mixin.ValueFields;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
 import org.cyclops.cyclopscore.helper.ValueNotifierHelpers;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 import org.cyclops.integratedscripting.inventory.container.ContainerTerminalScripting;
-import org.cyclops.integratedscripting.network.packet.TerminalScriptingCreateNewScriptPacket;
-import org.cyclops.integratedscripting.network.packet.TerminalScriptingDeleteScriptPacket;
-import org.cyclops.integratedscripting.network.packet.TerminalScriptingModifiedScriptPacket;
 
 final class ScriptControls {
     private ScriptControls() {}
 
-    static void register(MenuType<AbstractContainerMenu> type) {
-        route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, ScriptControls::value);
-        // Creation assigns the name on the server and checks the connected disk.
-        route(type, TerminalScriptingCreateNewScriptPacket.ID, TerminalScriptingCreateNewScriptPacket.CODEC);
-        route(type, TerminalScriptingModifiedScriptPacket.ID, TerminalScriptingModifiedScriptPacket.CODEC,
-                (menu, packet) -> existing(menu, (ScriptFile) packet));
-        route(type, TerminalScriptingDeleteScriptPacket.ID, TerminalScriptingDeleteScriptPacket.CODEC,
-                (menu, packet) -> existing(menu, (ScriptFile) packet));
-        ScriptReplies.register(type);
-    }
-
-    private static boolean value(AbstractContainerMenu menu, ValueNotifyPacket packet) {
+    static boolean value(AbstractContainerMenu menu, ValueNotifyPacket packet) {
         if (!(menu instanceof ContainerTerminalScripting terminal)) return false;
         var ids = (ScriptSelection) terminal;
         var fields = (ValueFields) packet;
@@ -50,7 +33,7 @@ final class ScriptControls {
         return files != null && files.keySet().stream().anyMatch(path -> StringTag.valueOf(path.toString()).equals(tag));
     }
 
-    private static boolean existing(AbstractContainerMenu menu, ScriptFile file) {
+    static boolean existing(AbstractContainerMenu menu, ScriptFile file) {
         return menu instanceof ContainerTerminalScripting terminal
                 && present(terminal, file.siu$disk(), file.siu$path());
     }

@@ -432,6 +432,7 @@ gradle.projectsEvaluated {
         ][extension.parent.name + ':' + extension.name]
         if (cyclops != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/cyclops/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/cyclops/src/modern/java'))
             def channel = extension.parent.name == '1.21.1' ? 'location' : 'identifier'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${channel}/java"))
             // Both the programmer and scripting panels have earlier protocols on these builds.

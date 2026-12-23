@@ -43,6 +43,7 @@ import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
+import org.siu.fixture.DraconicFixture;
 import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
@@ -6500,6 +6501,10 @@ public final class InWorldGameplayHarness {
             AmendmentsProbe.run();
             return;
         }
+        if (SCENARIO.equals("draconic")) {
+            DraconicProbe.run();
+            return;
+        }
         if (SCENARIO.equals("fapreview")) {
             addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
             return;
@@ -11839,6 +11844,47 @@ public final class InWorldGameplayHarness {
             } finally {
                 lock.close();
             }
+        }
+    }
+
+    private static final class DraconicProbe {
+        static void run() {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var parts = entry.split("=");
+                machine(parts[0], parts[1], parts[2], Integer.parseInt(parts[3]));
+            }
+        }
+
+        private static void machine(String name, String block, String menu, int slots) {
+            add(name + "-place", () -> server(() -> {
+                DraconicFixture.place(player(), serverLevel(), origin, block,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", block),
+                    () -> {}, 8);
+            add(name + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                                    net.minecraft.core.Direction.UP, origin, false)),
+                    () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                            && view.getClass().getName().equals(DraconicFixture.SCREEN)
+                            && view.getMenu() == mc.player.containerMenu && sessions().isEmpty(),
+                    () -> capture(name), 12);
+            add(name + "-state", () -> server(() -> {
+                var player = player();
+                return player.containerMenu.getType() == registryValue("MENU", menu)
+                        && player.containerMenu.slots.size() == slots && player.containerMenu.stillValid(player)
+                        && player.containerMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-owner", Boolean.TRUE.equals(task.join())
+                    && mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                    && mc.player.containerMenu.slots.size() == slots), 6);
+            add(name + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {}, 7);
+            add(name + "-closed", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && player().inventoryMenu.getCarried().isEmpty()
+                            && player().getInventory().getItem(9).getCount() == 3
+                            && player().getInventory().getItem(9).is(Items.COAL)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
         }
     }
 

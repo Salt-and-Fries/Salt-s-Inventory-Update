@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import org.cyclops.cyclopscore.network.PacketBase;
+import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 
 /** A terminal's network observer may publish after input handling has ended,
  * even on its own serializer thread. Bind it at initialization, then deliver
@@ -32,8 +33,15 @@ public final class CyclopsUpdates {
     }
 
     public record Viewer(ServerPlayer owner, int session, MenuType<?> type) {
-        public void send(ServerPlayer recipient, PacketBase<?> packet) {
-            if (recipient != owner || !REPLIES.containsKey(new Key(type, packet.type().id().toString())))
+        public void value(ServerPlayer recipient, ValueNotifyPacket update) {
+            if (recipient != owner) throw new IllegalStateException("Unexpected Cyclops value recipient");
+            DesktopSessions.sendSessionPayload(owner, session, ValueNotifyPacket.TYPE.id(),
+                    DesktopPayloadCodecs.encode(owner.registryAccess(), ValueNotifyPacket.CODEC, update));
+        }
+
+        public void send(ServerPlayer recipient, Object message) {
+            if (recipient != owner || !(message instanceof PacketBase<?> packet)
+                    || !REPLIES.containsKey(new Key(type, packet.type().id().toString())))
                 throw new IllegalStateException("Unexpected Cyclops reply for " + type);
             var server = owner.level().getServer();
             if (server != null) server.execute(() -> {

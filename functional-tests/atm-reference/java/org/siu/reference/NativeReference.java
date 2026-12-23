@@ -54,6 +54,7 @@ import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
+import org.siu.fixture.DraconicFixture;
 import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
@@ -3550,6 +3551,10 @@ final class NativeReference {
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.startsWith("de-")) {
+                DraconicFixture.place(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (name.startsWith("fa-")) {
                 ForbiddenFixture.place(p, Client.level(p), origin, id, plan.minecraft, Client::block);
                 if (id.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(Client.level(p), origin, p, Client::item);

@@ -8,14 +8,13 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.Collection;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import org.cyclops.cyclopscore.network.PacketBase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.cyclops.TerminalControls;
-import com.salts_inventory_update.compat.cyclops.TerminalOptions;
+import com.salts_inventory_update.compat.cyclops.TerminalWire;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
 import org.cyclops.integratedterminals.core.terminalstorage.crafting.HandlerWrappedTerminalCraftingOption;
@@ -40,7 +39,7 @@ abstract class TerminalTabMixin implements TerminalControls.IngredientTab {
         for (var entry : craftingOptions.int2ObjectEntrySet()) {
             if (channel != -1 && entry.getIntKey() != channel) continue;
             for (var known : entry.getValue())
-                if (TerminalOptions.encode(player.registryAccess(), known).equals(option))
+                if (TerminalWire.option(player, known).equals(option))
                     return true;
         }
         return false;
@@ -58,7 +57,7 @@ abstract class TerminalTabMixin implements TerminalControls.IngredientTab {
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/PacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V"),
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/IPacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V")
     }, require = NetworkChannels.TAB_UPDATES, allow = NetworkChannels.TAB_UPDATES)
-    private void siu$tabUpdate(@Coerce Object handler, PacketBase<?> packet, ServerPlayer player, Operation<Void> send) {
+    private void siu$tabUpdate(@Coerce Object handler, @Coerce Object packet, ServerPlayer player, Operation<Void> send) {
         var owner = siu$tabOwner;
         if (owner == null) send.call(handler, packet, player);
         else owner.send(player, packet);

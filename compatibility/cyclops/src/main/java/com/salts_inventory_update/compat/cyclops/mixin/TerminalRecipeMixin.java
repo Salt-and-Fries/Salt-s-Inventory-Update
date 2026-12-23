@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.compat.cyclops.CyclopsUpdates;
 import net.minecraft.server.level.ServerPlayer;
-import org.cyclops.cyclopscore.network.PacketBase;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,7 +18,7 @@ abstract class TerminalRecipeMixin {
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/PacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V"),
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/IPacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V")
     }, require = 1, allow = 1)
-    private void siu$gridResult(@Coerce Object handler, PacketBase<?> packet, ServerPlayer player, Operation<Void> send,
+    private void siu$gridResult(@Coerce Object handler, @Coerce Object packet, ServerPlayer player, Operation<Void> send,
                                 @Local(argsOnly = true) AbstractContainerMenu menu) {
         if (menu instanceof CyclopsUpdates.Listener listener && listener.siu$viewer() != null)
             listener.siu$viewer().send(player, packet);
