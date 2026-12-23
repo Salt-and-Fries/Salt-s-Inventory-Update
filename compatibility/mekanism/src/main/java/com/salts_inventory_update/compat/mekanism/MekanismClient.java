@@ -7,7 +7,6 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
-import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class MekanismClient {
-    private static final ResourceLocation ID = ResourceIds.of("salts_inventory_compat", "mekanism/tiles");
+    private static final ResourceLocation ID = MachinePayloads.ID;
 
     private MekanismClient() {}
 
