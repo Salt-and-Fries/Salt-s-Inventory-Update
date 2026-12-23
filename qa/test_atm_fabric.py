@@ -71,7 +71,8 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
+                    names = {**ae, "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                             "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
@@ -134,6 +135,18 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("rftools", mc, "fabric")
                     self.assertEqual(routes["blocks"]["rf-advanced_connector"], "xnet:advanced_connector")
                     self.assertEqual(routes["blocks"]["rf-screen"], "rftoolsutility:screen")
+                elif profile.startswith("amendments-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "amendments", "moonlight"})
+                elif profile.startswith("fts-"):
+                    required = {"fabric-api", "fabricloader", "ftbfiltersystem", "jei", "mezz_config"}
+                    if mc != "1.20.1":
+                        required.add("ftblibrary")
+                    if mc != "26.1.2":
+                        required.add("architectury")
+                    self.assertEqual(set(expected), required)
+                elif profile.startswith("flow-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "moderndynamics"})
+                    self.assertEqual(data["artifacts"][0]["coordinate"], "curseforge:552758:4760048")
                 elif profile.startswith("uncraft-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "twilightforest"})
                     self.assertEqual(len(data["artifacts"]), 1)

@@ -22,4 +22,12 @@ The following pairs at `c173bc4e` cover empty and configured filters, recipe and
 
 The tests verify a medium filter blacklist and a recipe's blocking setting with three coal returned to the player, the clipboard channel and visibility, and server readback of the node's network and selected channel. They also check release of held sources on close. The node and clipboard captures show the full settings picker, and the network directory contains the seeded barrel network. The [layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317557418) exercise both filter heights, detail pages, settings and button bounds.
 
+The follow-up runs at `37f8faa6` include the Pattern Setter's temporary “Applied!” message. In the original it shares the inventory caption line. The desktop keeps it above both sample slots and the Input and Output buttons, clear of the detached inventory. The comparison sheets show the message appearing in that position on all three versions, with the empty state and native monitor also captured. The action exercises feedback with no conversion provider installed.
+
+| Target | Original | SIU | Side by side |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [51322688504](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322688504) | [51322682425](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322682425) | [51323647064](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323647064) |
+| 1.21.1 NeoForge | [51322662679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322662679) | [51322655960](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322655960) | [51323634905](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323634905) |
+| 26.1.2 NeoForge | [51322675782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322675782) | [51322669283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322669283) | [51323640937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323640937) |
+
 These runs use the pack's publisher files in isolation. Remaining checks include actual pattern conversion with a compatible pattern provider, nested graph transitions, worn wrench behavior and multiple players editing the same node.
