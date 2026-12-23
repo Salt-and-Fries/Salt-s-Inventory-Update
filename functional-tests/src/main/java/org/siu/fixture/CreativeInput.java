@@ -7,12 +7,15 @@ import net.minecraft.client.gui.screens.Screen;
 public final class CreativeInput {
     private CreativeInput() {}
 
+    // Resolve input on the base class. Looking up a method on a mod screen
+    // can link unrelated optional parameter types such as Mekanism chemicals.
+    // Invocation still dispatches to the concrete screen's override.
     public static void key(Screen screen, int key, boolean classic) throws ReflectiveOperationException {
-        if (classic) screen.getClass().getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
+        if (classic) Screen.class.getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
         else {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
             var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, 0, 0);
-            screen.getClass().getMethod("keyPressed", type).invoke(screen, event);
+            Screen.class.getMethod("keyPressed", type).invoke(screen, event);
         }
     }
 
@@ -27,12 +30,12 @@ public final class CreativeInput {
     public static void type(Screen screen, String text, boolean classic) {
         try {
             if (classic) {
-                var typed = screen.getClass().getMethod("charTyped", char.class, int.class);
+                var typed = Screen.class.getMethod("charTyped", char.class, int.class);
                 for (char ch : text.toCharArray()) typed.invoke(screen, ch, 0);
             } else {
                 var type = Class.forName("net.minecraft.client.input.CharacterEvent");
                 var event = type.getConstructor(int.class);
-                var typed = screen.getClass().getMethod("charTyped", type);
+                var typed = Screen.class.getMethod("charTyped", type);
                 for (char ch : text.toCharArray()) typed.invoke(screen, event.newInstance((int) ch));
             }
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
