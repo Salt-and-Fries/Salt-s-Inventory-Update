@@ -10,12 +10,12 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
@@ -340,6 +340,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "stations":
             frames.update(stations.TRANSFER_FRAMES)
         required.update(fixture.CHECKS)
+        if scenario == "categories" and mc == "1.21.1":
+            frames.update(categories.STAR_FRAMES)
+            frames.add("categories-section-shift")
+            required.update(categories.STAR_CHECKS)
         if scenario == "relics" and mc == "1.21.1":
             frames.update(relics.SATCHEL_FRAMES)
             frames.add("relics-astral")

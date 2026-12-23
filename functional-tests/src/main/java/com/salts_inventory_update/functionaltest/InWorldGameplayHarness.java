@@ -25,6 +25,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3888,7 +3889,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -5175,6 +5176,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("categories")) {
+            new CategoriesProbe().schedule();
             return;
         }
         if (SCENARIO.equals("sections")) {
@@ -8545,6 +8550,133 @@ public final class InWorldGameplayHarness {
                     && (count == 0 ? other.isEmpty() : other.is(fuel) && other.getCount() == count);
             }), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+    }
+
+    private static final class CategoriesProbe {
+        private final boolean starlight = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        private List<ItemStack> original;
+        private int sectionSize;
+
+        private Object owner() { return windowKind("CREATIVE"); }
+        private DesktopWindowContext<?, ?> context() {
+            return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner(), null, 0, 0);
+        }
+        private DesktopCreativeGrid grid() { return context().creativeGrid(); }
+        private int x() { return number(owner(), "x") - 18; }
+        private int y(int offset) { return number(owner(), "y") + offset; }
+        private int panelOffset() {
+            var type = ClassFor("com.salts_inventory_update.compat.nativewindows.FurnitureFilters");
+            var panels = ((List<?>) field(owner(), "builtinAttachments")).stream().filter(type::isInstance).toList();
+            if (panels.size() != 1) throw new IllegalStateException("Furniture filter count " + panels.size());
+            return number(panels.get(0), "offset");
+        }
+        private void click(int y, boolean shift) {
+            hudPointerAt(x(), y(y));
+            setNativeViewShift(shift);
+            try { clickAt(x(), y(y)); }
+            finally { setNativeViewShift(false); }
+        }
+        private Collection<?> items() { return (Collection<?>) call(screen(), "creativeVisibleItems", owner()); }
+        private boolean matches() {
+            var display = grid().tab().getDisplayItems();
+            return List.copyOf(display).equals(original)
+                && items().stream().map(stack -> ((ItemStack) stack).getItem()).toList().equals(CreativeCategoriesFixture.expected());
+        }
+        private boolean enabled(Integer... indexes) { return CreativeCategoriesFixture.enabled().equals(Set.of(indexes)); }
+        private void furniture() { selectCreativeCategory(CreativeCategoriesFixture.FURNITURE); }
+
+        void schedule() {
+            add("categories-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+            add("categories-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> owner() != null, () -> {}, 10);
+            add("categories-furniture", this::furniture,
+                () -> grid() != null && grid().tab() == CreativeCategoriesFixture.tab(CreativeCategoriesFixture.FURNITURE),
+                () -> {
+                    original = List.copyOf(grid().tab().getDisplayItems());
+                    check("categories-initial", panelOffset() == 0 && CreativeCategoriesFixture.enabled().size() > 4
+                        && matches() && grid().maxScrollRow() > 0);
+                    capture("categories-all");
+                }, 10);
+            add("categories-scroll-grid", () -> scroll(grid().x() + 8, grid().y() + 8, -1), () -> grid().firstRow() > 0,
+                () -> check("categories-wheel-grid", panelOffset() == 0), 4);
+            add("categories-select", () -> click(39, false), () -> enabled(0), () -> {
+                check("categories-single", matches() && grid().firstRow() == 0 && !items().isEmpty());
+                capture("categories-first");
+            }, 10);
+            add("categories-pick", () -> clickAt(grid().x() + 8, grid().y() + 8), () -> carried() == 1, () -> {
+                var first = CreativeCategoriesFixture.expected().get(0);
+                check("categories-picked", ((ItemStack) field(screen(), "sharedCarried")).is(first));
+                clickAt(grid().x() + 8, grid().y() + 8);
+            }, 4);
+            add("categories-combine", () -> click(68, true), () -> enabled(0, 1), () -> {
+                check("categories-combined", matches() && carried() == 0);
+                capture("categories-multi");
+            }, 8);
+            add("categories-wheel", () -> scroll(x(), y(39), -1), () -> panelOffset() == 1, () -> {
+                check("categories-wheel-panel", grid().firstRow() == 0 && enabled(0, 1) && matches());
+                capture("categories-scrolled");
+            }, 8);
+            add("categories-previous", () -> click(13, false), () -> panelOffset() == 0,
+                () -> check("categories-prev", enabled(0, 1) && matches()), 4);
+            add("categories-following", () -> click(152, false), () -> panelOffset() == 1,
+                () -> check("categories-next", enabled(0, 1) && matches()), 4);
+            add("categories-isolate", () -> click(39, false), () -> enabled(1), () -> {}, 4);
+            add("categories-deselect", () -> click(39, true), this::enabled, () -> {
+                check("categories-none", matches() && items().isEmpty() && grid().maxScrollRow() == 0
+                    && context().creativeItemAt(grid().x() + 8, grid().y() + 8) == null);
+                capture("categories-empty");
+            }, 8);
+            addCreativeTabCheck("Search");
+            add("categories-find", () -> {
+                var rect = call(screen(), "creativeSearchRect", owner());
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+                CreativeInput.type(screen(), "crafting table", starlight);
+                hudPointerAt(4, 4);
+            }, () -> "crafting table".equals(field(owner(), "creativeSearch")), () -> {
+                check("categories-search-clear", grid() == null && enabled() && carried() == 0);
+                check("categories-search-result", items().stream().anyMatch(item -> ((ItemStack) item).is(Items.CRAFTING_TABLE)));
+                capture("categories-search");
+            }, 8);
+            add("categories-return", this::furniture, () -> grid() != null && items().isEmpty(), () -> {
+                check("categories-tab-return", enabled() && matches() && panelOffset() == 1);
+                click(39, false);
+            }, 8);
+            add("categories-resource-reload", () -> task = (CompletableFuture<?>) call(mc, "reloadResourcePacks"),
+                () -> taskDone() && overlay() == null, () -> {}, 15);
+            add("categories-reopen", () -> {
+                if (owner() == null) InventoryDesktopScreen.openOrToggleCreative(mc);
+            }, () -> owner() != null, () -> {}, 8);
+            add("categories-resume", this::furniture, () -> grid() != null && enabled(1), () -> {
+                original = List.copyOf(grid().tab().getDisplayItems());
+                check("categories-reload", matches() && !items().isEmpty());
+            }, 6);
+            if (starlight) {
+                add("categories-star", () -> selectCreativeCategory(CreativeCategoriesFixture.STARLIGHT),
+                    () -> grid() != null && grid().tab() == CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT),
+                    () -> {
+                        sectionSize = items().size();
+                        check("categories-starlight-default", CreativeCategoriesFixture.sections().size() > 1 && sectionSize > 0);
+                        capture("categories-starlight");
+                    }, 8);
+                add("categories-first-section", () -> click(22, false),
+                    () -> CreativeCategoriesFixture.sections().equals(Set.of(0)), () -> {
+                        check("categories-starlight-selected", !items().isEmpty() && items().size() < sectionSize && grid().firstRow() == 0);
+                        sectionSize = items().size();
+                        capture("categories-section");
+                    }, 8);
+                add("categories-second-section", () -> click(50, true),
+                    () -> CreativeCategoriesFixture.sections().equals(Set.of(0, 1)), () -> {
+                        check("categories-starlight-shift", items().size() > sectionSize && enabled(1) && carried() == 0);
+                        capture("categories-section-shift");
+                    }, 8);
+            }
+            add("categories-survival", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null,
+                () -> check("categories-closed", mc.player.containerMenu == mc.player.inventoryMenu), 8);
         }
     }
 

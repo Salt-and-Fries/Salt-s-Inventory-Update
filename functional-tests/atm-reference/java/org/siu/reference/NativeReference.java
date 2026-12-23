@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -114,6 +115,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("sections")) creativeSections();
+        if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
@@ -519,6 +521,31 @@ final class NativeReference {
         }));
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void creativeCategories() {
+        steps.add(new Step("categories-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("categories-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
+        steps.add(new Step("categories-all", () -> selectCreativeCategory(
+            CreativeCategoriesFixture.tab(CreativeCategoriesFixture.FURNITURE)),
+            () -> CreativeCategoriesFixture.enabled().size() > 4, 10, () -> capture("categories-all", "")));
+        steps.add(new Step("categories-first", () -> Client.click(containerScreen(), -12, 24),
+            () -> CreativeCategoriesFixture.enabled().equals(java.util.Set.of(0)), 10,
+            () -> capture("categories-first", "")));
+        if (plan.minecraft.equals("1.21.1")) {
+            steps.add(new Step("categories-starlight", () -> selectCreativeCategory(
+                CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT)),
+                () -> CreativeCategoriesFixture.sections().size() > 1, 10, () -> capture("categories-starlight", "")));
+            steps.add(new Step("categories-section", () -> Client.click(containerScreen(), -15, 22),
+                () -> CreativeCategoriesFixture.sections().equals(java.util.Set.of(0)), 10,
+                () -> capture("categories-section", "")));
+        }
+        close("categories-creative", false);
+        steps.add(new Step("categories-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 

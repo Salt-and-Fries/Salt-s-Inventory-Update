@@ -70,6 +70,19 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("refurbished_furniture")) CompatibilityRegistrations.register("refurbished_furniture", () -> {
+            var bindings = FurnitureFilters.Bindings.bind(true);
+            DesktopClientApi.registerBuiltinAttachment(Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/filters"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new FurnitureFilters(bindings) {
+                    @Override protected void draw(Button button, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        button.extractRenderState(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        return click(c, event.x(), event.y(), event.button());
+                    }
+                });
+        });
         if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))
             CompatibilityRegistrations.register("malisisswitchesreborn", () -> DesktopClientApi.registerBuiltinAttachment(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "malisisswitchesreborn/catalogue"),

@@ -83,6 +83,19 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("refurbished_furniture")) CompatibilityRegistrations.register("refurbished_furniture", () -> {
+            var bindings = FurnitureFilters.Bindings.bind(false);
+            DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "refurbished_furniture/filters"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new FurnitureFilters(bindings) {
+                    @Override protected void draw(Button button, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        button.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        return click(c, event.x(), event.y(), event.button());
+                    }
+                });
+        });
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("fastbench"))
