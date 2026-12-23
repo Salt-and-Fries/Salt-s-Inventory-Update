@@ -150,6 +150,18 @@ subprojects { target ->
         }
         target.dependencies.add('modCompileOnly', 'curse.maven:modern-dynamics-552758:4760048') { transitive = false }
     }
+    def pneumatic = ['1.20.1': [forge: 8411196], '1.21.1': [neoforge: 9363728]][target.parent.name]?.get(target.name)
+    if (pneumatic != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/pneumatic/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/pneumatic/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'pneumaticcraft-repressurized-281849') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:pneumaticcraft-repressurized-281849:${pneumatic}") { transitive = false }
+    }
     def logistics = ['1.20.1': [forge: 9642903], '1.21.1': [neoforge: 9806879],
                      '26.1.2': [neoforge: 9613294]][target.parent.name]?.get(target.name)
     if (logistics != null) target.afterEvaluate {
@@ -448,6 +460,19 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def mffs = [
+            '1.20.1:forge': 8649940, '1.21.1:neoforge': 8512536,
+            '1.21.11:neoforge': 7682348, '26.1.2:neoforge': 8886302
+        ][extension.parent.name + ':' + extension.name]
+        if (mffs != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/fieldnet/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/fieldnet/src/${extension.name}/java"))
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'mffs-238546') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:mffs-238546:${mffs}") { transitive = false }
+        }
         def cyclops = [
             '1.20.1:forge': [9607385, 7229322, 10498985, 10351806, 9732447, 9626911],
             '1.21.1:neoforge': [10361318, 8859298, 10380335, 10361312, 10354560, 9626997],

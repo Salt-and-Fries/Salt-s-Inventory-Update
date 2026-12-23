@@ -213,6 +213,8 @@ config="salts_inventory_compat.neural.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.logistics.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.pneumatic.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.dire.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.pocket.mixins.json"

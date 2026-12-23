@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.pneumatic.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PneumaticFieldsMixin"],
+  "client": ["PneumaticTabsMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
