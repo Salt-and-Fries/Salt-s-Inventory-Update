@@ -1363,10 +1363,11 @@ final class NativeReference {
                         }
                     }, 8, () -> capture("mek-smelter-panel", id)));
         }
-        if (name.equals("rs-grid")) refinedGrid(id);
+        if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
-        if (name.equals("rs-1k_storage_block")) refinedPriority(id);
+        if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
+            refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
         if (structure != null) steps.add(new Step(name + "-dismantle",
@@ -1493,8 +1494,8 @@ final class NativeReference {
         }
     }
 
-    private void refinedPriority(String id) {
-        steps.add(new Step("rs-priority-open", () -> Client.click(containerScreen(), -11, 95),
+    private void refinedPriority(String id, boolean classic) {
+        steps.add(new Step("rs-priority-open", () -> Client.click(containerScreen(), classic ? 149 : -11, classic ? 51 : 95),
                 () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("PriorityScreen"),
                 5, () -> require(RefinedFixture.priority(mc.player.containerMenu, 0), "Unexpected initial priority")));
         steps.add(new Step("rs-priority-edit", () -> Client.click(priorityScreen(), 18, 28), () -> true, 5, () -> {
@@ -1504,7 +1505,7 @@ final class NativeReference {
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
             saveFrame("rs-priority-edit");
         }));
-        steps.add(new Step("rs-priority-confirm", () -> Client.click(priorityScreen(), 126, 51),
+        steps.add(new Step("rs-priority-confirm", () -> Client.click(priorityScreen(), classic ? 130 : 126, classic ? 40 : 51),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                         && screen.getMenu() == mc.player.containerMenu && RefinedFixture.priority(screen.getMenu(), 1),
                 8, () -> {}));
@@ -1532,7 +1533,7 @@ final class NativeReference {
     }
 
     private void refinedGrid(String id) {
-        steps.add(new Step("rs-grid-active", () -> {}, () -> RefinedFixture.active(mc.player.containerMenu, false),
+        steps.add(new Step("rs-grid-active", () -> {}, () -> RefinedFixture.active(containerScreen(), false),
                 6, () -> {}));
         steps.add(new Step("rs-grid-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
@@ -1542,7 +1543,7 @@ final class NativeReference {
                     () -> true, 5, () -> {}));
             steps.add(new Step(name, () -> Client.click(containerScreen(), 15, 27),
                     () -> mc.player.containerMenu.getCarried().getCount() == (deposit ? 0 : 32)
-                            && RefinedFixture.active(mc.player.containerMenu, deposit),
+                            && RefinedFixture.active(containerScreen(), deposit),
                     8, () -> capture(name, id)));
             steps.add(new Step(name + "-server", () -> server(p -> require(
                     RefinedFixture.stored(Client.level(p), origin, deposit ? 32 : 0)

@@ -3706,12 +3706,13 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
-        if (label.equals("rs-grid")) addRefinedGrid();
+        if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid();
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
         if (label.equals("rs-detector")) addRefinedDetector();
-        if (label.equals("rs-1k_storage_block")) addRefinedPriority();
+        if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
+            addRefinedPriority(label.startsWith("rs-classic-"));
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -5648,8 +5649,8 @@ public final class InWorldGameplayHarness {
         var dialog = nativeScreen();
         if (dialog == null || !dialog.getClass().getSimpleName().equals("PriorityScreen"))
             throw new IllegalStateException("Missing native priority dialog");
-        double px = ((Number) call(dialog, "getLeftPos")).doubleValue() + x;
-        double py = ((Number) call(dialog, "getTopPos")).doubleValue() + y;
+        double px = number(dialog, "leftPos") + x;
+        double py = number(dialog, "topPos") + y;
         mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(dialog, "mouseReleased", px, py, left(), 0, 0);
     }
@@ -5675,14 +5676,22 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void addRefinedPriority() {
-        add("rs-priority-open", () -> clickAt(number(activeWindow, "x") - 9, number(activeWindow, "y") + 113),
+    private static void addRefinedPriority(boolean classic) {
+        add("rs-priority-open", () -> {
+            if (classic) {
+                Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                clickAt(((Number) call(context, "contentX")).intValue() + 145,
+                        ((Number) call(context, "contentY")).intValue() + 47);
+            } else {
+                clickAt(number(activeWindow, "x") - 9, number(activeWindow, "y") + 113);
+            }
+        },
                 () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("PriorityScreen"),
                 () -> check("rs-priority-owned", mc.player.containerMenu == activeSession.menu()
                         && RefinedFixture.priority(activeSession.menu(), 0)), 5);
         add("rs-priority-edit", () -> clickPriorityDialog(18, 28), () -> true,
                 () -> capture("rs-priority-edit"), 5);
-        add("rs-priority-confirm", () -> clickPriorityDialog(126, 51),
+        add("rs-priority-confirm", () -> clickPriorityDialog(classic ? 130 : 126, classic ? 40 : 51),
                 () -> nativeScreen() == screen() && sessions().size() == 1
                         && sessions().get(0).menu() == activeSession.menu()
                         && RefinedFixture.priority(activeSession.menu(), 1)
@@ -5725,10 +5734,16 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static boolean refinedGridActive(boolean populated) {
+        var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                field(field(activeWindow, "apiState"), "screen");
+        return owner.getMenu() == currentSession().menu() && RefinedFixture.active(owner, populated);
+    }
+
     private static void addRefinedGrid() {
         add("rs-grid-active", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        }, () -> windowKind("INVENTORY") != null && RefinedFixture.active(currentSession().menu(), false), () -> {}, 6);
+        }, () -> windowKind("INVENTORY") != null && refinedGridActive(false), () -> {}, 6);
         add("rs-grid-pickup", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
@@ -5743,7 +5758,7 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> {}, 5);
             add(name, () -> clickAt(point[0], point[1]),
-                    () -> carried() == (deposit ? 0 : 32) && RefinedFixture.active(currentSession().menu(), deposit)
+                    () -> carried() == (deposit ? 0 : 32) && refinedGridActive(deposit)
                             && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
             add(name + "-authority", () -> server(() -> RefinedFixture.stored(serverLevel(player()), origin, deposit ? 32 : 0)
                     && player().inventoryMenu.getCarried().getCount() == (deposit ? 0 : 32)

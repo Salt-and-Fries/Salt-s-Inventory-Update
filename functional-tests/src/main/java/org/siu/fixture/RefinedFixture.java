@@ -260,8 +260,16 @@ public final class RefinedFixture {
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
     }
 
-    public static boolean active(AbstractContainerMenu menu, boolean populated) {
+    public static boolean active(AbstractContainerScreen<?> screen, boolean populated) {
+        var menu = screen.getMenu();
         try {
+            if (menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.GridContainerMenu")) {
+                var grid = screen.getClass().getMethod("getGrid").invoke(screen);
+                if (!(boolean) grid.getClass().getMethod("isGridActive").invoke(grid)) return false;
+                var view = screen.getClass().getMethod("getView").invoke(screen);
+                var stacks = (List<?>) view.getClass().getMethod("getStacks").invoke(view);
+                return stacks.size() == (populated ? 1 : 0);
+            }
             if (!(boolean) menu.getClass().getMethod("isActive").invoke(menu)) return false;
             var repository = menu.getClass().getMethod("getRepository").invoke(menu);
             var view = (List<?>) repository.getClass().getMethod("getViewList").invoke(repository);
@@ -273,6 +281,16 @@ public final class RefinedFixture {
 
     public static boolean priority(AbstractContainerMenu menu, int expected) {
         try {
+            if (menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.StorageContainerMenu")) {
+                if (menu.getClass().getMethod("getPlayer").invoke(menu) instanceof ServerPlayer) {
+                    var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+                    var node = block.getClass().getMethod("getNode").invoke(block);
+                    return (int) node.getClass().getMethod("getPriority").invoke(node) == expected;
+                }
+                var type = Class.forName("com.refinedmods.refinedstorage.blockentity.StorageBlockEntity");
+                var parameter = type.getField("PRIORITY").get(null);
+                return (int) parameter.getClass().getMethod("getValue").invoke(parameter) == expected;
+            }
             String root = "com.refinedmods.refinedstorage.common.";
             var properties = Class.forName(root + "support.AbstractBaseContainerMenu").getDeclaredField("propertyMap");
             properties.setAccessible(true);
@@ -327,6 +345,17 @@ public final class RefinedFixture {
     public static boolean stored(ServerLevel level, BlockPos pos, int count) {
         try {
             var owner = level.getBlockEntity(pos);
+            if (owner.getClass().getName().startsWith("com.refinedmods.refinedstorage.blockentity.")) {
+                var node = owner.getClass().getMethod("getNode").invoke(owner);
+                var cache = node.getClass().getMethod("getStorageCache").invoke(node);
+                var list = cache.getClass().getMethod("getList").invoke(cache);
+                var entries = (java.util.Collection<?>) list.getClass().getMethod("getStacks").invoke(list);
+                if (count == 0) return entries.isEmpty();
+                if (entries.size() != 1) return false;
+                var entry = entries.iterator().next();
+                var stack = (ItemStack) entry.getClass().getMethod("getStack").invoke(entry);
+                return stack.is(Items.STONE) && stack.getCount() == count;
+            }
             var actor = Class.forName("com.refinedmods.refinedstorage.common.api.storage.PlayerActor");
             var entries = (List<?>) owner.getClass().getMethod("getResources", Class.class).invoke(owner, actor);
             if (count == 0) return entries.isEmpty();

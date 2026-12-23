@@ -272,7 +272,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.UPGRADE_MENUS)
     elif scenario == "rsclassic":
         menus = set(refined.CLASSIC)
+        frames.update(refined.CLASSIC_ACTIONS)
         required.update(name + "-menu-type" for name in menus)
+        required.update(name + "-server" for name in refined.CLASSIC_ACTIONS)
+        required.add("rs-priority-owned")
     elif scenario == "rsroutes":
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)

@@ -9,6 +9,7 @@ CLASSIC = {"rs-classic-" + block: "refinedstorage:" + block for block in (
     "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
     "storage_monitor", "controller",
 )}
+CLASSIC_ACTIONS = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid", "rs-priority-edit": "1k_storage_block"}
 CLASSIC_PIN = {"project": 243076, "file": 4844585, "path": "mods/refinedstorage-1.12.4.jar",
                "size": 3300191, "sha512": "c5567666f7337c2c260bd8de96fafd8ebeddd33b0df61b76cb70f7b3940dafb5"
                "f40c082b0d897677aa47264f06c800ee24890db9e02382e9c55039e9d1248ef6"}

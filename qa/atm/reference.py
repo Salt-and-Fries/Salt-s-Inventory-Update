@@ -230,7 +230,10 @@ def verify(plan, expected, output):
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "rsclassic":
-        required.update(dict.fromkeys(refined.CLASSIC, "com.refinedmods.refinedstorage.screen."))
+        root = "com.refinedmods.refinedstorage.screen."
+        required.update(dict.fromkeys(refined.CLASSIC, root))
+        for label, block in refined.CLASSIC_ACTIONS.items():
+            required[label] = root + ("grid.GridScreen" if block == "grid" else "PriorityScreen")
     if plan["scenario"] == "rsroutes":
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
     if plan["scenario"] == "rsaddons":
@@ -454,6 +457,10 @@ def verify(plan, expected, output):
         if label in refined.CLASSIC and (frame["block"] != refined.CLASSIC[label]
                 or frame["menu"] != refined.classic_menu(label.removeprefix("rs-classic-"))):
             raise RuntimeError("Wrong Forge Refined Storage owner for " + label)
+        if plan["scenario"] == "rsclassic" and label in refined.CLASSIC_ACTIONS:
+            block = refined.CLASSIC_ACTIONS[label]
+            if (frame["block"], frame["menu"]) != ("refinedstorage:" + block, refined.classic_menu(block)):
+                raise RuntimeError("Wrong Forge Refined Storage action owner for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
         if (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:
