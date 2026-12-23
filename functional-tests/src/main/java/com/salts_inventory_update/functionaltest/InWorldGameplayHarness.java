@@ -3533,11 +3533,20 @@ public final class InWorldGameplayHarness {
                 check("rf-scanner-axes", true);
             });
         }
+        boolean monitor = label.startsWith("rf-item-tablet_screen");
+        if (monitor) {
+            var snapshot = (com.salts_inventory_update.api.client.desktop.DesktopNativeView)
+                    field(field(activeWindow, "apiDefinition"), "view");
+            if (snapshot.slots().stream().anyMatch(s -> s.active())
+                    || plan.regions().stream().noneMatch(r -> r.id().equals("monitor")))
+                throw new IllegalStateException("Remote screen includes inventory or module cells");
+        }
         int playerCells = 0;
         for (var slot : menu.slots) {
             if (!com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                     menu, slot, mc.player.getInventory())) continue;
             playerCells++;
+            if (monitor) continue;
             for (var region : plan.regions()) {
                 if (region.contains(slot.x + 8, slot.y + 8))
                     throw new IllegalStateException("Repeated player cell " + slot.index + " in " + region.id());

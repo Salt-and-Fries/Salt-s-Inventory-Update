@@ -72,13 +72,29 @@ class McJtyWindowsTest {
     }
 
     @Test void hiddenCardNeverCapturesTheEdgeOfThePatternPanel() {
-        var template = new McJtyWindows("modular_storage");
+        var template = new McJtyWindows("modular_storage", 128);
         var card = new DesktopWindowBounds(-19, 65, 18, 18);
         assertNull(template.nativeSlotBounds(1, card));
         var well = new DesktopWindowBounds(4, 240, 18, 18);
         assertSame(well, template.nativeSlotBounds(1, well));
         var recipe = new DesktopWindowBounds(-62, 126, 18, 18);
         assertSame(recipe, template.nativeSlotBounds(539, recipe));
+    }
+
+    @Test void remoteScreenHasNoMachineCellsAndPreservesTheDisplayHitOrigin() {
+        for (int pixels : List.of(128, 150)) {
+            var layout = McJtyWindows.tablet(view(200, 190, 84, 141), pixels);
+            assertEquals(pixels + 4, layout.width());
+            assertEquals(pixels + 4, layout.height());
+            var first = layout.sourceAt(2, 2).orElseThrow();
+            assertEquals(25, first.x());
+            assertEquals(20, first.y());
+            for (String menu : List.of("screen_remote", "screen_remote_creative")) {
+                var window = new McJtyWindows(menu, pixels);
+                assertNull(window.nativeSlotBounds(7, new DesktopWindowBounds(12, 135, 18, 18)));
+                assertNull(window.nativeSlotBounds(11, new DesktopWindowBounds(84, 141, 18, 18)));
+            }
+        }
     }
 
     @Test void linkedTabletsRetainTheirOwnSlotAndOnlyOpenMatchingEditors() {

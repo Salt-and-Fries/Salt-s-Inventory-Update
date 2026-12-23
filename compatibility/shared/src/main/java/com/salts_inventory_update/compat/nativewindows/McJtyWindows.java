@@ -12,25 +12,44 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** McJtyLib windows use a private widget tree. Retain its painted regions
  * and original hit tests, including controls outside the menu's image. */
-record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+record McJtyWindows(String name, int tabletSize) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
 
-    static void initializeClient() {
+    static void initializeClient(int tabletSize) {
         if (!DesktopEnvironment.isModLoaded("mcjtylib")) return;
         DesktopClientApi.onClientStarted(client -> McJtyMenus.install());
         McJtyMenus.forInstalled((mod, name) ->
-                NativeWindowPolish.installTemplate(mod, mod + ":" + name, () -> new McJtyWindows(name)));
+                NativeWindowPolish.installTemplate(mod, mod + ":" + name, () -> new McJtyWindows(name, tabletSize)));
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return layout(name, context.nativeView());
+        return remoteScreen() ? tablet(context.nativeView(), tabletSize) : layout(name, context.nativeView());
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
+        // GuiTabletScreen uses the same menu as the placed machine but only
+        // displays the live monitor. No module or player slot is drawn there.
+        if (remoteScreen()) return null;
         // ModularStorageContainer parks its unused second card at (-18,-18).
         // Its Y is then shifted with the row count, into the recipe sidebar.
         // The stock UI never exposes it as a usable card or recipe cell.
         if (name.equals("modular_storage") && index == 1 && cell.x() == -19) return null;
         return cell;
+    }
+
+    private boolean remoteScreen() {
+        return name.equals("screen_remote") || name.equals("screen_remote_creative");
+    }
+
+    static DesktopNativeLayout tablet(DesktopNativeView view, int pixels) {
+        // ScreenRenderer draws at (25,20) inside a two-pixel frame. The
+        // rendered square grew from 128 to 150 with the extractor renderer.
+        int side = pixels + 4;
+        var image = view.imageBounds();
+        return DesktopNativeLayout.builder()
+                .keep("monitor", new DesktopWindowBounds(23, 18, side, side), 0, 0)
+                .exterior("help-style", new DesktopWindowBounds(image.width(), (image.height() - 20) / 2 - 8, 18, 36),
+                        DesktopInsets.SALT.horizontal() + side, DesktopInsets.SALT.top() + (side - 36) / 2)
+                .build();
     }
 
     static DesktopNativeLayout layout(String name, DesktopNativeView view) {

@@ -134,7 +134,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
-        McJtyWindows.initializeClient();
+        McJtyWindows.initializeClient(128);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMeters());

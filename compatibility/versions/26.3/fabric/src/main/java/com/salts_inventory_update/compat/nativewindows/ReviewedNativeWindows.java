@@ -98,7 +98,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
-        McJtyWindows.initializeClient();
+        McJtyWindows.initializeClient(150);
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
