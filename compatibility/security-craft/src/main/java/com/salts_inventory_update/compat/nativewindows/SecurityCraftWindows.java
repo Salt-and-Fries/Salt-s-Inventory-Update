@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import net.geforcemods.securitycraft.inventory.InventoryScannerMenu;
 import net.geforcemods.securitycraft.inventory.SecureTradingStationMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -40,6 +41,11 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
         });
         for (var device : SecurityCraftDevice.values())
             NativeWindowPolish.installTemplate(SecurityCraftDevice.MOD, device.id, () -> new SecurityCraftWindows(device));
+    }
+
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (device == SecurityCraftDevice.DISGUISE && context.menu() instanceof DisguiseSelection selection)
+            selection.siu$observeDisguise(null, null);
     }
 
     @Override public boolean supportsGhostIngredients() {

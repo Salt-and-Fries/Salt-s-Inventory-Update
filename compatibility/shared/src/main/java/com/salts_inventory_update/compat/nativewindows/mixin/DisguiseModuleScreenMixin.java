@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.compat.nativewindows.DisguiseSelection;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ContainerListener;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,8 +31,11 @@ abstract class DisguiseModuleScreenMixin {
     private void siu$observeSelector(CallbackInfo ci) {
         var view = (AbstractContainerScreen<?>) (Object) this;
         var menu = view.getMenu();
-        if (!(menu instanceof DisguiseSelection selection)
-                || DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return;
+        // Forge initializes the screen before installing the session snapshot.
+        // Only skip normal container screens here. Check the authenticated
+        // owner at the actual save, after initialization has completed.
+        var player = Minecraft.getInstance().player;
+        if (!(menu instanceof DisguiseSelection selection) || player == null || player.containerMenu == menu) return;
         for (var child : view.children()) {
             if (child instanceof ContainerListener listener && child.getClass().getName()
                     .equals("net.geforcemods.securitycraft.screen.components.StateSelector")) {

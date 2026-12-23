@@ -3,7 +3,9 @@ from .myths import PREFIX, PROFILES, stage
 
 MOUNTS = ("dragon", "hippocampus", "hippogryph", "hippocampus_chest", "hippogryph_chest")
 FRAMES = {"iaf-" + name for name in MOUNTS}
-CHECKS = {label + suffix for label in FRAMES for suffix in ("-route", "-transferred", "-removed")}
+CHECKS = ({label + suffix for label in FRAMES for suffix in ("-route", "-transferred", "-removed")}
+          | {label + "-capacity" for label in FRAMES if label.startswith("iaf-hippo")}
+          | {f"iaf-stat-{row}" for row in range(6)})
 
 
 def mounts(version):

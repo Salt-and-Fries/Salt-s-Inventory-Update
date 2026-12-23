@@ -7,7 +7,7 @@ import java.util.List;
 /** Ice and Fire CE shares these menu IDs across elemental and wood variants. */
 final class MythMenus {
     static final String MOD = "iceandfire";
-    static final List<String> STATIONS = List.of("dragon_forge", "iaf_lectern", "podium");
+    static final List<String> MENUS = List.of("dragon_forge", "iaf_lectern", "podium", "dragon", "hippocampus", "hippogryph");
 
     private MythMenus() {}
 
@@ -19,9 +19,11 @@ final class MythMenus {
         CompatibilityRegistrations.register(MOD, () -> {
             // 1.20.1 uses a property delegate. Newer forges read the
             // dragon type key from opening data before they can render.
-            for (String id : STATIONS)
+            // Mounts follow the same split, passing their entity ID at
+            // open on 1.21.1+ and synchronizing it through data on 1.20.1.
+            for (String id : MENUS)
                 NativeMenuSupport.bindNative(NativeMenuSupport.type(MOD + ":" + id),
-                        !legacy && id.equals("dragon_forge"));
+                        !legacy && !id.equals("iaf_lectern") && !id.equals("podium"));
         });
     }
 }

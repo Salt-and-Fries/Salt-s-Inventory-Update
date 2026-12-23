@@ -49,6 +49,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.StellarVehicle;
+import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
 import org.siu.fixture.OccultGuide;
@@ -7827,8 +7828,16 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("tamed")) {
+            for (var mount : TamedMount.values())
+                entityInventory(mount.label, mount.menu, () -> mount.spawn(player(), serverLevel(player()), origin,
+                        VersionInfo.MINECRAFT_VERSION), mount::open, mount.slot(), mount.cargo(), mount.count());
+            return;
+        }
         if (SCENARIO.equals("stellarcraft")) {
-            for (var vehicle : StellarVehicle.values()) StellarProbe.vehicle(vehicle);
+            for (var vehicle : StellarVehicle.values())
+                entityInventory(vehicle.label, vehicle.menu, () -> vehicle.spawn(player(), serverLevel(player()), origin,
+                        VersionInfo.MINECRAFT_VERSION), vehicle::open, 8, Items.DIAMOND, 11);
             return;
         }
         if (SCENARIO.equals("security")) securityBoat();
@@ -14815,43 +14824,72 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void verifyDragonStats() {
+        var top = projectedPoint(new DesktopWindowBounds(87, 74, 2, 2), -1);
+        int logicalWidth = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put("iaf-dragon", path -> {
+            try {
+                var frame = javax.imageio.ImageIO.read(path.toFile());
+                double scale = frame.getWidth() / (double) logicalWidth;
+                for (int row = 0; row < 6; row++) {
+                    int pixels = 0;
+                    for (int dy = 0; dy < 8; dy++) for (int dx = -50; dx < 50; dx++) {
+                        int rgb = frame.getRGB((int) ((top[0] + dx) * scale), (int) ((top[1] + row * 9 + dy) * scale));
+                        if ((rgb & 255) > 210 && (rgb >> 8 & 255) > 210 && (rgb >> 16 & 255) > 210) pixels++;
+                    }
+                    record("iaf-stat-" + row, pixels > 16 ? "PASS" : "FAIL", pixels + " bright glyph pixels");
+                }
+            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        });
+    }
+
+    private static void entityInventory(String label, String menu, java.util.function.IntSupplier spawn,
+                                        java.util.function.Predicate<AbstractContainerMenu> opened,
+                                        int slot, net.minecraft.world.item.Item item, int count) {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        String version = VersionInfo.MINECRAFT_VERSION;
+        add(label + "-spawn", () -> server(() -> {
+            id.set(spawn.getAsInt());
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) != null, () -> {}, 10);
+        add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+        add(label + "-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> {
+            if (sessions().size() != 1 || !opened.test(sessions().get(0).menu())) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null;
+        }, () -> {
+            mc.options.keyShift.setDown(false);
+            checkNativeCells(label, menu, "machine");
+            if (label.equals("iaf-dragon")) verifyDragonStats();
+            if (label.startsWith("iaf-hippo")) {
+                boolean chested = label.endsWith("_chest");
+                var cells = currentSession().menu().slots;
+                long cargo = cells.stream().filter(s -> s.container != mc.player.getInventory()
+                        && s.index >= 3 && s.isActive()).count();
+                check(label + "-capacity", cargo == (chested ? 15 : 0));
+            }
+            capture(label);
+        }, 10);
+        add(label + "-transfer", () -> {
+            var point = slotPoint(slot);
+            HostedInput.shiftClick(screen(), version, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                && mc.player.getInventory().countItem(item) == count
+                && !currentSession().menu().getSlot(slot).hasItem(), () -> {}, 8);
+        add(label + "-balance", () -> server(() -> serverMenu().getCarried().isEmpty()
+                && !serverMenu().getSlot(slot).hasItem() && player().getInventory().countItem(item) == count),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-transferred", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-discard", () -> server(() -> {
+            serverLevel(player()).getEntity(id.get()).discard();
+            return null;
+        }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(id.get()) == null,
+                () -> check(label + "-removed", mc.player.containerMenu == mc.player.inventoryMenu
+                        && mc.player.getInventory().countItem(item) == count && carried() == 0), 8);
+        add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+    }
+
     private static final class StellarProbe {
-        static void vehicle(StellarVehicle vehicle) {
-            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-            String version = VersionInfo.MINECRAFT_VERSION;
-            String label = vehicle.label;
-            add(label + "-spawn", () -> server(() -> {
-                id.set(vehicle.spawn(player(), serverLevel(player()), origin, version));
-                return null;
-            }), () -> taskDone() && mc.level.getEntity(id.get()) != null, () -> {}, 10);
-            add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
-            add(label + "-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> {
-                if (sessions().size() != 1 || !vehicle.open(sessions().get(0).menu())) return false;
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
-                return activeWindow != null;
-            }, () -> {
-                mc.options.keyShift.setDown(false);
-                layout(label, vehicle.menu);
-                capture(label);
-            }, 10);
-            add(label + "-transfer", () -> {
-                var point = slotPoint(8);
-                HostedInput.shiftClick(screen(), version, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
-                    && mc.player.getInventory().countItem(Items.DIAMOND) == 11
-                    && !currentSession().menu().getSlot(8).hasItem(), () -> {}, 8);
-            add(label + "-balance", () -> server(() -> serverMenu().getCarried().isEmpty()
-                    && !serverMenu().getSlot(8).hasItem() && player().getInventory().countItem(Items.DIAMOND) == 11),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-transferred", Boolean.TRUE.equals(task.join())), 6);
-            add(label + "-discard", () -> server(() -> {
-                serverLevel(player()).getEntity(id.get()).discard();
-                return null;
-            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(id.get()) == null,
-                    () -> check(label + "-removed", mc.player.containerMenu == mc.player.inventoryMenu
-                            && mc.player.getInventory().countItem(Items.DIAMOND) == 11 && carried() == 0), 8);
-            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
-        }
 
         private static void appClick(int x, int y) {
             var page = nativeScreen();

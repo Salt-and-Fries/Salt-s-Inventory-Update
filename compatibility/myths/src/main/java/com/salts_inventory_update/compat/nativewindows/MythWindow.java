@@ -16,7 +16,7 @@ record MythWindow(String id) implements DesktopNativeTemplate<AbstractContainerM
     static void install(boolean legacy) {
         if (!DesktopEnvironment.isModLoaded(MythMenus.MOD)) return;
         DesktopClientApi.onClientStarted(client -> MythMenus.bind(legacy));
-        for (String id : MythMenus.STATIONS)
+        for (String id : MythMenus.MENUS)
             NativeWindowPolish.installTemplate(MythMenus.MOD, MythMenus.MOD + ":" + id, () -> new MythWindow(id));
     }
 
@@ -47,6 +47,10 @@ record MythWindow(String id) implements DesktopNativeTemplate<AbstractContainerM
             case "iaf_lectern" -> new DesktopWindowBounds(6, 12, 164, 60);
             case "dragon_forge" -> new DesktopWindowBounds(6, 20, 164, 44);
             case "podium" -> new DesktopWindowBounds(79, 19, 18, 18);
+            // The dragon has a second panel of six stats and a fifth
+            // armor slot on the right. The other mounts end after row 3.
+            case "dragon" -> new DesktopWindowBounds(7, 17, 164, 113);
+            case "hippocampus", "hippogryph" -> new DesktopWindowBounds(7, 17, 162, 54);
             default -> throw new IllegalArgumentException(id);
         };
         return NativeBatchLayouts.center(DesktopNativeLayout.builder().keep("machine", region, 0, 0).build(),
