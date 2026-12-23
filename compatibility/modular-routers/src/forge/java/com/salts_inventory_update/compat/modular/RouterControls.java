@@ -9,6 +9,7 @@ import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.modular.mixin.RouterLocatorAccess;
 import com.salts_inventory_update.compat.modular.mixin.RouterSettingsReader;
 import io.netty.buffer.Unpooled;
+import java.lang.reflect.Constructor;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -19,6 +20,7 @@ import me.desht.modularrouters.network.FilterSettingsMessage;
 import me.desht.modularrouters.network.ModuleFilterMessage;
 import me.desht.modularrouters.network.ModuleSettingsMessage;
 import me.desht.modularrouters.network.OpenGuiMessage;
+import me.desht.modularrouters.network.RouterSettingsMessage;
 import me.desht.modularrouters.util.MFLocator;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -29,8 +31,40 @@ import net.minecraftforge.network.NetworkEvent;
 /** Modular Routers 12.1.1, SimpleChannel protocol 2. Only editor packets are admitted. */
 final class RouterControls {
     private enum Link { ROUTER, MODULE_HELD, MODULE_INSTALLED, FILTER_HELD, FILTER_INSTALLED }
+    private static final Constructor<RouterSettingsMessage> SETTINGS = settingsReader();
 
     private RouterControls() {}
+
+    // Forge's packet reader is package-private. Keep its enum and wire format
+    // with the publisher rather than recreating a second decoder.
+    private static Constructor<RouterSettingsMessage> settingsReader() {
+        try {
+            var reader = RouterSettingsMessage.class.getDeclaredConstructor(FriendlyByteBuf.class);
+            reader.setAccessible(true);
+            return reader;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Modular Routers settings reader", failure);
+        }
+    }
+
+    private static RouterSettingsMessage settings(FriendlyByteBuf input) {
+        try {
+            return SETTINGS.newInstance(input);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalArgumentException("Invalid Modular Routers settings", failure);
+        }
+    }
+
+    static net.minecraft.world.item.ItemStack readSync(net.minecraft.core.RegistryAccess registries, byte[] data) {
+        var buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
+        try {
+            var stack = buf.readItem();
+            if (buf.isReadable()) throw new IllegalArgumentException("Trailing filter update bytes");
+            return stack;
+        } finally {
+            buf.release();
+        }
+    }
 
     static boolean same(MFLocator left, MFLocator right) {
         return right != null && left.hand == right.hand && Objects.equals(left.routerPos, right.routerPos)
@@ -68,7 +102,7 @@ final class RouterControls {
         switch (buf.readVarInt()) {
             case 0 -> {
                 if (!(menu instanceof RouterMenu)) return null;
-                var packet = RouterSettingsReader.siu$decode(buf);
+                var packet = settings(buf);
                 if (!((RouterSettingsReader) packet).siu$position().equals(RouterMenus.position(menu))) return null;
                 return packet::handle;
             }

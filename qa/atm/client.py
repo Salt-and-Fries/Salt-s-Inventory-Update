@@ -613,6 +613,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
         frames.update(modular.FRAMES)
+        required.update(name + "-server" for name in modular.MOD_STEPS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-layout" for name in menus)
         required.update({"mr-eco-server", "mr-child-replaced", "mr-back-replaced", "mr-installed-server",

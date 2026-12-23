@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 public final class RouterFixture {
     public static final String ROUTER = "modularrouters:modular_router";
     public static final String PULLER = "modularrouters:puller_module_1";
+    public static final String MOD_FILTER = "modularrouters:mod_filter";
     public static final String BASIC = "modularrouters:module_basic";
     public static final int MODULE = 37;
 
@@ -38,5 +39,28 @@ public final class RouterFixture {
         var filter = menu.getSlot(0).getItem();
         return filter.is(Items.DIAMOND) && filter.getCount() == 1
                 && carried.is(Items.DIAMOND) && carried.getCount() == 5;
+    }
+
+    public static boolean saved(ItemStack stack, boolean added) {
+        try {
+            return expected(added).equals(stack.getItem().getClass().getMethod("getModList", ItemStack.class)
+                    .invoke(null, stack));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the held Mod Filter", failure);
+        }
+    }
+
+    public static boolean displayed(Object screen, boolean added) {
+        try {
+            var mods = screen.getClass().getDeclaredField("mods");
+            mods.setAccessible(true);
+            return expected(added).equals(mods.get(screen));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the active Mod Filter list", failure);
+        }
+    }
+
+    private static java.util.List<String> expected(boolean added) {
+        return added ? java.util.List.of("minecraft") : java.util.List.of();
     }
 }

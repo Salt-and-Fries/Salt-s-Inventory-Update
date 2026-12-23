@@ -1398,6 +1398,23 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    private void routerModFilter(String id) {
+        steps.add(new Step("mr-mod-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 5, 5, () -> {}));
+        steps.add(new Step("mr-mod-select", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> RouterFixture.copied(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 7, () -> {}));
+        steps.add(new Step("mr-mod-put", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 5, 6, () -> {}));
+        for (boolean add : new boolean[]{true, false}) {
+            String label = add ? "mr-mod-added" : "mr-mod-removed";
+            steps.add(new Step(label, () -> Client.click(containerScreen(), add ? 162 : 16, add ? 27 : 52),
+                    () -> RouterFixture.displayed(containerScreen(), add) && RouterFixture.saved(mc.player.getMainHandItem(), add),
+                    8, () -> capture(label, id)));
+            steps.add(new Step(label + "-state", () -> server(p -> require(RouterFixture.saved(p.getMainHandItem(), add)
+                    && p.getInventory().countItem(Items.DIAMOND) == 5, "Wrong filter list or counts")), () -> true, 6, () -> {}));
+        }
+    }
+
     private void routerFilter(String id) {
         ItemStack[] before = new ItemStack[1];
         steps.add(new Step("mr-toggle", () -> {
@@ -1575,7 +1592,8 @@ final class NativeReference {
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
             if (id.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
             if (id.equals(AetherFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.SAMPLE)));
-            if (id.equals(RouterFixture.PULLER)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+            if (id.equals(RouterFixture.PULLER) || id.equals(RouterFixture.MOD_FILTER))
+                p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1621,6 +1639,7 @@ final class NativeReference {
                 }));
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
+        if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
         if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT

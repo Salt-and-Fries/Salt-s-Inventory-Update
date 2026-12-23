@@ -358,6 +358,8 @@ gradle.projectsEvaluated {
         if (modular != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/modular-routers/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${extension.name}/java"))
+            def channel = extension.parent.name.startsWith('1.') ? 'location' : 'identifier'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${channel}/java"))
             extension.repositories.maven {
                 url = 'https://cursemaven.com'
                 content { includeModule('curse.maven', 'modular-routers-250294') }

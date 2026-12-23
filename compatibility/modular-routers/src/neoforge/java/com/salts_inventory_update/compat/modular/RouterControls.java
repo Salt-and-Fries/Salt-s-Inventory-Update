@@ -7,8 +7,11 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import me.desht.modularrouters.item.smartfilter.ModFilter;
+import me.desht.modularrouters.item.smartfilter.TagFilter;
 import me.desht.modularrouters.network.messages.BulkFilterUpdateMessage;
 import me.desht.modularrouters.network.messages.FilterUpdateMessage;
+import me.desht.modularrouters.network.messages.GuiSyncMessage;
 import me.desht.modularrouters.network.messages.ModuleFilterMessage;
 import me.desht.modularrouters.network.messages.ModuleSettingsMessage;
 import me.desht.modularrouters.network.messages.OpenGuiMessage;
@@ -47,10 +50,39 @@ final class RouterControls {
             route(type, BulkFilterUpdateMessage.TYPE, BulkFilterUpdateMessage.STREAM_CODEC, BulkFilterUpdateMessage::handleData,
                     (c, p) -> p.locator().equals(RouterMenus.locator(c.menu())));
         } else {
-            route(type, FilterUpdateMessage.TYPE, FilterUpdateMessage.STREAM_CODEC, FilterUpdateMessage::handleData,
-                    (c, p) -> p.locator().equals(RouterMenus.locator(c.menu()))
-                            && p.newFilterStack().is(p.locator().getTargetItem(c.player()).getItem()));
+            DesktopServerApi.registerNativePayload(type, FilterUpdateMessage.TYPE.id(),
+                    (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) RouterControls::filter);
         }
+    }
+
+    private static void filter(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        var player = context.player();
+        if (!context.visible() || player.isSpectator() || !context.menu().stillValid(player)) return;
+        var update = DesktopPayloadCodecs.decode(player.registryAccess(), FilterUpdateMessage.STREAM_CODEC, context.data());
+        var target = update.locator();
+        if (!target.equals(RouterMenus.locator(context.menu()))) {
+            context.reject("Filter is not attached to this editor");
+            return;
+        }
+        var current = target.getTargetItem(player);
+        var proposed = update.newFilterStack();
+        if (current.isEmpty() || !proposed.is(current.getItem())) return;
+        // Vanilla replaces the held stack with the entire proposed stack, which
+        // would invalidate the physical source lock. Only the list is editable.
+        if (current.getItem() instanceof ModFilter) {
+            var mods = ModFilter.getModList(proposed);
+            if (mods.size() > ModFilter.MAX_SIZE) return;
+            ModFilter.setModList(current, mods);
+        } else if (current.getItem() instanceof TagFilter) {
+            TagFilter.setTagList(current, TagFilter.getTagList(proposed));
+        } else return;
+        target.setFilterStack(player, current);
+        context.sendToClient(GuiSyncMessage.TYPE.id(), new GuiSyncMessage(current), GuiSyncMessage.STREAM_CODEC);
+        context.broadcastChanges();
+    }
+
+    static net.minecraft.world.item.ItemStack readSync(net.minecraft.core.RegistryAccess registries, byte[] data) {
+        return DesktopPayloadCodecs.decode(registries, GuiSyncMessage.STREAM_CODEC, data).newStack();
     }
 
     // A module editor may change its own settings, never its installed upgrades,

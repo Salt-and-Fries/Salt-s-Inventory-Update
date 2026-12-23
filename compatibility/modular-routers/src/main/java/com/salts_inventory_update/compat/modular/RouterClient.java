@@ -18,8 +18,7 @@ public final class RouterClient {
             NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
                     () -> new CompactNativeTemplate<>(view -> editor(view, true)));
         for (String id : RouterMenus.FILTERS)
-            NativeWindowPolish.installTemplate("modularrouters", id,
-                    () -> new CompactNativeTemplate<>(view -> editor(view, false)));
+            NativeWindowPolish.installTemplate("modularrouters", id, FilterWindow::new);
     }
 
     private static DesktopNativeLayout router(DesktopNativeView view) {
@@ -33,7 +32,7 @@ public final class RouterClient {
         return layout.build();
     }
 
-    private static DesktopNativeLayout editor(DesktopNativeView view, boolean module) {
+    static DesktopNativeLayout editor(DesktopNativeView view, boolean module) {
         int width = view.imageBounds().width();
         int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y()).min().orElse(view.imageBounds().height() - 83);

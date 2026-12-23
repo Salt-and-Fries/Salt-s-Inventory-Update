@@ -5409,6 +5409,26 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("mr-ghost-conserved", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static void modFilter() {
+            source("mr-mod", 5);
+            add("mr-mod-select", () -> clickSlot(0, left()),
+                    () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                    () -> {}, 7);
+            add("mr-mod-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            for (boolean addMod : new boolean[]{true, false}) {
+                String label = addMod ? "mr-mod-added" : "mr-mod-removed";
+                add(label, () -> clickProjected(addMod ? new DesktopWindowBounds(154, 19, 16, 16)
+                                : new DesktopWindowBounds(8, 44, 16, 16), -1),
+                        () -> RouterFixture.displayed(field(field(activeWindow, "apiState"), "screen"), addMod)
+                                && RouterFixture.saved(mc.player.getMainHandItem(), addMod),
+                        () -> capture(label), 8);
+                add(label + "-state", () -> server(() -> RouterFixture.saved(player().getMainHandItem(), addMod)
+                                && player().getInventory().countItem(Items.DIAMOND) == 5
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
+
         private static void layout(String label, String region) {
             var definition = field(activeWindow, "apiDefinition");
             check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
@@ -15272,7 +15292,8 @@ public final class InWorldGameplayHarness {
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
-                if (itemId.equals(RouterFixture.PULLER)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+                if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER))
+                    p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
                 if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
@@ -15369,6 +15390,7 @@ public final class InWorldGameplayHarness {
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
+        if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
         if (chisel) chiselActions(label);
         if (magnet) {

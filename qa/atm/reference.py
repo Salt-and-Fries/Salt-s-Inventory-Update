@@ -415,6 +415,7 @@ def verify(plan, expected, output):
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
         required.update(dict.fromkeys(client.modular.ROUTER_STEPS, SCREEN_PACKAGES["modularrouters"]))
         required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child"), devices[client.modular.PULLER][1]))
+        required.update(dict.fromkeys(client.modular.MOD_STEPS, devices[client.modular.BASE + "mod_filter"][1]))
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
@@ -776,6 +777,8 @@ def verify(plan, expected, output):
                 raise RuntimeError("Incorrect installed module editor")
             if label in client.modular.FILTER_STEPS:
                 item = client.modular.PULLER
+            if label in client.modular.MOD_STEPS:
+                item = client.modular.BASE + "mod_filter"
             if item:
                 expected_item_menu = devices[item][0]
         if plan["scenario"] == "aether" and label.startswith("aether-"):
