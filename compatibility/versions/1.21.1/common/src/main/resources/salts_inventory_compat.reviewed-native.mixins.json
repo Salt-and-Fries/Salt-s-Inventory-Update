@@ -8,7 +8,7 @@
     "AmendmentsPickupMixin",
     "McJtySourceMixin",
     "KitchenInputs",
-    "MysticalMachineMixin",
+    "CucumberMachineMixin",
     "GadgetTableMixin",
     "GadgetManagerMixin",
     "QuarryPositionMixin",

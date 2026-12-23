@@ -75,6 +75,7 @@ subprojects { target ->
     }
     if (target.name in ['fabric', 'forge', 'neoforge'] &&
             target.parent.name in ['1.20.1', '1.21.1', '26.1.2']) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/cucumber/src/main/java'))
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/mystical/src/main/java'))
         if (target.name == 'neoforge' || target.name == 'forge')
             target.sourceSets.test.java.srcDir(rootProject.file('compatibility/mystical/src/test/java'))

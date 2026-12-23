@@ -38,7 +38,7 @@ public final class AutomationMenus {
 
     static void install() {
         for (var name : MysticalMenus.AUTOMATED) {
-            var type = MysticalMenus.bind(MysticalMenus.AUTOMATION + ":" + name, SLOTS);
+            var type = CucumberMenus.bind(MysticalMenus.AUTOMATION + ":" + name, SLOTS);
             if (type == null) continue;
             if (name.equals("infuser"))
                 DesktopServerApi.registerNativePayload(type, InfuserSelectIndexPayload.TYPE.id(),

@@ -7,7 +7,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "McJtySourceMixin",
-    "MysticalMachineMixin",
+    "CucumberMachineMixin",
     "GadgetTableMixin",
     "GadgetManagerMixin",
     "ClassicQuarryPositionMixin",

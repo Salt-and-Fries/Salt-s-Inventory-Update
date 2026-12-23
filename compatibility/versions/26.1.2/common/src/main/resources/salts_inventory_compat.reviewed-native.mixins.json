@@ -7,7 +7,7 @@
   "mixins": [
     "AmendmentsPickupMixin",
     "McJtySourceMixin",
-    "MysticalMachineMixin",
+    "CucumberMachineMixin",
     "GadgetTableMixin",
     "GadgetManagerMixin",
     "QuarryPositionMixin",
