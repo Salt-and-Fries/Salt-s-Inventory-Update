@@ -2191,6 +2191,9 @@ final class NativeReference {
             pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
         }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
+        if (IndustrialFixture.help(name, plan.minecraft))
+            steps.add(new Step(name + "-help", () -> Client.hover(mc, containerScreen(), 165, 11),
+                    () -> true, 8, () -> capture(name + "-help", id)));
         if (name.equals("workshop-workbench")) workshopTable();
         if (name.equals("workshop-post_box")) workshopPost();
         if (name.startsWith("starlight-")) {

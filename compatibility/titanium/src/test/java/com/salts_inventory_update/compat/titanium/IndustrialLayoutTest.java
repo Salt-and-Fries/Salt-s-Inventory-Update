@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class IndustrialLayoutTest {
     @Test void bucketRailUsesFreeSpaceAndKeepsItsSourceCells() {
         for (boolean augments : new boolean[]{true, false}) {
-            var layout = IndustrialLayout.machine(augments, true, true, false);
+            var layout = IndustrialLayout.machine(augments, true, true, false, false);
             int right = layout.width() + DesktopInsets.SALT.horizontal();
             int bucketX = right + (augments ? 28 : 0);
             var input = new DesktopWindowBounds(179, 100, 18, 18);
@@ -40,17 +40,27 @@ class IndustrialLayoutTest {
     }
 
     @Test void facingReplacesPlayerAreaOnlyWhileSelected() {
-        var closed = IndustrialLayout.machine(false, false, false, false);
-        var open = IndustrialLayout.machine(false, false, true, true);
+        var closed = IndustrialLayout.machine(false, false, false, false, false);
+        var open = IndustrialLayout.machine(false, false, true, true, false);
         assertEquals(1, closed.regions().size());
         assertTrue(closed.placements(new DesktopWindowBounds(7, 101, 18, 18)).isEmpty());
         assertTrue(closed.placements(new DesktopWindowBounds(7, 159, 18, 18)).isEmpty());
         assertTrue(closed.placements(new DesktopWindowBounds(18, 6, 122, 9)).isEmpty());
         assertTrue(closed.exteriorSourceAt(-1, 24).isEmpty());
         assertEquals("donation", open.exteriorSourceAt(-1, 24).orElseThrow().regionId());
-        assertEquals(1, open.placements(new DesktopWindowBounds(7, 101, 162, 76)).size());
+        assertEquals(1, open.placements(new DesktopWindowBounds(7, 101, 162, 54)).size());
+        assertTrue(open.placements(new DesktopWindowBounds(7, 159, 162, 18)).isEmpty());
         assertEquals(closed.width(), open.width());
-        assertEquals(84 + 2 + 76, open.height());
+        assertEquals(84 + 2 + 54, open.height());
         assertEquals(closed.sourceAt(11, 76), open.sourceAt(11, 76));
+    }
+
+    @Test void enchantmentHelpMapsExactlyOnceAndLeavesTheRedstoneButtonExposed() {
+        var layout = IndustrialLayout.machine(true, true, true, false, true);
+        var help = layout.placements(new DesktopWindowBounds(158, 4, 14, 14));
+        assertEquals(1, help.size());
+        assertEquals("enchantment-help", layout.sourceAt(157, 58).orElseThrow().regionId());
+        assertTrue(layout.sourceAt(161, 1).isEmpty());
+        assertEquals("machine", layout.sourceAt(157, 76).orElseThrow().regionId());
     }
 }

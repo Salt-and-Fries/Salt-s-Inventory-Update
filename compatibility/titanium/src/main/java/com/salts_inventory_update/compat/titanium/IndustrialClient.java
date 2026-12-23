@@ -30,8 +30,14 @@ public final class IndustrialClient {
                 boolean augments = IndustrialLayout.augments(view);
                 boolean containers = IndustrialLayout.containers(view);
                 boolean donation = IndustrialVersion.donation();
-                main = IndustrialLayout.machine(augments, containers, donation, false);
-                sides = IndustrialLayout.machine(augments, containers, donation, true);
+                var owner = ((BasicAddonContainer) context.model()).getProvider();
+                boolean help = IndustrialVersion.ENCHANTMENT_HELP && switch (owner.getClass().getName()) {
+                    case "com.buuz135.industrial.block.misc.tile.EnchantmentApplicatorTile",
+                         "com.buuz135.industrial.block.misc.tile.EnchantmentFactoryTile" -> true;
+                    default -> false;
+                };
+                main = IndustrialLayout.machine(augments, containers, donation, false, help);
+                sides = IndustrialLayout.machine(augments, containers, donation, true, help);
             }
             return ((BasicAddonContainer) context.model()).isDisabled() ? sides : main;
         }

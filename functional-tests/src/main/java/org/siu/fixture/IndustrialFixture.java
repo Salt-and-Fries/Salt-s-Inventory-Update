@@ -15,6 +15,11 @@ public final class IndustrialFixture {
 
     private IndustrialFixture() {}
 
+    public static boolean help(String name, String version) {
+        return !version.equals("1.20.1") && (name.equals("industrial-enchantment_applicator")
+                || name.equals("industrial-enchantment_factory"));
+    }
+
     public static boolean sneak(String item) {
         return item.startsWith("industrialforegoing:infinity_") && !item.equals("industrialforegoing:infinity_backpack");
     }

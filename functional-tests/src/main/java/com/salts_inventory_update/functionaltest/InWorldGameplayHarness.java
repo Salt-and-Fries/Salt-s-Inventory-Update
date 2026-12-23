@@ -3881,6 +3881,11 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
+        if (IndustrialFixture.help(label, VersionInfo.MINECRAFT_VERSION)) add(label + "-help", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(158, 4, 14, 14), -1);
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> true, () -> capture(label + "-help"), 8);
         if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
         if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));

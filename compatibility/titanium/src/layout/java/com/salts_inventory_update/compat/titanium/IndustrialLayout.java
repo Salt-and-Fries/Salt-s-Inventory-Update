@@ -10,7 +10,8 @@ final class IndustrialLayout {
     private static final DesktopWindowBounds BODY = new DesktopWindowBounds(4, 15, 168, 84);
     private static final DesktopWindowBounds AUGMENTS = new DesktopWindowBounds(175, 4, 28, 84);
     private static final DesktopWindowBounds CONTAINERS = new DesktopWindowBounds(175, 94, 28, 84);
-    private static final DesktopWindowBounds FACING = new DesktopWindowBounds(7, 101, 162, 76);
+    private static final DesktopWindowBounds FACING = new DesktopWindowBounds(7, 101, 162, 54);
+    private static final DesktopWindowBounds HELP = new DesktopWindowBounds(158, 4, 14, 14);
     private static final DesktopWindowBounds DONATION = new DesktopWindowBounds(-22, 4, 22, 24);
 
     private IndustrialLayout() {}
@@ -29,8 +30,11 @@ final class IndustrialLayout {
                 && cell.y() + cell.height() <= panel.y() + panel.height();
     }
 
-    static DesktopNativeLayout machine(boolean augments, boolean containers, boolean donation, boolean facing) {
+    static DesktopNativeLayout machine(boolean augments, boolean containers, boolean donation, boolean facing, boolean help) {
         var layout = DesktopNativeLayout.builder().keep("machine", BODY, 0, 0);
+        // The enchantment machines put a tooltip button in the original
+        // title. Retain it above the redstone control, clear of both slots.
+        if (help) layout.move("enchantment-help", HELP, 150, 51);
         int top = DesktopInsets.SALT.top();
         int right = BODY.width() + DesktopInsets.SALT.horizontal();
         if (donation) layout.exterior("donation", DONATION, -DONATION.width(), top);
@@ -38,8 +42,8 @@ final class IndustrialLayout {
         // The original bucket wells are beside the player inventory. Move
         // this whole control next to the upper rail, preserving its arrow.
         if (containers) layout.exterior("containers", CONTAINERS, right + (augments ? AUGMENTS.width() : 0), top);
-        // Titanium replaces the player cells with its six side controls.
-        // Only expose this area while the menu has disabled those cells.
+        // Only the upper inventory plate holds the six side controls.
+        // The blank lower hotbar strip belongs to the detached inventory.
         if (facing) layout.keep("sides", FACING, (BODY.width() - FACING.width()) / 2, BODY.height() + 2);
         return layout.build();
     }

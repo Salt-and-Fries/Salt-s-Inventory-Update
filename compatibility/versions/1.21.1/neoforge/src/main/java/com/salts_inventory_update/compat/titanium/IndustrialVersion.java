@@ -4,6 +4,7 @@ import com.buuz135.industrial.config.ClientConfig;
 import net.minecraft.resources.ResourceLocation;
 
 final class IndustrialVersion {
+    static final boolean ENCHANTMENT_HELP = true;
     static final ResourceLocation ID = ResourceLocation.tryParse("salts_inventory_compat:industrial_foregoing");
 
     private IndustrialVersion() {}
