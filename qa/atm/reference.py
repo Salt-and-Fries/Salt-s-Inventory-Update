@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -79,6 +79,7 @@ SCREEN_PACKAGES = {
     "aether": "com.aetherteam.aether.client.gui.screen.inventory.",
     "integratedscripting": "org.cyclops.integratedscripting.client.gui.container.",
     client.dynamics.MOD: client.dynamics.PACKAGE,
+    client.evil.MOD: client.evil.PACKAGE,
     "modularrouters": client.modular.SCREENS + "ModularRouterScreen",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
@@ -133,6 +134,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {label: route[0] for label, route in client.idnet.routes(minecraft).items()}
     if scenario == "dynamics":
         return client.dynamics.BLOCKS
+    if scenario == "evil":
+        return client.evil.BLOCKS
     if scenario == "modular":
         return client.modular.BLOCKS
     if scenario == "aetherii":
@@ -464,6 +467,9 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, screen):
                 raise RuntimeError(f"Wrong cable part, menu or screen for {label}: {frame}")
             required[label] = screen
+    if plan["scenario"] == "evil":
+        item_screens.update(dict.fromkeys(client.evil.ITEMS.values(), client.evil.PACKAGE))
+        required.update(dict.fromkeys(client.evil.PAGES, client.evil.PACKAGE))
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
         required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
@@ -904,6 +910,13 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
+        if plan["scenario"] == "evil" and label.startswith("evil-"):
+            source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES)[label]
+            if source in client.evil.ITEMS.values():
+                item = source
+            expected_item_menu = client.evil.menu(source)
+            if (frame["block"], frame["menu"]) != (source, expected_item_menu):
+                raise RuntimeError("Wrong EvilCraft menu or source for " + label)
         if plan["scenario"] == "dynamics" and label.startswith("id-"):
             source = (client.dynamics.BLOCKS | client.dynamics.ITEMS | client.dynamics.ACTIONS | client.dynamics.PAGES)[label]
             if source in client.dynamics.ITEMS.values():
@@ -1365,6 +1378,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
+                     client.evil.ITEMS if scenario == "evil" else
                      client.dynamics.ITEMS if scenario == "dynamics" else
                      client.rftools.ITEMS if scenario == "rftools" else
                      client.modular.held(mc) if scenario == "modular" else

@@ -72,6 +72,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.DynamicsFixture;
+import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
@@ -1997,16 +1998,17 @@ final class NativeReference {
         }
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
-        if (id.equals(DynamicsFixture.BOOK)) {
+        if (id.equals(DynamicsFixture.BOOK) || id.equals(EvilFixture.BOOK)) {
+            String prefix = id.equals(EvilFixture.BOOK) ? "evil-" : "id-";
             var initial = new DynamicsFixture.BookPage[1];
-            steps.add(new Step("id-next", () -> {
+            steps.add(new Step(prefix + "next", () -> {
                 initial[0] = DynamicsFixture.page(containerScreen());
                 Client.clickAbsolute(containerScreen(), (containerScreen().width - 283) / 2 + 266,
                         (containerScreen().height - 180) / 2 + 168);
-            }, () -> !DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture("id-next", id)));
-            steps.add(new Step("id-previous", () -> Client.clickAbsolute(containerScreen(),
+            }, () -> !DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture(prefix + "next", id)));
+            steps.add(new Step(prefix + "previous", () -> Client.clickAbsolute(containerScreen(),
                     (containerScreen().width - 283) / 2 + 16, (containerScreen().height - 180) / 2 + 168),
-                    () -> DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture("id-previous", id)));
+                    () -> DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture(prefix + "previous", id)));
         }
         if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
@@ -3332,6 +3334,10 @@ final class NativeReference {
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.startsWith("evil-")) {
+                EvilFixture.place(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (name.startsWith("idnet-")) {
                 DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
                 return;

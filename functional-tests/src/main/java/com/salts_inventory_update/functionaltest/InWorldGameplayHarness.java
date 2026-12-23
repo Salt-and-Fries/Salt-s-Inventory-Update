@@ -61,6 +61,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.DynamicsFixture;
+import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
@@ -3602,6 +3603,11 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.startsWith("evil-")) {
+                    EvilFixture.place(p, level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (label.startsWith("idnet-")) {
                     DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3890,7 +3896,8 @@ public final class InWorldGameplayHarness {
                 RouterProbe.layout(label, "router");
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
-                    || label.startsWith("id-") || label.startsWith("idnet-") || label.equals("carving-auto")) {
+                    || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
+                    || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -5502,24 +5509,25 @@ public final class InWorldGameplayHarness {
     }
 
     private static void dynamicsActions(String label) {
-        if (label.equals("id-on_the_dynamics_of_integration")) {
+        if (label.equals("id-on_the_dynamics_of_integration") || label.equals("evil-item-origins_of_darkness")) {
+            String prefix = label.startsWith("evil-") ? "evil-" : "id-";
             java.util.function.Supplier<DynamicsFixture.BookPage> page =
                     () -> DynamicsFixture.page(field(field(activeWindow, "apiState"), "screen"));
             var initial = new DynamicsFixture.BookPage[1];
-            add("id-next", () -> {
+            add(prefix + "next", () -> {
                 initial[0] = page.get();
                 clickProjected(new DesktopWindowBounds(265, 167, 2, 2), -1);
             }, () -> !page.get().equals(initial[0]), () -> {
                 var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
                 int width = mc.getWindow().getGuiScaledWidth();
-                CAPTURE_CHECKS.put("id-next", path -> {
+                CAPTURE_CHECKS.put(prefix + "next", path -> {
                     DynamicsFixture.checkPages(path, width, point[0] - 1, point[1] - 1);
-                    check("id-parchment", true);
+                    check(prefix + "parchment", true);
                 });
-                capture("id-next");
+                capture(prefix + "next");
             }, 9);
-            add("id-previous", () -> clickProjected(new DesktopWindowBounds(15, 167, 2, 2), -1),
-                    () -> page.get().equals(initial[0]), () -> capture("id-previous"), 9);
+            add(prefix + "previous", () -> clickProjected(new DesktopWindowBounds(15, 167, 2, 2), -1),
+                    () -> page.get().equals(initial[0]), () -> capture(prefix + "previous"), 9);
         }
         for (var action : DynamicsFixture.actions(label)) {
             add(action.label(), () -> clickProjected(new DesktopWindowBounds(
@@ -6038,10 +6046,11 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet")) {
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
-                if (List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
+                if (route[0].startsWith("evil-item-") ||
+                        List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
             }
@@ -16474,7 +16483,7 @@ public final class InWorldGameplayHarness {
                 }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
-        if (label.startsWith("id-")) dynamicsActions(label);
+        if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
