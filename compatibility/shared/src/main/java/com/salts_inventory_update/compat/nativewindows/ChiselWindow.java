@@ -11,7 +11,22 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Retain the connected palette, search, preview and shape controls above the player tray. */
-final class ChiselWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+public final class ChiselWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    public interface RecipeSource {
+        void siu$refreshRecipe();
+    }
+
+    private net.minecraft.world.item.Item lastItem;
+
+    @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (!(context.model() instanceof RecipeSource source)) return;
+        var item = context.model().getSlot(0).getItem().getItem();
+        if (lastItem != item) {
+            source.siu$refreshRecipe();
+            lastItem = item;
+        }
+    }
+
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         return Component.translatable("rechiseled.item.chisel");
     }
