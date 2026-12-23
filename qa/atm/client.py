@@ -625,6 +625,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials" and mc.startswith("26."):
             required.add("essentials-bundle-server")
+        if scenario == "artifice":
+            frames.update({"artifice-chest", "artifice-stored"})
+        if scenario in ("essentials", "artifice") and mc.startswith("26."):
+            required.update(scenario + "-vanilla-wheel-" + suffix for suffix in ("server", "restored"))
         if scenario == "refoxed" and mc != "1.20.1":
             frames.add("refoxed-quick-stacked")
             required.update(refoxed.QUICK_STACK_CHECKS)

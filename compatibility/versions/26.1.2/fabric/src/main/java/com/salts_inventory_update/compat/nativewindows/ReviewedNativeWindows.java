@@ -46,6 +46,7 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindChisels());
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMeters());
+        CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -133,6 +134,9 @@ public final class ReviewedNativeWindows {
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
         ArtificeWindow.install();
+        if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))
+            DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
+                ArtificeSelections.MOD, ArtificeSelections::install));
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
                                                 Identifier key, byte[] data) {

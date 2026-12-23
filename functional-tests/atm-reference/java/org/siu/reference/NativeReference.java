@@ -1389,8 +1389,11 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
             if (plan.scenario.equals("bhearts"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
-            if (plan.scenario.equals("artifice"))
+            if (plan.scenario.equals("artifice")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArtificeFixture.INSERT)));
+                if (name.equals("artifice-musket"))
+                    ArtificeFixture.bullets(p, Client.item(ArtificeFixture.BOX), Client.item(ArtificeFixture.AMMO));
+            }
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
@@ -1431,6 +1434,24 @@ final class NativeReference {
                     .is(Client.item(insert)) && p.getInventory().getItem(9).isEmpty()
                     && p.containerMenu.getCarried().isEmpty(), "Incorrect socket state for " + name)),
                 () -> true, 6, () -> {}));
+        }
+        if (name.equals("artifice-musket")) {
+            boolean legacy = plan.minecraft.equals("1.20.1");
+            steps.add(new Step("artifice-hover", () -> {
+                var slot = playerSource(10);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> ArtificeFixture.selection(mc.player, playerSource(10).getItem(), -1, legacy), 7, () -> {}));
+            steps.add(new Step("artifice-wheel", () -> ArtificeFixture.wheel(mc, plan.minecraft.startsWith("26.")),
+                () -> ArtificeFixture.selection(mc.player, playerSource(10).getItem(), 0, legacy), 12,
+                () -> capture("artifice-bullets", id)));
+            steps.add(new Step("artifice-bullets-server", () -> server(p -> require(
+                ArtificeFixture.selection(p, p.getInventory().getItem(10), 0, legacy), "Wrong selected bullet")),
+                () -> true, 7, () -> {}));
+            steps.add(new Step("artifice-away", () -> Client.hover(mc, containerScreen(), 4, 4),
+                () -> ArtificeFixture.selection(mc.player, playerSource(10).getItem(), -1, legacy), 8, () -> {}));
+            steps.add(new Step("artifice-clear-server", () -> server(p -> require(
+                ArtificeFixture.selection(p, p.getInventory().getItem(10), -1, legacy), "Selection retained after leaving box")),
+                () -> true, 7, () -> {}));
         }
         if (name.equals(IndustrialFixture.DRILL) || name.equals(IndustrialFixture.BAG)) infinity(name, id);
         if (id.equals("rechiseled:chisel")) {

@@ -6,10 +6,12 @@ from . import ae2, pack
 PROFILES = {"1.20.1": "47.4.0", "1.21.1": "atm10", "26.1.2": "atm11"}
 ITEMS = {"artifice-flintlock": "irons_artifice:flintlock", "artifice-musket": "irons_artifice:musket"}
 SCREEN = "io.redspace.irons_artifice.menu.GunModifierScreen"
-FRAMES = set(ITEMS) | {label + "-loaded" for label in ITEMS}
+FRAMES = set(ITEMS) | {"artifice-bullets"} | {label + "-loaded" for label in ITEMS}
 CHECKS = {name + "-" + phase for name in ITEMS for phase in (
     "captured-session", "client-lock", "server-lock", "released", "menu-type", "api-definition",
     "sockets", "restored", "server-restored", "session-closed")}
+CHECKS.update({"artifice-chest-captured-session", "artifice-bullets-server", "artifice-clear-server",
+               "artifice-stored-server", "artifice-stored-clear-server"})
 ARTIFICE = {
     "1.20.1": (9618888, 2237694, "be7207c67b8057b4f495260667243a41e3c362a7836e86194b5cf6cd6823e280"
                                 "d58e48c85398fb04a8fc660a792e7898bc1ea790c84c2131b63c7b0534e8b6d4"),

@@ -3811,6 +3811,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
+        if (label.equals("artifice-chest")) SelectionWheelProbe.artifice();
         if (label.equals("table-workbench")) {
             add("table-seed", () -> server(() -> {
                 CraftingTweakFixture.seed(serverMenu());
@@ -5674,6 +5675,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("artifice")) {
             for (String item : List.of("flintlock", "musket"))
                 addItemIntegration("artifice-" + item, "irons_artifice:" + item);
+            addContainer("artifice-chest", "minecraft:chest", 0);
             return;
         }
         if (SCENARIO.equals("bhearts")) {
@@ -8964,6 +8966,99 @@ public final class InWorldGameplayHarness {
         clickAt(p[0], p[1]);
     }
 
+    private static final class SelectionWheelProbe {
+        private static boolean bullets(boolean server, boolean chest, int index) {
+            var owner = server ? player() : mc.player;
+            var menu = chest ? (server ? serverMenu() : currentSession().menu()) : owner.inventoryMenu;
+            return ArtificeFixture.selection(owner, menu.getSlot(chest ? 0 : 10).getItem(), index,
+                VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) && menu.getCarried().isEmpty()
+                && (!chest || owner.getInventory().getItem(10).isEmpty());
+        }
+
+        private static double[] playerPoint(int index) {
+            return slotPoint(DesktopPackets.PLAYER_MENU_SESSION, index, windowKind("INVENTORY"));
+        }
+
+        private static void turn(double[] point) {
+            hudPointerAt(point[0], point[1]);
+            scroll(point[0], point[1], -1);
+        }
+
+        private static void away() {
+            var xy = playerPoint(15);
+            hudPointerAt(xy[0], xy[1]);
+        }
+
+        private static void verify(String label, boolean chest, int index) {
+            add(label + "-sync", () -> server(() -> bullets(true, chest, index)), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        static void artifice() {
+            boolean modern = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+            add("artifice-wheel-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add("artifice-ammo", () -> server(() -> {
+                var owner = player();
+                var menu = serverMenu();
+                menu.getSlot(0).set(ItemStack.EMPTY);
+                ArtificeFixture.bullets(owner, (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.BOX),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.AMMO));
+                if (modern) {
+                    owner.getInventory().setItem(9, new ItemStack(Items.BUNDLE));
+                    owner.getInventory().setItem(11, new ItemStack(Items.STONE, 5));
+                }
+                menu.broadcastFullState();
+                owner.inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && bullets(false, false, -1), () -> {}, 8);
+            add("artifice-select", () -> turn(playerPoint(10)), () -> bullets(false, false, 0),
+                () -> capture("artifice-bullets"), 12);
+            verify("artifice-bullets", false, 0);
+            add("artifice-away", SelectionWheelProbe::away, () -> bullets(false, false, -1), () -> {}, 8);
+            verify("artifice-clear", false, -1);
+            add("artifice-pickup", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 7);
+            add("artifice-place", () -> clickSlot(0, left()), () -> carried() == 0 && bullets(false, true, -1), () -> {}, 8);
+            add("artifice-first", () -> turn(slotPoint(0)), () -> bullets(false, true, 0), () -> {}, 8);
+            add("artifice-second", () -> turn(slotPoint(0)), () -> bullets(false, true, 1),
+                () -> capture("artifice-stored"), 12);
+            verify("artifice-stored", true, 1);
+            add("artifice-leave-storage", SelectionWheelProbe::away, () -> bullets(false, true, -1), () -> {}, 8);
+            verify("artifice-stored-clear", true, -1);
+            if (modern) vanilla("artifice");
+        }
+
+        private static int selection(ItemStack stack) {
+            return (int) call(ClassFor("net.minecraft.world.item.BundleItem"), "getSelectedItemIndex", stack);
+        }
+
+        static void vanilla(String scope) {
+            String label = scope + "-vanilla-wheel";
+            add(label + "-stone", () -> pickPlayer(11), () -> carried() == 5, () -> {}, 6);
+            add(label + "-insert", () -> pickPlayer(9), () -> carried() == 0
+                && mc.player.getInventory().getItem(9).is(Items.BUNDLE), () -> {}, 8);
+            add(label + "-select", () -> turn(playerPoint(9)),
+                () -> selection(mc.player.getInventory().getItem(9)) == 0, () -> {}, 8);
+            add(label + "-sync", () -> server(() -> selection(player().getInventory().getItem(9)) == 0),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-leave", SelectionWheelProbe::away, () -> selection(mc.player.getInventory().getItem(9)) == -1,
+                () -> {}, 8);
+            add(label + "-extract", () -> {
+                var xy = playerPoint(9);
+                mouse("mouseClicked", xy[0], xy[1], right(), 0, 0);
+                mouse("mouseReleased", xy[0], xy[1], right(), 0, 0);
+            }, () -> carried() == 5, () -> {}, 7);
+            add(label + "-restore", () -> pickPlayer(11), () -> carried() == 0, () -> {}, 7);
+            add(label + "-balance", () -> server(() -> {
+                var inventory = player().getInventory();
+                return inventory.getItem(9).is(Items.BUNDLE) && selection(inventory.getItem(9)) == -1
+                    && inventory.getItem(11).is(Items.STONE) && inventory.getItem(11).getCount() == 5
+                    && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
     private static final class EssentialsProbe {
         private static final Class<?> KEYS = ClassFor("net.blay09.mods.inventoryessentials.client.ModKeyMappings");
         private static final Class<?> BINDING = ClassFor("net.blay09.mods.kuma.api.InputBinding");
@@ -9126,6 +9221,7 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(11).is(Items.STONE) && player().getInventory().getItem(11).getCount() == 5
                     && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("essentials-bundle-server", Boolean.TRUE.equals(task.join())), 3);
+            SelectionWheelProbe.vanilla("essentials");
         }
 
         private static boolean armorState(AbstractContainerMenu menu, boolean equipped) {

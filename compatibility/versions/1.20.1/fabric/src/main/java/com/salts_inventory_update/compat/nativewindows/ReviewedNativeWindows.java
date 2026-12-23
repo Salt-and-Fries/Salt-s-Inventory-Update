@@ -52,6 +52,7 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindMeters());
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
+        CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
             var playerSort = RefoxedSort.bind(true);
@@ -137,6 +138,9 @@ public final class ReviewedNativeWindows {
         OccultismWindow.install();
         HeartCanisterWindow.install(true);
         ArtificeWindow.install();
+        if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))
+            DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
+                ArtificeSelections.MOD, ArtificeSelections::install));
         if (DesktopEnvironment.isModLoaded(OccultStorage.MOD))
             DesktopClientApi.onClientStarted(client -> LegacySpiritFilters.register());
         OccultStorageWindow.install(() -> new OccultStorageWindow() {

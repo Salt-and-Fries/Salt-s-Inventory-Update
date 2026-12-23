@@ -660,7 +660,8 @@ def verify(plan, expected, output):
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
         if label in client.artifice.FRAMES:
-            item = plan["items"][label.removesuffix("-loaded")]
+            source = "artifice-musket" if label == "artifice-bullets" else label.removesuffix("-loaded")
+            item = plan["items"][source]
             expected_item_menu = "irons_artifice:gun"
             if frame["slots"] != 41:
                 raise RuntimeError("Unexpected modifier socket count for " + label)
