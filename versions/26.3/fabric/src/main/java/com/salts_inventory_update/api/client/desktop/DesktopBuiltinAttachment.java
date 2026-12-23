@@ -17,6 +17,13 @@ public interface DesktopBuiltinAttachment {
     /** Right-clicking the creative search field clears the query and focuses the field. */
     default boolean clearCreativeSearchOnRightClick() { return false; }
     /**
+     * Optional creative category selection by item type. Return the same immutable set until the
+     * selection changes, or null to leave the list alone. Active sets intersect. The first native
+     * entry for each accepted type is retained in tab order. Never affects search or the global tab.
+     */
+    default @Nullable java.util.Set<net.minecraft.world.item.Item> creativeCategoryFilter(
+            net.minecraft.world.item.CreativeModeTab tab) { return null; }
+    /**
      * Enter any item-rendering state specific to creative category and search cells.
      * Return the matching cleanup, or null when unused. The grid invokes cleanups in
      * reverse order, even on failure. Nested draws must each balance their own state.

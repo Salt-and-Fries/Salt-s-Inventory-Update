@@ -11759,7 +11759,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return this.creativeHotbarItems();
         }
 
-        return tab.getDisplayItems();
+        return this.creativeCategoryItems(window, tab);
+    }
+
+    private Collection<ItemStack> creativeCategoryItems(InventoryWindow window, CreativeModeTab tab) {
+        var items = tab.getDisplayItems();
+        if (window.builtinAttachments.isEmpty() || tab.getType() != CreativeModeTab.Type.CATEGORY) return items;
+        if (window.creativeSelection == null) window.creativeSelection = new CreativeCatalog.Selection();
+        return window.creativeSelection.select(this.builtinAttachments(window), tab, items);
     }
 
     private List<ItemStack> creativeHotbarItems() {
@@ -19486,7 +19493,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (this.window.kind != WindowKind.CREATIVE || tab == null || tab.getType() != CreativeModeTab.Type.CATEGORY) {
                 return null;
             }
-            int max = creativeGridLayout(tab.getDisplayItems().size()).maxScrollRow();
+            int max = creativeGridLayout(InventoryDesktopScreen.this.creativeCategoryItems(this.window, tab).size()).maxScrollRow();
             return new DesktopCreativeGrid(tab, creativePanelX(this.window) + CREATIVE_GRID_X,
                 creativePanelY(this.window) + CREATIVE_GRID_Y, CREATIVE_GRID_COLUMNS, CREATIVE_GRID_ROWS,
                 clamp(this.window.creativeScrollRow, 0, max), max);
@@ -20163,6 +20170,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private @Nullable CreativeModeTab creativeSelectedTab;
         private int creativeTabPage;
         private int creativeScrollRow;
+        private @Nullable CreativeCatalog.Selection creativeSelection;
         private String creativeSearch = "";
         private final DesktopTextBoxState creativeSearchBox = new DesktopTextBoxState();
         private String jeiSelectedTabUid = "";

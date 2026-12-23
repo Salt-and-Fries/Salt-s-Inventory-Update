@@ -524,6 +524,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 public interface DesktopBuiltinAttachment {
     default boolean manualCreativeSearchFocus();
     default boolean clearCreativeSearchOnRightClick();
+    default @Nullable java.util.Set<net.minecraft.world.item.Item> creativeCategoryFilter( net.minecraft.world.item.CreativeModeTab tab);
     default @Nullable Runnable beginCreativeCatalog();
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, net.minecraft.client.input.KeyEvent event);
     default boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);

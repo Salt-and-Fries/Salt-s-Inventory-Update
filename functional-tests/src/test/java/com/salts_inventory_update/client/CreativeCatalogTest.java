@@ -2,11 +2,14 @@ package com.salts_inventory_update.client;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -42,6 +45,46 @@ final class CreativeCatalogTest {
             hit.setCount(2);
             assertEquals(46, items.get(45).getCount());
         }
+    }
+
+    @Test
+    void categorySelectionsStayLocalReuseNativeOrderAndInvalidateOnReload() {
+        class Selector implements DesktopBuiltinAttachment {
+            Set<Item> items;
+            @Override public Set<Item> creativeCategoryFilter(CreativeModeTab tab) { return items; }
+        }
+        var tab = CreativeModeTabs.getDefaultTab();
+        var first = new Selector();
+        var second = new Selector();
+        List<DesktopBuiltinAttachment> controls = List.of(first, new DesktopBuiltinAttachment() {}, second);
+        var selection = new CreativeCatalog.Selection();
+        var dirt = new ItemStack(Items.DIRT, 4);
+        var stone = new ItemStack(Items.STONE);
+        var source = new LinkedHashSet<>(List.of(dirt, ItemStack.EMPTY, new ItemStack(Items.DIRT), stone));
+        assertSame(source, selection.select(controls, tab, source));
+        first.items = Set.of(Items.STONE, Items.DIRT, Items.APPLE);
+        var filtered = selection.select(controls, tab, source);
+        assertEquals(List.of(dirt, stone), filtered);
+        assertSame(filtered, selection.select(controls, tab, source));
+        CreativeCatalog.copyAt(filtered, 0).setCount(1);
+        assertEquals(4, dirt.getCount());
+        second.items = Set.of(Items.STONE, Items.APPLE);
+        assertEquals(List.of(stone), selection.select(controls, tab, source));
+        first.items = Set.of(Items.DIRT);
+        var empty = selection.select(controls, tab, source);
+        assertTrue(empty.isEmpty());
+        assertEquals(0, CreativeCatalog.copyViewport(empty, 45, 45).length);
+        first.items = null;
+        assertEquals(List.of(stone), selection.select(controls, tab, source));
+        var apple = new ItemStack(Items.APPLE);
+        var reloaded = List.of(apple, dirt, ItemStack.EMPTY, new ItemStack(Items.DIRT));
+        assertEquals(List.of(apple), selection.select(controls, tab, reloaded));
+        second.items = Set.of();
+        assertTrue(selection.select(controls, tab, reloaded).isEmpty());
+        second.items = null;
+        assertSame(reloaded, selection.select(controls, tab, reloaded));
+        assertEquals(4, source.size());
+        assertSame(source, new CreativeCatalog.Selection().select(List.of(), tab, source));
     }
 
     @Test

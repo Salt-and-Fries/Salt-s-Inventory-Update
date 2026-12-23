@@ -633,6 +633,14 @@ Use `DesktopWindowContext.footerY()` for the first absolute Y coordinate after t
 bottom tabs. Subtract `windowY()` when building local attachment regions. Add the measured
 button gap after that coordinate, so the control cannot cover a tab in the Creative window.
 
+For an item-type selector on a creative category, return an immutable set from
+`creativeCategoryFilter(tab)`. Reuse that instance until the selection changes.
+Return `null` for other tabs. An empty set hides all entries. When one or more
+selectors apply, the grid retains the first native stack of each item type accepted
+by every selector, in native order. This affects drawing, scrolling and hit testing
+in that window only. Search results and the global tab stay intact. After changing
+the selection, use `scrollCreativeGrid(tab, 0)` to show the first result.
+
 Implement `inventoryKeyPressed` and `inventoryMousePressed` to consume a bound shortcut
 on a player slot. The slot ID refers to the player's inventory menu. A key event with
 no hovered player slot uses `-1`. Return `false` to preserve the ordinary gesture.

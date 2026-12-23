@@ -1,16 +1,65 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Copy only the stacks leaving the native catalog. No tab or search results survive a refresh. */
 final class CreativeCatalog {
     private CreativeCatalog() {}
+
+    /** Per-window selection. Only a change of native contents or immutable selection rebuilds the view. */
+    static final class Selection {
+        private final List<Set<Item>> filters = new ArrayList<>();
+        private Collection<ItemStack> source;
+        private int size;
+        private List<ItemStack> entries = List.of();
+
+        Collection<ItemStack> select(List<DesktopBuiltinAttachment> attachments, CreativeModeTab tab,
+                                     Collection<ItemStack> catalog) {
+            boolean changed = catalog != source || size != catalog.size();
+            int active = 0;
+            for (int i = 0; i < attachments.size(); i++) {
+                var filter = attachments.get(i).creativeCategoryFilter(tab);
+                if (filter == null) continue;
+                if (active == filters.size()) {
+                    filters.add(filter);
+                    changed = true;
+                } else if (filters.set(active, filter) != filter) changed = true;
+                active++;
+            }
+            if (active < filters.size()) {
+                filters.subList(active, filters.size()).clear();
+                changed = true;
+            }
+            if (active == 0) {
+                source = null;
+                entries = List.of();
+                return catalog;
+            }
+            if (changed) {
+                var seen = new HashSet<Item>();
+                var selected = new ArrayList<ItemStack>();
+                outer: for (var stack : catalog) {
+                    if (stack.isEmpty() || !seen.add(stack.getItem())) continue;
+                    for (var filter : filters) if (!filter.contains(stack.getItem())) continue outer;
+                    selected.add(stack);
+                }
+                entries = List.copyOf(selected);
+                size = catalog.size();
+                source = catalog;
+            }
+            return entries;
+        }
+    }
 
     static void draw(List<DesktopBuiltinAttachment> attachments, CreativeModeTab.Type type, Runnable cells) {
         if (type == CreativeModeTab.Type.CATEGORY || type == CreativeModeTab.Type.SEARCH)
@@ -37,6 +86,7 @@ final class CreativeCatalog {
     }
 
     static ItemStack[] copyViewport(Collection<ItemStack> items, int first, int capacity) {
+        if (first >= items.size()) return new ItemStack[0];
         ItemStack[] visible = new ItemStack[Math.min(capacity, items.size() - first)];
         Iterator<ItemStack> cursor = at(items, first);
         for (int i = 0; i < visible.length; i++) visible[i] = cursor.next().copy();
