@@ -14,9 +14,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Pseudo
 @Mixin(targets = "com.ultramega.cabletiers.common.storage.diskinterface.TieredDiskInterfaceContainerMenu", remap = false)
 abstract class RefinedDiskInterfaceMixin {
-    @Redirect(method = "<init>", at = @At(value = "INVOKE",
+    // The server constructor precedes the client constructor in both JARs.
+    // A descriptorless selector without '*' resolves only the first overload.
+    @Redirect(method = "<init>*", at = @At(value = "INVOKE",
             target = "Lcom/ultramega/cabletiers/common/registry/Menus;getTieredDestructors", remap = false),
-            require = 0, remap = false)
+            require = 0, allow = 1, remap = false)
     private static MenuType<?> siu$diskType(Menus menus, CableTiers tier) {
         return menus.getTieredDiskInterfaces(tier);
     }
