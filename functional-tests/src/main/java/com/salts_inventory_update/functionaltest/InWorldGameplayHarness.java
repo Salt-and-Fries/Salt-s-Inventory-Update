@@ -52,6 +52,7 @@ import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AeFluxFixture;
+import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -86,7 +87,8 @@ public final class InWorldGameplayHarness {
     private static final Map<String,Consumer<Path>> CAPTURE_CHECKS=new java.util.concurrent.ConcurrentHashMap<>();
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
-    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux");
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
+            || SCENARIO.equals("aekeys");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
     private static final boolean MT_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ABSENT"));
@@ -4437,6 +4439,20 @@ public final class InWorldGameplayHarness {
                     && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
         }
 
+        static void keyCatalog(String label, String item) {
+            add(label + "-stock", () -> {}, () -> AeKeyFixture.listed(wirelessCell(), item),
+                    () -> check(label + "-key", sessions().size() == 1 && carried() == 0), 8);
+            add(label + "-hover", () -> {
+                var cell = wirelessCell();
+                double x = (int) call(content(), "getGuiLeft") + cell.x + 8;
+                double y = (int) call(content(), "getGuiTop") + cell.y + 8;
+                hudPointerAt(x, y);
+                call(screen(), "mouseMoved", x, y);
+            }, () -> AeKeyFixture.listed(wirelessCell(), item), () -> capture(label + "-hover"), 8);
+            add(label + "-server", () -> server(() -> AeKeyFixture.stored(mc.getSingleplayerServer(), player(), origin, item)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
+
         static void wirelessStock(boolean portable) {
             String prefix = portable ? "ae2-omni-" : "ae2-wt-";
             add(prefix + "stock", () -> {}, () -> wirelessState(false), () -> {}, 5);
@@ -4967,6 +4983,16 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("aekeys")) {
+            AdvancedAeProbe.survival();
+            String version = VersionInfo.MINECRAFT_VERSION;
+            if (!version.equals("26.1.2")) {
+                addItemIntegration("ae2-chemical", version.equals("1.20.1") ? AeKeyFixture.GAS : AeKeyFixture.CHEMICAL);
+                addItemIntegration("ae2-source", AeKeyFixture.SOURCE);
+            }
+            if (!version.equals("1.20.1")) addItemIntegration("ae2-souls", AeKeyFixture.SOULS);
             return;
         }
         if (SCENARIO.equals("aeflux")) {
@@ -10237,7 +10263,7 @@ public final class InWorldGameplayHarness {
         boolean protect = energy || filter;
         boolean sneak = filter || itemId.equals(EnergizedFixture.TELEPORTER);
         boolean aeTool = AE_ADDONS;
-        boolean mounted = aeTool && label.startsWith("ae2-part-");
+        boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", itemId);
             return mounted ? AePartFixture.ready(mc, origin, item) : mc.player.getMainHandItem().getItem() == item;
@@ -10246,12 +10272,16 @@ public final class InWorldGameplayHarness {
             closeWindows();server(()->{
                 var p=player();Object item=registryValue("ITEM",itemId);
                 if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
+                if (mounted && itemId.equals(AeKeyFixture.SOULS)) {
+                    AeKeyFixture.connectLaser(mc.getSingleplayerServer(), p, origin, AeNetworkProbe::item);
+                    return null;
+                }
                 if (mounted) {
                     AePartFixture.mount(mc.getSingleplayerServer(), p, origin, itemId,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (aeTool && (itemId.equals(AeFluxFixture.PORTABLE)
+                if (aeTool && (AeKeyFixture.portable(itemId)
                         || WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId))) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
                             VersionInfo.MINECRAFT_VERSION, true,
@@ -10297,7 +10327,8 @@ public final class InWorldGameplayHarness {
             }
             if (aeTool || protect) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
+                        : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                 check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
@@ -10356,6 +10387,7 @@ public final class InWorldGameplayHarness {
             AdvancedAeProbe.flowHistory();
         }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
+        if (SCENARIO.equals("aekeys")) AdvancedAeProbe.keyCatalog(label, itemId);
         if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));

@@ -77,8 +77,8 @@ public final class WirelessTerminalFixture {
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
         try {
-            if (OMNI.equals(item) || AeFluxFixture.PORTABLE.equals(item)) {
-                stockCell(terminal, OMNI.equals(item) ? key() : AeFluxFixture.energy());
+            if (OMNI.equals(item) || AeKeyFixture.portable(item)) {
+                stockCell(terminal, OMNI.equals(item) ? key() : AeKeyFixture.key(item));
             } else {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
@@ -127,7 +127,7 @@ public final class WirelessTerminalFixture {
                 .invoke(null, new ItemStack(Items.IRON_INGOT));
     }
 
-    private static Object storage(ItemStack stack) throws ReflectiveOperationException {
+    static Object storage(ItemStack stack) throws ReflectiveOperationException {
         return Class.forName("appeng.api.storage.StorageCells").getMethod("getCellInventory",
                 ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
     }
@@ -162,7 +162,7 @@ public final class WirelessTerminalFixture {
     public static boolean serverStock(MinecraftServer server, BlockPos access, int expected) {
         try {
             var drive = server.overworld().getBlockEntity(access.south());
-            return hasStock(drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0), expected);
+            return hasStock(drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0), key(), expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read AE2 drive contents", failure);
         }
@@ -170,16 +170,16 @@ public final class WirelessTerminalFixture {
 
     public static boolean portableStock(ItemStack stack, int expected) {
         try {
-            return !stack.isEmpty() && hasStock(storage(stack), expected);
+            return !stack.isEmpty() && hasStock(storage(stack), key(), expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read handheld cell contents", failure);
         }
     }
 
-    private static boolean hasStock(Object inventory, int expected) throws ReflectiveOperationException {
+    static boolean hasStock(Object inventory, Object resource, int expected) throws ReflectiveOperationException {
         var items = Class.forName("appeng.api.storage.MEStorage").getMethod("getAvailableStacks").invoke(inventory);
         var count = items.getClass().getMethod("get", Class.forName("appeng.api.stacks.AEKey"));
-        return (long) count.invoke(items, key()) == expected;
+        return (long) count.invoke(items, resource) == expected;
     }
 
     public static Slot firstCell(List<?> slots) {

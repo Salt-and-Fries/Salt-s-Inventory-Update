@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from qa.atm import aeflux, aenet, client, pack, reference
+from qa.atm import aeflux, aekeys, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
@@ -51,3 +51,19 @@ class AeNetworkFixtures(unittest.TestCase):
                 for drive_type in ("item", "fluid"):
                     self.assertIn(f"ender-{drive_type}-authority", aeflux.checks(version))
                     self.assertEqual(aeflux.actions(version)[f"ender-{drive_type}-reopen"], aeflux.END_SCREEN)
+
+    def test_only_released_resource_keys_are_selected(self):
+        for mc, keys in (("1.20.1", {"chemical", "source"}), ("1.21.1", {"chemical", "source", "souls"}),
+                         ("26.1.2", {"souls"})):
+            with self.subTest(mc=mc), patch.object(pack, "download") as download:
+                profile = "aekeys-" + mc
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                _, expected, receipt = aekeys.stage(mc, Path("fixtures"))
+                self.assertEqual(set(aekeys.items(mc)), {"ae2-" + key for key in keys})
+                self.assertEqual(set(), set(aekeys.items(mc)) - set(aekeys.menus(mc)))
+                self.assertEqual(len(receipt["files"]), len(expected))
+                self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
+                self.assertEqual("mekanism" in expected, "chemical" in keys)
+                self.assertEqual("ars_nouveau" in expected, "source" in keys)
+                self.assertEqual("industrialforegoingsouls" in expected, "souls" in keys)

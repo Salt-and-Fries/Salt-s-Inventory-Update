@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aeflux, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
+from . import ae2, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -83,6 +83,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return ae2.blocks(minecraft)
     if scenario == "aenet":
         return aenet.BLOCKS
+    if scenario == "aekeys":
+        return {}
     if scenario == "aeflux":
         selected = {"ae2-flux-provider": aeflux.PROVIDER}
         if minecraft != "1.20.1":
@@ -169,6 +171,9 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
+    if plan["scenario"] == "aekeys":
+        item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
+        required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
@@ -310,6 +315,10 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
+        if plan["scenario"] == "aekeys" and label != "inventory-after-resource-reload":
+            source = label.removesuffix("-hover")
+            item = plan["items"][source]
+            expected_item_menu = aekeys.menus(plan["minecraft"])[source]
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
         if plan["scenario"] == "aeflux" and label.startswith("ender-"):
@@ -474,6 +483,7 @@ def launch(profile, cable_boundary=False):
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else
+                     aekeys.items(mc) if scenario == "aekeys" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.ITEMS if scenario == "rsroutes" else

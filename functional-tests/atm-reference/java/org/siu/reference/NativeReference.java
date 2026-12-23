@@ -63,6 +63,7 @@ import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AeFluxFixture;
+import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -632,7 +633,33 @@ final class NativeReference {
                         && p.getInventory().getItem(upgrade.source()).isEmpty(), "Upgrade choice or slot ownership changed"))));
     }
 
+    private void keyCatalog(String name, String id) {
+        boolean bus = id.equals(AeKeyFixture.SOULS);
+        steps.add(new Step(name + "-seed", () -> server(p -> {
+            if (bus) AeKeyFixture.connectLaser(mc.getSingleplayerServer(), p, origin, Client::item);
+            else WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name,
+                    plan.minecraft, false, Client::item);
+        }), () -> bus ? AePartFixture.ready(mc, origin, Client.item(id)) : mc.player.getMainHandItem().is(Client.item(id)),
+                bus ? 35 : 6, () -> {}));
+        steps.add(new Step(name, () -> {
+            if (bus) AePartFixture.use(mc, origin); else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && mc.player.containerMenu == view.getMenu()
+                && AeKeyFixture.listed(WirelessTerminalFixture.firstCell(view.getMenu().slots), id), 8, () -> capture(name, id)));
+        steps.add(new Step(name + "-hover", () -> {
+            var cell = WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots);
+            Client.hover(mc, containerScreen(), cell.x + 8, cell.y + 8);
+        }, () -> true, 8, () -> capture(name + "-hover", id)));
+        steps.add(new Step(name + "-authority", () -> server(p -> require(
+                AeKeyFixture.stored(mc.getSingleplayerServer(), p, origin, id), "Server storage mismatch for " + id)),
+                () -> true, 3, () -> {}));
+        close(name, false);
+    }
+
     private void heldItem(String name, String id) {
+        if (plan.scenario.equals("aekeys")) {
+            keyCatalog(name, id);
+            return;
+        }
         if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons")) {
             refinedItem(name, id);
             return;

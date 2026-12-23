@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from qa.atm import ae2, aeflux, pack
+from qa.atm import ae2, aeflux, aekeys, pack
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,12 +22,7 @@ OMNI = 1359517
 CRAFTING_TREE = 1086241
 FLOW = 1739441
 CARDS = 982512
-CHEMICAL = 574300
-LEGACY_CHEMICAL = (
-    (574300, 7244744, "Applied-Mekanistics-1.4.3.jar", 185707,
-     "20db7dca0545a86351627a11b0d6fea0b687f2cd0fac621378b84926196e363d"
-     "4e42c7d90d40c6d57172dc1dcf5bb98195e25a2c0b90c648008690a759e2e1b5"),
-)
+CHEMICAL = aekeys.CHEMICAL
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
@@ -468,7 +463,7 @@ class AtmAddonStylesTest(unittest.TestCase):
 
     def test_portable_addons(self):
         for mc, files in aeflux.EXTRA.items():
-            for project, file, path, size, digest in (*files, *(LEGACY_CHEMICAL if mc == "1.20.1" else ())):
+            for project, file, path, size, digest in (*files, *(aekeys.FORGE if mc == "1.20.1" else ())):
                 if project in (aeflux.FLUX, CHEMICAL):
                     with self.subTest(archive=path):
                         self.exercise(mc, "forge" if mc == "1.20.1" else "neoforge",

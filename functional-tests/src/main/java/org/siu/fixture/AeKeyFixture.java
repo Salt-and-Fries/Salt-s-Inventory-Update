@@ -1,0 +1,101 @@
+package org.siu.fixture;
+
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/** Exercise real add-on keys through their cell inventories and a powered storage bus. */
+public final class AeKeyFixture {
+    public static final String SOURCE = "arseng:portable_source_cell_1k";
+    public static final String CHEMICAL = "appmek:portable_chemical_cell_1k";
+    public static final String GAS = "appmek:portable_chemical_storage_cell_1k";
+    public static final String SOULS = "ae2:terminal";
+    private static final int SOUL_COUNT = 57;
+    private AeKeyFixture() {}
+
+    public static boolean portable(String item) {
+        return item.equals(GAS) || item.equals(CHEMICAL) || item.equals(SOURCE) || item.equals(AeFluxFixture.PORTABLE);
+    }
+
+    public static String menu(String item) {
+        return switch (item) {
+            case GAS -> "ae2:portable_chemical_cell";
+            case CHEMICAL -> "appmek:portable_chemical_cell";
+            case SOURCE -> "ae2:portable_fluid_cell";
+            case SOULS -> "ae2:item_terminal";
+            default -> throw new IllegalArgumentException(item);
+        };
+    }
+
+    static Object key(String item) throws ReflectiveOperationException {
+        if (item.equals(AeFluxFixture.PORTABLE)) return AeFluxFixture.energy();
+        if (item.equals(SOURCE)) return Class.forName("gripe._90.arseng.me.key.SourceKey").getField("KEY").get(null);
+        if (item.equals(SOULS)) return Class.forName("com.buuz135.soulplied_energistics.applied.SoulKey")
+                .getField("INSTANCE").get(null);
+        boolean legacy = item.equals(GAS);
+        var hydrogen = Class.forName("mekanism.common.registries." + (legacy ? "MekanismGases" : "MekanismChemicals"))
+                .getField("HYDROGEN").get(null);
+        var chemistry = Class.forName("mekanism.api.chemical.ChemicalStack");
+        Object stack = legacy ? Class.forName("mekanism.api.chemical.gas.GasStack")
+                .getConstructor(Class.forName("mekanism.api.providers.IGasProvider"), long.class).newInstance(hydrogen, 1L)
+                : hydrogen.getClass().getMethod("asStack", long.class).invoke(hydrogen, 1L);
+        return Class.forName("me.ramidzkh.mekae2.ae2.MekanismKey").getMethod("of", chemistry).invoke(null, stack);
+    }
+
+    public static void connectLaser(MinecraftServer server, ServerPlayer player, BlockPos pos, Function<String, Item> lookup) {
+        var level = server.overworld();
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        server.getCommands().performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1)
+                + " ae2:creative_energy_cell");
+        server.getCommands().performPrefixedCommand(source, "setblock " + x + " " + (y - 1) + " " + z
+                + " industrialforegoingsouls:soul_laser_base");
+        try {
+            // This machine has no fill API. Seed only its starting inventory, before attaching the storage bus.
+            var laser = level.getBlockEntity(pos.below());
+            var souls = laser.getClass().getDeclaredField("soulAmount");
+            souls.setAccessible(true);
+            souls.setInt(laser, SOUL_COUNT);
+            laser.setChanged();
+            AePartFixture.mount(server, player, pos, SOULS, lookup);
+            var put = Class.forName("appeng.api.parts.PartHelper").getMethod("setPart",
+                    ServerLevel.class, BlockPos.class, Direction.class, Player.class, Class.forName("appeng.api.parts.IPartItem"));
+            if (put.invoke(null, level, pos, Direction.DOWN, player, lookup.apply("ae2:storage_bus")) == null)
+                throw new IllegalStateException("Cannot attach storage bus above Soul Laser Base");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare Warden Soul storage", failure);
+        }
+    }
+
+    public static boolean listed(Slot cell, String item) {
+        try {
+            var entry = cell.getClass().getMethod("getEntry").invoke(cell);
+            int expected = item.equals(SOULS) ? SOUL_COUNT : WirelessTerminalFixture.STOCK;
+            return entry != null && key(item).equals(entry.getClass().getMethod("getWhat").invoke(entry))
+                    && (long) cell.getClass().getMethod("getStoredAmount").invoke(cell) == expected;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect catalog row for " + item, failure);
+        }
+    }
+
+    public static boolean stored(MinecraftServer server, ServerPlayer player, BlockPos pos, String item) {
+        try {
+            if (item.equals(SOULS)) {
+                var laser = server.overworld().getBlockEntity(pos.below());
+                return (int) laser.getClass().getMethod("getSoulAmount").invoke(laser) == SOUL_COUNT;
+            }
+            ItemStack cell = player.getMainHandItem();
+            return !cell.isEmpty() && WirelessTerminalFixture.hasStock(WirelessTerminalFixture.storage(cell),
+                    key(item), WirelessTerminalFixture.STOCK);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read stored resources for " + item, failure);
+        }
+    }
+}
