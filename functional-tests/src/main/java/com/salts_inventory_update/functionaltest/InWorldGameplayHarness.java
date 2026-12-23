@@ -11450,6 +11450,12 @@ public final class InWorldGameplayHarness {
 
     private static double[] nativeCraftingButton(String label, net.minecraft.world.item.Item result, boolean ready,
             com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+        return nativeCraftingButton(label, result, ready, transfer, () -> {});
+    }
+
+    private static double[] nativeCraftingButton(String label, net.minecraft.world.item.Item result, boolean ready,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer,
+            Runnable selectCategory) {
         var point = new double[2];
         add(label + "-open", () -> {
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
@@ -11459,6 +11465,7 @@ public final class InWorldGameplayHarness {
             call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
                 com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
         }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        selectCategory.run();
         add(label + "-hover", () -> {
             var window = windowKind("JEI");
             var category = call(screen(), "selectedRecipeBrowserCategory", window);
