@@ -43,6 +43,11 @@ def routes(mc):
             prefix += "container."
         block = item if item.endswith(":scripting_drive") else CABLE
         result["idnet-" + item.replace(":", "-")] = (block, menu, prefix + "ContainerScreen" + kind)
+    # Retain the disconnected layouts. Both the terminal tabs and the script
+    # editor depend on actual resources on the attached cable network.
+    result["idnet-stocked"] = result["idnet-integratedterminals-part_terminal_storage"]
+    if mc == "1.21.1":
+        result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
     return result
 
 
