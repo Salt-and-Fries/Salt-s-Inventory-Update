@@ -39,8 +39,11 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var slots=new ArrayList<DesktopNativeView.Slot>();
         for(int i=0;i<s.screen.getMenu().slots.size();i++){
             var slot=s.screen.getMenu().getSlot(i);
-            slots.add(new DesktopNativeView.Slot(i,new DesktopWindowBounds(slot.x-1,slot.y-1,18,18),
-                com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(s.screen.getMenu(),slot,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(net.minecraft.client.Minecraft.getInstance().player)),slot.isActive()));
+            var original=new DesktopWindowBounds(slot.x-1,slot.y-1,18,18);
+            var cell=template!=null && s.screen instanceof DesktopNativeSlotGeometry geometry
+                    ? geometry.desktopSlotBounds(i,original) : original;
+            slots.add(new DesktopNativeView.Slot(i,cell==null?original:cell,
+                com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(s.screen.getMenu(),slot,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(net.minecraft.client.Minecraft.getInstance().player)),cell!=null&&slot.isActive()));
         }
         var widgets=new ArrayList<DesktopNativeView.Widget>();int index=0;
         for(var child:s.screen.children())if(child instanceof AbstractWidget w){
@@ -198,8 +201,14 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var point=sourceAt(c,x,y);if(point.isEmpty())return null;
         // Native screens dispatch active widgets before their underlying slots.
         // A state such as Mowzie's Replenish button can cover an old input cell.
-        for(var widget:view.widgets())if(widget.visible()&&widget.active()&&DesktopNativeRegion.contains(widget.bounds(),point.get().x(),point.get().y()))return null;
-        for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&DesktopNativeRegion.contains(slot.bounds(),point.get().x(),point.get().y())){
+        int nativeId=-1;
+        if(template!=null && c.state().screen instanceof DesktopNativeSlotGeometry geometry) {
+            nativeId=geometry.desktopSlotAt(point.get().x(),point.get().y());
+            if(nativeId<0)return null;
+        } else {
+            for(var widget:view.widgets())if(widget.visible()&&widget.active()&&DesktopNativeRegion.contains(widget.bounds(),point.get().x(),point.get().y()))return null;
+        }
+        for(var slot:view.slots())if((nativeId<0||nativeId==slot.menuSlotId())&&retained(c,slot)&&slot.active()&&DesktopNativeRegion.contains(slot.bounds(),point.get().x(),point.get().y())){
             var region=layout().regions().stream().filter(r->r.id().equals(point.get().regionId())).findFirst().orElseThrow();
             if(!region.covers(slot.bounds()))return null;
             return DesktopSlotHit.of(slot.menuSlotId(),regionX(c,region)+slot.bounds().x()-region.source().x()+1,

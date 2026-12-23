@@ -84,10 +84,13 @@ public final class MekanismClient {
         int firstRow = view.imageBounds().height();
         int top = 15;
         int bottom = 0;
+        var equipment = new ArrayList<DesktopWindowBounds>();
         for (var cell : view.slots()) {
             var slot = menu.getSlot(cell.menuSlotId());
             var b = cell.bounds();
-            if (cell.player() && slot.getContainerSlot() < 36) {
+            if (cell.player() && slot.getContainerSlot() >= 36 && b.x() >= width) {
+                equipment.add(b);
+            } else if (cell.player() && slot.getContainerSlot() < 36) {
                 firstRow = Math.min(firstRow, b.y());
             } else if (!(slot instanceof VirtualInventoryContainerSlot) && b.x() >= 0 && b.x() < width) {
                 top = Math.min(top, b.y());
@@ -105,9 +108,18 @@ public final class MekanismClient {
             if (!widget.visible()) continue;
             var b = widget.bounds();
             if (b.x() + b.width() <= 0) left.add(b);
-            if (b.x() >= width) right.add(b);
+            if (b.x() >= width && equipment.stream().noneMatch(slot ->
+                    com.salts_inventory_update.api.client.desktop.DesktopNativeRegion.contains(b, slot.x() + 9, slot.y() + 9)))
+                right.add(b);
         }
-        int height = Math.max(body.height(), Math.max(railHeight(left), railHeight(right)) - 14);
+        // Keep the original armor artwork and menu IDs but fit the work cells
+        // beneath the gauge instead of reserving a second inventory's height.
+        equipment.sort(Comparator.comparingInt(DesktopWindowBounds::y));
+        int x = (contentWidth - 18 * equipment.size()) / 2;
+        for (int i = 0; i < equipment.size(); i++)
+            plan.keep("equipment-" + i, equipment.get(i), x + 18 * i, body.height() + 4);
+        int rows = body.height() + (equipment.isEmpty() ? 0 : 22);
+        int height = Math.max(rows, Math.max(railHeight(left), railHeight(right)) - 14);
         // The surface has six pixels of horizontal inset on each side.
         attach(plan, left, 0);
         attach(plan, right, contentWidth + 12);

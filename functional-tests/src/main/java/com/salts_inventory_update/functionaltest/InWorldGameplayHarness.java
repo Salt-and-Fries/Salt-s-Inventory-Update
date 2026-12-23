@@ -3570,7 +3570,12 @@ public final class InWorldGameplayHarness {
                 String menu = block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
                         ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", "mekanism:" + menu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                var definition = field(activeWindow, "apiDefinition");
+                check(label + "-api-definition", definition != null);
+                check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                        && Boolean.FALSE.equals(field(definition, "failed"))
+                        && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
+                        && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
             }
             if (label.startsWith("eio-")) check(label + "-menu-type",
                     currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
@@ -3641,6 +3646,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-grid")) addRefinedGrid();
         if (label.equals("rs-detector")) addRefinedDetector();
         if (label.equals("rs-1k_storage_block")) addRefinedPriority();
+        if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
                 RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
                 check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
@@ -9368,6 +9374,47 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Cannot inspect Ender IO scene", failure);
             }
         });
+    }
+
+    private static void mekanismSmelter() {
+        // Two upgrade cells precede the first physical machine slot. A slot
+        // background widget must not intercept the real pickup at (64,17).
+        int input = 2;
+        add("mek-smelter-seed", () -> server(() -> {
+            var cell = serverMenu().getSlot(input);
+            var sample = new ItemStack(Items.COBBLESTONE, 12);
+            if (cell.x != 64 || cell.y != 17 || !cell.mayPlace(sample))
+                throw new IllegalStateException("Expected an unpowered smelter input");
+            cell.set(sample);
+            return true;
+        }), () -> taskDone() && currentSession().menu().getSlot(input).getItem().getCount() == 12, () -> {}, 6);
+        for (boolean take : new boolean[]{true, false}) {
+            String step = take ? "mek-smelter-pickup" : "mek-smelter-return";
+            add(step, () -> clickSlot(input, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == (take ? 12 : 0),
+                    () -> {}, 6);
+            add(step + "-server", () -> server(() -> {
+                var source = serverMenu().getSlot(input).getItem();
+                var cursor = player().inventoryMenu.getCarried();
+                var stack = take ? cursor : source;
+                return stack.is(Items.COBBLESTONE) && stack.getCount() == 12 && (take ? source : cursor).isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
+        }
+        Object[] previous = new Object[1];
+        add("mek-smelter-toggle", () -> {
+            previous[0] = call(call(currentSession().menu(), "getTileEntity"), "getControlType");
+            var plan = (com.salts_inventory_update.api.client.desktop.DesktopNativeLayout)
+                    call(field(activeWindow, "apiDefinition"), "layout");
+            var button = plan.regions().stream().filter(r -> r.exterior() && r.source().x() == 176 && r.source().y() == 137)
+                    .findFirst().orElseThrow();
+            clickAt(number(activeWindow, "x") + button.x() + button.source().width() / 2,
+                    number(activeWindow, "y") + button.y() + button.source().height() / 2);
+        }, () -> previous[0] != call(call(currentSession().menu(), "getTileEntity"), "getControlType"),
+                () -> capture("mek-smelter-redstone"), 8);
+        add("mek-smelter-sync", () -> server(() -> call(call(serverMenu(), "getTileEntity"), "getControlType")),
+                InWorldGameplayHarness::taskDone, () -> check("mek-smelter-redstone-server",
+                        previous[0] != task.join() && call(call(currentSession().menu(), "getTileEntity"),
+                                "getControlType") == task.join()), 4);
     }
 
     private static void addBatteryCart(EnergizedFixture.Cart cart) {

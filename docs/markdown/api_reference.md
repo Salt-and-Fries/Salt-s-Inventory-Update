@@ -1170,6 +1170,18 @@ public interface DesktopNativeSlotDecorations {
 }
 ```
 
+## DesktopNativeSlotGeometry
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeSlotGeometry.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+public interface DesktopNativeSlotGeometry {
+    @Nullable DesktopWindowBounds desktopSlotBounds(int menuSlotId, DesktopWindowBounds original);
+    int desktopSlotAt(double x, double y);
+}
+```
+
 ## DesktopNativeTemplate
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTemplate.java).

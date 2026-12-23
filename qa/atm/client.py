@@ -222,7 +222,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     frames = {"inventory-after-resource-reload"}
     if scenario == "mekanism":
         menus = set(mekanism.BLOCKS)
-        required.update(name + "-menu-type" for name in menus)
+        frames.add("mek-smelter-redstone")
+        required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
+        required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)
