@@ -1254,7 +1254,7 @@ def launch(profile):
     run = "ci-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
-    mc, fixture, expected = prepare(profile, directory)
+    mc, manifest_path, expected = prepare(profile, directory)
     if scenario == "circuitry":
         platform = "fabric" if profile in fabric.PROFILES else loader_for(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={source}={circuitry.menu(source)}"
@@ -1337,7 +1337,7 @@ def launch(profile):
     print(f"Launching {scenario} {mc} with {expected}", flush=True)
     command = [
         "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
-        "-I", "functional-tests/chest-close-qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
+        "-I", "functional-tests/chest-close-qa.init.gradle", f"-PcompatibilityQaManifest={manifest_path}",
         "-PqaUseBuiltCore=true", "-PqaFullGameplay=true", f"-PqaMinecraft={mc}", f"-PqaLoader={loader}",
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",

@@ -47,7 +47,8 @@ ROUTES = {"aa-" + path: (MOD + ":" + menu + "_container", ROOT + screen, slots)
           for path, (menu, screen, slots) in {**MACHINES, **GEAR}.items()}
 ROUTES["aa-crafter_on_a_stick"] = ("minecraft:crafting", "net.minecraft.client.gui.screens.inventory.CraftingScreen", 46)
 FRAMES = set(ROUTES) | {"aa-book"}
-CHECKS = {"aa-book-return", "aa-firework_box-return", "aa-crafter_on_a_stick-return", "aa-crafter_on_a_stick-crafting"}
+CHECKS = {"aa-fluid_collector-title", "aa-fluid_placer-title", "aa-drill_blue-restored", "aa-drill_blue-server-restored",
+          "aa-book-return", "aa-firework_box-return", "aa-crafter_on_a_stick-return", "aa-crafter_on_a_stick-crafting"}
 for path in (set(MACHINES) | set(GEAR)) - {"firework_box"}:
     CHECKS.update("aa-" + path + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
 for path in GEAR:
@@ -55,7 +56,7 @@ for path in GEAR:
 for path in ("travelers_sack", "void_sack", "filter"):
     CHECKS.add("aa-" + path + "-conserved")
     FRAMES.add("aa-" + path + "-sample")
-FRAMES.update(("aa-drill_blue-speed", "aa-travelers_sack-nested", "aa-void_sack-nested"))
+FRAMES.update(("aa-drill_blue-speed", "aa-drill_blue-loaded", "aa-travelers_sack-nested", "aa-void_sack-nested"))
 for path, keys in {"powered_furnace": ["isAutoSplit"], "crusher_double": ["isAutoSplit"],
                    "vertical_digger": ["onlyMineOres"], "ranged_collector": ["isWhitelist"],
                    "travelers_sack": ["autoInsert", "isWhitelist"], "void_sack": ["autoInsert", "isWhitelist"]}.items():

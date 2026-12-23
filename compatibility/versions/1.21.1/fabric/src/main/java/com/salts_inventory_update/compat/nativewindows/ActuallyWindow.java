@@ -25,7 +25,10 @@ record ActuallyWindow(String path) implements DesktopNativeTemplate<AbstractCont
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return layout(path, context.model().slots.size());
+        // Leave room for the title and compact title controls even on the 50 px
+        // shared Fluid Collector/Placer surface. Cap custom names at a native panel.
+        int minimum = Math.min(176, context.fontWidth(context.originalTitle()) + 24);
+        return NativeBatchLayouts.center(layout(path, context.model().slots.size()), minimum);
     }
 
     static DesktopNativeLayout layout(String path, int slots) {
