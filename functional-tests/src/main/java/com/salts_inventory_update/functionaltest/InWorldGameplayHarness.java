@@ -3776,6 +3776,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+        if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.startsWith("rs-chemical-")) add(label + "-gauge", () -> {
             double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
@@ -12163,6 +12164,39 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void autoCarvingActions() {
+        add("carving-auto-load", () -> server(() -> {
+            var menu = serverMenu();
+            menu.getSlot(12).set(new ItemStack(Items.STONE));
+            menu.getSlot(13).set(new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "chisel:chisel_iron")));
+            menu.broadcastChanges();
+            return true;
+        }), () -> taskDone() && currentSession().menu().getSlot(12).getItem().is(Items.STONE)
+                && currentSession().menu().getSlot(13).hasItem(), () -> {}, 6);
+        add("carving-auto-picker", () -> machineClick(88, 15),
+                () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("picker")),
+                () -> capture("carving-picker"), 10);
+        add("carving-auto-select", () -> {
+            var picker = machineLayout().regions().stream().filter(r -> r.id().equals("picker")).findFirst().orElseThrow();
+            double x = number(activeWindow, "x") + picker.x() + 48;
+            double y = number(activeWindow, "y") + picker.y() + 44;
+            check("carving-picker-visible", x >= 0 && y >= 0 && x < number(screen(), "width") && y < number(screen(), "height"));
+            clickAt(x, y);
+        }, () -> {
+            var template = currentSession().menu().getSlot(12).getItem();
+            return template.getCount() == 1 && !template.is(Items.STONE);
+        }, () -> capture("carving-template"), 10);
+        var result = new ItemStack[1];
+        add("carving-auto-confirm", () -> {
+            result[0] = currentSession().menu().getSlot(12).getItem().copy();
+            server(() -> serverMenu().getSlot(12).getItem().is(result[0].getItem())
+                    && serverMenu().getSlot(12).getItem().getCount() == 1
+                    && serverMenu().getSlot(13).getItem().getDamageValue() == 1);
+        }, InWorldGameplayHarness::taskDone, () -> check("carving-template-server", Boolean.TRUE.equals(task.join())), 5);
+        add("carving-picker-close", () -> machineClick(88, 15),
+                () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("picker")), () -> {}, 6);
     }
 
     private static void carvingActions(boolean team) {

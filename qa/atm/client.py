@@ -453,6 +453,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
+            frames.update({"carving-picker", "carving-template"})
+            required.update({"carving-picker-visible", "carving-template-server"})
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
         if scenario == "stations":
             frames.update(stations.TRANSFER_FRAMES)
