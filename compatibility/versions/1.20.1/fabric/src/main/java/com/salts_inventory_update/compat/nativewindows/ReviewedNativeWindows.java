@@ -38,6 +38,8 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindAppliances());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
             var playerSort = RefoxedSort.bind(true);
@@ -83,8 +85,25 @@ public final class ReviewedNativeWindows {
             }
         });
     }
+    private static void bindAppliances() {
+        CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> FurnitureAppliance.bind((type, action) ->
+            DesktopServerApi.registerPayload(type, ResourceIds.of("salts_inventory_compat", "refurbished_furniture/machine"), action)));
+    }
+
     public static void initializeClient() {
-        if (DesktopEnvironment.isModLoaded("refurbished_furniture")) CompatibilityRegistrations.register("refurbished_furniture", () -> {
+        if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
+            DesktopClientApi.onClientStarted(client -> bindAppliances());
+            var channel = ResourceIds.of("salts_inventory_compat", "refurbished_furniture/machine");
+            for (var appliance : FurnitureAppliance.values())
+                NativeWindowPolish.installTemplate(FurnitureAppliance.MOD, appliance.id, () -> new ApplianceWindow(appliance) {
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        int operation = action(c, event.x(), event.y(), event.button());
+                        if (operation < 0) return false;
+                        if (c.sendPayload(channel, new byte[]{(byte) operation})) play(c);
+                        return true;
+                    }
+                });
             var bindings = FurnitureFilters.Bindings.bind(false);
             DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "refurbished_furniture/filters"),
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new FurnitureFilters(bindings) {

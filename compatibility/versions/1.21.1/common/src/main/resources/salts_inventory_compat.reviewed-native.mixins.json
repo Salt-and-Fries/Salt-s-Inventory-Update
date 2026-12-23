@@ -15,6 +15,7 @@
     "RefinedPatternGridMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
+    "FurnitureOpenersMixin",
     "StarlightCrateAccess",
     "StarlightCrateOpeners",
     "PortableStationOpeningMixin",

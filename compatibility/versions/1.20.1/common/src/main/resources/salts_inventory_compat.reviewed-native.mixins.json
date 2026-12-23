@@ -9,6 +9,7 @@
     "StationResultMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
+    "FurnitureOpenersMixin",
     "LegacyPortableStationOpeningMixin",
     "GeckoLibStackSyncMixin",
     "AdAstraMachinePacketMixin",
