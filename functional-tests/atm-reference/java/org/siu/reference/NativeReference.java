@@ -1370,7 +1370,7 @@ final class NativeReference {
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
-            if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
+            if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -2125,6 +2125,29 @@ final class NativeReference {
                 8, () -> capture(capture, id)));
     }
 
+    private void transportFilter(String name, String id) {
+        steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step(name + "-copy", () -> Client.click(containerScreen(), 29, 29),
+                () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried())
+                        && TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, true),
+                9, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && IndustrialFixture.sample(playerSource(9).getItem()),
+                7, () -> {}));
+        for (boolean set : List.of(true, false)) {
+            var action = name + (set ? "-ghost" : "-cleared");
+            steps.add(new Step(action, () -> {
+                if (set) Client.hover(mc, containerScreen(), 29, 29);
+                else Client.click(containerScreen(), 29, 29);
+            }, () -> TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, set),
+                    8, () -> capture(action, id)));
+            steps.add(new Step(action + "-server", () -> server(p -> require(
+                    TransportFixture.balanced(p, Client.level(p), origin, p.containerMenu, name, plan.minecraft, set),
+                    "Ghost or inventory changed after " + action)), () -> true, 4, () -> {}));
+        }
+    }
+
     private void placedBackpack() {
         String name = IndustrialFixture.PLACED;
         String id = IndustrialFixture.PLACED_BLOCK;
@@ -2456,6 +2479,7 @@ final class NativeReference {
                     control.applied(Client.level(p), origin, p.containerMenu, name, plan.minecraft),
                     "Wrong setting after " + action)), () -> true, 3, () -> {}));
         }
+        if (TransportFixture.filter(name)) transportFilter(name, id);
         if (IndustrialFixture.help(name, plan.minecraft))
             steps.add(new Step(name + "-help", () -> Client.hover(mc, containerScreen(), 165, 11),
                     () -> true, 8, () -> capture(name + "-help", id)));

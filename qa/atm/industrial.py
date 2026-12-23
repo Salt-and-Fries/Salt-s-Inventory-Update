@@ -18,7 +18,8 @@ TRANSPORT = {f"{family}-{part}": MOD + ":" + family for family, parts in (
 ) for part in parts}
 TRANSPORT_CONTROLS = {label + "-" + control: TRANSPORT[label] for label, controls in (
     ("conveyor-splitting", ("increase", "decrease")),
-    ("transporter-item", ("whitelist", "regulate")),
+    ("conveyor-extraction", ("ghost", "cleared")),
+    ("transporter-item", ("whitelist", "regulate", "ghost", "cleared")),
 ) for control in controls}
 DISPLAY_CONTROLS = {label + "-" + state: label
                     for label in ("industrial-simple_black_hole_unit", "industrial-simple_black_hole_tank")

@@ -3958,6 +3958,7 @@ public final class InWorldGameplayHarness {
                     label, VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone,
                     () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (TransportFixture.filter(label)) transportFilter(label);
         if (IndustrialFixture.help(label, VersionInfo.MINECRAFT_VERSION)) add(label + "-help", () -> {
             var point = projectedPoint(new DesktopWindowBounds(158, 4, 14, 14), -1);
             hudPointerAt(point[0], point[1]);
@@ -6131,6 +6132,36 @@ public final class InWorldGameplayHarness {
                 "locked", player, RefinedGear.GROUP, slot);
     }
 
+    private static void transportFilter(String label) {
+        var first = new DesktopWindowBounds(20, 20, 18, 18);
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        Runnable source = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        BooleanSupplier holding = () -> IndustrialFixture.sample((ItemStack) field(screen(), "sharedCarried"));
+        add(label + "-pickup", source, holding, () -> {}, 6);
+        add(label + "-copy", () -> clickProjected(first, -1), () -> holding.getAsBoolean()
+                && TransportFixture.filtered(mc.level, origin, currentSession().menu(), label, VersionInfo.MINECRAFT_VERSION, true),
+                () -> {}, 9);
+        add(label + "-return", source, () -> carried() == 0 && IndustrialFixture.sample(mc.player.getInventory().getItem(9)),
+                () -> {}, 7);
+        for (boolean set : List.of(true, false)) {
+            var action = label + (set ? "-ghost" : "-cleared");
+            add(action, () -> {
+                var point = projectedPoint(first, -1);
+                hudPointerAt(point[0], point[1]);
+                if (!set) clickAt(point[0], point[1]);
+            }, () -> TransportFixture.filtered(mc.level, origin, currentSession().menu(), label, VersionInfo.MINECRAFT_VERSION, set),
+                    () -> capture(action), 8);
+            add(action + "-authority", () -> server(() -> TransportFixture.balanced(player(), serverLevel(), origin,
+                    serverMenu(), label, VersionInfo.MINECRAFT_VERSION, set)), InWorldGameplayHarness::taskDone,
+                    () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
     private static void addPlacedBackpack() {
         String label = IndustrialFixture.PLACED;
         add(label + "-floor", () -> server(() -> {
@@ -6717,6 +6748,15 @@ public final class InWorldGameplayHarness {
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
     }
 
+    // Re-select the destination after depositing the cursor in the inventory.
+    // The focused player inventory intentionally shift-clicks to the hotbar.
+    private static void addTransferFocus(String label) {
+        add(label + "-focus", () -> screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
+                .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
+                .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS),
+                () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 4);
+    }
+
     private static void addPocketControls(String label) {
         var actions = PocketFixture.actions(label);
         if (actions.isEmpty()) return;
@@ -6738,6 +6778,7 @@ public final class InWorldGameplayHarness {
                         && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-delivery", Boolean.TRUE.equals(task.join())), 5);
         if (!label.equals("pocket-1")) return;
+        addTransferFocus(label);
         add(label + "-quick", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
@@ -13946,7 +13987,7 @@ public final class InWorldGameplayHarness {
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
-                if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
+                if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
                             ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;

@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -29,6 +30,10 @@ public final class TransportFixture {
 
     private static boolean conveyor(String name) { return name.startsWith("conveyor-"); }
 
+    public static boolean filter(String name) {
+        return name.equals("conveyor-extraction") || name.equals("transporter-item");
+    }
+
     // A same-tick swap can coalesce the air and replacement block updates.
     // ConveyorTile.loadAdditional retains its existing upgrade per side.
     // Finish the removal on both sides before preparing the next attachment.
@@ -38,6 +43,7 @@ public final class TransportFixture {
 
     public static void place(ServerPlayer player, Level level, BlockPos pos, String name, Block base, Block attached) {
         player.getInventory().clearContent();
+        if (filter(name)) IndustrialFixture.seedSample(player);
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(pos.east(), attached.defaultBlockState());
         level.setBlockAndUpdate(pos, base.defaultBlockState());
@@ -80,6 +86,35 @@ public final class TransportFixture {
 
     public static boolean selected(Level level, BlockPos pos, AbstractContainerMenu menu, String name) {
         return correctPart(attachments(level, pos, name).get(read(menu, "getFacing")), name);
+    }
+
+    public static boolean filtered(Level level, BlockPos pos, AbstractContainerMenu menu, String name, String version, boolean set) {
+        var part = attachments(level, pos, name).get(read(menu, "getFacing"));
+        if (!correctPart(part, name)) return false;
+        Object filter;
+        if (conveyor(name)) {
+            // The extraction upgrade has no public filter accessor.
+            try {
+                var field = part.getClass().getDeclaredField("filter");
+                field.setAccessible(true);
+                filter = field.get(part);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect extraction filter", failure);
+            }
+        } else filter = read(part, "getFilter");
+        var slots = (Object[]) read(filter, conveyor(name) || version.equals("1.20.1") ? "getFilter" : "getFilterSlots");
+        if (slots.length != 15) return false;
+        for (int index = 0; index < slots.length; index++) {
+            var stack = (ItemStack) read(slots[index], "getStack");
+            if (set && index == 0 ? !stack.is(Items.STONE) : !stack.isEmpty()) return false;
+        }
+        return true;
+    }
+
+    public static boolean balanced(ServerPlayer player, Level level, BlockPos pos, AbstractContainerMenu menu,
+                                   String name, String version, boolean set) {
+        return IndustrialFixture.sample(player.getInventory().getItem(9)) && menu.getCarried().isEmpty()
+                && player.inventoryMenu.getCarried().isEmpty() && filtered(level, pos, menu, name, version, set);
     }
 
     static boolean adjusted(Level level, BlockPos pos, AbstractContainerMenu menu, String name, String setting, String version) {

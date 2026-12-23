@@ -55,7 +55,7 @@ public final class IndustrialFixture {
         return item.startsWith("industrialforegoing:infinity_") && !item.equals("industrialforegoing:infinity_backpack");
     }
 
-    public static void seedBackpack(ServerPlayer player) {
+    public static void seedSample(ServerPlayer player) {
         player.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
     }
 
