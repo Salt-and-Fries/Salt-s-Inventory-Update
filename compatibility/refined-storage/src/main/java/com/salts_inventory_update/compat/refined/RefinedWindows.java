@@ -24,14 +24,18 @@ import net.minecraft.world.inventory.MenuType;
 public final class RefinedWindows {
     private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
     private static final Set<String> GRIDS = Set.of("grid", "crafting_grid", "pattern_grid",
-            "portable_grid_block", "portable_grid_item", "wireless_grid");
+            "portable_grid_block", "portable_grid_item", "wireless_grid", "wireless_crafting_grid");
     private static final List<String> MENUS = List.of("controller", "disk_drive", "disk_interface",
             "grid", "crafting_grid", "pattern_grid", "portable_grid_block", "portable_grid_item", "wireless_grid",
             "item_storage_block", "fluid_storage_block", "interface", "detector", "wireless_transmitter",
             "network_transmitter", "importer", "exporter", "external_storage", "destructor", "constructor",
             "storage_monitor", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
             "wireless_autocrafting_monitor", "security_manager", "relay", "security_card",
-            "fallback_security_card", "regulator_upgrade");
+            "fallback_security_card", "regulator_upgrade",
+            "refinedstorage_quartz_arsenal:wireless_crafting_grid", "refinedtypes:network_energizer",
+            "refinedflowanalytics:flow_grid", "refinedflowanalytics:flow_monitor", "refinedflowanalytics:flow_detector",
+            "rsinsertexportupgrade:insert_upgrade", "rsinsertexportupgrade:export_upgrade",
+            "rsinsertexportupgrade:magnet_upgrade");
 
     private RefinedWindows() {}
 
@@ -42,11 +46,15 @@ public final class RefinedWindows {
 
     static synchronized Set<MenuType<?>> install() {
         var available = new LinkedHashSet<MenuType<?>>();
-        for (String name : MENUS) {
-            var type = NativeMenuSupport.type("refinedstorage:" + name);
+        for (String key : MENUS) {
+            int split = key.indexOf(':');
+            var type = NativeMenuSupport.type(split < 0 ? "refinedstorage:" + key : key);
             if (type == null) continue;
             available.add(type);
             if (!INSTALLED.add(type)) continue;
+            String name = key.substring(split + 1);
+            if ((name.equals("wireless_grid") || name.equals("wireless_crafting_grid"))
+                    && DesktopEnvironment.isModLoaded("rsinsertexportupgrade")) RefinedWireless.grid(type);
             bind(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
             if (GRIDS.contains(name)) {
                 RefinedVersion.bindGrid(type);
@@ -59,7 +67,7 @@ public final class RefinedWindows {
                 bind(type, AutocraftingRequestPacket.PACKET_TYPE, AutocraftingRequestPacket.STREAM_CODEC, AutocraftingRequestPacket::handle);
             }
             switch (name) {
-                case "crafting_grid" -> {
+                case "crafting_grid", "wireless_crafting_grid" -> {
                     bind(type, CraftingGridClearPacket.PACKET_TYPE, CraftingGridClearPacket.STREAM_CODEC, CraftingGridClearPacket::handle);
                     bind(type, CraftingGridRecipeTransferPacket.PACKET_TYPE, CraftingGridRecipeTransferPacket.STREAM_CODEC, CraftingGridRecipeTransferPacket::handle);
                 }
@@ -78,7 +86,12 @@ public final class RefinedWindows {
                     bind(type, AutocraftingMonitorCancelAllPacket.PACKET_TYPE, AutocraftingMonitorCancelAllPacket.STREAM_CODEC, (packet, ctx) -> AutocraftingMonitorCancelAllPacket.handle(ctx));
                 }
                 case "autocrafter" -> bind(type, AutocrafterNameChangePacket.PACKET_TYPE, AutocrafterNameChangePacket.STREAM_CODEC, AutocrafterNameChangePacket::handle);
-                case "detector", "regulator_upgrade" -> {
+                case "flow_grid" -> RefinedFlow.bind(type);
+                case "insert_upgrade", "export_upgrade", "magnet_upgrade" -> {
+                    resources(type);
+                    RefinedWireless.upgrade(type, !name.equals("magnet_upgrade"));
+                }
+                case "detector", "regulator_upgrade", "flow_detector" -> {
                     resources(type);
                     bind(type, SingleAmountChangePacket.PACKET_TYPE, SingleAmountChangePacket.STREAM_CODEC, SingleAmountChangePacket::handle);
                 }
@@ -89,7 +102,8 @@ public final class RefinedWindows {
                     bind(type, SecurityCardResetPermissionPacket.PACKET_TYPE, SecurityCardResetPermissionPacket.STREAM_CODEC, SecurityCardResetPermissionPacket::handle);
                 }
                 case "disk_drive", "disk_interface", "interface", "importer", "exporter", "external_storage",
-                     "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block" -> resources(type);
+                     "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block",
+                     "flow_monitor" -> resources(type);
             }
         }
         return Set.copyOf(available);

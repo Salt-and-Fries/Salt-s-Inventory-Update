@@ -31,6 +31,7 @@ import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.FastBenchFixture;
+import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
@@ -3474,6 +3475,10 @@ public final class InWorldGameplayHarness {
                             registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("station-")) {
+                    StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
+                    return null;
+                }
                 if (label.startsWith("loot-")) {
                     LootrFixture.place(level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
@@ -3649,6 +3654,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid")) addRefinedGrid();
+        if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
+                () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
+                () -> {}, 5);
         if (label.equals("rs-detector")) addRefinedDetector();
         if (label.equals("rs-1k_storage_block")) addRefinedPriority();
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
@@ -3816,7 +3824,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4843,6 +4851,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("stations")) {
+            StationProbe.schedule(false);
+            StationProbe.schedule(true);
             return;
         }
         if (SCENARIO.equals("fastbench")) {
@@ -6898,6 +6911,65 @@ public final class InWorldGameplayHarness {
                     if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
             record(check, changed > 3 ? "PASS" : "FAIL", changed + " changed cell pixels");
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+    }
+
+    private static final class StationProbe {
+        private static void button(boolean east) {
+            var definition = field(activeWindow, "apiDefinition");
+            var nativeScreen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                field(field(definition, "initial"), "screen");
+            var widget = StationFixture.button(nativeScreen, east);
+            var nativeBounds = new DesktopWindowBounds(widget.getX() - (int) field(nativeScreen, "leftPos"),
+                widget.getY() - (int) field(nativeScreen, "topPos"), widget.getWidth(), widget.getHeight());
+            var plan = (DesktopNativeLayout) call(definition, "layout");
+            var hit = plan.placements(nativeBounds).stream().filter(DesktopNativeLayout.Placement::interactive)
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing interactive station button " + nativeBounds));
+            var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
+            int left = hit.exterior() ? ctx.windowX() : ctx.contentX() - (int) field(definition, "scrollX");
+            int top = hit.exterior() ? ctx.windowY() : ctx.contentY() - (int) field(definition, "scrollY");
+            clickAt(left + hit.bounds().x() + widget.getWidth() / 2, top + hit.bounds().y() + widget.getHeight() / 2);
+        }
+
+        static void schedule(boolean slab) {
+            String label = slab ? "station-slab" : "station-full";
+            addContainer(label, StationFixture.ID + (slab ? "_slab" : ""), 0);
+            if (!STEPS.removeLast().name().equals("close-" + label)) throw new IllegalStateException("Expected station close");
+            add(label + "-ready", () -> {}, () -> StationFixture.menu(currentSession().menu(), slab), () -> {
+                check(label + "-menu", currentSession().menu().getType() == registryValue("MENU", StationFixture.ID));
+                var definition = field(activeWindow, "apiDefinition");
+                check(label + "-hosted", definition != null && "".equals(field(definition, "layoutError"))
+                    && Boolean.FALSE.equals(field(definition, "failed")));
+            }, 6);
+            if (slab) {
+                add("station-take", () -> clickSlot(0, left()), () -> carried() == 4 && StationFixture.cleared(currentSession().menu()),
+                    () -> check("station-result-taken", mc.player.inventoryMenu.getCarried().is(Items.BIRCH_PLANKS)), 8);
+                add("station-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+            } else {
+                var west = net.minecraft.core.Direction.WEST;
+                var east = net.minecraft.core.Direction.EAST;
+                add("station-initial", () -> {}, () -> StationFixture.side(currentSession().menu(), west),
+                    () -> check("station-west", currentSession().menu().getSlot(10).isActive()), 8);
+                add("station-switch", () -> button(true), () -> StationFixture.side(currentSession().menu(), east), () -> {
+                    check("station-east-confirmed", currentSession().menu().getSlot(10).isActive());
+                    capture("station-east");
+                }, 8);
+                add("station-get-iron", () -> clickSlot(10, left()), () -> carried() == 5
+                    && !currentSession().menu().getSlot(10).hasItem(),
+                    () -> check("station-neighbor-pickup", mc.player.inventoryMenu.getCarried().is(Items.IRON_INGOT)), 8);
+                add("station-put-iron", () -> clickSlot(10, left()),
+                    () -> carried() == 0 && StationFixture.side(currentSession().menu(), east),
+                    () -> check("station-neighbor-return", !DesktopContainerClient.hasPendingSlotMutations()), 8);
+                add("station-clear", () -> button(false), () -> StationFixture.cleared(currentSession().menu()), () -> {
+                    check("station-grid-cleared", carried() == 0);
+                    capture("station-cleared");
+                }, 9);
+            }
+            add(label + "-authority", () -> server(() -> StationFixture.balanced(
+                player(), serverMenu(), player().inventoryMenu.getCarried(), slab)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                () -> check(label + "-closed", nativeScreen() == null && carried() == 0), 6);
+        }
     }
 
     private static final class FastBenchProbe {

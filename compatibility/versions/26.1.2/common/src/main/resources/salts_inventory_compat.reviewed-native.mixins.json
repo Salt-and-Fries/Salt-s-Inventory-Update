@@ -37,6 +37,8 @@
   "client": [
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
+    "RefinedFlowMenuMixin",
+    "RefinedFlowScreenMixin",
     "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "EasyAnvilsRenameMixin",

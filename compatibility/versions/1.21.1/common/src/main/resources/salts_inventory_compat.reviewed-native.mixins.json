@@ -42,6 +42,8 @@
   "client": [
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
+    "RefinedFlowMenuMixin",
+    "RefinedFlowScreenMixin",
     "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",

@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.refined;
 import com.refinedmods.refinedstorage.common.support.packet.PacketHandler;
 import com.refinedmods.refinedstorage.common.support.packet.s2c.*;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import java.util.HashMap;
 import java.util.Map;
@@ -65,6 +66,10 @@ public final class RefinedUpdates {
         register(AutocraftingMonitorTaskStatusChangedPacket.PACKET_TYPE, AutocraftingMonitorTaskStatusChangedPacket.class,
                 AutocraftingMonitorTaskStatusChangedPacket.STREAM_CODEC, AutocraftingMonitorTaskStatusChangedPacket::handle);
         RefinedVersion.registerUpdates();
+        com.salts_inventory_update.compat.CompatibilityBootstrap.initialize("refinedtypes",
+                "com.salts_inventory_update.compat.refined.RefinedTypes", "updates");
+        if (DesktopEnvironment.isModLoaded("refinedflowanalytics")) RefinedFlow.updates();
+        if (DesktopEnvironment.isModLoaded("rsinsertexportupgrade")) RefinedWireless.updates();
     }
 
     private RefinedUpdates() {}

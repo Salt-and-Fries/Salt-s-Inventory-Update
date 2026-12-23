@@ -14,8 +14,17 @@ subprojects { target ->
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/refined-storage/src/main/java'))
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/refined-storage/src/test/java'))
         def mapped = target.name == 'fabric' && target.parent.name == '1.21.1'
-        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:KDvYkUg3:${refined}") {
-            transitive = false
+        def addons = ['1.21.1': [neoforge: ['65NDQWvj', 'a0eLLuGg'], fabric: ['Jd2tKGuR', 'jS1sSUa5']],
+                      '26.1.2': [neoforge: ['GY3I9oxh', 'heUSfl2f'], fabric: ['Gb4USrAd', 'u5UHksmF']]][target.parent.name][target.name]
+        ["KDvYkUg3:${refined}", "P12BuuzS:${addons[0]}", "60kmgb0W:${addons[1]}"].each { artifact ->
+            target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:${artifact}") {
+                transitive = false
+            }
+        }
+        if (target.name == 'neoforge') {
+            target.sourceSets.main.java.srcDir(rootProject.file('compatibility/refined-storage/src/neoforge/java'))
+            def types = target.parent.name == '1.21.1' ? '9afxScxr' : 'ZsAzcCIu'
+            target.dependencies.add('compileOnly', "maven.modrinth:WvQIise1:${types}") { transitive = false }
         }
     }
 }
