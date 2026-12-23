@@ -1,0 +1,66 @@
+package com.salts_inventory_update.compat.engineering;
+
+import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
+import blusunrize.immersiveengineering.common.network.MessageContainerData;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
+import com.salts_inventory_update.compat.engineering.mixin.EngineeringSnapshotMixin;
+import io.netty.buffer.Unpooled;
+import java.util.function.Consumer;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+public final class EngineeringWire {
+    private EngineeringWire() {}
+
+    static byte[] encode(MessageContainerData data, ServerPlayer player) {
+        return write(data::toBytes);
+    }
+
+    private static byte[] write(Consumer<FriendlyByteBuf> writer) {
+        var output = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            writer.accept(output);
+            var data = new byte[output.readableBytes()];
+            output.readBytes(data);
+            return data;
+        } finally {
+            output.release();
+        }
+    }
+
+    static void receive(IEContainerMenu menu, RegistryAccess registries, byte[] data) {
+        var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
+        try {
+            var update = new MessageContainerData(input);
+            if (input.isReadable()) throw new IllegalArgumentException("Trailing Immersive Engineering data");
+            menu.receiveSync(((EngineeringSnapshotMixin) update).siu$fields());
+        } finally {
+            input.release();
+        }
+    }
+
+    // The ordinary Forge message truncates vanilla IDs to a byte. Session
+    // numbers are wider, so carry the full ID and the original editor tag.
+    public static byte[] action(int id, net.minecraft.nbt.CompoundTag tag) {
+        return write(output -> {
+            output.writeInt(id);
+            output.writeNbt(tag);
+        });
+    }
+
+    static boolean update(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        if (!(context.menu() instanceof IEContainerMenu menu)) return false;
+        var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(context.data()));
+        try {
+            if (input.readInt() != menu.containerId) return false;
+            var tag = input.readNbt();
+            if (tag == null || input.isReadable()) return false;
+            menu.receiveMessageFromScreen(tag);
+            return true;
+        } finally {
+            input.release();
+        }
+    }
+}

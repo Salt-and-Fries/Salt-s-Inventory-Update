@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopInsets;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
@@ -27,7 +29,9 @@ record ActuallyWindow(String path) implements DesktopNativeTemplate<AbstractCont
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         // Leave room for the title and compact title controls even on the 50 px
         // shared Fluid Collector/Placer surface. Cap custom names at a native panel.
-        int minimum = Math.min(176, context.fontWidth(context.originalTitle()) + 24);
+        var chrome = DesktopChromeMetrics.SALT;
+        int compact = chrome.titleLeftPadding() + 6 + chrome.controlsWidth(2) - DesktopInsets.SALT.horizontal();
+        int minimum = Math.min(176, context.fontWidth(context.originalTitle()) + compact);
         return NativeBatchLayouts.center(layout(path, context.model().slots.size()), minimum);
     }
 

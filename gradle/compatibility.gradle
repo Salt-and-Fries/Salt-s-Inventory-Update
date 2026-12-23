@@ -520,6 +520,17 @@ gradle.projectsEvaluated {
             extension.dependencies.add('compileOnly', "curse.maven:little-big-redstone-1180560:${circuit[0]}") { transitive = false }
             extension.dependencies.add('compileOnly', "curse.maven:tesseract-api-1067672:${circuit[1]}") { transitive = false }
         }
+        def engineering = ['1.20.1:forge': 6206989, '1.21.1:neoforge': 6733669][extension.parent.name + ':' + extension.name]
+        if (engineering != null) {
+            ['main', extension.name].each { part ->
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/engineering/src/${part}/java"))
+            }
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'immersive-engineering-231951') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:immersive-engineering-231951:${engineering}") { transitive = false }
+        }
         def mffs = [
             '1.20.1:forge': 8649940, '1.21.1:neoforge': 8512536,
             '1.21.11:neoforge': 7682348, '26.1.2:neoforge': 8886302

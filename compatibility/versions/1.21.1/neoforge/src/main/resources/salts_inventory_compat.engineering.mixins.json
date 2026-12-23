@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.engineering.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EngineeringSyncMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

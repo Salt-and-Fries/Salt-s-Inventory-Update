@@ -47,6 +47,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsMenus", "initializeCommon");
+            initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringMenus", "initializeCommon");
             initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilMenus", "initializeCommon");
         }
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeCommon");
@@ -133,6 +134,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("mffs", "com.salts_inventory_update.compat.fieldnet.FieldWindows", "initializeClient");
             initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");
+            initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringClient", "initializeClient");
             initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilClient", "initializeClient");
         }
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeClient");
