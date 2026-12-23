@@ -1,0 +1,48 @@
+package org.siu.fixture;
+
+import java.util.Set;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+
+/** Publisher-provided, fully populated book and the work switch shared by all alloy makers. */
+public final class SilentFixture {
+    public static final String BOOK = "silent-held-blueprint_book";
+    public static final int PAGE = 1;
+    public static final Set<String> MACHINES = Set.of("silent-metal_alloyer", "silent-alloy_forge",
+            "silent-recrystallizer", "silent-refabricator", "silent-crude_mixer", "silent-super_mixer",
+            "silent-paint_mixer");
+
+    private SilentFixture() {}
+
+    public static int buttonX(String name) {
+        return name.equals("silent-paint_mixer") ? 125 : 95;
+    }
+
+    public static boolean working(AbstractContainerMenu menu) {
+        try {
+            var getter = menu.getClass().getDeclaredMethod("getWorkEnabled");
+            getter.setAccessible(true);
+            return (boolean) getter.invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Silent Gear work mode", failure);
+        }
+    }
+
+    public static ItemStack loaded(ItemStack book) {
+        try {
+            var item = book.getItem();
+            return (ItemStack) item.getClass().getMethod("createdFullyLoadedBook").invoke(item);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare Blueprint Book", failure);
+        }
+    }
+
+    public static boolean selected(ItemStack book) {
+        try {
+            return (int) book.getItem().getClass().getMethod("getSelectedSlot", ItemStack.class)
+                    .invoke(null, book) == PAGE;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Blueprint Book selection", failure);
+        }
+    }
+}

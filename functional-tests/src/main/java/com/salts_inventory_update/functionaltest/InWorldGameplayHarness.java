@@ -88,6 +88,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -4290,6 +4291,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (SilentFixture.MACHINES.contains(label)) silentControls(label);
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
         if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
@@ -5016,6 +5018,16 @@ public final class InWorldGameplayHarness {
                         () -> { check("bbl-live-chart", FieldNetworkFixture.chart(field(field(activeWindow, "apiState"), "screen")));
                                 capture("bbl-chart"); }, 6);
             }
+        }
+
+        static void filter(String label) {
+            add(label + "-focus", () -> clickProjected(new DesktopWindowBounds(47, 35, 2, 2), -1),
+                    () -> true, () -> {}, 6);
+            add(label + "-type", () -> FieldNetworkFixture.type(screen(), field(field(activeWindow, "apiState"), "screen"), label),
+                    () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), label),
+                    () -> capture(label + "-preview"), 12);
+            add(label + "-read", () -> server(() -> FieldNetworkFixture.saved(player().getMainHandItem(), label)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         }
 
         static void opened(String label) {
@@ -6753,7 +6765,7 @@ public final class InWorldGameplayHarness {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
                         List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration",
-                                "logic-array", "logic-sequencer").contains(route[0]))
+                                "logic-array", "logic-sequencer", "bbl-tag", "bbl-mod").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
                 if (route[0].equals("logic-sequencer")) FieldProbe.notes();
@@ -8724,6 +8736,17 @@ public final class InWorldGameplayHarness {
         add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
                         && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void silentControls(String label) {
+        for (boolean enabled : new boolean[]{false, true}) {
+            String action = label + (enabled ? "-restore" : "-off");
+            add(action, () -> clickProjected(new DesktopWindowBounds(SilentFixture.buttonX(label), 71, 1, 1), -1),
+                    () -> SilentFixture.working(currentSession().menu()) == enabled,
+                    () -> { if (!enabled) capture(action); }, 7);
+            add(action + "-server", () -> server(() -> SilentFixture.working(serverMenu()) == enabled),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void pneumaticBoard() {
@@ -13083,20 +13106,24 @@ public final class InWorldGameplayHarness {
                     && mc.player.getInventory().countItem(Items.OAK_LOG) == 1, () -> {}, 6);
             add("de-chest-log", () -> {
                 for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(Items.OAK_LOG)) {
-                    pickPlayer(i);
+                    if (i < 9) clickHud(i);
+                    else pickPlayer(i);
                     return;
                 }
                 throw new IllegalStateException("Lost chest input");
             }, () -> carried() == 1, () -> {}, 6);
             add("de-chest-craft", () -> clickSlot(297, left()), () -> carried() == 0
-                    && currentSession().menu().getSlot(296).getItem().is(Items.OAK_PLANKS),
+                    && currentSession().menu().getSlot(296).getItem().is(Items.OAK_PLANKS)
+                    && DesktopContainerClient.canDispatchOptimisticMutationNow(),
                     () -> capture("de-chest-craft"), 7);
             add("de-chest-constrain", () -> server(() -> {
                 for (int i = 0; i < 36; i++) player().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
                 player().getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
                 player().inventoryMenu.broadcastFullState();
                 return null;
-            }), () -> taskDone() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 63, () -> {}, 8);
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 63
+                    && mc.player.getInventory().countItem(Items.STONE) == 35 * 64
+                    && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 8);
             add("de-chest-reject", () -> chestShift(296),
                     () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
             add("de-chest-capacity", () -> server(() -> {
@@ -13105,12 +13132,19 @@ public final class InWorldGameplayHarness {
                 boolean intact = inventory.countItem(Items.OAK_PLANKS) == 63 && inventory.countItem(Items.STONE) == 35 * 64
                         && menu.getSlot(296).getItem().getCount() == 4 && menu.getSlot(297).getItem().is(Items.OAK_LOG)
                         && menu.getSlot(36).getItem().isEmpty() && player().inventoryMenu.getCarried().isEmpty();
-                if (menu.slots.size() == 313) intact &= !menu.getSlot(306).isActive() && !menu.getSlot(306).mayPickup(player());
+                boolean duplicate = menu.slots.size() == 313 && (menu.getSlot(306).isActive() || menu.getSlot(306).mayPickup(player()));
+                var audit = "planks=" + inventory.countItem(Items.OAK_PLANKS) + " stone=" + inventory.countItem(Items.STONE)
+                        + " result=" + menu.getSlot(296).getItem() + " log=" + menu.getSlot(297).getItem()
+                        + " storage=" + menu.getSlot(36).getItem() + " carried=" + player().inventoryMenu.getCarried()
+                        + " duplicate=" + duplicate;
                 inventory.setItem(10, ItemStack.EMPTY);
                 player().inventoryMenu.broadcastFullState();
-                return intact;
+                return java.util.Map.entry(intact && !duplicate, audit);
             }), () -> taskDone() && mc.player.getInventory().getItem(10).isEmpty(),
-                    () -> check("de-chest-no-partial", Boolean.TRUE.equals(task.join())), 7);
+                    () -> {
+                        var audit = (java.util.Map.Entry<?, ?>) task.join();
+                        record("de-chest-no-partial", Boolean.TRUE.equals(audit.getKey()) ? "PASS" : "FAIL", audit.getValue().toString());
+                    }, 7);
             add("de-chest-result", () -> chestShift(296), () -> mc.player.getInventory().countItem(Items.OAK_PLANKS) == 67
                     && currentSession().menu().getSlot(296).getItem().isEmpty() && carried() == 0, () -> {}, 8);
             add("de-chest-recipe", () -> {
@@ -18654,6 +18688,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (SilentFixture.BOOK.equals(label)) stack = SilentFixture.loaded(stack);
                 if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                 if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                 if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
@@ -18783,6 +18818,15 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (SilentFixture.BOOK.equals(label)) {
+            add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,
+                            () -> clickProjected(new DesktopWindowBounds(25, 17, 18, 18), SilentFixture.PAGE)),
+                    () -> SilentFixture.selected(mc.player.getMainHandItem()), () -> capture(label + "-selected"), 9);
+            add(label + "-check", () -> server(() -> SilentFixture.selected(player().getMainHandItem())
+                            && serverMenu().getSlot(SilentFixture.PAGE).hasItem()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-selected-server",
+                            Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
@@ -18809,6 +18853,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,
                 () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (label.equals("logic-sequencer")) FieldProbe.mode();
+        if (label.equals("bbl-mod") || label.equals("bbl-tag")) FieldProbe.filter(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();

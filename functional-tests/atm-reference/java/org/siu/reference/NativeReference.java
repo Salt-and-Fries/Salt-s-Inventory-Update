@@ -99,6 +99,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -2139,6 +2140,7 @@ final class NativeReference {
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
+            if (SilentFixture.BOOK.equals(name)) held = SilentFixture.loaded(held);
             if (name.startsWith("ln-")) LogisticsFixture.seed(p, name, held);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
@@ -2211,8 +2213,26 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals(SilentFixture.BOOK)) {
+            steps.add(new Step(name + "-aim", () -> Client.hover(mc, containerScreen(), 34, 26),
+                    () -> mc.player.containerMenu.getSlot(SilentFixture.PAGE).hasItem(), 7, () -> {}));
+            steps.add(new Step(name + "-select", () -> HostedInput.control(plan.minecraft,
+                    () -> Client.click(containerScreen(), 34, 26)),
+                    () -> SilentFixture.selected(mc.player.getMainHandItem()), 8, () -> capture(name + "-selected", id)));
+            steps.add(new Step(name + "-selected-server", () -> server(p -> require(
+                    SilentFixture.selected(p.getMainHandItem()) && p.containerMenu.getCarried().isEmpty(),
+                    "Blueprint selection did not persist")), () -> true, 6, () -> {}));
+        }
         if (name.equals("logic-array")) logicGate(name, id, false);
         if (name.equals("logic-sequencer")) logicMode(id);
+        if (name.equals("bbl-mod") || name.equals("bbl-tag")) {
+            steps.add(new Step(name + "-focus", () -> Client.click(containerScreen(), 48, 36), () -> true, 6, () -> {}));
+            steps.add(new Step(name + "-type", () -> FieldNetworkFixture.type(containerScreen(), containerScreen(), name),
+                    () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), name), 12, () -> capture(name + "-preview", id)));
+            steps.add(new Step(name + "-read", () -> server(p ->
+                    require(FieldNetworkFixture.saved(p.getMainHandItem(), name), "Router did not save " + name)),
+                    () -> true, 4, () -> {}));
+        }
         if (LaserFixture.edited(name)) {
             steps.add(new Step(name + "-control", () -> Client.hover(mc, containerScreen(), 13, 13),
                     () -> screenField(containerScreen(), "hoveredSlot") == null, 5, () -> {}));
@@ -4172,6 +4192,18 @@ final class NativeReference {
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
+        if (SilentFixture.MACHINES.contains(name)) {
+            for (boolean enabled : new boolean[]{false, true}) {
+                String action = name + (enabled ? "-restore" : "-off");
+                steps.add(new Step(action, () -> Client.click(containerScreen(), SilentFixture.buttonX(name), 71),
+                        () -> SilentFixture.working(mc.player.containerMenu) == enabled, 7, () -> {
+                            if (!enabled) capture(action, id);
+                        }));
+                steps.add(new Step(action + "-server", () -> server(p -> require(
+                        SilentFixture.working(p.containerMenu) == enabled, "Silent Gear work mode diverged")),
+                        () -> true, 6, () -> {}));
+            }
+        }
         if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
         if (name.equals(PneumaticFixture.CHEST)) {
             steps.add(new Step(name + "-seed", () -> server(p -> PneumaticFixture.loadChest(p.containerMenu)),

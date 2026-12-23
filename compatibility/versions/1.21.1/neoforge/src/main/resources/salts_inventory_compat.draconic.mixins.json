@@ -8,6 +8,6 @@
              "DraconicReactorMixin", "DraconicReactorMenuMixin", "DraconicReactorCursorMixin"],
   "client": ["DraconicPointerMixin", "DraconicHeadingMixin", "DraconicControlMixin", "DraconicTileActionMixin",
              "DraconicFusionMixin", "DraconicNetworkMixin", "DraconicFilterMixin",
-             "DraconicExpansionMixin", "DraconicLayoutMixin"],
+             "DraconicExpansionMixin", "DraconicLayoutMixin", "DraconicChildren"],
   "injectors": { "defaultRequire": 1 }
 }

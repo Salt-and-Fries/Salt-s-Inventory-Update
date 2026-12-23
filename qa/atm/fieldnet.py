@@ -40,9 +40,15 @@ def blocks(mc):
             **{"bbl-" + name: "routers:" + name for name in ROUTERS[mc]}}
 
 
+def items(mc):
+    return {"bbl-mod": "routers:mod_filter", "bbl-tag": "routers:tag_filter"} if mc == "1.21.1" else {}
+
+
 def menu(source):
     if source.startswith("mffs:"):
         return source
+    if source in ("routers:mod_filter", "routers:tag_filter"):
+        return "routers:config_menu"
     # The original combined router starts on its exporter page.
     return ("routers:exporter" if source == "routers:router_block" else source.removesuffix("_block")) + "_menu"
 
@@ -57,6 +63,7 @@ def pages(mc):
 
 def frames(mc):
     expected = pages(mc)
+    expected.update({name + "-preview": menu(source) for name, source in items(mc).items()})
     if mc in ("1.21.11", "26.1.2"):
         expected["bbl-upgrade"] = "routers:exporter_menu"
     if mc == "26.1.2":

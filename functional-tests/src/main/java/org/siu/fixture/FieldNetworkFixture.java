@@ -22,6 +22,34 @@ public final class FieldNetworkFixture {
     public static final String UPGRADE = "routers:item_upgrade_1";
     public record Page(String label, int x, int y, String target) {}
 
+    private static String query(String label) {
+        return label.equals("bbl-mod") ? "minecraft" : "minecraft:logs";
+    }
+
+    public static void type(net.minecraft.client.gui.screens.Screen target, Object editor, String label) {
+        try {
+            var member = editor.getClass().getDeclaredField("searchBox");
+            member.setAccessible(true);
+            var field = (net.minecraft.client.gui.components.EditBox) member.get(editor);
+            CreativeInput.replace(target, field, query(label), true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing router filter", failure);
+        }
+    }
+
+    public static boolean saved(ItemStack stack, String label) {
+        try {
+            var components = Class.forName("com.benbenlaw.routers.item.RoutersDataComponents");
+            var entry = (java.util.function.Supplier<?>) components.getField(
+                    label.equals("bbl-mod") ? "MOD_FILTER" : "TAG_FILTER").get(null);
+            var type = Class.forName("net.minecraft.core.component.DataComponentType");
+            var value = ItemStack.class.getMethod("get", type).invoke(stack, entry.get());
+            return query(label).equals(String.valueOf(value));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing router data component", failure);
+        }
+    }
+
     public static List<Page> pages(String label) {
         return switch (label) {
             case "bbl-router_block" -> List.of(

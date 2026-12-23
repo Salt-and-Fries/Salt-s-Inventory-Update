@@ -27,7 +27,7 @@ final class ReactorView extends ReactorGui implements DraconicExpansion {
         var root = gui.getRoot();
         DraconicWindow.playerAnchor(root);
         int left = 23;
-        for (var child : root.getChildren()) {
+        for (var child : DraconicWindow.builtChildren(root)) {
             if (child instanceof GuiSlots slots) {
                 slots.constrain(GeoParam.LEFT, Constraint.relative(root.get(GeoParam.LEFT), left));
                 slots.constrain(GeoParam.TOP, Constraint.relative(root.get(GeoParam.TOP), 151));

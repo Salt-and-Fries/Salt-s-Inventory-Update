@@ -425,6 +425,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "silent":
         menus = set(silent.blocks(mc)) | set(silent.items(mc))
+        frames.update(label + "-off" for label in silent.controls(mc))
+        frames.add(silent.BOOK + "-selected")
+        required.add(silent.BOOK + "-selected-server")
+        required.update(label + "-" + action + "-authority" for label in silent.controls(mc)
+                        for action in ("off", "restore"))
         required.update(label + "-menu-type" for label in menus)
         required.update(label + "-" + suffix for label in silent.items(mc)
                         for suffix in ("layout", "client-lock", "server-lock", "released"))
@@ -700,7 +705,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "logic-close-notes"})
             required.update(name + suffix for name in circuitry.items(loader) for suffix in ("-client-lock", "-server-lock"))
     elif scenario == "fieldnet":
-        menus = set(fieldnet.blocks(mc))
+        menus = set(fieldnet.blocks(mc)) | set(fieldnet.items(mc))
+        required.update(name + suffix for name in fieldnet.items(mc)
+                        for suffix in ("-client-lock", "-server-lock", "-saved"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
         required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
         required.update(("mffs-enabled-server", "mffs-disabled-server"))
@@ -1201,7 +1208,8 @@ def launch(profile):
             for label, source in (circuitry.blocks(mc, platform) | circuitry.items(platform)).items())
     if scenario == "fieldnet":
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={source}={fieldnet.menu(source)}" for label, source in fieldnet.blocks(mc).items())
+            f"{label}={source}={fieldnet.menu(source)}"
+            for label, source in (fieldnet.blocks(mc) | fieldnet.items(mc)).items())
     if scenario == "idnet":
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())

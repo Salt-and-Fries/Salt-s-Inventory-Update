@@ -27,6 +27,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.compat.draconic.mixin.DraconicChildren;
 import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -75,19 +76,24 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         if (getMenu() instanceof EntityDetectorMenu && expansion != null) {
             // DE adds the five range/threshold/rate/mode groups after the
             // filter. Its expanded list must own their pixels and clicks.
-            for (var child : root.getChildren()) {
+            for (var child : builtChildren(root)) {
                 if (child.getClass() == GuiElement.class && child.ySize() == 23)
                     child.setEnabled(() -> !expansion.siu$expanded());
             }
         }
     }
 
+    static List<GuiElement<?>> builtChildren(GuiElement<?> parent) {
+        var children = parent.getChildren();
+        return children.isEmpty() ? ((DraconicChildren) parent).siu$queuedChildren() : children;
+    }
+
     /** CCL groups the main grid and hotbar under one plain positioning element.
      * Keep that anchor in the constraint graph while hiding both sets of cells. */
     static GuiElement<?> playerAnchor(GuiElement<?> root) {
-        for (var child : root.getChildren()) {
-            if (child.getClass() == GuiElement.class && child.getChildren().size() == 2
-                    && child.getChildren().stream().allMatch(GuiSlots.class::isInstance)) {
+        for (var child : builtChildren(root)) {
+            if (child.getClass() == GuiElement.class && builtChildren(child).size() == 2
+                    && builtChildren(child).stream().allMatch(GuiSlots.class::isInstance)) {
                 child.setEnabled(false);
                 return child;
             }

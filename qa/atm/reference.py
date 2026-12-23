@@ -527,6 +527,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "fieldnet":
+        item_screens.update(dict.fromkeys(plan["items"].values(), "com.benbenlaw.routers.screen.ConfigScreen"))
         for label, menu in client.fieldnet.frames(plan["minecraft"]).items():
             frame = report["frames"][label]
             if frame["menu"] != menu:
@@ -715,6 +716,8 @@ def verify(plan, expected, output):
         required.update({label: client.silent.screen(block, plan["minecraft"])
                          for label, block in plan["blocks"].items()})
         item_screens.update({item: client.silent.screen(item, plan["minecraft"]) for item in plan["items"].values()})
+        required.update({label + "-off": required[label] for label in client.silent.controls(plan["minecraft"])})
+        required[client.silent.BOOK + "-selected"] = item_screens[plan["items"][client.silent.BOOK]]
     if plan["scenario"] == "pncwork":
         fixture = client.pncwork
         required[fixture.ARMOR] = client.pnc.PKG + "pneumatic_armor.ArmorMainScreen"
@@ -1079,6 +1082,8 @@ def verify(plan, expected, output):
             expected_item_menu = client.rftools.menu(item, label)
         if item in client.circuitry.TOOLS:
             expected_item_menu = client.circuitry.TOOLS[item]
+        if plan["scenario"] == "fieldnet":
+            expected_item_menu = client.fieldnet.menu(item)
         if item in client.idnet.TOOLS:
             expected_item_menu = client.idnet.TOOLS[item][0]
         if plan["scenario"] == "automation":
@@ -1166,7 +1171,7 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("silent-"):
-            subject = (plan["blocks"] | plan["items"])[label]
+            subject = (plan["blocks"] | plan["items"])[label.removesuffix("-off").removesuffix("-selected")]
             # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.
             expected_item_menu = ("silentgear:super_mixer" if subject == "silentgear:crude_mixer"
                                   else client.silent.menu(subject))
@@ -1594,6 +1599,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      client.circuitry.items(loader) if scenario == "circuitry" else
+                     client.fieldnet.items(mc) if scenario == "fieldnet" else
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else
                      aekeys.items(mc) if scenario == "aekeys" else

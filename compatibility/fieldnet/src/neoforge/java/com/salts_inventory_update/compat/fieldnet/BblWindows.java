@@ -32,6 +32,9 @@ public final class BblWindows {
     private static DesktopNativeLayout layout(DesktopNativeView view, String page) {
         var plan = DesktopNativeLayout.builder();
         int height = view.imageBounds().height();
+        if (page.equals("config")) {
+            return plan.keep("editor", new DesktopWindowBounds(4, 16, 168, 54), 0, 0).build();
+        }
         // The original importer and exporter share their menu types with
         // combined routers. Only the combined screens draw external tabs.
         if (tabs(view)) plan.exterior("tabs", new DesktopWindowBounds(0, -28, 54, 28), 0, -28);

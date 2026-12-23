@@ -133,6 +133,19 @@ public final class HostedInput {
         }
     }
 
+    public static void control(String version, Runnable action) {
+        if (!version.equals("26.3")) {
+            modified("CONTROL", action::run);
+            return;
+        }
+        requireHostedDisplay();
+        try {
+            withKey(null, 0xffe3, action::run); // XK_Control_L
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot send hosted Control gesture", failure);
+        }
+    }
+
     static void modified(String modifier, Action action) {
         requireHostedDisplay();
         try {
@@ -165,10 +178,10 @@ public final class HostedInput {
                 if (glfw != null) {
                     scan = (int) glfw.getMethod("glfwGetKeyScancode", int.class).invoke(null, key);
                 } else {
-                    // XK_Shift_L. Resolve the actual X11 keycode on the hosted display.
+                    // Default to XK_Shift_L. Resolve the actual X11 keycode on the hosted display.
                     var lookup = function.invoke(x11, "XKeysymToKeycode");
                     scan = (int) Class.forName("com.sun.jna.Function").getMethod("invokeInt", Object[].class)
-                        .invoke(lookup, (Object) new Object[] {display, 0xffe1L});
+                        .invoke(lookup, (Object) new Object[] {display, key == 0 ? 0xffe1L : (long) key});
                 }
                 if (scan <= 0) throw new IllegalStateException("Missing hosted modifier key");
                 return new Modifier(display, scan, event, sync, close);

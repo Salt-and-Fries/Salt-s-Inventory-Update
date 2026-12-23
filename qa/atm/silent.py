@@ -79,6 +79,11 @@ def items(version):
     return pages
 
 
+def controls(version):
+    return {label for label in blocks(version) if label.removeprefix("silent-") in
+            ("metal_alloyer", "alloy_forge", "paint_mixer", *ALLOYS)}
+
+
 def menu(source):
     return PREFIX + "metal_alloyer" if source == PREFIX + "alloy_forge" else source
 
