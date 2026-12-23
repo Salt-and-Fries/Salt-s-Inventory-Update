@@ -13,10 +13,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 record HeartCanisterWindow(String path, DesktopWindowBounds sockets)
         implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     static void install(boolean classic) {
-        register("heart_amulet", classic, 50, 6, 76, 72);
+        // Both the bow and basic amulet have a colored stripe through y=78 inclusive.
+        register("heart_amulet", classic, 50, 6, 76, 75);
         register("soul_heart_amulet", classic, 50, 6, 76, 75);
         register("blade_of_vitality", classic, 72, 4, 32, 78);
-        if (!classic) register("vigor_bow", false, 68, 6, 49, 72);
+        if (!classic) register("vigor_bow", false, 68, 6, 49, 75);
     }
 
     private static void register(String path, boolean classic, int x, int y, int width, int height) {
