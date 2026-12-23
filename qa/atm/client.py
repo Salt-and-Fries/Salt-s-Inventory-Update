@@ -434,6 +434,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "sushi":
+        menus = set(sushi.BLOCKS)
         frames.update(sushi.FOOD_FRAMES)
         required.update(frame + "-server" for frame in sushi.FOOD_FRAMES)
         required.update(label + "-" + suffix for label in sushi.BLOCKS

@@ -2709,11 +2709,23 @@ final class NativeReference {
         }
         var transfer = OwnedDeviceFixture.transfer(id, Client::item);
         if (transfer == null) return;
+        steps.add(new Step(name + "-aim-player", () -> {
+            var slot = playerSource(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> playerSource(9).getItem().is(transfer.item()), 4, () -> {}));
         steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().getCount() == transfer.count(), 6, () -> {}));
-        steps.add(new Step(name + "-insert",
-                () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(transfer.slot())),
-                () -> transfer.delivered(mc.player.containerMenu), 8, () -> {}));
+                () -> mc.player.containerMenu.getCarried().is(transfer.item())
+                        && mc.player.containerMenu.getCarried().getCount() == transfer.count(), 6, () -> {}));
+        steps.add(new Step(name + "-aim-machine", () -> {
+            var slot = mc.player.containerMenu.getSlot(transfer.slot());
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 4, () -> {}));
+        steps.add(new Step(name + "-insert", () -> {
+            var slot = mc.player.containerMenu.getSlot(transfer.slot());
+            Client.click(containerScreen(), slot);
+            System.out.println("ATM_REFERENCE_SLOT " + name + " slot=" + slot.index + " item=" + slot.getItem()
+                    + " cursor=" + mc.player.containerMenu.getCarried());
+        }, () -> transfer.delivered(mc.player.containerMenu), 8, () -> {}));
         if (transfer.count() > 1) {
             steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> transfer.complete(mc.player.containerMenu, mc.player), 7, () -> {}));

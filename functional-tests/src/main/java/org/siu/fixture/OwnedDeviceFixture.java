@@ -96,6 +96,17 @@ public final class OwnedDeviceFixture {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         }
         install(player, level, pos, state);
+        if (id.equals("securitycraft:laser_block")) {
+            // The publisher ignores all six checkboxes without a Smart Module.
+            var be = level.getBlockEntity(pos);
+            try {
+                be.getClass().getMethod("insertModule", ItemStack.class, boolean.class).invoke(be,
+                        new ItemStack(items.apply("securitycraft:smart_module")), false);
+                level.sendBlockUpdated(pos, state, level.getBlockState(pos), 3);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot install Smart Module in laser", failure);
+            }
+        }
         if (id.equals("securitycraft:alarm")) {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(items.apply("securitycraft:universal_block_modifier")));
