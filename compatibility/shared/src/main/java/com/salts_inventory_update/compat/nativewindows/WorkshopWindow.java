@@ -20,6 +20,8 @@ public abstract class WorkshopWindow implements DesktopNativeTemplate<AbstractCo
     private static final String SCREENS = ROOT + "client.gui.screen.";
     private static final String BENCH = SCREENS + "WorkbenchScreen";
     private static final String POST = SCREENS + "PostBoxScreen";
+    // 1.21.11+ uses the same CycleButton class for the local filter and server search.
+    private static final DesktopWindowBounds SEARCH = new DesktopWindowBounds(184, 62, 26, 16);
     private static final String SEND = ROOT + "client.gui.widget.IconButton";
     private final BiPredicate<DesktopInputContext<?, ?>, byte[]> send;
 
@@ -50,13 +52,16 @@ public abstract class WorkshopWindow implements DesktopNativeTemplate<AbstractCo
         if (!view.screenType().equals(POST)) return NativeWindowPolish.machine(view);
 
         // Keep the letter and parcel together. Both attached controls keep their native pixel bounds.
+        // The original multiline widget draws its 1024-character counter *below* the envelope.
+        // Later releases explicitly disable decorations and no longer need the extra baseline.
+        int height = view.widgets().stream().anyMatch(w -> w.type().equals(POST + "$1")) ? 72 : 66;
         var plan = DesktopNativeLayout.builder()
-            .keep("parcel", new DesktopWindowBounds(112, 7, 164, 66), 0, 0)
+            .keep("parcel", new DesktopWindowBounds(112, 7, 164, height), 0, 0)
             .exterior("addresses", new DesktopWindowBounds(0, 0, 107, 172), -107, 0)
             .exterior("send", new DesktopWindowBounds(282, 18, 24, 26), 176, 31);
         if (width > 0) {
             plan.region(new DesktopNativeRegion("reply", new DesktopWindowBounds(140 - width / 2, -22, width, 22),
-                88 - width / 2, -22, false, List.of(), true));
+                88 - width / 2, height + 30, false, List.of(), true));
         }
         return plan.build();
     }
@@ -108,7 +113,8 @@ public abstract class WorkshopWindow implements DesktopNativeTemplate<AbstractCo
             for (var widget : c.nativeView().widgets()) {
                 if (!widget.visible() || !widget.active()
                         || !DesktopNativeRegion.contains(widget.bounds(), source.x(), source.y())) continue;
-                if (bench && widget.type().equals(BENCH + "$SearchNeighboursButton")) {
+                if (bench && SEARCH.equals(widget.bounds())
+                        && widget.type().equals(field(screen, "searchNeighboursButton").getClass().getName())) {
                     if (send.test(input, new byte[]{1})) click(c);
                     return true;
                 }

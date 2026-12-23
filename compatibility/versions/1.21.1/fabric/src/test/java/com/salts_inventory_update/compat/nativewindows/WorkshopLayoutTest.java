@@ -35,12 +35,24 @@ final class WorkshopLayoutTest {
         assertTrue(layout.placements(new DesktopWindowBounds(27, 145, 18, 18)).isEmpty());
     }
 
+    @Test void legacyLetterKeepsCharacterCounterAboveTheInventory() {
+        var screen = FurnitureAppliance.ROOT + "client.gui.screen.PostBoxScreen";
+        var bounds = new DesktopWindowBounds(0, 0, 281, 172);
+        var note = new DesktopNativeView.Widget("letter", screen + "$1", net.minecraft.network.chat.Component.empty(),
+            new DesktopWindowBounds(118, 13, 113, 54), true, true);
+        var layout = WorkshopWindow.layout(new DesktopNativeView(screen, bounds, bounds, List.of(), List.of(note)), 0);
+        assertEquals(1, layout.placements(new DesktopWindowBounds(180, 70, 54, 9)).size());
+        assertTrue(layout.placements(new DesktopWindowBounds(113, 89, 18, 18)).isEmpty());
+    }
+
     @Test void addressesSendAndReplyStayOutsideAndOnlyControlsAcceptInput() {
         var layout = layout("PostBox", 95);
         for (int i = 0; i < 6; i++) active(layout, 235 + i % 2 * 18, 14 + i / 2 * 18);
         assertEquals(30, layout.exteriorSourceAt(-77, 41).orElseThrow().x());
         assertEquals(293, layout.exteriorSourceAt(187, 44).orElseThrow().x());
-        assertTrue(layout.exteriorSourceAt(88, -8).isEmpty());
+        var reply = layout.regions().stream().filter(region -> region.id().equals("reply")).findFirst().orElseThrow();
+        assertTrue(reply.y() > layout.height() + 26);
+        assertTrue(layout.exteriorSourceAt(88, reply.y() + 8).isEmpty());
         assertTrue(layout.exteriorSourceAt(179, 57).isEmpty());
         assertTrue(layout.placements(new DesktopWindowBounds(113, 89, 18, 18)).isEmpty());
         assertEquals(1, layout.regions().stream().filter(region -> region.id().equals("reply")).count());
