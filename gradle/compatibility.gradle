@@ -413,11 +413,12 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
         def cyclops = [
             '1.21.1:neoforge': [10361318, 8859298, 10380335, 10361312, 10354560, 9626997],
-            '26.1.2:neoforge': [10351539, 9866548, 10352003, 10351854, 10276961, 9627061]
+            '26.1.2:neoforge': [10351539, 9866548, 10352003, 10351854, 10276961, 9627061],
+            '26.3:neoforge': [10238034, 10238029, 9626662, 10237964, 10237999, 10238090]
         ][extension.parent.name + ':' + extension.name]
         if (cyclops != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/cyclops/src/main/java'))
-            def channel = extension.parent.name.startsWith('1.') ? 'location' : 'identifier'
+            def channel = extension.parent.name == '1.21.1' ? 'location' : 'identifier'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${channel}/java"))
             def modules = ['cyclops-core-232758', 'common-capabilities-247007', 'integrated-dynamics-236307',
                            'integrated-crafting-287357', 'integrated-terminals-295910', 'integrated-scripting-889785']
