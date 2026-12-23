@@ -25,6 +25,19 @@ class NativeTemplateContextsTest {
         assertNull(AutomaticNativeScope.current());
     }
 
+    @Test void catalogSampleRequiresMeaningfulMovementAndAVisibleTarget() {
+        assertFalse(NativeIngredientDrag.beyondClick(4, 0));
+        assertFalse(NativeIngredientDrag.beyondClick(-2, 2));
+        assertTrue(NativeIngredientDrag.beyondClick(3, -3));
+        var target = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets.Target(
+                new DesktopWindowBounds(30, 41, 16, 16), true);
+        assertSame(target, NativeIngredientDrag.findTarget(List.of(target), 30, 41));
+        assertSame(target, NativeIngredientDrag.findTarget(List.of(target), 45.9, 56.9));
+        assertNull(NativeIngredientDrag.findTarget(List.of(target), 46, 41));
+        assertNull(NativeIngredientDrag.findTarget(List.of(target), 30, 57));
+        assertNull(NativeIngredientDrag.findTarget(List.of(), 30, 41));
+    }
+
     @BeforeAll static void bootstrap(){net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}
     @Test void legacyPayloadOnlyClaimsMatchingNativeInputAndDoesNotReplayRejectedMessages() {
         var channel = new net.minecraft.resources.ResourceLocation("test", "legacy");

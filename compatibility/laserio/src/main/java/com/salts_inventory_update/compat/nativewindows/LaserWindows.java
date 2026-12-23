@@ -50,6 +50,10 @@ public final class LaserWindows {
     }
 
     private record Editor(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public boolean supportsGhostIngredients() {
+            return name.startsWith("filter_") || LaserActions.filters(name);
+        }
+
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             if (context.model() instanceof FilterBasicContainer basic) return basic.filterItem.getHoverName();
             return Component.translatable((name.equals("laser_node") ? "block." : "item.") + "laserio." + name);

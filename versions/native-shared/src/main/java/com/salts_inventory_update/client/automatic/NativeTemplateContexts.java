@@ -19,7 +19,7 @@ final class NativeTemplateContexts {
         return visible && active && liveMenu != null && liveMenu == screenMenu;
     }
 
-    private static boolean runNativeAction(DesktopWindowContext<?,?> context, Consumer<Screen> action) {
+    static boolean runNativeAction(DesktopWindowContext<?,?> context, Consumer<Screen> action) {
         if (!(context instanceof DesktopInputContext<?,?> input) || !context.minecraft().isSameThread()
                 || !DesktopContainerClient.isDesktopVisible(context.minecraft())
                 || !(context.state() instanceof AutomaticNativeWindow.State owner)

@@ -179,6 +179,8 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
+import com.salts_inventory_update.client.automatic.NativeIngredientDrag;
+import com.salts_inventory_update.client.automatic.NativeTemplateWindow;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
@@ -957,6 +959,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable RecipeBrowserRecipe draggingJeiRecipeLayoutEntry;
     private @Nullable InventoryWindow draggingRecipeBrowserViewWindow;
     private @Nullable RecipeBrowserEntry pressedRecipeBrowserViewEntry;
+    private @Nullable NativeIngredientDrag<InventoryWindow> ingredientDrag;
     private double recipeBrowserViewPressX;
     private double recipeBrowserViewPressY;
     private boolean recipeBrowserViewDragged;
@@ -3097,6 +3100,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @Override
     public void removed() {
+        this.cancelIngredientDrag();
         this.updateSearchOverlay(null);
         if (this.mouseTweaksState != null) this.mouseTweaksState.clear();
         WindowedInventoryClient.resetMovementControl();
@@ -3222,7 +3226,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         graphics.nextStratum();
         this.renderControlPopup(graphics, uiMouseX, uiMouseY);
-        if (!this.cameraControl) {
+        if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             this.updateBundleHover(this.slotAt(mouseX, mouseY));
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
@@ -3265,6 +3269,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        this.cancelIngredientDrag();
         this.lastInventoryDragSlot = null;
         this.refreshAttachedWindows();
         MouseTweaksState inputPreview = this.mouseTweaksState;
@@ -3584,6 +3589,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (inputPreview != null) inputPreview.begin();
         try {
         this.enforceApiModal();
+        if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT && this.updateIngredientDrag(event.x(), event.y(), false)) return true;
         if (this.cameraControl) {
             return true;
         }
@@ -3705,6 +3711,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         // Release the world action even if a UI control consumes the mouse-up.
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
+        if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT && this.updateIngredientDrag(event.x(), event.y(), true)) return true;
         if (this.mouseTweaksState != null && this.mouseTweaksState.skipRightRelease
             && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             this.mouseTweaksState.skipRightRelease = false;
@@ -8296,6 +8303,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearPopupStateFor(InventoryWindow window) {
+        this.cancelIngredientDrag();
         if (this.popupWindow == window) {
             this.popupWindow = null;
         }
@@ -8350,6 +8358,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearSlotInteractionState(String reason) {
+        this.cancelIngredientDrag();
         this.lastInventoryDragSlot = null;
         if (this.pendingSlotClick != null
             || this.dragDistribution != null
@@ -9206,6 +9215,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void setFocusedWindow(@Nullable InventoryWindow focusedWindow) {
+        if (this.ingredientDrag != null && focusedWindow != this.ingredientDrag.source()) this.cancelIngredientDrag();
         if (focusedWindow != null && focusedWindow.apiDisposed) return;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null && modal != focusedWindow) return;
@@ -12511,6 +12521,73 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private record TextBoxVisibleRange(int start, int end, String text) {
     }
 
+    private boolean canDragIngredient(InventoryWindow source) {
+        return !this.externallyPresented() && !this.cameraControl && !this.isLinkModeActive()
+            && this.minecraft.isWindowActive() && this.sharedCarried.isEmpty() && this.pendingSlotClick == null
+            && this.popupWindow == null && this.apiModalWindow() == null && this.windows.contains(source)
+            && !source.persistentHidden && !source.companionHidden && source.jeiMode == RecipeBrowserMode.INGREDIENTS;
+    }
+
+    private static boolean sampleOwner(InventoryWindow window) {
+        return window != null && !window.persistentHidden && !window.companionHidden
+            && !window.apiDisposed && !window.apiClosedDelivered && (window.apiPopups == null || window.apiPopups.isEmpty())
+            && window.apiDefinition instanceof NativeTemplateWindow;
+    }
+
+    private void cancelIngredientDrag() {
+        var drag = this.ingredientDrag;
+        this.ingredientDrag = null;
+        if (drag != null) drag.close();
+    }
+
+    private boolean updateIngredientDrag(double x, double y, boolean release) {
+        var drag = this.ingredientDrag;
+        if (drag == null) return false;
+        try {
+            if (!this.canDragIngredient(drag.source()) || !drag.current(this.jeiAccess())) {
+                this.cancelIngredientDrag();
+                return true;
+            }
+            drag.move(x, y);
+            if (!release) return true;
+            this.ingredientDrag = null;
+            if (drag.dragging()) {
+                this.ingredientTarget(drag, x, y, true);
+            } else if (this.windowAt(x, y) == drag.source()) {
+                var hit = this.jeiEntryAt(drag.source(), x, y);
+                if (hit != null && hit.entry().equals(drag.entry()))
+                    this.navigateToJeiRecipeView(drag.source(), hit.entry(), RecipeBrowserMode.RECIPES);
+            }
+            return true;
+        } finally {
+            if (release) drag.close();
+        }
+    }
+
+    private @Nullable SlotHit ingredientTarget(NativeIngredientDrag<InventoryWindow> drag, double x, double y, boolean release) {
+        InventoryWindow window = this.windowAt(x, y);
+        if (!sampleOwner(window) || this.builtinOwnsPoint(window, x, y)) return null;
+        SlotHit hit = window.slotAt(this, x, y);
+        if (hit == null || !drag.over((NativeTemplateWindow) window.apiDefinition, this.apiContext(window, null, (int)x, (int)y),
+                hit.menu(), hit.slot(), x, y, release)) return null;
+        return hit;
+    }
+
+    private boolean renderIngredientDrag(GuiGraphicsExtractor graphics, int x, int y) {
+        var drag = this.ingredientDrag;
+        if (drag == null) return false;
+        if (!this.canDragIngredient(drag.source()) || !drag.current(this.jeiAccess())) {
+            this.cancelIngredientDrag();
+            return false;
+        }
+        if (!drag.dragging()) return false;
+        SlotHit hit = this.ingredientTarget(drag, x, y, false);
+        if (hit != null) graphics.fill(hit.x(), hit.y(), hit.x() + 16, hit.y() + 16, 0x80FFFFFF);
+        graphics.nextStratum();
+        this.jeiAccess().render(graphics, drag.entry(), x - 8, y - 8);
+        return true;
+    }
+
     private RecipeBrowserAccess jeiAccess() {
         return RecipeBrowserBridge.access();
     }
@@ -14174,7 +14251,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         JeiEntryHit entryHit = this.jeiEntryAt(window, event.x(), event.y());
         if (entryHit != null) {
             if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.RECIPES);
+                if (this.canDragIngredient(window)) {
+                    this.ingredientDrag = NativeIngredientDrag.press(window, this.jeiAccess(), entryHit.entry(), event.x(), event.y(),
+                        this.windows.stream().filter(InventoryDesktopScreen::sampleOwner)
+                            .map(candidate -> (NativeTemplateWindow) candidate.apiDefinition).toList());
+                }
+                if (this.ingredientDrag == null) this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.RECIPES);
             } else if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
                 this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.USES);
             }

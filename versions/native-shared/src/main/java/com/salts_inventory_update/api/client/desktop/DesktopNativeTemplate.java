@@ -7,6 +7,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * Ordinary definition hooks add controls, artwork, overlays, input and lifecycle behavior to this base.
  */
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
+    /** Opt in only when a browser handler accepts samples on this original
+     * screen and its actions use the hosted menu's validated transport. */
+    default boolean supportsGhostIngredients() { return false; }
+
     default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context) {
         return DesktopNativeLayout.automatic(context.nativeView().automaticBounds());
     }

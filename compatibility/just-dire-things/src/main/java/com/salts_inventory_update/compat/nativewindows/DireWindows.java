@@ -64,6 +64,8 @@ public final class DireWindows {
     }
 
     private record Editor(String key) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public boolean supportsGhostIngredients() { return DireMenus.BLOCKS.contains(key); }
+
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             if (key.equals("tool_settings")) return Component.translatable("justdirethings.key.toggle_tool");
             String kind = DireMenus.ITEMS.contains(key) ? "item" : "block";

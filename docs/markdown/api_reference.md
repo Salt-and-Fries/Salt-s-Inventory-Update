@@ -1223,6 +1223,7 @@ public interface DesktopNativeSlotGeometry {
 ```java
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
+    default boolean supportsGhostIngredients();
     default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
     default void renderNativeUnderlay(DesktopRenderContext<T,S> context);
     default DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell);
@@ -1254,6 +1255,7 @@ public record DesktopNativeView(String screenType, DesktopWindowBounds imageBoun
     public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) {
     }
     public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {
+        public Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active);
     }
     public Optional<DesktopWindowBounds> slotBounds(int... ids);
     public Optional<DesktopWindowBounds> widgetBounds(String... ids);
@@ -1643,6 +1645,28 @@ public record RecipeBrowserCategory(String uid, Component title, int width, int 
 ```java
 public record RecipeBrowserEntry(String typeUid, Object type, Object ingredient, Object opaque) {
     public RecipeBrowserEntry(String typeUid, Object type, Object ingredient);
+}
+```
+
+## RecipeBrowserGhostTargets
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserGhostTargets.java).
+
+```java
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+public interface RecipeBrowserGhostTargets extends RecipeBrowserAccess {
+    boolean offersGhost(AbstractContainerScreen<?> screen, RecipeBrowserEntry entry);
+    Optional<Drag> beginGhost(AbstractContainerScreen<?> screen, RecipeBrowserEntry entry);
+    record Target(DesktopWindowBounds bounds, boolean highlight) {
+    }
+    interface Drag extends AutoCloseable {
+        List<Target> targets();
+        void accept(Target target);
+        @Override void close();
+    }
 }
 ```
 

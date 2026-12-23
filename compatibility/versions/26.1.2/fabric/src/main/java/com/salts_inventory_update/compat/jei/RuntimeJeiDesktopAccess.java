@@ -16,6 +16,7 @@ import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
@@ -71,7 +72,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
-final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
+final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, RecipeBrowserGhostTargets {
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
     private final java.util.Map<IRecipeSlotDrawable,HitGeometry> controllerHitBounds=new java.util.WeakHashMap<>();
@@ -86,6 +87,16 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
+    }
+
+    @Override public boolean offersGhost(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
+                                          RecipeBrowserEntry entry) {
+        return typedIngredient(entry).filter(value -> JeiGhostTargets.offers(runtime, screen, value)).isPresent();
+    }
+
+    @Override public Optional<RecipeBrowserGhostTargets.Drag> beginGhost(
+            net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen, RecipeBrowserEntry entry) {
+        return typedIngredient(entry).flatMap(value -> JeiGhostTargets.begin(runtime, screen, value));
     }
 
     @Override
