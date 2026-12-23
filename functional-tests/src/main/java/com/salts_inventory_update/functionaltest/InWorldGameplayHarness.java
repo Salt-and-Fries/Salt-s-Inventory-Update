@@ -75,6 +75,7 @@ import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
+import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3644,7 +3645,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.startsWith("pipe-md-")) {
                     PipeFixture.prepareIo(p, level, pos, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)));
+                            (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)), label);
                     return null;
                 }
                 if (label.startsWith("pipe-")) {
@@ -3721,6 +3722,11 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("gadget-")) {
                     GadgetFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
+                    return null;
+                }
+                if (label.startsWith("tl-")) {
+                    TransferLabelFixture.place(p, level, pos, label,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
                 if (label.startsWith("classic-")) {
@@ -3802,6 +3808,13 @@ public final class InWorldGameplayHarness {
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+        if (label.startsWith("tl-")) {
+            add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getCount() == 2
+                    && mc.level.getBlockState(TransferLabelFixture.position(origin, label)).getBlock() == registryValue("BLOCK", blockId),
+                    () -> {}, 6);
+            add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
+                    () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
+        }
         if (structure != null) add(label + "-build", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && MekanismStructures.formed(mc.level, position.get()), () -> {
@@ -3877,6 +3890,7 @@ public final class InWorldGameplayHarness {
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
@@ -3979,10 +3993,12 @@ public final class InWorldGameplayHarness {
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
-                    || label.startsWith("dire-") || label.startsWith("classic-")) {
+                    || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
+            if (label.startsWith("tl-")) check(label + "-provider", TransferLabelFixture.opened(
+                    currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label))));
             if (label.startsWith("mystical-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
@@ -4234,6 +4250,28 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (PipeFixture.EXTRACTOR.equals(label)) {
+            add("pipe-md-upgrade", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> PipeFixture.upgraded(currentSession().menu()),
+                    () -> check("pipe-md-upgrade", carried() == 0), 8);
+            add("pipe-md-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == 13, () -> {}, 5);
+            add("pipe-md-copy", () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40),
+                    () -> carried() == 13 && PipeFixture.sampled(currentSession().menu()), () -> {}, 6);
+            add("pipe-md-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
+                    () -> capture("pipe-md-sample"), 6);
+            Runnable tab = () -> clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
+            add("pipe-md-open-tab", tab, () -> machineLayout().regions().stream()
+                    .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
+            add("pipe-md-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
+                    () -> PipeFixture.high(currentSession().menu()), () -> capture("pipe-md-signal"), 8);
+            add("pipe-md-folded", tab, () -> machineLayout().regions().stream()
+                    .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 22),
+                    () -> capture("pipe-md-folded"), 8);
+            add("pipe-md-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-md-authority", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals("rf-timer")) {
             for (boolean pause : new boolean[]{true, false}) {
                 String state = pause ? "rf-timer-paused" : "rf-timer-running";
@@ -6631,6 +6669,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("labels")) {
+            for (String name : TransferLabelFixture.ROUTES)
+                addContainer(name, "minecraft:stone", 0, TransferLabelFixture.MENU);
             return;
         }
         if (SCENARIO.equals("classicpipes")) {

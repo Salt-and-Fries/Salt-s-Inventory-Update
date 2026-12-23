@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -48,13 +49,44 @@ public final class PipeFixture {
     }
 
     public static void prepareIo(net.minecraft.server.level.ServerPlayer player, Level level,
-                                 BlockPos pos, Block pipe, Item attachment) {
+                                 BlockPos pos, Block pipe, Item attachment, String name) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos.south(), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(pos, pipe.defaultBlockState(), 3);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(attachment));
+        if (name.equals(EXTRACTOR)) {
+            player.getInventory().setItem(9, new ItemStack(Items.HOPPER));
+            player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 13));
+        }
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static final String EXTRACTOR = "pipe-md-item-extractor";
+
+    public static boolean upgraded(AbstractContainerMenu menu) {
+        return menu.getSlot(36).getItem().is(Items.HOPPER)
+                && menu.getSlot(44).isActive() && !menu.getSlot(45).isActive();
+    }
+
+    public static boolean sampled(AbstractContainerMenu menu) {
+        return menu.getSlot(40).getItem().is(Items.DIAMOND);
+    }
+
+    public static boolean high(AbstractContainerMenu menu) {
+        try {
+            var mode = (Enum<?>) menu.getClass().getMethod("getRedstoneMode").invoke(menu);
+            return mode.name().equals("REQUIRES_HIGH");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing extractor redstone mode", e);
+        }
+    }
+
+    public static boolean extracted(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {
+        var stack = player.getInventory().getItem(10);
+        return sampled(menu) && high(menu) && upgraded(menu)
+                && menu.getCarried().isEmpty() && player.getInventory().getItem(9).isEmpty()
+                && stack.is(Items.DIAMOND) && stack.getCount() == 13;
     }
 
     public static void mount(net.minecraft.client.Minecraft mc, BlockPos pos) {

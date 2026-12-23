@@ -86,6 +86,7 @@ import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
+import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3468,6 +3469,10 @@ final class NativeReference {
                 AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
                 return;
             }
+            if (name.startsWith("tl-")) {
+                TransferLabelFixture.place(p, Client.level(p), origin, name, Client.item(TransferLabelFixture.item(name)));
+                return;
+            }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
@@ -3475,7 +3480,7 @@ final class NativeReference {
                 return;
             }
             if (name.startsWith("pipe-md-")) {
-                PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)));
+                PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)), name);
                 return;
             }
             if (name.startsWith("pipe-")) {
@@ -3597,8 +3602,13 @@ final class NativeReference {
                         : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
                                 && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
                         : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
+                        : name.startsWith("tl-") ? mc.player.getMainHandItem().getCount() == 2
+                                && mc.level.getBlockState(TransferLabelFixture.position(origin, name)).getBlock() == Client.block(id)
                         : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+        if (name.startsWith("tl-")) steps.add(new Step(name + "-mounted",
+                () -> TransferLabelFixture.attach(mc, origin, name), () -> mc.player.getMainHandItem().getCount() == 1
+                        && Client.screen(mc) == null, 9, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
@@ -3680,9 +3690,10 @@ final class NativeReference {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
                 return;
             }
-            var station = McJtyFixture.position(origin, name);
+            var station = name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
@@ -3700,6 +3711,8 @@ final class NativeReference {
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
                             mc.player.containerMenu, name), "Wrong transport upgrade " + name);
+                    if (name.startsWith("tl-")) require(TransferLabelFixture.opened(mc.player.containerMenu,
+                            Client.item(TransferLabelFixture.item(name))), "Wrong label on west face " + name);
                     if (name.equals(ClassicPipeFixture.REQUEST)) require(ClassicPipeFixture.listed(mc.player.containerMenu, 24),
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
@@ -3944,6 +3957,28 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (PipeFixture.EXTRACTOR.equals(name)) {
+            steps.add(new Step("pipe-md-upgrade", () -> {
+                var owner = containerScreen();
+                var slot = playerSource(9);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> PipeFixture.upgraded(mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step("pipe-md-carry", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 13, 5, () -> {}));
+            steps.add(new Step("pipe-md-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 13
+                            && PipeFixture.sampled(mc.player.containerMenu), 6, () -> {}));
+            steps.add(new Step("pipe-md-sample", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("pipe-md-sample", id)));
+            Runnable tab = () -> Client.click(containerScreen(), 187, 15);
+            steps.add(new Step("pipe-md-open-tab", tab, () -> true, 9, () -> {}));
+            steps.add(new Step("pipe-md-signal", () -> Client.click(containerScreen(), 252, 34),
+                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture("pipe-md-signal", id)));
+            steps.add(new Step("pipe-md-folded", tab, () -> true, 9, () -> capture("pipe-md-folded", id)));
+            steps.add(new Step("pipe-md-authority", () -> server(p -> require(
+                    PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
+        }
         if (name.equals("rf-timer")) {
             for (boolean pause : new boolean[]{true, false}) {
                 String state = pause ? "rf-timer-paused" : "rf-timer-running";

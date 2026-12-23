@@ -18,10 +18,17 @@ public final class FlowWindow implements DesktopNativeTemplate<AbstractContainer
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         var tab = (FlowMenus.Tab) context.model();
+        // With a recipe viewer the publisher extends the upgrade rail
+        // by 16 pixels to include its upgrade-recipe button.
+        int rail = 82;
+        for (var widget : context.nativeView().widgets()) {
+            var rect = widget.bounds();
+            if (widget.visible() && rect.x() < 0 && rect.y() >= 86 && rect.width() == 14) rail = 98;
+        }
         // Only the visible part of the animated flyout owns input outside the frame.
         return DesktopNativeLayout.builder()
                 .keep("controls", new DesktopWindowBounds(7, 16, 162, 89), 0, 0)
-                .exterior("upgrades", new DesktopWindowBounds(-24, 4, 24, 82),
+                .exterior("upgrades", new DesktopWindowBounds(-24, 4, 24, rail),
                         -24, DesktopInsets.SALT.top())
                 .exterior("redstone", new DesktopWindowBounds(176, 4, tab.siu$width(), tab.siu$height()),
                         DesktopInsets.SALT.horizontal() + 162, DesktopInsets.SALT.top())
