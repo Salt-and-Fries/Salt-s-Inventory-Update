@@ -4456,6 +4456,25 @@ final class NativeReference {
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
         }
+        if (name.equals(ModularBeeFixture.FILTER)) {
+            steps.add(new Step("mb-enable", () -> Client.click(containerScreen(), 137, 29),
+                    () -> ModularBeeFixture.mode(mc.player.containerMenu, true, true), 6, () -> {}));
+            steps.add(new Step("mb-mode", () -> Client.click(containerScreen(), 137, 57),
+                    () -> ModularBeeFixture.mode(mc.player.containerMenu, true, false), 6, () -> {}));
+            steps.add(new Step("mb-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step("mb-sample", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> ModularBeeFixture.sampled(mc.player.containerMenu)
+                            && mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> server(p ->
+                            require(ModularBeeFixture.sampled(p.containerMenu)
+                                    && p.containerMenu.getCarried().getCount() == 3, "ME filter consumed its sample"))));
+            steps.add(new Step("mb-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("mb-sample", id)));
+            steps.add(new Step("mb-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6,
+                    () -> server(p -> require(ModularBeeFixture.conserved(p, p.containerMenu,
+                            p.containerMenu.getCarried()), "ME sample or mode changed after clearing"))));
+        }
         if (name.equals(ProductiveFixture.EXPANSION)) {
             String simulator = ProductiveFixture.simulator(plan.minecraft);
             steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),
@@ -6209,7 +6228,7 @@ final class NativeReference {
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         if (plan.scenario.equals("modbees")) {
-            ModularBeeFixture.structure(level, origin, id, Client::block);
+            ModularBeeFixture.structure(player, level, origin, id, Client::block);
             return;
         }
         if (plan.scenario.equals("productive")) {

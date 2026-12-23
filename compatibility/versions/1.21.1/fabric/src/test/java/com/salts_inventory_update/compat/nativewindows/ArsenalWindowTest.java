@@ -19,7 +19,8 @@ class ArsenalWindowTest {
             assertFalse(tab.exterior());
             assertEquals(x - 96, tab.bounds().x());
         }
-        for (int x : new int[]{56, 315}) {
+        assertEquals(-96, layout.placements(new DesktopWindowBounds(0, 42, 96, 106)).getFirst().bounds().x());
+        for (int x : new int[]{0, 8, 56, 315}) {
             var control = layout.placements(new DesktopWindowBounds(x, 60, 1, 1)).getFirst();
             assertTrue(control.exterior());
             var mapped = layout.exteriorSourceAt(control.bounds().x(), control.bounds().y()).orElseThrow();

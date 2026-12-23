@@ -805,6 +805,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "modbees":
         required.update({label: client.modbees.screen(block) for label, block in plan["blocks"].items()})
+        required["mb-sample"] = required[client.modbees.FILTER]
     if plan["scenario"] == "productive":
         required.update({label: client.productive.screen(block) for label, block in plan["blocks"].items()})
         required.update({label: required[base] for label, base in client.productive.states(plan["minecraft"]).items()})
@@ -1281,7 +1282,7 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("mb-"):
-            block = plan["blocks"][label]
+            block = plan["blocks"][client.modbees.FILTER if label == "mb-sample" else label]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.modbees.menu(block), client.modbees.screen(block)):
                 raise RuntimeError(f"Wrong Modular Bees machine {label}: {frame}")

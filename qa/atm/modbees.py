@@ -3,6 +3,7 @@ from . import ae2, pack, productive
 
 PROFILES = ("1.21.1", "26.1.2")
 MOD = "modularbees"
+FILTER = "mb-me_beehive_export"
 ROOT = "com.glodblock.github.modularbees."
 # Actual blocks, including pairs that share the same menu.
 SCREENS = {

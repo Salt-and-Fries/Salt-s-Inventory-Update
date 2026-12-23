@@ -3870,7 +3870,7 @@ public final class InWorldGameplayHarness {
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
                 if (SCENARIO.equals("modbees")) {
-                    ModularBeeFixture.structure(level, pos, blockId,
+                    ModularBeeFixture.structure(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
@@ -4380,6 +4380,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
         if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
         if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
         if (SilentFixture.MACHINES.contains(label)) silentControls(label);
@@ -9077,6 +9078,27 @@ public final class InWorldGameplayHarness {
         add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
                         && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void modularBeeFilter() {
+        add("mb-enable", () -> clickProjected(new DesktopWindowBounds(130, 22, 14, 14), -1),
+                () -> ModularBeeFixture.mode(currentSession().menu(), true, true), () -> {}, 6);
+        add("mb-mode", () -> clickProjected(new DesktopWindowBounds(130, 50, 14, 14), -1),
+                () -> ModularBeeFixture.mode(currentSession().menu(), true, false), () -> {}, 6);
+        add("mb-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 6);
+        add("mb-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add("mb-sample", () -> clickSlot(0, left()),
+                () -> carried() == 3 && ModularBeeFixture.sampled(currentSession().menu()), () -> {}, 6);
+        add("mb-check", () -> server(() -> ModularBeeFixture.sampled(serverMenu())
+                        && player().inventoryMenu.getCarried().getCount() == 3),
+                InWorldGameplayHarness::taskDone, () -> check("mb-sample-server", Boolean.TRUE.equals(task.join())), 5);
+        add("mb-return", () -> pickPlayer(9), () -> carried() == 0, () -> capture("mb-sample"), 6);
+        add("mb-clear", () -> clickSlot(0, left()), () -> !currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
+        add("mb-verify", () -> server(() -> ModularBeeFixture.conserved(player(), serverMenu(),
+                        player().inventoryMenu.getCarried())),
+                InWorldGameplayHarness::taskDone, () -> check("mb-clear-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void productiveExpansion() {

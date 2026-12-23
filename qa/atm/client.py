@@ -424,6 +424,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "modbees":
+        frames.add("mb-sample")
+        required.update({"mb-sample-server", "mb-clear-server"})
         required.update(label + "-" + suffix for label in modbees.blocks(mc)
                         for suffix in ("menu-type", "api-definition", "session-closed", "full-title"))
     elif scenario == "productive":

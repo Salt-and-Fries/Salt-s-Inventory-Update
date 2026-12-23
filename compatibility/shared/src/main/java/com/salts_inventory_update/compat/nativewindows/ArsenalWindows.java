@@ -43,7 +43,8 @@ final class ArsenalWindows {
         int right = DesktopInsets.SALT.left() + 192 + DesktopInsets.SALT.right();
         return DesktopNativeLayout.builder()
                 .keep("assembly", new DesktopWindowBounds(96, 26, 192, 123), 0, 0)
-                .exterior("tools", new DesktopWindowBounds(16, 26, 80, 144), -80, DesktopInsets.SALT.top())
+                // Modify and Mastery replace the 80-pixel palette with a 96-pixel stat panel.
+                .exterior("tools", new DesktopWindowBounds(0, 26, 96, 144), -96, DesktopInsets.SALT.top())
                 .exterior("stats", new DesktopWindowBounds(288, 42, 96, 128), right, DesktopInsets.SALT.top() + 16)
                 .build();
     }
