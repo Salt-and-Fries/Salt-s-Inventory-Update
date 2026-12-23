@@ -57,6 +57,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
+import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -3591,6 +3592,10 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", EasyVillagerFixture.VILLAGER), label);
                     return null;
                 }
+                if (label.startsWith("mystical-")) {
+                    MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("farm-")) {
                     FarmingFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label);
                     return null;
@@ -3762,6 +3767,13 @@ public final class InWorldGameplayHarness {
                 check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
+            }
+            if (label.startsWith("mystical-")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                if (label.equals("mystical-inferium_furnace"))
+                    check(label + "-vanilla-furnace", menu instanceof net.minecraft.world.inventory.FurnaceMenu);
+                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("villager-")) {
                 var menu = currentSession().menu();
@@ -5843,6 +5855,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, "easy_villagers:" + block, 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("mystical")) {
+            for (var block : MysticalFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                addContainer("mystical-" + block.split(":")[1], block, 0, MysticalFixture.menu(block));
             return;
         }
         if (SCENARIO.equals("farming")) {
