@@ -1527,3 +1527,58 @@ interaction coverage, dedicated-server behavior or performance parity.
   Keep the scanner recipe panel, quantity buttons and machine controls
   beside the player inventory as distinct native regions.
 
+
+### Full-pack openings, special machines and shared player inventories
+
+* **Pack smoke tests**. Both production clients with their full mod lists
+  ran at `6ba51b3c`. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278498511) recorded 180 checks and 31 captures.
+  [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278504061) recorded 85 checks and 15 captures. Neither log reported
+  a declined template or a failed template callback. These counts cover
+  the scripted routes on that revision. They exclude later integrations,
+  most recipe paths and the remaining usability and performance work.
+* **Aether and spell books**. Compare [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278487169) with its
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278674463), [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51277251211) with its [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278481063)
+  and both Fabric clients at `6e45aef2` ([1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280743462), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280748611))
+  with the [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51277767331) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51277761541) stock clients.
+  See [Aether](aether.md) and [spell books](spellbooks.md) for remaining cases.
+  Two active spell-station viewers passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280720702)
+  at `6e45aef2` and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278662546) at `f12b5d27`.
+* **Mystical Agriculture**. Removal and replacement scenarios at `6e45aef2`
+  passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280737684), [ATM10 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280726556) and
+  [ATM11 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280732262). See [station coverage](../mystical-agriculture.md).
+* **QuarryPlus**. At `6e45aef2`, [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280715212) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280709438)
+  on 26.1.2 produced [32 paired frames](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282283845). Reviewed populated
+  storage before and after resize, the Mover labels and help states.
+  [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282289626) and its [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282295041) passed at
+  `ca14ae1c`. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280686859) could not open an expanded module because
+  its factory reads the selected hand and supplies an empty opening payload.
+  `49bf5963` allows the hand-backed factory for this menu only. Recheck
+  against the [original missing-row case](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278065675) after the unrelated
+  router compilation failure. See [QuarryPlus](../quarryplus.md).
+* **RFTools and XNet**. [Initial visual comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278651450) exposed
+  duplicate player slots through McJtyLib wrappers and an unused card slot
+  over the crafting panel. The harness now checks all 36 physical owners
+  and reports template fallback as an error. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280692674),
+  [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51281338711) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51281344447) found the Composer and
+  Screen cut through module rows. The controller's stock drawing also
+  includes an 80-pixel strip west of the declared image. `978c92fd`
+  keeps complete columns and both router lists. [Scanner](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51277229284)
+  exposed a custom picture type on 26.1.2. `ca14ae1c` retains the scan mesh
+  and camera with a transformed screen quad. The [unmodified NeoForge client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282272577)
+  still showed tier one after a creative break, before placing tier two.
+  Keep the tier transitions open pending server and client state checks.
+* **Ars and Occultism**. [Lectern](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51279739692) and [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51279751278)
+  at `92dfb463` exercised the search text and slider on 1.21.1.
+  [Spirit filters](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282457013) passed again at `0b2a407a`. A populated
+  Warp Nexus dispenses the item instead of opening its editor. Revisit
+  [original Nexus](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282469389) and [remote lectern](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282451603) openings.
+* **Additional interfaces**. [Gadget manager](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282439898) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51281333223)
+  originals show the Template Manager needs a container route. The older
+  Modification Table wraps inventory slots. Confirm both clients through
+  real upgrades and template actions. The [Forge compile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282445801)
+  failed on the router settings constructor. `3b200fe5` resolves the
+  publisher constructor at runtime. [Forge Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51281322407)
+  retained 37 items on the cursor after a stale menu revision rejected
+  their return. Keep item conservation and stale-revision rejection in
+  the regression checks.
+
