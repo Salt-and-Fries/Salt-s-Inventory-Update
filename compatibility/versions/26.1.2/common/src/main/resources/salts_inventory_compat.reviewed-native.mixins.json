@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "MysticalMachineMixin",
     "KitchenBoardMixin",
     "MarketOpenMixin",
     "MarketResultMixin",
@@ -63,6 +64,7 @@
   "client": [
     "KitchenScreenMixin",
     "MarketScreenMixin",
+    "MysticalRecipeMixin",
     "MarketHintsMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",

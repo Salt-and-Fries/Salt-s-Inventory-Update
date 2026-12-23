@@ -6,6 +6,7 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "MysticalMachineMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",
     "KitchenProviderMixin",
