@@ -33,6 +33,11 @@ public final class DynamicsMenus {
     static final List<String> BLOCKS = List.of("mechanical_squeezer", "mechanical_drying_basin", "coal_generator",
             "materializer", "delay", "proxy", "variablestore", "logic_programmer");
     static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration");
+    static final List<String> PARTS = List.of("integrateddynamics:part_reader", "integrateddynamics:part_writer",
+            "integrateddynamics:part_display", "integratedcrafting:part_interface_crafting",
+            "integratedterminals:part_terminal_storage_part", "integratedterminals:part_terminal_crafting_jobs",
+            "integratedscripting:part_terminal_scripting");
+    static final String DRIVE = "integratedscripting:scripting_drive";
 
     private DynamicsMenus() {}
 
@@ -44,6 +49,10 @@ public final class DynamicsMenus {
         CompatibilityRegistrations.register(MOD, () -> {
             BLOCKS.forEach(name -> CyclopsMenus.bind(MOD + ":" + name, false, type -> controls(type, name)));
             ITEMS.forEach(name -> CyclopsMenus.bind(MOD + ":" + name, true, type -> controls(type, name)));
+            // Both Integrated Tunnels and the Crafting Writer open the stock
+            // part_writer. Only standalone addon editors need another binding.
+            PARTS.forEach(id -> CyclopsMenus.bind(id, true, type -> controls(type, id)));
+            CyclopsMenus.bind(DRIVE, false, type -> controls(type, DRIVE));
         });
     }
 

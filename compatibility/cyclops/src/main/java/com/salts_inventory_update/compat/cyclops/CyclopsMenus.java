@@ -34,6 +34,8 @@ public final class CyclopsMenus {
                 // The guidebook has no slots. Logic filters extend beneath the player grid.
                 return menu instanceof ContainerExtended && switch (id) {
                     case "integrateddynamics:on_the_dynamics_of_integration",
+                         "integrateddynamics:part_reader", "integrateddynamics:part_writer",
+                         "integratedterminals:part_terminal_crafting_jobs", "integratedterminals:part_terminal_storage_part",
                          "integrateddynamics:logic_programmer", "integrateddynamics:logic_programmer_portable" -> true;
                     default -> false;
                 };

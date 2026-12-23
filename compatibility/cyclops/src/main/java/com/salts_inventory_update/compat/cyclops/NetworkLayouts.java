@@ -1,0 +1,50 @@
+package com.salts_inventory_update.compat.cyclops;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+
+/** Keep each peripheral's publisher layout, including settings tabs that sit
+ * outside the central plate. Player inventory and equipment belong to SIU. */
+final class NetworkLayouts {
+    private NetworkLayouts() {}
+
+    static DesktopNativeLayout layout(DesktopNativeView view, String id) {
+        var image = view.imageBounds();
+        int firstPlayer = view.slots().stream().filter(DesktopNativeView.Slot::player)
+                .mapToInt(slot -> slot.bounds().y()).filter(y -> y > 0).min().orElse(image.height() - 81);
+        return switch (id) {
+            case "integrateddynamics:part_reader", "integrateddynamics:part_writer" ->
+                    body(4, 4, 187, firstPlayer - 1)
+                        .hide(new DesktopWindowBounds(4, 4, 75, 11))
+                        .exterior("settings", new DesktopWindowBounds(-21, 0, 21, 39), -21, 20)
+                        .build();
+            case "integrateddynamics:part_display" -> body(4, 11, 168, firstPlayer - 1).build();
+            case "integratedcrafting:part_interface_crafting" ->
+                    body(4, 19, 168, 42)
+                        .exterior("recipes", new DesktopWindowBounds(154, 0, 22, 19), 180, 20)
+                        .build();
+            case "integratedterminals:part_terminal_crafting_jobs" ->
+                    body(4, 16, 248, 218).build();
+            case "integratedterminals:part_terminal_storage_part" -> {
+                // This menu has no title on the source plate. Preserve the
+                // channel selector, search and variable-height terminal rows.
+                int bottom = image.height() - 94;
+                yield body(0, 20, image.width() - 3, bottom)
+                        .exterior("storage-actions", new DesktopWindowBounds(image.width(), bottom + 9, 19, 76),
+                                image.width() + 9, 20).build();
+            }
+            case "integratedscripting:part_terminal_scripting" ->
+                    body(84, 4, 168, firstPlayer - 1)
+                        .hide(new DesktopWindowBounds(84, 4, 100, 11))
+                        .exterior("files", new DesktopWindowBounds(0, 0, 79, 240), -79, 0)
+                        .build();
+            case DynamicsMenus.DRIVE -> body(4, 14, 168, 37).build();
+            default -> throw new IllegalArgumentException("Unknown network menu " + id);
+        };
+    }
+
+    private static DesktopNativeLayout.Builder body(int left, int top, int width, int bottom) {
+        return DesktopNativeLayout.builder().keep("machine", new DesktopWindowBounds(left, top, width, bottom - top), 0, 0);
+    }
+}

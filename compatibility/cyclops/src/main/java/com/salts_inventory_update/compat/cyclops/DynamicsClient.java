@@ -13,6 +13,13 @@ public final class DynamicsClient {
         DesktopClientApi.onClientStarted(client -> DynamicsMenus.bind());
         DynamicsMenus.BLOCKS.forEach(name -> install(name, "machine"));
         DynamicsMenus.ITEMS.forEach(name -> install(name, "editor"));
+        DynamicsMenus.PARTS.forEach(DynamicsClient::network);
+        network(DynamicsMenus.DRIVE);
+    }
+
+    private static void network(String id) {
+        NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
+                () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)));
     }
 
     private static void install(String name, String region) {
