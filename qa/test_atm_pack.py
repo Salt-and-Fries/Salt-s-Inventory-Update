@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,12 +16,41 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from atm import pack, reference
+from atm import client, pack, reference
 
 
 def pin(fid, path, data):
     return {"file": fid, "path": path, "size": len(data),
             "sha512": hashlib.sha512(data).hexdigest()}
+
+
+class ClientPreparation(unittest.TestCase):
+    GATEWAY = ("A problem occurred configuring project ':1.21.11:fabric'.\n"
+               "> Could not GET 'https://maven.fabricmc.net/net/fabricmc/foo.pom'. "
+               "Received status code 502 from server: Bad Gateway\n")
+
+    def test_gateway_error_keeps_initial_log_and_retries_only_once(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(client, "_run_gradle") as run, \
+                patch.object(client.time, "sleep"):
+            log = Path(directory) / "launch.log"
+            log.write_text(self.GATEWAY)
+            run.side_effect = subprocess.CalledProcessError(1, ["gradlew"])
+            with self.assertRaises(subprocess.CalledProcessError):
+                client.run_client(["gradlew"], log)
+            self.assertEqual(2, run.call_count)
+            self.assertEqual(self.GATEWAY, log.with_name("configuration.log").read_text())
+
+    def test_no_retry_after_task_start_or_on_missing_artifacts(self):
+        for text in ("> Task :runClient\n" + self.GATEWAY, self.GATEWAY.replace("502", "404"),
+                     self.GATEWAY.replace("fabricmc.net", "other.example")):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(client, "_run_gradle") as run:
+                log = Path(directory) / "launch.log"
+                log.write_text(text)
+                run.side_effect = subprocess.CalledProcessError(1, ["gradlew"])
+                with self.assertRaises(subprocess.CalledProcessError):
+                    client.run_client(["gradlew"], log)
+                run.assert_called_once()
 
 
 class CapturePlan(unittest.TestCase):

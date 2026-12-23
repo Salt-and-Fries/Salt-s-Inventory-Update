@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 from . import fabric
 
@@ -785,7 +786,7 @@ def collect(output, log, game):
                     following -= 1
                 if out.tell() > 1_000_000:
                     break
-    for source in (log, game / "logs/latest.log"):
+    for source in (log, log.with_name("configuration.log"), game / "logs/latest.log"):
         if not source.is_file() or source.is_symlink():
             continue
         with source.open("rb") as stream:
@@ -808,6 +809,25 @@ def collect(output, log, game):
 
 
 def run_client(command, log):
+    try:
+        _run_gradle(command, log)
+    except subprocess.CalledProcessError as failure:
+        # Prism evaluates Fabric projects even for Forge and NeoForge clients.
+        # Only retry a transient download failure before any task has started.
+        if failure.returncode != 1 or log.stat().st_size > 1_000_000:
+            raise
+        output = log.read_text(encoding="utf-8", errors="replace")
+        if ("> Task " in output or "A problem occurred configuring project" not in output or
+                not re.search(r"Could not (?:GET|HEAD) 'https://maven\.fabricmc\.net/[^'\n]+'. "
+                              r"Received status code (?:502|503|504)\b", output)):
+            raise
+        print("Fabric Maven unavailable during Gradle configuration. Retrying once in 15 seconds.", flush=True)
+        log.rename(log.with_name("configuration.log"))
+        time.sleep(15)
+        _run_gradle(command, log)
+
+
+def _run_gradle(command, log):
     # Crash Assistant can keep the process alive long after Minecraft writes
     # its final crash report. Keep that report in the bounded diagnostics and
     # stop the failed Gradle invocation without waiting for the whole timeout.
