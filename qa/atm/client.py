@@ -317,6 +317,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "drawers":
         menus = set(drawers.blocks(mc))
         required.update(name + "-menu-type" for name in menus)
+        frames.update(drawers.frames(mc))
+        required.update({"drawer-oak_1-pickup", "drawer-oak_1-upgraded", "drawer-oak_1-upgrade-server"})
+        if mc != "1.20.1":
+            required.update({"drawer-oak_1-priority-server", "drawer-armory_cabinet-view-server",
+                             "drawer-armory_cabinet-pickup-server", "drawer-armory_cabinet-return"})
     elif scenario == "dank":
         menus = set(dank.ITEMS)
         frames.update(dank.frames(mc))

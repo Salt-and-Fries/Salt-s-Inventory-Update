@@ -3528,6 +3528,8 @@ public final class InWorldGameplayHarness {
                     var tile = (net.minecraft.world.level.block.Block) block;
                     level.setBlock(pos, tile.defaultBlockState(), 3);
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
+                    if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     return null;
                 }
                 if (label.startsWith("workshop-")) {
@@ -3826,6 +3828,7 @@ public final class InWorldGameplayHarness {
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
+        if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
         if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
@@ -5915,6 +5918,52 @@ public final class InWorldGameplayHarness {
     private static boolean gearLocked(net.minecraft.world.entity.player.Player player, int slot) {
         return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
                 "locked", player, RefinedGear.GROUP, slot);
+    }
+
+    private static void addDrawerActions(String label, String id) {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        if (id.equals(DrawerFixture.OAK)) {
+            if (!version.equals("1.20.1")) {
+                add(label + "-priority", () -> {
+                    clickProjected(new DesktopWindowBounds(115, 30, 50, 16), -1);
+                    CreativeInput.type(screen(), "47", version.startsWith("1."));
+                }, () -> true, () -> capture(label + "-priority"), 10);
+                add(label + "-priority-authority", () -> server(() -> DrawerFixture.priority(serverLevel(player()), origin)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-priority-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+            add(label + "-pickup", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 1, () -> {}, 6);
+            add(label + "-upgraded", () -> clickProjected(new DesktopWindowBounds(9, 69, 18, 18),
+                    DrawerFixture.upgrade(activeSession.menu()).index),
+                    () -> carried() == 0 && DrawerFixture.upgrade(activeSession.menu()).getItem()
+                            .is((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER)),
+                    () -> capture(label + "-upgraded"), 8);
+            add(label + "-upgrade-authority", () -> server(() -> DrawerFixture.upgrade(serverMenu()).getItem()
+                            .is((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER))
+                            && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+        if (!id.equals(DrawerFixture.ARMORY)) return;
+        add(label + "-filter", () -> {
+            clickProjected(new DesktopWindowBounds(96, 4, 72, 12), -1);
+            CreativeInput.type(screen(), "sword", version.startsWith("1."));
+        }, () -> DrawerFixture.filtered(activeSession.menu(), 0), () -> capture(label + "-filter"), 9);
+        add(label + "-scrolled", () -> clickProjected(new DesktopWindowBounds(164, 87, 1, 1), -1),
+                () -> DrawerFixture.filtered(activeSession.menu(), 1), () -> capture(label + "-scrolled"), 9);
+        add(label + "-view-authority", () -> server(() -> DrawerFixture.filtered(serverMenu(), 1)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-view-server", Boolean.TRUE.equals(task.join())), 4);
+        var first = new DesktopWindowBounds(7, 18, 18, 18);
+        add(label + "-pickup", () -> clickProjected(first, 0),
+                () -> ((ItemStack) field(screen(), "sharedCarried")).is(Items.DIAMOND_SWORD), () -> {}, 7);
+        add(label + "-pickup-authority", () -> server(() -> player().inventoryMenu.getCarried().is(Items.DIAMOND_SWORD)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-pickup-server", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-return", () -> clickProjected(first, 0),
+                () -> carried() == 0 && DrawerFixture.filtered(activeSession.menu(), 1), () -> {}, 7);
     }
 
     private static void addDank(String label, String id) {

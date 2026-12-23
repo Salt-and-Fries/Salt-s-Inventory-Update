@@ -1755,6 +1755,49 @@ final class NativeReference {
         }
     }
 
+    private void drawerActions(String name, String id) {
+        boolean classic = plan.minecraft.startsWith("1.");
+        if (id.equals(DrawerFixture.OAK)) {
+            if (!plan.minecraft.equals("1.20.1")) {
+                steps.add(new Step(name + "-priority", () -> {
+                    Client.click(containerScreen(), 143, 38);
+                    CreativeInput.type(containerScreen(), "47", classic);
+                }, () -> true, 10, () -> capture(name + "-priority", id)));
+                steps.add(new Step(name + "-priority-server", () -> server(p -> require(
+                        DrawerFixture.priority(Client.level(p), origin), "Drawer priority mismatch")), () -> true, 4, () -> {}));
+            }
+            steps.add(new Step(name + "-pickup", () -> {
+                var source = mc.player.containerMenu.slots.stream()
+                        .filter(slot -> slot.getItem().is(Client.item(DrawerFixture.COPPER))).findFirst().orElseThrow();
+                Client.click(containerScreen(), source);
+            }, () -> mc.player.containerMenu.getCarried().is(Client.item(DrawerFixture.COPPER)), 6, () -> {}));
+            steps.add(new Step(name + "-upgraded", () -> Client.click(containerScreen(), DrawerFixture.upgrade(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && DrawerFixture.upgrade(mc.player.containerMenu).getItem().is(Client.item(DrawerFixture.COPPER)),
+                    8, () -> capture(name + "-upgraded", id)));
+            steps.add(new Step(name + "-upgrade-server", () -> server(p -> require(
+                    DrawerFixture.upgrade(p.containerMenu).getItem().is(Client.item(DrawerFixture.COPPER))
+                            && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
+                    "Drawer upgrade mismatch")), () -> true, 4, () -> {}));
+        }
+        if (!id.equals(DrawerFixture.ARMORY)) return;
+        steps.add(new Step(name + "-filter", () -> {
+            Client.click(containerScreen(), 132, 10);
+            CreativeInput.type(containerScreen(), "sword", classic);
+        }, () -> DrawerFixture.filtered(mc.player.containerMenu, 0), 9, () -> capture(name + "-filter", id)));
+        steps.add(new Step(name + "-scrolled", () -> Client.click(containerScreen(), 164, 87),
+                () -> DrawerFixture.filtered(mc.player.containerMenu, 1), 9, () -> capture(name + "-scrolled", id)));
+        steps.add(new Step(name + "-view-server", () -> server(p -> require(
+                DrawerFixture.filtered(p.containerMenu, 1), "Armory Cabinet view mismatch")), () -> true, 4, () -> {}));
+        steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIAMOND_SWORD), 7, () -> {}));
+        steps.add(new Step(name + "-pickup-server", () -> server(p -> require(
+                p.containerMenu.getCarried().is(Items.DIAMOND_SWORD), "Wrong filtered sword")), () -> true, 4, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && DrawerFixture.filtered(mc.player.containerMenu, 1),
+                7, () -> {}));
+    }
+
     private void container(String name, String id) {
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
@@ -1785,6 +1828,7 @@ final class NativeReference {
                 var level = Client.level(p);
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
                 return;
             }
             if (name.startsWith("workshop-")) {
@@ -1867,6 +1911,7 @@ final class NativeReference {
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
+        if (name.startsWith("drawer-")) drawerActions(name, id);
         if (name.equals("workshop-workbench")) workshopTable();
         if (name.equals("workshop-post_box")) workshopPost();
         if (name.startsWith("starlight-")) {

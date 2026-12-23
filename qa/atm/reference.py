@@ -186,6 +186,9 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if "drawer-armory_cabinet" in required:
         required["drawer-armory_cabinet"] = drawers.ARMORY
+    if plan["scenario"] == "drawers":
+        for label, owner in drawers.frames(plan["minecraft"]).items():
+            required[label] = required[owner]
     if plan["scenario"] == "occultism":
         for key, screen in client.PANELS["occultism"].SCREENS.items():
             required[key] = required[key + "-loaded"] = screen
@@ -511,8 +514,9 @@ def verify(plan, expected, output):
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
         if label.startswith("drawer-"):
-            menu = drawers.CABINET if label == "drawer-armory_cabinet" else drawers.TITANIUM
-            if frame["menu"] != menu:
+            owner = drawers.frames(plan["minecraft"]).get(label, label)
+            menu = drawers.CABINET if owner == "drawer-armory_cabinet" else drawers.TITANIUM
+            if frame["menu"] != menu or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong drawer menu for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         if label in requester:

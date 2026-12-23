@@ -8,6 +8,15 @@ TITANIUM = "titanium:addon_container"
 CABINET = "functionalstorage:armory_cabinet"
 
 
+def frames(version):
+    actions = {"drawer-oak_1-upgraded": "drawer-oak_1"}
+    if version != "1.20.1":
+        actions.update({"drawer-oak_1-priority": "drawer-oak_1",
+                        "drawer-armory_cabinet-filter": "drawer-armory_cabinet",
+                        "drawer-armory_cabinet-scrolled": "drawer-armory_cabinet"})
+    return actions
+
+
 def blocks(version):
     # One material per count, both framed geometries and both controllers.
     names = ["oak_1", "oak_2", "oak_4", "framed_4", "fluid_1", "fluid_2", "fluid_4", "ender_drawer",
