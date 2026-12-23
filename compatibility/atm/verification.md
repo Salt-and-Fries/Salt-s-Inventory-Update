@@ -1134,3 +1134,92 @@ interaction coverage, dedicated-server behavior or performance parity.
   the successful [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241511266) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240976923)
   original captures.
 
+
+### Creative search, carving and the two production packs
+
+- The [Forge tab comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248060576) and [NeoForge tab comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248065592)
+  pair the original [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245137952) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245144116) clients with
+  [SIU on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245150303) and [SIU on NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245156252) at `e2fd3e0b`.
+  Selecting the search tab and immediately typing found the same three ATM Star
+  results with All The Tweaks and XyCraft, and one crafting table with XyCraft.
+  Both kept their results visible. The SIU title bar has a shorter field that
+  scrolls horizontally. The player tray remained separate after resource reload.
+- [Rechiseled on NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243520414) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243525506) exposed a
+  one-pixel translation in both axes. `b040d1c2` centers the 18-pixel item cell
+  in the native 26-pixel well while retaining the entire hit target. Gameplay
+  passed on [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244241483) and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244246669). The [fresh comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245308564)
+  shows all 25 visible choices, zero offset and zero differing pixels in each
+  1,600-pixel comparison area in three states. That measurement covers the
+  selected crops, not whole frames.
+- At `0c8bb22f`, [ATM11 1.0.0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245556206) passed 85 checks with 15 captures.
+  [ATM10 8.8](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245550992) reported eight failures in the new Rechiseled
+  Chipped and Create routes. In both cases the input loaded and the native
+  palette rendered. No characters reached the selected Core Lib text field.
+  Selection, bulk conversion and the server inventory assertion then failed.
+  `2fb8b3b0` reads the widget's live focus and exercises typing and clearing
+  in isolated clients too. These additions need a new pack run.
+- [Reborn on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242949522) and [Team Chisel on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243902080)
+  passed, including a real picker choice and one point of tool wear on the
+  Auto Chisel. The [1.21.1 launch](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242943562) timed out during loading
+  because CTM needed a later NeoForge build. Using the pack's 21.1.268
+  resolved the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247251607) runs on
+  `dfde9182`. [Launcher diagnostics](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247241744) now detect the loading
+  report without waiting for the game timeout. Station regressions passed on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243122955) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243128031).
+
+### Network storage, carried items and summoned entities
+
+- On `0a565218` [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243106823) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243112240) reproduced
+  a real cursor loss. An immediate menu broadcast overwrote the withdrawn
+  stack before commit. `cf39d21f` delivers the original mouse action in its
+  owning session before broadcasting. Both [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246525420) and
+  [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246530842) isolated clients at `44bbae6b` passed 74 assertions
+  each with nine captures, including repeated, partial and full storage
+  interactions, JEI and closure. Newer [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248029404) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248034889) search scenarios exposed a second bug. A click on
+  Clear could withdraw the previous frame's hovered emeralds. `10840d4d`
+  resolves the widget at the current pointer and preserves the original
+  search refocus after Clear.
+- The satchel [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243540482) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243530422) tray placements
+  ran while locked. The fixture now unlocks the tray during input and
+  restores the prior setting at dismissal. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248039847) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248045219) passed 108 and 144 checks respectively on `76e768e6`.
+- The [old entity route](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244230336) needed the entity hit location.
+  The [new original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244235933) crashed while drawing an invalid timed
+  transporter. After the [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244539224) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51244533644)
+  desktop attempts, `bf0126ec` separated a timed normal Foliot from a permanent
+  transporter. [Classic original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246591449), [modern original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246596228),
+  [classic SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246601560) and [modern SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246606465) passed on
+  `44bbae6b`. Labels and bar ends were refined after review. Additional
+  [modern filter checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248055382) passed while [classic editing](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248050012)
+  lost focus after mode changes and required a fix.
+- [Functional Storage, Titanium and Dank Storage](drawers-dank.md) details the
+  native and desktop comparisons. The [shortcut unit case](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247246694)
+  and [drawer centering case](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248845240) passed. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248126751),
+  [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248152353) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248131761) all cleared an empty
+  reserved cell while auto sorting was on. The follow-up covers both switch
+  states. The first Fabric check [on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248147347) used the other state.
+
+### Pylons, data models and hosted launch constraints
+
+- [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246551126), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246556474) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246561677)
+  supplied the native pylon views on `44bbae6b`. The [modern automatic route](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246572160)
+  opened, while [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246566881) fell back to the full publisher screen
+  for all five pylons. Versions 4 and 5 wrap both kinds of slots with the same
+  dummy inventory. `ea50443c` unwraps the real inventory for tray classification
+  and cross-window transfer, retaining the original controls and owner line.
+- Hostile Neural Networks [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246535871), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246541029) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246546271) passed alongside the [unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246519861).
+  The expanded [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245540821) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51245545887) reference
+  clients resolved the directive before item registration and interacted
+  empty-handed. Resolving it at use time fixed the [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248013518),
+  [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248019059) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248024385)
+  originals. Hosted comparisons are available for [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249116927),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249121967) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249126957).
+- The earlier `16248166` launches for [storage](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246093417),
+  [storage on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246098699), [Forge data models](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246103449)
+  and [both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246108092) [NeoForge clients](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246113258) hit a missing
+  legacy Prism refmap. Runs cancelled for that common defect or superseded
+  by a new fixture do not count as passes. The corrected `44bbae6b`
+  evidence is linked above.
+

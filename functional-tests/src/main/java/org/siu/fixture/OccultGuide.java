@@ -3,6 +3,7 @@ package org.siu.fixture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -35,10 +36,18 @@ public enum OccultGuide {
         if (this == MACHINE) {
             level.setBlock(origin, Blocks.FURNACE.defaultBlockState(), 3);
             try {
+                // Occultism compares both endpoints when this component returns
+                // from the server. A no-arg MachineReference is not a linked book.
+                var posType = Class.forName("com.klikli_dev.occultism.api.common.data.GlobalBlockPos");
+                var pos = posType.getConstructor(BlockPos.class, Level.class).newInstance(origin, level);
+                var furnace = BuiltInRegistries.BLOCK.getKey(Blocks.FURNACE);
                 var ref = Class.forName("com.klikli_dev.occultism.api.common.data.MachineReference");
+                var machine = ref.getConstructor(posType, furnace.getClass(), boolean.class, Direction.class,
+                    posType, furnace.getClass(), boolean.class, Direction.class)
+                    .newInstance(pos, furnace, true, Direction.DOWN, pos, furnace, true, Direction.UP);
                 Class.forName("com.klikli_dev.occultism.util.ItemNBTUtil")
                     .getMethod("setManagedMachine", ItemStack.class, ref)
-                    .invoke(null, book, ref.getConstructor().newInstance());
+                    .invoke(null, book, machine);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Unable to seed the managed-machine book", error);
             }
