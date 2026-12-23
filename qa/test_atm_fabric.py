@@ -131,6 +131,11 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("rftools", mc, "fabric")
                     self.assertEqual(routes["blocks"]["rf-advanced_connector"], "xnet:advanced_connector")
                     self.assertEqual(routes["blocks"]["rf-screen"], "rftoolsutility:screen")
+                elif profile.startswith("classicpipes-"):
+                    self.assertEqual(set(expected), {"classicpipes", "fabric-api", "fabricloader"})
+                    routes = reference.capture_plan("classicpipes", mc, "fabric")
+                    self.assertEqual(len(routes["blocks"]), 11)
+                    self.assertEqual(routes["blocks"]["classic-request"], "classicpipes:request_pipe")
                 elif profile.startswith("quarry-"):
                     required = {"quarryplus", "fabric-api", "fabricloader", "kotori_scala", "kotori316_version_checker"}
                     if mc == "1.20.1":

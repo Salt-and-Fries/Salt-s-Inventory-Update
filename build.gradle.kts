@@ -44,6 +44,12 @@ fun qaRuntimeVersion(minecraft: String, dependency: String, baseline: String): S
     return runtime[dependency] as? String ?: baseline
 }
 
+// Classic Pipes requires Forge 47.4.10+. Only its hosted Forge fixture uses this loader.
+val qaForgeVersion = if (compatibilityQaManifest?.get("loader") == "forge"
+    && compatibilityQaManifest?.get("scenario") == "classicpipes") {
+    qaRuntimeVersion("1.20.1", "forge", "47.4.0")
+} else "47.4.0"
+
 @Suppress("UNCHECKED_CAST")
 val controlifyTargetPins = (JsonSlurper().parse(rootProject.file("controlify/targets.json")) as Map<*, *>)
     .get("targets") as List<Map<String, Any>>
@@ -233,7 +239,7 @@ prism {
             fabricApi(qaRuntimeVersion("1.20.1", "fabric_api", "0.92.6+1.20.1"))
         }
         forge {
-            loaderVersion = "47.4.0"
+            loaderVersion = qaForgeVersion
         }
     }
     mod("controlify") {
@@ -363,7 +369,7 @@ prism {
                 fabricApi(qaRuntimeVersion("1.20.1", "fabric_api", "0.92.6+1.20.1"))
             }
             forge {
-                loaderVersion = "47.4.0"
+                loaderVersion = qaForgeVersion
             }
         }
     }

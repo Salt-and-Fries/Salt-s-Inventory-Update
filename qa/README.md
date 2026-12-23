@@ -59,6 +59,8 @@ The two desktop cases require source mode. Their end markers and scope are check
 
 Supply the profile for unit, startup, gameplay and packaged jobs. Native window switching and the player inventory heartbeat have separate cases named `native-view` and `native-player`. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Gameplay jobs time out at 30 minutes so a stalled launch can still produce diagnostics. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
 
+For the Classic Pipes editors choose `classicpipes-<version>` for Forge or NeoForge, or append `-fabric` for Fabric. Add `reference-` for the original screens. Supported versions are 1.20.1, 1.21.1, 1.21.11, 26.1.2 and 26.2. Only the hosted Classic Pipes Forge 1.20.1 fixture raises the Core and Compatibility loader to 47.4.29 to meet the mod’s minimum of 47.4.10. Controlify and ordinary builds keep 47.4.0.
+
 ## Runner commands and selection
 
 The commands below describe how the hosted runner operates. Keep test execution on GitHub, including live clients, servers and benchmarks.
