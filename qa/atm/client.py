@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "refined-1.21.1", "refined-26.1.2",
-            "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
+            "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
@@ -177,6 +177,13 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = refined.stage_addons(version, game)
         write(EVIDENCE / "rsaddons-fixtures.json", receipt)
+    elif scenario == "rsclassic":
+        mc = version
+        destination = directory / "forge-inputs"
+        runtime, expected, receipt = refined.stage(version, destination)
+        (game / "mods").mkdir(parents=True)
+        artifacts = forge.artifacts(destination, receipt["files"])
+        write(EVIDENCE / "rsclassic-fixtures.json", receipt)
     elif scenario in ("mekanism", "refined", "rsroutes"):
         mc = version
         runtime, expected, receipt = (mekanism if scenario == "mekanism" else refined).stage(version, game)
@@ -259,6 +266,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(action + suffix for action in refined.UPGRADE_ACTIONS
                         for suffix in ("-owned", "-install", "-select", "-return", "-server"))
         frames.update(refined.UPGRADE_MENUS)
+    elif scenario == "rsclassic":
+        menus = set(refined.CLASSIC)
+        required.update(name + "-menu-type" for name in menus)
     elif scenario == "rsroutes":
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)

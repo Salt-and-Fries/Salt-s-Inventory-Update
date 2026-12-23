@@ -29,8 +29,15 @@ public final class RefinedClient {
         return type.equals(UPGRADE + "UpgradeContainerMenu") || type.equals(UPGRADE + "MagnetContainerMenu");
     }
 
+    private static int backX(DesktopWindowContext<?, ?> context) {
+        // Magnet's upper caption identifies the pickup filter. Preserve that
+        // label on the left, separate from the title of the editor.
+        return context.contentX() + (context.model().getClass().getName().equals(UPGRADE + "MagnetContainerMenu")
+                ? context.contentWidth() - 66 : 2);
+    }
+
     public static boolean back(DesktopWindowContext<?, ?> context, double x, double y) {
-        return DesktopNativeRegion.contains(new DesktopWindowBounds(context.contentX() + 2, context.contentY(), 64, 13), x, y);
+        return DesktopNativeRegion.contains(new DesktopWindowBounds(backX(context), context.contentY(), 64, 13), x, y);
     }
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
@@ -42,7 +49,7 @@ public final class RefinedClient {
             if (!editor(context.model())) return;
             // Native ESC commits and returns to the grid. A desktop X closes
             // the entire window, so expose that navigation independently.
-            int x = context.contentX() + 2, y = context.contentY();
+            int x = backX(context), y = context.contentY();
             boolean hot = back(context, context.mouseX(), context.mouseY());
             context.sprite(RefinedVersion.button(hot), x, y, 64, 13);
             var title = Component.translatable("gui.back");

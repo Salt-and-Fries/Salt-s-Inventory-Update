@@ -24,6 +24,15 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.startsWith("rs-classic-")) {
+            String block = label.substring("rs-classic-".length());
+            return "refinedstorage:" + switch (block) {
+                case "1k_storage_block" -> "storage_block";
+                case "64k_fluid_storage_block" -> "fluid_storage_block";
+                case "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid" -> "grid";
+                default -> block;
+            };
+        }
         if (label.equals("rs-wireless_crafting_grid")) return "refinedstorage_quartz_arsenal:wireless_crafting_grid";
         if (label.equals("rs-network_energizer")) return "refinedtypes:network_energizer";
         if (label.startsWith("rs-flow_")) return "refinedflowanalytics:" + label.substring(3);

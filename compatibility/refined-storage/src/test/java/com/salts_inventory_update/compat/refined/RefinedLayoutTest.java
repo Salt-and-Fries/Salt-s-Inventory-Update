@@ -69,6 +69,13 @@ final class RefinedLayoutTest {
         }
     }
 
+    @Test void magnetKeepsBothFilterCaptionsAndOmitsTheInventory() {
+        var view = layout("MagnetScreen", 176, 213, List.of(slot(0, 7, 129, true)), List.of());
+        assertEquals(1, view.placements(new DesktopWindowBounds(8, 6, 70, 10)).size());
+        assertEquals(1, view.placements(new DesktopWindowBounds(8, 58, 70, 10)).size());
+        assertTrue(view.placements(new DesktopWindowBounds(7, 129, 18, 18)).isEmpty());
+    }
+
     @Test void segmentedNativeBordersEndAtTheLastControl() {
         var card = layout("SecurityManagerScreen", 197, 154, List.of(slot(0, 7, 71, true)), List.of());
         assertEquals(1, card.placements(new DesktopWindowBounds(173, 19, 18, 18)).size());

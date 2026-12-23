@@ -1131,7 +1131,7 @@ final class NativeReference {
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
-        if (name.equals("rs-storage_monitor")) steps.add(new Step(name + "-sneak",
+        if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
@@ -1150,7 +1150,7 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
-                    if (name.equals("rs-storage_monitor")) mc.options.keyShift.setDown(false);
+                    if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     capture(name, id);
                 }));

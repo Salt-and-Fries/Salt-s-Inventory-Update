@@ -2,6 +2,25 @@
 
 from . import pack
 
+CLASSIC = {"rs-classic-" + block: "refinedstorage:" + block for block in (
+    "grid", "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "disk_drive", "disk_manipulator",
+    "1k_storage_block", "64k_fluid_storage_block", "interface", "fluid_interface", "detector",
+    "wireless_transmitter", "network_transmitter", "crafter", "crafter_manager", "crafting_monitor",
+    "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
+    "storage_monitor", "controller",
+)}
+CLASSIC_PIN = {"project": 243076, "file": 4844585, "path": "mods/refinedstorage-1.12.4.jar",
+               "size": 3300191, "sha512": "c5567666f7337c2c260bd8de96fafd8ebeddd33b0df61b76cb70f7b3940dafb5"
+               "f40c082b0d897677aa47264f06c800ee24890db9e02382e9c55039e9d1248ef6"}
+
+
+def classic_menu(block):
+    if block.endswith("_grid"):
+        return "refinedstorage:grid"
+    return "refinedstorage:" + {"1k_storage_block": "storage_block",
+                                "64k_fluid_storage_block": "fluid_storage_block"}.get(block, block)
+
+
 PROFILES = {"1.21.1": ("atm10", "2.0.9"), "26.1.2": ("atm11", "3.2.1")}
 BLOCKS = {"rs-" + block: "refinedstorage:" + block for block in (
     "grid", "crafting_grid", "pattern_grid", "portable_grid", "disk_drive", "disk_interface",
@@ -78,6 +97,9 @@ def menu(block):
 
 
 def stage(version, game):
+    if version == "1.20.1":
+        pack.download(CLASSIC_PIN, game)
+        return "47.4.0", {"refinedstorage": "1.12.4"}, {"source": "curseforge-standalone", "files": [CLASSIC_PIN]}
     source, release = PROFILES[version]
     lock = pack.read_lock(source)
     pin, = [f for f in lock["files"] if f["path"] == f"mods/refinedstorage-neoforge-{release}.jar"]

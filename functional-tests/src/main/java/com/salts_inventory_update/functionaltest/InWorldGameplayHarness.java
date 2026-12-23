@@ -3546,7 +3546,7 @@ public final class InWorldGameplayHarness {
                 }, 15);
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
-        if (label.equals("rs-storage_monitor")) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
         if (reactor) {
             add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
@@ -3686,7 +3686,7 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        if (label.equals("rs-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+        if (label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid")) addRefinedGrid();
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
@@ -3870,7 +3870,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism")
             || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -5238,6 +5238,16 @@ public final class InWorldGameplayHarness {
             addRefinedItem("rs-wireless_crafting_grid", "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid");
             return;
         }
+        if (SCENARIO.equals("rsclassic")) {
+            for (String block : List.of(
+                    "grid", "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "disk_drive", "disk_manipulator",
+                    "1k_storage_block", "64k_fluid_storage_block", "interface", "fluid_interface", "detector",
+                    "wireless_transmitter", "network_transmitter", "crafter", "crafter_manager", "crafting_monitor",
+                    "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
+                    "storage_monitor", "controller"))
+                addContainer("rs-classic-" + block, "refinedstorage:" + block, 0);
+            return;
+        }
         if (SCENARIO.equals("rsroutes")) {
             for (String block : List.of("importer", "exporter", "external_storage", "constructor", "destructor",
                     "storage_monitor")) {
@@ -5528,7 +5538,8 @@ public final class InWorldGameplayHarness {
                 () -> capture(upgrade.label() + "-selected"), 8);
         add(action + "-return", () -> {
             Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-            clickAt(((Number) call(context, "contentX")).intValue() + 34, ((Number) call(context, "contentY")).intValue() + 6);
+            int center = upgrade.magnet() ? ((Number) call(context, "contentWidth")).intValue() - 34 : 34;
+            clickAt(((Number) call(context, "contentX")).intValue() + center, ((Number) call(context, "contentY")).intValue() + 6);
         }, () -> refinedMenu(RefinedFixture.menu(RefinedFixture.CRAFTING)), InWorldGameplayHarness::adoptRefinedMenu, 10);
         add(action + "-authority", () -> server(() -> upgrade.stored(serverMenu(),
                 (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id()))

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -116,6 +116,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return mekanism.BLOCKS
     if scenario == "rsaddons":
         return refined.addon_blocks(loader)
+    if scenario == "rsclassic":
+        return refined.CLASSIC
     if scenario == "rsroutes":
         return refined.MOUNTED
     if scenario == "refined":
@@ -210,6 +212,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "energized":
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
+    if plan["scenario"] == "rsclassic":
+        required.update(dict.fromkeys(refined.CLASSIC, "com.refinedmods.refinedstorage.screen."))
     if plan["scenario"] == "rsroutes":
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
     if plan["scenario"] == "rsaddons":
@@ -419,6 +423,9 @@ def verify(plan, expected, output):
         if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (
                 "refinedstorage:storage_monitor", "refinedstorage:autocrafting_storage_monitor"):
             raise RuntimeError("Unexpected Refined Storage monitor preview")
+        if label in refined.CLASSIC and (frame["block"] != refined.CLASSIC[label]
+                or frame["menu"] != refined.classic_menu(label.removeprefix("rs-classic-"))):
+            raise RuntimeError("Wrong Forge Refined Storage owner for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
         if (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:
