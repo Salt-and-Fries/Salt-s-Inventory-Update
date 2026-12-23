@@ -1718,3 +1718,48 @@ interaction coverage, dedicated-server behavior or performance parity.
   Dire Things runs reached all 28 menus on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294103868) and
   [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294097430). Desktop work remains distinct from these baselines.
 
+
+### Hosted control checks and linked devices
+
+* [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295102826), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295096197) and
+  [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295088647) produced 66 desktop frames each on
+  `229a8179`. The [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51293822614) monitor tablet and
+  desktop both display the 128-pixel live area and the two side buttons.
+  The larger Fabric monitor retains the 150-pixel display. The remote
+  is a monitor, so its backing machine slots cannot act as click targets.
+  Check installed modules, transfer, the remaining controls and the later
+  legacy tooltip pass. [McJty layout unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295927030) passed.
+* The SIU-free [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295569033), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295580803) and
+  [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295587036) NeoForge controls at `471e931c` reproduced the
+  ghost block on a vanilla furnace in the machine chunk. Break prediction
+  and server removal both reported air before client restoration. The
+  [Forge control](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295576108) passed. Keep this open until block
+  updates are understood and verified in both drivers.
+* [LaserIO Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295265847) passed its controller checks but the
+  item panel was blank. The [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295278086) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295271625)
+  comparison jobs assembled evidence. Review found additional blank panels
+  on ATM10. The correction passes the native pose through the legacy
+  graphics wrappers, with a mode-cell pixel assertion.
+* Both [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294084494) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51294090881) network desktops
+  stopped on parked slots. Subtracting the slot border from the publisher's
+  minimum integer anchor overflowed before the geometry hook. Shared
+  capture now retains the index and player flag with an inactive cell
+  when the framed rectangle is unrepresentable. [Boundary tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297530383)
+  include real negative origins. [Ordered frame tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297535189)
+  cover the shared terminal assembler. The original [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295914606)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295920558) networks include connected storage.
+* [Vest reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295908061) completed the [vest comparison](vest.md).
+  [Astral reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295561808) covers the book. [Ars on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291321050)
+  exercised the equipped Warp Index and [Ars on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295298976)
+  included a secondary lectern. Check the new positional sorting policy.
+* [Ledger checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297037005) passed. A duplicate Groovy variable
+  prevented Gradle setup at `1ca2e68a` and `4e147043`
+  ([example](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297043927)). `bd97554e` resolved the collision. The
+  subsequent native pointer consolidation removes that declaration.
+
+* [Just Dire Things unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297524524) passed at `bd97554e`.
+  The [Astral launch](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297578602) found the staged Ender Ocular mixin
+  registration had preceded its class. The source and source set are
+  present together from `d0987103`. Discard the affected early
+  Forge and NeoForge launches as gameplay evidence.
+
