@@ -73,6 +73,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
+import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -1734,6 +1735,38 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void gadgetControls(String name, String id) {
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+        steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
+                7, () -> capture(name + "-loaded", id)));
+        if (name.equals(GadgetFixture.TEMPLATE)) {
+            for (boolean materials : new boolean[]{true, false}) {
+                String label = name + (materials ? "-materials" : "-preview");
+                steps.add(new Step(label, () -> Client.click(containerScreen(), 190, 92),
+                        () -> GadgetFixture.materials(containerScreen()) == materials, 6, () -> capture(label, id)));
+            }
+            return;
+        }
+        steps.add(new Step(name + "-card", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(GadgetFixture.CARD)), 6, () -> {}));
+        steps.add(new Step(name + "-installed", () -> Client.click(containerScreen(), 80, 40),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && GadgetFixture.upgraded(mc.player.containerMenu, true),
+                8, () -> capture(name + "-installed", id)));
+        steps.add(new Step(name + "-hover", () -> {
+            var s = containerScreen();
+            pointer(mc, s, (int) screenField(s, "leftPos") + 12, (int) screenField(s, "topPos") + 18);
+        }, () -> GadgetFixture.hover(containerScreen()), 7, () -> capture(name + "-hover", id)));
+        steps.add(new Step(name + "-retrieved", () -> Client.click(containerScreen(), 12, 18),
+                () -> GadgetFixture.upgraded(mc.player.containerMenu, false)
+                        && mc.player.getInventory().countItem(Client.item(GadgetFixture.CARD)) == 1,
+                8, () -> capture(name + "-retrieved", id)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(
+                GadgetFixture.retrieved(p.containerMenu, p, Client.item(GadgetFixture.CARD)), "Missing retrieved upgrade")),
+                () -> true, 5, () -> {}));
+    }
+
     private void quarryControls(String name, String id) {
         if (name.equals("quarry-debug_storage")) {
             steps.add(new Step(name + "-refresh", () -> server(p -> QuarryFixture.stockList(p.containerMenu)),
@@ -2746,6 +2779,10 @@ final class NativeReference {
                 EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(inhabitant), name);
                 return;
             }
+            if (name.startsWith("gadget-")) {
+                GadgetFixture.place(Client.level(p), origin, p, Client.block(id), name, Client::item);
+                return;
+            }
             if (name.startsWith("quarry-")) {
                 QuarryFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(QuarryFixture.SETTER));
                 if (name.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p, Client.item(QuarryFixture.BASE), plan.minecraft);
@@ -2882,6 +2919,7 @@ final class NativeReference {
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (name.startsWith("villager-")) villagerControls(name, id);
+        if (name.startsWith("gadget-")) gadgetControls(name, id);
         if (name.startsWith("quarry-")) quarryControls(name, id);
         if (name.startsWith("mystical-")) mysticalControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);

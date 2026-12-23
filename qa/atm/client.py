@@ -11,12 +11,12 @@ import time
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"aether": aether, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"aether": aether, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
@@ -421,6 +421,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in villagers.blocks(mc))
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
+    elif scenario == "gadgets":
+        menus = set(gadgets.BLOCKS)
+        for name, actions in gadgets.ACTIONS.items():
+            frames.update(name + "-" + action for action in actions)
+            required.add(name + "-menu-type")
+        required.add("gadget-table-server")
     elif scenario == "quarry":
         menus = set(quarry.blocks(mc, loader)) | set(quarry.items(mc, loader))
         for item in quarry.items(mc, loader):
@@ -977,6 +983,8 @@ def launch(profile):
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
         f":{mc}:{loader}:runFullGameplayQa",
     ]
+    if profile == "mekanism-1.20.1":
+        command.append("-PqaTrace=true")
     try:
         run_client(command, log)
         with log.open(encoding="utf8", errors="replace") as stream:

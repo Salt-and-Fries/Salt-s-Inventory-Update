@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -41,6 +41,7 @@ SCREEN_PACKAGES = {
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
+    **client.gadgets.SCREENS,
     quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
     villagers.PIGLIN: villagers.PIGLIN_PACKAGE,
@@ -203,6 +204,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
     if scenario == "villagers":
         return villagers.blocks(minecraft)
+    if scenario == "gadgets":
+        return client.gadgets.BLOCKS
     if scenario == "quarry":
         return quarry.blocks(minecraft, loader)
     if scenario == "mystical":
@@ -436,6 +439,9 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "gadgets":
+        for name, actions in client.gadgets.ACTIONS.items():
+            required.update(dict.fromkeys((name + "-" + suffix for suffix in actions), required[name]))
     if plan["scenario"] == "quarry":
         mc = plan["minecraft"]
         port = "fabric" if "fabricloader" in expected else client.loader_for(mc)
@@ -797,6 +803,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if label.startswith("gadget-"):
+            name = "-".join(label.split("-")[:2])
+            if (frame["block"], frame["menu"], frame["slots"]) != (
+                    plan["blocks"][name], *client.gadgets.MENUS[name]):
+                raise RuntimeError("Wrong gadget menu " + label)
         if label.startswith("quarry-"):
             name = label.split("-")[1]
             menu = "quarry_module" if label.endswith("-modules") else name

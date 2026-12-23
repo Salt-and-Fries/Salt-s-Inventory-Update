@@ -62,6 +62,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
+import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -3617,6 +3618,11 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", inhabitant), label);
                     return null;
                 }
+                if (label.startsWith("gadget-")) {
+                    GadgetFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                            item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
+                    return null;
+                }
                 if (label.startsWith("quarry-")) {
                     QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
@@ -3804,7 +3810,7 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
-            if (label.startsWith("quarry-")) {
+            if (label.startsWith("quarry-") || label.startsWith("gadget-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -3969,6 +3975,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
+        if (label.startsWith("gadget-")) gadgetControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
             addMysticalControls(label);
@@ -6059,6 +6066,11 @@ public final class InWorldGameplayHarness {
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
             return;
         }
+        if (SCENARIO.equals("gadgets")) {
+            addContainer(GadgetFixture.TEMPLATE, "buildinggadgets2:template_manager", 0, "buildinggadgets2:templatemanager");
+            addContainer(GadgetFixture.TABLE, "mininggadgets:modificationtable", 0, "mininggadgets:modificationtable");
+            return;
+        }
         if (SCENARIO.equals("quarry")) {
             boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
             for (var name : QuarryFixture.routes(VersionInfo.MINECRAFT_VERSION, fabric))
@@ -7138,6 +7150,42 @@ public final class InWorldGameplayHarness {
                     && com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(player().inventoryMenu);
         }), () -> taskDone() && sessions().isEmpty(),
                 () -> check(action + "-closed", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void gadgetControls(String name) {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        addTankInventory(name);
+        java.util.function.IntConsumer pickup = slot -> {
+            var point = slotPoint(0, slot, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add(name + "-take", () -> pickup.accept(9), () -> carried() == 1, () -> {}, 6);
+        add(name + "-loaded", () -> clickSlot(0, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(0).hasItem(), () -> capture(name + "-loaded"), 7);
+        if (name.equals(GadgetFixture.TEMPLATE)) {
+            for (boolean materials : new boolean[]{true, false}) {
+                String label = name + (materials ? "-materials" : "-preview");
+                add(label, () -> clickProjected(new DesktopWindowBounds(190, 92, 1, 1), -1),
+                        () -> GadgetFixture.materials(owner.get()) == materials, () -> capture(label), 6);
+            }
+            return;
+        }
+        var card = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.CARD);
+        add(name + "-card", () -> pickup.accept(10), () -> carried() == 1, () -> {}, 6);
+        add(name + "-installed", () -> clickProjected(new DesktopWindowBounds(80, 40, 1, 1), -1),
+                () -> carried() == 0 && GadgetFixture.upgraded(currentSession().menu(), true),
+                () -> capture(name + "-installed"), 8);
+        var icon = new DesktopWindowBounds(12, 18, 1, 1);
+        add(name + "-hover", () -> {
+            var point = projectedPoint(icon, -1);
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> GadgetFixture.hover(owner.get()), () -> capture(name + "-hover"), 7);
+        add(name + "-retrieved", () -> clickProjected(icon, -1),
+                () -> GadgetFixture.upgraded(currentSession().menu(), false) && mc.player.getInventory().countItem(card) == 1,
+                () -> capture(name + "-retrieved"), 8);
+        add(name + "-authority", () -> server(() -> GadgetFixture.retrieved(serverMenu(), player(), card)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void addQuarryControls(String name) {
