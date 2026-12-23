@@ -59,6 +59,7 @@ import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.DrawerFixture;
+import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -3536,6 +3537,8 @@ public final class InWorldGameplayHarness {
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
+                    if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p, (net.minecraft.world.item.Item)
+                            registryValue("ITEM", IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION)));
                     return null;
                 }
                 if (label.startsWith("workshop-")) {
@@ -3866,6 +3869,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
+        if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
         if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
         if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
@@ -5984,6 +5988,42 @@ public final class InWorldGameplayHarness {
     private static boolean gearLocked(net.minecraft.world.entity.player.Player player, int slot) {
         return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
                 "locked", player, RefinedGear.GROUP, slot);
+    }
+
+    private static void chamberActions(String label) {
+        String item = IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION);
+        add(label + "-defaults", () -> server(() -> IndustrialFixture.redstone(serverLevel(player()), origin, "IGNORE")
+                        && IndustrialFixture.topInput(serverLevel(player()), origin, "ENABLED")),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-baseline", Boolean.TRUE.equals(task.join())), 3);
+        add(label + "-redstone", () -> clickProjected(new DesktopWindowBounds(154, 84, 14, 14), -1),
+                () -> true, () -> capture(label + "-redstone"), 10);
+        add(label + "-redstone-authority", () -> server(() -> IndustrialFixture.redstone(serverLevel(player()), origin, "NO_REDSTONE")),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-redstone-server", Boolean.TRUE.equals(task.join())), 3);
+        var sides = new DesktopWindowBounds(8, 84, 14, 14);
+        add(label + "-sides", () -> clickProjected(sides, -1), () -> IndustrialFixture.sides(activeSession.menu()),
+                () -> capture(label + "-sides"), 8);
+        add(label + "-top", () -> clickProjected(new DesktopWindowBounds(81, 105, 16, 16), -1),
+                () -> true, () -> capture(label + "-top"), 10);
+        add(label + "-top-authority", () -> server(() -> IndustrialFixture.topInput(serverLevel(player()), origin, "PUSH")),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-top-server", Boolean.TRUE.equals(task.join())), 3);
+        add(label + "-close-sides", () -> clickProjected(sides, -1),
+                () -> !IndustrialFixture.sides(activeSession.menu()), () -> {}, 8);
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        add(label + "-pickup", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 1, () -> {}, 6);
+        add(label + "-upgraded", () -> {
+            var target = IndustrialFixture.augment(activeSession.menu());
+            clickProjected(new DesktopWindowBounds(target.x - 1, target.y - 1, 18, 18), target.index);
+        }, () -> carried() == 0 && IndustrialFixture.augment(activeSession.menu()).getItem()
+                .is((net.minecraft.world.item.Item) registryValue("ITEM", item)), () -> capture(label + "-upgraded"), 8);
+        add(label + "-upgrade-authority", () -> server(() -> IndustrialFixture.augment(serverMenu()).getItem()
+                        .is((net.minecraft.world.item.Item) registryValue("ITEM", item))
+                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addDrawerActions(String label, String id) {

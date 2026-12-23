@@ -70,6 +70,7 @@ import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.DrawerFixture;
+import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -1942,6 +1943,41 @@ final class NativeReference {
         }
     }
 
+    private void chamber(String name, String id) {
+        String item = IndustrialFixture.upgrade(plan.minecraft);
+        steps.add(new Step(name + "-baseline", () -> server(p -> require(
+                IndustrialFixture.redstone(Client.level(p), origin, "IGNORE")
+                        && IndustrialFixture.topInput(Client.level(p), origin, "ENABLED"),
+                "Unexpected machine defaults")), () -> true, 3, () -> {}));
+        steps.add(new Step(name + "-redstone", () -> Client.click(containerScreen(), 161, 91),
+                () -> true, 10, () -> capture(name + "-redstone", id)));
+        steps.add(new Step(name + "-redstone-server", () -> server(p -> require(
+                IndustrialFixture.redstone(Client.level(p), origin, "NO_REDSTONE"),
+                "Redstone mode did not change")), () -> true, 3, () -> {}));
+        steps.add(new Step(name + "-sides", () -> Client.click(containerScreen(), 15, 91),
+                () -> IndustrialFixture.sides(mc.player.containerMenu), 8, () -> capture(name + "-sides", id)));
+        steps.add(new Step(name + "-top", () -> Client.click(containerScreen(), 89, 113),
+                () -> true, 10, () -> capture(name + "-top", id)));
+        steps.add(new Step(name + "-top-server", () -> server(p -> require(
+                IndustrialFixture.topInput(Client.level(p), origin, "PUSH"), "Incorrect top input setting")),
+                () -> true, 3, () -> {}));
+        steps.add(new Step(name + "-close-sides", () -> Client.click(containerScreen(), 15, 91),
+                () -> !IndustrialFixture.sides(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step(name + "-pickup", () -> {
+            var source = mc.player.containerMenu.slots.stream()
+                    .filter(slot -> slot.getItem().is(Client.item(item))).findFirst().orElseThrow();
+            Client.click(containerScreen(), source);
+        }, () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 6, () -> {}));
+        steps.add(new Step(name + "-upgraded", () -> Client.click(containerScreen(), IndustrialFixture.augment(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && IndustrialFixture.augment(mc.player.containerMenu).getItem().is(Client.item(item)),
+                8, () -> capture(name + "-upgraded", id)));
+        steps.add(new Step(name + "-upgrade-server", () -> server(p -> require(
+                IndustrialFixture.augment(p.containerMenu).getItem().is(Client.item(item))
+                    && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
+                "Speed add-on mismatch")), () -> true, 4, () -> {}));
+    }
+
     private void drawerActions(String name, String id) {
         boolean classic = plan.minecraft.startsWith("1.");
         if (id.equals(DrawerFixture.OAK)) {
@@ -2017,6 +2053,7 @@ final class NativeReference {
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
                 if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
+                if (name.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p, Client.item(IndustrialFixture.upgrade(plan.minecraft)));
                 return;
             }
             if (name.startsWith("workshop-")) {
@@ -2117,6 +2154,7 @@ final class NativeReference {
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.startsWith("drawer-")) drawerActions(name, id);
+        if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
         if (name.equals("workshop-workbench")) workshopTable();
         if (name.equals("workshop-post_box")) workshopPost();
         if (name.startsWith("starlight-")) {

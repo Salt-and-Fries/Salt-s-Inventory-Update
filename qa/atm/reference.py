@@ -205,6 +205,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "drawers":
         for label, owner in drawers.frames(plan["minecraft"]).items():
             required[label] = required[owner]
+    if plan["scenario"] == "industrial":
+        for label in industrial.FRAMES:
+            required[label] = required[industrial.CHAMBER]
     if plan["scenario"] == "apotheosis":
         for label, target in client.apotheosis.routes(plan["minecraft"]).items():
             frame = report["frames"][label]
@@ -555,8 +558,10 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected native appliance menu for " + label)
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
-        if label.startswith("industrial-") and frame["menu"] != drawers.TITANIUM:
-            raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
+        if label.startswith("industrial-"):
+            owner = industrial.CHAMBER if label in industrial.FRAMES else label
+            if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:
+                raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("drawer-"):
             owner = drawers.frames(plan["minecraft"]).get(label, label)
             menu = drawers.CABINET if owner == "drawer-armory_cabinet" else drawers.TITANIUM

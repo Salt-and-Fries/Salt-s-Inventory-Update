@@ -318,6 +318,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "industrial":
         menus = set(industrial.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
+        frames.update(industrial.FRAMES)
+        required.update(industrial.CHAMBER + suffix for suffix in ("-baseline", "-redstone-server", "-sides",
+                        "-top-server", "-close-sides", "-pickup", "-upgraded", "-upgrade-server"))
     elif scenario == "drawers":
         menus = set(drawers.blocks(mc))
         required.update(name + "-menu-type" for name in menus)
