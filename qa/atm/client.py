@@ -230,6 +230,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"mek-smelter-redstone", "mek-smelter-panel", "mek-smelter-installed"})
         required.update({"mek-upgrade-window", "mek-upgrade-take-balance", "mek-upgrade-return-balance",
                          "mek-upgrade-untracked"})
+        frames.update({"mek-separator-dumpLeft", "mek-separator-dumpRight", "mek-sort-toggle", "mek-sort-restore"})
+        required.update({"mek-separator-dumpLeft-authority", "mek-separator-dumpRight-authority"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "rsaddons":

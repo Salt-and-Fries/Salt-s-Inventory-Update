@@ -88,7 +88,7 @@ public final class MekanismClient {
         for (var cell : view.slots()) {
             var slot = menu.getSlot(cell.menuSlotId());
             var b = cell.bounds();
-            if (cell.player() && slot.getContainerSlot() >= 36 && b.x() >= width) {
+            if (cell.player() && slot.getContainerSlot() >= 36 && (b.x() < 0 || b.x() >= width)) {
                 equipment.add(b);
             } else if (cell.player() && slot.getContainerSlot() < 36) {
                 firstRow = Math.min(firstRow, b.y());
@@ -97,8 +97,15 @@ public final class MekanismClient {
                 bottom = Math.max(bottom, b.y() + b.height());
             }
         }
-        int edge = firstRow == view.imageBounds().height() ? firstRow - 4 : firstRow - 12;
-        bottom = Math.max(bottom, edge);
+        // Keep the entire row above the inventory. Gas-mode buttons, owner
+        // names, the current conversion mode and QIO's sort selector live here.
+        for (var widget : view.widgets()) {
+            var b = widget.bounds();
+            if (widget.visible() && !widget.id().startsWith("mek-window-") && b.x() >= 4
+                    && b.x() + b.width() <= width - 4 && b.y() >= 4 && b.y() < firstRow)
+                top = Math.min(top, b.y());
+        }
+        bottom = Math.max(bottom, firstRow == view.imageBounds().height() ? firstRow - 4 : firstRow);
         var body = new DesktopWindowBounds(4, top, width - 8, bottom - top);
         var panels = view.widgets().stream().filter(w -> w.visible() && w.id().startsWith("mek-window-")).toList();
         int minX = body.x(), minY = body.y(), maxX = body.x() + body.width();
@@ -117,10 +124,10 @@ public final class MekanismClient {
         for (var widget : view.widgets()) {
             if (!widget.visible() || widget.id().startsWith("mek-window-")) continue;
             var b = widget.bounds();
+            if (equipment.stream().anyMatch(slot ->
+                    com.salts_inventory_update.api.client.desktop.DesktopNativeRegion.contains(b, slot.x() + 9, slot.y() + 9))) continue;
             if (b.x() + b.width() <= 0) left.add(b);
-            if (b.x() >= width && equipment.stream().noneMatch(slot ->
-                    com.salts_inventory_update.api.client.desktop.DesktopNativeRegion.contains(b, slot.x() + 9, slot.y() + 9)))
-                right.add(b);
+            if (b.x() >= width) right.add(b);
         }
         // Keep the original armor artwork and menu IDs but fit the work cells
         // beneath the gauge instead of reserving a second inventory's height.

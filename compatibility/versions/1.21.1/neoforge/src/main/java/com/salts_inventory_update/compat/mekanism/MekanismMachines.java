@@ -56,6 +56,10 @@ public final class MekanismMachines {
         return null;
     }
 
+    public static boolean isRegisteredMachine(AbstractContainerMenu menu) {
+        return owner(menu) != null && BOUND.contains(menu.getType());
+    }
+
     private static boolean accessible(ServerPlayer player, AbstractContainerMenu menu) {
         var tile = owner(menu);
         return tile != null && tile.getLevel() == player.level() && menu.stillValid(player)

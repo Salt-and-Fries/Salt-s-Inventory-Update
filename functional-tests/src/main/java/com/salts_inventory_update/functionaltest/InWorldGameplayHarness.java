@@ -3652,6 +3652,8 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-detector")) addRefinedDetector();
         if (label.equals("rs-1k_storage_block")) addRefinedPriority();
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
+        if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
+        if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
                 RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
                 check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
@@ -9553,6 +9555,45 @@ public final class InWorldGameplayHarness {
                 && r.source().x() == sourceX && r.source().y() == sourceY).findFirst().orElseThrow();
         clickAt(number(activeWindow, "x") + button.x() + button.source().width() / 2,
                 number(activeWindow, "y") + button.y() + button.source().height() / 2);
+    }
+
+    private static void machineClick(int x, int y) {
+        var machine = machineLayout().regions().stream().filter(r -> r.id().equals("machine")).findFirst().orElseThrow();
+        if (!machine.contains(x, y)) throw new IllegalStateException("Missing machine control at " + x + "," + y);
+        var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+        clickAt((int) call(context, "contentX") + machine.x() + x - machine.source().x(),
+                (int) call(context, "contentY") + machine.y() + y - machine.source().y());
+    }
+
+    private static void mekanismSeparator() {
+        for (var side : List.of("dumpLeft", "dumpRight")) {
+            var step = "mek-separator-" + side;
+            Object[] previous = new Object[1];
+            add(step, () -> {
+                previous[0] = field(call(currentSession().menu(), "getTileEntity"), side);
+                machineClick(side.equals("dumpLeft") ? 12 : 164, 77);
+            }, () -> previous[0] != field(call(currentSession().menu(), "getTileEntity"), side),
+                    () -> capture(step), 7);
+            add(step + "-sync", () -> server(() -> field(call(serverMenu(), "getTileEntity"), side)),
+                    InWorldGameplayHarness::taskDone, () -> check(step + "-authority", previous[0] != task.join()
+                            && task.join() == field(call(currentSession().menu(), "getTileEntity"), side)), 4);
+        }
+    }
+
+    private static void mekanismSort() {
+        Object[] previous = new Object[1];
+        for (boolean restore : new boolean[]{false, true}) {
+            var step = restore ? "mek-sort-restore" : "mek-sort-toggle";
+            add(step, () -> {
+                if (!restore) previous[0] = call(currentSession().menu(), "getSortDirection");
+                var view = (com.salts_inventory_update.api.client.desktop.DesktopNativeView)
+                        field(field(activeWindow, "apiDefinition"), "view");
+                var box = view.widgets().stream().filter(w -> w.type().endsWith("GuiDigitalIconToggle"))
+                        .findFirst().orElseThrow().bounds();
+                machineClick(box.x() + box.width() / 2, box.y() + box.height() / 2);
+            }, () -> (call(currentSession().menu(), "getSortDirection") == previous[0]) == restore,
+                    () -> capture(step), 6);
+        }
     }
 
     private static void mekanismSmelter() {
