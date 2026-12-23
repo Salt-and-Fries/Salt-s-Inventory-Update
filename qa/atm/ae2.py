@@ -16,6 +16,8 @@ CHECKS.update(f"ae2-{panel}-{check}" for panel in (
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
 CHECKS.add("ae2-part-flow_terminal-snapshot")
 CHECKS.add("ae2-flow-history")
+FLOW_EDITS = {"amount": "flow_level_emitter", "interval": "flow_monitor", "curve": "flow_monitor"}
+CHECKS.update(f"ae2-flow-{frame}-{check}" for frame in FLOW_EDITS for check in ("hit", "authority"))
 CHECKS.update(f"ae2-part-flow_{panel}-{check}" for panel in ("terminal", "monitor", "level_emitter")
               for check in ("full-title", "title-clearance"))
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
@@ -205,6 +207,9 @@ def wireless_actions(version):
     if terminal in selected:
         actions.update({"ae2-flow-" + frame: (terminal, terminal, PARTS[terminal])
                         for frame in ("list", "details", "estimates", "return")})
+        for frame, part in FLOW_EDITS.items():
+            item = "appliedflowanalytics:" + part
+            actions["ae2-flow-" + frame] = (item, item, PARTS[item])
     if version == "1.20.1":
         actions.update({"ae2-expanded-" + action: (ENCODING, ENCODING, WIRELESS[ENCODING])
                         for action in ("double", "halve", "rename")})

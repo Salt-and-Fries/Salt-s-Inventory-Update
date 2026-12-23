@@ -9698,6 +9698,15 @@ public final class InWorldGameplayHarness {
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
+        for (var edit : AePartFixture.flowEdits(itemId)) {
+            add(edit.label, () -> edit.press((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                    AdvancedAeProbe.content(), (x, y) -> {
+                check(edit.label + "-hit", call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
+                clickAt(x, y);
+            }), () -> edit.changed(currentSession().menu()), () -> capture(edit.label), 7);
+            add(edit.label + "-server", () -> server(() -> edit.stored(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
         if (AePartFixture.FLOW_TERMINAL.equals(itemId)) {
             add(label + "-refresh", () -> {}, () -> AePartFixture.receivedFlowSnapshot(AdvancedAeProbe.content()),
                     () -> check(label + "-snapshot", sessions().size() == 1

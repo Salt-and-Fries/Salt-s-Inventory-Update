@@ -2,8 +2,11 @@ package org.siu.fixture;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +33,73 @@ public final class AePartFixture {
             return received.getBoolean(screen);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Applied Flow Analytics snapshot", failure);
+        }
+    }
+
+    public static List<FlowEdit> flowEdits(String item) {
+        return switch (item) {
+            case "appliedflowanalytics:flow_level_emitter" -> List.of(new FlowEdit("amount", null, "Amount"));
+            case "appliedflowanalytics:flow_monitor" -> List.of(new FlowEdit("interval", "GRANULARITY", "Granularity"),
+                    new FlowEdit("curve", "LINE_STYLE", "LineStyle"));
+            default -> List.of();
+        };
+    }
+
+    /** Compare the client setting to the actual mounted part after the click. */
+    public static final class FlowEdit {
+        public final String label;
+        private final String setting;
+        private final String property;
+        private Object before, after;
+
+        private FlowEdit(String name, String setting, String property) {
+            this.label = "ae2-flow-" + name;
+            this.setting = setting;
+            this.property = property;
+        }
+
+        public void press(AbstractContainerScreen<?> screen, BiConsumer<Integer, Integer> click) {
+            before = value(screen.getMenu());
+            if (setting == null) {
+                try {
+                    int x = (int) screen.getClass().getMethod("getGuiLeft").invoke(screen);
+                    int y = (int) screen.getClass().getMethod("getGuiTop").invoke(screen);
+                    click.accept(x + 58, y + 26);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot locate Flow Level Emitter", failure);
+                }
+                return;
+            }
+            var widget = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                    .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
+                            && w.getClass().getSimpleName().equals(property + "SideButtonWidget")).findFirst().orElseThrow();
+            click.accept(widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
+        }
+
+        private Object value(Object menu) {
+            try {
+                if (setting == null) return menu.getClass().getMethod("getAmount").invoke(menu);
+                var config = menu.getClass().getMethod("getConfigManager").invoke(menu);
+                var field = Class.forName("com.ultramega.appliedflowanalytics.support.FlowSettings").getField(setting);
+                return Class.forName("appeng.api.util.IConfigManager")
+                        .getMethod("getSetting", Class.forName("appeng.api.config.Setting")).invoke(config, field.get(null));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read " + label, failure);
+            }
+        }
+
+        public boolean changed(Object menu) {
+            after = value(menu);
+            return !after.equals(before);
+        }
+
+        public boolean stored(Object menu) {
+            try {
+                var part = menu.getClass().getMethod("getHost").invoke(menu);
+                return after.equals(part.getClass().getMethod("get" + property).invoke(part));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read mounted part for " + label, failure);
+            }
         }
     }
 

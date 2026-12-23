@@ -654,6 +654,13 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
+            for (var edit : AePartFixture.flowEdits(id)) {
+                steps.add(new Step(edit.label, () -> edit.press(containerScreen(), (x, y) ->
+                        Client.clickAbsolute(containerScreen(), x, y)), () -> edit.changed(mc.player.containerMenu),
+                        7, () -> capture(edit.label, id)));
+                steps.add(new Step(edit.label + "-server", () -> server(p -> require(edit.stored(p.containerMenu),
+                        "Mounted part did not retain " + edit.label)), () -> true, 3, () -> {}));
+            }
             if (AePartFixture.FLOW_TERMINAL.equals(id)) {
                 steps.add(new Step("ae2-flow-stock", () -> server(p -> AePartFixture.insertCopper(mc.getSingleplayerServer(), origin)),
                         () -> AePartFixture.flowListed(containerScreen()), 4, () -> {}));

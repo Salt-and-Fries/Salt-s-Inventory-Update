@@ -29,6 +29,7 @@ public abstract class AddonClientPacketsMixin {
             ci.cancel();
         } else if (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet)
                 || com.salts_inventory_update.compat.ae2.nativeview.CardCurioPackets.route(packet)
+                || com.salts_inventory_update.compat.ae2.nativeview.FlowAnalytics.routeConfig(packet)
                 || com.salts_inventory_update.compat.ae2.nativeview.AEWindow.routeTerminalChoice(packet)) {
             ci.cancel();
         }

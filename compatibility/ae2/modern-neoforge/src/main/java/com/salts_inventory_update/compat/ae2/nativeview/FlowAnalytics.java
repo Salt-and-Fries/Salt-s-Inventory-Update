@@ -29,6 +29,19 @@ public final class FlowAnalytics {
 
     private FlowAnalytics() {}
 
+    /** AbstractFlowPartMenu sends client changes directly to NeoForge.
+     * Replies already go through AE2's matching sendPacketToClient path. */
+    public static boolean routeConfig(CustomPacketPayload payload) {
+        if (!(payload instanceof appeng.core.network.bidirectional.ConfigValuePacket packet)
+                || !(MenuPacketScope.current() instanceof AEBaseMenu menu) || menu.desktopSyncId() == null)
+            return false;
+        String name = menu.getClass().getName();
+        if (!name.equals(FLOW + "container.FlowMonitorContainerMenu")
+                && !name.equals(FLOW + "container.FlowLevelEmitterContainerMenu")) return false;
+        menu.sendPacketToServer(packet);
+        return true;
+    }
+
     // Neither the optional message class nor the client screen is linked at
     // startup on installations without the addon.
     private static final class Native {
