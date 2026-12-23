@@ -39,6 +39,8 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeCommon");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeCommon");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge"))
+            initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("extendeddrawersaddon", "com.salts_inventory_update.compat.extendeddrawersaddon.ExtendedDrawersAddonIntegration", "initializeCommon");
@@ -98,6 +100,8 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeClient");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeClient");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge"))
+            initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenClient", "initializeClient");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());
         initialize("graveyard", "com.salts_inventory_update.compat.graveyard.GraveyardNativeUi", "initialize");

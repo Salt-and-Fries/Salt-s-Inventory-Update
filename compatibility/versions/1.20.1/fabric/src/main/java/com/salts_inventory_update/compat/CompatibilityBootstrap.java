@@ -42,6 +42,8 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeCommon");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeCommon");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("forge"))
+            initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
         initialize("simplyswords", "com.salts_inventory_update.compat.simplyswords.SimplySwordsIntegration", "initializeCommon");
@@ -98,6 +100,8 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeClient");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeClient");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("forge"))
+            initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenView", "initializeClient");
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());
         initialize("simplyswords", "com.salts_inventory_update.compat.simplyswords.SimplySwordsClient", "initialize");

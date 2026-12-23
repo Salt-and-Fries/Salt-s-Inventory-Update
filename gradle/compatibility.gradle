@@ -39,6 +39,18 @@ subprojects { target ->
             transitive = false
         }
     }
+    def pocket = ['1.20.1': [forge: 4689362], '1.21.1': [neoforge: 6834323]][target.parent.name]?.get(target.name)
+    if (pocket != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/pocket-storage/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/pocket-storage/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'pocket-storage-367734') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:pocket-storage-367734:${pocket}") { transitive = false }
+    }
     def kitchen = ['1.20.1': [forge: 'TnEc2M44', fabric: 'TYDAFm7r'],
                    '1.21.1': [neoforge: 'kwme0Brg', fabric: 'XhMuHJNc'],
                    '1.21.11': [neoforge: 'vmS7g5mF', fabric: '5Ykn1jsb'],

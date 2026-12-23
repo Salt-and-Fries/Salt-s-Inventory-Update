@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "salts_inventory_compat.refmap.json",
+  "package": "com.salts_inventory_update.compat.pocket.mixin",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "mixins": ["PocketOpenMixin", "PocketRevisionMixin"],
+  "client": ["PocketScrollMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
