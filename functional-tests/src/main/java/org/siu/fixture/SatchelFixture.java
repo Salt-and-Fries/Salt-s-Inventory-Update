@@ -65,7 +65,9 @@ public enum SatchelFixture {
         if (this == WORN) {
             try {
                 var key = Class.forName("com.klikli_dev.occultism.handlers.ClientSetupEventHandler").getField("KEY_BACKPACK");
-                HostedInput.click((KeyMapping) key.get(null), () -> {});
+                // Occultism consumes this mapping synchronously in InputEvent.Key, not on the next tick.
+                var handler = Class.forName("com.klikli_dev.occultism.handlers.ClientPlayerEventHandler");
+                HostedInput.click((KeyMapping) key.get(null), () -> handler.getMethod("checkBackpackKey").invoke(null));
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Missing native satchel key", error);
             }

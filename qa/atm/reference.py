@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -130,7 +130,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "sticks", "chisel"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "occnet", "sticks", "chisel"):
         return {}
     if scenario == "mekdevices":
         return {}
@@ -332,6 +332,7 @@ def verify(plan, expected, output):
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
+        required["rs-fluid-pattern"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.patterngrid.PatternGridScreen"
         for label, menu in refined.UPGRADE_MENUS.items():
             if menu == refined.WIRELESS_MENU:
                 required[label] = SCREEN_PACKAGES["refinedstorage"]
@@ -409,6 +410,9 @@ def verify(plan, expected, output):
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
+    elif plan["scenario"] == "occnet":
+        fixture = client.PANELS["occnet"]
+        required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
     elif plan["scenario"] == "satchels":
         required.update(client.PANELS["satchels"].SCREENS)
     elif plan["scenario"] == "mahou":
@@ -443,6 +447,8 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):
+            raise RuntimeError("Unexpected Occultism terminal " + label)
         if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism satchel menu " + label)
         if label.startswith("occult-"):
@@ -650,6 +656,8 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong tiered storage menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
+        if label == "rs-fluid-pattern" and not frame["block"] == frame["menu"] == "refinedstorage:pattern_grid":
+            raise RuntimeError("Wrong owner for the fluid substitution tooltip")
         if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (
                 "refinedstorage:storage_monitor", "refinedstorage:autocrafting_storage_monitor"):
             raise RuntimeError("Unexpected Refined Storage monitor preview")

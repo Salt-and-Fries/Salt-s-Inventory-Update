@@ -147,6 +147,60 @@ At `9e5868ebf1570cd5d5d9fc056a71f09730259120`, NeoForge 1.21.1
 checks and produced 21 PNGs. The enlarged Insert and Export frames show
 both blue controls against the neutral panel without the dark strips.
 
+### Worn sources and chemical storage
+
+The Curios integration stores the group and slot on the grid's slot
+reference. Resolve that reference through the publisher's API and bind a
+lease to the exact equipped stack on the server. The monitor publishes
+only tasks to its client, so its equipment lock comes from the server's
+network item context. Never infer an item from another slot with equal
+components. The hosted cases use the second slot, verify the first slot
+and selected hotbar slot stay free, close, check release, unequip and
+inspect the original item. The publisher's 1.21.1 tag omits the wireless
+monitor. Its 26.1.2 tag includes it.
+
+The two SIU clients and the 26.1.2 original used
+`fc9aa3d70c5f29ac40d0f171e65bd9d1f3b54f7a`.
+The 1.21.1 original used `b248f388a2d3896c359271bf1dea8595055c02a1`.
+
+| NeoForge client | Original | SIU | SIU checks | SIU captures |
+|---|---|---|---:|---:|
+| 1.21.1 | [51237388745](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237388745) | [51236438326](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236438326) | 79 | 8 |
+| 26.1.2 | [51236428290](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236428290) | [51236433474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236433474) | 60 | 5 |
+
+The portable battery moves to the right of the grid and the search
+field no longer competes with the title. The monitor keeps its separate
+scrollable task and detail panes, Cancel and Cancel all. The 1.21.1
+chemical blocks share the publisher's chemical menu, including Extra
+Disks' 65536B and Infinite variants. Their six buttons, nine filters
+and gauge remain intact. No populated chemical network was exercised.
+
+### JEI recipe transfers
+
+The original publisher handlers know which ingredients are available
+on the network and whether the target uses ghost ingredients. Invoke
+the approved handler that JEI chose, including its universal adapter
+for processing patterns. Preview does not send a request. Clicking
+rechecks the live window and runs only within that menu's native input
+scope. This also supplies the correct parent for a Ctrl-transfer
+autocrafting preview. It does not grant new packet types or permissions.
+The native action lifetime checks [51236532534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236532534) passed at
+`ae9aa71fcb1443b107ff43d566db7e1ddd9b3c50`. The integration suite
+[51236691069](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236691069) passed at `8159e045a400e77e5f886315cf957a997749cfa9`.
+
+At `00ff89574ef6cbce5c771e9be0565c2f26983f0b`, the hosted browser
+selected the iron block recipe, hovered and clicked the transfer button.
+The server confirmed nine ghost ingredients with no iron in stock and
+nine real ingots taken from inventory for the wireless crafting grid.
+The original wireless source remained locked. These actions exercised
+the crafting recipe type. They do not establish the other recipe types
+or the modifier path.
+
+| Client | 1.21.1 | 26.1.2 | Checks per client | Captures per client |
+|---|---|---|---:|---:|
+| NeoForge | [51236842737](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236842737) | [51236848839](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236848839) | 132 | 25 |
+| Fabric | [51236854111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236854111) | [51236859441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236859441) | 123 | 24 |
+
 ### Forge 1.20.1
 
 [1.12.4](https://www.curseforge.com/minecraft/mc-mods/refined-storage/files/4844585)
@@ -286,6 +340,10 @@ amount field remains below its filters. The wider Ultra Interface
 keeps its four upgrade sockets outside the right edge. The Elite
 Interface copy and edit action changed the server-side ghost amount
 from 32 to 33 without taking any of the 32 stone in inventory.
+The extended original [51235076650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235076650) at
+`e45d4e350c5105b96110eb826454a68cc21aae23` recorded 41 captures.
+The open amount dialog matched the field, focus, value 33, item icon,
+six increment and decrement buttons, Set and Cancel.
 
 ## Limits
 

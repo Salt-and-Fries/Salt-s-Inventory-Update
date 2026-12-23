@@ -10,12 +10,12 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, appliances, workshop, occultism, satchels, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, appliances, workshop, occultism, satchels, occnet, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "magnets": magnets, "chisel": chisel, "corelib": corelib, "carving": carving, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "magnets": magnets, "chisel": chisel, "corelib": corelib, "carving": carving, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
@@ -323,6 +323,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "rsgear":
         worn = set(refined.gear_items(mc))
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())
+        if mc == "1.21.1":
+            frames.update(label + "-gauge" for label in refined.CHEMICAL)
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
         required.update(name + "-bound" for name in worn if "wireless" in name)
@@ -347,6 +349,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "rsaddons":
         menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
         frames.update(refined.PATTERNS)
+        frames.add("rs-fluid-pattern")
+        required.add("rs-fluid-pattern-server")
         required.update(name + "-server" for name in refined.PATTERNS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ADDON_ITEMS)

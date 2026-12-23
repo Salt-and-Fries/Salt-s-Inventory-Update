@@ -405,6 +405,52 @@ public final class RefinedFixture {
     }
 
     public static final List<String> PATTERNS = List.of("processing", "stonecutter", "smithing", "crafting");
+    public static final String FLUID_PATTERN = "refinedfluidsubstitution:fluid_substitution_pattern";
+
+    /** The isolated fixture supplies one bucket recipe on both loaders. Seed only
+     * blank media and the two ghost inputs. The native button must encode it. */
+    public static void prepareFluidPattern(AbstractContainerMenu menu, Item blank) {
+        var input = menu.getSlot(40);
+        var pattern = new ItemStack(blank);
+        if (!input.mayPlace(pattern) || input.hasItem() || menu.getSlot(41).hasItem())
+            throw new IllegalStateException("Pattern Grid rejected empty fluid media");
+        input.set(pattern);
+        for (int i = 42; i < 51; ++i) menu.getSlot(i).set(ItemStack.EMPTY);
+        menu.getSlot(42).set(new ItemStack(Items.WATER_BUCKET));
+        menu.getSlot(43).set(new ItemStack(Items.SPONGE));
+    }
+
+    public static AbstractWidget encodePatternButton(AbstractContainerScreen<?> owner) {
+        try {
+            var button = owner.getClass().getDeclaredField("createPatternButton");
+            button.setAccessible(true);
+            return (AbstractWidget) button.get(owner);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Pattern Grid encoder", failure);
+        }
+    }
+
+    public static boolean fluidPatternReady(AbstractContainerScreen<?> owner) {
+        return owner.getMenu().getSlot(51).getItem().is(Items.WET_SPONGE) && encodePatternButton(owner).active;
+    }
+
+    public static boolean fluidPattern(AbstractContainerMenu menu, Item pattern, net.minecraft.world.level.Level level) {
+        var stack = menu.getSlot(41).getItem();
+        if (!stack.is(pattern) || stack.getCount() != 1 || menu.getSlot(40).hasItem()) return false;
+        try {
+            var type = Class.forName("com.ultramega.refinedfluidsubstitution.common.fluidsubstitutionpattern.FluidSubstitutionPatternResolver");
+            var resolved = ((java.util.Optional<?>) type.getMethod("resolve", ItemStack.class, net.minecraft.world.level.Level.class)
+                    .invoke(null, stack, level)).orElseThrow();
+            var substitutions = (List<?>) resolved.getClass().getMethod("substitutions").invoke(resolved);
+            if (substitutions.size() != 1) return false;
+            var entry = substitutions.get(0);
+            return (int) entry.getClass().getMethod("slot").invoke(entry) == 0
+                    && menu.getSlot(42).getItem().is(Items.WATER_BUCKET)
+                    && menu.getSlot(43).getItem().is(Items.SPONGE);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing substitution metadata on encoded pattern", failure);
+        }
+    }
 
     public static AbstractWidget patternButton(AbstractContainerScreen<?> screen, String mode) {
         int index = (PATTERNS.indexOf(mode) + 1) % PATTERNS.size();

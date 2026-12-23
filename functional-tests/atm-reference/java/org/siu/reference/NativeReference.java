@@ -42,6 +42,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
@@ -131,6 +132,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values()) satchels(fixture);
         if (plan.scenario.equals("workshop")) workshopTools();
         if (plan.scenario.equals("overlays")) searchOverlays();
@@ -544,6 +546,20 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void occultStorage(OccultNetwork fixture) {
+        String label = fixture.label;
+        steps.add(new Step(label + "-seed", () -> server(p -> fixture.seed(p, Client.level(p), origin, Client::block, Client::item)),
+            () -> fixture.ready(mc, Client::block, Client::item, origin), 10, () -> {}));
+        steps.add(new Step(label + "-open", () -> fixture.open(mc, origin),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu,
+            12, () -> {}));
+        steps.add(new Step(label + "-owner", () -> server(p -> require(fixture.owner(Client.level(p), origin, p.containerMenu),
+            "Wrong controller for " + label)), () -> true, 5, () -> {}));
+        steps.add(new Step(label + "-snapshot", () -> {}, () -> fixture.populated(mc.player.containerMenu),
+            10, () -> capture(label, "")));
+        close(label, false);
     }
 
     private void satchels(SatchelFixture fixture) {
@@ -2014,6 +2030,19 @@ final class NativeReference {
             }, () -> RefinedFixture.pattern(mc.player.containerMenu, mode), 8,
                     () -> capture(label, id)));
         }
+        if (!plan.scenario.equals("rsaddons")) return;
+        steps.add(new Step("rs-fluid-pattern-ready", () -> server(p ->
+                RefinedFixture.prepareFluidPattern(p.containerMenu, Client.item(RefinedFixture.FLUID_PATTERN))),
+                () -> RefinedFixture.fluidPatternReady(containerScreen()), 8, () -> {}));
+        steps.add(new Step("rs-fluid-pattern-create", () -> {
+            var button = RefinedFixture.encodePatternButton(containerScreen());
+            Client.clickAbsolute(containerScreen(), button.getX() + 6, button.getY() + 6);
+        }, () -> RefinedFixture.fluidPattern(mc.player.containerMenu, Client.item(RefinedFixture.FLUID_PATTERN), mc.level),
+                8, () -> {}));
+        steps.add(new Step("rs-fluid-pattern", () -> {
+            var output = mc.player.containerMenu.getSlot(41);
+            Client.hover(mc, containerScreen(), output.x + 8, output.y + 8);
+        }, () -> true, 12, () -> capture("rs-fluid-pattern", id)));
     }
 
     private void refinedPriority(String id, boolean classic) {

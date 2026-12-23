@@ -17,7 +17,7 @@ gradle.projectsEvaluated {
     def neo = loader == 'neoforge' && mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
             !(forge || fabric || neo) ||
-            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'rsgear', 'rstiers', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aenet','steps','dank','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'stations', 'patchouli', 'sections','categories','starlight','mahou','appliances','workshop','occultism','satchels','magnets','chisel','corelib','carving']))
+            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'rsgear', 'rstiers', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aenet','steps','dank','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'stations', 'patchouli', 'sections','categories','starlight','mahou','appliances','workshop','occultism','satchels','occnet','magnets','chisel','corelib','carving']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
@@ -32,6 +32,7 @@ gradle.projectsEvaluated {
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
+    if (scenario == 'rsaddons') observer.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))
     if (mc.startsWith('26.'))
         observer.java.srcDir(new File(sources, mc == '26.1.2' ? 'java-26.1.2' : 'java-26.2+'))

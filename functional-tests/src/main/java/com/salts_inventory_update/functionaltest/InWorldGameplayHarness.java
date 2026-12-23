@@ -31,6 +31,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
@@ -3769,6 +3770,12 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
+        if (label.startsWith("rs-chemical-")) add(label + "-gauge", () -> {
+            double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
+            double y = number(activeWindow, "y") + 107;
+            hudPointerAt(x, y);
+            call(screen(), "mouseMoved", x, y);
+        }, () -> true, () -> capture(label + "-gauge"), 8);
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
@@ -5406,6 +5413,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("occnet")) {
+            for (var fixture : OccultNetwork.values()) occultStorage(fixture);
+            return;
+        }
         if (SCENARIO.equals("satchels")) {
             for (var fixture : SatchelFixture.values()) SatchelProbe.schedule(fixture);
             return;
@@ -6103,7 +6114,36 @@ public final class InWorldGameplayHarness {
                             && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 3);
         }
-        if (SCENARIO.equals("rsaddons")) addRefinedRecipe(true);
+        if (SCENARIO.equals("rsaddons")) {
+            addRefinedRecipe(true);
+            addRefinedFluidPattern();
+        }
+    }
+
+    private static void addRefinedFluidPattern() {
+        java.util.function.Supplier<net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>> owner =
+                () -> (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                        field(field(activeWindow, "apiState"), "screen");
+        java.util.function.Supplier<net.minecraft.world.item.Item> blank =
+                () -> (net.minecraft.world.item.Item) registryValue("ITEM", RefinedFixture.FLUID_PATTERN);
+        add("rs-fluid-pattern-ready", () -> server(() -> {
+            RefinedFixture.prepareFluidPattern(serverMenu(), blank.get());
+            return true;
+        }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && RefinedFixture.fluidPatternReady(owner.get()), () -> {}, 8);
+        add("rs-fluid-pattern-create", () -> {
+            var button = RefinedFixture.encodePatternButton(owner.get());
+            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            clickAt(((Number) call(context, "contentX")).intValue() + button.getX() - number(owner.get(), "leftPos") + 2,
+                    ((Number) call(context, "contentY")).intValue() + button.getY() - number(owner.get(), "topPos") + 2);
+        }, () -> RefinedFixture.fluidPattern(currentSession().menu(), blank.get(), mc.level), () -> {}, 8);
+        add("rs-fluid-pattern", () -> {
+            var point = slotPoint(41);
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> true, () -> capture("rs-fluid-pattern"), 12);
+        add("rs-fluid-pattern-authority", () -> server(() -> RefinedFixture.fluidPattern(serverMenu(), blank.get(), serverLevel())
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("rs-fluid-pattern-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
     }
 
     private static boolean refinedIngredients(AbstractContainerMenu menu, boolean pattern, boolean filled) {
@@ -8093,6 +8133,33 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Native slot " + slot + " not hittable at " + x + "," + y);
         }
         return new double[]{x, y};
+    }
+
+    private static void occultStorage(OccultNetwork fixture) {
+        String label = fixture.label;
+        java.util.function.Function<String, net.minecraft.world.level.block.Block> block =
+            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
+        java.util.function.Function<String, net.minecraft.world.item.Item> item =
+            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        add(label + "-seed", () -> server(() -> {
+            fixture.seed(player(), serverLevel(player()), origin, block, item);
+            return null;
+        }), () -> taskDone() && fixture.ready(mc, block, item, origin), () -> {}, 10);
+        add(label + "-open", () -> fixture.open(mc, origin), () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            var menu = currentSession().menu();
+            check(label + "-route", activeWindow != null && menu.getType() == registryValue("MENU", fixture.id)
+                && menu.slots.size() == 47 && carried() == 0);
+        }, 12);
+        add(label + "-server", () -> server(() -> fixture.owner(serverLevel(player()), origin, serverMenu())),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 8);
+        add(label + "-snapshot", () -> {}, () -> fixture.populated(currentSession().menu()), () -> {
+            check(label + "-inventory", fixture.populated(currentSession().menu()));
+            capture(label);
+        }, 10);
+        add(label + "-close", InWorldGameplayHarness::closeWindows,
+            () -> sessions().isEmpty() && nativeScreen() == null, () -> check(label + "-closed", carried() == 0), 8);
     }
 
     private static final class SatchelProbe {
