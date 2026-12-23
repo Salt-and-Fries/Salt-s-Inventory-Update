@@ -8,6 +8,23 @@ import org.junit.jupiter.api.BeforeAll;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NativeTemplateContextsTest {
+    @Test void nativeActionsRejectStaleHiddenAndReentrantTargetsAndReleaseFailedCallbacks() {
+        var owner = new Object();
+        assertTrue(NativeTemplateContexts.canOpenDialog(owner, owner, true, true));
+        assertFalse(NativeTemplateContexts.canOpenDialog(owner, new Object(), true, true));
+        assertFalse(NativeTemplateContexts.canOpenDialog(owner, owner, false, true));
+        assertFalse(NativeTemplateContexts.canOpenDialog(owner, owner, true, false));
+        var frame = new AutomaticNativeScope.Frame(null, null, null, null, null, 0, 0);
+        assertTrue(NativeTemplateContexts.invokeAction(frame, screen -> {
+            assertSame(frame, AutomaticNativeScope.current());
+            assertFalse(NativeTemplateContexts.invokeAction(frame, nested -> fail("nested input")));
+        }));
+        assertNull(AutomaticNativeScope.current());
+        assertThrows(IllegalStateException.class, () ->
+                NativeTemplateContexts.invokeAction(frame, screen -> { throw new IllegalStateException(); }));
+        assertNull(AutomaticNativeScope.current());
+    }
+
     @BeforeAll static void bootstrap(){net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}
     @Test void legacyPayloadOnlyClaimsMatchingNativeInputAndDoesNotReplayRejectedMessages() {
         var channel = new net.minecraft.resources.ResourceLocation("test", "legacy");
@@ -54,6 +71,7 @@ class NativeTemplateContextsTest {
         DesktopNativeContext<?,?> context=NativeTemplateContexts.view(parent,consumerState,view,
             (x,y)->Optional.of(new DesktopNativeLayout.Point("pager",x-200,y+40)));
         assertSame(consumerState,context.state());assertSame(view,context.nativeView());
+        assertFalse(context.runNativeAction(screen -> fail("No input owner")));
         var source=context.nativeSourceAt(215,10).orElseThrow();
         assertEquals(15,source.x());assertEquals(50,source.y());assertEquals("pager",source.regionId());
     }

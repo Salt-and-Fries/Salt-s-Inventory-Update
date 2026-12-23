@@ -1058,8 +1058,11 @@ public final class DesktopMenuFactories {
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeContext.java).
 
 ```java
+import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.Screen;
 public interface DesktopNativeContext<T,S> extends DesktopWindowContext<T,S> {
     DesktopNativeView nativeView();
+    boolean runNativeAction(Consumer<Screen> action);
     default java.util.Optional<DesktopNativeLayout.Point> nativeSourceAt(double desktopX,double desktopY);
 }
 ```

@@ -2,7 +2,12 @@ package com.salts_inventory_update.client.automatic;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.util.function.Consumer;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.client.DesktopContainerClient;
+import com.salts_inventory_update.client.InventoryDesktopScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Consumer callbacks see only public interfaces and their own state, never the host's state. */
 final class NativeTemplateContexts {
@@ -15,6 +20,26 @@ final class NativeTemplateContexts {
         return visible && active && liveMenu != null && liveMenu == screenMenu;
     }
 
+    private static boolean runNativeAction(DesktopWindowContext<?,?> context, Consumer<Screen> action) {
+        if (!(context instanceof DesktopInputContext<?,?> input) || !context.minecraft().isSameThread()
+                || !(context.minecraft().screen instanceof InventoryDesktopScreen)
+                || !(context.state() instanceof AutomaticNativeWindow.State owner)
+                || !(context.model() instanceof AbstractContainerMenu menu)
+                || context.sessionId() != menu.containerId
+                || DesktopContainerClient.hostedMenu(context.sessionId()) != menu
+                || !canOpenDialog(menu, owner.screen.getMenu(), context.visible(), context.windowHandle().isOpen()))
+            return false;
+        return invokeAction(new AutomaticNativeScope.Frame(owner.screen, owner, null, input, owner.layout, 0, 0), action);
+    }
+
+    static boolean invokeAction(AutomaticNativeScope.Frame frame, Consumer<Screen> action) {
+        if (AutomaticNativeScope.current() != null) return false;
+        return AutomaticNativeScope.call(frame, () -> {
+            action.accept(frame.screen());
+            return true;
+        });
+    }
+
     @SuppressWarnings("unchecked")
     static <C> C view(DesktopWindowContext<?,?> context,Object state,DesktopNativeView nativeView,
             java.util.function.BiFunction<Double,Double,java.util.Optional<DesktopNativeLayout.Point>> sourceAt) {
@@ -22,6 +47,8 @@ final class NativeTemplateContexts {
             DesktopNativeContext.class,DesktopRenderContext.class,DesktopInputContext.class,DesktopSlotContext.class},(proxy,method,args)->{
                 if(method.getName().equals("state")&&method.getParameterCount()==0)return state;
                 if(method.getName().equals("nativeView")&&method.getParameterCount()==0)return nativeView;
+                if(method.getName().equals("runNativeAction")&&method.getParameterCount()==1)
+                    return runNativeAction(context, (Consumer<Screen>) args[0]);
                 if(method.getName().equals("nativeSourceAt")&&method.getParameterCount()==2)return sourceAt.apply((Double)args[0],(Double)args[1]);
                 if(method.getName().equals("equals")&&method.getParameterCount()==1)return proxy==args[0];
                 if(method.getName().equals("hashCode")&&method.getParameterCount()==0)return System.identityHashCode(proxy);
