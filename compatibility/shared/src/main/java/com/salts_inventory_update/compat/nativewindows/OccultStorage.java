@@ -32,6 +32,7 @@ public final class OccultStorage {
     private static final String REMOTE = BASE + "StorageRemoteContainer";
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private static final ThreadLocal<AbstractContainerMenu> CHECKING = new ThreadLocal<>();
+    private static final ThreadLocal<DesktopServerPayloadContext<AbstractContainerMenu>> CURSOR = new ThreadLocal<>();
 
     private OccultStorage() {}
 
@@ -92,11 +93,17 @@ public final class OccultStorage {
         var owner = checked == null ? DesktopSessions.activeNetworkMenu(player).orElse(null) : checked;
         if (!terminal(owner) || !DesktopSessions.hasOpenSessionMatching(player, candidate -> candidate == owner))
             return false;
-        // The authoritative desktop cursor is already synchronized by the action.
-        if (kind != 3) {
-            var data = encode(packet, kind, player);
-            SessionFragments.send(data, part -> OccultWire.send(player, owner.containerId, part));
+        if (kind == 3) {
+            // Both native cursor actions set the menu cursor, emit this reply, then
+            // broadcast. The desktop synchronizer clears detached cursors on that
+            // broadcast. Commit the server result here, before it can be discarded.
+            var action = CURSOR.get();
+            if (action != null && action.player() == player && action.menu() == owner && player.containerMenu == owner)
+                action.setCarriedStack(owner.getCarried());
+            return true;
         }
+        var data = encode(packet, kind, player);
+        SessionFragments.send(data, part -> OccultWire.send(player, owner.containerId, part));
         return true;
     }
 
@@ -208,16 +215,21 @@ public final class OccultStorage {
         if (!permitted(context, action, packet)) return;
         var player = context.player();
         var menu = context.menu();
-        var cursor = context.carriedStack();
         var previous = player.containerMenu;
+        var previousAction = CURSOR.get();
         try {
-            menu.setCarried(cursor);
+            if (action == Action.TAKE || action == Action.INSERT) {
+                menu.setCarried(context.carriedStack());
+                CURSOR.set(context);
+            }
             player.containerMenu = menu;
             OccultWire.received(packet, "onServerReceived", MinecraftServer.class, player.level().getServer(),
                 ServerPlayer.class, player);
         } finally {
             player.containerMenu = previous;
-            context.setCarriedStack(menu.getCarried());
+            if (previousAction == null) CURSOR.remove();
+            else CURSOR.set(previousAction);
+            menu.setCarried(ItemStack.EMPTY);
         }
         context.broadcastChanges();
     }

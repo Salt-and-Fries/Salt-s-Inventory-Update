@@ -7,9 +7,10 @@ ROOT = "com.klikli_dev.occultism.client.gui.storage."
 ROUTES = {"occnet-controller": ("StorageControllerGui", "occultism:storage_controller"),
           "occnet-wormhole": ("StableWormholeGui", "occultism:stable_wormhole"),
           "occnet-remote": ("StorageRemoteGui", "occultism:storage_remote")}
-FRAMES = set(ROUTES) | {label + "-withdrawn" for label in ROUTES} | {"occnet-jei", "occnet-filled"}
+FRAMES = set(ROUTES) | {label + "-withdrawn" for label in ROUTES} | {"occnet-jei", "occnet-filled", "occnet-controller-partial"}
 CHECKS = {label + "-" + check for label in ROUTES for check in
           ("route", "inventory", "authority", "cursor", "extracted", "restored", "closed")}
+CHECKS.update({"occnet-controller-partial-balance", "occnet-controller-full-cursor", "occnet-controller-full-balance"})
 CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occnet-conserved", "occnet-stale"})
 
 

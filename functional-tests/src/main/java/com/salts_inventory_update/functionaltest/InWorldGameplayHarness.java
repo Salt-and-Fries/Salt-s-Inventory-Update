@@ -8613,6 +8613,34 @@ public final class InWorldGameplayHarness {
             capture(label + "-withdrawn");
         }, 10);
         occultBalance(fixture, 7);
+        if (fixture == OccultNetwork.CONTROLLER) {
+            // Twenty-three emeralds leave room for two diamonds, then none.
+            add(label + "-limit", () -> server(() -> {
+                call(serverLevel(player()).getBlockEntity(origin), "setStorageLimits", 2, 25L);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            add(label + "-partial", () -> {
+                var point = occultFirstCell();
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 5 && fixture.populated(currentSession().menu(), 2),
+                () -> capture(label + "-partial"), 10);
+            add(label + "-partial-server", () -> server(() -> fixture.owner(serverLevel(player()), origin, serverMenu(), 2)
+                && player().inventoryMenu.getCarried().is(Items.DIAMOND)
+                && player().inventoryMenu.getCarried().getCount() == 5),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-partial-balance", Boolean.TRUE.equals(task.join())), 6);
+            add(label + "-full", () -> {
+                var point = occultFirstCell();
+                clickAt(point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check(label + "-full-cursor", carried() == 5 && fixture.populated(currentSession().menu(), 2)), 6);
+            add(label + "-restore-limits", () -> server(() -> {
+                boolean valid = fixture.owner(serverLevel(player()), origin, serverMenu(), 2)
+                    && player().inventoryMenu.getCarried().is(Items.DIAMOND)
+                    && player().inventoryMenu.getCarried().getCount() == 5;
+                call(serverLevel(player()).getBlockEntity(origin), "updateStabilizers");
+                return valid;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-full-balance", Boolean.TRUE.equals(task.join())), 6);
+        }
         add(label + "-deposit", () -> {
             var point = occultFirstCell();
             clickAt(point[0], point[1]);
