@@ -78,6 +78,23 @@ public enum KitchenFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static final String BOARD = "cutting-board", BOARD_ID = PREFIX + "cutting_board";
+
+    public static void boardStock(ServerPlayer player) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean planks(ItemStack stack) {
+        return stack.getItem() == Items.OAK_PLANKS && stack.getCount() == 4;
+    }
+
+    public static boolean delivered(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        return menu.getCarried().isEmpty() && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem()
+                && planks(player.getInventory().getItem(9)) && player.getInventory().countItem(Items.OAK_LOG) == 0;
+    }
+
     public static void ingredients(ServerPlayer player) {
         player.getInventory().clearContent();
         player.getInventory().setItem(9, new ItemStack(Items.WHEAT, 6));

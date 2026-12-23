@@ -24,13 +24,28 @@ public final class KitchenWindows {
             if (appliance == KitchenAppliances.OVEN) continue;
             NativeWindowPolish.install(KitchenAppliances.MOD, appliance.menu, view -> compose(appliance, view));
         }
+        // 1.21.1 opens vanilla's registered crafting table. Later versions
+        // register their own menu with the same recipe button and grid.
+        NativeWindowPolish.installTemplate(KitchenAppliances.MOD, KitchenAppliances.BOARD,
+                () -> new MockupNativeTemplate<>(KitchenWindows::board));
+    }
+
+    static DesktopNativeLayout board(DesktopNativeView view) {
+        var layout = DesktopNativeLayout.builder()
+                .keep("board", new DesktopWindowBounds(5, 16, 149, 55), 0, 0).build();
+        for (var slot : view.slots())
+            if (!slot.player() && layout.placements(slot.bounds()).isEmpty()) return NativeWindowPolish.machine(view);
+        return layout;
     }
 
     static DesktopNativeLayout recipes(DesktopNativeView view) {
         // Keep the search box above the paper, both paging arrows and the count
         // underneath the matrix. The original player cells start at y=91.
         var layout = DesktopNativeLayout.builder()
-                .keep("recipes", new DesktopWindowBounds(7, -7, 162, 93), 0, 0);
+                .keep("recipes", new DesktopWindowBounds(7, -7, 162, 93), 0, 0)
+                // The publisher's raised search tab leaves a stepped outline in
+                // the old title margin. Do not paint that edge onto Salt's frame.
+                .hide(new DesktopWindowBounds(7, -7, 90, 14));
         var buttons = DesktopNativeView.union(view.widgets().stream()
                 .filter(button -> button.bounds().x() >= 175)
                 .map(DesktopNativeView.Widget::bounds).toList());

@@ -1432,6 +1432,20 @@ final class NativeReference {
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
     }
 
+    private void cuttingBoardControls(String label, String id) {
+        java.util.function.IntConsumer click = index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index));
+        steps.add(new Step(label + "-log", () -> click.accept(10),
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
+        steps.add(new Step(label + "-place", () -> click.accept(1),
+                () -> KitchenFixture.planks(mc.player.containerMenu.getSlot(0).getItem()), 6,
+                () -> capture(label + "-result", id)));
+        steps.add(new Step(label + "-take", () -> click.accept(0),
+                () -> KitchenFixture.planks(mc.player.containerMenu.getCarried()), 5, () -> {}));
+        steps.add(new Step(label + "-deposit", () -> click.accept(10),
+                () -> KitchenFixture.delivered(mc.player, mc.player.containerMenu), 6, () -> server(p ->
+                require(KitchenFixture.delivered(p, p.containerMenu), "Server cutting board result mismatch"))));
+    }
+
     private void cookbookControls(String label, String id) {
         steps.add(new Step(label + "-list", () -> {},
                 () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0, 7, () -> {}));
@@ -2094,6 +2108,7 @@ final class NativeReference {
                 ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
                 return;
             }
+            if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (name.startsWith("kitchen-")) {
                 KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
@@ -2179,6 +2194,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
+        if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);
         if (name.startsWith("neural-")) neuralControls(name, id);
         if (name.startsWith("station-")) stationControls(name, id);

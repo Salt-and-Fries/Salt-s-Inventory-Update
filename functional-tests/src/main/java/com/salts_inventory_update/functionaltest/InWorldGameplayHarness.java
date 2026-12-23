@@ -3558,6 +3558,7 @@ public final class InWorldGameplayHarness {
                     ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
+                if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
                 if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
                 if (label.startsWith("kitchen-")) {
                     KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
@@ -3713,6 +3714,13 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
+            if (label.equals(KitchenFixture.BOARD)) {
+                var board = currentSession().menu();
+                check(label + "-menu-type", board.getType() == registryValue("MENU", expectedMenu) && board.slots.size() == 46);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
+                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
             if (label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -3835,6 +3843,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
@@ -5679,6 +5688,9 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("cookbook")) {
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer(KitchenFixture.BOARD, KitchenFixture.BOARD_ID, 0,
+                        VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "minecraft:crafting" : KitchenFixture.BOARD_ID);
             addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
             for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
                 addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
@@ -6529,6 +6541,26 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addCuttingBoardControls(String label) {
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.OAK_LOG), () -> {}, 6);
+        Runnable inventory = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add(label + "-log", inventory, () -> carried() == 1, () -> {}, 5);
+        add(label + "-place", () -> clickSlot(1, left()), () -> carried() == 0
+                && KitchenFixture.planks(currentSession().menu().getSlot(0).getItem()), () -> capture(label + "-result"), 6);
+        add(label + "-take", () -> clickSlot(0, left()),
+                () -> KitchenFixture.planks((ItemStack) field(screen(), "sharedCarried")), () -> {}, 5);
+        add(label + "-deposit", inventory, () -> carried() == 0
+                && KitchenFixture.delivered(mc.player, currentSession().menu()), () -> {}, 6);
+        add(label + "-server", () -> server(() -> KitchenFixture.delivered(player(), serverMenu())
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-delivery", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addCookbookControls(String label) {

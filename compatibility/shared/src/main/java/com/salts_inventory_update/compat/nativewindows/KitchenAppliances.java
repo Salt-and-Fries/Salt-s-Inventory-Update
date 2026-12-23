@@ -23,6 +23,7 @@ public enum KitchenAppliances {
 
     private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
     static final String MOD = "cookingforblockheads";
+    static final String BOARD = MOD + ":cutting_board";
     static final List<String> BOOKS = List.of(MOD + ":cooking_table", MOD + ":recipe_book",
             MOD + ":crafting_book", MOD + ":no_filter_book");
     final String menu;
@@ -55,6 +56,11 @@ public enum KitchenAppliances {
     }
 
     static synchronized void install() {
+        var board = NativeMenuSupport.type(BOARD);
+        if (board != null && INSTALLED.add(board)) {
+            NativeMenuSupport.bindNative(board, true);
+            DesktopMenuBindings.registerStorage(board, (menu, slot) -> false);
+        }
         for (var appliance : values()) {
             var type = NativeMenuSupport.type(appliance.menu);
             if (type == null || !INSTALLED.add(type)) continue;

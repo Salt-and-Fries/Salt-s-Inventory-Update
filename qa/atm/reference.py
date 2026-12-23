@@ -164,7 +164,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "mekanism":
         return mekanism.BLOCKS
     if scenario == "cookbook":
-        return kitchen.TABLE
+        return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
     if scenario == "kitchen":
         return kitchen.blocks(minecraft)
     if scenario == "neural":
@@ -309,6 +309,10 @@ def verify(plan, expected, output):
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
     if plan["scenario"] == "cookbook":
         screen = kitchen.PACKAGE + ("RecipeBookScreen" if plan["minecraft"] == "1.20.1" else "KitchenScreen")
+        if kitchen.BOARD in plan["blocks"]:
+            board = ("net.minecraft.client.gui.screens.inventory.CraftingScreen" if plan["minecraft"] == "1.21.1"
+                     else kitchen.PACKAGE + "CuttingBoardScreen")
+            required[kitchen.BOARD] = required[kitchen.BOARD + "-result"] = board
         item_screens.update(dict.fromkeys(kitchen.BOOKS.values(), screen))
         for label in kitchen.TABLE | kitchen.BOOKS:
             required[label] = required[label + "-selected"] = screen
@@ -583,6 +587,10 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if label in industrial.INFINITY:
             expected_item_menu = drawers.TITANIUM
+        if label.startswith(kitchen.BOARD):
+            board = "minecraft:crafting" if plan["minecraft"] == "1.21.1" else kitchen.BOARD_ID
+            if (frame["block"], frame["menu"], frame["slots"]) != (kitchen.BOARD_ID, board, 46):
+                raise RuntimeError("Wrong cutting board source " + label)
         if label.startswith("cookbook-"):
             owner = (kitchen.TABLE | kitchen.BOOKS)["-".join(label.split("-")[:2])]
             expected_item_menu = owner.replace("no_filter_edition", "no_filter_book")

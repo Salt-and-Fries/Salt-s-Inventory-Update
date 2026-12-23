@@ -40,6 +40,7 @@ final class KitchenWindowsTest {
         for (int i = 0; i < 12; i++) mapped(layout, cell(102 + 18 * (i % 3), 11 + 18 * (i / 3)), "recipes");
         for (int i = 0; i < 9; i++) mapped(layout, cell(24 + 18 * (i % 3), 20 + 18 * (i / 3)), "recipes");
         assertEquals(1, layout.placements(new DesktopWindowBounds(98, -5, 70, 10)).size());
+        assertTrue(layout.sourceAt(70, 4).isEmpty());
         for (var button : buttons) {
             var hit = layout.placements(button.bounds()).get(0);
             assertTrue(hit.exterior());
@@ -47,6 +48,15 @@ final class KitchenWindowsTest {
             assertEquals(button.bounds().y(), layout.exteriorSourceAt(hit.bounds().x(), hit.bounds().y()).orElseThrow().y());
         }
         assertTrue(layout.placements(cell(8, 92)).isEmpty());
+    }
+
+    @Test void cuttingBoardKeepsTheBookButtonAndAllTenWells() {
+        var image = new DesktopWindowBounds(0, 0, 176, 166);
+        var layout = KitchenWindows.board(new DesktopNativeView("CuttingBoardScreen", image, image, List.of(), List.of()));
+        for (int i = 0; i < 9; i++) mapped(layout, cell(30 + 18 * (i % 3), 17 + 18 * (i / 3)), "board");
+        mapped(layout, cell(124, 35), "board");
+        assertEquals(1, layout.placements(new DesktopWindowBounds(5, 34, 20, 18)).size());
+        assertTrue(layout.placements(cell(8, 84)).isEmpty());
     }
 
     @Test void ovenFitsBothHeatersAndOnlyTheToolRackIsExterior() {

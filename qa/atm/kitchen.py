@@ -16,6 +16,8 @@ APPLIANCES = {"counter": ("counter", "counter"), "fridge": ("white_fridge", "fri
               "electric_oven": ("white_oven", "oven"), "cookie_jar": ("cookie_jar", "cookie_jar"),
               "chicken_sink": ("chicken_sink", "chicken_sink")}
 TABLE = {"cookbook-table": MOD + ":cooking_table"}
+BOARD = "cutting-board"
+BOARD_ID = MOD + ":cutting_board"
 BOOKS = {"cookbook-" + key: MOD + ":" + key for key in ("recipe_book", "crafting_book", "no_filter_edition")}
 CRAFTING = {"cookbook-table", "cookbook-crafting_book"}
 ENERGY = "kitchen-electric_oven-energy"

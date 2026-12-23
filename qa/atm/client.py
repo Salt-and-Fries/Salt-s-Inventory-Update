@@ -362,6 +362,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
         required.update(name + "-" + suffix for name in kitchen.BOOKS for suffix in ("client-lock", "server-lock", "released"))
         required.update(name + "-server-bread" for name in kitchen.CRAFTING)
+        if mc != "1.20.1":
+            frames.update({kitchen.BOARD, kitchen.BOARD + "-result"})
+            required.update(kitchen.BOARD + "-" + key for key in ("captured-session", "menu-type", "window-size-positive",
+                                                                    "delivery", "session-closed",
+                                                                    "vanilla-table" if mc == "1.21.1" else "api-definition"))
         if mc.startswith("1.21."):
             required.update(name + "-server-cursor" for name in kitchen.CRAFTING)
     elif scenario == "kitchen":
