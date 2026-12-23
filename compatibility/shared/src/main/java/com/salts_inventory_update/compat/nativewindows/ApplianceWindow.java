@@ -14,8 +14,11 @@ abstract class ApplianceWindow implements DesktopNativeTemplate<AbstractContaine
     private static final String SLIDER = FurnitureAppliance.ROOT + "client.gui.widget.OnOffSlider";
     private static final String WITHDRAW = FurnitureAppliance.ROOT + "client.gui.widget.IconButton";
     private static final Component NO_POWER = Component.translatable("gui.refurbished_furniture.no_power");
+    private static final Component EXPERIENCE = Component.translatable("gui.refurbished_furniture.withdraw_experience");
     private final FurnitureAppliance appliance;
     private Method powered;
+    private DesktopWindowBounds withdrawal;
+    private boolean canWithdraw;
 
     ApplianceWindow(FurnitureAppliance appliance) { this.appliance = appliance; }
 
@@ -34,7 +37,17 @@ abstract class ApplianceWindow implements DesktopNativeTemplate<AbstractContaine
                 throw new IllegalStateException("Cannot read appliance power state", failure);
             }
         }
-        return layout(appliance, c.nativeView(), banner);
+        var plan = layout(appliance, c.nativeView(), banner);
+        if (appliance == FurnitureAppliance.RECYCLER) {
+            withdrawal = null;
+            for (var widget : c.nativeView().widgets()) {
+                if (!widget.visible() || !widget.type().equals(WITHDRAW)) continue;
+                var placements = plan.placements(widget.bounds());
+                if (placements.size() == 1) withdrawal = placements.get(0).bounds();
+                canWithdraw = widget.active();
+            }
+        }
+        return plan;
     }
 
     static DesktopNativeLayout layout(FurnitureAppliance appliance, DesktopNativeView view, int banner) {
@@ -67,6 +80,18 @@ abstract class ApplianceWindow implements DesktopNativeTemplate<AbstractContaine
             if (widget.visible() && layout.placements(widget.bounds()).isEmpty()) return NativeWindowPolish.machine(view);
         }
         return layout;
+    }
+
+    /** The 1.21.11+ IconButton positions its icon for a caption but finishes extraction without
+     * drawing that caption. Use the same four-pixel gap and translated text as the older renderer. */
+    protected final void drawWithdrawalCaption(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+        if (withdrawal == null) return;
+        int width = c.fontWidth(EXPERIENCE);
+        int left = Math.max(2, (withdrawal.width() - width - 14) / 2 + 14);
+        int x = c.contentX() + withdrawal.x() + left;
+        int y = c.contentY() + withdrawal.y() + (withdrawal.height() - 8) / 2;
+        c.text(c.trimToWidth(EXPERIENCE.getString(), withdrawal.width() - left - 2), x, y,
+            canWithdraw ? 0xFFFFFFFF : 0xFFA0A0A0, true);
     }
 
     protected final int action(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, int button) {

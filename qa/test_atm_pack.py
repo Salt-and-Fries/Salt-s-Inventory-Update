@@ -15,12 +15,26 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from atm import pack
+from atm import pack, reference
 
 
 def pin(fid, path, data):
     return {"file": fid, "path": path, "size": len(data),
             "sha512": hashlib.sha512(data).hexdigest()}
+
+
+class CapturePlan(unittest.TestCase):
+    def test_gson_round_trip_includes_false_primitive_fields(self):
+        for scenario, loader, expected in (("appliances", "neoforge", False),
+                                           ("rsroutes", "neoforge", True),
+                                           ("rsroutes", "fabric", False)):
+            with self.subTest(scenario=scenario, loader=loader):
+                plan = reference.capture_plan(scenario, "1.21.1", loader)
+                emitted = json.loads(json.dumps(plan))
+                self.assertEqual(set(emitted), {"scenario", "minecraft", "blocks", "items", "refinedStick"})
+                self.assertIs(emitted["refinedStick"], expected)
+                self.assertEqual(list(emitted["blocks"]), list(reference.blocks(scenario, "1.21.1", loader=loader)))
+                self.assertEqual(emitted, plan)
 
 
 class PackLocks(unittest.TestCase):

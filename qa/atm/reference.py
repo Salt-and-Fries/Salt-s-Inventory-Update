@@ -606,6 +606,27 @@ def verify(plan, expected, output):
     return {"frames": hashes, "elapsedMs": report["elapsedMs"]}
 
 
+def capture_plan(scenario, mc, loader, cable_boundary=False):
+    """Keep every Plan field explicit, including Java primitive defaults serialized by Gson."""
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
+            "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
+                     aenet.items(mc) if scenario == "aenet" else
+                     aeflux.ITEMS if scenario == "aeflux" else
+                     aekeys.items(mc) if scenario == "aekeys" else
+                     aearcane.ITEMS if scenario == "aearcane" else
+                     enderio.filters(mc) if scenario == "endfilter" else
+                     refined.UNIVERSAL if scenario == "rstiers" else
+                     refined.ADDON_ITEMS if scenario == "rsaddons" else
+                     refined.CLASSIC_ITEMS if scenario == "rsclassic" else
+                     refined.ITEMS if scenario == "rsroutes" else
+                     client.PANELS["magnets"].ITEMS if scenario == "magnets" else
+                     sticks.ITEMS if scenario == "sticks" else
+                     mekanism.DEVICES if scenario == "mekdevices" else
+                     energized.ITEMS if scenario == "energized" else {}}
+    plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"
+    return plan
+
+
 def launch(profile, cable_boundary=False):
     scenario = profile.split("-")[0]
     if cable_boundary and scenario != "powah":
@@ -623,22 +644,7 @@ def launch(profile, cable_boundary=False):
         fabric.native_inputs(directory / "game", fixture)
     output = directory / "reference"
     output.mkdir()
-    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
-            "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
-                     aenet.items(mc) if scenario == "aenet" else
-                     aeflux.ITEMS if scenario == "aeflux" else
-                     aekeys.items(mc) if scenario == "aekeys" else
-                     aearcane.ITEMS if scenario == "aearcane" else
-                     enderio.filters(mc) if scenario == "endfilter" else
-                     refined.UNIVERSAL if scenario == "rstiers" else
-                     refined.ADDON_ITEMS if scenario == "rsaddons" else
-                     refined.CLASSIC_ITEMS if scenario == "rsclassic" else
-                     refined.ITEMS if scenario == "rsroutes" else
-                     client.PANELS["magnets"].ITEMS if scenario == "magnets" else
-                     sticks.ITEMS if scenario == "sticks" else
-                     mekanism.DEVICES if scenario == "mekdevices" else
-                     energized.ITEMS if scenario == "energized" else {}}
-    plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"
+    plan = capture_plan(scenario, mc, loader, cable_boundary)
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

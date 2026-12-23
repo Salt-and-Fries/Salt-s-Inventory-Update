@@ -83,6 +83,9 @@ public final class ReviewedNativeWindows {
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
             for (var appliance : FurnitureAppliance.values())
                 NativeWindowPolish.installTemplate(FurnitureAppliance.MOD, appliance.id, () -> new ApplianceWindow(appliance) {
+                    @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        drawWithdrawalCaption(c);
+                    }
                     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, boolean twice) {
                         int operation = action(c, event.x(), event.y(), event.button());

@@ -7673,7 +7673,8 @@ public final class InWorldGameplayHarness {
             boolean[] initial = new boolean[1];
             add(name + "-ready", () -> {}, () -> activeWindow != null, () -> {
                 var session = currentSession();
-                check(name + "-route", session.menu().getType() == registryValue("MENU", fixture.menu)
+                check(name + "-route", session.specialKind() == DesktopPackets.SPECIAL_AUTOMATIC_NATIVE
+                    && session.menu().getType() == registryValue("MENU", fixture.menu)
                     && session.menu().slots.size() == fixture.slots + 36);
                 for (int i = 0; i < fixture.slots; i++) {
                     var point = slotPoint(i);
