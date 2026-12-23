@@ -1,0 +1,65 @@
+package com.salts_inventory_update.internal.desktop;
+
+import com.salts_inventory_update.api.desktop.DesktopItemSources.Source;
+import java.util.List;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+final class DesktopItemSourceGroupTest {
+    @BeforeAll static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    private static Source source(int slot, Item item) {
+        return new Source(slot, "held/" + slot, new ItemStack(item), stack -> stack.is(item));
+    }
+
+    @Test void bothHandsRemainProtectedForEveryLeaseAndCloseTogether() {
+        var inventory = new Inventory(null);
+        var slots = List.of(source(3, Items.CLOCK), source(Inventory.SLOT_OFFHAND, Items.COMPASS));
+        inventory.setItem(3, new ItemStack(Items.CLOCK));
+        inventory.setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.COMPASS));
+        var first = DesktopItemSourceLocks.acquireSources(inventory, slots);
+        var second = DesktopItemSourceLocks.acquireSources(inventory, slots);
+        assertTrue(first.isValid());
+        first.close();
+        first.close();
+        assertFalse(first.isValid());
+        assertTrue(second.isValid());
+        inventory.setItem(Inventory.SLOT_OFFHAND, ItemStack.EMPTY);
+        assertFalse(second.isValid());
+        second.close();
+
+        // Reusing slot identities with new matchers exposes any lingering lease.
+        inventory.setItem(3, new ItemStack(Items.BRICK));
+        inventory.setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.COAL));
+        var reopened = DesktopItemSourceLocks.acquireSources(inventory,
+                List.of(source(3, Items.BRICK), source(Inventory.SLOT_OFFHAND, Items.COAL)));
+        assertTrue(reopened.isValid());
+        inventory.setItem(3, ItemStack.EMPTY);
+        assertFalse(reopened.isValid());
+        reopened.close();
+    }
+
+    @Test void invalidSecondSourceLeavesNoPartialAcquisition() {
+        var inventory = new Inventory(null);
+        for (int slot : List.of(0, inventory.getContainerSize())) {
+            assertThrows(IllegalArgumentException.class, () -> DesktopItemSourceLocks.acquireSources(inventory,
+                    List.of(source(0, Items.CLOCK), source(slot, Items.COMPASS))));
+        }
+        inventory.setItem(0, new ItemStack(Items.DIAMOND));
+        inventory.setItem(1, new ItemStack(Items.BOOK));
+        var lease = DesktopItemSourceLocks.acquireSources(inventory,
+                List.of(source(0, Items.DIAMOND), source(1, Items.BOOK)));
+        assertTrue(lease.isValid());
+        lease.close();
+    }
+}

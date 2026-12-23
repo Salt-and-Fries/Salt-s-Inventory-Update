@@ -912,6 +912,7 @@ public interface RecipeBrowserView {
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop/DesktopItemSources.java).
 
 ```java
+import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -926,12 +927,16 @@ public final class DesktopItemSources {
     @FunctionalInterface public interface Resolver {
         @Nullable Source resolve(Player player, AbstractContainerMenu menu);
     }
+    @FunctionalInterface public interface MultiResolver {
+        List<Source> resolve(Player player, AbstractContainerMenu menu);
+    }
     public record Source(int inventorySlot, String identity, ItemStack fingerprint, Predicate<ItemStack> identityMatcher) {
         public Source(int inventorySlot, String identity, ItemStack fingerprint);
         public Source(int inventorySlot, String identity, ItemStack fingerprint, Predicate<ItemStack> identityMatcher);
         @Override public ItemStack fingerprint();
     }
     public static void register(MenuType<?> type, Resolver resolver);
+    public static void registerMultiple(MenuType<?> type, MultiResolver resolver);
     public static boolean isInventorySlotLocked(Player player, int slot);
     public static boolean isSelectedSlotLocked(Player player);
     public static boolean isOffhandSlotLocked(Player player);

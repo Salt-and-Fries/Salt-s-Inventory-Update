@@ -1,12 +1,14 @@
 package com.salts_inventory_update.internal.desktop;
 
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
+import com.salts_inventory_update.api.desktop.DesktopItemSources.MultiResolver;
 import com.salts_inventory_update.api.desktop.DesktopItemSources.Resolver;
 import com.salts_inventory_update.api.desktop.DesktopItemSources.Source;
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -25,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * inferred native menus and explicit integration leases.
  */
 public final class DesktopItemSourceLocks {
-    private static final Map<MenuType<?>, Resolver> RESOLVERS = new IdentityHashMap<>();
+    private static final Map<MenuType<?>, MultiResolver> RESOLVERS = new IdentityHashMap<>();
     private static final Map<MenuType<?>, DesktopExternalItemSources.Resolver> EXTERNAL = new IdentityHashMap<>();
     // Entity equality compares numeric IDs, which are shared across client/server and reused on respawn.
     // A lease protects only the inventory instance that was present at acquisition.
@@ -41,6 +43,14 @@ public final class DesktopItemSourceLocks {
     }
 
     public static synchronized void register(MenuType<?> menuType, Resolver resolver) {
+        if (resolver == null) throw new IllegalArgumentException("Missing desktop item source resolver");
+        registerMultiple(menuType, (player, menu) -> {
+            var source = resolver.resolve(player, menu);
+            return source == null ? List.of() : List.of(source);
+        });
+    }
+
+    public static synchronized void registerMultiple(MenuType<?> menuType, MultiResolver resolver) {
         register(RESOLVERS, menuType, resolver);
     }
 
@@ -63,7 +73,7 @@ public final class DesktopItemSourceLocks {
     }
 
     public static Lease acquire(Player player, AbstractContainerMenu menu) {
-        Resolver resolver;
+        MultiResolver resolver;
         DesktopExternalItemSources.Resolver external;
         MenuType<?> type = menuType(menu);
         synchronized (DesktopItemSourceLocks.class) {
@@ -72,10 +82,9 @@ public final class DesktopItemSourceLocks {
         }
         if (resolver == null && external == null) return NOOP_LEASE;
 
-        // A null result means this menu has no item backing. A broken resolver must instead
-        // reach the existing session-open rollback so an unprotected menu cannot be published.
-        Source source = resolver == null ? null : resolver.resolve(player, menu);
-        if (source == null) {
+        // An invalid group must abort opening before any lock becomes visible.
+        List<Source> sources = resolver == null ? List.of() : List.copyOf(resolver.resolve(player, menu));
+        if (sources.isEmpty()) {
             var lease = external == null ? null : external.acquire(player, menu);
             if (lease == null) return NOOP_LEASE;
             return new Lease() {
@@ -99,24 +108,36 @@ public final class DesktopItemSourceLocks {
                 }
             };
         }
-        Inventory inventory = PhysicalPlayerInventory.get(player);
-        if (source.inventorySlot() >= inventory.getContainerSize()) {
-            throw new IllegalArgumentException("Desktop item source outside player inventory");
-        }
+        return acquireSources(PhysicalPlayerInventory.get(player), sources);
+    }
 
-        SourceKey key = new SourceKey(source.inventorySlot(), source.identity());
+    static Lease acquireSources(Inventory inventory, List<Source> sources) {
+        int size = inventory.getContainerSize();
+        if (sources.size() > size) throw new IllegalArgumentException("Too many desktop item sources");
+        var keys = new SourceKey[sources.size()];
+        for (int i = 0; i < keys.length; i++) {
+            var source = sources.get(i);
+            int slot = source.inventorySlot();
+            if (slot >= size) throw new IllegalArgumentException("Desktop item source outside player inventory");
+            for (int j = 0; j < i; j++)
+                if (keys[j].inventorySlot == slot) throw new IllegalArgumentException("Duplicate desktop item source slot");
+            keys[i] = new SourceKey(slot, source.identity());
+        }
         synchronized (DesktopItemSourceLocks.class) {
             var playerLocks = ACTIVE.getOrDefault(inventory, Map.of());
-            ActiveLock active = playerLocks.get(key);
-            if (active == null) {
-                var updated = new HashMap<>(playerLocks);
-                updated.put(key, new ActiveLock(source.identityMatcher()));
-                ACTIVE.put(inventory, Map.copyOf(updated));
-            } else {
-                active.references++;
+            Map<SourceKey, ActiveLock> updated = null;
+            for (int i = 0; i < keys.length; i++) {
+                ActiveLock active = playerLocks.get(keys[i]);
+                if (active == null) {
+                    if (updated == null) updated = new HashMap<>(playerLocks);
+                    updated.put(keys[i], new ActiveLock(sources.get(i).identityMatcher()));
+                } else {
+                    active.references++;
+                }
             }
+            if (updated != null) ACTIVE.put(inventory, Map.copyOf(updated));
         }
-        return new ActiveLease(inventory, key);
+        return new ActiveLease(inventory, keys);
     }
 
     public static boolean isInventorySlotLocked(Player player, int inventorySlot) {
@@ -199,20 +220,20 @@ public final class DesktopItemSourceLocks {
         return PhysicalPlayerInventory.get(player).getItem(key.inventorySlot);
     }
 
-    private static void release(Inventory inventory, SourceKey key) {
+    private static void release(Inventory inventory, SourceKey[] keys) {
         Map<SourceKey, ActiveLock> playerLocks = ACTIVE.get(inventory);
-        if (playerLocks == null) {
-            return;
+        if (playerLocks == null) return;
+        Map<SourceKey, ActiveLock> updated = null;
+        for (var key : keys) {
+            ActiveLock active = playerLocks.get(key);
+            if (active != null && --active.references == 0) {
+                if (updated == null) updated = new HashMap<>(playerLocks);
+                updated.remove(key);
+            }
         }
-        ActiveLock active = playerLocks.get(key);
-        if (active == null) {
-            return;
-        }
-        if (--active.references <= 0) {
-            playerLocks = new HashMap<>(playerLocks);
-            playerLocks.remove(key);
-            if (playerLocks.isEmpty()) ACTIVE.remove(inventory);
-            else ACTIVE.put(inventory, Map.copyOf(playerLocks));
+        if (updated != null) {
+            if (updated.isEmpty()) ACTIVE.remove(inventory);
+            else ACTIVE.put(inventory, Map.copyOf(updated));
         }
     }
 
@@ -243,12 +264,29 @@ public final class DesktopItemSourceLocks {
 
     private static final class ActiveLease implements Lease {
         private final Inventory inventory;
-        private final SourceKey key;
-        private boolean closed;
+        private final SourceKey[] keys;
+        private volatile boolean closed;
 
-        private ActiveLease(Inventory inventory, SourceKey key) {
+        private ActiveLease(Inventory inventory, SourceKey[] keys) {
             this.inventory = inventory;
-            this.key = key;
+            this.keys = keys;
+        }
+
+        @Override public boolean isValid() {
+            // Single-source validity stays with the menu. A dual editor can
+            // keep its original hand even if its second source has disappeared.
+            if (closed || keys.length == 1) return !closed;
+            Map<SourceKey, ActiveLock> locks;
+            synchronized (DesktopItemSourceLocks.class) {
+                locks = ACTIVE.getOrDefault(inventory, Map.of());
+            }
+            for (var key : keys) {
+                var active = locks.get(key);
+                if (active == null || key.inventorySlot >= inventory.getContainerSize()) return false;
+                var current = inventory.getItem(key.inventorySlot);
+                if (current.isEmpty() || !active.matches(current)) return false;
+            }
+            return true;
         }
 
         @Override
@@ -258,7 +296,7 @@ public final class DesktopItemSourceLocks {
                     return;
                 }
                 this.closed = true;
-                release(this.inventory, this.key);
+                release(inventory, keys);
             }
         }
     }
