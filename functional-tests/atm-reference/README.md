@@ -657,6 +657,26 @@ runs also load ATM10's Invasive Optimizations and compare the AE2 fuzzy key
 damage limit to the linked item. No placement, undo, preview or timing
 measurement is implied.
 
+## Refined Construction Sticks
+
+The two NeoForge versions use the same six-button Construction Sticks options
+screen and different controller interactions. On 1.21.1, Refined Sticks 1.2.2
+requires crouching before using the Diamond Stick on the controller. An ordinary
+click opened the controller instead, on both clients. The 2.0.7 release in
+ATM11 accepts a direct click.
+
+| Game | Commit | Original | SIU | SIU checks |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | `8e16341b` | [51227656373](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227656373) | [51227661342](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227661342) | 148 |
+| 26.1.2 | `68d78aac` | [51226092072](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226092072) | [51226097566](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226097566) | 147 |
+
+After binding, the options shortcut opened without a container. Side-by-side
+review of the options, change and reopen frames showed the same button bounds
+and colored labels. Both clients preserved the change from None to Left/Right.
+The probe checked the linked and unlinked Shift text and read both the target
+position and restriction back from the server stack. This does not cover
+building, undo or pulling stock from the linked network.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

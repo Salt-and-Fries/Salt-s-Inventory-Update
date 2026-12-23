@@ -26,12 +26,13 @@ final class ClassicLayout {
         if (titleEnd > 8 && !view.screenType().endsWith(".InterfaceScreen"))
             plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
         // The publisher's bottom textures start below the stretched rows.
-        // The frame steps in after three pixels, or after the second pattern
-        // slot. Omit the old border while keeping both pattern cells whole.
+        // Start in the empty margin immediately below the scrollbar or
+        // second pattern cell. The stretched frame otherwise leaves a dark
+        // horizontal pixel row just above its lower-right step.
         if (gridType == GridType.CRAFTING)
-            plan.hide(new DesktopWindowBounds(173, image.height() - 156 + 3, 16, 57));
+            plan.hide(new DesktopWindowBounds(172, image.height() - 156 + 1, 17, 59));
         if (gridType == GridType.PATTERN)
-            plan.hide(new DesktopWindowBounds(173, image.height() - 169 + 61, 16, 12));
+            plan.hide(new DesktopWindowBounds(172, image.height() - 169 + 59, 17, 14));
         if (image.width() > width) {
             int rail = grid ? 197 : 180;
             int height = view.slots().stream().filter(s -> !s.player() && s.bounds().x() >= rail)

@@ -78,7 +78,7 @@ final class RefinedClassicTest {
                 var player = slot(7, 7, end + (pattern ? 85 : 72), true);
                 var view = new DesktopNativeView("rs.GridScreen", image, image, List.of(player), List.of());
                 var plan = ClassicLayout.compose(view, type);
-                assertTrue(plan.sourceAt(175 - 4, end + (pattern ? 62 : 6) - 4).isEmpty());
+                assertTrue(plan.sourceAt(175 - 4, end + (pattern ? 59 : 1) - 4).isEmpty());
                 if (pattern) {
                     for (int input : List.of(3, 39))
                         assertEquals(1, plan.placements(new DesktopWindowBounds(171, end + input, 18, 18)).size());

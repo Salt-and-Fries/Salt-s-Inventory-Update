@@ -175,12 +175,61 @@ client exercises the single-window path. The initial Forge layout and
 fragment tests passed in [51221792626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221792626) at
 `9842f1948d242df590258c6f4fdffba41d070280`.
 
+The original Forge run [51223033258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223033258)
+at `5e59f7cac04a5c352dbd08f472ac210687dcf9a2` and the packaged
+run [51224507983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224507983) at
+`eae463a1b849a2adbf36022ad76f7fc5524d6d7a` passed the 26 block routes.
+The latter passed 267 checks. The paired sheets [51225845396](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225845396)
+show the 32-stone deposit, extraction and resource tooltip, storage
+priority editor, disk rails, constructor controls and grid layouts.
+The Forge Grid client factory originally returned no slots while the
+server sent 40. It now creates the same initial slots as the server
+before the publisher resizes them at screen initialization. The review
+also identified an untranslated Interface title and a missing Import
+label. The corrected Interface keeps both operation labels. The stepped
+lower-right corners of the Crafting and Pattern Grids required an
+additional crop beyond these first comparisons.
+
+The expanded original run [51224874076](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224874076) at
+`bc63ac0fa76091ba469f7341f3bf98a0a6b98fe7` captured 35 frames.
+The packaged run [51225829664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225829664) at
+`390085693d693225451474917536d39caa167f9e` captured 37 frames and
+passed 331 checks. The five additional items were the Filter, Portable
+Grid, Wireless Grid, Wireless Fluid Grid and Wireless Crafting Monitor.
+Both clients checked the original items after closing. SIU also verified
+source locks and that changing one of two identical storage windows to
+priority 1 left the independent window at priority 0.
+
+### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
+
+`rstiers` covers seven machine families at each of four Cable Tiers
+levels on NeoForge and Fabric. NeoForge also opens Extra Storage's two
+advanced transfer machines, four crafter levels and one storage block
+of each resource type, plus Extra Disks' item and fluid blocks. All
+clients bind and open the creative Wireless Universal Grid. The
+observer records the actual base wireless menu and Extra Disks' base
+storage menus. The Extra Storage 6.1.0 archive is a separate release
+for 26.1.2 and is absent from ATM11's lock. Eight separately registered
+Extra Storage capacity variants use the same two storage designs.
+
+The original runs [51225570015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225570015), [51225576492](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225576492),
+[51225581243](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225581243) and [51225586921](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225586921)
+failed the expected menu check after completing their captures. In both
+Cable Tiers 0.7.1 and 1.0.3 the Disk Interface server constructor and
+screen factory have the disk type, but its client constructor passes the
+same tier's Destructor type. The original observer now asserts both the
+exact wrong client ID and the real Disk Interface screen. SIU corrects
+only that constructor lookup and requires the actual Disk Interface ID.
+The correction stops applying when the publisher removes the wrong lookup.
+The initial cross-target unit checks [51227156650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227156650)
+passed at `fa275be4bc11d51a198efaf5e1ca79f439718b25`.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not
 establish full-pack playability, dedicated-server behavior, performance,
-or visual acceptance at other GUI scales. Refined Storage 1.12.4 uses
-a different menu and channel model and is outside the above evidence.
+or visual acceptance at other GUI scales. The Forge evidence for 1.12.4
+is confined to its own profiles and does not validate its older add-ons.
 For manual follow-up, use a populated network and check grid search,
 filter drag, recipe transfers and stack splitting. Bind and reopen a
 wireless screen after changing dimensions. In two overlapping terminals,
