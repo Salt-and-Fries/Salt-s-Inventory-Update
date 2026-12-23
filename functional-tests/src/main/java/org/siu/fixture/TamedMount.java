@@ -39,7 +39,11 @@ public enum TamedMount {
     }
 
     public Item cargo() {
-        return chest ? Items.DIAMOND : this == DRAGON ? Items.WHITE_BANNER : Items.SADDLE;
+        if (chest) return Items.DIAMOND;
+        var key = this == DRAGON ? "minecraft:white_banner" : "minecraft:saddle";
+        var items = BuiltInRegistries.ITEM;
+        return items.stream().filter(item -> key.equals(String.valueOf(items.getKey(item)))).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing mount equipment " + key));
     }
 
     public int count() { return chest ? 7 : 1; }
