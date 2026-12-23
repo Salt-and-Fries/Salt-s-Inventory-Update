@@ -560,6 +560,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "dire":
         required.update({name: route[0] for name, route in client.dire.ROUTES.items()})
+        required.update({name: client.dire.ROUTES[owner][0] for name, owner in client.dire.FRAMES.items()})
         item_screens.update({item: client.dire.ROUTES[name][0] for name, item in client.dire.ITEMS.items()})
     if plan["scenario"] == "laserio":
         for label, item in client.laserio.items(plan["minecraft"]).items():
@@ -964,8 +965,9 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("dire-"):
-            _, expected_item_menu, count = client.dire.ROUTES[label]
-            expected_source = client.dire.BLOCKS.get(label, item)
+            owner = client.dire.FRAMES.get(label, label)
+            _, expected_item_menu, count = client.dire.ROUTES[owner]
+            expected_source = client.dire.BLOCKS.get(owner, item)
             if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):
                 raise RuntimeError(f"Wrong Just Dire Things editor {label}: {frame}")
         if label.startswith("laser-"):

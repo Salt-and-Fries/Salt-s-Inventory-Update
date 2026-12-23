@@ -2194,6 +2194,51 @@ final class NativeReference {
         }
     }
 
+    private void direControls(String name, String id) {
+        if (name.equals(DireFixture.BREAKER)) {
+            steps.add(new Step("dire-breaker-crouch", () -> Client.click(containerScreen(), 15, 25),
+                    () -> DireFixture.state(containerScreen(), "sneaking", true), 6, () -> {}));
+            steps.add(new Step("dire-breaker-settings", () -> Client.click(containerScreen(), 123, 43),
+                    () -> DireFixture.state(containerScreen(), "direction", 1), 7,
+                    () -> capture("dire-breaker-settings", id)));
+            steps.add(new Step("dire-breaker-authority", () -> server(p ->
+                    require(DireFixture.breaker(p.containerMenu), "Breaker settings lost")), () -> true, 5, () -> {}));
+        }
+        if (name.equals(DireFixture.HOLDER)) {
+            for (boolean send : new boolean[]{true, false}) {
+                String frame = send ? "dire-holder-sent" : "dire-holder-restored";
+                steps.add(new Step(frame, () -> Client.click(containerScreen(), send ? 141 : 33, 89),
+                        () -> DireFixture.sent(mc.player.containerMenu, mc.player, send), 9, () -> capture(frame, id)));
+                steps.add(new Step(frame + "-authority", () -> server(p ->
+                        require(DireFixture.sent(p.containerMenu, p, send), "Transfer lost")), () -> true, 5, () -> {}));
+            }
+        }
+        if (!name.equals(DireFixture.SENSOR)) return;
+        for (boolean set : new boolean[]{true, false}) {
+            int target = set ? 9 : 0;
+            String step = set ? "dire-sensor-pickup" : "dire-sensor-sample";
+            steps.add(new Step(step + "-aim", () -> {
+                var slot = mc.player.containerMenu.getSlot(target);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(target), 5, () -> {}));
+            steps.add(new Step(step, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3
+                            && (set || DireFixture.stairs(mc.player.containerMenu.getSlot(0).getItem(), 1)), 7, () -> {}));
+        }
+        steps.add(new Step("dire-sensor-return-aim", () -> {
+            var slot = mc.player.containerMenu.getSlot(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(9), 5, () -> {}));
+        steps.add(new Step("dire-sensor-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && DireFixture.sensor(mc.player.containerMenu, mc.player), 6, () -> {}));
+        steps.add(new Step("dire-sensor-state-aim", () -> Client.hover(mc, containerScreen(), 16, 62),
+                () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(0), 5, () -> {}));
+        steps.add(new Step("dire-sensor-states", () -> Client.click(containerScreen(), 16, 62, 1),
+                () -> DireFixture.state(containerScreen(), "showBlockStates", true), 8, () -> capture("dire-sensor-states", id)));
+        steps.add(new Step("dire-sensor-authority", () -> server(p -> require(DireFixture.sensor(p.containerMenu, p),
+                "Sensor consumed the sample")), () -> true, 5, () -> {}));
+    }
+
     private void laserSetting(int x, int y) {
         var screen = Client.screen(mc);
         Client.clickAbsolute(screen, (screen.width - 176) / 2 + x, (screen.height - 181) / 2 + y);
@@ -3388,6 +3433,8 @@ final class NativeReference {
                         () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
             }
         }
+        if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
+                () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
         if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
                 () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID))),
                 () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
@@ -3467,6 +3514,7 @@ final class NativeReference {
         if (name.startsWith("villager-")) villagerControls(name, id);
         if (name.startsWith("gadget-")) gadgetControls(name, id);
         if (name.equals(LaserFixture.NODE)) laserNode(id);
+        if (name.startsWith("dire-")) direControls(name, id);
         if (name.startsWith("quarry-")) quarryControls(name, id);
         if (name.startsWith("mystical-")) mysticalControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);

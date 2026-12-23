@@ -3802,6 +3802,10 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+        if (DireFixture.needsStack(label)) add(label + "-seed", () -> server(() -> {
+            DireFixture.seed(player());
+            return null;
+        }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
         if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
             LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID));
             return null;
@@ -4066,6 +4070,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("gadget-")) gadgetControls(label);
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
+        if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
             addMysticalControls(label);
@@ -7548,6 +7553,48 @@ public final class InWorldGameplayHarness {
         activeWindow = windowSession(activeSession.sessionId());
         check(frame + "-owner", activeWindow != null && field(activeWindow, "apiDefinition") != null && carried() == 0);
         capture(frame);
+    }
+
+    private static void direControls(String label) {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        if (label.equals(DireFixture.BREAKER)) {
+            add("dire-breaker-crouch", () -> clickProjected(new DesktopWindowBounds(15, 25, 1, 1), -1),
+                    () -> DireFixture.state(owner.get(), "sneaking", true), () -> {}, 6);
+            add("dire-breaker-settings", () -> clickProjected(new DesktopWindowBounds(123, 43, 1, 1), -1),
+                    () -> DireFixture.state(owner.get(), "direction", 1), () -> capture("dire-breaker-settings"), 7);
+            add("dire-breaker-authority", () -> server(() -> DireFixture.breaker(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("dire-breaker-settings-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (label.equals(DireFixture.HOLDER)) {
+            for (boolean send : new boolean[]{true, false}) {
+                String name = send ? "dire-holder-sent" : "dire-holder-restored";
+                add(name, () -> clickProjected(new DesktopWindowBounds(send ? 141 : 33, 89, 1, 1), -1),
+                        () -> DireFixture.sent(currentSession().menu(), mc.player, send), () -> capture(name), 9);
+                add(name + "-authority", () -> server(() -> DireFixture.sent(serverMenu(), player(), send)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
+        if (!label.equals(DireFixture.SENSOR)) return;
+        addTankInventory(label);
+        add("dire-sensor-pickup", () -> {
+            moveQaWindow(activeWindow, 148, 45);
+            pickPlayer(9);
+        }, () -> carried() == 3, () -> {}, 6);
+        add("dire-sensor-sample", () -> clickSlot(0, left()), () -> carried() == 3
+                && DireFixture.stairs(currentSession().menu().getSlot(0).getItem(), 1), () -> {}, 7);
+        add("dire-sensor-return", () -> pickPlayer(9), () -> carried() == 0
+                && DireFixture.sensor(currentSession().menu(), mc.player), () -> {}, 6);
+        add("dire-sensor-states", () -> clickSlot(0, right()),
+                () -> DireFixture.state(owner.get(), "showBlockStates", true), () -> {
+            var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+            check("dire-sensor-properties", layout.placements(new DesktopWindowBounds(-125, -21, 90, 87)).stream()
+                    .anyMatch(p -> p.exterior() && p.interactive()));
+            capture("dire-sensor-states");
+        }, 8);
+        add("dire-sensor-authority", () -> server(() -> DireFixture.sensor(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check("dire-sensor-states-server", Boolean.TRUE.equals(task.join())), 5);
+        add("dire-sensor-dismiss", () -> clickSlot(0, right()),
+                () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
     }
 
     private static void laserNodeControls() {

@@ -29,6 +29,10 @@ ROUTES = {"dire-" + name.lower(): (PKG + name + "Screen",
 ROUTES.update({"dire-" + name.lower(): (PKG + name + "Screen", PREFIX + menu, slots)
                for name, (_, menu, slots) in TOOLS.items()})
 
+FRAMES = {"dire-breaker-settings": "dire-blockbreakert2",
+          "dire-holder-sent": "dire-inventoryholder", "dire-holder-restored": "dire-inventoryholder",
+          "dire-sensor-states": "dire-sensort2"}
+
 
 def stage(version, game):
     ten = version == "1.21.1"
