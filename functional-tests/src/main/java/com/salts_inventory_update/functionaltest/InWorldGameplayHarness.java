@@ -3647,6 +3647,10 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
+                if (label.equals("fb-double")) {
+                    org.siu.fixture.FramingFixture.doubleChest(level, pos, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("pipe-md-")) {
                     PipeFixture.prepareIo(p, level, pos, (net.minecraft.world.level.block.Block) block,
                             (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)), label);
@@ -4029,6 +4033,22 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
+            if (label.startsWith("fb-") || label.equals("tf-uncraft")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                int count = switch (label) {
+                    case "fb-chest", "fb-secret" -> 63;
+                    case "fb-double" -> 90;
+                    case "fb-encoder" -> 43;
+                    case "tf-uncraft" -> 56;
+                    case "fb-saw", "fb-powered" -> 41;
+                    default -> throw new IllegalArgumentException(label);
+                };
+                check(label + "-slots", menu.slots.size() == count && menu.slots.stream().filter(slot ->
+                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, slot, mc.player.getInventory())).count() == 36);
             }
             if (label.startsWith("rf-")) checkMcJtyLayout(label);
             if (label.startsWith("neural-")) {
@@ -6377,6 +6397,22 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("framing")) {
+            addContainer("fb-chest", "framedblocks:framed_chest", 0, "framedblocks:framed_chest");
+            addContainer("fb-secret", "framedblocks:framed_secret_storage", 0, "framedblocks:framed_chest");
+            addContainer("fb-double", "framedblocks:framed_chest", 0, "framedblocks:framed_double_chest");
+            addContainer("fb-saw", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
+            addContainer("fb-powered", "framedblocks:powered_framing_saw", 0, "framedblocks:powered_framing_saw");
+            return;
+        }
+        if (SCENARIO.equals("framingae")) {
+            addContainer("fb-encoder", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
+            return;
+        }
+        if (SCENARIO.equals("uncraft")) {
+            addContainer("tf-uncraft", "twilightforest:uncrafting_table", 0, "twilightforest:uncrafting");
             return;
         }
         if (SCENARIO.equals("flow")) {

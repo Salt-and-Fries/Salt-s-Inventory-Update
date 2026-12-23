@@ -3592,6 +3592,10 @@ final class NativeReference {
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
             }
+            if (name.equals("fb-double")) {
+                org.siu.fixture.FramingFixture.doubleChest(Client.level(p), origin, Client.block(id));
+                return;
+            }
             if (name.startsWith("pipe-md-")) {
                 PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)), name);
                 return;
