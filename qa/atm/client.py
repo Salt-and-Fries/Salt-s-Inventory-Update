@@ -482,7 +482,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("restored", "server-restored", "state-restored"))
         required.update({"security-boat-menu-type", "security-boat-server", "security-boat-client",
                          "security-boat-close", "security-boat-remove"})
-        required.update(("security-boat-reopen", "security-boat-release", "sc-keycard_reader-revoked",
+        required.update(("security-boat-reopen", "security-boat-release", "sc-keycard_reader-guest-allowed",
+                         "sc-keycard_reader-revoked",
                          "sc-keycard_reader-returned", "sc-projector-detached"))
         required.update(("sc-storage-stored", "sc-storage-revoked"))
         frames.update(label + "-active" for label in security.ACTIVE)

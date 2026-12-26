@@ -10,6 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 record WitcheryWindow(WitcheryMachines machine) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     static void install() {
         WitcheryMachines.bind();
+        for (var trader : WitcheryTraders.values())
+            NativeWindowPolish.installTemplate(WitcheryMachines.MOD, trader.id, () -> new WitcheryTradeWindow(trader));
         for (var machine : WitcheryMachines.values())
             NativeWindowPolish.installTemplate(WitcheryMachines.MOD, machine.id, () -> new WitcheryWindow(machine));
     }

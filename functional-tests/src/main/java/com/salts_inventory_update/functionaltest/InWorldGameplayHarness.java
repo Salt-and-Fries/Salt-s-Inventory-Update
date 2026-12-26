@@ -82,6 +82,7 @@ import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
+import org.siu.fixture.WitchTrade;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -3680,8 +3681,9 @@ public final class InWorldGameplayHarness {
                 var level=serverLevel(p);
                 // Replacing a furnace drops installed augments. Picking one up
                 // turns the next empty-hand use into an in-world upgrade.
-                if (SCENARIO.equals("furnaces") && level.getBlockEntity(pos) instanceof Container oldFurnace)
-                    oldFurnace.clearContent();
+                if ((SCENARIO.equals("furnaces") || SCENARIO.equals("decor"))
+                        && level.getBlockEntity(pos) instanceof Container previous)
+                    previous.clearContent();
                 if (label.startsWith("de-")) {
                     DraconicFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -5015,7 +5017,8 @@ public final class InWorldGameplayHarness {
                 }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
             }
             if (SCENARIO.equals("decor")) {
-                if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage();
+                if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage("decor");
+                if (label.equals(FurnitureFixture.DELIGHT.label)) FurnitureProbe.storage("delight");
                 if (fixture == FurnitureFixture.OVEN) FurnitureProbe.smoke();
             }
         }
@@ -7709,6 +7712,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("witchtrades")) {
+            for (var trade : WitchTrade.routes(VersionInfo.MINECRAFT_VERSION)) witchTrade(trade);
             return;
         }
         if (SCENARIO.equals("compactrooms")) {
@@ -11628,7 +11635,14 @@ public final class InWorldGameplayHarness {
                     capture(name + "-active");
                 }, 8);
         if (name.equals("sc-keycard_reader")) {
-            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
+            var grant = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module");
+            var deny = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module");
+            add(name + "-guest", () -> server(() -> OwnedDeviceFixture.readerGuest(
+                            player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, grant, false)),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-guest-allowed", Boolean.TRUE.equals(task.join()) && !sessions().isEmpty()), 6);
+            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.readerGuest(
+                            player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, deny, true)),
                     () -> taskDone() && sessions().isEmpty(),
                     () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
             add(name + "-return-card", () -> server(() -> player().getInventory().countItem(transfer.item()) == 1
@@ -15250,32 +15264,32 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FurnitureProbe {
-        static void storage() {
-            addTankInventory("decor");
-            add("decor-fill", () -> {
+        static void storage(String name) {
+            addTankInventory(name);
+            add(name + "-fill", () -> {
                 var first = slotPoint(0);
                 var last = slotPoint(26);
-                check("decor-grid", last[0] - first[0] == 144 && last[1] - first[1] == 36);
+                check(name + "-grid", last[0] - first[0] == 144 && last[1] - first[1] == 36);
                 server(() -> {
                     serverMenu().getSlot(26).set(new ItemStack(Items.DIRT, 32));
                     serverMenu().broadcastChanges();
                     return null;
                 });
             }, () -> taskDone() && currentSession().menu().getSlot(26).getItem().getCount() == 32, () -> {}, 7);
-            add("decor-sort", () -> clickControl("SORT_INVENTORY"), () ->
+            add(name + "-sort", () -> clickControl("SORT_INVENTORY"), () ->
                     currentSession().menu().getSlot(0).getItem().getCount() == 64
-                            && !currentSession().menu().getSlot(26).hasItem(), () -> capture("decor-sorted"), 8);
+                            && !currentSession().menu().getSlot(26).hasItem(), () -> capture(name + "-sorted"), 8);
             int[] before = new int[1];
-            add("decor-shift", () -> {
+            add(name + "-shift", () -> {
                 before[0] = mc.player.getInventory().countItem(Items.DIRT);
                 var point = slotPoint(0);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem()
                     && mc.player.getInventory().countItem(Items.DIRT) == before[0] + 64, () -> {}, 8);
-            add("decor-transfer", () -> server(() -> player().getInventory().countItem(Items.DIRT) == before[0] + 64
+            add(name + "-transfer", () -> server(() -> player().getInventory().countItem(Items.DIRT) == before[0] + 64
                     && player().inventoryMenu.getCarried().isEmpty()
                     && serverMenu().slots.subList(0, 27).stream().noneMatch(net.minecraft.world.inventory.Slot::hasItem)),
-                    InWorldGameplayHarness::taskDone, () -> check("decor-transfer-server", Boolean.TRUE.equals(task.join())), 6);
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-transfer-server", Boolean.TRUE.equals(task.join())), 6);
         }
 
         static void smoke() {
@@ -15621,6 +15635,49 @@ public final class InWorldGameplayHarness {
         }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
     }
 
+    private static boolean singleNativeWindow() {
+        if (sessions().size() != 1 || screen() == null) return false;
+        activeSession = sessions().get(0);
+        activeWindow = windowSession(activeSession.sessionId());
+        return activeWindow != null;
+    }
+
+    private static void witchTrade(WitchTrade trade) {
+        var name = trade.label;
+        add(name + "-spawn", () -> server(() -> {
+            trade.spawn(player(), serverLevel(), origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return true;
+        }), () -> taskDone() && mc.level.getEntity(trade.id()) != null, () -> {}, 9);
+        add(name + "-interact", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
+                () -> singleNativeWindow() && trade.opened(currentSession().menu()),
+                () -> checkNativeCells(name, trade.menuId, "trade"), 9);
+        add(name + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add(name + "-select", () -> clickProjected(new DesktopWindowBounds(
+                        trade.buttonX(), trade.buttonY(currentSession().menu()), 1, 1), -1),
+                () -> trade.prepared(mc.player, currentSession().menu()), () -> capture(name), 9);
+        if (trade.output >= 0) {
+            add(name + "-take", () -> {
+                // The two-pixel inset is outside the vanilla slot, inside the 26px result well.
+                var corner = trade.output == 2 ? new DesktopWindowBounds(217, 19, 1, 1)
+                        : new DesktopWindowBounds(143, 37, 1, 1);
+                clickProjected(corner, trade.output);
+            }, () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(name + "-store", () -> {
+                var target = slotPoint(0, 12, windowKind("INVENTORY"));
+                clickAt(target[0], target[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations() && trade.completed(mc.player),
+                    () -> {}, 7);
+        }
+        add(name + "-return", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null && trade.completed(mc.player), () -> {}, 7);
+        add(name + "-server", () -> server(() -> {
+            trade.finish(player(), serverLevel());
+            return true;
+        }), () -> taskDone() && mc.level.getEntity(trade.id()) == null && trade.completed(mc.player), () -> {}, 8);
+    }
+
     private static final class CompactRoomProbe {
         static net.minecraft.client.gui.screens.Screen page() {
             return (net.minecraft.client.gui.screens.Screen) nativeScreen();
@@ -15628,13 +15685,6 @@ public final class InWorldGameplayHarness {
 
         static boolean preview() {
             return CompactRoom.preview(page()) && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu;
-        }
-
-        static boolean opened() {
-            if (sessions().size() != 1 || screen() == null) return false;
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            return activeWindow != null;
         }
 
         static void open(String name) {
@@ -15653,7 +15703,7 @@ public final class InWorldGameplayHarness {
                     throw new IllegalStateException("Cannot move and reset room camera", failure);
                 }
                 CompactRoom.requestUpgrades(page());
-            }, CompactRoomProbe::opened, () -> {
+            }, InWorldGameplayHarness::singleNativeWindow, () -> {
                 check(name + "-released", sections.get().isEmpty());
                 checkNativeCells(name, CompactRoom.MENU, "upgrades");
                 check(name + "-arrow", machineLayout().regions().stream().anyMatch(r -> r.id().equals("preview")));
@@ -15689,7 +15739,7 @@ public final class InWorldGameplayHarness {
                 return true;
             }), InWorldGameplayHarness::taskDone, () -> {}, 8);
             if (!forge) {
-                add("room-isolated", CompactRoom::isolatedUpgrades, CompactRoomProbe::opened, () -> {
+                add("room-isolated", CompactRoom::isolatedUpgrades, InWorldGameplayHarness::singleNativeWindow, () -> {
                     checkNativeCells("room-isolated", CompactRoom.MENU, "upgrades");
                     check("room-isolated-standalone", machineLayout().regions().stream().noneMatch(r -> r.id().equals("preview")));
                     capture("room-isolated");
@@ -15774,13 +15824,6 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
         }
 
-        static boolean opened() {
-            if (sessions().size() != 1 || screen() == null) return false;
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            return activeWindow != null;
-        }
-
         static void sneakWith(String id) {
             add("link-" + id + "-equip", () -> server(() -> {
                 if (id.equals("key")) serverLevel().setBlockAndUpdate(origin, block("minecraft:ender_chest").defaultBlockState());
@@ -15797,7 +15840,7 @@ public final class InWorldGameplayHarness {
             // on that same block. Both routes must reopen the pack's inventory.
             var vault = EnderLink.VAULT;
             sneakWith("key");
-            add("link-key-open", () -> vault.use(mc, origin), EnderLinkProbe::opened, () -> {
+            add("link-key-open", () -> vault.use(mc, origin), InWorldGameplayHarness::singleNativeWindow, () -> {
                 mc.options.keyShift.setDown(false);
                 checkNativeCells("link-key", vault.menu, "native-slots");
             }, 9);
@@ -15844,7 +15887,7 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && route.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item), () -> {}, 7);
                 if (route == EnderLink.CHEST) add(name + "-aim",
                         () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)), () -> true, () -> {}, 6);
-                add(name + "-open", () -> route.use(mc, origin), EnderLinkProbe::opened,
+                add(name + "-open", () -> route.use(mc, origin), InWorldGameplayHarness::singleNativeWindow,
                         () -> checkNativeCells(name, route.menu, "native-slots"), 9);
                 add(name + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);

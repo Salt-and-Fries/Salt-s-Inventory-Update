@@ -26,6 +26,7 @@ public enum FurnitureFixture {
 
     public static FurnitureFixture forLabel(String label) {
         if (label.equals("furniture-macaw-drawer") || label.equals("furniture-macaw-cupboard")) return MACAW;
+        if (label.startsWith("furniture-delight-")) return DELIGHT;
         for (var fixture : values()) if (fixture.label.equals(label)) return fixture;
         throw new IllegalArgumentException(label);
     }

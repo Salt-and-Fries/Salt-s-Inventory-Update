@@ -778,9 +778,7 @@ final class NativeReference {
                     9, () -> {}));
             steps.add(new Step(name, () -> {
                 var screen = containerScreen();
-                if (trade.output == 2) Client.click(screen, 36, 26 + trade.row(screen.getMenu()) * 20);
-                else if (trade.output == 1) Client.click(screen, 29, 24);
-                else Client.click(screen, 84, 34); // Flame Breath costs two points of max health.
+                Client.click(screen, trade.buttonX(), trade.buttonY(screen.getMenu()));
             }, () -> trade.prepared(mc.player, mc.player.containerMenu), 9, () -> capture(name, "")));
             if (trade.output >= 0) {
                 steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(trade.output)),

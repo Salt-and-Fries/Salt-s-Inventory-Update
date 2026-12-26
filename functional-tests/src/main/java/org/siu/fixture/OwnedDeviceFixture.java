@@ -119,6 +119,34 @@ public final class OwnedDeviceFixture {
         }
     }
 
+    /** Recheck access as a named guest. A denylist entry takes precedence over an existing grant. */
+    public static boolean readerGuest(ServerPlayer player, AbstractContainerMenu menu, String version,
+                                      Item module, boolean deny) {
+        // When granting access, first prove that transferring ownership alone revokes the old menu.
+        if (deny ? !menu.stillValid(player) : !transferOwnership(player, menu)) return false;
+        try {
+            var reader = menu.getClass().getField("be").get(menu);
+            var stack = new ItemStack(module);
+            var name = player.getName().getString();
+            if (version.equals("1.20.1")) {
+                var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
+                tag.getClass().getMethod("putString", String.class, String.class).invoke(tag, "Player1", name);
+            } else {
+                var list = Class.forName("net.geforcemods.securitycraft.components.ListModuleData");
+                list.getMethod("addPlayer", ItemStack.class, String.class)
+                        .invoke(list.getField("EMPTY").get(null), stack, name);
+            }
+            var type = reader.getClass();
+            type.getMethod("insertModule", ItemStack.class, boolean.class).invoke(reader, stack, false);
+            var entity = net.minecraft.world.entity.Entity.class;
+            return (boolean) type.getMethod("isAllowed", entity).invoke(reader, player)
+                    && (boolean) type.getMethod("isDenied", entity).invoke(reader, player) == deny
+                    && menu.stillValid(player) == !deny;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot configure keycard reader guest list", failure);
+        }
+    }
+
     public static boolean replace(ServerPlayer player, AbstractContainerMenu menu) {
         try {
             var original = (net.minecraft.world.level.block.entity.BlockEntity) menu.getClass().getField("be").get(menu);

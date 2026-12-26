@@ -24,6 +24,14 @@
         "filename": "resourcefullib-forge-1.20.1-2.1.29.jar",
         "size": 432753,
         "sha512": "8dbe951d431545a7d18081a8b11a52a248e6d8ff9862ae6462b0f5a6f57ff523af12704c3adb071ae99a7c5c1dd895bd7875dea59f9c4956c1597a668b6e8820"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "8349851",
+        "filename": "storagedelight-26.07.01-1.20-forge.jar",
+        "size": 811734,
+        "sha512": "307194c1d1532acf3d5ce68dee3e380faa6ce2cd98c7cdfc2b1b7980de22b7e88b5b4e5d189804654d1f7639be6a88928d4c8cabf395f7e396c5e45780164433"
       }
     ],
     "fabric": [
@@ -50,6 +58,13 @@
         "filename": "resourcefullib-fabric-1.20.1-2.1.29.jar",
         "size": 431646,
         "sha512": "d3fcf5440c9359ee84cdec6ab198a6b2e10e5b1939995d2b12837ffdaa1f82d3caa80b14107cf02380718c65f20672b1faca3a498d2b41d79c79de34b2f7189b"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "n7A4N7vn",
+        "filename": "storagedelight-26.07.01-1.20-fabric.jar",
+        "size": 793351,
+        "sha512": "7763c3c64f8584fe45191343ac581c096be56182c45affd5c2d403a6cd8771224b050056e61cd459a89070c281a829fdafad313b4cfa643c38590dc6f3c77982"
       }
     ]
   },
@@ -78,6 +93,14 @@
         "filename": "resourcefullib-neoforge-1.21-3.0.12.jar",
         "size": 484332,
         "sha512": "a9d20e345faa9bcb297bd95ac9524205834804d1bb13518397dd4f7f62b352b08c3339ee7f7870d3669078ceeb33d5c31ea527aecce4b31d62ec1ff7d8b562c8"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "8908145",
+        "filename": "storagedelight-26.09.17-1.21-neoforge.jar",
+        "size": 837755,
+        "sha512": "9acf5df836d82c2ca7a58efa6fd3848516d64b7de75b71a7b9a85d256aedd9c2e587f436067498a6542af2ac1fd818b2c11fa008d994fa8309e5805c0256c150"
       }
     ],
     "fabric": [
@@ -104,6 +127,13 @@
         "filename": "resourcefullib-fabric-1.21-3.0.12.jar",
         "size": 485586,
         "sha512": "df8a9586eaa0e2f8e1e6a5651ba79ff6c95327b0ab89cdab4708cc6ed51c3da6829d00e8f176e7e7b7b37d4af8c5bd9e3df047f3a8a04fd1af925d80c774185b"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "xa2YNJGL",
+        "filename": "storagedelight-26.07.01-1.21-fabric.jar",
+        "size": 845704,
+        "sha512": "858bd8351ca92f1afb7686a08a75b1b0eac59c3d8e3a4733249dfb3cb4efe51f2c6b4221ad57f3b5e0c2c22d846051666b4d001d72ba8267424486298b775232"
       }
     ]
   },
@@ -116,6 +146,14 @@
         "filename": "mcw-furniture-3.4.2-mc1.21.11neoforge.jar",
         "size": 2271043,
         "sha512": "94cfd8fe16b317ff3dd303ebb0fa27ca165a7cc282a9afe3dff913bbf0a9cb5e7a240caf1e19b7064f824f64d3c2b5b48958b2851a25745d67b8d36682d648e7"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "8349921",
+        "filename": "storagedelight-26.07.01-1.21.11-neoforge.jar",
+        "size": 956653,
+        "sha512": "b416181e92899ea81422c184e491f312c172eada94a96a2328099761a85710803c136134ef4f6294fe6ede1726e4323e30e8a695c54a091038bf436444761756"
       }
     ],
     "fabric": [
@@ -126,6 +164,13 @@
         "filename": "mcw-furniture-3.4.2-mc1.21.11fabric.jar",
         "size": 2184868,
         "sha512": "f984bff2ab79c62220b62268e26b2829467331ffbc2e558126068b5cacdb81925babc0dea82d0a9d6a7981d1b5255f983d3ebc6de88a233c0d4c80cb4baa82a6"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "YTi50SXM",
+        "filename": "storagedelight-26.07.01-1.21.11-fabric.jar",
+        "size": 971361,
+        "sha512": "83b9994d6d7a50ce4b96d06555dae37865e8a1b0b12f26ad30e52244866ebc8a767d567576fad54b0d99a5aa29231b0b4582aa283cc6777e62908df826d04880"
       }
     ]
   },
@@ -138,6 +183,14 @@
         "filename": "mcw-furniture-3.4.2-mc26.1neoforge.jar",
         "size": 2271355,
         "sha512": "3b7bfade4819497a9a4da72afe67fd6927c3293cb2b8af144dbdb580ce8440f4deaefe13c44dcd4bec19a9229d2fb702d4cb6f9c9faaa3acd766f47f48e6ce78"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "8349924",
+        "filename": "storagedelight-26.07.01-26.1-neoforge.jar",
+        "size": 957436,
+        "sha512": "ef8f41ebd9e01f2c669aaab1657a0fb7d620ea83ea9cad8cf3126e68e219100ed0812803434dfb0e75bebb1176b6086189fa679f9d22c19f350e784ba54d3763"
       }
     ],
     "fabric": [
@@ -148,6 +201,13 @@
         "filename": "mcw-furniture-3.4.2-mc26.1fabric.jar",
         "size": 2386998,
         "sha512": "a5e160057af83025645f9cd51009cb2bd2a94f89a672e3afb54f447bf6eb980d8dde57baef21bd49c42f6f47a55a60e64181edeaf0dbcbf04f06e1f0202a2dcf"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "JXJ3B666",
+        "filename": "storagedelight-26.07.01-26.1-fabric.jar",
+        "size": 1015614,
+        "sha512": "d5b295b56228a52f11f3938969cab0a4df2b72e0e5e117af0f0c5728d2f3ab0c469475bbabbacafbfcbd94c91475dae85083f60954303e27240aee4684de7563"
       }
     ]
   },
@@ -160,6 +220,14 @@
         "filename": "mcw-furniture-3.4.2-mc26.2neoforge.jar",
         "size": 2271288,
         "sha512": "3dc8ad41b7c294486a01c7fde924c4b546d82990615aaedd5cc5a436ad226124cd0a63bc7a412b702dd4f1ddd80afb3182f5700cfb55d3492de1fc834fedec3b"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "8349925",
+        "filename": "storagedelight-26.07.01-26.2-neoforge.jar",
+        "size": 957435,
+        "sha512": "1640a27dff9a1cc679495b0674d7debc9c58409bc1bb84013d3cfe585db4d7d507b581b87840ef92928867f320e1e3ec827bbdb9dee029b975095643e142d86a"
       }
     ],
     "fabric": [
@@ -170,6 +238,13 @@
         "filename": "mcw-furniture-3.4.2-mc26.2fabric.jar",
         "size": 2386965,
         "sha512": "ed39b132609eb31ad7205d667f844097ef04d66a44982f260216cab049f42ebc9458ffd27f251cd67294aa36ba84eaab9bab763e1e6db92f645c51b776ac31d5"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "erFVgWTv",
+        "filename": "storagedelight-26.07.01-26.2-fabric.jar",
+        "size": 1015463,
+        "sha512": "e9a17ac3183223d16cc22e62b5eaee130d9b117e68b98269018e751666f61e72c9d6dfc45389c9263d9f644a9f6018d899c1dbec487dbb0340a1ab18d24e49bc"
       }
     ]
   },
@@ -182,6 +257,14 @@
         "filename": "mcw-furniture-3.4.2-mc26.3neoforge.jar",
         "size": 2450372,
         "sha512": "0bd481f1c29ec86a82a366fcdc63118eacd952638637142f62d98afa1be65cef903878aadb8ef99fd1b93b04a4a3b0af33e6395b6fa9c510b17574849c520fa5"
+      },
+      {
+        "curseforge": true,
+        "project_id": "979761",
+        "version_id": "9072542",
+        "filename": "storagedelight-26.10.05-26.3-neoforge.jar",
+        "size": 1029680,
+        "sha512": "aa10a7e8f028be1443363471817d4ca41e236f6ab04a7c11a68c8ff766881e2502810136cd8fba9a8ce2a7e7fd5fe92cbfc16930221f79847a31e4feea83195c"
       }
     ],
     "fabric": [
@@ -192,6 +275,13 @@
         "filename": "mcw-furniture-3.4.2-mc26.3fabric.jar",
         "size": 2351343,
         "sha512": "90030a9f642c254ea954588b66c78ae4c65246a8c14148b23cde144d031d24dff09f4e14271ca9de78af9210165536d51b306144f442d75c2efa27517a083e0e"
+      },
+      {
+        "project_id": "LTTvOp5L",
+        "version_id": "Dvt58c6k",
+        "filename": "storagedelight-26.10.05-26.3-fabric.jar",
+        "size": 1048365,
+        "sha512": "47a79d3361bbf54b420b4af0fe702cad8219af4b99ea6d08f395dc343d83cc5225c11652f0a39926ca4c32d03850bad2b4a97a53aea1212f6510cdb1d1cfeddc"
       }
     ]
   }

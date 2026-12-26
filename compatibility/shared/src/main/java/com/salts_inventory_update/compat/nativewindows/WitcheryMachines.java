@@ -27,6 +27,7 @@ enum WitcheryMachines {
     static void bind() {
         if (!DesktopEnvironment.isModLoaded(MOD)) return;
         CompatibilityRegistrations.register(MOD, () -> {
+            for (var trader : WitcheryTraders.values()) trader.bind();
             for (var machine : values()) {
                 var type = NativeMenuSupport.type(machine.id);
                 if (type == null || !BOUND.add(type)) continue;

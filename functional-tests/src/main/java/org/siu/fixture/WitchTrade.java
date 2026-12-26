@@ -98,7 +98,15 @@ public final class WitchTrade {
                 && menu.slots.size() == 37 + output && (output != 2 || !((MerchantMenu) menu).getOffers().isEmpty());
     }
 
-    public int row(AbstractContainerMenu menu) {
+    public int buttonX() {
+        return output == 2 ? 36 : output == 1 ? 29 : 84; // Second card, Flame Breath.
+    }
+
+    public int buttonY(AbstractContainerMenu menu) {
+        return output == 2 ? 26 + row(menu) * 20 : output == 1 ? 24 : 34;
+    }
+
+    private int row(AbstractContainerMenu menu) {
         var offers = ((MerchantMenu) menu).getOffers();
         for (int i = 0; i < offers.size(); ++i)
             if (offers.get(i).getResult().is(reward.getItem())) return i;
@@ -124,6 +132,12 @@ public final class WitchTrade {
         var mob = level.getEntity(id);
         if (mob == null || !completed(player) || !player.inventoryMenu.getCarried().isEmpty())
             throw new IllegalStateException("Failed transaction " + label);
+        try {
+            if (mob.getClass().getMethod("getTradingPlayer").invoke(mob) != null)
+                throw new IllegalStateException("Trading player retained after closing " + label);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect trader " + label, failure);
+        }
         mob.discard();
     }
 }
