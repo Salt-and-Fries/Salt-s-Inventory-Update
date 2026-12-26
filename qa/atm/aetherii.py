@@ -6,6 +6,9 @@ BLOCKS = {"aetherii-" + key: "aether_ii:" + key for key in (
     "skyroot_crafting_table", "holystone_furnace", "holystone_smoker", "amber_hourglass",
     "altar", "artisans_bench", "arkenium_forge", "alkahest_purifier",
 )}
+PROCESSING = {"aetherii-" + key for key in ("holystone_smoker", "amber_hourglass", "altar", "alkahest_purifier")}
+CYCLES = {label + "-" + state: BLOCKS[label] for label in PROCESSING
+          for state in ("recipes", "placed", "burning", "advanced", "finished")}
 
 
 def stage(mc, game):

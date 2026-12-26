@@ -3536,10 +3536,9 @@ final class NativeReference {
         close("cloud", false);
     }
 
-    private void aetherCycle(String name, String id) {
-        var cycle = AetherFixture.Cycle.machine(id);
+    private void aetherCycle(String name, String id, AetherFixture.Cycle cycle) {
         java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
-        Runnable toggle = () -> Client.click(containerScreen(), cycle.buttonX() + 10, 43);
+        Runnable toggle = () -> Client.click(containerScreen(), cycle.buttonX + 10, cycle.buttonY + 9);
         steps.add(new Step(name + "-grant", () -> server(p -> {
             var integrated = mc.getSingleplayerServer();
             integrated.getCommands().performPrefixedCommand(
@@ -3573,7 +3572,7 @@ final class NativeReference {
         steps.add(new Step(name + "-finished", () -> {}, () -> cycle.finished(mc.player.containerMenu),
                 4, () -> capture(name + "-finished", id)));
         if (cycle != AetherFixture.Cycle.INCUBATOR) {
-            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cycle.resultSlot)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
             steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
@@ -7403,7 +7402,8 @@ final class NativeReference {
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
-        if (plan.scenario.equals("aether")) aetherCycle(name, id);
+        var cycle = AetherFixture.Cycle.find(plan.scenario, id);
+        if (cycle != null) aetherCycle(name, id, cycle);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -9826,8 +9826,9 @@ final class NativeReference {
             if (plan.scenario.equals("hosted") || plan.scenario.equals("atm10")) {
                 for (var target : HostFixture.values()) if (id.equals(plan.blocks.get(target.label))) return;
             }
-            if (plan.scenario.equals("aether")) {
-                AetherFixture.Cycle.machine(id).seed(player, Client::item);
+            var aetherCycle = AetherFixture.Cycle.find(plan.scenario, id);
+            if (aetherCycle != null) {
+                aetherCycle.seed(player, Client::item);
             } else if (plan.scenario.equals("adastra")) {
                 AstraMachine.supply(id, container, player, Client::item);
             } else if (id.startsWith("iceandfire:")) {

@@ -1118,6 +1118,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"aether-lore-insert-server", "aether-lore-conserved"})
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
+        frames.update(aetherii.CYCLES)
+        required.update(name + suffix for name in aetherii.PROCESSING for suffix in ("-recipe-server", "-cycle-server"))
         frames.update({"aetherii-bench-choices", "aetherii-bench-result"})
         required.add("aetherii-bench-crafted")
         frames.update({"aetherii-inventory", "aetherii-guidebook", "aetherii-forge-name", "aetherii-forge-applied",

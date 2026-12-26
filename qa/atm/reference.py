@@ -976,6 +976,8 @@ def verify(plan, expected, output):
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
         required.update(dict.fromkeys(client.aether.CYCLES, SCREEN_PACKAGES["aether"]))
+    if plan["scenario"] == "aetherii":
+        required.update(dict.fromkeys(aetherii.CYCLES, SCREEN_PACKAGES["aether_ii"]))
     if plan["scenario"] in ("aether", "cloudcurios"):
         required["cloud-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         cloud = "AccessoriesScreen" if plan["minecraft"] == "1.20.1" else "AetherAccessoriesScreen"
@@ -2052,6 +2054,10 @@ def verify(plan, expected, output):
             source = (client.bumblezone.BLOCKS | client.bumblezone.ITEMS)[owner]
             if (frame["menu"], frame["block"]) != (client.bumblezone.MENUS[owner], source):
                 raise RuntimeError("Unexpected Bumblezone source or menu for " + label)
+        if plan["scenario"] == "aetherii" and label in aetherii.CYCLES:
+            source = aetherii.CYCLES[label]
+            if (frame["block"], frame["menu"]) != (source, source):
+                raise RuntimeError("Incorrect Aether II processing owner " + label)
         if plan["scenario"] == "aether" and label.startswith("aether-"):
             source = client.aether.BLOCKS.get(label, client.aether.CYCLES.get(label, client.aether.BOOK))
             if (frame["menu"], frame["block"]) != (source, source):

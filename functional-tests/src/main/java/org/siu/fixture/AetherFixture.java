@@ -21,28 +21,44 @@ public final class AetherFixture {
 
     /** Published recipes run on the server at normal tick speed. */
     public enum Cycle {
-        ALTAR("altar", "enchanted_berry_enchanting", "aether:blue_berry", "aether:ambrosium_shard", "aether:enchanted_berry"),
-        FREEZER("freezer", "packed_ice_freezing", "minecraft:ice", "aether:icestone", "minecraft:packed_ice"),
-        INCUBATOR("incubator", "blue_moa_incubation", "aether:blue_moa_egg", "aether:ambrosium_torch", null);
+        ALTAR("aether:altar", "aether:enchanted_berry_enchanting", "aether:blue_berry", "aether:ambrosium_shard",
+                "aether:enchanted_berry", 2, 20, 34),
+        FREEZER("aether:freezer", "aether:packed_ice_freezing", "minecraft:ice", "aether:icestone",
+                "minecraft:packed_ice", 2, 20, 34),
+        INCUBATOR("aether:incubator", "aether:blue_moa_incubation", "aether:blue_moa_egg", "aether:ambrosium_torch",
+                null, -1, 37, 34),
+        SMOKER("aether_ii:holystone_smoker", "minecraft:cooked_beef_from_smoking", "minecraft:beef", "minecraft:coal",
+                "minecraft:cooked_beef", 2, 20, 34),
+        HOURGLASS("aether_ii:amber_hourglass", "aether_ii:uncraft_zanite_shears", "aether_ii:zanite_shears",
+                "aether_ii:golden_amber", "aether_ii:zanite_gemstone", 3, 9, 61),
+        ALTAR_II("aether_ii:altar", "aether_ii:enchanted_orange", "aether_ii:orange", "aether_ii:ambrosium_shard",
+                "aether_ii:enchanted_orange", 9, 138, 90),
+        PURIFIER("aether_ii:alkahest_purifier", "aether_ii:purify_irradiated_holystone", "aether_ii:irradiated_holystone",
+                "aether_ii:arkenium_alkahest_canister", "aether_ii:holystone", 5, 142, 18);
 
         private final String block, recipe, input, fuel, output;
+        public final int resultSlot, buttonX, buttonY;
 
-        Cycle(String machine, String recipe, String input, String fuel, String output) {
-            this.block = "aether:" + machine;
-            this.recipe = "aether:" + recipe;
+        Cycle(String machine, String recipe, String input, String fuel, String output,
+              int resultSlot, int buttonX, int buttonY) {
+            this.block = machine;
+            this.recipe = recipe;
             this.input = input;
             this.fuel = fuel;
             this.output = output;
+            this.resultSlot = resultSlot;
+            this.buttonX = buttonX;
+            this.buttonY = buttonY;
         }
 
-        public static Cycle machine(String id) {
+        public static Cycle find(String scenario, String id) {
+            if (!scenario.equals("aether") && !scenario.equals("aetherii")) return null;
             for (Cycle cycle : values()) if (cycle.block.equals(id)) return cycle;
-            throw new IllegalArgumentException(id);
+            return null;
         }
 
         public int fuelCount() { return this == INCUBATOR ? 2 : 1; }
         public String grant() { return "recipe give @a " + recipe; }
-        public int buttonX() { return this == INCUBATOR ? 37 : 20; }
 
         public void seed(ServerPlayer player, Function<String, Item> items) {
             player.getInventory().setItem(9, new ItemStack(items.apply(input)));
@@ -65,8 +81,13 @@ public final class AetherFixture {
         public boolean progress(AbstractContainerMenu menu, int thirds) {
             if (!loaded(menu)) return false;
             try {
-                boolean hatch = this == INCUBATOR;
                 var type = menu.getClass();
+                if (block.startsWith("aether_ii:")) {
+                    var method = this == SMOKER ? "getBurnProgress" : "getProcessingProgress";
+                    float fraction = (float) type.getMethod(method).invoke(menu);
+                    return fraction >= thirds / 3f && fraction < 1;
+                }
+                boolean hatch = this == INCUBATOR;
                 if (!(boolean)type.getMethod(hatch ? "isIncubating" : "isLit").invoke(menu)) return false;
                 int value = (int)type.getMethod(hatch ? "getIncubationProgressScaled" : "getBurnProgress").invoke(menu);
                 if (value < (hatch ? 18 : 8) * thirds) return false;
@@ -78,16 +99,30 @@ public final class AetherFixture {
         }
 
         public boolean finished(AbstractContainerMenu menu) {
-            return menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty()
-                && (this == INCUBATOR || one(menu.getSlot(2).getItem(), output));
+            return spent(menu) && (this == INCUBATOR || one(menu.getSlot(resultSlot).getItem(), output));
+        }
+
+        private boolean spent(AbstractContainerMenu menu) {
+            if (!menu.getSlot(0).getItem().isEmpty()) return false;
+            if (this == PURIFIER) {
+                try {
+                    return one(menu.getSlot(1).getItem(), "aether_ii:arkenium_canister")
+                            && one(menu.getSlot(6).getItem(), "aether_ii:irradiated_dust")
+                            && (int) menu.getClass().getMethod("getAlkahestLevels").invoke(menu) == 2;
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Missing purifier gauge", failure);
+                }
+            }
+            return !menu.getSlot(1).hasItem() && (this != HOURGLASS
+                    || !menu.getSlot(2).hasItem() && !menu.getSlot(4).hasItem());
         }
 
         public boolean collected(ServerPlayer player, AbstractContainerMenu menu, BlockPos pos) {
             if (!menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
-                    || !menu.getSlot(0).getItem().isEmpty() || !menu.getSlot(1).getItem().isEmpty()
+                    || !spent(menu)
                     || !player.getInventory().getItem(10).isEmpty()) return false;
             ItemStack result = player.getInventory().getItem(9);
-            if (this != INCUBATOR) return one(result, output) && menu.getSlot(2).getItem().isEmpty()
+            if (this != INCUBATOR) return one(result, output) && menu.getSlot(resultSlot).getItem().isEmpty()
                 && player.getInventory().countItem(result.getItem()) == 1;
             var moas = player.level().getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(6),
                 mob -> "aether:moa".equals(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()))));

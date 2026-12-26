@@ -4224,6 +4224,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset, String expectedMenu, int expectedSlots) {
+        var aetherCycle = AetherFixture.Cycle.find(SCENARIO, blockId);
         if (label.startsWith("ht-")) add(label + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
@@ -4643,8 +4644,8 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
                     container.clearContent();
-                    if (SCENARIO.equals("aether")) {
-                        AetherFixture.Cycle.machine(blockId).seed(p, AetherProbe::item);
+                    if (aetherCycle != null) {
+                        aetherCycle.seed(p, AetherProbe::item);
                     } else if (SCENARIO.equals("adastra")) {
                         AstraMachine.supply(blockId, container, p, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
                     } else if (blockId.startsWith("iceandfire:")) {
@@ -5198,7 +5199,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
         if (SCENARIO.equals("bumblezone")) BumbleProbe.machine(label, expectedMenu);
-        if (SCENARIO.equals("aether")) AetherProbe.cycle(label, blockId, position);
+        if (aetherCycle != null) AetherProbe.cycle(label, aetherCycle, position);
         if (label.equals(CataclysmFixture.ANVIL)) fusionAnvil();
         if (label.equals(Workbenches.MASON)) masonBench(position);
         if (label.startsWith("host-")) {
@@ -9663,14 +9664,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AetherProbe {
-        private static void cycle(String label, String id, java.util.function.Supplier<BlockPos> position) {
-            var cycle = AetherFixture.Cycle.machine(id);
+        private static void cycle(String label, AetherFixture.Cycle cycle, java.util.function.Supplier<BlockPos> position) {
             add(label + "-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 1
                     && mc.player.getInventory().getItem(10).getCount() == cycle.fuelCount(), () -> {}, 6);
             java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
-            Runnable toggle = () -> clickProjected(new DesktopWindowBounds(cycle.buttonX(), 34, 20, 18), -1);
+            Runnable toggle = () -> clickProjected(new DesktopWindowBounds(cycle.buttonX, cycle.buttonY, 20, 18), -1);
             add(label + "-grant", () -> server(() -> {
                 command(cycle.grant());
                 return null;
@@ -9698,7 +9698,7 @@ public final class InWorldGameplayHarness {
             add(label + "-finished", () -> {}, () -> cycle.finished(currentSession().menu()),
                     () -> capture(label + "-finished"), 4);
             if (cycle != AetherFixture.Cycle.INCUBATOR) {
-                add(label + "-take", () -> clickSlot(2, left()), () -> WearablesProbe.settled(1), () -> {}, 4);
+                add(label + "-take", () -> clickSlot(cycle.resultSlot, left()), () -> WearablesProbe.settled(1), () -> {}, 4);
                 add(label + "-store", () -> pickPlayer(9), () -> WearablesProbe.settled(0), () -> {}, 4);
             }
             add(label + "-balance", () -> server(() -> cycle.collected(player(), serverMenu(), position.get())),
