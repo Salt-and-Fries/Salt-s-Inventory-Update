@@ -5186,14 +5186,14 @@ public final class InWorldGameplayHarness {
             workstation(label);
             if (HostFixture.gift(label)) packGift(label, position);
             if (label.equals(HostFixture.CABINET)) {
-                var pie = HostFixture.cabinetPie(VersionInfo.MINECRAFT_VERSION,
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                java.util.function.Supplier<net.minecraft.world.item.Item> pie = () -> HostFixture.cabinetPie(
+                        VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 transferMaterial(label, 0, pie);
                 add("cabinet-hover", () -> {
                     var point = slotPoint(0, HostFixture.TRANSFER_SLOT, windowKind("INVENTORY"));
                     hudPointerAt(point[0], point[1]);
                 }, () -> true, () -> {
-                    check("cabinet-description", HostFixture.pieTooltip(mc, pie));
+                    check("cabinet-description", HostFixture.pieTooltip(mc, pie.get()));
                     capture("cabinet-tooltip");
                 }, 9);
                 add("cabinet-held", () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), true)),
@@ -27333,14 +27333,14 @@ public final class InWorldGameplayHarness {
                     transferMaterial(label, 0, Items.DIRT);
             case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);
             // Supplementaries 4.0.4 can delegate rope to Farmer's Delight via #c:ropes.
-            case "host-supp-pulley_block" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
+            case "host-supp-pulley_block" -> transferMaterial(label, 0, () -> (net.minecraft.world.item.Item)
                     Objects.requireNonNullElseGet(registryValue("ITEM", "supplementaries:rope"),
                             () -> registryValue("ITEM", "farmersdelight:rope")));
             case "host-rice" -> hostRecipeBook(HostRecipeBook.POT);
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
-            case "host-cheese" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
+            case "host-cheese" -> transferMaterial(label, 0, () -> (net.minecraft.world.item.Item)
                     registryValue("ITEM", "herbsandharvest:raw_cheddar"));
             case "host-jar" -> transferMaterial(label, 0, Items.WHEAT);
             case "host-spice" -> transferMaterial(label, 0, Items.SUGAR);
@@ -27350,7 +27350,7 @@ public final class InWorldGameplayHarness {
             case "host-mill" -> transferMaterial(label, 0, Items.STICK);
             case "host-infuser" -> {
                 hostRecipeBook(HostRecipeBook.INFUSER);
-                transferMaterial(label, 1, (net.minecraft.world.item.Item)
+                transferMaterial(label, 1, () -> (net.minecraft.world.item.Item)
                         registryValue("ITEM", "undergarden:utherium_crystal"));
             }
         }
@@ -27506,11 +27506,18 @@ public final class InWorldGameplayHarness {
     }
 
     private static void transferMaterial(String label, int slot, net.minecraft.world.item.Item item) {
+        transferMaterial(label, slot, () -> item);
+    }
+
+    private static void transferMaterial(String label, int slot, java.util.function.Supplier<net.minecraft.world.item.Item> supply) {
+        // Fabric may still be registering optional items when the harness assembles its plan.
+        var item = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.item.Item>();
         boolean eject = label.equals("host-loader");
         boolean reject = label.equals("host-mill");
         var source = HostFixture.TRANSFER_SLOT;
         var destination = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
         add(label + "-supply", () -> server(() -> {
+            item.set(Objects.requireNonNull(supply.get(), "Missing transfer item for " + label));
             if (eject) {
                 var level = serverLevel();
                 var state = level.getBlockState(origin);
@@ -27518,25 +27525,25 @@ public final class InWorldGameplayHarness {
                 level.setBlockAndUpdate(outlet, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
                 destination.set(outlet);
             }
-            player().getInventory().setItem(source, new ItemStack(item));
+            player().getInventory().setItem(source, new ItemStack(item.get()));
             return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(source).is(item), () -> {}, 6);
+        }), () -> taskDone() && mc.player.getInventory().getItem(source).is(item.get()), () -> {}, 6);
         add(label + "-pickup", () -> pickPlayer(source), () -> carried() == 1
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add(label + "-place", () -> clickSlot(slot, left()), () -> carried() == (reject ? 1 : 0)
                 && !DesktopContainerClient.hasPendingSlotMutations()
-                && (reject || eject || currentSession().menu().getSlot(slot).getItem().is(item)),
+                && (reject || eject || currentSession().menu().getSlot(slot).getItem().is(item.get())),
                 () -> capture(label + "-action"), 6);
         add(label + "-placed", () -> server(() -> {
             var stored = serverMenu().getSlot(slot).getItem();
             var cursor = player().inventoryMenu.getCarried();
             if (!player().getInventory().getItem(source).isEmpty()) return false;
-            if (reject) return stored.isEmpty() && cursor.is(item) && cursor.getCount() == 1;
+            if (reject) return stored.isEmpty() && cursor.is(item.get()) && cursor.getCount() == 1;
             if (eject) {
                 var barrel = (Container) serverLevel().getBlockEntity(destination.get());
-                return cursor.isEmpty() && stored.isEmpty() && barrel.countItem(item) == 1;
+                return cursor.isEmpty() && stored.isEmpty() && barrel.countItem(item.get()) == 1;
             }
-            return cursor.isEmpty() && stored.is(item) && stored.getCount() == 1;
+            return cursor.isEmpty() && stored.is(item.get()) && stored.getCount() == 1;
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-placed-server", Boolean.TRUE.equals(task.join())), 6);
         if (eject) {
             add(label + "-outlet", () -> server(() -> {
@@ -27550,11 +27557,11 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 1 && !currentSession().menu().getSlot(slot).hasItem()
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add(label + "-return", () -> pickPlayer(source),
-                () -> carried() == 0 && mc.player.getInventory().getItem(source).is(item)
+                () -> carried() == 0 && mc.player.getInventory().getItem(source).is(item.get())
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add(label + "-conserved", () -> server(() -> {
             var stack = player().getInventory().getItem(source);
-            return stack.is(item) && stack.getCount() == 1 && serverMenu().getSlot(slot).getItem().isEmpty()
+            return stack.is(item.get()) && stack.getCount() == 1 && serverMenu().getSlot(slot).getItem().isEmpty()
                     && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved-server", Boolean.TRUE.equals(task.join())), 6);
     }
