@@ -26,6 +26,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
@@ -8604,6 +8605,7 @@ public final class InWorldGameplayHarness {
             boolean team = SCENARIO.equals("teamchisel");
             addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
             if (team) addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
+            else addItemIntegration(RebornFixture.COMPACT, "chisel:chisel");
             return;
         }
         if (SCENARIO.equals("chisel")) {
@@ -24338,11 +24340,11 @@ public final class InWorldGameplayHarness {
                         && currentSession().menu().getSlot(12).getItem().is(result[0].getItem()) && carried() == 0), 6);
     }
 
-    private static void checkCarvingCount(int variant) {
+    private static void checkCarvingCount(String prefix, int variant) {
         var center = slotPoint(variant);
         int width = mc.getWindow().getGuiScaledWidth();
         boolean labelled = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
-        CAPTURE_CHECKS.put("carving-loaded", path -> {
+        CAPTURE_CHECKS.put(prefix + "loaded", path -> {
             try {
                 var image = javax.imageio.ImageIO.read(path.toFile());
                 double scale = (double) image.getWidth() / width;
@@ -24354,7 +24356,7 @@ public final class InWorldGameplayHarness {
                             (int) ((center[1] + dy + .5) * scale));
                     if ((rgb & 0xffffff) == 0xffffff) white++;
                 }
-                record("carving-variant-count", (labelled ? white >= 10 : white == 0) ? "PASS" : "FAIL",
+                record(prefix + "variant-count", (labelled ? white >= 10 : white == 0) ? "PASS" : "FAIL",
                         white + " white glyph pixels on the chosen stone variant, expected label=" + labelled);
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Cannot inspect Chisel Reborn preview", failure);
@@ -24362,34 +24364,45 @@ public final class InWorldGameplayHarness {
         });
     }
 
-    private static void carvingActions(boolean team) {
+    private static void carvingActions(boolean team, boolean compact) {
+        String prefix = compact ? "carving-compact-" : "carving-";
         int input = team ? 54 : 0, variant = team ? 1 : 2;
-        add("carving-inventory", () -> {
+        add(prefix + "inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
-        add("carving-take", () -> {
+        add(prefix + "take", () -> {
+            if (compact) {
+                // The original places the well below the grid, beside player
+                // storage. SIU moves it to the left of the six-row grid.
+                var source = currentSession().menu().getSlot(0);
+                var well = slotPoint(0);
+                var first = slotPoint(1);
+                var last = slotPoint(6);
+                check("carving-compact-layout", source.x == 8 && source.y == 145
+                        && first[0] - well[0] >= 18 && Math.abs(well[1] - (first[1] + last[1]) / 2) <= 1);
+            }
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> carried() == 13, () -> {}, 6);
-        add("carving-loaded", () -> clickSlot(input, left()), () -> carried() == 0
+        add(prefix + "loaded", () -> clickSlot(input, left()), () -> carried() == 0
                 && currentSession().menu().getSlot(input).getItem().getCount() == 13
                 && currentSession().menu().getSlot(variant).hasItem(), () -> {
-                    if (!team) checkCarvingCount(variant);
-                    capture("carving-loaded");
+                    if (!team) checkCarvingCount(prefix, variant);
+                    capture(prefix + "loaded");
                 }, 12);
         var selected = new ItemStack[1];
-        add("carving-select", () -> {
+        add(prefix + "select", () -> {
             selected[0] = currentSession().menu().getSlot(variant).getItem().copy();
             clickSlot(variant, left());
         }, () -> team ? currentSession().menu().getSlot(input).getItem().is(selected[0].getItem())
-                      : carried() == 13, () -> capture("carving-selected"), 10);
-        if (!team) add("carving-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
-        add("carving-verify", () -> server(() -> {
+                      : carried() == 13, () -> capture(prefix + "selected"), 10);
+        if (!team) add(prefix + "store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add(prefix + "verify", () -> server(() -> {
             var in = serverMenu().getSlot(input).getItem();
             var result = team ? in : player().getInventory().getItem(9);
             return result.getCount() == 13 && result.is(selected[0].getItem()) && !result.is(Items.STONE)
                     && (team || in.isEmpty()) && player().getInventory().getItem(10).getCount() == 5;
-        }), InWorldGameplayHarness::taskDone, () -> check("carving-server", Boolean.TRUE.equals(task.join())), 5);
+        }), InWorldGameplayHarness::taskDone, () -> check(prefix + "server", Boolean.TRUE.equals(task.join())), 5);
         if (team) new CarvingBulkProbe().schedule();
     }
 
@@ -24716,7 +24729,8 @@ public final class InWorldGameplayHarness {
         boolean device = SCENARIO.equals("mekdevices");
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
-        boolean carving = label.equals("carving-tool");
+        boolean compact = label.equals(RebornFixture.COMPACT);
+        boolean carving = label.equals("carving-tool") || compact;
         boolean module = itemId.equals(QuarryFixture.FILTER);
         boolean laser = itemId.startsWith("laserio:");
         boolean dire = itemId.startsWith(DireFixture.MOD);
@@ -24741,6 +24755,7 @@ public final class InWorldGameplayHarness {
             return mounted ? AePartFixture.ready(mc, AeRequesterFixture.part(origin, itemId), item) : mc.player.getMainHandItem().getItem() == item;
         };
         add("seed-"+label,()->{
+            if (compact) RebornFixture.compact(true);
             closeWindows();server(()->{
                 var p=player();Object item=registryValue("ITEM",itemId);
                 if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
@@ -24997,7 +25012,7 @@ public final class InWorldGameplayHarness {
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
         var chemical = RouterFixture.Chemical.forItem(itemId);
         if (chemical != null) RouterProbe.chemical(itemId, chemical);
-        if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
+        if (carving) carvingActions(itemId.equals("chisel:chisel_iron"), compact);
         if (chisel) chiselActions(label);
         if (magnet) {
             magnetActions(label, true);
@@ -25125,6 +25140,7 @@ public final class InWorldGameplayHarness {
             if (aeTool || protect) check(label + "-session-closed", sessions().isEmpty());
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            if (compact) RebornFixture.compact(false);
         },5);
         if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
             var owner = player();

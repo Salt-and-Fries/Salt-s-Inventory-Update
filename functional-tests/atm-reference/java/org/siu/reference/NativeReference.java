@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
@@ -2685,6 +2686,7 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
+        boolean compact = name.equals(RebornFixture.COMPACT);
         if (id.startsWith("computercraft:")) {
             for (var source : ComputerMedia.values()) {
                 if (source.label.equals(name) && source.id.equals(id)) {
@@ -2849,7 +2851,7 @@ final class NativeReference {
             if (id.equals(AetherFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.SAMPLE)));
             if (id.equals(RouterFixture.PULLER) || id.equals(RouterFixture.MOD_FILTER))
                 p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
-            if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
+            if (name.equals("carving-tool") || compact) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
                 p.getInventory().setItem(10, new ItemStack(Client.item("minecraft:stone"), 5));
@@ -2897,6 +2899,7 @@ final class NativeReference {
                 () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> GadgetFixture.settings(Client.screen(mc)), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
+            if (compact) RebornFixture.compact(true);
             if (id.equals(GadgetFixture.LASER)) GadgetFixture.edit(Client.screen(mc), plan.minecraft);
             else if (ForceCraftFixture.ROD.equals(id)) ForceCraftFixture.openTool();
             else if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
@@ -3028,20 +3031,24 @@ final class NativeReference {
                     () -> mc.player.getInventory().getItem(10).is(Client.item("minecraft:stone_bricks")),
                     8, () -> capture("chisel-all", id)));
         }
-        if (name.equals("carving-tool")) {
+        if (name.equals("carving-tool") || compact) {
+            String prefix = compact ? "carving-compact-" : "carving-";
             int input = id.equals("chisel:chisel") ? 0 : 54;
-            steps.add(new Step("carving-pick", () -> Client.click(containerScreen(),
-                    mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Client.item("minecraft:stone")))
-                            .findFirst().orElseThrow()), () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
-            steps.add(new Step("carving-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(input)),
+            steps.add(new Step(prefix + "pick", () -> {
+                var menu = mc.player.containerMenu;
+                if (compact) require(menu.getSlot(0).x == 8 && menu.getSlot(0).y == 145, "Expected compact Chisel input");
+                Client.click(containerScreen(), menu.slots.stream().filter(s -> s.getItem().is(Client.item("minecraft:stone")))
+                        .findFirst().orElseThrow());
+            }, () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
+            steps.add(new Step(prefix + "loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(input)),
                     () -> mc.player.containerMenu.getSlot(input).getItem().getCount() == 13
-                            && mc.player.containerMenu.getCarried().isEmpty(), 12, () -> capture("carving-loaded", id)));
-            steps.add(new Step("carving-select", () -> Client.click(containerScreen(),
+                            && mc.player.containerMenu.getCarried().isEmpty(), 12, () -> capture(prefix + "loaded", id)));
+            steps.add(new Step(prefix + "select", () -> Client.click(containerScreen(),
                     mc.player.containerMenu.getSlot(input == 0 ? 2 : 1)),
                     () -> input == 0 ? mc.player.containerMenu.getCarried().getCount() == 13
                             : mc.player.containerMenu.getSlot(input).getItem().getCount() == 13
                             && !mc.player.containerMenu.getSlot(input).getItem().is(Client.item("minecraft:stone")),
-                    10, () -> capture("carving-selected", id)));
+                    10, () -> capture(prefix + "selected", id)));
         }
         if (id.equals(MagnetFixture.ITEM)) {
             magnet(name, id, true);
@@ -3147,6 +3154,8 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (compact) steps.add(new Step("carving-compact-restore",
+                () -> RebornFixture.compact(false), () -> true, 1, () -> {}));
         if (ForceEditor.supports(id)) forceEditor(name, id);
         if (LaserFixture.edited(name)) steps.add(new Step(name + "-saved", () -> server(p ->
                 require(LaserFixture.saved(name, p), "Lost setting on " + name)), () -> true, 5, () -> {}));

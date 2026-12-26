@@ -7,9 +7,6 @@ from . import fabric, pack
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 AUTO = {"carving-auto": "chisel:auto_chisel"}
-FRAMES = {"carving-tool", "carving-loaded", "carving-selected"}
-CHECKS = {"carving-tool-" + action for action in ("captured-session", "menu-type", "server-lock", "client-lock", "released")}
-CHECKS.add("carving-server")
 
 
 @dataclass(frozen=True)
@@ -18,8 +15,27 @@ class Tool:
     item: str
     menu: str
     screen: str
-    FRAMES = FRAMES
-    CHECKS = CHECKS
+
+    @property
+    def prefixes(self):
+        return ("carving-", "carving-compact-") if self.name == "reborn" else ("carving-",)
+
+    @property
+    def ITEMS(self):
+        return {prefix + "tool": self.item for prefix in self.prefixes}
+
+    @property
+    def FRAMES(self):
+        return {prefix + frame for prefix in self.prefixes for frame in ("tool", "loaded", "selected")}
+
+    @property
+    def CHECKS(self):
+        checks = {name + "-" + action for name in self.ITEMS
+                  for action in ("captured-session", "menu-type", "server-lock", "client-lock", "released")}
+        checks.update(prefix + "server" for prefix in self.prefixes)
+        if self.name == "reborn":
+            checks.update(("carving-compact-layout", "carving-compact-variant-count"))
+        return checks
 
     @property
     def PROFILES(self):

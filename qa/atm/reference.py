@@ -2293,7 +2293,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
-                     {"carving-tool": client.PANELS[scenario].item} if scenario in ("reborn", "teamchisel") else
+                     client.PANELS[scenario].ITEMS if scenario in ("reborn", "teamchisel") else
                      {"tp-map": client.tempad.MAP, "tp-wallet": client.tempad.WALLET}
                      if scenario == "tempad" and mc == "1.21.1" else
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib", "actual", "enviro", "fluxgrid", "myths", "stellaris", "vitae", "fishing") else

@@ -35,7 +35,8 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (label.startsWith("energy-")) missing.add(label + " is missing its paired capture");
+                if (label.startsWith("energy-") || label.startsWith("collector-"))
+                    missing.add(label + " is missing its paired capture");
                 continue;
             }
             var a = ImageIO.read(left.toFile());
@@ -43,6 +44,7 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
             boolean energy = label.startsWith("energy-");
             if (energy) {
                 if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -171,10 +173,31 @@ class FrameReview {
             art = expanded;
             w += 72;
         }
-        int best = w * h + 1, dx = 0, dy = 0;
         // The recipe browser stays to the right after transfer. At the hosted
         // resolution the crafter and its inventory move 66 pixels to the left.
         int minX = label.endsWith("-jei-preview") ? -96 : pump ? -72 : -24;
+        var shift = align(b, art, x, top, w, h, minX);
+        int best = shift.pixels, dx = shift.dx, dy = shift.dy;
+        String result = best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
+        if (station.equals("energy-powered_furnace")) {
+            // Measure each icon inside its bevel relative to the aligned body,
+            // without an independent search that would hide a detached button.
+            int rail = 0;
+            for (int button = 0; button < (io ? 4 : 3); button++)
+                rail += differences(a, b, 422, 290 + button * 48, 36, 36, dx - 4, dy - 8);
+            result += " rail=" + rail;
+            if (label.equals("energy-control-io") || label.equals("energy-control-top")) {
+                // The two-unit gutter puts this panel one GUI pixel lower.
+                result += " sides=" + differences(a, b, 478, 428, 324, 160, dx, dy + 2);
+            }
+        }
+        return result;
+    }
+
+    private record Shift(int pixels, int dx, int dy) {}
+
+    private static Shift align(BufferedImage b, int[] art, int x, int top, int w, int h, int minX) {
+        int best = w * h + 1, dx = 0, dy = 0;
         var screen = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
         for (int y = 40; y <= 450; y += 2) {
             for (int offset = minX; offset <= 24; offset += 2) {
@@ -191,20 +214,26 @@ class FrameReview {
                 }
             }
         }
-        String result = best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
-        if (station.equals("energy-powered_furnace")) {
-            // Measure each icon inside its bevel relative to the aligned body,
-            // without an independent search that would hide a detached button.
-            int rail = 0;
-            for (int button = 0; button < (io ? 4 : 3); button++)
-                rail += differences(a, b, 422, 290 + button * 48, 36, 36, dx - 4, dy - 8);
-            result += " rail=" + rail;
-            if (label.equals("energy-control-io") || label.equals("energy-control-top")) {
-                // The two-unit gutter puts this panel one GUI pixel lower.
-                result += " sides=" + differences(a, b, 478, 428, 324, 160, dx, dy + 2);
-            }
+        return new Shift(best, dx, dy);
+    }
+
+    static String compareCollector(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Item Collectors requires the hosted scale-2 capture");
+        if (label.startsWith("collector-basic")) {
+            // The 202 x 82 standalone widget stays centered. Ignore its rounded corners.
+            return differences(a, b, 446, 376, 388, 148, 0, 0) + " of 57424 standalone pixels differ";
         }
-        return result;
+        // The 224 x 206 filtered widget begins at (416,244). Align only the
+        // range and arrows. Every other measurement uses that same offset,
+        // including the view moved left to leave room for the inventory.
+        var shift = align(b, a.getRGB(430, 292, 280, 102, null, 0, 280), 430, 292, 280, 102,
+                label.endsWith("-filter") ? -380 : -24);
+        int dx = shift.dx, dy = shift.dy;
+        return shift.pixels + " of 28560 range pixels differ at shift (" + dx + " " + dy + ")"
+                + " area=" + differences(a, b, 736, 334, 40, 40, dx, dy)
+                + " grid=" + differences(a, b, 430, 422, 324, 36, dx, dy)
+                + " buttons=" + differences(a, b, 766, 420, 84, 40, dx, dy);
     }
 
     static int differences(BufferedImage a, BufferedImage b, int x, int y, int w, int h, int dx, int dy) {
