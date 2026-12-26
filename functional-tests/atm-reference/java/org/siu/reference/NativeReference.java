@@ -9520,8 +9520,12 @@ final class NativeReference {
             steps.add(new Step(name + "-child", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, mounted, loaded.containsKey("fabricloader")),
                     () -> showing(container) && !MountedStorageFixture.firstLevel(mc.player.containerMenu),
                     10, () -> capture(name + "-child", source)));
-            steps.add(new Step(name + "-parent", () -> Client.escape(containerScreen()),
-                    () -> showing(container) && MountedStorageFixture.firstLevel(mc.player.containerMenu)
+            // Backpacks 3.26.30 still tests GLFW Escape on SDL. Its B binding also requests the parent.
+            steps.add(new Step(name + "-parent", () -> {
+                if (plan.minecraft.equals("26.3")) {
+                    CreativeInput.tap(containerScreen(), com.mojang.blaze3d.platform.InputConstants.KEY_B, false);
+                } else Client.escape(containerScreen());
+            }, () -> showing(container) && MountedStorageFixture.firstLevel(mc.player.containerMenu)
                             && (!mounted || MovingStorageFixture.loaded(mc.player.containerMenu)), 10, () -> capture(name + "-parent", source)));
             steps.add(new Step(name + "-nested-authority", () -> server(p ->
                     require(MountedStorageFixture.firstUpgrade(p.containerMenu).getItem().is(Client.item(MountedStorageFixture.INCEPTION))

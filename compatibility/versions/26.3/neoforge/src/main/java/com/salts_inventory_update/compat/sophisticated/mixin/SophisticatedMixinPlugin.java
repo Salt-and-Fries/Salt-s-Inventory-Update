@@ -37,13 +37,17 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".MovingSaddleSlotMixin")) {
             return this.repairSaddle;
         }
+        if (mixinClassName.endsWith(".SophisticatedEscapeMixin")) {
+            if (targetClassName.endsWith(".DecorationTableScreen")) return this.storageEnabled;
+            if (targetClassName.endsWith(".BackpackScreen")) return this.backpacksEnabled;
+            return this.enabled;
+        }
         if (mixinClassName.endsWith(".BackpackContextItemAccessor")
             || mixinClassName.endsWith(".ServerGamePacketListenerItemLockMixin")) {
             return this.backpacksEnabled;
         }
         if (mixinClassName.endsWith(".SophisticatedStorageOpenersMixin")
             || mixinClassName.endsWith(".DecorationTableScreenMixin")
-            || (mixinClassName.endsWith(".SophisticatedEscapeMixin") && targetClassName.endsWith(".DecorationTableScreen"))
             || mixinClassName.endsWith(".DecorationTablePictureMixin")
             || mixinClassName.endsWith(".StorageBlockPictureMixin")) {
             return this.storageEnabled;
