@@ -29,6 +29,11 @@ TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", 
 ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
+VISITS = ("1.21.1", "26.1.2")
+DISGUISE = "sc-held-disguise_module"
+VISIT_FRAMES = {**dict.fromkeys((DISGUISE + "-" + state for state in
+                                ("second", "edited", "first", "restored")), DISGUISE),
+                "sc-storage-confiscated": "sc-storage"}
 KEYPADS = {"lock-" + path: "securitycraft:" + path for path in (
     "briefcase", "keypad_furnace", "keypad_smoker", "keypad_blast_furnace")}
 

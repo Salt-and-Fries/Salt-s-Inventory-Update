@@ -151,6 +151,7 @@ import org.siu.fixture.AgritechCycle;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.SecurityVisit;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -16381,6 +16382,8 @@ public final class InWorldGameplayHarness {
             add(name + "-returned-count", () -> {}, () -> materials.test(0),
                     () -> check(name + "-materials-returned", materials.test(0)), 5);
         }
+        if (name.equals(OwnedDeviceFixture.STORAGE) && SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION))
+            scannerCrossing();
         if (OwnedDeviceFixture.storage(name))
             add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
                     () -> taskDone() && sessions().isEmpty(),
@@ -16391,6 +16394,62 @@ public final class InWorldGameplayHarness {
                     menu -> transfer.delivered(menu) && !menu.getSlot(1).hasItem(),
                     menu -> transfer.delivered(menu) && catalogSample(menu, 1, Items.CRAFTING_TABLE));
         }
+    }
+
+    private static void disguisePages() {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        addTankInventory("disguise");
+        add("disguise-take", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+        add("disguise-swap", () -> clickSlot(0, left()), () -> carried() == 1
+                && SecurityVisit.page(owner.get(), 1) && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("disguise-store", () -> pickPlayer(11), () -> carried() == 0
+                && mc.player.getInventory().getItem(11).is(Items.OAK_STAIRS), () -> {}, 6);
+        add("disguise-next", () -> clickProjected(new DesktopWindowBounds(-54, 142, 1, 1), -1),
+                () -> SecurityVisit.page(owner.get(), 2), () -> capture("sc-held-disguise_module-second"), 7);
+        add("disguise-west", () -> clickProjected(new DesktopWindowBounds(-50, 22, 1, 1), -1),
+                () -> SecurityVisit.edited(owner.get()), () -> capture("sc-held-disguise_module-edited"), 7);
+        add("disguise-previous", () -> clickProjected(new DesktopWindowBounds(-111, 142, 1, 1), -1),
+                () -> SecurityVisit.page(owner.get(), 1) && SecurityVisit.edited(owner.get()),
+                () -> capture("sc-held-disguise_module-first"), 7);
+        resizeHostedDevice("disguise", () -> SecurityVisit.edited(owner.get())
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+        add("disguise-save", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        add("disguise-restore", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && SecurityVisit.restored(sessions().get(0).menu(), mc.player), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("disguise-restored", SecurityVisit.edited(owner.get()));
+            capture("sc-held-disguise_module-restored");
+        }, 9);
+        add("disguise-check", () -> server(() -> SecurityVisit.restored(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check("disguise-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void scannerCrossing() {
+        var visit = new SecurityVisit();
+        var pos = new BlockPos[1];
+        add("scanner-exit", () -> {
+            pos[0] = ((net.minecraft.world.level.block.entity.BlockEntity) field(currentSession().menu(), "be")).getBlockPos();
+            closeWindows();
+        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        add("scanner-enter", () -> server(() -> {
+            visit.enter(player(), pos[0]);
+            return null;
+        }), () -> taskDone() && mc.player.blockPosition().equals(pos[0].east()) && SecurityVisit.scanned(mc.player), () -> {}, 6);
+        add("scanner-leave", () -> server(() -> {
+            visit.leave(player());
+            return null;
+        }), () -> taskDone() && !mc.player.blockPosition().equals(pos[0].east()), () -> {}, 8);
+        add("scanner-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, pos[0])), () -> sessions().size() == 1
+                && SecurityVisit.confiscated(sessions().get(0).menu(), mc.player), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            capture("sc-storage-confiscated");
+        }, 8);
+        add("scanner-check", () -> server(() -> SecurityVisit.confiscated(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check("scanner-field-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void forceMachine(String label, String id) {
@@ -31125,7 +31184,11 @@ public final class InWorldGameplayHarness {
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label, VersionInfo.MINECRAFT_VERSION);
                 if (SCENARIO.equals("forcecraft"))
                     ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (itemId.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+                if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
+                    p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+                    if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) p.getInventory().setItem(10,
+                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SecurityVisit.SAMPLE)));
+                }
                 if (itemId.equals(EquipmentFixture.TABLET)) {
                     var transfer = MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     p.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
@@ -31295,6 +31358,7 @@ public final class InWorldGameplayHarness {
             add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
                             Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
+            if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) disguisePages();
         }
         String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
         if (storageSample != null)

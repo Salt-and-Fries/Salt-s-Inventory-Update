@@ -574,7 +574,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("sc-walls-materials-deposited", "sc-walls-materials-returned"))
         frames.add("sc-walls-sorted")
         frames.update(label + "-active" for label in security.ACTIVE)
-        if mc in ("1.21.1", "26.1.2"):
+        if mc in security.VISITS:
+            frames.update(security.VISIT_FRAMES)
+            frames.update(("disguise-scale-3", "disguise-scale-2"))
+            required.update(("disguise-scale-3-retained", "disguise-scale-2-retained",
+                             "disguise-restored", "disguise-server", "scanner-field-server"))
             frames.update(("scanner-sample-drag", "scanner-sample-applied"))
             required.update(("scanner-sample-cancelled", "scanner-sample-server", "scanner-sample-click"))
         required.update(label + "-server" for label in security.ACTIVE)

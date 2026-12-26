@@ -1430,6 +1430,10 @@ def verify(plan, expected, output):
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required["sc-held-disguise_module-loaded"] = client.security.screen("securitycraft:disguise_module")
+        if plan["minecraft"] in client.security.VISITS:
+            owners = {**plan["items"], **plan["blocks"]}
+            required.update({label: client.security.screen(owners[owner])
+                             for label, owner in client.security.VISIT_FRAMES.items()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
         required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
         required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
@@ -2206,9 +2210,10 @@ def verify(plan, expected, output):
             if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != client.security.keypad_frames()[label]:
                 raise RuntimeError(f"Unexpected owner dialog or keypad menu {label}: {frame}")
         if plan["scenario"] == "security" and label.startswith("sc-"):
-            source = item or plan["blocks"][label.removesuffix("-active")]
+            owner = client.security.VISIT_FRAMES.get(label, label.removesuffix("-active"))
+            source = item or plan["items"].get(owner) or plan["blocks"][owner]
             expected_item_menu = client.security.menu(source)
-            slots = {"sc-storage": 74, "sc-stock": 61, "sc-walls": 92}.get(label.removesuffix("-active"))
+            slots = {"sc-storage": 74, "sc-stock": 61, "sc-walls": 92}.get(owner)
             if slots is not None and frame["slots"] != slots:
                 raise RuntimeError(f"Wrong Security Craft storage variant {label}: {frame}")
             if (frame["block"], frame["menu"], frame["screen"]) != (

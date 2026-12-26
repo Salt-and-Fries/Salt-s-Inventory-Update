@@ -161,6 +161,7 @@ import org.siu.fixture.AgritechCycle;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.SecurityVisit;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -4119,7 +4120,11 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, plan.minecraft, Client::item);
-            if (id.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+            if (id.equals(OwnedDeviceFixture.DISGUISE)) {
+                p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+                if (SecurityVisit.applies(plan.minecraft))
+                    p.getInventory().setItem(10, new ItemStack(Client.item(SecurityVisit.SAMPLE)));
+            }
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
@@ -4453,6 +4458,7 @@ final class NativeReference {
                     && (!filter || QuarryFixture.filterMatches(p.containerMenu, name, true))
                     && (!disguise || OwnedDeviceFixture.savedStairs(p.containerMenu)), "Lost item or state " + item)),
                     () -> !disguise || OwnedDeviceFixture.savedStairs(mc.player.containerMenu), 5, () -> {}));
+            if (disguise && SecurityVisit.applies(plan.minecraft)) disguisePages(name, id);
         }
         if (id.equals(AeKeyFixture.ARCANE_WT)) {
             steps.add(new Step("ae2-arcane-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
@@ -4858,6 +4864,45 @@ final class NativeReference {
         }, () -> WitcheryFixture.collected(mc.player.containerMenu, mc.player, Client.item("witchery:wood_ash")),
                 6, () -> server(p -> require(WitcheryFixture.collected(p.containerMenu, p, Client.item("witchery:wood_ash")),
                         "Witchery oven did not transfer its output"))));
+    }
+
+    private void disguisePages(String name, String id) {
+        steps.add(new Step("disguise-take", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(SecurityVisit.SAMPLE)), 6, () -> {}));
+        steps.add(new Step("disguise-swap", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_STAIRS) && SecurityVisit.page(containerScreen(), 1),
+                6, () -> {}));
+        steps.add(new Step("disguise-store", () -> Client.click(containerScreen(), playerSource(11)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(11).getItem().is(Items.OAK_STAIRS),
+                6, () -> {}));
+        steps.add(new Step("disguise-next", () -> Client.click(containerScreen(), -54, 142),
+                () -> SecurityVisit.page(containerScreen(), 2), 7, () -> capture(name + "-second", id)));
+        steps.add(new Step("disguise-west", () -> Client.click(containerScreen(), -50, 22),
+                () -> SecurityVisit.edited(containerScreen()), 7, () -> capture(name + "-edited", id)));
+        steps.add(new Step("disguise-previous", () -> Client.click(containerScreen(), -111, 142),
+                () -> SecurityVisit.page(containerScreen(), 1) && SecurityVisit.edited(containerScreen()), 7,
+                () -> capture(name + "-first", id)));
+        close("disguise-save", false);
+        steps.add(new Step("disguise-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && SecurityVisit.restored(view.getMenu(), mc.player) && SecurityVisit.edited(view),
+                9, () -> capture(name + "-restored", id)));
+        steps.add(new Step("disguise-check", () -> server(p -> require(SecurityVisit.restored(p.containerMenu, p),
+                "Lost the second-page disguise edit")), () -> pending.isDone(), 6, () -> {}));
+    }
+
+    private void scannerCrossing(String name, String id) {
+        var visit = new SecurityVisit();
+        close("scanner-exit", false);
+        steps.add(new Step("scanner-enter", () -> server(p -> visit.enter(p, origin)), () -> pending.isDone()
+                && mc.player.blockPosition().equals(origin.east()) && SecurityVisit.scanned(mc.player), 6, () -> {}));
+        steps.add(new Step("scanner-leave", () -> server(visit::leave), () -> pending.isDone()
+                && !mc.player.blockPosition().equals(origin.east()), 8, () -> {}));
+        steps.add(new Step("scanner-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && SecurityVisit.confiscated(view.getMenu(), mc.player), 8, () -> capture(name + "-confiscated", id)));
+        steps.add(new Step("scanner-check", () -> server(p -> require(SecurityVisit.confiscated(p.containerMenu, p),
+                "Scanner did not conserve the samples, confiscated stacks and legal items")), () -> pending.isDone(), 5, () -> {}));
     }
 
     private void agritechCycle(String name, String id) {
@@ -8074,6 +8119,7 @@ final class NativeReference {
                 || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
             machineControls(name, id);
         if (plan.scenario.equals("agritech")) agritechCycle(name, id);
+        if (name.equals(OwnedDeviceFixture.STORAGE) && SecurityVisit.applies(plan.minecraft)) scannerCrossing(name, id);
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
