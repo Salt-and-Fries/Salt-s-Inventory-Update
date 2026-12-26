@@ -4863,8 +4863,8 @@ final class NativeReference {
     private void agritechCycle(String name, String id) {
         var cycle = AgritechCycle.find(name);
         if (cycle == null) return;
-        if (cycle.planter()) for (int input : new int[]{37, 38}) {
-            steps.add(new Step(name + "-pick-" + input, () -> Client.click(containerScreen(), playerSource(input - 27)),
+        for (int input : cycle.inputs()) {
+            steps.add(new Step(name + "-pick-" + input, () -> Client.click(containerScreen(), playerSource(cycle.source(input))),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(cycle.input(input))), 5, () -> {}));
             steps.add(new Step(name + "-plant-" + input, () -> Client.click(containerScreen(),
                     mc.player.containerMenu.getSlot(input)), () -> mc.player.containerMenu.getCarried().isEmpty()

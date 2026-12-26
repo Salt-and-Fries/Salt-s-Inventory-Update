@@ -32,15 +32,20 @@ public enum AgritechCycle {
         };
     }
 
-    public boolean planter() { return this == BASIC || this == ADVANCED; }
+    // The advanced planter places two upgrade sockets between its soil and fertilizer.
+    private int fertilizer() { return this == ADVANCED ? 40 : 38; }
+
+    public int[] inputs() { return this == BASIC || this == ADVANCED ? new int[]{37, fertilizer()} : new int[0]; }
+
+    public int source(int slot) { return slot == 37 ? 10 : 11; }
 
     public String input(int slot) { return slot == 37 ? SOIL : AgritechCapacitor.FUEL; }
 
     public void start(ServerPlayer player, AbstractContainerMenu menu, Function<String, Block> blocks,
                       Function<String, Item> items) {
-        if (planter() && (!menu.getSlot(36).getItem().is(Items.WHEAT_SEEDS)
+        if ((this == BASIC || this == ADVANCED) && (!menu.getSlot(36).getItem().is(Items.WHEAT_SEEDS)
                 || !menu.getSlot(37).getItem().is(items.apply(SOIL))
-                || !menu.getSlot(38).getItem().is(items.apply(AgritechCapacitor.FUEL))))
+                || !menu.getSlot(fertilizer()).getItem().is(items.apply(AgritechCapacitor.FUEL))))
             throw new IllegalStateException("Incomplete planter inputs");
         if (this == BASIC) return;
         if (read(menu, "getEnergyStored").intValue() != 0 || output(menu, items) != 0)
@@ -124,7 +129,7 @@ public enum AgritechCycle {
         int count = output(menu, items);
         if (this == SPREADER) return count == 16;
         if (this == COMPOSTER) return count == 1 && !menu.getSlot(36).hasItem();
-        return count > 0 && (!planter() || !menu.getSlot(38).hasItem());
+        return count > 0 && (this == SILO || !menu.getSlot(fertilizer()).hasItem());
     }
 
     public boolean collected(Player player, AbstractContainerMenu menu, Function<String, Item> items, int amount) {

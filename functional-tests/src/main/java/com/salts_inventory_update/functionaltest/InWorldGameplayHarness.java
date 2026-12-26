@@ -16211,8 +16211,8 @@ public final class InWorldGameplayHarness {
         if (cycle == null) return;
         java.util.function.Function<String, net.minecraft.world.item.Item> items =
                 key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
-        if (cycle.planter()) for (int input : new int[]{37, 38}) {
-            add(name + "-pick-" + input, () -> pickPlayer(input - 27), () -> carried() == 1, () -> {}, 5);
+        for (int input : cycle.inputs()) {
+            add(name + "-pick-" + input, () -> pickPlayer(cycle.source(input)), () -> carried() == 1, () -> {}, 5);
             add(name + "-plant-" + input, () -> clickSlot(input, left()), () -> carried() == 0
                     && currentSession().menu().getSlot(input).getItem().is(items.apply(cycle.input(input))), () -> {}, 6);
         }
