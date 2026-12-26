@@ -23161,20 +23161,31 @@ public final class InWorldGameplayHarness {
                 command("advancement grant @a until minecraft:story/mine_stone");
                 return null;
             }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+            boolean missingTab = LEGACY && loadedMods().containsKey("fabricloader");
             add("advancements-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     var buttons = ((List<?>) call(nativeScreen(), "children")).stream().filter(BUTTON::isInstance).toList();
-                    check("advancements-native-button", buttons.size() == 1 && (boolean) field(BUTTON, "addToInventory"));
-                    original = buttons.get(0);
+                    if (missingTab) {
+                        check("advancements-native-missing", buttons.isEmpty() && (boolean) field(BUTTON, "addToInventory"));
+                        capture("advancements-native");
+                    } else {
+                        check("advancements-native-button", buttons.size() == 1 && (boolean) field(BUTTON, "addToInventory"));
+                        original = buttons.get(0);
+                    }
                 }, 12);
-            add("advancements-native-pointer", () -> hudPointerAt((int) call(original, "getX") + 14,
+            if (!missingTab) add("advancements-native-pointer", () -> hudPointerAt((int) call(original, "getX") + 14,
                 (int) call(original, "getY") + 14), () -> true, () -> {
                     check("advancements-native-hover", (boolean) call(original, "isHoveredOrFocused"));
                     capture("advancements-native");
                 }, 8);
             add("advancements-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
             add("advancements-character-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
-                () -> windowKind("CHARACTER") != null, () -> check("advancements-single-tab", positioned() && widget() != original), 10);
+                () -> windowKind("CHARACTER") != null, () -> {
+                    check("advancements-single-tab", positioned() && widget() != original);
+                    // 0.6.0.73 Fabric publishes the widget but has no inventory hook.
+                    // Retain its actual SIU instance for the inventory-resume checks.
+                    if (missingTab) original = widget();
+                }, 10);
             add("advancements-point", this::point, () -> true, () -> {
                 check("advancements-tab-hover", (boolean) call(widget(), "isMouseOver", (double) center("X"), (double) center("Y")));
                 capture("advancements-character");

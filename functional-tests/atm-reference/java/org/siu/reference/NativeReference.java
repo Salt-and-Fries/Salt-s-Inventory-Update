@@ -427,13 +427,37 @@ final class NativeReference {
         }), () -> true, 15, () -> {}));
         steps.add(new Step("advancements-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
-        steps.add(new Step("advancements-hover", () -> {
-            var tab = advancementButton();
-            pointer(mc, containerScreen(), tab.getX() + 14, tab.getY() + 14);
-        }, () -> advancementButton().isHoveredOrFocused(), 8, () -> capture("advancements-native", "")));
+        boolean missingTab = plan.minecraft.equals("1.20.1") && loaded.containsKey("fabricloader");
+        if (missingTab) {
+            steps.add(new Step("advancements-missing-tab", () -> {}, () -> true, 8, () -> {
+                require(containerScreen().children().stream().noneMatch(child -> child.getClass().getName()
+                        .equals("betteradvancements.common.gui.BetterAdvancementsScreenButton")),
+                        "Recheck the Fabric 1.20.1 release, a native tab is now present");
+                capture("advancements-native", "");
+            }));
+            close("advancements-inventory", false);
+        } else {
+            steps.add(new Step("advancements-hover", () -> {
+                var tab = advancementButton();
+                pointer(mc, containerScreen(), tab.getX() + 14, tab.getY() + 14);
+            }, () -> advancementButton().isHoveredOrFocused(), 8, () -> capture("advancements-native", "")));
+        }
         steps.add(new Step("advancements-tree", () -> {
-            var tab = advancementButton();
-            Client.clickAbsolute(containerScreen(), tab.getX() + 14, tab.getY() + 14);
+            if (missingTab) {
+                // Exercise the release's MinecraftMixin interception of the vanilla screen.
+                try {
+                    var connection = mc.player.connection;
+                    var tracker = connection.getClass().getMethod("getAdvancements").invoke(connection);
+                    var type = Class.forName("net.minecraft.client.gui.screens.advancements.AdvancementsScreen");
+                    Client.screen(mc, (net.minecraft.client.gui.screens.Screen)
+                            type.getConstructor(tracker.getClass()).newInstance(tracker));
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Could not open the vanilla advancement tree", failure);
+                }
+            } else {
+                var tab = advancementButton();
+                Client.clickAbsolute(containerScreen(), tab.getX() + 14, tab.getY() + 14);
+            }
         }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().endsWith(".BetterAdvancementsScreen"),
                 16, () -> {
             frames.put("advancements-tree", new Frame("", Client.screen(mc).getClass().getName(), "", 0,

@@ -9,9 +9,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** McJtyLib's pre-input events see only the outer screen. Re-enter the
  * publisher's handlers once, while the desktop owns this focused field. */
@@ -23,7 +20,6 @@ abstract class McJtyInputMixin extends AbstractContainerScreen<AbstractContainer
     }
 
     @Shadow public abstract void charTypedFromEvent(char ch);
-    @Shadow public abstract void keyTypedFromEvent(int key, int scan);
 
     @Override public boolean desktopNativeTextInputFocused() {
         return McJtyWindows.textFocused(this, menu);
@@ -34,11 +30,6 @@ abstract class McJtyInputMixin extends AbstractContainerScreen<AbstractContainer
         charTypedFromEvent(ch);
         return true;
     }
-
-    @Inject(method = {"keyPressed", "m_7933_"}, at = @At("HEAD"), cancellable = true)
-    private void siu$focusedKey(int key, int scan, int modifiers, CallbackInfoReturnable<Boolean> result) {
-        if (!desktopNativeTextInputFocused()) return;
-        keyTypedFromEvent(key, scan);
-        result.setReturnValue(true);
-    }
+    // The native keyPressed already forwards the target version's scan
+    // code to WindowManager whenever the desktop exposes this focus.
 }

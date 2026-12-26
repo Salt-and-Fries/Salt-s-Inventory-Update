@@ -1297,6 +1297,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 frames.update(appliances.BOOK_FRAMES)
                 required.update(appliances.BOOK_CHECKS)
+        if scenario == "advancements":
+            if mc == "1.20.1" and loader == "fabric":
+                required.add("advancements-native-missing")
+            else:
+                required.update(("advancements-native-button", "advancements-native-hover"))
         if scenario == "categories" and mc == "1.21.1":
             frames.update(categories.STAR_FRAMES)
             frames.add("categories-section-shift")

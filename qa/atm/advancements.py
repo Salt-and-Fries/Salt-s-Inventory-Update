@@ -9,7 +9,7 @@ PACKS = {"1.21.1": ("atm10", "0.4.3.21"), "26.1.2": ("atm11", "0.6.0.76")}
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 FRAMES = {"advancements-native", "advancements-character", "advancements-moved", "advancements-tree"}
-CHECKS = {"advancements-native-button", "advancements-native-hover", "advancements-single-tab",
+CHECKS = {"advancements-single-tab",
           "advancements-tab-hover", "advancements-move", "advancements-right-click", "advancements-open",
           "advancements-populated", "advancements-return", "advancements-disabled",
           "advancements-reopen", "advancements-reenabled", "advancements-creative-hidden", "advancements-restored",
