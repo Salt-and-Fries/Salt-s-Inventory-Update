@@ -241,7 +241,7 @@ class FrameReview {
         if (label.equals("ada-radio") || label.equals("ada-volume")) return "native radio controls";
         if (label.equals("ada-flag")) return "native flag dialog";
         if (label.equals("gis-can")) return "oxygen and charge HUD=" + differences(a, b, 0, 50, 180, 166, 0, 0) + "/29880";
-        if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 104, 0, 0) + "/12896";
+        if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 128, 0, 0) + "/15872";
         record Body(int x, int y, int width, int height) {}
         var body = switch (label) {
             case "ada-coal_generator", "ada-redstone", "ada-gear", "ada-face", "ada-reset" -> new Body(239, 146, 162, 79);
@@ -249,7 +249,7 @@ class FrameReview {
             case "ada-nasa_workbench", "gis-automation_nasa_workbench", "ada-preview", "ada-crafted" -> new Body(238, 129, 163, 114);
             case "ada-fuel_refinery", "ada-cryo_freezer", "ada-oxygen_loader" -> new Body(238, 149, 163, 74);
             case "ada-water_pump" -> new Body(238, 145, 163, 81);
-            case "ada-solar_panel" -> new Body(238, 167, 163, 79);
+            case "ada-solar_panel" -> new Body(238, 166, 163, 80);
             case "ada-oxygen_distributor" -> new Body(238, 180, 163, 73);
             case "ada-gravity_normalizer", "ada-gravity" -> new Body(235, 133, 170, 102);
             case "ada-rocket", "ada-lander" -> new Body(230, 154, 163, 64);
@@ -267,6 +267,8 @@ class FrameReview {
         var beside = align(b, art, x + 372, y, w, h, -24);
         var shift = above.pixels <= beside.pixels ? above : new Shift(beside.pixels, beside.dx + 372, beside.dy);
         String report = "apparatus=" + shift.pixels + "/" + w * h + " shift (" + shift.dx + " " + shift.dy + ")";
+        if (label.equals("ada-solar_panel"))
+            report += " display=" + differences(a, b, 498, 222, 284, 68, shift.dx, shift.dy) + "/19312";
         // Follow the native glyphs through the same translation as the apparatus.
         // The 1.20.1 sensor has a separate low-contrast checkbox label.
         if (label.equals("gis-length") || label.equals("gis-gravity_normalizer"))
