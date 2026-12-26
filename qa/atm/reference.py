@@ -440,6 +440,16 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     return {**PACK_BLOCKS, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
+def framebuffer(output, label):
+    image = output / "screenshots" / (label + ".png")
+    if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
+        raise RuntimeError("Missing native framebuffer for " + label)
+    data = image.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", data[16:24]) != (1280, 900):
+        raise RuntimeError("Wrong framebuffer size for " + label)
+    return hashlib.sha256(data).hexdigest()
+
+
 def verify(plan, expected, output):
     report = json.loads((output / "results.json").read_bytes())
     if report["status"] != "passed":
@@ -454,6 +464,15 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     if plan["scenario"] in ("cc", "ccnext", "atm10"):
         cc.verify_source(report, plan["minecraft"], "fabric" if "fabricloader" in mods else client.loader_for(plan["minecraft"]))
+    if plan.get("timingOnly"):
+        label = "pack-inventory"
+        frame = report["frames"][label]
+        if (set(report["frames"]) != {label} or report["closedBlocks"] or report.get("gatedBlocks")
+                or frame["screen"] != "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+                or frame["menu"] != "minecraft:inventory" or frame["slots"] != 46 or frame["guiScale"] != 2):
+            raise RuntimeError("Unexpected native timing scene")
+        client.performance.summary(output)
+        return {"frames": {label: framebuffer(output, label)}, "elapsedMs": report["elapsedMs"]}
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if plan["scenario"] == "biblioforms":
         root = "com.github.minecraftschurlimods" if plan["minecraft"] == "1.21.1" else "at.minecraftschurli.mods"
@@ -2138,13 +2157,7 @@ def verify(plan, expected, output):
             block = "limited_barrel_2" if source == "limited" else source
             if frame["menu"] != MOUNTED_MENUS[label] or frame["block"] != "sophisticatedstorage:" + block:
                 raise RuntimeError("Wrong Create storage menu for " + label)
-        image = output / "screenshots" / (label + ".png")
-        if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
-            raise RuntimeError("Missing native framebuffer for " + label)
-        data = image.read_bytes()
-        if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", data[16:24]) != (1280, 900):
-            raise RuntimeError("Wrong framebuffer size for " + label)
-        hashes[label] = hashlib.sha256(data).hexdigest()
+        hashes[label] = framebuffer(output, label)
     return {"frames": hashes, "elapsedMs": report["elapsedMs"]}
 
 
@@ -2207,13 +2220,16 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
     return plan
 
 
-def launch(profile, cable_boundary=False):
+def launch(profile, cable_boundary=False, *, timing_only=False):
+    if timing_only and profile not in ("atm10-client", "atm11-client"):
+        raise ValueError("Timing requires a full pack")
     scenario = profile.split("-")[0]
     if cable_boundary and scenario != "powah":
         raise ValueError("The synthetic cable hit requires a Powah profile")
     directory = Path(os.environ["RUNNER_TEMP"]) / scenario
     client.EVIDENCE.mkdir(parents=True, exist_ok=True)
-    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
+    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-timing" if timing_only else "native-reference",
+               "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
     mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"),
@@ -2226,6 +2242,8 @@ def launch(profile, cable_boundary=False):
     output = directory / "reference"
     output.mkdir()
     plan = capture_plan(scenario, mc, loader, cable_boundary)
+    if timing_only:
+        plan.update(timingOnly=True, blocks={}, items={})
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [
@@ -2241,7 +2259,7 @@ def launch(profile, cable_boundary=False):
         client.run_client(command, log)
         if loader == "forge":
             client.write(client.EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, directory / "game", output))
-        receipt.update(status="passed", expected=expected, **verify(plan, expected, output))
+        receipt.update(status="measured" if timing_only else "passed", expected=expected, **verify(plan, expected, output))
         client.write(client.EVIDENCE / "run.json", receipt)
         print(json.dumps(receipt))
     finally:

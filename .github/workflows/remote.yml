@@ -67,7 +67,7 @@ jobs:
     if: ${{ inputs.suite == 'packaged' && !startsWith(inputs.profile, 'review-') && !(contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile)) }}
     name: Packaged client and captures
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 75 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -91,12 +91,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: Launch isolated game
-        timeout-minutes: 34
+        timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 68 || 34 }}
         env:
           PROFILE: ${{ inputs.profile }}
           LP_NUM_THREADS: '2'
         run: |
-          if [[ "$PROFILE" == reference-* ]]; then
+          if [[ "$PROFILE" == timing-* ]]; then
+            bash .github/ci/with-display.sh python -B -m qa.atm.paired "$PROFILE"
+          elif [[ "$PROFILE" == reference-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.reference --profile="${PROFILE#reference-}"
           else
             bash .github/ci/with-display.sh python -B -m qa.atm.client -- "$PROFILE"

@@ -185,7 +185,7 @@ final class NativeReference {
     private static final String CABLE = "powah-energy_cable";
     private static final String BOUNDARY = CABLE + "-synthetic-boundary";
     private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks,
-                        LinkedHashMap<String, String> items, boolean refinedStick) {}
+                        LinkedHashMap<String, String> items, boolean refinedStick, Boolean timingOnly) {}
     private record Step(String name, Runnable start, BooleanSupplier ready, int ticks, Runnable finish) {}
     private record Frame(String block, String screen, String menu, int slots, double guiScale, long elapsedMs) {}
 
@@ -231,6 +231,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof InventoryScreen && packFrames.done(),
                     0, () -> packFrames.finish(output, "inventory", mc)));
             close("pack-inventory", false);
+            if (Boolean.TRUE.equals(plan.timingOnly())) return;
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();

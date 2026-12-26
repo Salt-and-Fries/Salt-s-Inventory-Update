@@ -36,9 +36,13 @@ def summary(directory):
     return result
 
 
-def compare(root, out):
+def compare(root, out, *, paired_staging=None):
     paths = (root / "native", root / "desktop")
-    if not any((path / "pack-frames.json").exists() for path in paths):
+    if paired_staging is not None:
+        first, second = paired_staging
+        if first.get("status") != "staged" or first != second:
+            raise ValueError("Measurements require identical staged packs and revisions")
+    elif not any((path / "pack-frames.json").exists() for path in paths):
         # Retained pairs predating frame sampling can still be reviewed for artwork.
         print("Historical captures without frame samples.", file=out)
         return
@@ -47,7 +51,9 @@ def compare(root, out):
         raise ValueError("Mismatched resolution, UI scale or heap limit")
     result = {"native": native, "desktop": desktop}
     (root / "report" / "performance.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print("\nHosted software rendering. Independent machines and short samples limit precision. "
+    environment = ("Same runner, fresh installations, native first" if paired_staging is not None
+                   else "Independent machines")
+    print(f"\nHosted software rendering. {environment}. Short samples limit precision. "
           "Heap endpoints include uncollected objects.\n", file=out)
     print("|Client|Scene|Frames|Seconds|Median ms|p95 ms|Heap start MiB|Heap end MiB|GC ms|", file=out)
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|", file=out)

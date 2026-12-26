@@ -34,6 +34,19 @@ class PackFrameTest(unittest.TestCase):
         self.assertEqual((sample["medianMs"], sample["p95Ms"], sample["heapEndMiB"]), (100, 200, 1100))
         self.assertIn("|native|world|100|10.60|", out.getvalue())
 
+    def test_paired_requires_two_identical_stages_and_both_samples(self):
+        stage = dict(status="staged", sha="revision", version="8.8")
+        out = io.StringIO()
+        with self.assertRaises(FileNotFoundError):
+            performance.compare(self.root, out, paired_staging=[stage, stage])
+        self.sample("native")
+        self.sample("desktop")
+        for changes in (dict(status="failed"), dict(sha="other"), dict(version="8.9")):
+            with self.assertRaises(ValueError):
+                performance.compare(self.root, out, paired_staging=[stage, dict(stage, **changes)])
+        performance.compare(self.root, out, paired_staging=[stage, stage])
+        self.assertIn("Same runner", out.getvalue())
+
     def test_incomplete_or_invalid(self):
         for changes in (dict(width=960), dict(elapsedNs=1), dict(gcMs=-1), dict(heapEndBytes=5000 << 20),
                         dict(frameIntervalsNs=[0, 10_600_000_000]), dict(frameIntervalsNs=[100], elapsedNs=100)):
