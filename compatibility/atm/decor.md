@@ -32,3 +32,4 @@ The initial 1.21.11 Fabric [original](https://github.com/Salt-and-Fries/Salt-s-I
 | Target | Original | Desktop | Passing steps and assertions | Frames |
 | --- | --- | --- | ---: | ---: |
 | 1.21.1 NeoForge | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875265622) | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875262325) | 244 | 19 |
+| 1.21.11 Fabric | [b73a14cb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876112939) | [b73a14cb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876108808) | 222 | 17 |

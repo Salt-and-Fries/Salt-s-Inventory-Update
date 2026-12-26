@@ -496,6 +496,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "sc-keycard_reader-returned", "sc-projector-detached"))
         required.update(("sc-storage-stored", "sc-storage-revoked", "sc-stock-revoked", "sc-walls-revoked"))
         required.update(("sc-walls-sort-server", "sc-walls-move-server"))
+        required.update(("sc-walls-materials-deposited", "sc-walls-materials-returned"))
         frames.add("sc-walls-sorted")
         frames.update(label + "-active" for label in security.ACTIVE)
         if mc in ("1.21.1", "26.1.2"):

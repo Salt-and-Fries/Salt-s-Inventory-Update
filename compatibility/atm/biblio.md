@@ -55,6 +55,8 @@ The publisher takes a finished page before calling `Player.addItem` and ignores 
 
 On `2b0f94a26`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875894348) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875898043) each passed 64 steps and assertions with 13 frames. The probe checks the blocked attempt against the server, frees slot 10 and collects the page there. All 35 remaining stacks must survive. This uses survival mode and standard capacity.
 
+The [1.21.1 NeoForge 1.6.6 release](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876507402) passed the combined desktop, recipe and typewriter probes on `88095c978`, with 232 passing steps and assertions and 37 frames. This includes partial XP funding, completed copy, draft persistence and full inventory retrieval.
+
 ## Inherited furniture
 
 Both add-ons register wood types through `RegisterBibliocraftWoodTypesEvent`. The supplied models are under the `bibliocraft` namespace. The six inspected archives contain no separate screen or menu classes. The later 1.21.1 [BiblioWoods 1.6.5](https://www.curseforge.com/minecraft/mc-mods/bibliowoods-legacy/files/8292504) and [BiblioBiomes 1.6.4](https://www.curseforge.com/minecraft/mc-mods/bibliobiomes-legacy/files/9324198) still use this wood event and include the same models. Their evidence is archive inspection. The 1.21.1 in-game pair uses the ATM10 pins.

@@ -11815,6 +11815,13 @@ public final class InWorldGameplayHarness {
                     () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
         }
         if (name.equals(OwnedDeviceFixture.WALLS)) {
+            java.util.function.IntPredicate materials = count -> {
+                var owner = field(field(activeWindow, "apiState"), "screen");
+                return ((int[]) field(owner, "materialCounts"))[0] == count
+                        && number(owner, "wallsStillNeeded") == number(owner, "wallsNeededOverall") - count;
+            };
+            add(name + "-deposited-count", () -> {}, () -> materials.test(transfer.count()),
+                    () -> check(name + "-materials-deposited", materials.test(transfer.count())), 5);
             add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
                     () -> OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, false),
                     () -> capture(name + "-sorted"), 7);
@@ -11832,6 +11839,8 @@ public final class InWorldGameplayHarness {
                     && OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, true), () -> {}, 7);
             add(name + "-moved-state", () -> server(() -> OwnedDeviceFixture.walls(serverMenu(), player(), transfer, true)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-returned-count", () -> {}, () -> materials.test(0),
+                    () -> check(name + "-materials-returned", materials.test(0)), 5);
         }
         if (OwnedDeviceFixture.storage(name))
             add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),

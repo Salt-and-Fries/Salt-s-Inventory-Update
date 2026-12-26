@@ -3,5 +3,6 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.security.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["SecurityDeviceMenuMixin"]
+  "mixins": ["SecurityDeviceMenuMixin"],
+  "client": ["PocketMaterialsMixin"]
 }

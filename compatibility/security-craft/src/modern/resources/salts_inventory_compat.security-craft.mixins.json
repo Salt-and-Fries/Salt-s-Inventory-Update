@@ -4,5 +4,5 @@
   "package": "com.salts_inventory_update.compat.security.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["SecurityDeviceMenuMixin"],
-  "client": ["DevicePreviewMixin"]
+  "client": ["DevicePreviewMixin", "PocketMaterialsMixin"]
 }
