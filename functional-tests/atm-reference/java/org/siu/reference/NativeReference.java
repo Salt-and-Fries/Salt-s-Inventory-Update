@@ -10584,7 +10584,7 @@ final class NativeReference {
         var meters = target.meters;
         String prefix = target.prefix;
         steps.add(new Step(prefix + "-bucket", () -> server(p -> {
-            require(meters.get(0).matches(p.containerMenu, 0), "Expected empty tank");
+            require(target.initiallyEmpty(p.containerMenu), "Expected empty tank");
             p.getInventory().setItem(9, new ItemStack(target.bucket));
             p.containerMenu.broadcastFullState();
         }), () -> playerSource(9).getItem().is(target.bucket), 6, () -> {}));

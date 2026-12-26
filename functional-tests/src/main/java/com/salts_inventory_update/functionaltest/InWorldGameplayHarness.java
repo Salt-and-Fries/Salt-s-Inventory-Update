@@ -12789,7 +12789,7 @@ public final class InWorldGameplayHarness {
         var meters = target.meters;
         String prefix = target.prefix;
         add(prefix + "-bucket", () -> server(() -> {
-            if (!meters.get(0).matches(serverMenu(), 0)) throw new IllegalStateException("Expected empty tank");
+            if (!target.initiallyEmpty(serverMenu())) throw new IllegalStateException("Expected empty tank");
             player().getInventory().setItem(9, new ItemStack(target.bucket));
             player().inventoryMenu.broadcastFullState();
             return null;

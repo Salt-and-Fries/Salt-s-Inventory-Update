@@ -264,6 +264,12 @@ public final class EnergizedFixture {
             return stack.getCount() == 1 && stack.is(bucket);
         }
 
+        public boolean initiallyEmpty(AbstractContainerMenu menu) {
+            // Fabric's infinite store keeps Long.MAX_VALUE droplets even for a blank variant.
+            var first = meters.get(0);
+            return this == CREATIVE ? matches(menu, first, false, menu.getCarried()) : first.matches(menu, 0);
+        }
+
         public String label(Meter meter, boolean fill) {
             if (this == CREATIVE) return fill ? "energy-control-select-water" : "energy-control-clear-water";
             return meter.label(fill);
