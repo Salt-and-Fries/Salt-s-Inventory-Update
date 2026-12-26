@@ -4320,6 +4320,8 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                // Setting the same block state keeps the previous furnace's custom name.
+                if (label.equals("recipe-furnace")) level.removeBlock(pos, false);
                 // Replacing a furnace drops installed augments. Picking one up
                 // turns the next empty-hand use into an in-world upgrade.
                 if ((SCENARIO.equals("furnaces") || SCENARIO.equals("decor"))
