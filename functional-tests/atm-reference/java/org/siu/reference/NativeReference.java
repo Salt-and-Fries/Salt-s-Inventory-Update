@@ -95,6 +95,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.BumblezoneFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
@@ -3321,6 +3322,87 @@ final class NativeReference {
                 6, () -> {}));
     }
 
+    private void bumbleMachine(String name, String id) {
+        boolean flower = name.equals("bz-flower");
+        int slot = flower ? 1 : 0;
+        int amount = flower ? 1 : 8;
+        steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == amount, 5, () -> {}));
+        steps.add(new Step(name + "-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.containerMenu.getSlot(slot).getItem().getCount() == amount, 8, () -> {
+                    if (!flower) capture("bz-cocoon-loaded", id);
+                }));
+        if (flower) {
+            int[] before = new int[1];
+            steps.add(new Step("bz-flower-tier", () -> {
+                before[0] = BumblezoneFixture.tier(mc.player.containerMenu);
+                Client.click(containerScreen(), 54, 21);
+            }, () -> BumblezoneFixture.tier(mc.player.containerMenu) > before[0], 12, () -> capture("bz-flower-tier", id)));
+            steps.add(new Step("bz-flower-selected", () -> Client.click(containerScreen(), 95, 55),
+                    () -> mc.player.containerMenu.getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
+                    10, () -> capture("bz-flower-selected", id)));
+        } else {
+            steps.add(new Step("bz-cocoon-owned", () -> server(p -> require(
+                    BumblezoneFixture.stored(p.containerMenu, p, true), "Cocoon did not retain eight bottles")),
+                    () -> pending.isDone(), 4, () -> {}));
+        }
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(flower ? 2 : 0)),
+                () -> mc.player.containerMenu.getCarried().getCount() == amount, 6, () -> {}));
+        steps.add(new Step(name + "-put", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step(name + "-balance", () -> server(p -> require(
+                flower ? BumblezoneFixture.enchanted(p.containerMenu, p) : BumblezoneFixture.stored(p.containerMenu, p, false),
+                "Inventory mismatch at " + name)), () -> pending.isDone(), 5, () -> {}));
+    }
+
+    private boolean bumbleHeld(int bees) {
+        var hand = mc.player.getMainHandItem();
+        return hand.is(Client.item(BumblezoneFixture.CASE)) && BumblezoneFixture.count(hand) == bees;
+    }
+
+    private void bumbleOpen(String name) {
+        steps.add(new Step(name + "-shift", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step(name + "-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && bumbleHeld(1), 12, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(name, BumblezoneFixture.CASE);
+                }));
+    }
+
+    private void bumbleCase() {
+        int[] id = new int[1];
+        steps.add(new Step("bz-spawn", () -> server(p -> id[0] =
+                BumblezoneFixture.spawn(p, Client.level(p), origin, plan.minecraft, Client::item)),
+                () -> pending.isDone() && mc.level.getEntity(id[0]) != null && bumbleHeld(0), 10, () -> {}));
+        steps.add(new Step("bz-capture", () -> Client.interact(mc, mc.level.getEntity(id[0])),
+                () -> mc.level.getEntity(id[0]) == null && bumbleHeld(1), 25, () -> {}));
+        bumbleOpen("bz-case");
+        for (var care : BumblezoneFixture.Care.values()) {
+            String name = "bz-care-" + care.name().toLowerCase(java.util.Locale.ROOT);
+            if (care == BumblezoneFixture.Care.HEAL) steps.add(new Step("bz-supply",
+                    () -> server(p -> BumblezoneFixture.supply(p, Client::item)),
+                    () -> pending.isDone() && mc.player.getInventory().getItem(9).getCount() == 6, 8, () -> {}));
+            steps.add(new Step(name, () -> Client.click(containerScreen(), care.x, care.y),
+                    () -> bumbleHeld(1), 8, () -> {}));
+            steps.add(new Step(name + "-server", () -> server(p -> require(care.matches(p, Client::item),
+                    "Bee state or cost mismatch at " + name)), () -> pending.isDone(), 5, () -> {
+                if (care == BumblezoneFixture.Care.REPEAT) capture("bz-case-ready", BumblezoneFixture.CASE);
+            }));
+        }
+        close("bz-case", false);
+        bumbleOpen("bz-case-reopen");
+        steps.add(new Step("bz-case-verify", () -> server(p -> require(BumblezoneFixture.Care.REPEAT.matches(p, Client::item),
+                "Care lost on reopen")), () -> pending.isDone(), 5, () -> {}));
+        steps.add(new Step("bz-case-release", () -> Client.click(containerScreen(), 16, 51), () -> bumbleHeld(0),
+                10, () -> capture("bz-case-empty", BumblezoneFixture.CASE)));
+        steps.add(new Step("bz-world", () -> server(p -> require(BumblezoneFixture.released(p, Client.level(p), origin),
+                "Bee was not released intact")), () -> pending.isDone(), 5, () -> {}));
+        close("bz-case-reopen", false);
+    }
+
     private void aetherCloud() {
         String screen = plan.minecraft.equals("1.20.1") ? "AccessoriesScreen" : "AetherAccessoriesScreen";
         steps.add(new Step("cloud-seed", () -> server(p -> {
@@ -3563,6 +3645,10 @@ final class NativeReference {
         }
         if (plan.scenario.equals("aekeys") || id.equals(AeKeyFixture.ESSENTIA)) {
             keyCatalog(name, id);
+            return;
+        }
+        if (plan.scenario.equals("bumblezone")) {
+            bumbleCase();
             return;
         }
         if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons") || plan.scenario.equals("rsclassic")
@@ -7174,6 +7260,7 @@ final class NativeReference {
             machineControls(name, id);
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
+        if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
         if (plan.scenario.equals("aether")) aetherCycle(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
@@ -9429,8 +9516,10 @@ final class NativeReference {
         // The outgoing copper furnace otherwise drops its ore into the player's hotbar.
         if (plan.scenario.equals("furnaces") && level.getBlockEntity(origin) instanceof Container previous)
             previous.clearContent();
+        if (plan.scenario.equals("bumblezone")) BumblezoneFixture.prepare(player, level, origin, id);
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
+        if (plan.scenario.equals("bumblezone")) return;
         if (VitaeFixture.SEAL.equals(id)) {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;

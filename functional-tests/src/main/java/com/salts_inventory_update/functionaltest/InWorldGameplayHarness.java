@@ -84,6 +84,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.BumblezoneFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
@@ -4552,6 +4553,7 @@ public final class InWorldGameplayHarness {
                 if (label.equals("shell-forge")) initial = initial.setValue(
                             net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                             net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+                if (SCENARIO.equals("bumblezone")) BumblezoneFixture.prepare(p, level, pos, blockId);
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
@@ -4635,7 +4637,7 @@ public final class InWorldGameplayHarness {
                     level.setBlock(beaconPos,(net.minecraft.world.level.block.state.BlockState)call(beacon,"defaultBlockState"),3);
                 }
                 Object entity=level.getBlockEntity(pos);
-                if(entity instanceof Container container) {
+                if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
                     container.clearContent();
                     if (SCENARIO.equals("aether")) {
                         AetherFixture.Cycle.machine(blockId).seed(p, AetherProbe::item);
@@ -5174,6 +5176,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (SCENARIO.equals("bumblezone")) BumbleProbe.machine(label, expectedMenu);
         if (SCENARIO.equals("aether")) AetherProbe.cycle(label, blockId, position);
         if (label.equals(CataclysmFixture.ANVIL)) fusionAnvil();
         if (label.equals(Workbenches.MASON)) masonBench(position);
@@ -9208,6 +9211,110 @@ public final class InWorldGameplayHarness {
         clickAt((int) call(context, "contentX") + x, (int) call(context, "contentY") + y);
     }
 
+    private static final class BumbleProbe {
+        private static net.minecraft.world.item.Item item(String name) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", name);
+        }
+
+        private static void button(int x, int y) {
+            clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+        }
+
+        private static void machine(String label, String menu) {
+            boolean flower = label.equals("bz-flower");
+            int source = flower ? 1 : 0;
+            int amount = flower ? 1 : 8;
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == amount, () -> {
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", menu));
+                checkNativeCells(label, menu, flower ? "enchant" : "honey-cells");
+            }, 6);
+            add(label + "-pickup", () -> pickPlayer(9), () -> WearablesProbe.settled(amount), () -> {}, 5);
+            add(label + "-loaded", () -> clickSlot(source, left()), () -> WearablesProbe.settled(0)
+                    && currentSession().menu().getSlot(source).getItem().getCount() == amount, () -> {
+                if (!flower) capture("bz-cocoon-loaded");
+            }, 8);
+            if (flower) {
+                int[] before = new int[1];
+                add("bz-flower-tier", () -> {
+                    before[0] = BumblezoneFixture.tier(currentSession().menu());
+                    button(54, 21);
+                }, () -> BumblezoneFixture.tier(currentSession().menu()) > before[0],
+                        () -> capture("bz-flower-tier"), 12);
+                add("bz-flower-selected", () -> button(95, 55),
+                        () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
+                        () -> capture("bz-flower-selected"), 10);
+            } else {
+                add("bz-cocoon-owned", () -> server(() -> BumblezoneFixture.stored(serverMenu(), player(), true)),
+                        InWorldGameplayHarness::taskDone, () -> check("bz-cocoon-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add(label + "-take", () -> clickSlot(flower ? 2 : 0, left()), () -> WearablesProbe.settled(amount), () -> {}, 6);
+            add(label + "-put", () -> pickPlayer(9), () -> WearablesProbe.settled(0), () -> {}, 5);
+            add(label + "-balance", () -> server(() -> flower ? BumblezoneFixture.enchanted(serverMenu(), player())
+                    : BumblezoneFixture.stored(serverMenu(), player(), false)), InWorldGameplayHarness::taskDone,
+                    () -> check(flower ? "bz-flower-server" : "bz-cocoon-return", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static boolean caseHeld(int bees) {
+            var hand = mc.player.getMainHandItem();
+            return hand.is(item(BumblezoneFixture.CASE)) && BumblezoneFixture.count(hand) == bees;
+        }
+
+        private static void open(String name) {
+            add(name + "-shift", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add(name + "-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                mc.options.keyShift.setDown(false);
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-captured-session", carried() == 0 && caseHeld(1));
+                check(name + "-menu-type", activeSession.menu().getType() == registryValue("MENU", BumblezoneFixture.CASE));
+                check(name + "-api-definition", field(activeWindow, "apiDefinition") != null
+                        && machineLayout().regions().stream().anyMatch(region -> region.id().equals("bee-case")));
+                check(name + "-window-size-positive", number(activeWindow, "width") >= 382);
+                capture(name);
+            }, 12);
+        }
+
+        private static void schedule() {
+            addContainer("bz-cocoon", BumblezoneFixture.COCOON, 0, BumblezoneFixture.STORAGE);
+            addContainer("bz-flower", BumblezoneFixture.FLOWER, 0, BumblezoneFixture.FLOWER);
+            int[] id = new int[1];
+            add("bz-spawn", () -> server(() -> id[0] = BumblezoneFixture.spawn(player(), serverLevel(player()), origin,
+                    VersionInfo.MINECRAFT_VERSION, BumbleProbe::item)), () -> taskDone() && mc.level.getEntity(id[0]) != null
+                    && caseHeld(0), () -> {}, 10);
+            add("bz-capture", () -> HostedInput.interact(mc, id[0], VersionInfo.MINECRAFT_VERSION),
+                    () -> caseHeld(1) && mc.level.getEntity(id[0]) == null, () -> {}, 25);
+            open("bz-case");
+            for (var care : BumblezoneFixture.Care.values()) {
+                String name = "bz-care-" + care.name().toLowerCase(java.util.Locale.ROOT);
+                if (care == BumblezoneFixture.Care.HEAL) add("bz-supply", () -> server(() -> {
+                    BumblezoneFixture.supply(player(), BumbleProbe::item);
+                    return null;
+                }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 6, () -> {}, 8);
+                add(name, () -> button(care.x, care.y), () -> caseHeld(1), () -> {}, 8);
+                add(name + "-server", () -> server(() -> care.matches(player(), BumbleProbe::item)),
+                        InWorldGameplayHarness::taskDone, () -> {
+                    check(name + "-state", Boolean.TRUE.equals(task.join()));
+                    if (care == BumblezoneFixture.Care.REPEAT) capture("bz-case-ready");
+                }, 5);
+            }
+            add("bz-case-guard", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("bz-case-controlled", Boolean.TRUE.equals(task.join())), 5);
+            add("bz-case-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 10);
+            open("bz-case-reopen");
+            add("bz-case-verify", () -> server(() -> BumblezoneFixture.Care.REPEAT.matches(player(), BumbleProbe::item)),
+                    InWorldGameplayHarness::taskDone, () -> check("bz-case-conserved", Boolean.TRUE.equals(task.join())), 5);
+            add("bz-case-empty", () -> button(16, 51), () -> caseHeld(0), () -> capture("bz-case-empty"), 10);
+            add("bz-world", () -> server(() -> BumblezoneFixture.released(player(), serverLevel(player()), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check("bz-case-released", Boolean.TRUE.equals(task.join())), 5);
+            add("bz-case-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        }
+    }
+
     private static final class AetherProbe {
         private static void cycle(String label, String id, java.util.function.Supplier<BlockPos> position) {
             var cycle = AetherFixture.Cycle.machine(id);
@@ -9730,6 +9837,10 @@ public final class InWorldGameplayHarness {
                 String[] route = entry.split("=", 3);
                 addItemIntegration(route[0], route[1], route[2]);
             }
+            return;
+        }
+        if (SCENARIO.equals("bumblezone")) {
+            BumbleProbe.schedule();
             return;
         }
         if (SCENARIO.equals("aether")) {
