@@ -2645,8 +2645,13 @@ final class NativeReference {
 
     private void ironFactory(String id) {
         steps.add(new Step("if-factory-install", () -> server(p -> {
-            // The augment slot notifies the block entity of the new mode.
+            // The tile's first tick after a blue augment change ejects the previous
+            // inputs. Let both sides complete that transition before supplying ore.
             p.containerMenu.getSlot(5).set(new ItemStack(Client.item("ironfurnaces:augment_factory")));
+            p.containerMenu.broadcastFullState();
+        }), () -> mc.player.containerMenu.slots.subList(7, 13).stream().allMatch(Slot::isActive), 10, () -> {}));
+        steps.add(new Step("if-factory-supply", () -> server(p -> {
+            require(p.containerMenu.slots.subList(7, 13).stream().allMatch(Slot::isActive), "Inactive factory inputs");
             p.containerMenu.getSlot(9).set(new ItemStack(Items.RAW_IRON, 3));
             p.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
             p.containerMenu.broadcastFullState();

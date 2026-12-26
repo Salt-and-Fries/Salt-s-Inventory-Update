@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import io
 import unittest
@@ -30,6 +31,30 @@ class ArchiveInspectionTest(unittest.TestCase):
         result = inspect_ui.inspect(stream.getvalue())
         self.assertFalse(result["hits"])
         self.assertEqual(result["classes"], 0)
+
+    def test_visible_data_in_old_and_new_overlay_paths(self):
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("data/mod/advancements/root.json", b'{"display": {"title":"Visit"}}')
+            archive.writestr("data/mod/advancements/hidden.json", b'{"criteria":{}}')
+            archive.writestr("new/data/mod/advancement/start.json", b'{"display" : {}}')
+            archive.writestr("old/data/mod/functions/send.mcfunction", b"execute as @a run tellraw @s []")
+            archive.writestr("data/mod/function/ignored.mcfunction", b"# title @s\nfunction mod:task")
+            archive.writestr("data/mod/function/banner.mcfunction", b"$minecraft:title @a actionbar {}")
+            archive.writestr("overlay/assets/mod/textures/gui/pane.png", b"")
+            archive.writestr("data/mod/recipe/filter.json", b"{}")
+            archive.writestr("data/mod/dialog/tutorial.json", b"{}")
+            archive.writestr("blueprints/mod/house.blueprint", b"")
+            archive.writestr("data/mod/loot_tables/book.json", b'{"item":"minecraft:written_book"}')
+            archive.writestr("old/data/mod/structures/tower.nbt", gzip.compress(
+                b"\x00minecraft:barrel\x00minecraft:furnace\x00minecraft:chest_minecart"))
+            archive.writestr("data/mod/structure/house.nbt", b"\x00minecraft:lectern\x00")
+        hits = inspect_ui.inspect(stream.getvalue())["hits"]
+        self.assertEqual(len(hits["advancement"]), 2)
+        self.assertCountEqual(hits["command"].values(), ["tellraw", "title"])
+        self.assertCountEqual(hits["template"].values(), ["barrel,furnace", "lectern"])
+        self.assertEqual(len(hits["pages"]), 2)
+        self.assertEqual(set(hits), {"command", "template", "art", "advancement", "pages", "blueprint", "recipes"})
 
     def test_includes_pack_and_listed_releases(self):
         sources = inspect_ui.requests()

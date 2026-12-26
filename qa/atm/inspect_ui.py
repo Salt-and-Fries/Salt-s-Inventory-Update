@@ -6,6 +6,7 @@ clean scan alone cannot rule out an inherited UI or reflective behavior.
 """
 from concurrent.futures import ThreadPoolExecutor
 import csv
+import gzip
 import hashlib
 from http.client import HTTPException
 import io
@@ -14,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import time
+import zlib
 from urllib.error import URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, build_opener
@@ -42,6 +44,50 @@ RULES = [(name, re.compile(expr)) for name, expr in PATTERNS.items()]
 RESOURCE = re.compile(r"/(?:gui|screen|screens|hud|overlays|tooltip|tooltips|font)/|(?:menu|screen|keybind|overlay)\.", re.I)
 TRANSLATION = re.compile(rb'"(?:[^"]{0,160}\.)?(?:container|screen|gui|key|keybind|overlay|tooltip|hud|itemGroup|config|message)\.', re.I)
 
+ASSET = re.compile(r"(?:^|/)assets/")
+DATA = re.compile(r"(?:^|/)data/[^/]+/([^/]+)/")
+COMMAND = re.compile(rb"(?:^|\brun\s+)\s*\$?/?(?:minecraft:)?(tellraw|title|bossbar|say|tell|msg|dialog|"
+                     rb"scoreboard\s+objectives\s+setdisplay)\b", re.M)
+BOOK = re.compile(rb"\b(written_book(?:_content)?|writable_book|clickEvent|click_event|show_dialog)\b")
+TEMPLATE = re.compile(rb"\bminecraft:(barrel|(?:trapped_|ender_)?chest|(?:[a-z_]+_)?shulker_box|furnace|"
+                      rb"blast_furnace|smoker|hopper|dispenser|dropper|brewing_stand|lectern|chiseled_bookshelf|"
+                      rb"crafter|crafting_table|cartography_table|stonecutter|smithing_table|grindstone|loom|"
+                      rb"(?:damaged_|chipped_)?anvil|enchanting_table|beacon|jukebox|decorated_pot|"
+                      rb"command_block|structure_block|[a-z_]+_sign)\b")
+MAX_TEMPLATE = 8 << 20
+
+
+def inspect_data(jar, item, kind, hits):
+    name = item.filename
+    if kind in ("dialog", "dialogs", "patchouli_books", "guidebooks"):
+        hits.setdefault("pages", {})[name] = kind
+    if name.endswith(".mcfunction"):
+        match = COMMAND.search(jar.read(item))
+        if match:
+            hits.setdefault("command", {})[name] = match[1].decode("ascii")
+    elif name.endswith(".json"):
+        body = jar.read(item)
+        if kind in ("advancement", "advancements") and re.search(rb'"display"\s*:', body):
+            hits.setdefault("advancement", {})[name] = "display"
+        if kind in ("recipe", "recipes"):
+            hits.setdefault("recipes", {})[name] = "recipe"
+        if BOOK.search(body):
+            hits.setdefault("pages", {})[name] = "book or click event"
+    elif name.endswith(".nbt") and kind in ("structure", "structures"):
+        body = jar.read(item)
+        if body.startswith(b"\x1f\x8b"):
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                body = stream.read(MAX_TEMPLATE + 1)
+        if len(body) > MAX_TEMPLATE:
+            raise ValueError("Structure exceeds inspection budget")
+        # Palette strings are leads only. A template may be unused, or a
+        # processor may change its blocks when the structure is placed.
+        blocks = sorted({m[1].decode("ascii") for m in TEMPLATE.finditer(body)})
+        if blocks:
+            hits.setdefault("template", {})[name] = ",".join(blocks)
+        if BOOK.search(body):
+            hits.setdefault("pages", {})[name] = "book or click event"
+
 
 def inspect(data):
     hits = {}
@@ -63,8 +109,14 @@ def inspect(data):
                     match = rule.search(body)
                     if match:
                         hits.setdefault(tag, {})[name] = match[0].decode("ascii")
-            elif name.startswith("assets/"):
+            elif match := DATA.search(name):
+                inspect_data(jar, item, match[1], hits)
+            elif "blueprints/" in name and name.endswith(".blueprint"):
+                hits.setdefault("blueprint", {})[name] = "preview"
+            elif ASSET.search(name):
                 counts["assets"] += 1
+                if '/patchouli_books/' in name or '/guidebooks/' in name:
+                    hits.setdefault('pages', {})[name] = 'resource book'
                 if RESOURCE.search(name):
                     hits.setdefault("art", {})[name] = "asset"
                 if "/lang/" in name and name.endswith((".json", ".lang")) and TRANSLATION.search(jar.read(item)):
@@ -145,7 +197,7 @@ def audit(entry):
         try:
             result = inspect(download(pin, attempt))
             return dict(project=pin["project"], targets=entry["targets"], **result)
-        except (URLError, HTTPException, OSError, BadZipFile, ValueError) as exc:
+        except (URLError, HTTPException, OSError, BadZipFile, ValueError, EOFError, zlib.error) as exc:
             if attempt == 2:
                 return dict(project=pin["project"], targets=entry["targets"], error=str(exc)[:200])
             time.sleep(2 ** attempt)
