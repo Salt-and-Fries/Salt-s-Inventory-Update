@@ -5122,6 +5122,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("fly-toolbox")) flyToolbox();
         if (label.equals("fly-cannon")) flyCannon();
+        if (label.equals("fly-categories")) flyCategories();
         if (label.equals("fly-frog") || label.equals("fly-post")) flyAddress(label);
         if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
         if(label.equals("ae2-sky_stone_chest")) {
@@ -5141,6 +5142,13 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
                 () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+        if (label.equals("fly-categories")) add(label + "-persisted", () -> server(() -> {
+            var categories = (List<?>) field(serverLevel().getBlockEntity(position.get()), "categories");
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "create:filter");
+            return categories.size() == 1 && categories.get(0) instanceof ItemStack entry
+                    && entry.is(item) && entry.getCount() == 1 && entry.getHoverName().getString().equals("Supplies")
+                    && player().getInventory().countItem(item) == 0 && player().inventoryMenu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
         if (label.equals("gg-magmatic")) addMagmaticCycle(position);
         if (blockId.equals(EquipmentFixture.CHEST))
             addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
@@ -7468,6 +7476,33 @@ public final class InWorldGameplayHarness {
                 () -> field(flyScreen(), "editingDestination") == null
                         && ((List<?>) field(field(flyScreen(), "schedule"), "entries")).size() == 1,
                 () -> capture("fly-schedule-entry"), 8);
+    }
+
+    private static void flyCategories() {
+        addTankInventory("fly-categories");
+        add("fly-categories-seed", () -> server(() -> {
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "create:filter");
+            player().getInventory().setItem(9, new ItemStack(item));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 5);
+        add("fly-categories-add", () -> clickProjected(new DesktopWindowBounds(17, 28, 16, 16), -1),
+                () -> field(flyScreen(), "editingItem") != null, () -> {}, 8);
+        add("fly-categories-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+        add("fly-categories-place", () -> clickSlot(0, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
+        add("fly-categories-name", () -> {
+            flyButton("editorEditBox");
+            var box = (net.minecraft.client.gui.components.EditBox) field(flyScreen(), "editorEditBox");
+            try {
+                CreativeInput.replace(screen(), box, "Supplies", false);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot type the category name", failure);
+            }
+        }, () -> true, () -> capture("fly-categories-editor"), 6);
+        add("fly-categories-save", () -> flyButton("editorConfirm"),
+                () -> field(flyScreen(), "editingItem") == null && ((List<?>) field(flyScreen(), "schedule")).size() == 1,
+                () -> capture("fly-categories-filled"), 6);
     }
 
     private static void flyCannon() {

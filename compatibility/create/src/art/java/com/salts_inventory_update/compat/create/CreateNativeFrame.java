@@ -56,9 +56,14 @@ enum CreateNativeFrame {
     DesktopChromeMetrics metrics(){
         // The editable address and pencil own the left part of port headers.
         // Reserve that area when the manager selects its compact controls menu.
-        int reserve=this==PORT||this==POSTBOX?124:this==STOCK?24:this==SCHEDULE?20:6;
+        int reserve=this==PORT||this==POSTBOX?124:this==STOCK?27:this==SCHEDULE?20:6;
         // The schedule atlas has 14px transparent margins beside its title strip.
-        int rightInset=this==SCHEDULE?24:this==STOCK?18:10;
+        // Keep the close button clear of the mailbox flag, frogport rivet and stock ribbon fold.
+        int rightInset=switch(this){
+            case PORT,POSTBOX -> 16;
+            case SCHEDULE,STOCK -> 24;
+            default -> 10;
+        };
         return new DesktopChromeMetrics(height,reserve,textY,11,11,3,rightInset,Math.max(2,height-13),0);
     }
     private static String title(DesktopRenderContext<?,?> c,String text,int width){
