@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +15,19 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = "mcjty.lib.client.RenderHelper", remap = false)
 abstract class McJtyGradientMixin {
+    // Counts use an independent pose, including when McJty scales long numbers.
+    // Keep the decoration coordinates intact. The raw durability and cooldown
+    // rectangles below already receive their own translation.
+    @ModifyExpressionValue(method = "renderGuiItemDecorations", at = @At(value = "NEW",
+            target = "com/mojang/blaze3d/vertex/PoseStack"), require = 1, remap = false)
+    private static PoseStack salts_inventory_compat$countPose(PoseStack pose) {
+        if (DesktopNativeRenderTarget.current().isPresent()) {
+            pose.translate(DesktopNativeRenderTarget.scissorOffset(true),
+                    DesktopNativeRenderTarget.scissorOffset(false), 0);
+        }
+        return pose;
+    }
+
     // McJtyLib blends the RGB tint over the controls but replaces their
     // alpha with the tint's opacity. Preserve destination coverage in the
     // offscreen target so compositing XNet's selected column does not add

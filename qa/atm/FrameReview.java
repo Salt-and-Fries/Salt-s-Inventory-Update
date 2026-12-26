@@ -61,7 +61,7 @@ class FrameReview {
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
             if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
                     || label.equals("rf-modular_storage-jei-preview"))
-                observation = compareModularStorage(a, b);
+                observation = compareModularStorage(label, a, b, missing);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
                 observation = compareShortMachine(a, b);
@@ -417,15 +417,25 @@ class FrameReview {
         return "destinations=" + differences(a, b, 310, 318, 660, 64, 0, 0) + "/" + 660 * 64;
     }
 
-    static String compareModularStorage(BufferedImage a, BufferedImage b) throws IOException {
+    static String compareModularStorage(String label, BufferedImage a, BufferedImage b,
+                                        java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Modular Storage requires the hosted scale-2 capture");
         // The bank moves to a side rail independent of both the virtual rows and crafting drawer.
         var rows = align(b, a.getRGB(394, 136, 492, 460, null, 0, 492), 352, 136, 492, 460, -24);
         var bank = align(b, a.getRGB(392, 610, 164, 150, null, 0, 164), 858, 610, 164, 150, -24);
         var drawer = align(b, a.getRGB(258, 140, 110, 398, null, 0, 110), 208, 140, 110, 398, -24);
+        String count = "";
+        if (label.equals("rf-modular-filtered")) {
+            // The filtered top row holds exactly seven diamonds regardless of backing slot.
+            // Include both the glyph and its shadow, aligned with the row, never independently.
+            int changed = differences(a, b, 422, 154, 14, 16, rows.dx - 42, rows.dy);
+            count = " count=" + changed + "/" + 14 * 16;
+            if (changed != 0) missing.add(label + " diamond quantity differs over the item" + count);
+        }
         return "rows=" + rows.pixels + "/" + 492 * 460 + " shift (" + (rows.dx - 42) + " " + rows.dy + ")"
                 + " first row=" + differences(a, b, 398, 138, 452, 32, rows.dx - 42, rows.dy) + "/" + 452 * 32
+                + count
                 + " controls=" + bank.pixels + "/" + 164 * 150 + " shift (" + (bank.dx + 466) + " " + bank.dy + ")"
                 + " crafting=" + drawer.pixels + "/" + 110 * 398 + " shift (" + (drawer.dx - 50) + " " + drawer.dy + ")";
     }
