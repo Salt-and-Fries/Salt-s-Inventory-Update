@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from . import client, performance, reference
+from . import client, performance, reference, routes
 
 
 def launch(pack):
@@ -36,6 +36,7 @@ def launch(pack):
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
         print(f"## {pack.upper()} native timing and SIU gameplay", file=out)
         performance.compare(root, out, paired_staging=records, require_profile=True)
+        routes.compare(pack, root, out)
 
 
 if __name__ == "__main__":

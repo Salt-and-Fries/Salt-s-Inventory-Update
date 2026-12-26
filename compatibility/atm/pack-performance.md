@@ -101,3 +101,41 @@ recognizable SIU frame. Native and Java events have different sampling
 periods. Counts help locate work but cannot be summed to estimate CPU
 percentages. The recording itself is discarded. Ordinary pack runs
 continue to use the shorter unprofiled intervals.
+
+## Second same-runner sample
+
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883282324) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883285905) at
+`5cdda0a69` completed both scenes in both modes. The original run stops
+after timing. The desktop continued through 255 checks and 41 captures
+on ATM10 and 103 checks and 16 captures on ATM11, including a wheel transfer,
+right drag and left collection in an AE2 Sky Stone Chest. Each pack had its
+own hosted runner. Values for CPU and allocations cover the render thread.
+
+|Pack|Client|Scene|Frames|Median ms|p95 ms|CPU ms/frame|KiB/frame|GC ms|
+|---|---|---|---:|---:|---:|---:|---:|---:|
+|10|Native|World|167|114.10|187.82|31.46|2059.28|152|
+|10|Desktop|World|165|109.45|202.29|29.61|1907.39|108|
+|10|Native|Inventory|208|92.80|126.30|26.30|2079.21|95|
+|10|Desktop|Inventory|225|84.75|123.35|21.03|1611.02|115|
+|11|Native|World|286|65.83|91.30|22.00|2311.35|262|
+|11|Desktop|World|308|62.64|83.75|21.80|2105.85|0|
+|11|Native|Inventory|288|66.81|82.53|23.72|2302.57|0|
+|11|Desktop|Inventory|324|59.06|75.80|20.29|1720.46|0|
+
+In this sample the desktop used less render-thread CPU and allocated fewer
+bytes per inventory frame in each pack. ATM10 world p95 was 14.47 ms higher.
+The earlier sample went the other way on median inventory time. The runs
+differ in warmup, sampling, host hardware and world activity. Neither pair
+establishes a sustained speedup or a guarantee about hardware rendering.
+Of 144 ATM10 and 340 ATM11 Java execution samples on the render thread with
+inventory open, 15 and 28 respectively had an SIU frame. The most common
+were attachment drawing methods. These are inclusive stack counts, including
+the Minecraft and publisher rendering they call.
+
+The original ATM10 registry had 1,259 menu IDs, 1,237 with a screen factory.
+ATM11 had 1,038 and 1,024 respectively. Comparing the paired
+`pack-menus.json` files showed all original IDs retained. Only the 24
+desktop-managed vanilla screen factories changed owner. The lectern
+and all registered mod factories retained theirs. Compatibility added
+Curios on both, plus Accessories, Aether equipment and Ministrosity on ATM10.
+A retained registration alone does not demonstrate a working window.

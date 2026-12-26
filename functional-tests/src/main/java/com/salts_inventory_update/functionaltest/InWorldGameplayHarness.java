@@ -9140,7 +9140,17 @@ public final class InWorldGameplayHarness {
             addContainer("powah-reactor", "powah:reactor_basic", 0);
             return;
         }
-        add("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, () -> {}, 1);
+        add("pack-menus", () -> {
+            org.siu.fixture.PackMenus.record(output);
+            var api = com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds();
+            var advertised = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(api);
+            try {
+                Files.writeString(output.resolve("pack-capabilities.json"), new GsonBuilder().setPrettyPrinting()
+                        .create().toJson(Map.of("api", api, "advertised", advertised)));
+            } catch (java.io.IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+        }, () -> true, () -> {}, 1);
         add("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady, () -> {}, 20);
         var packFrames = new org.siu.fixture.PackFrames();
         add("pack-world-timing", packFrames::begin, packFrames::done,

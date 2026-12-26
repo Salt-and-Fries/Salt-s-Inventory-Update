@@ -1506,7 +1506,7 @@ def collect(output, log, game):
             lines = stream.read().decode("utf8", errors="replace").splitlines()
         (EVIDENCE / source.name).write_text("\n".join(
             "[redacted]" if REDACT.search(line) else line for line in lines), encoding="utf-8")
-    for filename in ("results.json", "pack-menus.json", "pack-frames.json"):
+    for filename in ("results.json", "pack-menus.json", "pack-capabilities.json", "pack-frames.json"):
         report = output / filename
         if report.is_file() and not report.is_symlink():
             shutil.copyfile(report, EVIDENCE / report.name)
