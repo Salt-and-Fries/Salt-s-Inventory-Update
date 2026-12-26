@@ -118,5 +118,18 @@ In [51949027355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actio
 
 At `819dee784` the [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950050522) passed 772 checks and captured 99 frames. The fixture places three apples in backing slot 3 and seven diamonds in slot 4. Filtering with `dia` moves the diamonds to the first visible row. Withdrawing that row returns all seven diamonds to the player while the three apples stay in slot 3. The check observes both backing cells and the player inventory on both sides. The same [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950053850) recorded the filtered row and both placed-machine JEI transfers before hitting the known first Crafter tracking failure. The [Classic Pipes regression](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950036298) exercised a separate provider through the shared JEI helper with 148 passes and 27 frames.
 
+The isolated ATM11 storage pair at `5e80fc0c1` completed all three JEI transfers. The original ([51950656031](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950656031)) captured 15 frames and the desktop ([51950652713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950652713)) passed 92 checks with 16 frames. Both remote scanner previews show nine iron ingots and the iron block in the left drawer. The desktop keeps the open recipe browser, its Move Items button and tooltip in front of the right list.
+
+### Legacy stack count placement
+
+Both desktops at `819dee784` passed 773 checks with 99 frames. The aligned comparisons still showed 92 different pixels in the filtered first row and 184 in the list. The quantity 7 floated 248 pixels right and 130 pixels below its intended position. On both desktops the stored state showed the same displacement for the three apples. The older Forge original only seeded diamonds.
+
+| Release | Original | Desktop | Review |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51949031043](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949031043) | [51950039861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950039861) | [51951079861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51951079861) |
+| NeoForge 1.21.1 | [51950046625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950046625) | [51950043282](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950043282) | [51951076405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51951076405) |
+
+McJtyLib creates a fresh pose for quantity text. The [legacy renderer hook](../rftools/src/legacy/java/com/salts_inventory_update/compat/nativewindows/mixin/McJtyGradientMixin.java) applies the native capture translation before any quantity scaling. The durability bars and cooldown rectangles retain their existing translation. The review checks the 14 × 16 quantity and shadow against the original after aligning the full list. A displaced number now fails the review.
+
 The published NeoForge storage JARs `9753952`, `9753997` and `9754058` for 26.1.2, 26.2 and 26.3 contain identical JEI plugin, packet and handler class files. Their SHA-256 prefixes are `a2a015ea808393` (plugin), `32b199cf807eea` (packet), `61fe3674eb715c` (modular), `761c68aa6ed3c7` (placed scanner) and `abcc75ce456c44` (remote scanner). The 26.1.2 transfer evidence covers this adapter implementation. It does not establish JEI runtime parity for 26.2 or 26.3.
 

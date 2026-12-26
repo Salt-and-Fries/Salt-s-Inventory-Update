@@ -1640,8 +1640,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(fixture.CHECKS)
         if scenario in ("rftools", "rfstorage") and loader != "fabric" and mc in rftools.GRID_JEI:
             for grid in rftools.GRIDS:
-                frames.update((grid + "-jei", grid + "-jei-preview"))
-                required.update(grid + "-jei-" + check for check in ("target", "server", "stale"))
+                frames.update((grid + "-jei", grid + "-jei-preview", grid + "-jei-cleared"))
+                required.update(grid + "-jei-" + check for check in ("target", "server", "clear-server", "stale"))
         if scenario == "lootr" and mc == "1.21.1":
             required.add("loot-book-components")
         if scenario == "mahou" and mc == "1.20.1":

@@ -10014,6 +10014,12 @@ final class NativeReference {
                 && p.getInventory().countItem(Items.IRON_INGOT) == 0 && p.getInventory().countItem(Items.IRON_BLOCK) == 0
                 && p.containerMenu.getCarried().isEmpty(), "Invalid RFTools Storage pattern in " + owner)),
                 () -> true, 5, () -> {}));
+        steps.add(new Step(name + "-clear", () -> {
+            var output = RfStorage.output(mc.player.containerMenu);
+            Client.click(containerScreen(), output.x + 8, output.y + 8, 1);
+        }, () -> RfStorage.cleared(mc.player, mc.player.containerMenu), 10, () -> capture(name + "-cleared", id)));
+        steps.add(new Step(name + "-clear-server", () -> server(p -> require(RfStorage.cleared(p, p.containerMenu),
+                "RFTools right-click failed to clear pattern in " + owner)), () -> true, 5, () -> {}));
     }
 
     private void energyTransfer(String machine, String id) {

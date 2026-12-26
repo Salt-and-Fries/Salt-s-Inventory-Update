@@ -54,6 +54,18 @@ public enum RfStorage {
         return true;
     }
 
+    public static Slot output(AbstractContainerMenu menu) {
+        return slot(menu, "grid", 0);
+    }
+
+    public static boolean cleared(Player player, AbstractContainerMenu menu) {
+        for (int i = 0; i <= 9; i++) {
+            if (slot(menu, "grid", i).hasItem()) return false;
+        }
+        return menu.getCarried().isEmpty() && player.getInventory().countItem(Items.IRON_INGOT) == 0
+                && player.getInventory().countItem(Items.IRON_BLOCK) == 0;
+    }
+
     private static Slot slot(AbstractContainerMenu menu, String inventory, int index) {
         try {
             return (Slot) menu.getClass().getMethod("getSlotByInventoryAndIndex", String.class, int.class)

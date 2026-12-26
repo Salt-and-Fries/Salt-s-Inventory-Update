@@ -618,6 +618,7 @@ def verify(plan, expected, output):
             for grid in client.rftools.GRIDS:
                 required[grid + "-jei"] = "mezz.jei.gui.recipes.RecipesGui"
                 required[grid + "-jei-preview"] = report["frames"][grid]["screen"]
+                required[grid + "-jei-cleared"] = report["frames"][grid]["screen"]
     if plan["scenario"] == "xycraft":
         # The reference driver must attempt these blocks, observe disabled
         # feature flags and verify no menu opens on either logical side.
@@ -2668,7 +2669,7 @@ def verify(plan, expected, output):
             if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (source, screen, "", 0):
                 raise RuntimeError(f"Wrong RFTools standalone screen for {label}: {frame}")
         elif label.startswith("rf-") and label not in client.rftools.ITEMS:
-            owner = client.rftools.STATES.get(label, label.removesuffix("-preview").removesuffix("-jei"))
+            owner = client.rftools.STATES.get(label, label.removesuffix("-preview").removesuffix("-cleared").removesuffix("-jei"))
             block = plan["items"][owner] if owner in plan["items"] else plan["blocks"][owner]
             if frame["block"] != block or frame["menu"] != client.rftools.menu(block, owner):
                 raise RuntimeError(f"Wrong RFTools owner for {label}: {frame}")

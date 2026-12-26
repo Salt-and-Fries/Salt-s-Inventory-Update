@@ -13909,6 +13909,13 @@ public final class InWorldGameplayHarness {
         if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) return null;
         var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
         ironPattern(label + "-jei", RfStorage::ironPattern, transfer);
+        add(label + "-jei-clear", () -> clickSlot(RfStorage.output(currentSession().menu()).index, right()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                        && RfStorage.cleared(mc.player, currentSession().menu()),
+                () -> capture(label + "-jei-cleared"), 10);
+        add(label + "-jei-clear-authority", () -> server(() -> RfStorage.cleared(player(), serverMenu())
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-jei-clear-server", Boolean.TRUE.equals(task.join())), 5);
         return transfer;
     }
 
