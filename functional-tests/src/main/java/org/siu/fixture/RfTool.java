@@ -47,8 +47,6 @@ public enum RfTool {
         if (this == PORTER) {
             // Both tools must receive the actual destination from the server.
             var pos = origin.north(3);
-            var block = ((BlockItem) items.apply("rftoolsutility:matter_receiver")).getBlock();
-            McJtyFixture.place(player, level, pos, block, label);
             var receiver = level.getBlockEntity(pos);
             boolean shifted = player.isShiftKeyDown();
             try {
@@ -61,6 +59,11 @@ public enum RfTool {
                 player.setShiftKeyDown(shifted);
             }
         } else if (this == CHAMBER) {
+            // A placed receiver joins the destination network on its first
+            // server tick. Allow it to tick while the chamber is inspected.
+            var receiver = ((BlockItem) items.apply("rftoolsutility:matter_receiver")).getBlock();
+            McJtyFixture.place(player, level, origin.north(3), receiver, label);
+
             // Link a real channel with a known block, avoiding an unbound
             // card or a stale chamber count left over from a prior screen.
             var pos = origin.east(5).above();
@@ -143,7 +146,9 @@ public enum RfTool {
             var block = level.getBlockState(pos).getBlock();
             var inventory = before.getClass().getMethod("getItems");
             var items = inventory.invoke(before);
-            var set = items.getClass().getMethod("setStackInSlot", int.class, ItemStack.class);
+            // The Builder overrides this method in an inaccessible anonymous
+            // class. Invoke its public API so ordinary virtual dispatch applies.
+            var set = inventory.getReturnType().getMethod("setStackInSlot", int.class, ItemStack.class);
             var card = installedCard(level, pos).copy();
             set.invoke(items, 0, ItemStack.EMPTY);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -160,8 +165,8 @@ public enum RfTool {
     public static ItemStack installedCard(Level level, BlockPos pos) {
         try {
             var tile = level.getBlockEntity(pos);
-            var items = tile.getClass().getMethod("getItems").invoke(tile);
-            return (ItemStack) items.getClass().getMethod("getStackInSlot", int.class).invoke(items, 0);
+            var inventory = tile.getClass().getMethod("getItems");
+            return (ItemStack) inventory.getReturnType().getMethod("getStackInSlot", int.class).invoke(inventory.invoke(tile), 0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read Builder card", failure);
         }
