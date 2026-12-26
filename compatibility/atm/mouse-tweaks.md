@@ -35,6 +35,8 @@ The `<minecraft>:<loader>:mouse-tweaks-absent` profile skips publisher fixture p
 
 The [Artifice comparison](artifice.md#selection-with-mouse-tweaks-installed) showed an unwanted transfer of seven bullets on a single wheel event. The [desktop wheel handler](../../versions/26.1.2/fabric/src/main/java/com/salts_inventory_update/client/InventoryDesktopScreen.java) now lets a filled bundle or registered item selector claim the gesture before Mouse Tweaks. The ordinary chest check exercises the same wheel in that session. The 1.21.11 and 26.x Core profiles also insert five stone into a bundle, select them, move away, extract them and check the final inventory and cursor on the server.
 
+The follow-up 1.20.1 runs at `43f0bc650` on Forge ([51941408142](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941408142)) and Fabric ([51941412299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941412299)) each passed 91 checks. Both explicitly reject the stale batch before processing its first click.
+
 ## Pack behavior
 
 The pack probe uses the actual Sky Stone Chest and its existing 32 dirt. The wheel moves three items into the player inventory and brings all three back. A right drag revisits the first slot and leaves stacks of two and one with 29 on the cursor. The remaining stack goes in the third slot. A left drag collects all 32 back to the cursor for the ordinary inventory transfer. The client waits for acknowledgments and the integrated server verifies the three chest cells, player count and cursor after each action.

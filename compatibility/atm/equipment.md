@@ -22,7 +22,9 @@ NeoForge 1.21.11 has a different failure. Its `ResourceHandlerSlot` hides the ha
 
 The power column extends beyond both slots. Keep all 162 × 72 pixels of the machine face, hiding just the original caption. The desktop title uses the block's localized name, as the original client does. The block entity supplies a different title ending in “Tile” in English.
 
-The check inserts coal into the fuel slot and waits for positive stored energy on the server and client. The Forge and 26.1.2 `eq-charging_station-active` comparisons show the fire, battery socket and meter. Charging a separate portable battery is a distinct interaction.
+The check inserts coal into the fuel slot and waits for positive stored energy on the server and client. The Forge and 26.1.2 `eq-charging_station-active` comparisons show the fire, battery socket and meter.
+
+The extended profile mounts an uncharged Mining Gadget from the corresponding pack or Forge release. It checks the tool's own energy capability at zero before insertion and above zero while mounted. Shift-clicking the charged tool returns exactly one to the player. The check compares its final charge on client and server once it stops drawing power and verifies empty sockets and cursors. Compare `eq-charging_station-laser` and `eq-charging_station-returned` for the mounted tool and its return to the hotbar.
 
 ## DimStorage
 
@@ -30,7 +32,11 @@ The dimensional chest and tablet share a 54-cell grid. The tank has a 162 × 68 
 
 The ordered settings handler checks the menu, device identity, position, loaded level, spectator state and publisher access before invoking the original update. Changing settings can reopen the menu. The test places an emerald in the final chest cell, switches the chest to private storage, and separately enables automatic ejection on a tank. Compare `eq-dimensional_chest-settings` on 1.21.1 and `eq-dimensional_tank-settings` on 26.1.2 for the drawer and its bottom edge.
 
+The tank now starts with a real bucket interaction. A single bucket leaves 1,000 mB of water in the tank and an empty bucket in the player's inventory. In the open drawer, replace frequency 1 with 42 using the keyboard and click **Change**. The tank reads **Liquid: Empty**. Type 1 and submit again. The water line and the full readout return, including the temperature and amount. The drawer remains attached and the auto-eject setting survives. The checks follow the new sessions and verify the owner's channel, server storage sample and client gauge for both changes.
+
 The tablet menu resolves the main hand at construction. The desktop locks that exact stack on the server until the session is released. The check links a tablet to a private chest by crouch-using it, opens it, deposits two diamonds into the second-to-last cell and closes it. The final assertion reads the backing chest storage directly. The paired 1.21.1 `eq-dimensional_tablet-active` frames show the corresponding cell on the tablet.
+
+In all five pinned DimStorage releases, `DimTablet.use` checks the main hand before asking the server to open a menu. Version 8.0.1 compares the hand enum by ordinal and the four newer releases compare by identity. Crouch-use on a block can read the interaction hand for linking. It does not provide an offhand menu route. SIU retains this distinction.
 
 ### Server checks
 
@@ -66,6 +72,23 @@ The desktop tests verified separate physical tackle slots, sorting, Shift-click,
 | NeoForge 26.2 | [51872452398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872452398) | 41 / 8 |
 | NeoForge 26.3 | [51872860790](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872860790) | 99 / 17 |
 
+### Fitted rod, charged gadget and frequency round trip
+
+The tackle check now attaches a worm, fishing line and bobber alongside the fitted iron hook. Compare `eq-tackle_box-rigged`, `eq-tackle_box-stowed` and `eq-tackle_box-restored`. Moving the rod to the player's inventory removes all four sockets, leaving the rod silhouette. Putting the rod back restores the four occupied sockets in the original arrangement. The checks track the separate spare hook through every transition and compare the restored contents on the server.
+
+The first Forge reference [51940183575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940183575) stopped because it expected the spare in the first storage cell as on NeoForge. Forge 1.20.1 instead merges the spare into the equipped stack before looking for a free cell. Its merge pass uses the placeholder handler's slot limit. The repeated original at `0d05160b8` reported `hook=2 iron_hook first=0 air last=0 air cursor=0 air` and verified the same two hooks after removing and refitting the rod. On the desktop at `f661be34f`, Shift-click kept one hook fitted and moved the spare to the player. Neither path lost or created a hook.
+
+| Target | Original | Desktop | Passed desktop checks / frames |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51942050543](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942050543) | [51940180239](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940180239) | 153 / 27 |
+| NeoForge 1.21.1 | [51940176615](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940176615) | [51940173211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940173211) | 153 / 27 |
+| NeoForge 1.21.11 | [51940156915](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940156915) | [51940153060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940153060) | 130 / 23 |
+| NeoForge 26.1.2 | [51940149856](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940149856) | [51940146233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940146233) | 153 / 27 |
+| NeoForge 26.2 | [51941058007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941058007) | [51941054815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941054815) | 57 / 11 |
+| NeoForge 26.3 | [51940809605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940809605) | [51940806453](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940806453) | 130 / 23 |
+
+The 1.21.1, 1.21.11 and 26.1.2 pairs used `f661be34f`. A separate pipe fixture failed compilation on the two newer releases. The successful reruns used `c01c9b384` for 26.2 and `1ec465005` for 26.3. The shorter profiles follow the publisher availability table above.
+
 ## Further checks
 
-Check the tank with liquid flowing, edit a frequency by keyboard, resize with a drawer partially open, and check permissions with two connected players. Confirm tablet persistence across reconnect and interactions with an offhand tablet. Compare all three mod families in the actual packs with their normal resource packs and controls.
+Check the tank with external pipes actively moving liquid, resize with a drawer partially open, and check permissions with two connected players. Confirm tablet persistence across reconnect. Compare all three mod families in the actual packs with their normal resource packs and controls.

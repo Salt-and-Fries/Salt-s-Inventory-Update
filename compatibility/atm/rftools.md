@@ -58,7 +58,23 @@ The first [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/a
 | NeoForge 1.21.1 | [51901847648](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901847648) | [51901839213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901839213) | 719 | `fe468f338` |
 | NeoForge 26.1.2 | See baseline tracking issue | [51901843643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901843643) | 718 | `fe468f338` |
 | Fabric 26.1.2 | [51901852078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901852078) | [51902944129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902944129) | 718 | `fe468f338` / `4b09ee5e3` |
-| Forge 1.20.1 | Earlier comparison above | [51902939424](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902939424) | 719 | `4b09ee5e3` |
+| Forge 1.20.1 | [51938074269](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938074269) | [51902939424](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902939424) | 719 | `3af9104ce` / `4b09ee5e3` |
+| Fabric 26.2 | [51938066215](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938066215) | [51938059956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938059956) | 718 | `3af9104ce` |
+| NeoForge 26.2 | See baseline tracking issue | [51938054015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938054015) | 718 | `3af9104ce` |
+| Fabric 26.3 | [51940796615](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940796615) | [51938063164](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938063164) | 718 | `1ec465005` / `3af9104ce` |
+| NeoForge 26.3 | See baseline tracking issue | [51938056769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938056769) | 718 | `3af9104ce` |
+
+All eight desktop targets now exercise the channel editor, Infuser split and return,
+Builder and Composer transitions, replacement rejection, Porter and Probe. In the
+Forge Infuser pair the nine shards, empty equipment well and vertical gauge
+remain visible after reopening, with help and style beside the detached body.
+In Fabric 26.2 both Controller frames show all eight channels, a highlighted
+first column, the checked toggle and `salt` in the name field.
+
+The [first Fabric 26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938069287) stopped at
+`rf-infuser-split`. The observer passed 1 as the right mouse button, which
+is left click under SDL. The observer now uses the game's right-button constant.
+The desktop already used that mapping.
 
 At 1.21.1, `rf-composer-return` retains all nine rows, the installed white card, the lower direction controls and the two exterior buttons. The preview is centered above the detached inventory. Those controls and card also remain visible on Forge 1.20.1 and both 26.1.2 desktops. The 26.1.2 NeoForge comparison uses the Fabric reference. The small arrow overlaps the end of `None` in the Fabric original and SIU. This is publisher artwork in a fixed control, with no change in hit area. Forge 1.20.1 uses a dash there. The same 26.1.2 captures show `Salt` selected on the Porter and listed on the Probe. Truncated dimension text in the Probe is present on both clients. The native Probe and Porter remain standalone screens. Selecting a second destination or performing the teleport itself is outside this check.
 
@@ -72,6 +88,8 @@ At 1.21.1, `rf-composer-return` retains all nine rows, the installed white card,
 | Builder | empty, loaded, returned | 812 / 47,168 |
 | XNet left list | initial, select, create, name, disable, enable | 642–740 / 148,004 |
 | XNet editor | same six | 0–4 / 95,904 |
+
+At `ae9eb8441` the same measurements on [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940009957) matched these four ranges. The [Fabric 26.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940013311) and [26.3 follow-up](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942344534) at `4f1e89d5f` matched all 47,168 pixels in every measured Builder and Infuser body. In the XNet left list 378–432 pixels differed and in the editor 0–2 differed. These are the same 86 original states per release, with an extra world frame on the desktop.
 
 Sheet 005 retains the installed card, the two side controls and the same hollow 5 × 5 × 5 editor preview. Sheet 011 shows the translucent channel column, readable first channel number, enabled checkbox and identical `salt` text. Both XNet halves move 62 pixels right. The editor moves 78 pixels less far up because its inventory is separate. Sheet 020 shows the same nine shards after closing and reopening the Infuser. None of these selected pairs shows a cropped or displaced control. This inspection does not characterize all unequal pixels or alternate scales.
 
