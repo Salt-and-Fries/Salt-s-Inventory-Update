@@ -9,17 +9,18 @@ import shutil
 import subprocess
 import time
 
-from . import biblio, catalog, coils, collectors, createfly, decor, dummysolo, fabric, hosted, performance, trainingdummy, waystones
+from . import adastra, biblio, catalog, coils, collectors, createfly, decor, dummysolo, fabric, hosted, pantry, performance, trainingdummy, waystones
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import inherited
+from . import inherited, wearables
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
 PANELS["inherited"] = inherited
+PANELS["wearables"] = wearables
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
@@ -1120,6 +1121,18 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "furniture-oven" in surfaces:
                 frames.add("decor-cooked")
                 required.add("decor-cooked-server")
+        if scenario == "pantry":
+            surfaces = pantry.routes(mc, loader)
+            frames.update(surfaces)
+            actions = set(surfaces) - {"host-rice"}
+            frames.update(label + "-action" for label in actions)
+            required.update(label + "-" + step for label in actions for step in ("placed-server", "conserved-server"))
+            if "host-rice" in surfaces:
+                frames.update(("host-rice-working", "host-rice-product"))
+                required.add("host-rice-claimed-server")
+            frames.update(label + "-player" for label in surfaces)
+            required.update(label + "-" + check for label in surfaces for check in (
+                "menu-type", "inventory", "targets", "captured-session", "window-size-positive", "session-closed"))
         if scenario == "hosted":
             surfaces = hosted.routes(mc, loader)
             for name in surfaces:
@@ -1263,6 +1276,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("darkmode-always-visible")
             else:
                 required.update(("darkmode-hidden", "darkmode-shown"))
+        if scenario == "wearables":
+            if "curios" in expected:
+                frames.update(wearables.CURIO_FRAMES)
+                required.update(wearables.CURIO_CHECKS)
+            if "accessories" in expected:
+                frames.update(wearables.ACCESSORY_FRAMES)
+                required.update(wearables.ACCESSORY_CHECKS)
+                if "curios" in expected:
+                    frames.update(wearables.PAIRED)
+                    required.update(label + "-single" for label in wearables.PAIRED)
         if scenario == "inherited":
             if "everythingcopper" in expected:
                 frames.add("copper-jei")
@@ -1825,10 +1848,10 @@ def launch(profile):
     if scenario == "stellaris":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, (source, menu, _, slots) in stellaris.routes(mc).items())
-    if scenario == "hosted":
+    if scenario in ("hosted", "pantry"):
         platform = "fabric" if profile in fabric.PROFILES else loader_for(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={block}={menu}" for label, (block, menu, _) in hosted.routes(mc, platform).items())
+            f"{label}={block}={menu}" for label, (block, menu, _) in PANELS[scenario].routes(mc, platform).items())
     if scenario == "galore":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, (source, menu, slots) in galore.routes(mc).items())
@@ -1894,6 +1917,9 @@ def launch(profile):
         routes = modular.items(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{name}={item}={routes[item][0]}" for name, item in modular.held(mc).items())
+    if scenario == "adastra":
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{label}={block}={adastra.menu(block)}={adastra.SLOTS[label]}" for label, block in adastra.BLOCKS.items())
     if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "dyson", "infinity", "rftools"):
         stations = (rftools.BLOCKS | rftools.ITEMS if scenario == "rftools" else
                     mekanism.DEVICES if scenario == "mekdevices" else

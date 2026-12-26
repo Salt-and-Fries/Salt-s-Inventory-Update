@@ -100,6 +100,9 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
+                    if profile.startswith("adastra-"):
+                        mod = {"635042": "ad_astra", "714958": "ad_astra_giselle_addon",
+                               "1028211": "common_storage_lib"}.get(pin["project_id"], mod)
                     names = {**ae, "gu7yAYhd": "computercraft", "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine",
@@ -112,6 +115,8 @@ class FabricFixtureTests(unittest.TestCase):
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
                              "574123": "darkmodeeverywhere", "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                    if profile.startswith("pantry-"):
+                        names.update({"993166": "farmersdelight", "499980": "moonlight", "412082": "supplementaries"})
                     if profile.startswith("inherited-"):
                         names.update({"1070751": "biomeswevegone", "693313": "corgilib", "962544": "ohthetreesyoullgrow",
                                       "388172": "geckolib", "kkmrDlKT": "terrablender"})
@@ -230,6 +235,13 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("reborn-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "chisel", "cryonicconfig", "architectury"})
                     self.assertTrue(all(entry["coordinate"].startswith("curseforge:") for entry in data["artifacts"]))
+                elif profile.startswith("adastra-"):
+                    storage = "botarium" if mc == "1.20.1" else "common_storage_lib"
+                    self.assertEqual(set(expected), {"ad_astra", "ad_astra_giselle_addon", storage,
+                                                     "resourcefulconfig", "resourcefullib", "fabricloader", "fabric-api"})
+                    routes = reference.capture_plan("adastra", mc, "fabric")
+                    self.assertEqual(len(routes["blocks"]), 15)
+                    self.assertEqual(routes["blocks"]["gis-rocket_sensor"], "ad_astra_giselle_addon:rocket_sensor")
                 elif profile.startswith("rftools-"):
                     self.assertEqual(set(expected), {"rftoolsbase", "rftoolspower", "rftoolsstorage",
                                                      "rftoolsutility", "rftoolsbuilder", "xnet", "mcjtylib",
@@ -263,6 +275,14 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("classicpipes", mc, "fabric")
                     self.assertEqual(len(routes["blocks"]), 11)
                     self.assertEqual(routes["blocks"]["classic-request"], "classicpipes:request_pipe")
+                elif profile.startswith("pantry-"):
+                    required = {"fabric-api", "fabricloader", "farmersdelight"}
+                    if mc in ("1.20.1", "1.21.1", "26.1.2"):
+                        required.update({"supplementaries", "moonlight"})
+                    self.assertEqual(set(expected), required)
+                    routes = reference.blocks("pantry", mc, loader="fabric")
+                    self.assertEqual(routes["host-rice"], "farmersdelight:cooking_pot")
+                    self.assertEqual("host-supp-cannon" in routes, "supplementaries" in required)
                 elif profile.startswith("hosted-"):
                     required = {"fabric-api", "fabricloader", "botanypots", "bookshelf"}
                     if mc == "1.21.1":
@@ -339,6 +359,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "eternal_starlight"})
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
                     self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
+                elif profile.startswith("wearables-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "accessories",
+                                                     "cloth-config" if mc == "1.20.1" else "owo"})
+                    release = "mee7rWXz" if mc == "1.20.1" else "YZ9RWTNl"
+                    self.assertEqual(data["artifacts"][0]["coordinate"], "maven.modrinth:jtmvUHXj:" + release)
+                    self.assertEqual(reference.blocks("wearables", mc, loader="fabric"), {})
+                    self.assertNotIn("wearables-curios", client.wearables.native(mc, expected))
                 elif profile.startswith("inherited-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "biomeswevegone", "corgilib",
                                                      "ohthetreesyoullgrow", "geckolib", "terrablender"})

@@ -1,0 +1,42 @@
+{
+  "1.20.1": {
+    "forge": [
+      {
+        "project_id": "jtmvUHXj",
+        "version_id": "HkgYoWJH",
+        "filename": "accessories-neoforge-1.0.0-beta.49+1.20.1.jar",
+        "sha512": "faa88e445f832fbd09c236b34878a744e54c6ddb0770e6bed8481931acdbe2dc489fcc17f03447489011c6af22bed47c79efeaf971342ad15b8ced4b5d7c765e"
+      },
+      {
+        "project_id": "9s6osm5g",
+        "version_id": "t8TXrZvZ",
+        "filename": "cloth-config-11.1.136-forge.jar",
+        "sha512": "137c4af99c53d77317cbfb1cc8c49fc2761708b49d1992f51fd846960df41dde3a83519c987e081508d4ed90c603566f3d5a6cb620ad9d85b8f4de59aa9115ef"
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "project_id": "jtmvUHXj",
+        "version_id": "YZ9RWTNl",
+        "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+        "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799"
+      }
+    ],
+    "neoforge": [
+      {
+        "project_id": "jtmvUHXj",
+        "version_id": "dy9BbDEy",
+        "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+        "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d"
+      },
+      {
+        "project_id": "ccKDOlHs",
+        "version_id": "wbdHEItB",
+        "filename": "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar",
+        "sha512": "fc843ef350c4af6748d9fd6ecd3c28f96262cf46d46a8329029f49ea4f9eb87238113a8a415e8bba2c4f346c718bf450194f6f5823dfbf1ae7312529a81c3e5c"
+      }
+    ]
+  }
+}

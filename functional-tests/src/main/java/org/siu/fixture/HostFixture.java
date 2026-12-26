@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 
 /** The same workstation contents, progress and balances in the publisher and desktop runs. */
 public enum HostFixture {
+    RICE("rice", 8, "farmersdelight:cooked_rice", new Input(0, "farmersdelight:rice"),
+        new Input(7, "minecraft:bowl")),
     BREWER("cold", 2, "minecraft:splash_potion", new Input(2, "minecraft:potion"),
         new Input(3, "minecraft:gunpowder"), new Input(4, "minecraft:snowball")),
     TOTEM("totem", 3, "undergarden:denizen_totem", new Input(0, "undergarden:ancient_root"),
@@ -36,6 +38,15 @@ public enum HostFixture {
         this.output = output;
         this.result = result;
         this.inputs = List.of(inputs);
+    }
+
+    public static void preparePantry(ServerPlayer player, Level level, BlockPos pos, String blockId) {
+        player.getInventory().clearContent();
+        player.inventoryMenu.broadcastFullState();
+        // Heat the pot from below. The sack also needs a solid support to prevent it falling.
+        var support = blockId.equals("farmersdelight:cooking_pot")
+                ? net.minecraft.world.level.block.Blocks.CAMPFIRE : net.minecraft.world.level.block.Blocks.STONE;
+        level.setBlockAndUpdate(pos.below(), support.defaultBlockState());
     }
 
     public static HostFixture route(String label) {
@@ -84,11 +95,12 @@ public enum HostFixture {
         return !key.equals(detail) && lines.stream().filter(line -> line.getString().equals(detail)).count() == 1;
     }
 
-    public boolean timed() { return this == BREWER || this == INFUSER; }
+    public boolean timed() { return this == BREWER || this == INFUSER || this == RICE; }
 
     public boolean working(AbstractContainerMenu menu) {
         try {
-            var method = this == BREWER ? "getBrewingTicks" : "getInfusingProgressInt";
+            var method = this == RICE ? "getCookProgressionScaled"
+                    : this == BREWER ? "getBrewingTicks" : "getInfusingProgressInt";
             return ((Number) menu.getClass().getMethod(method).invoke(menu)).intValue() > 0;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect " + label + " progress", failure);

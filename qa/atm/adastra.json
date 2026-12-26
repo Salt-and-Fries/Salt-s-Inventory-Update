@@ -1,0 +1,113 @@
+{
+  "1.20.1-fabric": [
+    {
+      "project": 635042,
+      "file": 8833668,
+      "path": "mods/ad_astra-fabric-1.20.1-1.15.21.jar",
+      "size": 7317466,
+      "sha512": "cd351707e05a62f7b31092564297a01b33fd5701c5189daa3bdb6f2a63a50716b394b07b857309e7960d0f6adc7d5d42c50ac37af039b206e29dbcb006483880"
+    },
+    {
+      "project": 714059,
+      "file": 6223996,
+      "path": "mods/resourcefulconfig-fabric-1.20.1-2.1.3.jar",
+      "size": 135078,
+      "sha512": "858a1730846637c42333793d8531ef98574bfff343703e2d8637d4bc8a4ed35e1fcab2bb67e263277165e3469fcb8dfe77acae7d91512b26e9fec5157e51d9ec"
+    },
+    {
+      "project": 704113,
+      "file": 5486071,
+      "path": "mods/botarium-fabric-1.20.1-2.3.4.jar",
+      "size": 188388,
+      "sha512": "03589a8d05c17dbb4271c212d0eb00c53d9d5c0705f63c7816ff9e099245db71f94e7c544e323beaeac28d30bd3807eeccb1352792cb6d778ff6ecf68f4635c7"
+    },
+    {
+      "project": 570073,
+      "file": 5659872,
+      "path": "mods/resourcefullib-fabric-1.20.1-2.1.29.jar",
+      "size": 431646,
+      "sha512": "d3fcf5440c9359ee84cdec6ab198a6b2e10e5b1939995d2b12837ffdaa1f82d3caa80b14107cf02380718c65f20672b1faca3a498d2b41d79c79de34b2f7189b"
+    },
+    {
+      "project": 714958,
+      "file": 9106216,
+      "path": "mods/Ad-Astra-Giselle-Addon-fabric-1.20.1-6.27.jar",
+      "size": 394748,
+      "sha512": "4bc588b6a6d931eb7b3875f58f8ae5b2ae936fbeca4c2c6700d066195ef6f4e79bb15dc546001c9b92454b6e26a66690b3a840657d93505de1e78de4e8a523a0"
+    }
+  ],
+  "1.20.1-forge": [
+    {
+      "project": 635042,
+      "file": 8833730,
+      "path": "mods/ad_astra-forge-1.20.1-1.15.21.jar",
+      "size": 7508773,
+      "sha512": "213618602ab86f3e0305be6d9a2e47d3516fd12a3f46767719db4842a6abe230284b9f402d026ad67b39336f6ee80f7502ebab5128c605d665b8c165c877c98f"
+    },
+    {
+      "project": 704113,
+      "file": 5486070,
+      "path": "mods/botarium-forge-1.20.1-2.3.4.jar",
+      "size": 157633,
+      "sha512": "aa3530dde50966e47958690b02a343c4de3782d32ae3b2cb75b2155eebb76e172a292768d846b8d14a97bc9ebe18f1f655eaa3469fce13b2b4b15b16af0aba01"
+    },
+    {
+      "project": 714059,
+      "file": 6231176,
+      "path": "mods/resourcefulconfig-forge-1.20.1-2.1.3.jar",
+      "size": 136923,
+      "sha512": "2e05fe27529d00d7808a83dbe0c475a0fb96a20ebfd5c9767f4cc8dcd9a865e20a18de41fb9ed710e5cd2e0211c30303b43c1f22702af1d50ee7212ad83a54d3"
+    },
+    {
+      "project": 570073,
+      "file": 5659871,
+      "path": "mods/resourcefullib-forge-1.20.1-2.1.29.jar",
+      "size": 432753,
+      "sha512": "8dbe951d431545a7d18081a8b11a52a248e6d8ff9862ae6462b0f5a6f57ff523af12704c3adb071ae99a7c5c1dd895bd7875dea59f9c4956c1597a668b6e8820"
+    },
+    {
+      "project": 714958,
+      "file": 10394948,
+      "path": "mods/Ad-Astra-Giselle-Addon-forge-1.20.1-6.30.jar",
+      "size": 532264,
+      "sha512": "663f431c721d76a672f0eddf368eb7aa716c8d13f63e7daa9fc81120122299bf436c288acaa537b566085a343afd9eb076c619c38fa9382e579e223710e968b6"
+    }
+  ],
+  "1.21.1-fabric": [
+    {
+      "project": 635042,
+      "file": 8874895,
+      "path": "mods/adastra-1.21.1-1.16.26-fabric.jar",
+      "size": 7320392,
+      "sha512": "6857fe7a507c6785d776338c0ada85af6e3e27f1eb9cee925d8ab90852b5d14145865325d1c47ef77f54b29bad5d38907ba014c482fe081ab94b4fef96823fe2"
+    },
+    {
+      "project": 570073,
+      "file": 5973189,
+      "path": "mods/resourcefullib-fabric-1.21-3.0.12.jar",
+      "size": 485586,
+      "sha512": "df8a9586eaa0e2f8e1e6a5651ba79ff6c95327b0ab89cdab4708cc6ed51c3da6829d00e8f176e7e7b7b37d4af8c5bd9e3df047f3a8a04fd1af925d80c774185b"
+    },
+    {
+      "project": 1028211,
+      "file": 8421543,
+      "path": "mods/common-storage-lib-fabric-1.21.1-0.0.10.jar",
+      "size": 318809,
+      "sha512": "4892578b8abac3ca1f2a5f4cd6eefbc0eb7f02b9d7846dc77783672167d3634a6d808dc25dfd1b6a404da9ecdb559f7ef92bd5c1d6e6aa25859c23cbe7bc5e4a"
+    },
+    {
+      "project": 714059,
+      "file": 6467774,
+      "path": "mods/resourcefulconfig-fabric-1.21-3.0.11.jar",
+      "size": 345396,
+      "sha512": "11189c68626404bef5021bae51bcec1840dba0c3356ca275e9b3439e20ba474fb9ba6f6bf4b4f08b3e9a43c58ac553e2e0d182429bd606948d8211bd49c1d0e7"
+    },
+    {
+      "project": 714958,
+      "file": 9106183,
+      "path": "mods/Ad-Astra-Giselle-Addon-fabric-1.21.1-8.6.jar",
+      "size": 406082,
+      "sha512": "b94d01116bfe7f0eef27536f73ab043576ab63376a53e09e57e4e608415dc065d30b489903ffa4f2bf6d0ac941a2983ce1f26b431b0c11fab99e7d836350c6be"
+    }
+  ]
+}

@@ -25,18 +25,19 @@ def pin(project, filename, identity):
     return {"project": project, "file": file_id, "path": "mods/" + filename, "size": size, "sha512": digest}
 
 
-def resolve(version, project, filename, releases, *, with_curios=True):
+def resolve(version, project=None, filename=None, releases=None, *, with_curios=True):
+    """Resolve Curios alone or with the equipment provider under test."""
     runtime, release = TARGETS[version]
     source = runtime if runtime.startswith("atm") else None
     if source:
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
         entries = {entry["project"]: entry for entry in lock["files"]}
-        files = [entries[project]]
+        files = [] if project is None else [entries[project]]
         if with_curios:
             files.append(entries[309927])
     else:
-        files = [pin(project, filename, releases[version])]
+        files = [] if project is None else [pin(project, filename, releases[version])]
         if with_curios:
             if version == "1.20.1":
                 files.append(next(entry for entry in relics.FORGE if entry["project"] == 309927))

@@ -324,6 +324,10 @@ def selection(mc, scenario):
         elif mc == "26.1.2":
             release, filename, digest = MCJTY_CONFIG[mc]
             files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+    elif scenario == "adastra":
+        from . import adastra
+        files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
+                  "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in adastra.pins(mc + "-fabric")]
     elif scenario == "rftools":
         pins = json.loads(Path(__file__).with_name("rftools.json").read_bytes())[mc + "-fabric"]["files"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
@@ -335,16 +339,16 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
-    elif scenario in ("ftb", "fts", "amendments", "myths", "tamed"):
-        from . import ftb, myths
-        module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths}[scenario]
+    elif scenario in ("ftb", "fts", "amendments", "myths", "tamed", "pantry"):
+        from . import ftb, myths, pantry
+        module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths, "pantry": pantry}[scenario]
         files = _fabric_pins(module, mc)
         if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
-        if scenario == "amendments" and mc == "1.21.1":
+        if scenario in ("amendments", "pantry") and mc == "1.21.1":
             # Moonlight 3.9.6 declares both minimums.
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
-        if scenario == "amendments" and mc == "26.1.2":
+        if scenario in ("amendments", "pantry") and mc == "26.1.2":
             target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "uncraft":
         release, name, size, digest = uncraft.FABRIC[mc]
@@ -421,6 +425,9 @@ def selection(mc, scenario):
         files = [starlight.FABRIC]
         # This port requires Fabric API >= 0.116.6, one patch above the shared runtime.
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
+    elif scenario == "wearables":
+        from . import wearables
+        files = wearables.fabric_inputs(mc)
     elif scenario == "inherited":
         from . import inherited
         files = inherited.PINS[mc]["fabric"]

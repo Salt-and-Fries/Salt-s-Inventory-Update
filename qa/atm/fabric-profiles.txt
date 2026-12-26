@@ -63,6 +63,12 @@ stations-1.20.1-fabric
 stations-1.21.1-fabric
 stations-26.1.2-fabric
 stations-26.3-fabric
+pantry-1.20.1-fabric
+pantry-1.21.1-fabric
+pantry-1.21.11-fabric
+pantry-26.1.2-fabric
+pantry-26.2-fabric
+pantry-26.3-fabric
 patchouli-1.20.1-fabric
 patchouli-1.21.1-fabric
 patchouli-26.1.2-fabric
@@ -167,6 +173,8 @@ refurbished-1.21.1-fabric
 refurbished-1.21.11-fabric
 refurbished-26.1.2-fabric
 refurbished-26.2-fabric
+adastra-1.20.1-fabric
+adastra-1.21.1-fabric
 rftools-26.1.2-fabric
 rftools-26.2-fabric
 rftools-26.3-fabric
@@ -210,3 +218,5 @@ waystones-1.21.11-fabric
 waystones-26.1.2-fabric
 waystones-26.2-fabric
 waystones-26.3-fabric
+wearables-1.20.1-fabric
+wearables-1.21.1-fabric

@@ -11,8 +11,8 @@ from . import createfly, fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
@@ -42,6 +42,8 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "auroral": "com.breakinblocks.auroral.",
+    "farmersdelight": "vectorwing.farmersdelight.",
+    "supplementaries": "net.mehvahdjukaar.supplementaries.",
     "botanypots": "net.darkhax.botanypots.",
     "itemcollectors": "com.supermartijn642.core.gui.",
     "herbsandharvest": "com.mamailes.herbsandharvest.",
@@ -162,6 +164,7 @@ SCREEN_PACKAGES = {
     "framedblocks": ("xfacthd.framedblocks.client.screen.", "io.github.xfacthd.framedblocks.client.screen."),
     "twilightforest": "twilightforest.client.UncraftingScreen",
     "moderndynamics": "dev.technici4n.moderndynamics.client.screen.",
+    **client.adastra.PACKAGES,
     **{mod: "mcjty." + mod + "." for mod in client.rftools.MACHINES},
     "xycraft_machines": "tv.soaryn.xycraft.machines.",
     "torchmaster": "net.xalcon.torchmaster.client.gui.FeralFlareLanternScreen",
@@ -284,8 +287,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "collectors":
         return client.collectors.BLOCKS
-    if scenario == "hosted":
-        return {key: entry[0] for key, entry in client.hosted.routes(minecraft, loader).items()}
+    if scenario in ("hosted", "pantry"):
+        return {key: entry[0] for key, entry in client.PANELS[scenario].routes(minecraft, loader).items()}
     if scenario == "disenchant":
         return client.disenchant.blocks(minecraft)
     if scenario == "disposal":
@@ -318,6 +321,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.jewelry.BLOCKS
     if scenario == "apotheosis":
         return {name: target[0] for name, target in client.apotheosis.routes(minecraft).items()}
+    if scenario == "adastra":
+        return client.adastra.BLOCKS
     if scenario == "rftools":
         return client.rftools.BLOCKS
     if scenario == "xycraft":
@@ -364,6 +369,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario in ("reborn", "teamchisel"):
         return client.carving.AUTO if scenario == "teamchisel" else {}
+    if scenario == "wearables":
+        return {}
     if scenario == "inherited":
         return client.inherited.blocks(minecraft, loader)
     if scenario == "stations":
@@ -539,6 +546,15 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.PANELS[plan["scenario"]].STATES, SCREEN_PACKAGES["framedblocks"]))
     if plan["scenario"] == "flow":
         required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
+    if plan["scenario"] == "adastra":
+        for label in client.adastra.FRAMES:
+            owner = client.adastra.STATES.get(label, label)
+            block = plan["blocks"][owner]
+            required[label] = client.adastra.screen(block)
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
+                    block, client.adastra.menu(block), client.adastra.SLOTS[owner], required[label]):
+                raise RuntimeError(f"Unexpected Ad Astra or Giselle owner for {label}: {frame}")
     if plan["scenario"] == "rftools":
         required.update({state: required[owner] for state, owner in client.rftools.STATES.items()})
         required.update({name: row[1] for name, row in client.rftools.READOUTS.items()})
@@ -969,6 +985,15 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Item Collectors route for {label}: {frame}")
     if client.hosted.guide_book(plan["scenario"], plan["minecraft"], expected):
         required.update(client.hosted.GUIDEME)
+    if plan["scenario"] == "pantry":
+        platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        for label, (block, menu, screen) in client.pantry.routes(plan["minecraft"], platform).items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["screen"].split(".")[-1]) != (block, menu, screen):
+                raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
+            required[label] = frame["screen"]
+            if label == "host-rice":
+                required.update(dict.fromkeys(("host-rice-working", "host-rice-product"), frame["screen"]))
     if plan["scenario"] == "hosted":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         if "herbsandharvest" in expected:
@@ -1584,6 +1609,8 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["menu"], frame["slots"]) != (menu, slots):
                 raise RuntimeError(f"Unexpected vehicle page for {label}: {frame}")
+    elif plan["scenario"] == "wearables":
+        required.update(client.wearables.native(plan["minecraft"], expected))
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":
             required.update(client.inherited.SIGNS)

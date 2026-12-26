@@ -77,6 +77,20 @@ class ClientPreparation(unittest.TestCase):
                     self.assertEqual("jei" in expected, bool(catalogs))
                     self.assertEqual("mezz_config" in expected, bool(catalogs))
 
+    def test_wearables_pin_the_curios_provider_and_only_overlapping_accessories(self):
+        for mc, release in (("1.20.1", 6418456), ("1.21.1", 9806453), ("1.21.11", 7642217),
+                            ("26.1.2", 10293228), ("26.2", 10294098), ("26.3", 9822276)):
+            with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
+                  patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                  patch.object(client.fabric, "download") as modrinth, patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare(f"wearables-{mc}", Path(root))
+                self.assertEqual([call.args[0]["file"] for call in download.call_args_list], [release])
+                self.assertIn("curios", expected)
+                paired = mc in ("1.20.1", "1.21.1")
+                self.assertEqual("accessories" in expected, paired)
+                self.assertEqual(modrinth.call_count, 2 if paired else 0)
+                self.assertIn("wearables-curios", client.wearables.native(mc, expected))
+
     def test_inherited_menus_select_only_available_providers(self):
         for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),
                                 ("1.21.11", "4.4.3", None)):

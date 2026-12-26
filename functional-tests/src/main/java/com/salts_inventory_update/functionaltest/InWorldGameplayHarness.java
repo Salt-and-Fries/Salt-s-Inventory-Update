@@ -500,6 +500,170 @@ public final class InWorldGameplayHarness {
         add(label+"-restore",InWorldGameplayHarness::curiosToggleRightmost,
             InWorldGameplayHarness::curiosRightmostVisible,()->{},8);
     }
+    /** Compare native provider inventories independently of the desktop's snapshot slots. */
+    private static final class WearablesProbe {
+        private String group;
+        private int index, normal, cosmetic, ownerX;
+        private ItemStack stick, feather;
+
+        private void schedule(boolean paired) {
+            add("wearables-character", () -> {
+                closeWindows();
+                SaltsInventoryConfig.update(c -> {c.returnHotbarToInventory=false;c.persistentWindows=false;});
+                accessoryOpen();
+            }, () -> windowKind("CHARACTER") != null, () -> {}, 8);
+            add("wearables-button", () -> button(false), () -> single("AccessoriesDesktopMenu"), () -> {
+                activate();
+                Object first = cells().get(0), second = cells().get(1);
+                Object n = field(first, "model"), c = field(second, "model");
+                group = (String) call(field(n, "group"), "name");
+                index = number(n, "index");
+                normal = ((Slot) field(n, "slot")).index;
+                cosmetic = ((Slot) field(c, "slot")).index;
+                check("wearables-pairs", !(boolean) field(n, "cosmetic") && (boolean) field(c, "cosmetic")
+                    && normal != cosmetic && field(n, "group").equals(field(c, "group")) && index == number(c, "index")
+                    && number(second, "x") == number(first, "x") + 19 && number(first, "y") == number(second, "y"));
+                check("wearables-owner", joined());
+                capture("wearables-open");
+            }, 10);
+            add("wearables-items", () -> server(() -> {
+                player().getInventory().clearContent();
+                seed(9, "stick", 51);
+                seed(10, "feather", 52);
+                player().getInventory().setItem(20, new ItemStack(Items.DIAMOND, 7));
+                stick = player().getInventory().getItem(9).copy();
+                feather = player().getInventory().getItem(10).copy();
+                player().inventoryMenu.broadcastFullState();
+                mtSync();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.STICK)
+                && mc.player.getInventory().getItem(10).is(Items.FEATHER), () -> {}, 6);
+            transfer("normal", 9, true, true);
+            transfer("cosmetic", 10, false, true);
+            inspect("wearables-equipped", true);
+            add("wearables-hide", this::visibility, () -> !visible(), () -> {}, 6);
+            inspect("wearables-hidden", false);
+            add("wearables-restore", this::visibility, this::visible, () -> {}, 6);
+            add("wearables-move-owner", () -> {
+                var owner = accessoryCharacter();
+                if (owner.state().locked()) owner.request(DesktopWindowAction.UNLOCK);
+                ownerX = owner.state().x();
+                owner.moveTo(ownerX + 40, owner.state().y() + 25);
+            }, () -> accessoryCharacter().state().x() != ownerX, () -> {
+                check("wearables-move", joined());
+                capture("wearables-moved");
+            }, 8);
+            if (paired) {
+                add("wearables-pick-spare", () -> accessoryPlayerClick(20, left()), () -> settled(7), () -> {}, 6);
+                change("wearables-curios", true);
+                change("wearables-accessories", false);
+                add("wearables-return-spare", () -> accessoryPlayerClick(20, left()), () -> settled(0), () -> {}, 6);
+            }
+            add("wearables-close-owner", () -> accessoryCharacter().close(), () -> sessions().isEmpty(),
+                () -> check("wearables-owner-close", windowKind("CHARACTER") == null), 6);
+            add("wearables-to-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            add("wearables-reopen", () -> net.minecraft.client.KeyMapping.click(
+                    com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.h")),
+                () -> single("AccessoriesDesktopMenu"), () -> {
+                    activate();
+                    var menu = currentSession().menu();
+                    check("wearables-return", joined() && visible() && ItemStack.matches(stick, menu.getSlot(normal).getItem())
+                        && ItemStack.matches(feather, menu.getSlot(cosmetic).getItem()));
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, 12);
+            transfer("cosmetic-back", 10, false, false);
+            transfer("normal-back", 9, true, false);
+            add("wearables-close-button", () -> button(false), () -> sessions().isEmpty(), () -> {}, 6);
+            add("wearables-conservation", () -> server(() -> {
+                var inv = player().getInventory();
+                check("wearables-recovered", owned(ItemStack.EMPTY, ItemStack.EMPTY, true)
+                    && ItemStack.matches(inv.getItem(9), stick) && ItemStack.matches(inv.getItem(10), feather)
+                    && inv.getItem(20).is(Items.DIAMOND) && inv.getItem(20).getCount() == 7
+                    && player().inventoryMenu.getCarried().isEmpty());
+                return null;
+            }), InWorldGameplayHarness::taskDone, InWorldGameplayHarness::closeWindows, 6);
+        }
+
+        private void seed(int slot, String item, int marker) {
+            String rule = "{valid_slots:[\"" + group + "\"],invalid_slots:[]}";
+            String tag = "release_accessories_marker:" + marker + ",typed:[B;2b,8b]";
+            String data = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                ? "{components:{\"accessories:slot_validation\":" + rule + "}," + tag + "}"
+                : "[accessories:slot_validation=" + rule + ",minecraft:custom_data={" + tag + "}]";
+            command("item replace entity @p container." + slot + " with minecraft:" + item + data);
+        }
+
+        private boolean owned(ItemStack first, ItemStack second, boolean render) {
+            Object capability = call(ClassFor("io.wispforest.accessories.api.AccessoriesCapability"), "get", player());
+            Object holder = ((Map<?, ?>) call(capability, "getContainers")).get(group);
+            return ItemStack.matches(first, ((Container) call(holder, "getAccessories")).getItem(index))
+                && ItemStack.matches(second, ((Container) call(holder, "getCosmeticAccessories")).getItem(index))
+                && render == (boolean) call(holder, "shouldRender", index);
+        }
+
+        private void inspect(String label, boolean render) {
+            add(label, () -> server(() -> {
+                check(label + "-server", owned(stick, feather, render) && player().inventoryMenu.getCarried().isEmpty());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> capture(label), 5);
+        }
+
+        private void transfer(String label, int inventory, boolean functional, boolean equip) {
+            Runnable playerClick = () -> accessoryPlayerClick(inventory, left());
+            Runnable panelClick = () -> clickSlot(functional ? normal : cosmetic, left());
+            add("wearables-pick-" + label, equip ? playerClick : panelClick, () -> settled(1), () -> {}, 6);
+            add("wearables-place-" + label, equip ? panelClick : playerClick, () -> settled(0), () -> {}, 6);
+        }
+
+        private static boolean settled(int count) {
+            return carried() == count && DesktopClientApi.canDispatchOptimisticMutationNow();
+        }
+
+        private void change(String label, boolean curios) {
+            add(label, () -> button(curios), () -> single(curios ? "CuriosDesktopMenu" : "AccessoriesDesktopMenu"),
+                () -> {
+                    activate();
+                    check(label + "-single", joined() && carried() == 7);
+                    capture(label);
+                }, 10);
+        }
+
+        private boolean single(String menu) {
+            var live = sessions();
+            return live.size() == 1 && live.get(0).menu().getClass().getSimpleName().equals(menu)
+                && windowSession(live.get(0).sessionId()) != null;
+        }
+
+        private void activate() {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+        }
+
+        private boolean joined() {
+            var owner = accessoryCharacter().state();
+            return number(activeWindow, "x") == owner.x() && number(activeWindow, "width") == owner.width()
+                && number(activeWindow, "y") + number(activeWindow, "height") + 4 == owner.y();
+        }
+
+        private void button(boolean curios) {
+            Object context = call(screen(), "apiContext", windowKind("CHARACTER"), null, 0, 0);
+            clickAt((int) call(context, "contentX") + (curios ? 32 : 69), (int) call(context, "contentY") + 14);
+        }
+
+        private List<?> cells() {
+            return (List<?>) call(field(activeWindow, "apiDefinition"), "cells", curiosContext());
+        }
+
+        private boolean visible() {
+            return (boolean) field(field(cells().get(0), "model"), "render");
+        }
+
+        private void visibility() {
+            var cell = cells().get(0);
+            clickAt(number(cell, "x") + 15, number(cell, "y"));
+        }
+    }
+
     private static void addCuriosRegression() {
         add("curios-native-fixture",()->{
             closeWindows();SaltsInventoryConfig.update(c -> {c.allowResizing=true;c.returnHotbarToInventory=false;c.persistentWindows=false;});
@@ -3681,6 +3845,37 @@ public final class InWorldGameplayHarness {
         addContainer(label, blockId, offset, null);
     }
 
+    private static void astraLayout(String label, String expectedMenu) {
+        var menu = currentSession().menu();
+        var plan = machineLayout();
+        int inventory = 0;
+        for (var slot : menu.slots) {
+            var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+            var copies = plan.placements(bounds);
+            if (slot.container == mc.player.getInventory()) {
+                inventory++;
+                if (!copies.isEmpty()) throw new IllegalStateException("Repeated Ad Astra player cell " + slot.index);
+            } else {
+                if (copies.size() != 1 || !copies.get(0).interactive())
+                    throw new IllegalStateException("Unreachable Ad Astra cell " + slot.index);
+                projectedPoint(bounds, slot.index);
+            }
+        }
+        check(label + "-route", menu.getType() == registryValue("MENU", expectedMenu)
+            && inventory == (label.equals("gis-rocket_sensor") ? 0 : 36)
+            && plan.regions().stream().anyMatch(r -> r.id().equals("native-working-apparatus")));
+    }
+
+    private static void astraControls(String label) {
+        for (var action : org.siu.fixture.AstraAction.values()) {
+            if (!action.owner.equals(label)) continue;
+            add(action.name, () -> clickProjected(new DesktopWindowBounds(action.x - 1, action.y - 1, 2, 2), -1),
+                () -> true, () -> capture(action.name), 10);
+            add(action.name + "-verify", () -> server(() -> action.changed(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(action.name + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
     private static void checkMcJtyLayout(String label) {
         var menu = currentSession().menu();
         var plan = machineLayout();
@@ -4073,6 +4268,7 @@ public final class InWorldGameplayHarness {
                     InheritedMenus.forLabel(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
+                if (SCENARIO.equals("pantry")) HostFixture.preparePantry(p, level, pos, blockId);
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
                     return null;
@@ -4637,6 +4833,7 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory())).count() == 36);
             }
+            if (SCENARIO.equals("adastra")) astraLayout(label, expectedMenu);
             if (label.startsWith("rf-")) checkMcJtyLayout(label);
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
@@ -4961,6 +5158,7 @@ public final class InWorldGameplayHarness {
             addRefinedPriority(label.startsWith("rs-classic-"));
         if (label.startsWith("magnet-"))
             magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
+        if (SCENARIO.equals("adastra")) astraControls(label);
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -9004,6 +9202,13 @@ public final class InWorldGameplayHarness {
             CraftingTweakProbe.terminals();
             return;
         }
+        if (SCENARIO.equals("adastra")) {
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                var route = entry.split("=", 4);
+                addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
+            return;
+        }
         if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
                 || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial") || SCENARIO.equals("dyson")
                 || SCENARIO.equals("infinity")) {
@@ -9515,6 +9720,12 @@ public final class InWorldGameplayHarness {
             for (var device : KeypadFixture.values()) keypad(device);
             return;
         }
+        if (SCENARIO.equals("wearables")) {
+            var mods = loadedMods();
+            if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
+            if (mods.containsKey("curios")) addCuriosRegression();
+            return;
+        }
         if (SCENARIO.equals("inherited")) {
             for (var fixture : InheritedMenus.values()) {
                 if (fixture == InheritedMenus.COPPER && !loadedMods().containsKey("everythingcopper")) continue;
@@ -9857,7 +10068,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
                 || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
                 || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
-                || SCENARIO.equals("hosted")) {
+                || SCENARIO.equals("hosted") || SCENARIO.equals("pantry")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
@@ -25791,6 +26002,12 @@ public final class InWorldGameplayHarness {
 
     private static void workstation(String label) {
         switch (label) {
+            case "host-supp-safe", "host-supp-sack", "host-supp-present", "host-supp-trapped_present" ->
+                    transferMaterial(label, 0, Items.DIRT);
+            case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);
+            case "host-supp-pulley_block" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
+                    registryValue("ITEM", "supplementaries:rope"));
+            case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
             case "host-cheese" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)

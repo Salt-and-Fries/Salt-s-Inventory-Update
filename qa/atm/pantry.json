@@ -1,0 +1,111 @@
+{
+  "1.20.1": [
+    {
+      "project": 398521,
+      "file": 8765179,
+      "path": "mods/FarmersDelight-1.20.1-1.3.4.jar",
+      "size": 3311051,
+      "sha512": "932ae0ab95fa0755bb5a79fbf1d1e31d0e86f3c0f5186796ed06973a3019a618ee8c66a4eae5b901909aed6232abb2bd3b1ff0e1905f74fc70644fada94a80b5"
+    },
+    {
+      "project": 412082,
+      "file": 9635391,
+      "path": "mods/supplementaries-1.20-3.1.45-forge.jar",
+      "size": 13687393,
+      "sha512": "c36348069266890b8476e515bd44a571c6632a406a61b2d2e4fc121fd47fdbb2127e28dbffc8dff0242b8e2dea1968e64c68a370408aee9d090b26070e767bdf"
+    }
+  ],
+  "1.21.1": [
+    {
+      "project": 412082,
+      "file": 10462478,
+      "path": "mods/supplementaries-1.21.1-4.1.8-neoforge.jar",
+      "size": 13948218,
+      "sha512": "4b7b367d85bf0f60485b4743421c52bdc02982aa0de1b5ae66f815651e9f334507f810eb795766ca8f3ba2532209bc814d0aff1c87e76cf2dceef89132f98762"
+    }
+  ],
+  "26.1.2": [
+    {
+      "project": 412082,
+      "file": 10136754,
+      "path": "mods/supplementaries-26.1.2-4.0.4-neoforge.jar",
+      "size": 13959191,
+      "sha512": "6e84b7bf0866765344f9b65b3d26243f30947d1eaa5cd03e336879f7685f1de24483d2d8af0a2cc33aff40dadf515c9e0609b88c255616d1a1a342fc0a6bb58e"
+    }
+  ],
+  "1.20.1-fabric": [
+    {
+      "project": 993166,
+      "file": 9826367,
+      "path": "mods/FarmersDelight-1.20.1-2.5.8-refabricated.jar",
+      "size": 6087360,
+      "sha512": "671f2d625869e88ad3ff1ae53ad1368b3fc819d61dd06cb790a712bb6a148af9d67a2eddfad8eaf5a8bba7b39dbc0522bb638afcc4ef6c1640fea5bf0fda567c"
+    },
+    {
+      "project": 412082,
+      "file": 9635392,
+      "path": "mods/supplementaries-1.20-3.1.45-fabric.jar",
+      "size": 13513083,
+      "sha512": "9838316b124d83be437b8b787c829e1e3038fc347bb1fbdbfcb2628801178eecb5488d76f1a9cef096fffea682422c795864df338f1b608bc140faacec8d4451"
+    }
+  ],
+  "1.21.1-fabric": [
+    {
+      "project": 993166,
+      "file": 8779534,
+      "path": "mods/FarmersDelight-1.21.1-3.3.6+refabricated.jar",
+      "size": 3243316,
+      "sha512": "2667773f31494a1f3e8f6adf2308406fd35f5f05572ef23709fd5450489ff85f789a57b036c1650d1b4b292b9b5ca5c93d2d5d8dc0cb686a6c5831ef872b1f5b"
+    },
+    {
+      "project": 412082,
+      "file": 10462477,
+      "path": "mods/supplementaries-1.21.1-4.1.8-fabric.jar",
+      "size": 13780384,
+      "sha512": "5f64d4eb7e3f624898ad6010adfd393339ee205f716abe97ceeafecc40e3a0729b3015c0d7a9b714d35832e7fc570ce102a650e9ead5afc5d15692adc72ff424"
+    }
+  ],
+  "1.21.11-fabric": [
+    {
+      "project": 993166,
+      "file": 8678748,
+      "path": "mods/FarmersDelight-1.21.11-3.6.16+refabricated.jar",
+      "size": 3342279,
+      "sha512": "c77773c0eadaeeda971264f3a1d8cd7475fe8f00853d9280c50d3e1aef2886fff3f0426b068589b240f0767e2d7f1794a9eff93077065ede7c1006ee418acbdf"
+    }
+  ],
+  "26.1.2-fabric": [
+    {
+      "project": 993166,
+      "file": 10367213,
+      "path": "mods/FarmersDelight-26.1-3.6.32-refabricated.jar",
+      "size": 3358186,
+      "sha512": "ef33fe37b40047c038553894c8be0c4715bf8f079ae941c216af3be9736fbc55400641857cbd38d5a3a4c4222bc192b853026dc88bd29f1539d594f4b2b7c299"
+    },
+    {
+      "project": 412082,
+      "file": 10136753,
+      "path": "mods/supplementaries-26.1.2-4.0.4-fabric.jar",
+      "size": 13944350,
+      "sha512": "eb47dd14a5f55b411681b59b1d3e1e1e2352458ce44d1baab0a59f1e85b1a03b31957409b00deb5cbafd685817d7305d45bef48b9ec08086c6c563c04a21bdd1"
+    }
+  ],
+  "26.2-fabric": [
+    {
+      "project": 993166,
+      "file": 9311973,
+      "path": "mods/FarmersDelight-26.2-3.6.30+refabricated.jar",
+      "size": 3471321,
+      "sha512": "c47e5e278b7efaf4cc5e3a2e3207b42db50684342276077e7425714a25000a331d913b7803d9769f12c1ab9c790602c605bace7da32e077ce471de70764d26b5"
+    }
+  ],
+  "26.3-fabric": [
+    {
+      "project": 993166,
+      "file": 10367252,
+      "path": "mods/FarmersDelight-26.3-3.6.32-refabricated.jar",
+      "size": 3501744,
+      "sha512": "39c9233559dfed0a43d56b45a846fca0a7f491b1e33e4e58871f7eca8985790952d236138d5d059c01dc25b966de738a4eada0a814fb5824f9a1971e8b1c33be"
+    }
+  ]
+}

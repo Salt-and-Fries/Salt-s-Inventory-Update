@@ -260,6 +260,7 @@ final class NativeReference {
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
@@ -1279,6 +1280,48 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && InheritedMenus.retained(mc.player), 7, () -> {}));
         steps.add(new Step("copper-server", () -> server(p -> require(InheritedMenus.retained(p), "Copper changed")),
                 () -> pending.isDone(), 6, () -> {}));
+    }
+
+    private void wearables() {
+        if (loaded.containsKey("curios")) wearableScreen("wearables-curios", "g", "CuriosScreen");
+        if (!loaded.containsKey("accessories")) return;
+        boolean styles = plan.minecraft.equals("1.21.1");
+        if (styles) {
+            steps.add(new Step("wearables-style", () -> wearableKey("h"),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("ScreenVariantSelectionScreen"),
+                10, () -> captureStandalone("wearables-style", "")));
+            steps.add(new Step("wearables-select-classic", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null, 5, () -> accessoryStyle("ORIGINAL")));
+        }
+        wearableScreen("wearables-open", "h", "AccessoriesScreen");
+        if (styles) {
+            steps.add(new Step("wearables-select-experimental", () -> accessoryStyle("EXPERIMENTAL_V1"),
+                () -> true, 3, () -> {}));
+            wearableScreen("wearables-experimental", "h", "AccessoriesExperimentalScreen");
+            steps.add(new Step("wearables-reset", () -> accessoryStyle("NONE"), () -> true, 3, () -> {}));
+        }
+    }
+
+    private void wearableScreen(String label, String key, String screen) {
+        steps.add(new Step(label, () -> wearableKey(key),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                && view.getClass().getSimpleName().equals(screen), 10, () -> capture(label, "")));
+        close(label, false);
+    }
+
+    private static void wearableKey(String key) {
+        net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + key));
+    }
+
+    private static void accessoryStyle(String variant) {
+        try {
+            var config = Class.forName("io.wispforest.accessories.Accessories").getMethod("config").invoke(null);
+            var options = config.getClass().getField("screenOptions").get(config);
+            var type = Class.forName("io.wispforest.accessories.compat.config.ScreenType");
+            options.getClass().getMethod("selectedScreenType", type).invoke(options, type.getField(variant).get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot select native Accessories variant " + variant, failure);
+        }
     }
 
     private void boats() {
@@ -6535,6 +6578,16 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (plan.scenario.equals("adastra")) {
+            for (var action : org.siu.fixture.AstraAction.values()) {
+                if (!action.owner.equals(name)) continue;
+                steps.add(new Step(action.name, () -> Client.click(containerScreen(), action.x, action.y),
+                    () -> true, 10, () -> capture(action.name, id)));
+                steps.add(new Step(action.name + "-verify", () -> server(p ->
+                    require(action.changed(p.containerMenu), "Missing machine change " + action.name)),
+                    () -> pending.isDone(), 4, () -> {}));
+            }
+        }
         if (name.startsWith("host-")) {
             var fixture = HostFixture.route(name);
             if (fixture == HostFixture.INFUSER) infuserBook(id);
@@ -8853,6 +8906,11 @@ final class NativeReference {
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
+        if (plan.scenario.equals("pantry")) {
+            HostFixture.preparePantry(player, level, origin, id);
+            level.setBlockAndUpdate(origin, block.defaultBlockState());
+            return;
+        }
         // A cloche and the two turrets each own the block above the base.
         // Dismantle that stack before constructing its replacement.
         if (plan.scenario.equals("engineering")) level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
