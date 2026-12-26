@@ -5,6 +5,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FtbSidebarTest {
+    @Test void inputMustStillLandOnThePaintedIcon() {
+        assertTrue(FtbSidebar.insideIcon(35, 18, 35, 18));
+        assertTrue(FtbSidebar.insideIcon(35, 18, 50.99, 33.99));
+        assertFalse(FtbSidebar.insideIcon(35, 18, 51, 26));
+        assertFalse(FtbSidebar.insideIcon(35, 18, 44, 34));
+        assertFalse(FtbSidebar.insideIcon(35, 18, 34.99, 26));
+        assertFalse(FtbSidebar.insideIcon(35, 18, 26, 26));
+    }
+
     @Test void theNativeGridStaysInItsCornerWhileInventoryMoves() {
         for (int ownerX : new int[]{0, 120, 320}) for (int ownerY : new int[]{0, 45, 170}) {
             for (int x : new int[]{0, 502}) for (int y : new int[]{0, 334}) {

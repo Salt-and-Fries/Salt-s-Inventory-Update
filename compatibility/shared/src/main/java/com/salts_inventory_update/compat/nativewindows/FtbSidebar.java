@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -16,17 +17,35 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * positions itself in viewport coordinates, independent of the movable frame.
  */
 abstract class FtbSidebar implements DesktopBuiltinAttachment {
-    record Bindings(Constructor<? extends AbstractWidget> constructor, Method visible) {
+    record Bindings(Constructor<? extends AbstractWidget> constructor, Method visible,
+                    Field hovered, Field buttonX, Field buttonY) {
         static Bindings bind(boolean relocated) {
             String root = "dev.ftb.mods.ftblibrary.";
             try {
                 var client = Class.forName(root + (relocated ? "client." : "") + "FTBLibraryClient");
                 var group = Class.forName(root + "sidebar.SidebarGroupGuiButton").asSubclass(AbstractWidget.class);
-                return new Bindings(group.getConstructor(), client.getMethod("areButtonsVisible", Screen.class));
+                var hovered = group.getDeclaredField("mouseOver");
+                hovered.setAccessible(true);
+                return new Bindings(group.getConstructor(), client.getMethod("areButtonsVisible", Screen.class),
+                        hovered, hovered.getType().getField("x"), hovered.getType().getField("y"));
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Unsupported FTB Library sidebar", e);
             }
         }
+
+        boolean matchesHover(AbstractWidget group, double x, double y) {
+            try {
+                var button = hovered.get(group);
+                // FTB also has a settings shortcut when the user hides all icons.
+                return button == null || insideIcon(buttonX.getInt(button), buttonY.getInt(button), x, y);
+            } catch (IllegalAccessException failure) {
+                throw new IllegalStateException("Cannot read FTB sidebar target", failure);
+            }
+        }
+    }
+
+    static boolean insideIcon(int left, int top, double x, double y) {
+        return x >= left && x < left + 16 && y >= top && y < top + 16;
     }
 
     private final Bindings bindings;
@@ -120,6 +139,9 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
             return null;
         }
         if (pressed != -1 || !c.carriedStack().isEmpty()) return null;
+        // The last drawn hover may belong to a different button by the time
+        // input arrives. 1.20.1 dispatches on press, newer releases on release.
+        if (button == 0 && !editing && !bindings.matchesHover(widget, x, y)) return null;
         pressed = button;
         return widget;
     }
@@ -133,9 +155,7 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
     protected final AbstractWidget release(int button, double x, double y) {
         if (pressed != button) return null;
         pressed = -1;
-        // FTB dispatches the last drawn hover target on release. A pointer
-        // can leave the grid between two frames, before hover is refreshed.
-        if (!widget.isMouseOver(x, y)) {
+        if (!widget.isMouseOver(x, y) || (button == 0 && !editing && !bindings.matchesHover(widget, x, y))) {
             if (editing) resetWidget();
             return null;
         }

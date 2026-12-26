@@ -65,6 +65,10 @@ fly-1.21.11-fabric
 fly-26.1.2-fabric
 fly-26.2-fabric
 fly-26.3-fabric
+ftb-1.20.1-fabric
+ftb-1.21.1-fabric
+ftb-1.21.11-fabric
+ftb-26.1.2-fabric
 fts-1.20.1-fabric
 fts-1.21.1-fabric
 fts-1.21.11-fabric

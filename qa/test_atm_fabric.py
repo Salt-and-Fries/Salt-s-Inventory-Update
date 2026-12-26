@@ -81,6 +81,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
                     names = {**ae, "gu7yAYhd": "computercraft", "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                             "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
+                             "438497": "ftbteams", "448231": "ftbultimine",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
@@ -207,6 +209,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(routes["blocks"]["rf-screen"], "rftoolsutility:screen")
                 elif profile.startswith("amendments-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "amendments", "moonlight"})
+                elif profile.startswith("ftb-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", *client.ftb.PROFILES[mc][1]})
                 elif profile.startswith("fts-"):
                     required = {"fabric-api", "fabricloader", "ftbfiltersystem", "jei", "mezz_config"}
                     if mc != "1.20.1":

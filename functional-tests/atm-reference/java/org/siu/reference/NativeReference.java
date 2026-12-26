@@ -41,6 +41,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
+import org.siu.fixture.FtbFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -253,6 +254,7 @@ final class NativeReference {
         if (plan.scenario.equals("vest")) vest();
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
+        if (plan.scenario.equals("ftb")) ftbSidebar();
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
@@ -1383,6 +1385,24 @@ final class NativeReference {
         })));
         steps.add(new Step("de-hud-release", () -> {}, () -> gear.returned(mc.player, Client.item(gear.item)), 7,
                 () -> server(p -> require(gear.returned(p, Client.item(gear.item)), "Lost HUD source"))));
+    }
+
+    private Object ftbGroup() {
+        var groups = containerScreen().children().stream()
+                .filter(child -> child.getClass().getName().equals(FtbFixture.GROUP)).toList();
+        require(groups.size() == 1, "Expected one FTB sidebar");
+        return groups.get(0);
+    }
+
+    private void ftbSidebar() {
+        boolean legacy = plan.minecraft.equals("1.20.1");
+        steps.add(new Step("ftb-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
+        steps.add(new Step("ftb-inventory", () -> {
+            var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.MAP);
+            pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
+        }, () -> FtbFixture.mapHovered(ftbGroup(), legacy), 10, () -> capture("ftb-inventory", "")));
+        close("ftb-inventory", false);
     }
 
     private void filters() {

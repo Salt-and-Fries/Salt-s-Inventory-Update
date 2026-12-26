@@ -73,7 +73,7 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertCountEqual(profiles_on_disk, [p for p in profiles if p.endswith("-fabric")], script)
 
     def test_fabric_catalog_covers_the_publisher_targets(self):
-        from qa.atm import fabric
+        from qa.atm import fabric, ftb
         all_versions = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
         groups = [
             (fabric.FEATURES, fabric.CONFIG_PORT),
@@ -82,6 +82,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("dank",), fabric.dank.FABRIC),
             (("refined", "rsroutes", "rsaddons", "rstiers", "steps"), fabric.REFINED),
             (("fts",), fabric.fts.PROFILES),
+            (("ftb",), ftb.PROFILES),
             (("amendments",), fabric.amendments.PROFILES),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),

@@ -35,7 +35,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
-            "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
+            *(f"ftb-{mc}" for mc in ftb.PROFILES), "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
@@ -176,7 +176,11 @@ def prepare(profile, directory, *, reference=False):
         write(EVIDENCE / "esm-fixtures.json", receipt)
     elif scenario == "ftb":
         mc = version
-        runtime, expected, receipt = ftb.stage(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = ftb.stage(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "ftb-fixtures.json", receipt)
     elif scenario in ("tanks", "mounted", "mountedpack", "mobile", "backpack", "wornpack", "stash", "decoration"):
         mc = version
@@ -1296,8 +1300,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.checks(mc))
     elif scenario == "ftb":
         menus = set()
-        frames.update(ftb.FRAMES)
-        required.update(ftb.CHECKS)
+        captures, checks = ftb.evidence(mc)
+        frames.update(captures)
+        required.update(checks)
     elif scenario == "esm":
         menus = set()
         frames.update(esm.FRAMES)

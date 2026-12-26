@@ -324,9 +324,9 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
-    elif scenario in ("fts", "amendments", "myths", "tamed"):
-        from . import myths
-        module = {"fts": fts, "amendments": amendments, "myths": myths, "tamed": myths}[scenario]
+    elif scenario in ("ftb", "fts", "amendments", "myths", "tamed"):
+        from . import ftb, myths
+        module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths}[scenario]
         files = [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
                   "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
                  for pin in module.pins(mc + "-fabric")]

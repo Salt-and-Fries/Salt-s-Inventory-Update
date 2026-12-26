@@ -30,6 +30,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
+import org.siu.fixture.FtbFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -13257,9 +13258,16 @@ public final class InWorldGameplayHarness {
 
     /** Compare the live FTB widget on a vanilla inventory with the movable player window. */
     private static final class FtbProbe {
-        private static final Class<?> GROUP = ClassFor("dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton");
+        private static final Class<?> GROUP = ClassFor(FtbFixture.GROUP);
         private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.FtbSidebar");
-        private static final String MAP = "ftbchunks:chunks";
+        private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        private static final String MAP = FtbFixture.MAP;
+        private static final String QUESTS = "ftbquests:quests";
+        private static final String TEAMS = "ftbteams:my_team";
+        private static final String CLAIMS = "ftbchunks:claim_chunks";
+        private static final String TRASH = "ftbessentials:trash_can";
+        private static final String LIBRARY = "ftblibrary:config";
+        private static final String ULTIMINE = "ftbultimine:config";
         private Map<String, List<Integer>> original;
         private Object retired;
         private int oldX, oldY;
@@ -13280,16 +13288,11 @@ public final class InWorldGameplayHarness {
         }
 
         private static String id(Object button) {
-            return call(call(button, "getSidebarButton"), "getId").toString();
+            return FtbFixture.id(button, LEGACY);
         }
 
         private static Map<String, List<Integer>> layout(Object group) {
-            var result = new TreeMap<String, List<Integer>>();
-            for (Object button : ((Map<?, ?>) field(group, "realLocationMap")).keySet()) {
-                if (result.put(id(button), List.of(number(button, "x"), number(button, "y"))) != null)
-                    throw new IllegalStateException("Duplicate FTB control " + id(button));
-            }
-            return result;
+            return FtbFixture.layout(group, LEGACY);
         }
 
         private int center(int axis) {
@@ -13298,10 +13301,72 @@ public final class InWorldGameplayHarness {
 
         private void point() { hudPointerAt(center(0), center(1)); }
 
-        private static boolean mapOpen() {
+        private static boolean opened(String expected) {
             var current = nativeScreen();
             return current != null && current.getClass().getName().endsWith(".ScreenWrapper")
-                && call(current, "getGui").getClass().getName().endsWith(".LargeMapScreen");
+                && call(current, "getGui").getClass().getSimpleName().equals(expected);
+        }
+
+        private static void escape() {
+            try { call(nativeScreen(), "keyPressed", 256, 0, 0); }
+            catch (IllegalArgumentException modern) {
+                call(nativeScreen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 256, 0, 0));
+            }
+        }
+
+        private void hover(String label, String button) {
+            add(label + "-pointer", () -> {
+                var pos = original.get(button);
+                hudPointerAt(pos.get(0) + 8, pos.get(1) + 8);
+            }, () -> true, () -> check(label + "-hover", button.equals(id(field(group(), "mouseOver")))), 6);
+        }
+
+        private void click(String button) {
+            var pos = original.get(button);
+            int x = pos.get(0) + 8, y = pos.get(1) + 8;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            // FTB 2001 may replace the screen on press, before the button comes up.
+            if (nativeScreen() == screen()) mouse("mouseReleased", x, y, left(), 0, 0);
+        }
+
+        private void restore(String label) {
+            add(label + "-inventory", () -> {
+                // Some FTB screens explicitly return to the world on Escape.
+                record(label + "-destination", "INFO", nativeScreen() == null ? "world" : "desktop");
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () -> {
+                check(label + "-restored", direct().isEmpty() && attached().size() == 1 && original.equals(layout(group())));
+                if (label.equals("ftb-map")) {
+                    check("ftb-restored-widget", number(attached().get(0), "pressed") == -1);
+                    capture("ftb-return");
+                }
+            }, 12);
+        }
+
+        private void route(String label, String button, String expected) {
+            hover(label, button);
+            add(label + "-open", () -> click(button), () -> opened(expected),
+                () -> capture(label), 20);
+            add(label + "-return", FtbProbe::escape,
+                () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
+            restore(label);
+        }
+
+        private void trash() {
+            hover("ftb-trash", TRASH);
+            add("ftb-trash-open", () -> click(TRASH), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                check("ftb-trash-menu", currentSession().title().getString().equals("Trash Can")
+                    && currentSession().menu().getType() == registryValue("MENU", "minecraft:generic_9x4")
+                    && windowSession(activeSession.sessionId()) != null);
+                capture("ftb-trash");
+            }, 12);
+            add("ftb-trash-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "minecraft:generic_9x4")
+                    && serverMenu().slots.size() == 72 && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("ftb-trash-server", Boolean.TRUE.equals(task.join())), 4);
+            add("ftb-trash-return", () -> clickWindowControl(windowSession(activeSession.sessionId()), "CLOSE"),
+                () -> sessions().isEmpty(), () -> activeSession = null, 10);
+            restore("ftb-trash");
         }
 
         static void machineOnly() {
@@ -13317,7 +13382,8 @@ public final class InWorldGameplayHarness {
                     if (nativeGroups.size() != 1) throw new IllegalStateException("Native FTB group count " + nativeGroups.size());
                     original = layout(nativeGroups.get(0));
                     record("ftb-native-layout", "INFO", original.toString());
-                    check("ftb-native-controls", original.keySet().containsAll(Set.of(MAP, "ftbquests:quests", "ftbteams:my_team")));
+                    check("ftb-native-controls", original.keySet().containsAll(Set.of(MAP, QUESTS, TEAMS, CLAIMS, TRASH))
+                        && (LEGACY ? !original.containsKey(ULTIMINE) : original.keySet().containsAll(Set.of(LIBRARY, ULTIMINE))));
                 }, 15);
             add("ftb-native-hover", this::point, () -> true, () -> capture("ftb-native"), 10);
             add("ftb-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
@@ -13326,7 +13392,7 @@ public final class InWorldGameplayHarness {
                 check("ftb-matches-native", original.equals(layout(group())));
             }, 12);
             add("ftb-sidebar-hover", this::point, () -> true, () -> {
-                check("ftb-map-hover", MAP.equals(id(field(group(), "mouseOver"))));
+                check("ftb-preview-hover", FtbFixture.mapHovered(group(), LEGACY));
                 capture("ftb-inventory");
             }, 10);
             add("ftb-move", () -> {
@@ -13342,6 +13408,51 @@ public final class InWorldGameplayHarness {
                 capture("ftb-moved");
             }, 10);
             add("ftb-edit-pointer", this::point, () -> true, () -> {}, 5);
+            if (LEGACY) {
+                add("ftb-legacy-buttons", () -> {
+                    mouse("mouseClicked", center(0), center(1), right(), 0, 0);
+                    mouse("mouseReleased", center(0), center(1), right(), 0, 0);
+                }, () -> true, () -> {
+                    retired = attached().get(0);
+                    check("ftb-legacy-right-click", nativeScreen() == screen() && number(retired, "pressed") == -1);
+                }, 5);
+            } else edit();
+            add("ftb-close-pressed", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null,
+                () -> check("ftb-cancelled", field(retired, "widget") == null && number(retired, "pressed") == -1), 5);
+            add("ftb-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                () -> check("ftb-no-layout-change", (LEGACY || !(boolean) field(group(), "isEditMode"))
+                    && original.equals(layout(group()))), 12);
+            add("ftb-return-pointer", this::point, () -> true, () -> {}, 6);
+            // The input precedes a new hover frame. FTB still remembers the map.
+            add("ftb-moved-press", () -> click(QUESTS), () -> true, () ->
+                check("ftb-stale-press", nativeScreen() == screen() && number(attached().get(0), "pressed") == -1), 6);
+            if (!LEGACY) {
+                add("ftb-drag-out", () -> {
+                    mouse("mouseClicked", center(0), center(1), left(), 0, 0);
+                    mouse("mouseReleased", mc.getWindow().getGuiScaledWidth() / 2d,
+                        mc.getWindow().getGuiScaledHeight() / 2d, left(), 0, 0);
+                }, () -> true, () -> check("ftb-release-outside", nativeScreen() == screen() && windowKind("INVENTORY") != null
+                    && number(attached().get(0), "pressed") == -1), 6);
+                add("ftb-drag-across", () -> {
+                    var pos = original.get(QUESTS);
+                    mouse("mouseClicked", center(0), center(1), left(), 0, 0);
+                    mouse("mouseReleased", pos.get(0) + 8, pos.get(1) + 8, left(), 0, 0);
+                }, () -> true, () -> check("ftb-release-across", nativeScreen() == screen() && windowKind("INVENTORY") != null
+                    && number(attached().get(0), "pressed") == -1), 6);
+            }
+            route("ftb-map", MAP, "LargeMapScreen");
+            route("ftb-claims", CLAIMS, "ChunkScreen");
+            route("ftb-teams", TEAMS, "MyTeamScreen");
+            route("ftb-quests", QUESTS, "QuestScreen");
+            if (!LEGACY) {
+                route("ftb-library", LIBRARY, "EditConfigScreen");
+                route("ftb-ultimine", ULTIMINE, "ChooseConfigScreen");
+            }
+            trash();
+            addContainer("ftb-machine", "minecraft:furnace", 0);
+        }
+
+        private void edit() {
             add("ftb-edit", () -> {
                 mouse("mouseClicked", center(0), center(1), right(), 0, 0);
                 mouse("mouseReleased", center(0), center(1), right(), 0, 0);
@@ -13358,34 +13469,6 @@ public final class InWorldGameplayHarness {
                 check("ftb-edit-selection", MAP.equals(id(field(group(), "selectedButton"))));
                 retired = attached().get(0);
             }, 6);
-            add("ftb-close-pressed", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null,
-                () -> check("ftb-cancelled", field(retired, "widget") == null && number(retired, "pressed") == -1), 5);
-            add("ftb-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
-                () -> check("ftb-no-layout-change", !(boolean) field(group(), "isEditMode") && original.equals(layout(group()))), 12);
-            add("ftb-return-pointer", this::point, () -> true, () -> {}, 6);
-            add("ftb-drag-out", () -> {
-                // The release precedes a new hover frame. FTB still remembers its previous target.
-                mouse("mouseClicked", center(0), center(1), left(), 0, 0);
-                mouse("mouseReleased", mc.getWindow().getGuiScaledWidth() / 2d,
-                    mc.getWindow().getGuiScaledHeight() / 2d, left(), 0, 0);
-            }, () -> true, () -> check("ftb-release-outside", !mapOpen() && windowKind("INVENTORY") != null
-                && number(attached().get(0), "pressed") == -1), 6);
-            add("ftb-map-pointer", this::point, () -> true, () -> {}, 6);
-            add("ftb-map-open", () -> clickAt(center(0), center(1)), FtbProbe::mapOpen,
-                () -> capture("ftb-map"), 20);
-            add("ftb-map-return", () -> {
-                try { call(nativeScreen(), "keyPressed", 256, 0, 0); }
-                catch (IllegalArgumentException modern) {
-                    call(nativeScreen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 256, 0, 0));
-                }
-            }, () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
-            add("ftb-return-inventory", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> {
-                check("ftb-restored-widget", direct().isEmpty() && original.equals(layout(group())));
-                capture("ftb-return");
-            }, 12);
-            addContainer("ftb-machine", "minecraft:furnace", 0);
         }
     }
 

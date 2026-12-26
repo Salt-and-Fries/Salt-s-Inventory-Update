@@ -1,0 +1,46 @@
+{
+    "1.20.1": [
+        {"project":314906,"file":10218557,"path":"mods/ftb-chunks-forge-2001.3.9.jar","size":1160817,"sha512":"5efbb6dd2d44365bdb7250611a4b38e4868fd040b89bb3e3351845b8c43f9341c7d743b45802e4e07731e1547f08b14187e74606be1dad8296e0c105ca33d9b7"},
+        {"project":410811,"file":7609948,"path":"mods/ftb-essentials-forge-2001.2.4.jar","size":157732,"sha512":"8c06ff74bc922d4b48c4ef30245ce2d6f608219b62eb56d793419aee3db27cfd4c0f3d2c0324a9985933ac1d4e327d06bbb380cc0362b5a144e209c21269b3d6"},
+        {"project":404465,"file":8226927,"path":"mods/ftb-library-forge-2001.2.13.jar","size":780558,"sha512":"433c890fc64b31f140cdb92c6f03f78400bcc105229d1026dbbecb027ff75a8e2f94af5b1eef083d7cf3d37a9afa176731bc59cfeb771d01738353f9f1c113bf"},
+        {"project":289412,"file":8078538,"path":"mods/ftb-quests-forge-2001.4.22.jar","size":1255469,"sha512":"7ffec667d4bb73e33e1815655361c93a7564d9040af937b26035bfa3cc26f6125962f173c623eb71cf949b0b0a49181a0459648007b3054e97150bd72fcc0bf8"},
+        {"project":404468,"file":7499810,"path":"mods/ftb-teams-forge-2001.3.2.jar","size":252579,"sha512":"45f8980fa1cfcb7cd772f6a03abb0ac680f7c502dc569839e325553dcaa9105148a2c27a214cd1f1131f6b06bca957f8dd01dfb4a1ccb8e13d49502513480cae"},
+        {"project":386134,"file":7880472,"path":"mods/ftb-ultimine-forge-2001.1.8.jar","size":129653,"sha512":"57e04a50f96e533d9f92aaa26861ec78709681faf98812b666f7240cb265140f6ac0c5f28025adc4961d8e51b22f65c3eead17bdba2ea7f2929815cafbfc65e5"}
+    ],
+    "1.20.1-fabric": [
+        {"project":472657,"file":10218558,"path":"mods/ftb-chunks-fabric-2001.3.9.jar","size":971753,"sha512":"ad38484e1167ade24497c549c819ef5d267425c15f6178b35fbb518df45e638a68eaaedec162ecdd9aa3de503caa1cfc64bbed45f42ec06384c5bb40190056ba"},
+        {"project":410811,"file":7609946,"path":"mods/ftb-essentials-fabric-2001.2.4.jar","size":157062,"sha512":"1409ff716b92675235963377bca930ee1e24cbb2501a4ce3c334fe43d3253ea3a9da864a5d59ea904c7590c4236134029de362fda44aff4bbeb3407f55769115"},
+        {"project":438495,"file":8226926,"path":"mods/ftb-library-fabric-2001.2.13.jar","size":769914,"sha512":"391ac5cce1be6378e251d89ff6c446c4e33f256a5f627e6d37578ef2fa7c06711e0be9e4999da21b68e6a972af2f47f1a947e523fbb1e0c6e2072620ab9e0eed"},
+        {"project":438496,"file":8078537,"path":"mods/ftb-quests-fabric-2001.4.22.jar","size":1263242,"sha512":"6725e43bc3113bf73140b29e04d88dd864093c779a3d843c9f81585b6302c36d2ef858ebaaaa7931c6650f99433d127fe55d1696453f547c154108266b016a8e"},
+        {"project":438497,"file":7499808,"path":"mods/ftb-teams-fabric-2001.3.2.jar","size":248853,"sha512":"5e1b19b5bc3575a050e3d4bc79c93f03b7ac096804b5b49ed75c4f3422d75b32d2a63ce5b9f4566d453e5e9724b56ea15306eb8c3cfa7b4ddebccb985a121e9b"},
+        {"project":448231,"file":7880470,"path":"mods/ftb-ultimine-fabric-2001.1.8.jar","size":146722,"sha512":"14c93eb4af3ae1a70b6a0f7a1b362367f9155d00f5b4bb01c47304465cf299fd7f0656516013739049fc7633e2a2bb4fcfa887cb3d4cbea31ec458c599ea5bc5"}
+    ],
+    "1.21.1-fabric": [
+        {"project":472657,"file":10122162,"path":"mods/ftb-chunks-fabric-2101.1.25.jar","size":662660,"sha512":"930bbc540e2f33c036ae4eb8b552584c6351ef53e17584cfc531ff8be02f0f0bda95a4096b58ca353ea03e7a4e0e0c6791cc86a3f6f549687b662c85905b20a9"},
+        {"project":410811,"file":8442865,"path":"mods/ftb-essentials-fabric-2101.1.10.jar","size":215730,"sha512":"e448e5651cf7c28bd48326d7194c635245bc5be2bee68685cb30023324b4412ae8f6d1347236633599340ca68999e2e8d0ffaa77890f6c2a34919c2d9e7d1efd"},
+        {"project":438496,"file":10412789,"path":"mods/ftb-quests-fabric-2101.1.42.jar","size":1745153,"sha512":"48fa5aa105f2792d2699977bf5f1556ac012a1df7e119e046880a6fa9046be0f664f41eb28bba53463b2d3c5c69599e7dbc98ba9f6867bc781720330cea5a5c4"},
+        {"project":438497,"file":9434082,"path":"mods/ftb-teams-fabric-2101.1.12.jar","size":303993,"sha512":"15c26bab6bc4a51451ea042d1de8ab54e4630d3525978e52246164bb5d346a1c57952038c82c74f4ce7c47449945b52fc6447696530e712b1356eca132668fe5"},
+        {"project":448231,"file":10522234,"path":"mods/ftb-ultimine-fabric-2101.1.17.jar","size":186235,"sha512":"514ed9ab55b24b18afc5a63ec4265e75174b8b7b4c0fef0c0a57deb479c79bec5cb193e4e6fcefac246091b2edd45e49d9f045b7226a6b6a1b811bd9e1497e1c"}
+    ],
+    "1.21.11": [
+        {"project":314906,"file":7701627,"path":"mods/ftb-chunks-neoforge-2111.1.1.jar","size":686571,"sha512":"cd845e70f5a9e6298391bfcea9f2481b0b5156508335e64681cbe67985c44af4f6b8fb6b0aa516464f9e31bb6a09ef0271fe483a605cfdcc72eb41ec50444ccd"},
+        {"project":410811,"file":7700337,"path":"mods/ftb-essentials-neoforge-2111.1.1.jar","size":215309,"sha512":"a8c5d9bb8dc7b9c4fd85d152f14da3e28e4d032220ea88962da8e31d2db697ef4b4c3bd8df8b99e8ba9c7a83561e4057caf2c48d8a66f5aaafa1f53c730246f5"},
+        {"project":289412,"file":7912135,"path":"mods/ftb-quests-neoforge-2111.1.5.jar","size":1498499,"sha512":"416ea20eb80de101ac1a0c4797d02f08de57904b7c634c58ba00f87db8272b30b0a4e74fbf3008ed4a4eee90949be9bb903298df01d358c627781cf67a6efac5"},
+        {"project":404468,"file":7700339,"path":"mods/ftb-teams-neoforge-2111.1.1.jar","size":311121,"sha512":"cba9cf1580fba3f5f0a26e9b49e1aa2547037c08a85f2c137d13593d725997d656cdc37b05db82bc3387f9f12b35bc68459b769f9c77a48868beaab3168a6c9d"},
+        {"project":386134,"file":7700335,"path":"mods/ftb-ultimine-neoforge-2111.1.1.jar","size":184089,"sha512":"0c71c22afb1826da763a3ac2cac0047cf17b1a855e2dc65286a7d316dc313aa7b7b9e49ff98aa1e43c9b3d2abaa6ccfb3aa0c9f954feb2f334ec002b65e4a1dd"}
+    ],
+    "1.21.11-fabric": [
+        {"project":472657,"file":7701628,"path":"mods/ftb-chunks-fabric-2111.1.1.jar","size":677326,"sha512":"85e5731eb45385f2e5827f5e8736351292d7b89a16605e48acddabc05e026a15b1dd6035365bbbe41029d929c4437d72f1f5c22cfc9cb4396e4f19fab25be8d6"},
+        {"project":410811,"file":7700338,"path":"mods/ftb-essentials-fabric-2111.1.1.jar","size":213154,"sha512":"f348bed194c56c1799f40896c4b21ab4c4656cbb718b35b56e33aa59baa8efb833358346e89b81bfd642f28b70fe40cfc60f6372c522bd8b62ef1c6381fbf532"},
+        {"project":438496,"file":7912134,"path":"mods/ftb-quests-fabric-2111.1.5.jar","size":1493919,"sha512":"b9271fe217867d0e768f61e78c2b36af67f62bac334f69c6ec8c343555b5509967c53efb6b427207dfadb0dc984ba0cb75171a94303d479327b5391736ef03e2"},
+        {"project":438497,"file":7700340,"path":"mods/ftb-teams-fabric-2111.1.1.jar","size":306665,"sha512":"d5438fce70351abc09963c1f23acf67c8238e1e719920134b556a636e49e90f75b1ec9a9e42266ed4ed7e978254f9cf326fb4416f9556e4e2bfd2c09c41cd53e"},
+        {"project":448231,"file":7700336,"path":"mods/ftb-ultimine-fabric-2111.1.1.jar","size":183740,"sha512":"997bb2fdf24f95006bada0e979258ab008abe0cdab681bf5278e46334bc9dd43bcc03d43e87f3417e12b79f5ee794e7af3f6ab31d4aeea15b00a8294027d3624"}
+    ],
+    "26.1.2-fabric": [
+        {"project":472657,"file":9572523,"path":"mods/ftb-chunks-fabric-26.1.2.11.jar","size":750042,"sha512":"d19d8f954b3b1d967018647d6a3f40961c355dd6982d06c867d784b6d8ecdb8f420875cbcde20842b945fe1061ca38b536b6cf39a1651ab052c670a27b384f46"},
+        {"project":410811,"file":9068344,"path":"mods/ftb-essentials-fabric-26.1.2.5.jar","size":221906,"sha512":"156741fe1f926e61a756c66e6e47ced2bb2973d2126876c0b9ac431bb7d8da3133cb389e89b1cc20b0b73b298ed870ef2a72003dc9113aec4876811f90338ae1"},
+        {"project":438496,"file":9456216,"path":"mods/ftb-quests-fabric-26.1.2.10.jar","size":1709450,"sha512":"320ab40f1ad3282e7220f92fe61c6059466e38ca2381f6b61b6ea1b3776130888b7ef18d7371779487de05f61dc5c383b67d680a6f1a37fc6ce51c2ffc948258"},
+        {"project":438497,"file":9405341,"path":"mods/ftb-teams-fabric-26.1.2.5.jar","size":349744,"sha512":"1c4ee4cb6d48680188491ad4d563250392b6d0b0f2442370e1d0caca9402431a3d2394e4e08fd9ab9886289db50e2833aa22af164b1bc2829bb3004760e3096d"},
+        {"project":448231,"file":10522178,"path":"mods/ftb-ultimine-fabric-26.1.2.8.jar","size":201151,"sha512":"604406f9eb24cb816e692e4935ee9656b34deec4b44131f2ece993b12b5f31b464c41eb8362473293a766f3f6ec7fbe4005c933be02ba2cdad9902784517657f"}
+    ]
+}
