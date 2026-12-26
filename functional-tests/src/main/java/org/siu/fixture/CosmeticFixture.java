@@ -2,9 +2,7 @@ package org.siu.fixture;
 
 import java.util.UUID;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -70,19 +68,6 @@ public final class CosmeticFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the cosmetic inventory after death", failure);
         }
-    }
-
-    public static Button respawn(Object screen) {
-        if (!(screen instanceof DeathScreen death)) return null;
-        String label = Component.translatable("deathScreen.respawn").getString();
-        return death.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(button -> button.active && button.visible && button.getMessage().getString().equals(label))
-                .findFirst().orElse(null);
-    }
-
-    public static void revive(Screen screen, String version) {
-        var button = respawn(screen);
-        HostedInput.click(screen, version, button.getX() + 5, button.getY() + 5);
     }
 
     public static boolean cleared(Player player, AbstractContainerMenu menu) {

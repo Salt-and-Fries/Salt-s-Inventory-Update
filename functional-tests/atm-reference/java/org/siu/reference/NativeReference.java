@@ -172,6 +172,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -357,6 +358,7 @@ final class NativeReference {
                 steps.add(new Step(page.label + "-close", () -> Client.screen(mc).onClose(),
                         () -> Client.screen(mc) == null && page.restored(mc, scale[0]), 8, () -> {}));
             }
+            graveRecovery();
         }
         if (plan.scenario.equals("tempad") && plan.minecraft.equals("1.20.1"))
             standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
@@ -1687,9 +1689,9 @@ final class NativeReference {
         steps.add(new Step("cosmetic-death", () -> server(p -> {
             var integrated = mc.getSingleplayerServer();
             integrated.getCommands().performPrefixedCommand(integrated.createCommandSourceStack().withSuppressedOutput(), "kill @a");
-        }), () -> pending.isDone() && CosmeticFixture.respawn(Client.screen(mc)) != null, 6,
+        }), () -> pending.isDone() && HostedInput.respawn(Client.screen(mc)) != null, 6,
                 () -> server(p -> require(CosmeticFixture.dropped(p), "Expected one of each helmet"))));
-        steps.add(new Step("cosmetic-revive", () -> CosmeticFixture.revive(Client.screen(mc), plan.minecraft),
+        steps.add(new Step("cosmetic-revive", () -> HostedInput.revive(Client.screen(mc), plan.minecraft),
                 () -> mc.player != null && mc.player.isAlive() && Client.screen(mc) == null, 14, () -> {}));
         steps.add(new Step("cosmetic-reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
@@ -1719,6 +1721,37 @@ final class NativeReference {
             wearableScreen("wearables-experimental", "h", "AccessoriesExperimentalScreen");
             steps.add(new Step("wearables-reset", () -> accessoryStyle("NONE"), () -> true, 3, () -> {}));
         }
+    }
+
+    private void graveRecovery() {
+        var recovery = new GraveRecovery();
+        steps.add(new Step("tb-seed", () -> server(p -> recovery.seed(p, Client.level(p), origin)),
+                () -> pending.isDone() && GraveRecovery.chestReady(mc, origin), 8, () -> {}));
+        graveChest("tb-before");
+        steps.add(new Step("tb-death", () -> server(p -> {
+            require(GraveRecovery.chestOpen(p.containerMenu), "No live chest");
+            GraveRecovery.die(Client.level(p));
+        }), () -> pending.isDone() && HostedInput.respawn(Client.screen(mc)) != null, 6, () -> {}));
+        steps.add(new Step("tb-respawn", () -> HostedInput.revive(Client.screen(mc), plan.minecraft),
+                () -> GraveRecovery.waiting(mc.player) && Client.screen(mc) == null, 14, () -> {}));
+        steps.add(new Step("tb-locate", () -> server(p -> recovery.locate(p, Client.level(p))),
+                () -> pending.isDone() && recovery.ready(mc), 8, () -> {
+            require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, "Unexpected grave HUD owner");
+            frames.put("tb-key", new Frame("tombstone:grave_key", "", "minecraft:inventory",
+                    mc.player.inventoryMenu.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("tb-key");
+        }));
+        steps.add(new Step("tb-use", () -> recovery.recover(mc),
+                () -> recovery.restored(mc.player, mc.level) && Client.screen(mc) == null, 8, () -> {}));
+        steps.add(new Step("tb-verify", () -> server(p -> recovery.verify(p, Client.level(p))),
+                () -> pending.isDone() && GraveRecovery.chestReady(mc, origin), 8, () -> {}));
+        graveChest("tb-after");
+        close("tb-after", false);
+    }
+
+    private void graveChest(String label) {
+        steps.add(new Step(label, () -> GraveRecovery.use(mc, origin), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && GraveRecovery.chestOpen(mc.player.containerMenu), 9, () -> capture(label, "minecraft:chest")));
     }
 
     private void equippedStation() {

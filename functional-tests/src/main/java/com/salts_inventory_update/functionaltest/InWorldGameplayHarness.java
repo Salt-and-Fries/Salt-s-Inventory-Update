@@ -162,6 +162,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -11467,6 +11468,7 @@ public final class InWorldGameplayHarness {
                         () -> nativeScreen() == null && page.restored(mc, scale[0]),
                         () -> check(page.label + "-return", sessions().isEmpty()), 8);
             }
+            GraveProbe.schedule();
             return;
         }
         if (SCENARIO.equals("tempad")) {
@@ -28895,6 +28897,52 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class GraveProbe {
+        static void schedule() {
+            var recovery = new GraveRecovery();
+            add("tb-seed", () -> server(() -> {
+                recovery.seed(player(), serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && GraveRecovery.chestReady(mc, origin), () -> {}, 8);
+            chest("tb-before");
+            add("tb-death", () -> {
+                int id = sessions().get(0).sessionId();
+                server(() -> {
+                    if (!GraveRecovery.chestOpen(serverMenu(id))) throw new IllegalStateException("No live chest");
+                    GraveRecovery.die(serverLevel());
+                    return null;
+                });
+            }, () -> taskDone() && HostedInput.respawn(nativeScreen()) != null, () -> {}, 6);
+            add("tb-respawn", () -> HostedInput.revive((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                            VersionInfo.MINECRAFT_VERSION), () -> GraveRecovery.waiting(mc.player) && nativeScreen() == null
+                            && DesktopContainerClient.canUseServerSessions(),
+                    () -> check("tb-respawn-clear", sessions().isEmpty() && carried() == 0
+                            && !DesktopContainerClient.hasPendingSlotMutations()), 14);
+            add("tb-locate", () -> server(() -> {
+                recovery.locate(player(), serverLevel());
+                return true;
+            }), () -> taskDone() && recovery.ready(mc), () -> {
+                check("tb-grave-server", Boolean.TRUE.equals(task.join()));
+                capture("tb-key");
+            }, 8);
+            add("tb-use", () -> recovery.recover(mc), () -> recovery.restored(mc.player, mc.level),
+                    () -> check("tb-recovered-client", nativeScreen() == null && sessions().isEmpty() && carried() == 0), 8);
+            add("tb-verify", () -> server(() -> {
+                recovery.verify(player(), serverLevel());
+                return true;
+            }), () -> taskDone() && GraveRecovery.chestReady(mc, origin),
+                    () -> check("tb-recovered-server", Boolean.TRUE.equals(task.join())), 8);
+            chest("tb-after");
+            add("tb-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                    () -> check("tb-final-clear", carried() == 0 && GraveRecovery.chestReady(mc, origin)), 8);
+        }
+
+        private static void chest(String label) {
+            add(label, () -> GraveRecovery.use(mc, origin), () -> sessions().size() == 1
+                    && GraveRecovery.chestOpen(sessions().get(0).menu()), () -> capture(label), 9);
+        }
+    }
+
     private static final class CosmeticArmorProbe {
         private static final Class<?> BUTTON = ClassFor("lain.mods.cos.impl.client.gui.GuiCosArmorButton");
         private static final Class<?> TOGGLE = ClassFor("lain.mods.cos.impl.client.gui.GuiCosArmorToggleButton");
@@ -29031,9 +29079,9 @@ public final class InWorldGameplayHarness {
             inventory("cosmetic-death-inventory");
             equip("cosmetic-death");
             add("cosmetic-kill", () -> server(() -> { command("kill @a"); return null; }),
-                    () -> taskDone() && CosmeticFixture.respawn(nativeScreen()) != null, () -> {}, 6);
+                    () -> taskDone() && HostedInput.respawn(nativeScreen()) != null, () -> {}, 6);
             verify("cosmetic-death-drops", () -> CosmeticFixture.dropped(player()));
-            add("cosmetic-revive", () -> CosmeticFixture.revive((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+            add("cosmetic-revive", () -> HostedInput.revive((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                             VersionInfo.MINECRAFT_VERSION), () -> mc.player != null && mc.player.isAlive()
                             && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(),
                     () -> check("cosmetic-respawn-clear", sessions().isEmpty() && carried() == 0

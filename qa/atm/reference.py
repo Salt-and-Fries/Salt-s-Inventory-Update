@@ -1300,6 +1300,15 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (label, "", 0):
                 raise RuntimeError("Expected a standalone Corail page " + label)
+        required["tb-key"] = ""
+        key = report["frames"]["tb-key"]
+        if (key["block"], key["screen"], key["menu"]) != ("tombstone:grave_key", "", "minecraft:inventory"):
+            raise RuntimeError("Expected Corail's grave key HUD")
+        for label in ("tb-before", "tb-after"):
+            required[label] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:chest", "minecraft:generic_9x3", 63):
+                raise RuntimeError("Lost live chest route during grave recovery " + label)
     if plan["scenario"] == "tempad":
         tp = client.tempad
         routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if plan["minecraft"] == "1.20.1" else tp.ROUTES

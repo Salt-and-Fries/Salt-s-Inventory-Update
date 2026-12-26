@@ -1,4 +1,4 @@
-"""Exercise Corail's own three deferred shortcuts, including GUI scale restoration."""
+"""Exercise Corail's shortcuts, GUI scale restoration and key-based grave recovery."""
 from . import pack
 
 PINS = {
@@ -22,8 +22,9 @@ PROFILES = tuple(PINS)
 BLOCKS = {}
 PAGES = {name: "ovh.corail.tombstone.gui.Screen" + name.removeprefix("tb-").title()
          for name in ("tb-knowledge", "tb-compendium", "tb-config")}
-FRAMES = set(PAGES)
+FRAMES = set(PAGES) | {"tb-before", "tb-key", "tb-after"}
 CHECKS = {label + "-" + phase for label in PAGES for phase in ("native", "return")}
+CHECKS.update(("tb-respawn-clear", "tb-grave-server", "tb-recovered-client", "tb-recovered-server", "tb-final-clear"))
 
 
 def stage(version, game):

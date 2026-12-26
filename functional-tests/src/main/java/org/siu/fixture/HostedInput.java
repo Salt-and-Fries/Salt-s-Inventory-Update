@@ -3,7 +3,11 @@ package org.siu.fixture;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -12,11 +16,23 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.gui.screens.Screen;
 
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
 public final class HostedInput {
     private HostedInput() {}
+
+    public static Button respawn(Object screen) {
+        if (!(screen instanceof DeathScreen death)) return null;
+        String label = Component.translatable("deathScreen.respawn").getString();
+        return death.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(button -> button.active && button.visible && button.getMessage().getString().equals(label))
+                .findFirst().orElse(null);
+    }
+
+    public static void revive(Screen screen, String version) {
+        var button = respawn(screen);
+        click(screen, version, button.getX() + 5, button.getY() + 5);
+    }
 
     public static void interact(Minecraft mc, int id, String version) {
         var entity = mc.level.getEntity(id);
