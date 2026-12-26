@@ -6380,6 +6380,34 @@ final class NativeReference {
                 "Sawmill payment does not match the selected recipe")), () -> pending.isDone(), 4, () -> {}));
     }
 
+    private void cabinet(String id) {
+        int source = HostFixture.TRANSFER_SLOT;
+        steps.add(new Step("cabinet-stock", () -> server(p -> {
+            p.getInventory().setItem(source, new ItemStack(Items.PUMPKIN_PIE));
+            p.containerMenu.broadcastChanges();
+        }), () -> playerSource(source).getItem().is(Items.PUMPKIN_PIE), 6, () -> {}));
+        steps.add(new Step("cabinet-pick", () -> Client.click(containerScreen(), playerSource(source)),
+                () -> mc.player.containerMenu.getCarried().is(Items.PUMPKIN_PIE), 6, () -> {}));
+        steps.add(new Step("cabinet-place", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(Items.PUMPKIN_PIE)
+                        && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("host-cabinet-action", id)));
+        steps.add(new Step("cabinet-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.PUMPKIN_PIE), 6, () -> {}));
+        steps.add(new Step("cabinet-return", () -> Client.click(containerScreen(), playerSource(source)),
+                () -> playerSource(source).getItem().is(Items.PUMPKIN_PIE)
+                        && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step("cabinet-hover", () -> {
+            var slot = playerSource(source);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(source), 9, () -> {
+            require(HostFixture.pieTooltip(mc), "Missing Farmer's Delight pie tooltip");
+            capture("cabinet-tooltip", id);
+        }));
+        steps.add(new Step("cabinet-held", () -> server(p ->
+                require(HostFixture.cabinet(Client.level(p), origin, true), "Cabinet should still be open")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void packGift(String name, String id) {
         boolean trapped = name.equals(HostFixture.TRAPPED);
         steps.add(new Step(name + "-supply", () -> server(p -> {
@@ -6996,6 +7024,7 @@ final class NativeReference {
             if (fixture == HostFixture.INFUSER) hostRecipeBook(HostRecipeBook.INFUSER, id);
             if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-power",
                     () -> Client.click(containerScreen(), 23, 37), () -> true, 7, () -> capture("cannon-power", id)));
+            if (name.equals(HostFixture.CABINET)) cabinet(id);
             if (fixture == HostFixture.RICE) hostRecipeBook(HostRecipeBook.POT, id);
             if (fixture != null) workstationProduct(fixture, id);
         }
@@ -7806,6 +7835,9 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (name.equals(HostFixture.CABINET)) steps.add(new Step("cabinet-verify", () -> server(p ->
+                require(HostFixture.cabinet(Client.level(p), origin, false), "Cabinet did not close")),
+                () -> pending.isDone(), 5, () -> {}));
         if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-verify", () -> server(p ->
                 require(HostFixture.cannonPower(Client.level(p), origin) == 3, "Cannon did not persist power level 3")),
                 () -> pending.isDone(), 6, () -> {}));

@@ -38,6 +38,7 @@ def routes(mc, loader):
     if loader == "fabric" or mc != "26.1.2":
         pot = "farmersdelight:cooking_pot"
         entries["host-rice"] = pot, pot, "CookingPotScreen"
+        entries["host-cabinet"] = "farmersdelight:oak_cabinet", "minecraft:generic_9x3", "ContainerScreen"
     if mc in PROFILES:
         for key, screen in SUPPLEMENTARIES.items():
             block = "supplementaries:" + key

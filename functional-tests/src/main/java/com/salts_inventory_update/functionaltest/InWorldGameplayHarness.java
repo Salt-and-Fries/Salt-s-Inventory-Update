@@ -5182,6 +5182,18 @@ public final class InWorldGameplayHarness {
             }, 7);
             workstation(label);
             if (HostFixture.gift(label)) packGift(label, position);
+            if (label.equals(HostFixture.CABINET)) {
+                transferMaterial(label, 0, Items.PUMPKIN_PIE);
+                add("cabinet-hover", () -> {
+                    var point = slotPoint(0, HostFixture.TRANSFER_SLOT, windowKind("INVENTORY"));
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {
+                    check("cabinet-description", HostFixture.pieTooltip(mc));
+                    capture("cabinet-tooltip");
+                }, 9);
+                add("cabinet-held", () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), true)),
+                        InWorldGameplayHarness::taskDone, () -> check("cabinet-open", Boolean.TRUE.equals(task.join())), 6);
+            }
             if (label.equals("host-supp-cannon")) add("cannon-power", () ->
                     clickProjected(new DesktopWindowBounds(23, 37, 1, 1), -1),
                     () -> number(field(field(field(activeWindow, "apiState"), "screen"), "powerSelector"), "power") == 3,
@@ -5875,6 +5887,9 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
+                () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
+                InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
                 InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);

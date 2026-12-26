@@ -1165,7 +1165,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if notice in surfaces:
                 frames.add(notice + "-product")
                 required.update((notice + "-placed-server", notice + "-claimed-server"))
-            if actions:
+            if "host-cabinet" in surfaces:
+                frames.add("cabinet-tooltip")
+                required.update({"cabinet-open", "cabinet-description", "cabinet-closed"})
+            if "host-supp-safe" in surfaces:
                 frames.update(("red-merchant", "red-merchant-pay", "cannon-power"))
                 frames.update(("gift-note", "gift-reopened"))
                 frames.update(pantry.EDITORS)

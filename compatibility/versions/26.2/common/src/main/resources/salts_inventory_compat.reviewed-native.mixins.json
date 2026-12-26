@@ -33,7 +33,7 @@
     "OccultCheckMixin",
     "OccultUpdateMixin",
     "ChargerTickMixin",
-    "LootrOpenersMixin",
+    "StorageOpenersMixin",
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",
     "PortableStationOpeningMixin",

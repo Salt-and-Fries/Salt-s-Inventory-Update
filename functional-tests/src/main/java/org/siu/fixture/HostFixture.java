@@ -124,6 +124,24 @@ public enum HostFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static final String CABINET = "host-cabinet";
+
+    public static boolean cabinet(Level level, BlockPos pos, boolean open) {
+        var state = level.getBlockState(pos);
+        return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN) == open
+                && level.getBlockEntity(pos) instanceof net.minecraft.world.Container storage
+                && storage.getContainerSize() == 27 && storage.isEmpty();
+    }
+
+    public static boolean pieTooltip(net.minecraft.client.Minecraft mc) {
+        var pie = mc.player.getInventory().getItem(TRANSFER_SLOT);
+        var lines = net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, pie);
+        var placeable = net.minecraft.network.chat.Component.translatable("tooltip.farmersdelight.placeable").getString();
+        var sneak = net.minecraft.network.chat.Component.translatable("tooltip.farmersdelight.placeable_sneaking").getString();
+        return pie.is(net.minecraft.world.item.Items.PUMPKIN_PIE) && pie.getCount() == 1
+                && lines.stream().map(line -> line.getString()).filter(s -> s.equals(placeable) || s.equals(sneak)).count() == 1;
+    }
+
     public static final String PRESENT = "host-supp-present";
     public static final String TRAPPED = "host-supp-trapped_present";
     public static final int TRANSFER_SLOT = 20;

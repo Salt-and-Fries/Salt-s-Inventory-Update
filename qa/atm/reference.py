@@ -1059,6 +1059,10 @@ def verify(plan, expected, output):
                 required["cannon-power"] = frame["screen"]
             if label == "host-supp-notice_board":
                 required[label + "-product"] = frame["screen"]
+            if label == "host-cabinet":
+                required.update(dict.fromkeys(("host-cabinet-action", "cabinet-tooltip"), frame["screen"]))
+                if frame["slots"] != 63:
+                    raise RuntimeError(f"Unexpected native cabinet grid: {frame}")
             if label == "host-rice":
                 required["host-effects-hud"] = ""
                 required["host-effects-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"

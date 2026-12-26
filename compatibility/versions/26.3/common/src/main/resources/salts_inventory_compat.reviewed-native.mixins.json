@@ -34,7 +34,7 @@
     "OccultUpdateMixin",
     "StationResultMixin",
     "ChargerTickMixin",
-    "LootrOpenersMixin",
+    "StorageOpenersMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
     "ProminentUpgradeCloseMixin",

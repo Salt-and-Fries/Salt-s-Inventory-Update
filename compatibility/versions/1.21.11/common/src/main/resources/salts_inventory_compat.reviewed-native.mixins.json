@@ -22,7 +22,7 @@
     "KitchenTableMenuMixin",
     "ChargerTickMixin",
     "HeartCanisterSourceMixin",
-    "LootrOpenersMixin",
+    "StorageOpenersMixin",
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",
     "ProminentUpgradeCloseMixin",

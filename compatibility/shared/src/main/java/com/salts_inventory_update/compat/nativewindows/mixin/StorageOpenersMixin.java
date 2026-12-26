@@ -5,13 +5,15 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
-/** Include visible desktop sessions in Lootr's periodic physical-opener recount. */
+/** Include visible desktop sessions when the publisher recounts players using a block. */
 @Pseudo
 @Mixin(targets = {
+    "vectorwing.farmersdelight.common.block.entity.CabinetBlockEntity$1",
+    "net.mehvahdjukaar.supplementaries.common.block.tiles.OpeneableContainerBlockEntity$ContainerCounter",
+    "net.mehvahdjukaar.moonlight.api.block.OpenableContainerBlockTile$ContainerCounter",
     "noobanidus.mods.lootr.common.block.entity.LootrChestBlockEntity$1",
     "noobanidus.mods.lootr.common.block.entity.LootrBarrelBlockEntity$1",
     "noobanidus.mods.lootr.block.entities.LootrChestBlockEntity$1",
@@ -19,16 +21,17 @@ import org.spongepowered.asm.mixin.Pseudo;
     "net.zestyblaze.lootr.block.entities.LootrChestBlockEntity$1",
     "net.zestyblaze.lootr.block.entities.LootrBarrelBlockEntity$1"
 }, remap = false)
-public abstract class LootrOpenersMixin {
+public abstract class StorageOpenersMixin {
     @WrapMethod(method = {"isOwnContainer", "method_31679", "m_142718_"}, remap = false)
-    private boolean salts$ownsLootrContainer(Player player, Operation<Boolean> original) {
+    private boolean salts$ownsOpenBlock(Player player, Operation<Boolean> original) {
         if (original.call(player)) return true;
         if (!(player instanceof ServerPlayer)) return false;
 
-        // Lootr compares player.containerMenu against its per-player store. Run only that
-        // synchronous predicate to retain the exact identity rules, including legacy tile fallback.
+        // Only the synchronous ownership check sees the detached menu. Lootr matches
+        // per-player storage, cabinets compare their ChestMenu tile and Moonlight
+        // checks its IContainerProvider, including the 1.20.1 Supplementaries variant.
         return DesktopSessions.hasOpenSessionMatching(player, menu -> {
-            if (!(menu instanceof ChestMenu) || menu == player.containerMenu) return false;
+            if (menu == player.containerMenu) return false;
             var previous = player.containerMenu;
             player.containerMenu = menu;
             try {
