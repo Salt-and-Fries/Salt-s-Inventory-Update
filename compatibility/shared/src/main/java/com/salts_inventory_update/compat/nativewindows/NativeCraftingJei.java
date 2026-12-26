@@ -47,19 +47,23 @@ public final class NativeCraftingJei {
         return menu instanceof NativeCraftingMenu target && target.siu$hasRecipeTarget();
     }
 
-    // Universal handlers see every JEI category. An item pattern has only
-    // nine cells and one output, even for recipes from larger machines.
-    private static boolean fitsItemPattern(IRecipeSlotsView slots) {
+    // Universal handlers and RFTools grids accept at most nine item inputs
+    // and a single real output. A render-only result cannot be transferred.
+    private static @Nullable IRecipeSlotsView itemPattern(IRecipeSlotsView slots, boolean outputFirst) {
         var inputs = slots.getSlotViews(RecipeIngredientRole.INPUT);
         var outputs = slots.getSlotViews(RecipeIngredientRole.OUTPUT);
-        if (inputs.size() > 9 || outputs.size() != 1 || outputs.get(0).getDisplayedItemStack().isEmpty()) return false;
+        if (inputs.size() > 9 || outputs.size() != 1 || outputs.get(0).getDisplayedItemStack().isEmpty()) return null;
         boolean any = false;
         for (var input : inputs) {
             if (input.isEmpty()) continue;
-            if (input.getDisplayedItemStack().isEmpty()) return false;
+            if (input.getDisplayedItemStack().isEmpty()) return null;
             any = true;
         }
-        return any;
+        if (!any) return null;
+        if (!outputFirst) return slots;
+        var all = slots.getSlotViews();
+        var ordered = McJtyGrid.transferOrder(all, inputs, outputs.get(0));
+        return ordered == all ? slots : () -> ordered;
     }
 
     public static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu, IRecipeLayoutDrawable<?> layout,
@@ -70,9 +74,11 @@ public final class NativeCraftingJei {
         var rect = layout.getRecipeTransferButtonArea();
         if (player == null || rect.getWidth() <= 0 || rect.getHeight() <= 0) return null;
         var recipe = layout.getRecipe();
-        var slots = layout.getRecipeSlotsView();
-        boolean universal = handler.getClass().getName().equals(UNIVERSAL);
-        if (universal && !fitsItemPattern(slots)) return null;
+        var original = layout.getRecipeSlotsView();
+        boolean storage = menu instanceof McJtyWindows.StorageList;
+        boolean pattern = storage || handler.getClass().getName().equals(UNIVERSAL);
+        var slots = pattern ? itemPattern(original, storage) : original;
+        if (slots == null) return null;
         var preview = handler.transferRecipe(menu, recipe, slots, player, false, false);
         if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
         boolean ready = preview == null || preview.getType().allowsTransfer;
@@ -82,7 +88,7 @@ public final class NativeCraftingJei {
             : Component.translatable("jei.tooltip.error.recipe.transfer.missing").withStyle(net.minecraft.ChatFormatting.RED)),
             maximum -> {
                 if (ready && player == Minecraft.getInstance().player && target.siu$hasRecipeTarget()
-                        && (!universal || fitsItemPattern(slots)))
+                        && (!pattern || itemPattern(slots, false) != null))
                     target.siu$invokeRecipeTransfer(() ->
                         handler.transferRecipe(menu, recipe, slots, player, maximum, true));
             });

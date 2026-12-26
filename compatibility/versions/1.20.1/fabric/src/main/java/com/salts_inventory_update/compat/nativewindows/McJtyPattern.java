@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 
 final class McJtyPattern {
+    static final String TILE_GETTER = "getTe";
+
     private McJtyPattern() {}
 
     static McJtyGrid.Pattern decode(DesktopServerPayloadContext<AbstractContainerMenu> context) {

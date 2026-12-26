@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class McJtyGridTest {
     private static final BlockPos DESTINATION = new BlockPos(-35, 72, 180);
+
+    @Test void inputFirstCraftingExtensionRetainsGridGapsAndPutsTheResultInCellZero() {
+        var inputs = List.of("", "plank", "", "plank", "casket", "plank", "", "plank", "");
+        var layout = List.of("", "plank", "", "plank", "casket", "plank", "", "plank", "", "repaired");
+        var cells = McJtyGrid.transferOrder(layout, inputs, "repaired");
+        assertEquals("repaired", cells.get(0));
+        assertEquals(inputs, cells.subList(1, 10));
+        assertEquals("repaired", layout.get(9));
+        assertSame(cells, McJtyGrid.transferOrder(cells, inputs, cells.get(0)));
+    }
+
+    @Test void decorativeViewsStayOutsideTheStoragePattern() {
+        assertEquals(List.of("result", "sample"), McJtyGrid.transferOrder(
+                List.of("result", "render-only", "sample"), List.of("sample"), "result"));
+    }
 
     @Test void malformedSizesFailBeforeDecodingOrAllocatingAnySamples() {
         var input = new FriendlyByteBuf(Unpooled.buffer());

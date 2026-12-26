@@ -39,6 +39,16 @@ public final class McJtyGrid {
 
     record Pattern(List<ItemStack> cells, BlockPos pos) {}
 
+    // RFTools writes JEI views positionally, even when a crafting extension
+    // declared the output last. Keep empty input cells in their original order.
+    static <T> List<T> transferOrder(List<T> layout, List<T> inputs, T output) {
+        if (layout.size() == inputs.size() + 1 && layout.get(0) == output) return layout;
+        var cells = new ArrayList<T>(inputs.size() + 1);
+        cells.add(output);
+        cells.addAll(inputs);
+        return List.copyOf(cells);
+    }
+
     static Pattern read(FriendlyByteBuf input, int count, Supplier<ItemStack> item, boolean optionalPosition) {
         if (count != 10) throw new IllegalArgumentException("Invalid RFTools sample count");
         var cells = new ArrayList<ItemStack>(count);
@@ -62,7 +72,7 @@ public final class McJtyGrid {
         try {
             // The packet only carries a position. Never resolve a remote scanner in
             // the player's current world or let a replacement inherit a pending transfer.
-            if (!(menu.getClass().getMethod("getBe").invoke(menu) instanceof BlockEntity tile)
+            if (!(menu.getClass().getMethod(McJtyPattern.TILE_GETTER).invoke(menu) instanceof BlockEntity tile)
                     || tile.isRemoved() || !pattern.pos().equals(tile.getBlockPos())
                     || !(tile.getLevel() instanceof ServerLevel level) || !level.isLoaded(pattern.pos())
                     || level.getBlockEntity(pattern.pos()) != tile) {
