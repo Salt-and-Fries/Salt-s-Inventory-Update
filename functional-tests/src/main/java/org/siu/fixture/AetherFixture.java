@@ -60,6 +60,12 @@ public final class AetherFixture {
         public int fuelCount() { return this == INCUBATOR ? 2 : 1; }
         public String grant() { return "recipe give @a " + recipe; }
 
+        public net.minecraft.client.gui.components.AbstractWidget recipeButton(Object book) {
+            // Wearing gloves unlocks another recipe for the same gemstone. The hourglass
+            // displays it first even though only the shears conversion can currently run.
+            return HostRecipeBook.recipe(book, this == HOURGLASS);
+        }
+
         public void seed(ServerPlayer player, Function<String, Item> items) {
             player.getInventory().setItem(9, new ItemStack(items.apply(input)));
             player.getInventory().setItem(10, new ItemStack(items.apply(fuel), fuelCount()));

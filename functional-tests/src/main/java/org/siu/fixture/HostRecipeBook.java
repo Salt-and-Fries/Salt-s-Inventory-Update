@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.recipebook.RecipeButton;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Both machines place the book at (5, 34), but grant and paint different recipes. */
@@ -56,10 +57,15 @@ public enum HostRecipeBook {
     }
 
     public static AbstractWidget recipe(Object book) {
+        return recipe(book, false);
+    }
+
+    static AbstractWidget recipe(Object book, boolean craftableOnly) {
         var buttons = (List<?>) read(read(book, "recipeBookPage"), "buttons");
         for (var element : buttons) {
             var button = (AbstractWidget) element;
-            if (button.visible && button.active) return button;
+            if (button.visible && button.active
+                    && (!craftableOnly || ((RecipeButton) button).getCollection().hasCraftable())) return button;
         }
         return null;
     }

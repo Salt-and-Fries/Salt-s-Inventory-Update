@@ -3605,10 +3605,10 @@ final class NativeReference {
                 integrated.createCommandSourceStack().withSuppressedOutput(), cycle.grant());
         }), () -> pending.isDone(), 8, () -> {}));
         steps.add(new Step(name + "-recipes", toggle,
-                () -> HostRecipeBook.open(book.get()) && HostRecipeBook.recipe(book.get()) != null,
+                () -> HostRecipeBook.open(book.get()) && cycle.recipeButton(book.get()) != null,
                 6, () -> capture(name + "-recipes", id)));
         steps.add(new Step(name + "-placed", () -> {
-            var button = HostRecipeBook.recipe(book.get());
+            var button = cycle.recipeButton(book.get());
             Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
         }, () -> cycle.loaded(mc.player.containerMenu), 6, () -> capture(name + "-placed", id)));
         steps.add(new Step(name + "-recipe-server", () -> server(p -> require(cycle.placed(p, p.containerMenu),

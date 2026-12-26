@@ -9722,10 +9722,10 @@ public final class InWorldGameplayHarness {
                 command(cycle.grant());
                 return null;
             }), InWorldGameplayHarness::taskDone, () -> {}, 8);
-            add(label + "-recipes", toggle, () -> book.get() != null && HostRecipeBook.recipe(book.get()) != null,
+            add(label + "-recipes", toggle, () -> book.get() != null && cycle.recipeButton(book.get()) != null,
                     () -> capture(label + "-recipes"), 6);
             add(label + "-placed", () -> {
-                var button = HostRecipeBook.recipe(book.get());
+                var button = cycle.recipeButton(book.get());
                 clickAt(button.getX() + 10, button.getY() + 10);
             }, () -> cycle.loaded(currentSession().menu()), () -> capture(label + "-placed"), 6);
             add(label + "-placed-check", () -> server(() -> cycle.placed(player(), serverMenu())),
