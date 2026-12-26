@@ -52,15 +52,21 @@ final class NativeJei {
 
     static void click(Minecraft mc) {
         if (!open(Client.screen(mc))) throw new IllegalStateException("No JEI recipe visible");
+        leftClick(mc);
+    }
+
+    /** Drive Minecraft's input callback so loader and JEI pre-screen listeners see it. */
+    static void leftClick(Minecraft mc) {
+        int button = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
         try {
             Object handle;
             try {
                 handle = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
             } catch (NoSuchMethodException modern) {
-                // The 1.21.11 and 26.1.2 EP reference clients use the newer GLFW callback.
+                // 26.3 uses SDL button numbers, earlier releases use GLFW.
                 handle = mc.getWindow().getClass().getMethod("handle").invoke(mc.getWindow());
                 var type = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-                var left = type.getConstructor(int.class, int.class).newInstance(0, 0);
+                var left = type.getConstructor(int.class, int.class).newInstance(button, 0);
                 var press = mc.mouseHandler.getClass().getDeclaredMethod("onButton", long.class, type, int.class);
                 press.setAccessible(true);
                 try {
@@ -74,12 +80,12 @@ final class NativeJei {
             var press = mc.mouseHandler.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
             press.setAccessible(true);
             try {
-                press.invoke(mc.mouseHandler, handle, 0, 1, 0);
+                press.invoke(mc.mouseHandler, handle, button, 1, 0);
             } finally {
-                press.invoke(mc.mouseHandler, handle, 0, 0, 0);
+                press.invoke(mc.mouseHandler, handle, button, 0, 0);
             }
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot click JEI recipe transfer", failure);
+            throw new IllegalStateException("Cannot click JEI control", failure);
         }
     }
 

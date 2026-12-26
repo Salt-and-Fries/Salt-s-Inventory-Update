@@ -904,24 +904,34 @@ final class NativeReference {
             var edit = (net.minecraft.client.gui.components.EditBox) module.getMethod("getJEITextField").invoke(null);
             Class.forName("mezz.jei.api.runtime.IIngredientFilter").getMethod("setFilterText", String.class)
                 .invoke(module.getField("filter").get(null), text);
-            // Send the double-click through Minecraft so NeoForge's pre-screen listener receives it.
-            var window = mc.getWindow();
-            boolean legacy = CreativeInput.classic(plan.minecraft);
-            long handle = (long) window.getClass().getMethod(legacy ? "getWindow" : "handle").invoke(window);
-            var mouse = mc.mouseHandler;
             pointer(mc, containerScreen(), edit.getX() + 5, edit.getY() + 5);
-            if (legacy) {
-                var click = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
-                click.setAccessible(true);
-                for (int action : new int[]{1, 0, 1, 0}) click.invoke(mouse, handle, 0, action, 0);
+            NativeJei.leftClick(mc);
+            NativeJei.leftClick(mc);
+            if (loaded.containsKey("fabricloader") && "1.24.4".equals(loaded.get("moreoverlays"))) {
+                // This publisher mixin ignores alternating EditBox.onClick invocations.
+                // Document the missed double-click, then reach the actual active state
+                // through the same input callback. Never write the mod's state here.
+                var first = net.minecraft.client.gui.components.EditBox.class.getDeclaredField("firstClick");
+                var handled = net.minecraft.client.gui.components.EditBox.class.getDeclaredField("handleThisInvocation");
+                first.setAccessible(true);
+                handled.setAccessible(true);
+                require(initial == (boolean) active.invoke(instance) && first.getLong(edit) > 0,
+                        "Expected one accepted press from the 1.24.4 Fabric double-click");
+                System.out.println("ATM_REFERENCE_OVERLAYS missed-double-click enabled=" + initial);
+                boolean skipNext = handled.getBoolean(edit);
+                NativeJei.leftClick(mc);
+                System.out.println("ATM_REFERENCE_OVERLAYS third-click enabled=" + active.invoke(instance));
+                if (skipNext) {
+                    require(initial == (boolean) active.invoke(instance) && !handled.getBoolean(edit),
+                            "Publisher did not skip the alternate press");
+                    NativeJei.leftClick(mc);
+                    System.out.println("ATM_REFERENCE_OVERLAYS fourth-click enabled=" + active.invoke(instance));
+                }
+                require(first.getLong(edit) == 0 && initial != (boolean) active.invoke(instance),
+                        "More Overlays failed after two accepted EditBox clicks");
             } else {
-                var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-                var button = info.getConstructor(int.class, int.class).newInstance(0, 0);
-                var click = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
-                click.setAccessible(true);
-                for (int action : new int[]{1, 0, 1, 0}) click.invoke(mouse, handle, button, action);
+                require(initial != (boolean) active.invoke(instance), "Native JEI double-click did not toggle highlighting");
             }
-            require(initial != (boolean) active.invoke(instance), "Native JEI double-click did not toggle highlighting");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot operate native JEI search", failure);
         }
