@@ -103,6 +103,28 @@ public final class CompactRoom {
         return screen != null && screen.getClass().getSimpleName().equals("MachineRoomScreen");
     }
 
+    /** The unmodified keybinding reads an unsynced string. Ask for the original
+     * isolated menu using the same packet and the synchronized room record. */
+    public static void isolatedReference(Minecraft mc) {
+        try {
+            var data = Class.forName(ROOT + "api.attachment.CMDataAttachments");
+            var read = mc.player.getClass().getMethod("getExistingData", Supplier.class);
+            var info = (java.util.Optional<?>) read.invoke(mc.player, data.getField("CURRENT_ROOM_DEBUG_INFO").get(null));
+            var room = info.orElseThrow(() -> new IllegalStateException("No client room attachment"));
+            var code = room.getClass().getMethod("roomCode").invoke(room);
+            if (((java.util.Optional<?>) read.invoke(mc.player, data.getField("CURRENT_ROOM_CODE").get(null))).isPresent())
+                throw new IllegalStateException("Publisher now synchronizes the room code directly. Recheck the native binding.");
+            var packet = Class.forName(ROOT + "network.room.PlayerRequestedUpgradeUIPacket")
+                    .getConstructor(String.class, boolean.class).newInstance(code, true);
+            var payload = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
+            Class.forName("net.neoforged.neoforge.network.PacketDistributor")
+                    .getMethod("sendToServer", payload, payload.arrayType())
+                    .invoke(null, packet, java.lang.reflect.Array.newInstance(payload, 0));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot request the native isolated room menu", failure);
+        }
+    }
+
     public static void isolatedUpgrades() {
         try {
             var binding = Class.forName(ROOT + "client.keybinds.room.RoomUpgradeUIMapping");

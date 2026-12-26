@@ -97,6 +97,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "CompactRoomKeyMixin",
     "CompactRoomPreviewMixin",
     "MythLecternViewportMixin",
     "BiblioGridMixin",

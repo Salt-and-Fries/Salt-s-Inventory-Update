@@ -6,18 +6,27 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** 7.0.89 bakes asynchronously. Publish renderables on the client thread and
  * release a completed scene even when the upgrade menu replaced its preview. */
 @Pseudo
 @Mixin(targets = "dev.compactmods.machines.client.room.MachineRoomScreen", remap = false)
 abstract class CompactRoomPreviewMixin extends Screen {
+    @Shadow private boolean isLoadingRoomPreview;
     @Unique private AutoCloseable siu$scene;
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, require = 0)
+    private void siu$waitForCamera(int key, int scan, int modifiers, CallbackInfoReturnable<Boolean> callback) {
+        // The native camera is null until the asynchronous bake completes.
+        if (isLoadingRoomPreview && (key == 82 || key >= 262 && key <= 265)) callback.setReturnValue(true);
+    }
 
     protected CompactRoomPreviewMixin(Component title) { super(title); }
 

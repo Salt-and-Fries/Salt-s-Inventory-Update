@@ -15645,7 +15645,15 @@ public final class InWorldGameplayHarness {
                 sections.set((java.util.Map<?, ?>) call(level, "sections"));
                 return !sections.get().isEmpty();
             }, () -> {}, 5);
-            add(name + "-open", () -> CompactRoom.requestUpgrades(page()), CompactRoomProbe::opened, () -> {
+            add(name + "-open", () -> {
+                try {
+                    CreativeInput.key(page(), 265, true);
+                    CreativeInput.key(page(), 82, true);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot move and reset room camera", failure);
+                }
+                CompactRoom.requestUpgrades(page());
+            }, CompactRoomProbe::opened, () -> {
                 check(name + "-released", sections.get().isEmpty());
                 checkNativeCells(name, CompactRoom.MENU, "upgrades");
                 check(name + "-arrow", machineLayout().regions().stream().anyMatch(r -> r.id().equals("preview")));

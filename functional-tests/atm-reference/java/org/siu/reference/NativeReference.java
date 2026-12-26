@@ -807,7 +807,7 @@ final class NativeReference {
         steps.add(new Step("room-marker", () -> server(p -> CompactRoom.mark(p, Client.level(p))),
                 () -> pending.isDone(), 8, () -> {}));
         if (!forge) {
-            steps.add(new Step("room-isolated", CompactRoom::isolatedUpgrades,
+            steps.add(new Step("room-isolated", () -> CompactRoom.isolatedReference(mc),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu.slots.size() == 45,
                     9, () -> capture("room-isolated", machine)));
             close("room-isolated", false);
