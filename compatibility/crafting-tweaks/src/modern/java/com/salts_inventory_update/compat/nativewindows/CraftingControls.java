@@ -16,6 +16,10 @@ final class CraftingControls extends CraftingButtons {
         Bindings bindings = Bindings.bind(true);
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
                 () -> new CraftingControls(bindings, channel, atlas, nativeCode));
+        DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/inventory"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
+        DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
     }
 
     private CraftingControls(Bindings bindings, Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
@@ -37,8 +41,12 @@ final class CraftingControls extends CraftingButtons {
         return c.sendPayload(channel, data);
     }
 
+    @Override protected boolean sendToGrid(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
+        return c.sendCraftingPayload(channel, data);
+    }
+
     @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, KeyEvent e) {
-        return shortcut(c, false, e.key(), nativeCode.applyAsInt(e), e.modifiers());
+        return shortcut(c, slot, false, e.key(), nativeCode.applyAsInt(e), e.modifiers());
     }
 
     @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, MouseButtonEvent e) {

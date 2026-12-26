@@ -52,6 +52,46 @@ public enum CraftingTweakFixture {
                 && menu.getCarried().isEmpty();
     }
 
+    /** The player's second row is slots 3 and 4. A 3x3 rotation puts
+     * the second stack into slot 3, a 2x2 rotation into slot 4. */
+    public static boolean character(Player player, int first, int second) {
+        var menu = player.inventoryMenu;
+        for (int i = 1; i <= 4; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (i == first || i == second) {
+                if (!stack.is(Items.BRICK) || stack.getCount() != 5) return false;
+            } else if (!stack.isEmpty()) return false;
+        }
+        return menu.getCarried().isEmpty() && player.getInventory().countItem(Items.BRICK) == (first == 0 ? 10 : 0);
+    }
+
+    public static void seedTargets(Player player) {
+        var bag = player.getInventory();
+        bag.clearContent();
+        bag.setItem(9, new ItemStack(Items.BRICK, 3));
+        bag.setItem(10, new ItemStack(Items.BRICK, 5));
+        bag.setItem(11, new ItemStack(Items.BRICK, 2));
+        bag.setItem(12, new ItemStack(Items.IRON_INGOT, 18));
+        bag.setItem(13, new ItemStack(Items.IRON_BLOCK, 2));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean targets(AbstractContainerMenu first, AbstractContainerMenu second, Player player,
+                                  int left, int right, int iron, int blocks) {
+        var bag = player.getInventory();
+        if (bag.countItem(Items.BRICK) != 10 - left - right || bag.countItem(Items.IRON_INGOT) != iron
+                || bag.countItem(Items.IRON_BLOCK) != blocks || !player.inventoryMenu.getCarried().isEmpty()) return false;
+        for (int i = 1; i <= 4; i++) if (player.inventoryMenu.getSlot(i).hasItem()) return false;
+        return grid(first, left) && grid(second, right);
+    }
+
+    private static boolean grid(AbstractContainerMenu menu, int expected) {
+        for (int i = 2; i <= 9; i++) if (menu.getSlot(i).hasItem()) return false;
+        var first = menu.getSlot(1).getItem();
+        return menu.getCarried().isEmpty() && (expected == 0 ? first.isEmpty()
+                : first.is(Items.BRICK) && first.getCount() == expected);
+    }
+
     // Change only the in-memory settings in the disposable hosted client.
     public static void configure(String mode, boolean hideBook, boolean craftStack) {
         try {

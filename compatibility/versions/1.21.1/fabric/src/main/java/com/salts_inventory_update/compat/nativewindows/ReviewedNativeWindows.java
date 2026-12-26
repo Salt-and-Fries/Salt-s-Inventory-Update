@@ -65,8 +65,12 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
-        if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
-            DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(net.minecraft.world.entity.player.Player.class)));
+        if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () -> {
+            var channel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table");
+            var actions = CraftingGridActions.bind(net.minecraft.world.entity.player.Player.class);
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, channel, actions);
+            DesktopServerApi.registerPlayerPayload(channel, actions::player);
+        });
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))

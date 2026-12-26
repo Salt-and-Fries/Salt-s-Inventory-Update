@@ -5279,8 +5279,11 @@ public final class InWorldGameplayHarness {
     }
     private static int extraSlots(Object p){return ((Number)call(p,"salts_inventory_update$getExtraSlotCount")).intValue();}
     private static AbstractContainerMenu serverMenu(){
+        return serverMenu(activeSession.sessionId());
+    }
+    private static AbstractContainerMenu serverMenu(int id){
         Object ps=call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"sessions",player());
-        Object session=((Map<?,?>)field(ps,"sessions")).get(activeSession.sessionId());
+        Object session=((Map<?,?>)field(ps,"sessions")).get(id);
         return (AbstractContainerMenu)field(session,"menu");
     }
     private static final class CraftingTweakProbe {
@@ -5301,11 +5304,15 @@ public final class InWorldGameplayHarness {
         }
 
         private static void shortcut(String name, boolean mouseButton) {
-            var pos = slotPoint(2);
+            shortcut(name, slotPoint(2), mouseButton, false);
+        }
+
+        private static void shortcut(String name, double[] pos, boolean mouseButton, boolean shift) {
             hudPointerAt(pos[0], pos[1]);
             int code = mouseButton ? 5 : InputConstants.KEY_P;
             withKumaBinding(field(KEYS, "key" + name), mouseButton, code, () -> {
-                if (mouseButton) {
+                if (shift) HostedInput.shiftButton(screen(), VERSION, pos[0], pos[1], code);
+                else if (mouseButton) {
                     mouse("mouseClicked", pos[0], pos[1], code, 0, 0);
                     mouse("mouseReleased", pos[0], pos[1], code, 0, 0);
                 } else CreativeInput.tap(screen(), code, VERSION.equals("1.20.1") || VERSION.equals("1.21.1"));
@@ -5408,6 +5415,89 @@ public final class InWorldGameplayHarness {
                         () -> true, () -> {}, 2);
                 if (!mode.equals("DEFAULT")) addContainer(label, "minecraft:crafting_table", 0);
             }
+        }
+
+        private static void miniAction(String name, int first, int second, boolean mouse) {
+            String label = "table-mini-" + name.toLowerCase(java.util.Locale.ROOT);
+            add(label, () -> shortcut(name, slotPoint(0, 2, windowKind("CHARACTER")), mouse, false),
+                    () -> carried() == 0 && CraftingTweakFixture.character(mc.player, first, second),
+                    () -> { if (mouse) capture(label); }, 8);
+            add(label + "-authority", () -> server(() -> CraftingTweakFixture.character(player(), first, second)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        static void character() {
+            add("table-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && sessions().isEmpty(), () -> {}, 7);
+            add("table-mini-seed", () -> server(() -> {
+                player().getInventory().clearContent();
+                CraftingTweakFixture.seed(player().inventoryMenu);
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(1).getItem().getCount() == 7, () -> {}, 8);
+            miniAction("Balance", 1, 2, false);
+            miniAction("Rotate", 2, 4, true);
+            miniAction("Clear", 0, 0, false);
+            add("table-mini-logs", () -> server(() -> {
+                player().inventoryMenu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 8);
+            add("table-mini-result", () -> {
+                var pos = slotPoint(0, 0, windowKind("CHARACTER"));
+                mouse("mouseClicked", pos[0], pos[1], right(), 0, 0);
+                mouse("mouseReleased", pos[0], pos[1], right(), 0, 0);
+            }, () -> carried() == 64 && mc.player.inventoryMenu.getSlot(1).getItem().getCount() == 1,
+                    () -> capture("table-mini-result"), 8);
+            add("table-mini-authority", () -> server(() -> {
+                var menu = player().inventoryMenu;
+                var stack = menu.getCarried();
+                var log = menu.getSlot(1).getItem();
+                return stack.is(Items.OAK_PLANKS) && stack.getCount() == 64 && log.is(Items.OAK_LOG) && log.getCount() == 1;
+            }), InWorldGameplayHarness::taskDone,
+                    () -> check("table-mini-result-server", Boolean.TRUE.equals(task.join())), 4);
+            add("table-mini-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 7);
+            add("table-mini-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+
+        private DesktopContainerSession first;
+
+        private void target(String label, boolean useFirst, int slot, String name, boolean shift,
+                            int left, int right, int iron, int blocks) {
+            add(label, () -> {
+                call(screen(), "setFocusedWindow", useFirst ? windowSession(first.sessionId()) : activeWindow);
+                shortcut(name, slotPoint(0, slot, windowKind("INVENTORY")), name.equals("TransferStack"), shift);
+            }, () -> carried() == 0 && CraftingTweakFixture.targets(first.menu(), currentSession().menu(),
+                    mc.player, left, right, iron, blocks),
+                    () -> { if (shift) capture(label); }, 8);
+            add(label + "-authority", () -> server(() -> CraftingTweakFixture.targets(serverMenu(first.sessionId()),
+                    serverMenu(), player(), left, right, iron, blocks) && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        void targets() {
+            for (int offset = 0; offset < 2; offset++) {
+                String label = offset == 0 ? "table-first" : "table-second";
+                addContainer(label, "minecraft:crafting_table", offset);
+                if (!STEPS.removeLast().name().equals("close-" + label))
+                    throw new IllegalStateException("Missing close step for " + label);
+                if (offset == 0) add("table-remember", () -> first = currentSession(), () -> true, () -> {}, 1);
+            }
+            add("table-pair", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                server(() -> {
+                    player().inventoryMenu.getSlot(1).set(ItemStack.EMPTY);
+                    CraftingTweakFixture.seedTargets(player());
+                    return null;
+                });
+            }, () -> taskDone() && sessions().size() == 2 && windowKind("INVENTORY") != null
+                    && CraftingTweakFixture.targets(first.menu(), currentSession().menu(), mc.player, 0, 0, 18, 2),
+                    () -> check("table-distinct", first.sessionId() != currentSession().sessionId()), 8);
+            target("table-transfer", true, 9, "TransferStack", false, 3, 0, 18, 2);
+            target("table-transfer-all", false, 10, "TransferStack", true, 3, 7, 18, 2);
+            target("table-compress", true, 12, "CompressOne", false, 3, 7, 9, 3);
+            target("table-decompress", false, 13, "DecompressStack", false, 3, 7, 36, 0);
+            add("table-pair-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
+                    () -> check("table-pair-closed", sessions().isEmpty() && carried() == 0), 7);
         }
     }
 
@@ -8270,6 +8360,8 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("tweaks")) {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             CraftingTweakProbe.modes();
+            CraftingTweakProbe.character();
+            new CraftingTweakProbe().targets();
             return;
         }
         if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")

@@ -10,12 +10,14 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 
 /** A left-hand column of Crafting Tweaks controls beside a built-in 3x3 grid. */
 abstract class CraftingButtons implements DesktopBuiltinAttachment {
     static final class Bindings {
-        private final Method config, mode, key, mouse;
+        private final Method config, mode, key, mouse, down;
         private final Field client, rightClickCraftsStack, hideVanillaGuide;
+        private final Field transfer;
         private final Field[] mappings = new Field[Action.ALL.length];
 
         static Bindings bind(boolean serverRefill) {
@@ -39,10 +41,12 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
             hideVanillaGuide = client.getType().getField("hideVanillaCraftingGuide");
             var keys = Class.forName(CraftingGridActions.ROOT + "client.ModKeyMappings");
             for (var action : Action.ALL) {
-                if (action.button() || (serverRefill && action.refill()))
+                if (action.button() || action.compression() || (serverRefill && action.refill()))
                     mappings[action.ordinal()] = keys.getField("key" + action.name);
             }
+            transfer = keys.getField("keyTransferStack");
             var mapping = mappings[0].getType();
+            down = mapping.getMethod("isActiveAndDown");
             key = mapping.getMethod("isActiveAndMatchesKey", int.class, int.class, int.class);
             mouse = mapping.getMethod("isActiveAndMatchesMouse", int.class);
         }
@@ -63,10 +67,14 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
             }
         }
 
-        Action match(boolean button, int code, int scan, int modifiers) {
+        Action match(boolean source, boolean button, int code, int scan, int modifiers) {
             try {
+                if (source && button) {
+                    var mapping = transfer.get(null);
+                    if ((boolean) down.invoke(mapping) || (boolean) mouse.invoke(mapping, code)) return Action.TRANSFER;
+                }
                 for (var action : Action.ALL) {
-                    if (mappings[action.ordinal()] == null) continue;
+                    if (mappings[action.ordinal()] == null || !source && action.compression()) continue;
                     var mapping = mappings[action.ordinal()].get(null);
                     if (button ? (boolean) mouse.invoke(mapping, code)
                             : (boolean) key.invoke(mapping, code, scan, modifiers)) return action;
@@ -79,14 +87,16 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
     }
 
     private final Bindings bindings;
-    private boolean buttons, shortcuts;
+    private boolean buttons, shortcuts, player;
     private List<DesktopWindowRegion> controls = List.of();
 
     CraftingButtons(Bindings bindings) { this.bindings = bindings; }
 
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         String mode = bindings.mode();
-        buttons = mode.equals("DEFAULT") || mode.equals("BUTTONS");
+        player = c.model() instanceof InventoryMenu;
+        // VanillaCraftingGridProvider hides every button on the player's 2x2 grid.
+        buttons = !player && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
         shortcuts = mode.equals("DEFAULT") || mode.equals("HOTKEYS");
     }
 
@@ -111,6 +121,7 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v);
     protected abstract boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
+    protected abstract boolean sendToGrid(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
     protected abstract boolean shifted();
 
     @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
@@ -147,12 +158,28 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
         if (slot == 0 && button == InputConstants.MOUSE_BUTTON_RIGHT && c.inventoryAvailable()
                 && bindings.option(bindings.rightClickCraftsStack))
             return send(c, new byte[]{(byte) Action.CRAFT_STACK.ordinal()});
-        return shortcut(c, true, button, 0, 0);
+        return shortcut(c, slot, true, button, 0, 0);
     }
 
-    protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c,
+    protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int slot,
                                      boolean mouse, int code, int scan, int modifiers) {
-        return shortcuts && perform(c, bindings.match(mouse, code, scan, modifiers));
+        // Core also offers inventory attachments keys while a different
+        // window owns the hovered slot. Never steal that window's command.
+        if (!shortcuts || player && slot < 0 || !c.inventoryAvailable() || !c.carriedStack().isEmpty()) return false;
+        boolean fromPlayer = player && slot > 4;
+        var action = bindings.match(fromPlayer, mouse, code, scan, modifiers);
+        if (action == null) return false;
+        if (action.transfer() || action.compression()) {
+            var source = c.menuSlot(slot);
+            if (source == null || !source.hasItem() || c.minecraft().player == null
+                    || source.container != c.minecraft().player.getInventory()
+                    || source.getContainerSlot() < 0 || source.getContainerSlot() >= 36) return false;
+            if (action.transfer() && c.shiftDown()) action = Action.TRANSFER_ALL;
+            return sendToGrid(c, new byte[]{(byte) action.ordinal(), (byte) source.getContainerSlot()});
+        }
+        // Player crafting slots belong exclusively to Character. Bag and
+        // hotbar slots instead follow the selected table.
+        return fromPlayer ? sendToGrid(c, new byte[]{(byte) action.ordinal()}) : perform(c, action);
     }
 
     private boolean perform(DesktopInputContext<AbstractContainerMenu, Void> c, Action action) {

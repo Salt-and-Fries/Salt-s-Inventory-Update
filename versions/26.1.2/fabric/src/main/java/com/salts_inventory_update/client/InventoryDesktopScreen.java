@@ -20128,6 +20128,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         @Override
+        public boolean sendCraftingPayload(Identifier channel, byte[] data) {
+            if (!this.playerView() || !this.inventoryAvailable() || !this.visible() || this.companion()
+                    || !this.carriedStack().isEmpty()) return false;
+            var owner = InventoryDesktopScreen.this.focusedWindow();
+            if (owner != null && owner.containerMenu() instanceof CraftingMenu) {
+                return owner.session != null && InventoryDesktopScreen.this.sessions.contains(owner.session)
+                        && !owner.apiDisposed && !InventoryDesktopScreen.this.isCompanion(owner)
+                        && DesktopContainerClient.sendCustomPayload(owner.session.sessionId(), channel, data);
+            }
+            for (var window : InventoryDesktopScreen.this.windows) {
+                if (window.kind == WindowKind.CHARACTER && !window.persistentHidden && !window.companionHidden
+                        && !window.apiDisposed && !InventoryDesktopScreen.this.isCompanion(window))
+                    return DesktopContainerClient.sendCustomPayload(DesktopPackets.PLAYER_MENU_SESSION, channel, data);
+            }
+            return false;
+        }
+
+        @Override
         public boolean sendPayload(Identifier channel, byte[] data) {
             if (this.window.kind == WindowKind.INVENTORY || this.window.kind == WindowKind.CREATIVE) {
                 return this.visible() && !this.companion()

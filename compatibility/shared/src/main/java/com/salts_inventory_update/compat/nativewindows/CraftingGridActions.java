@@ -1,22 +1,26 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import java.lang.reflect.Method;
 import java.util.Optional;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 
-/** Resolve the provider again on the server, using the actual window's menu.
- * Crafting Tweaks' own network receiver would instead find the player's 2x2 grid. */
-final class CraftingGridActions {
+/** Resolve the grid on the server from the authorized menu, never from a client-provided ID. */
+final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingMenu> {
     static final String ROOT = "net.blay09.mods.craftingtweaks.";
     enum Action {
         ROTATE("Rotate", "rotate", 16), BALANCE("Balance", "balance", 48), CLEAR("Clear", "clear", 32),
         REVERSE("RotateCounterClockwise", "rotate", 64), SPREAD("Spread", "spread", 96),
         FORCE_CLEAR("ForceClear", "forceClear", 80),
-        REFILL("RefillLast"), REFILL_STACK("RefillLastStack"), CRAFT_STACK("CraftStack");
+        REFILL("RefillLast"), REFILL_STACK("RefillLastStack"), CRAFT_STACK("CraftStack"),
+        COMPRESS_ONE("CompressOne"), COMPRESS_STACK("CompressStack"), COMPRESS_ALL("CompressAll"),
+        DECOMPRESS_ONE("DecompressOne"), DECOMPRESS_STACK("DecompressStack"), DECOMPRESS_ALL("DecompressAll"),
+        TRANSFER("TransferStack"), TRANSFER_ALL("TransferStack");
 
         final String name, tooltip;
         final int u;
@@ -29,19 +33,32 @@ final class CraftingGridActions {
         Action(String name) { this(name, "", -1); }
         boolean button() { return u >= 0; }
         boolean refill() { return this == REFILL || this == REFILL_STACK; }
+        boolean transfer() { return this == TRANSFER || this == TRANSFER_ALL; }
+        boolean compression() {
+            return switch (this) {
+                case COMPRESS_ONE, COMPRESS_STACK, COMPRESS_ALL, DECOMPRESS_ONE, DECOMPRESS_STACK, DECOMPRESS_ALL -> true;
+                default -> false;
+            };
+        }
 
         static final Action[] ALL = values();
         static Action decode(byte[] data) {
-            return data.length == 1 && data[0] >= 0 && data[0] < ALL.length ? ALL[data[0]] : null;
+            if (data.length == 0 || data[0] < 0 || data[0] >= ALL.length) return null;
+            var action = ALL[data[0]];
+            if (action.transfer() || action.compression())
+                return data.length == 2 && data[1] >= 0 && data[1] < 36 ? action : null;
+            return data.length == 1 ? action : null;
         }
     }
 
     private final Method lookup, first, size, active, rotation, balance, clear, rotateGrid, balanceGrid, spreadGrid, clearGrid;
     private final Method refill, refillGrid;
     private final Object[] tweaks = new Object[Action.ALL.length];
+    private final CraftingInventoryActions inventory;
 
     private CraftingGridActions(Class<? extends Player> refillPlayer) throws ReflectiveOperationException {
         Class<?> grid = Class.forName(ROOT + "api.CraftingGrid");
+        inventory = new CraftingInventoryActions(grid);
         Class<?> type = Class.forName(ROOT + "api.TweakType");
         for (var action : Action.ALL) if (action.button()) tweaks[action.ordinal()] = type.getField(action.name).get(null);
         // 18.x performs refill on its original screen, later releases offer a server handler.
@@ -61,51 +78,64 @@ final class CraftingGridActions {
         clearGrid = clear.getReturnType().getMethod("clearGrid", grid, Player.class, AbstractContainerMenu.class, boolean.class);
     }
 
-    static DesktopServerPayloadHandler<CraftingMenu> bind(Class<? extends Player> refillPlayer) {
-        final CraftingGridActions bindings;
+    static CraftingGridActions bind(Class<? extends Player> refillPlayer) {
         try {
-            bindings = new CraftingGridActions(refillPlayer);
+            return new CraftingGridActions(refillPlayer);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Unsupported Crafting Tweaks grid API", error);
         }
-        return c -> {
-            var action = Action.decode(c.data());
-            if (action == null || !c.visible() || !c.menu().stillValid(c.player())
-                    || (action != Action.CRAFT_STACK && !c.carriedStack().isEmpty())) {
-                c.reject("Invalid crafting grid command");
-                return;
-            }
-            try {
-                if (!bindings.apply(c, action)) {
-                    c.reject("No active Crafting Tweaks table grid");
-                    return;
-                }
-                c.broadcastChanges();
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot perform " + action.name, error);
-            }
-        };
     }
 
-    private boolean apply(DesktopServerPayloadContext<CraftingMenu> context, Action action) throws ReflectiveOperationException {
-        var menu = context.menu();
-        var player = context.player();
+    @Override public void handle(DesktopServerPayloadContext<CraftingMenu> c) {
+        if (!c.visible() || !c.menu().stillValid(c.player()) || !apply(c.player(), c.menu(), c.data(), c)) {
+            c.reject("Invalid crafting grid command or unavailable grid");
+            return;
+        }
+        c.broadcastChanges();
+    }
+
+    void player(ServerPlayer player, byte[] data) {
+        if (player.containerMenu == player.inventoryMenu && apply(player, player.inventoryMenu, data, null))
+            player.inventoryMenu.broadcastChanges();
+    }
+
+    private boolean apply(ServerPlayer player, AbstractContainerMenu menu, byte[] data,
+                          DesktopServerPayloadContext<CraftingMenu> table) {
+        var action = Action.decode(data);
+        if (action == null || player.isSpectator() || !player.isAlive()
+                || (action != Action.CRAFT_STACK && !player.inventoryMenu.getCarried().isEmpty())) return false;
+        try {
+            return execute(player, menu, action, data, table);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot perform " + action.name, error);
+        }
+    }
+
+    private boolean execute(ServerPlayer player, AbstractContainerMenu menu, Action action, byte[] data,
+                            DesktopServerPayloadContext<CraftingMenu> table) throws ReflectiveOperationException {
         var grid = ((Optional<?>) lookup.invoke(null, menu)).orElse(null);
-        if (grid == null || (int) first.invoke(grid, player, menu) != 1 || (int) size.invoke(grid, player, menu) != 9
+        if (grid == null || (int) first.invoke(grid, player, menu) != 1
+                || (int) size.invoke(grid, player, menu) != (table == null ? 4 : 9)
                 || (action.button() && !(boolean) active.invoke(grid, tweaks[action.ordinal()]))) return false;
+        if (action.transfer() || action.compression())
+            return inventory.apply(player, menu, grid, action, data[1]);
         switch (action) {
             case CRAFT_STACK -> {
+                if (table == null) return inventory.craftStack(player);
                 // Match the upstream craft limit, stopping on a full cursor or a refused pickup.
-                for (int i = 0; i < 64; i++) if (!context.pickupCraftingResult(0)) break;
+                for (int i = 0; i < 64; i++) if (!table.pickupCraftingResult(0)) break;
             }
             case REFILL, REFILL_STACK -> {
-                if (refillGrid == null) return false;
+                // The publisher scans the whole inventory and may consume any matching ingredient.
+                if (refillGrid == null || DesktopItemSources.hasLockedSourceInRange(player, 0,
+                        player.getInventory().getContainerSize())) return false;
                 refillGrid.invoke(refill.invoke(grid), grid, player, menu, action == Action.REFILL_STACK);
             }
             case ROTATE, REVERSE -> rotateGrid.invoke(rotation.invoke(grid), grid, player, menu, action == Action.REVERSE);
             case BALANCE -> balanceGrid.invoke(balance.invoke(grid), grid, player, menu);
             case SPREAD -> spreadGrid.invoke(balance.invoke(grid), grid, player, menu);
             case CLEAR, FORCE_CLEAR -> clearGrid.invoke(clear.invoke(grid), grid, player, menu, action == Action.FORCE_CLEAR);
+            default -> throw new IllegalStateException("Unknown crafting grid action " + action);
         }
         return true;
     }
