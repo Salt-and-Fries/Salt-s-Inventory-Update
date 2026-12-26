@@ -49,6 +49,33 @@ public final class PowahFixture {
 
         public boolean bucket() { return this == LAVA || this == WATER; }
 
+        public String drainLabel() {
+            if (!bucket()) throw new IllegalStateException("No generator tank for " + label);
+            return label.replace("-active", "-drained");
+        }
+
+        public boolean enoughToDrain(AbstractContainerMenu menu) {
+            int amount = fluidAmount(menu);
+            return amount >= 1000 && amount <= 2000;
+        }
+
+        private int fluidAmount(AbstractContainerMenu menu) {
+            return ((Number) call(call(machine(menu), "getTank"), "getFluidAmount")).intValue();
+        }
+
+        public Item filledBucket() {
+            return this == LAVA ? Items.LAVA_BUCKET : Items.WATER_BUCKET;
+        }
+
+        public boolean drained(ServerPlayer player, AbstractContainerMenu menu, ItemStack cursor) {
+            var inventory = player.getInventory();
+            int remaining = fluidAmount(menu);
+            return cursor.isEmpty() && inventory.getItem(9).is(Items.BUCKET)
+                    && inventory.getItem(10).is(filledBucket()) && inventory.countItem(filledBucket()) == 1
+                    && inventory.countItem(Items.BUCKET) == 1 && remaining >= 0 && remaining <= 1000
+                    && applied(menu);
+        }
+
         private static Object machine(AbstractContainerMenu menu) {
             boolean legacy = menu.getClass().getSimpleName().endsWith("Container");
             try {
@@ -134,11 +161,14 @@ public final class PowahFixture {
 
     /** Returns true if the caller should skip ordinary single-block placement. */
     public static boolean prepare(String label, ServerLevel level, BlockPos origin, ServerPlayer player,
-                                  Block block, Function<String, Item> item, Function<String, Block> lookup) {
+                                  Block block, Function<String, Item> item, Function<String, Block> lookup, String version) {
         player.getInventory().clearContent();
         for (var action : actions(label)) {
             if (action.item != null)
                 player.getInventory().setItem(9, new ItemStack(item.apply(action.item), action.bucket() ? 1 : 8));
+            // A running generator can spend some of the first bucket before the player clicks again.
+            if (action.bucket() && !version.equals("1.20.1"))
+                player.getInventory().setItem(10, new ItemStack(action.filledBucket()));
         }
         if (label.equals(REACTOR)) {
             // Clear the previous cable and its neighbour before the item's 3x4x3 clearance check.

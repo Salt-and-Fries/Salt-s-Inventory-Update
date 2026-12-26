@@ -1615,6 +1615,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "refined":
         required.update(dict.fromkeys(refined.FRAMES, SCREEN_PACKAGES["refinedstorage"]))
     if plan["scenario"] == "powah":
+        if plan["minecraft"] != "1.20.1":
+            required.update(dict.fromkeys(client.POWAH_DRAINS, SCREEN_PACKAGES["powah"]))
         for name, source in client.POWAH_FRAMES.items():
             if source == "energy_cable" and "powah-energy_cable-synthetic-boundary" in plan["blocks"]:
                 continue
@@ -2435,8 +2437,8 @@ def verify(plan, expected, output):
             block = refined.FRAMES.get(label, label[3:])
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):
                 raise RuntimeError("Wrong Refined Storage owner for " + label)
-        if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
-            source = client.POWAH_FRAMES[label]
+        if plan["scenario"] == "powah" and (label in client.POWAH_FRAMES or label in client.POWAH_DRAINS):
+            source = client.POWAH_FRAMES.get(label) or client.POWAH_DRAINS[label]
             menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo", "energy_cable": "cable"}.get(source, source)
             if frame["block"] != plan["blocks"]["powah-" + source] or frame["menu"] != "powah:" + menu:
                 raise RuntimeError("Wrong active Powah machine for " + label)

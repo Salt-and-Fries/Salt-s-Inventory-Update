@@ -48,6 +48,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
+POWAH_DRAINS = {"powah-magmator-drained": "magmator", "powah-thermo-drained": "thermo_generator"}
 POWAH_FRAMES = {
     "powah-cable-extract": "energy_cable",
     "powah-cell-redstone": "energy_cell", "powah-cell-channel": "ender_cell", "powah-gate-channel": "ender_gate",
@@ -862,7 +863,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled",
                          "powah-reactor-consumed"})
         frames.update(POWAH_FRAMES)
-        if mc == "1.20.1":
+        if mc != "1.20.1":
+            frames.update(POWAH_DRAINS)
+            required.update(name + suffix for name in POWAH_DRAINS for suffix in ("-extract", "-server"))
+        else:
             required.update("powah-" + name + "-active-" + step for name in ("magmator", "thermo")
                             for step in ("equip", "fill", "store", "reopened"))
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))

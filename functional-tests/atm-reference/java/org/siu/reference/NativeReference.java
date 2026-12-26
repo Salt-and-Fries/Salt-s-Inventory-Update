@@ -6828,7 +6828,7 @@ final class NativeReference {
                 return;
             }
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
-                    Client::item, Client::block)) return;
+                    Client::item, Client::block, plan.minecraft)) return;
             if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
             place(p, id);
             if (OwnedDeviceFixture.storage(name))
@@ -8501,6 +8501,24 @@ final class NativeReference {
                 require(action.applied(p.containerMenu) && (action.bucket() ? p.containerMenu.getCarried().is(Items.BUCKET)
                         : p.containerMenu.getCarried().isEmpty()), "Server mismatch for " + action.label)),
                 () -> true, 3, () -> {}));
+        if (!action.bucket()) return;
+        String phase = action.drainLabel();
+        steps.add(new Step(action.label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step(phase + "-pickup", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().is(action.filledBucket()), 5, () -> {}));
+        steps.add(new Step(phase + "-fill", () -> Client.click(containerScreen(), action.x, action.y),
+                () -> mc.player.containerMenu.getCarried().is(Items.BUCKET) && action.enoughToDrain(mc.player.containerMenu),
+                8, () -> {}));
+        steps.add(new Step(phase + "-extract", () -> Client.click(containerScreen(), action.x, action.y,
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
+                () -> mc.player.containerMenu.getCarried().is(action.filledBucket()), 6, () -> {}));
+        steps.add(new Step(phase, () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(10).is(action.filledBucket()),
+                6, () -> capture(phase, id)));
+        steps.add(new Step(phase + "-authority", () -> server(p ->
+                require(action.drained(p, p.containerMenu, p.containerMenu.getCarried()), "Server mismatch for " + phase)),
+                () -> pending.isDone(), 3, () -> {}));
     }
 
     // Match InWorldGameplayHarness.hudPointerAt, including Minecraft versions without GLFW.

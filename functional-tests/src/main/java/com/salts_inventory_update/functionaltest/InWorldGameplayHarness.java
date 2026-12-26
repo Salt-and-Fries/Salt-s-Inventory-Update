@@ -4541,7 +4541,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
-                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), VersionInfo.MINECRAFT_VERSION)) return null;
                 if (SCENARIO.equals("productive"))
                     ProductiveFixture.prepare(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
@@ -8937,9 +8937,16 @@ public final class InWorldGameplayHarness {
         add("fly-schedule-station", () -> {
             clickProjected(new DesktopWindowBounds(120, 89, 16, 10), -1);
             CreativeInput.type(screen(), "Depot", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
-        }, () -> ((net.minecraft.client.gui.screens.Screen) flyScreen()).children().stream()
-                .anyMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox box
-                        && box.getValue().equals("Depot")), () -> capture("fly-schedule-named"), 5);
+        }, () -> {
+            // Create nests the station field under its editor overlay. Fly
+            // registers the same field directly on the publisher screen.
+            var screen = (net.minecraft.client.gui.screens.Screen) flyScreen();
+            List<?> widgets = SCENARIO.equals("create")
+                    ? (List<?>) field(field(screen, "editorSubWidgets"), "children")
+                    : screen.children();
+            return widgets.stream().anyMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox box
+                    && box.getValue().equals("Depot"));
+        }, () -> capture("fly-schedule-named"), 5);
         add("fly-schedule-accept", () -> flyButton("editorConfirm"),
                 () -> field(flyScreen(), "editingDestination") == null
                         && ((List<?>) field(field(flyScreen(), "schedule"), "entries")).size() == 1,
@@ -14116,12 +14123,7 @@ public final class InWorldGameplayHarness {
         }
         add(action.label, () -> {
             check(action.label + "-initial", action.ready(currentSession().menu()));
-            int x = number(activeWindow, "x"), y = number(activeWindow, "y"), width = number(activeWindow, "width");
-            // The two external native buttons start at x=-15 and x=176. SIU attaches
-            // them at -14 and width-1. The native panel stays centred in the frame.
-            int panel = action == PowahFixture.Action.CABLE_FACE ? 153 : 176;
-            int start = action.x < 0 ? 1 : action.x >= 176 ? width - 177 : (width - panel) / 2;
-            clickAt(x + start + action.x, y + 25 + action.y);
+            powahClick(action, left());
         }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(currentSession().menu())
                 && (action.bucket() ? ((ItemStack) field(screen(), "sharedCarried")).is(Items.BUCKET) : carried() == 0),
                 () -> capture(action.label), 12);
@@ -14129,8 +14131,33 @@ public final class InWorldGameplayHarness {
                 && (action.bucket() ? player().inventoryMenu.getCarried().is(Items.BUCKET)
                         : player().inventoryMenu.getCarried().isEmpty())), InWorldGameplayHarness::taskDone,
                 () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 3);
-        if (action.bucket()) add(action.label + "-return", InWorldGameplayHarness::storeInPlayer,
+        if (!action.bucket()) return;
+        String phase = action.drainLabel();
+        add(action.label + "-return", () -> pickPlayer(9),
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add(phase + "-pickup", () -> pickPlayer(10),
+                () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && ((ItemStack) field(screen(), "sharedCarried")).is(action.filledBucket()), () -> {}, 5);
+        add(phase + "-fill", () -> powahClick(action, left()),
+                () -> ((ItemStack) field(screen(), "sharedCarried")).is(Items.BUCKET)
+                        && action.enoughToDrain(currentSession().menu()), () -> {}, 8);
+        add(phase + "-extract", () -> powahClick(action, right()),
+                () -> ((ItemStack) field(screen(), "sharedCarried")).is(action.filledBucket()), () -> {}, 6);
+        add(phase, () -> pickPlayer(10), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && mc.player.getInventory().getItem(10).is(action.filledBucket()), () -> capture(phase), 6);
+        add(phase + "-authority", () -> server(() -> action.drained(player(), serverMenu(), player().inventoryMenu.getCarried())),
+                InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static void powahClick(PowahFixture.Action action, int button) {
+        int x = number(activeWindow, "x"), y = number(activeWindow, "y"), width = number(activeWindow, "width");
+        // The two external native buttons start at x=-15 and x=176. SIU attaches
+        // them at -14 and width-1. The native panel stays centred in the frame.
+        int panel = action == PowahFixture.Action.CABLE_FACE ? 153 : 176;
+        int start = action.x < 0 ? 1 : action.x >= 176 ? width - 177 : (width - panel) / 2;
+        int mx = x + start + action.x, my = y + 25 + action.y;
+        mouse("mouseClicked", mx, my, button, 0, 0);
+        mouse("mouseReleased", mx, my, button, 0, 0);
     }
 
     private static int tankAmount(AbstractContainerMenu menu) {
