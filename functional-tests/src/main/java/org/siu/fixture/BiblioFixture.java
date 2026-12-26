@@ -26,13 +26,6 @@ public final class BiblioFixture {
 
     private BiblioFixture() {}
 
-    // A click on the shelf face swaps items in the world, even for
-    // two empty stacks in 1.6.x. Sneak to open its full inventory.
-    public static boolean crouch(String id) {
-        return id.equals(LABEL) || id.equals("bibliocraft:oak_potion_shelf") || id.equals("bibliocraft:oak_tool_rack")
-                || id.equals("bibliocraft:oak_shelf");
-    }
-
     // The stand reserves every horizontal face for swapping gear.
     public static BlockHitResult stand(Minecraft client, BlockPos upper) {
         var bounds = client.level.getBlockState(upper).getShape(client.level, upper).bounds();
@@ -97,9 +90,10 @@ public final class BiblioFixture {
 
     public static String sample(String block) {
         return switch (block) {
-            case "bibliocraft:oak_bookcase" -> "minecraft:book";
+            case "bibliocraft:oak_bookcase", "bibliocraft:undergarden_grongle_bookcase" -> "minecraft:book";
             case "bibliocraft:oak_shelf" -> "minecraft:diamond";
-            case "bibliocraft:oak_tool_rack" -> "minecraft:iron_pickaxe";
+            case "bibliocraft:oak_tool_rack", "bibliocraft:regions_unexplored_baobab_tool_rack",
+                    "bibliocraft:biomesoplenty_fir_tool_rack" -> "minecraft:iron_pickaxe";
             case "bibliocraft:oak_potion_shelf" -> "minecraft:potion";
             case "bibliocraft:cookie_jar" -> "minecraft:cookie";
             case "bibliocraft:disc_rack" -> "minecraft:music_disc_13";
@@ -119,6 +113,10 @@ public final class BiblioFixture {
         if (sample != null) player.getInventory().setItem(9, new ItemStack(items.apply(sample)));
         player.inventoryMenu.broadcastFullState();
         var state = block.defaultBlockState();
+        // A face click swaps shelf items and sneaking bypasses the menu.
+        // Turn the shelf so the northward fixture click hits the frame.
+        if (id.endsWith("_shelf") || id.endsWith("_tool_rack"))
+            state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF))
             state = state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
         if (id.equals(LABEL)) level.setBlockAndUpdate(pos.relative(

@@ -1,0 +1,37 @@
+[
+  {
+    "project": 1122764,
+    "file": 9327016,
+    "path": "mods/bibliowoods-26.1.2-1.7.2.jar",
+    "size": 9578841,
+    "sha512": "0d419710a92effe462d7ff3fcf578fbbbe458e5fab278ca0952ccc6ed94f7379e7c2da2a5ec2c18c57791706a2a7a5ea2a173f9b1f409e0f9062bdf4f6b91a96"
+  },
+  {
+    "project": 1230590,
+    "file": 8292755,
+    "path": "mods/bibliobiomes-26.1.2-1.7.0.jar",
+    "size": 4946828,
+    "sha512": "9c614b19e748d3facfb5221317f9771c84ea7f8b2b896927e5aae9d3368439eae00dcb1149496977132148610df1617b6f6fec7e235953f1a6f2f85e15b0df27"
+  },
+  {
+    "project": 220318,
+    "file": 8239932,
+    "path": "mods/BiomesOPlenty-neoforge-26.1.2-26.1.2.0.21.jar",
+    "size": 22838153,
+    "sha512": "1b870dfad5c1052f08b659c5a2c6db393babe1c0fab3b7d61c5f4bf1bb3b2a6cbfc9524b7bbb561120a110753a5e4d73f5a21874c8e971505ef394a69acf065c"
+  },
+  {
+    "project": 955399,
+    "file": 8109770,
+    "path": "mods/GlitchCore-neoforge-26.1.2-26.1.2.0.2.jar",
+    "size": 97820,
+    "sha512": "c09bb969584194b5b91c6e3f95a6254f4c84d49a6ececec0c4fa8e1a61c6de5caa6f6ada6756b11cf437277baa7cbaccea831b9d5a1c848169f70c4a7d6d3fbb"
+  },
+  {
+    "project": 940057,
+    "file": 8384529,
+    "path": "mods/TerraBlender-neoforge-26.1.2-26.1.2.0.3.jar",
+    "size": 139774,
+    "sha512": "d8c7e33d69b96e4f64924d5aa7fc156e800c986275ec7ae815187bd6714d93ae8287c11c132de8451194d538af2e7cc1844efeee17f25f62143e06f1e76646b3"
+  }
+]

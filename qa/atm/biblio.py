@@ -1,5 +1,7 @@
 """BiblioCraft Legacy station and item menus in the pack and separate releases."""
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import pack
 
@@ -20,10 +22,17 @@ CURRENT = {
 }
 
 
-def routes(version):
+def wood_blocks(version):
+    biome = "regions_unexplored_baobab" if version == "1.21.1" else "biomesoplenty_fir"
+    return {"bc-bookcase": MOD + ":undergarden_grongle_bookcase",
+            "bc-tool_rack": MOD + ":" + biome + "_tool_rack"}
+
+
+def routes(version, scenario):
     root = "com.github.minecraftschurlimods" if version == "1.21.1" else "at.minecraftschurli.mods"
     prefix = root + ".bibliocraft.client.screen."
-    for label, source in (BLOCKS | ITEMS).items():
+    sources = wood_blocks(version) if scenario == "bibliowood" else BLOCKS | ITEMS
+    for label, source in sources.items():
         path = label.removeprefix("bc-")
         screen = "".join(word.title() for word in path.split("_"))
         screen = screen + "Screen" if label in GRIDS or label == BOOK else "BCMenuScreens$" + screen
@@ -73,3 +82,34 @@ class Forms:
 
 
 EDITORS = Forms()
+
+
+class Woods:
+    PROFILES = DEFAULT.PROFILES
+    FRAMES = {label + suffix for label in wood_blocks("1.21.1") for suffix in ("", "-loaded")}
+    CHECKS = {label + "-" + action for label in wood_blocks("1.21.1")
+              for action in ("route", "server", "session-closed")}
+
+    @staticmethod
+    def stage(version, game):
+        runtime, expected, manifest = DEFAULT.stage(version, game)
+        classic = version == "1.21.1"
+        lock = pack.read_lock("atm10" if classic else "atm11")
+        projects = {379849}
+        if classic:
+            projects.update({1122764, 1230590, 659110, 940057})
+            expected.update(bibliowoods="1.6.2", bibliobiomes="1.6.1", undergarden="0.9.7",
+                            regions_unexplored="0.5.9", terrablender="4.1.0.8")
+        else:
+            expected.update(bibliowoods="1.7.2", bibliobiomes="1.7.0", undergarden="0.9.9",
+                            biomesoplenty="26.1.2.0.21", glitchcore="26.1.2.0.2", terrablender="26.1.2.0.3")
+        pins = [pin for pin in lock["files"] if pin["project"] in projects]
+        if not classic:
+            pins.extend(json.loads(Path(__file__).with_name("bibliowood.json").read_bytes()))
+        for pin in pins:
+            pack.download(pin, game)
+        manifest["files"].extend(pins)
+        return runtime, expected, manifest
+
+
+VARIANTS = Woods()

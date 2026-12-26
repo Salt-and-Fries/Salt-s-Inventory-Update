@@ -4194,7 +4194,7 @@ public final class InWorldGameplayHarness {
                     () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
             return;
         }
-        boolean crouch = BiblioFixture.crouch(blockId) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = blockId.equals(BiblioFixture.LABEL) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -8040,7 +8040,7 @@ public final class InWorldGameplayHarness {
             for (var editor : BiblioFixture.Editor.values()) BiblioProbe.editor(editor);
             return;
         }
-        if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext")) {
+        if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext") || SCENARIO.equals("bibliowood")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
                 if (route[1].equals(BiblioFixture.BOOK)) addItemIntegration(route[0], route[1], route[2]);

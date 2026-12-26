@@ -3093,17 +3093,18 @@ final class NativeReference {
                     () -> transfer.linked(mc.player.containerMenu), 9, () -> {}));
         }
         if (name.equals(OwnedDeviceFixture.STORAGE)) {
-            var lens = Client.item(OwnedDeviceFixture.LENS);
+            // The loader creates this plan before Security Craft registers its items.
+            java.util.function.Supplier<net.minecraft.world.item.Item> lens = () -> Client.item(OwnedDeviceFixture.LENS);
             steps.add(new Step(name + "-take-lens", () -> Client.click(containerScreen(), playerSource(10)),
-                    () -> mc.player.containerMenu.getCarried().is(lens), 5, () -> {}));
+                    () -> mc.player.containerMenu.getCarried().is(lens.get()), 5, () -> {}));
             steps.add(new Step(name + "-fit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(37)),
-                    () -> mc.player.containerMenu.getSlot(37).getItem().is(lens), 7, () -> {}));
+                    () -> mc.player.containerMenu.getSlot(37).getItem().is(lens.get()), 7, () -> {}));
             steps.add(new Step(name + "-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 2, 6, () -> {}));
             steps.add(new Step(name + "-stash", () -> Client.click(containerScreen(), playerSource(11)),
-                    () -> OwnedDeviceFixture.collected(mc.player.containerMenu, mc.player, lens), 6, () -> {}));
+                    () -> OwnedDeviceFixture.collected(mc.player.containerMenu, mc.player, lens.get()), 6, () -> {}));
             steps.add(new Step(name + "-storage", () -> server(p -> require(
-                    OwnedDeviceFixture.collected(p.containerMenu, p, lens), "Scanner storage mismatch")),
+                    OwnedDeviceFixture.collected(p.containerMenu, p, lens.get()), "Scanner storage mismatch")),
                     () -> true, 5, () -> {}));
         }
         steps.add(new Step(name + "-verify", () -> server(p -> require(
@@ -5079,7 +5080,7 @@ final class NativeReference {
                     })));
             steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
         }
-        boolean crouch = BiblioFixture.crouch(id) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = id.equals(BiblioFixture.LABEL) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
