@@ -2560,6 +2560,7 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
     command = [
         "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
         "-I", "functional-tests/atm-reference/qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
+        *client.aether.renderer_args(profile),
         f"-PqaMinecraft={mc}", f"-PqaLoader={loader}", f"-PqaScenario={scenario}",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",

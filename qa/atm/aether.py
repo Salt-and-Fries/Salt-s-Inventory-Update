@@ -32,6 +32,12 @@ RENDERER = [
 ]
 
 
+def renderer_args(profile):
+    if profile == "aether-1.20.1-fabric":
+        return ["-I", "functional-tests/atm-reference/legacy-renderer.init.gradle"]
+    return []
+
+
 def stage_forge(directory):
     # This release's name says NeoForge, but its manifest uses Forge 47 and bundles Curios.
     pin = {"project": 255308, "file": 6134920, "path": "mods/aether-1.20.1-1.5.2-neoforge.jar",

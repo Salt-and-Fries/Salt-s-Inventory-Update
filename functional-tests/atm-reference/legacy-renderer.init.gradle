@@ -1,0 +1,20 @@
+// Sodium 0.5.13 requires the Minecraft 1.20.1 distribution's LWJGL 3.3.1.
+// Loom may upgrade the development client to 3.3.2. Keep the Java and native
+// libraries in lockstep for this hosted renderer pair only.
+gradle.beforeProject { project ->
+    if (project.path != ':1.20.1:fabric') return
+    if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted'
+            || project.providers.gradleProperty('qaScenario').orNull != 'aether'
+            || project.providers.gradleProperty('qaMinecraft').orNull != '1.20.1'
+            || project.providers.gradleProperty('qaLoader').orNull != 'fabric')
+        throw new GradleException('The legacy renderer is limited to hosted Fabric 1.20.1 Aether profiles')
+
+    project.configurations.configureEach {
+        resolutionStrategy.eachDependency { details ->
+            if (details.requested.group == 'org.lwjgl') {
+                details.useVersion('3.3.1')
+                details.because('Use the Minecraft 1.20.1 launcher libraries required by Sodium 0.5.13')
+            }
+        }
+    }
+}

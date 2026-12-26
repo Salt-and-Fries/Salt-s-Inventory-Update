@@ -206,6 +206,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:461710:"))
                 elif profile.startswith("aether-"):
                     extras = {"accessories", "cloth-config", "sodium", "indium"} if mc == "1.20.1" else {"owo"}
+                    self.assertEqual(bool(client.aether.renderer_args(profile)), mc == "1.20.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "aether", *extras})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:255308:"))
                 elif profile.startswith("dank-"):
@@ -371,6 +372,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
                     self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
                 elif profile.startswith("wearables-"):
+                    self.assertFalse(client.aether.renderer_args(profile))
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "accessories",
                                                      "cloth-config" if mc == "1.20.1" else "owo"})
                     release = "mee7rWXz" if mc == "1.20.1" else "YZ9RWTNl"

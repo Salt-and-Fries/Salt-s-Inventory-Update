@@ -1971,6 +1971,7 @@ def launch(profile):
     command = [
         "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
         "-I", "functional-tests/chest-close-qa.init.gradle", f"-PcompatibilityQaManifest={manifest_path}",
+        *aether.renderer_args(profile),
         "-PqaUseBuiltCore=true", "-PqaFullGameplay=true", f"-PqaMinecraft={mc}", f"-PqaLoader={loader}",
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
