@@ -65,6 +65,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -309,6 +310,7 @@ final class NativeReference {
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
+        if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
@@ -1192,6 +1194,23 @@ final class NativeReference {
         close("boats-return", false);
         steps.add(new Step("boats-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
             () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
+    }
+
+    private void modonomicon() {
+        var book = new ModonomiconGuide(plan.minecraft, plan.minecraft.equals("1.20.1") && !loaded.containsKey("fabricloader"));
+        steps.add(new Step("book-seed", () -> server(book::seed), () -> book.retained(mc.player), 10, () -> {}));
+        steps.add(new Step("book-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            () -> book.overview(mc, Client.screen(mc)), 12, () -> captureStandalone("book-overview", "")));
+        steps.add(new Step("book-node", () -> {
+            var point = book.node(Client.screen(mc));
+            Client.clickAbsolute(Client.screen(mc), point[0], point[1]);
+        }, () -> book.reader(mc, Client.screen(mc)), 10, () -> captureStandalone("book-entry", "")));
+        steps.add(new Step("book-back", () -> Client.screen(mc).onClose(),
+            () -> book.overview(mc, Client.screen(mc)), 8, () -> {}));
+        steps.add(new Step("book-escape", () -> book.escape(Client.screen(mc)),
+            () -> Client.screen(mc) == null && book.retained(mc.player), 8, () -> {}));
+        steps.add(new Step("book-conservation", () -> server(p -> require(book.retained(p), "Book contents changed")),
+            () -> pending.isDone(), 6, () -> {}));
     }
 
     private void occultGuide(OccultGuide book) {

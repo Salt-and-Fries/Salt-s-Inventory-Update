@@ -334,6 +334,12 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(reference.blocks("stations", mc, loader="fabric"), client.stations.BLOCKS)
                     release = {"1.20.1": "10416097", "1.21.1": "10416080", "26.1.2": "10416065", "26.3": "10416074"}
                     self.assertEqual(data["artifacts"][0]["coordinate"], "curseforge:1757848:" + release[mc])
+                elif profile.startswith("modonomicon-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modonomicon"})
+                    release = {"1.20.1": "7446145", "1.21.1": "10412326", "1.21.11": "7925577",
+                               "26.1.2": "10525658", "26.2": "8806207", "26.3": "10120982"}
+                    self.assertEqual(data["artifacts"][0]["coordinate"], "curseforge:538392:" + release[mc])
+                    self.assertEqual(reference.blocks("modonomicon", mc, loader="fabric"), {})
                 elif profile.startswith("patchouli-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "patchouli"})
                     config = json.loads((root / "game/config/patchouli.json5").read_bytes())

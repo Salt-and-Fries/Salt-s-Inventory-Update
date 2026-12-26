@@ -1,0 +1,118 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "7446145",
+      "filename": "modonomicon-1.20.1-fabric-1.79.3.jar",
+      "size": 2424885,
+      "sha512": "cc0c2f206ea7c4f286376f48b7a0d3ecfb27ba9aadda1f2fa3404b675251ebfe51de9dda11a100eb263838b98f8c0c083edbd2a4aef03bf97cdc4da2f59cf0db",
+      "curseforge": true
+    },
+    "forge": {
+      "project_id": "538392",
+      "version_id": "7446143",
+      "filename": "modonomicon-1.20.1-forge-1.79.3.jar",
+      "size": 2239688,
+      "sha512": "c316dc1e00943f6916410fe43756d7198f87d699ec5c859f35f4f5b1755d7b62b1877a36a30be15c09fe9c00173fa1b396ac4124e1d47e3e0088d1838464e03e",
+      "curseforge": true
+    },
+    "theurgy": {
+      "project_id": "430636",
+      "version_id": "9530571",
+      "filename": "theurgy-1.20.1-1.31.0.jar",
+      "sha512": "b337b1ab3eb6e1238f7c8ba558154a5edc2c19d007d97fd7ea8cbd702367359fd68ab3c4b2db1f2fb2842c03abb1045b80bc7fdb49990259e417a5fcceac3517",
+      "size": 4444061,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "10412326",
+      "filename": "modonomicon-1.21.1-fabric-1.123.4.jar",
+      "size": 2629403,
+      "sha512": "1687bce040ab1cceac54fc4be453728868f7f331327debb5b5bd3e29e290e36b226d51dba32c85ffef48380850346091b6f93e254f4da3ca5031fcc72a363c4f",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "538392",
+      "version_id": "10412313",
+      "filename": "modonomicon-1.21.1-neoforge-1.123.4.jar",
+      "size": 2434121,
+      "sha512": "f86aad0ff27726b0f38087ab28236b720ce4b64cba037ac886330aa1760af07b4b7941a73576a26a1bcadbd4453c13d6da8dc301146e1788def615329a2d9fb3",
+      "curseforge": true
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "7925577",
+      "filename": "modonomicon-1.21.11-fabric-1.121.0.jar",
+      "size": 2593799,
+      "sha512": "0e8fd5b18b855ff739e774faa88303c3f6613c073c8fc6a20d120f9d0836c3d4f3fc505549b425f03e21344c361f75e882cac4e78da5b617d0c9b53d0382da92",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "538392",
+      "version_id": "7925575",
+      "filename": "modonomicon-1.21.11-neoforge-1.121.0.jar",
+      "size": 2400464,
+      "sha512": "02e4437502256b10d952ce24162a0c7a08da6e7306e352046e36671e3389f5be67967962a7bd1f414e325a1138abd8b8c5cd441975adde476477f558e64cac6d",
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "10525658",
+      "filename": "modonomicon-26.1.2-fabric-2.27.0.jar",
+      "size": 3761927,
+      "sha512": "c232d3a17d6889921b3b9dfc9e0ab10aeef09d38448ce394e9c867bfe84c05d8270c00bbb988f048bcb735e4a46455bf35a66863c4aaf5f07ee3e69d7941d3e4",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "538392",
+      "version_id": "10525651",
+      "filename": "modonomicon-26.1.2-neoforge-2.27.0.jar",
+      "size": 3572063,
+      "sha512": "7252488ee16b4671d6edb97004198c5d77b71fb2f2239760f3c617c32580b8f683c1cde2810a8cac2786709e1075d837ebac729abc695a0bb358671df1f090b2",
+      "curseforge": true
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "8806207",
+      "filename": "modonomicon-26.2-fabric-2.5.0.jar",
+      "size": 3164456,
+      "sha512": "4d39f6953a426119681d1c9adc78552f20fa414904f1a5847673ff0b6ded51de2ba6473c4987c07e6681353ec0ee17ba2e2b1d1a8224d648e938e0075f883d49",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "538392",
+      "version_id": "8806201",
+      "filename": "modonomicon-26.2-neoforge-2.5.0.jar",
+      "size": 2966788,
+      "sha512": "07eac25a0fdc22187bb7108572ab9af094659cf3bd051d7855f4c351a25f38667331d582d4b66269d54da26bac2c234ca7702e5f5eb3d9b1409fca3c9ed7f56f",
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "538392",
+      "version_id": "10120982",
+      "filename": "modonomicon-26.3-fabric-2.26.0.jar",
+      "size": 3766757,
+      "sha512": "d10bd40de3f5c109558e48f3a9b1c1194d9b5dd53350322981e487fc3b694ced328318e4fd31dfa5f19bf665a79ea2faaa464adcda8de7af47514d98abd5daab",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "538392",
+      "version_id": "10120974",
+      "filename": "modonomicon-26.3-neoforge-2.26.0.jar",
+      "size": 3546696,
+      "sha512": "d42a71ec67562e4708b71e2493efe343c51b6eeeca990fdbbb2281a656ccd9f2c2fdb47a9f4f113ceb27f00adfaf07e0e8e794084d73ff50e1f74b13a993db80",
+      "curseforge": true
+    }
+  }
+}

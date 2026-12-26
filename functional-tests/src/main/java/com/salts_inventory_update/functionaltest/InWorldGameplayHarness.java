@@ -55,6 +55,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -9392,6 +9393,10 @@ public final class InWorldGameplayHarness {
             TooltipsProbe.schedule();
             return;
         }
+        if (SCENARIO.equals("modonomicon")) {
+            modonomicon();
+            return;
+        }
         if (SCENARIO.equals("patchouli")) {
             new PatchouliProbe().schedule();
             return;
@@ -15795,6 +15800,59 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
             () -> check("boats-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
         add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static void modonomicon() {
+        var version = VersionInfo.MINECRAFT_VERSION;
+        var book = new ModonomiconGuide(version, version.equals("1.20.1")
+            && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
+        add("book-seed", () -> server(() -> { book.seed(player()); return null; }),
+            () -> taskDone() && book.retained(mc.player), () -> {}, 10);
+        add("book-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            () -> book.overview(mc, nativeScreen()), () -> {
+                check("book-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                    && DesktopClientApi.currentWorkspace().map(w -> w.windows().isEmpty()).orElse(true));
+                capture("book-overview");
+            }, 12);
+        add("book-node", () -> {
+            var map = nativeScreen();
+            var point = book.node(map);
+            mouseOn(map, "mouseClicked", point[0], point[1], left(), 0, 0);
+            mouseOn(map, "mouseReleased", point[0], point[1], left(), 0, 0);
+        }, () -> book.reader(mc, nativeScreen()), () -> {
+            check("book-reader", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+            capture("book-entry");
+        }, 10);
+        add("book-exit-reader", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+            () -> book.overview(mc, nativeScreen()), () -> check("book-back", sessions().isEmpty()), 8);
+        add("book-exit-map", () -> book.escape((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+            () -> nativeScreen() == null, () -> check("book-escape", book.retained(mc.player)), 8);
+        if (version.equals("26.1.2") || version.equals("26.3")) {
+            var tracker = ClassFor("com.klikli_dev.modonomicon.client.gui.book.associated.AssociatedHoverTracker");
+            add("book-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            add("book-hover", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                hudPointerAt(point[0], point[1]);
+            }, () -> field(tracker, "hoveredStack") instanceof ItemStack stack && stack.is(Items.CRAFTING_TABLE),
+                () -> capture("book-tooltip"), 10);
+            add("book-hold", () -> {
+                var keys = ClassFor("com.klikli_dev.modonomicon.client.ModonomiconKeys");
+                simulatedHeldKey = ((net.minecraft.client.KeyMapping) field(keys, "OPEN_ASSOCIATED_ENTRY")).getDefaultKey().getValue();
+            }, () -> book.reader(mc, nativeScreen()), () -> {
+                simulatedHeldKey = -1;
+                check("book-associated", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                capture("book-linked");
+            }, 12);
+            add("book-release-key", () -> {
+                simulatedHeldKey = -1;
+                book.escape((net.minecraft.client.gui.screens.Screen) nativeScreen());
+            }, () -> nativeScreen() == null || nativeScreen() == screen(), () ->
+                check("book-release", book.retained(mc.player) && sessions().isEmpty()), 8);
+            add("book-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+        add("book-server", () -> server(() -> book.retained(player())), InWorldGameplayHarness::taskDone,
+            () -> check("book-conservation", Boolean.TRUE.equals(task.join()) && book.retained(mc.player)), 6);
     }
 
     private static void occultGuide(OccultGuide book) {

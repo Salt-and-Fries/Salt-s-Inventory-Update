@@ -416,6 +416,9 @@ def selection(mc, scenario):
         from . import stations
         files = stations.inputs(mc, "fabric", target["integrations"]["jei"])
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=f"{stations.FABRIC_API[mc]}+{mc}")
+    elif scenario == "modonomicon":
+        from . import modonomicon
+        files = [modonomicon.PINS[mc]["fabric"]]
     elif scenario == "patchouli":
         from . import patchouli
         files = [patchouli.PINS[mc]["fabric"]]

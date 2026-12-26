@@ -132,6 +132,12 @@ kitchen-26.2-fabric
 kitchen-26.3-fabric
 lantern-1.21.1-fabric
 miaddons-1.20.1-fabric
+modonomicon-1.20.1-fabric
+modonomicon-1.21.1-fabric
+modonomicon-1.21.11-fabric
+modonomicon-26.1.2-fabric
+modonomicon-26.2-fabric
+modonomicon-26.3-fabric
 myths-1.20.1-fabric
 myths-1.21.1-fabric
 oriparts-1.21.1-fabric

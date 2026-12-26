@@ -1,0 +1,28 @@
+{
+  "id": "siu_books:tools/table",
+  "type": "modonomicon:content",
+  "associated_items": [
+    {
+      "id": "minecraft:crafting_table"
+    }
+  ],
+  "category": "siu_books:tools",
+  "x": 0,
+  "y": 0,
+  "name": "Workbench",
+  "description": "A place to craft tools.",
+  "icon": {
+    "id": "minecraft:crafting_table"
+  },
+  "parents": [],
+  "sort_number": 0,
+  "pages": [
+    {
+      "id": "crafting",
+      "type": "modonomicon:text",
+      "title": "Workbench",
+      "text": "Place four planks in a square to make a crafting table. Use the table to craft items on a three by three grid.",
+      "show_title_separator": true
+    }
+  ]
+}
