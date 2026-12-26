@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
-                             "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                             "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -305,6 +305,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("advancements-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "betteradvancements"})
+                    self.assertEqual(json.loads((root / "game/config/betteradvancements.json").read_bytes()),
+                                     {"addInventoryButton": True})
+                    self.assertEqual(reference.blocks("advancements", mc, loader="fabric"), {})
                 elif profile.startswith("collectors-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "itemcollectors"})

@@ -1,3 +1,9 @@
+advancements-1.20.1-fabric
+advancements-1.21.1-fabric
+advancements-1.21.11-fabric
+advancements-26.1.2-fabric
+advancements-26.2-fabric
+advancements-26.3-fabric
 aefabric-1.20.1-fabric
 aenet-1.20.1-fabric
 aether-1.20.1-fabric

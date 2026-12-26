@@ -92,6 +92,8 @@ def prepare(profile, directory, *, reference=False):
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
+    if scenario == "advancements":
+        advancements.configure(game, loader)
     if scenario == "waystones":
         mode = waystones.configure(version, loader, game)
     if loader == "fabric":

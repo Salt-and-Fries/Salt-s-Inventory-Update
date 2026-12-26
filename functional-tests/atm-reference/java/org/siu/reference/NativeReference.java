@@ -295,6 +295,7 @@ final class NativeReference {
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
         if (plan.scenario.equals("workshop")) workshopTools();
+        if (plan.scenario.equals("advancements")) advancements();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
@@ -408,6 +409,39 @@ final class NativeReference {
         if (plan.scenario.equals("atm11")) creativeSearch();
         // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
         if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
+    }
+
+    private net.minecraft.client.gui.components.AbstractWidget advancementButton() {
+        var buttons = containerScreen().children().stream().filter(child -> child.getClass().getName()
+                .equals("betteradvancements.common.gui.BetterAdvancementsScreenButton")).toList();
+        require(buttons.size() == 1, "Expected a single Better Advancements inventory tab");
+        return (net.minecraft.client.gui.components.AbstractWidget) buttons.get(0);
+    }
+
+    private void advancements() {
+        steps.add(new Step("advancements-seed", () -> server(player -> {
+            var server = mc.getSingleplayerServer();
+            var source = server.createCommandSourceStack().withSuppressedOutput();
+            server.getCommands().performPrefixedCommand(source, "gamemode survival @a");
+            server.getCommands().performPrefixedCommand(source, "advancement grant @a until minecraft:story/mine_stone");
+        }), () -> true, 15, () -> {}));
+        steps.add(new Step("advancements-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+        steps.add(new Step("advancements-hover", () -> {
+            var tab = advancementButton();
+            pointer(mc, containerScreen(), tab.getX() + 14, tab.getY() + 14);
+        }, () -> advancementButton().isHoveredOrFocused(), 8, () -> capture("advancements-native", "")));
+        steps.add(new Step("advancements-tree", () -> {
+            var tab = advancementButton();
+            Client.clickAbsolute(containerScreen(), tab.getX() + 14, tab.getY() + 14);
+        }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().endsWith(".BetterAdvancementsScreen"),
+                16, () -> {
+            frames.put("advancements-tree", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("advancements-tree");
+        }));
+        steps.add(new Step("advancements-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
     }
 
     private void inventory(String name, int delay) {
