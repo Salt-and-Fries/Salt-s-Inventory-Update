@@ -20025,8 +20025,11 @@ public final class InWorldGameplayHarness {
             }
             for (var edit : SmartFilterFixture.Main.values()) {
                 add(edit.label, () -> edit.run(mc, page(), VersionInfo.MINECRAFT_VERSION),
-                        () -> sessions().isEmpty() && edit.ready(page(), mc.player, filter()),
-                        () -> { if (edit.capture()) capture(edit.label); }, 8);
+                        () -> sessions().isEmpty() && edit.ready(page(), mc.player, filter()), () -> {
+                            if (edit == SmartFilterFixture.Main.OPEN && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                                check("fts-fresh-draft", SmartFilterFixture.emptyDraft(page()));
+                            if (edit.capture()) capture(edit.label);
+                        }, 8);
             }
             add("fts-authority", () -> server(() -> SmartFilterFixture.saved(player(), filter(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("fts-both-hands", Boolean.TRUE.equals(task.join())), 6);

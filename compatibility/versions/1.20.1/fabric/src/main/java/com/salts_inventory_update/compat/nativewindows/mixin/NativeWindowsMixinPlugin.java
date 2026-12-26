@@ -9,6 +9,23 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".SmartFilterDraftMixin")) {
+            // Match the old cached getter on either loader. Skip versions already using parseRaw.
+            try {
+                var item = MixinService.getService().getBytecodeProvider().getClassNode(target);
+                for (var method : item.methods) {
+                    if (!method.name.equals("getFilter")) continue;
+                    for (var instruction : method.instructions) {
+                        if (instruction instanceof org.objectweb.asm.tree.MethodInsnNode call
+                                && call.owner.equals("dev/ftb/mods/ftbfiltersystem/util/FilterParser")
+                                && call.name.equals("parse")
+                                && call.desc.equals("(Ljava/lang/String;)Ldev/ftb/mods/ftbfiltersystem/api/filter/SmartFilter;"))
+                            return true;
+                    }
+                }
+                return false;
+            } catch (ClassNotFoundException | IOException absent) { return false; }
+        }
         if (mixin.endsWith(".AccessoriesVertexConsumerMixin")) {
             return present(target) && present("io.wispforest.accessories.fabric.client.AccessoriesClientFabric")
                 && !present(WRITER);

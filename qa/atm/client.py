@@ -1521,6 +1521,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario in ("corelib", "magnets", "coils"):
             for panel in (("magnet-basic",) if scenario == "coils" else ("magnet-held", "magnet-advanced")):
                 required.update(panel + "-scale-" + scale + "-visible" for scale in ("2", "3"))
+        if scenario == "fts" and mc == "1.20.1":
+            required.add("fts-fresh-draft")
         if scenario == "disenchant":
             if mc.startswith("1."):
                 frames.add("det-auto")

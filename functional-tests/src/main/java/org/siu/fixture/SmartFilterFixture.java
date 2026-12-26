@@ -171,6 +171,15 @@ public final class SmartFilterFixture {
         }
     }
 
+    public static boolean emptyDraft(Screen screen) {
+        var root = field(screen, "filter");
+        try {
+            return ((List<?>) root.getClass().getMethod("getChildren").invoke(root)).isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect a newly opened filter", failure);
+        }
+    }
+
     public static boolean selected(Screen screen, Item item) {
         if (!shown(screen, true)) return false;
         try {
