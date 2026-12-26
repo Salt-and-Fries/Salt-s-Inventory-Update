@@ -91,6 +91,7 @@
     "McJtyGridMixin",
     "McJtyRowsMixin",
     "McJtyClearMixin",
+    "McJtyLockMixin",
     "McJtyGridSendMixin",
     "CraftingTweaksButtonMixin",
     "SmartFilterDraftMixin",

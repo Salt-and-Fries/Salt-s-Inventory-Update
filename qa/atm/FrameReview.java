@@ -437,6 +437,7 @@ class FrameReview {
                 + " first row=" + differences(a, b, 398, 138, 452, 32, rows.dx - 42, rows.dy) + "/" + 452 * 32
                 + count
                 + " controls=" + bank.pixels + "/" + 164 * 150 + " shift (" + (bank.dx + 466) + " " + bank.dy + ")"
+                + " card=" + differences(a, b, 394, 612, 32, 32, bank.dx + 466, bank.dy) + "/" + 32 * 32
                 + " crafting=" + drawer.pixels + "/" + 110 * 398 + " shift (" + (drawer.dx - 50) + " " + drawer.dy + ")";
     }
 

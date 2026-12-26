@@ -5851,7 +5851,8 @@ public final class InWorldGameplayHarness {
                         clickSlot(step.ghost(currentSession().menu()).index, step == RfStorage.CLEAR ? right() : left());
                     else {
                         var point = step.target(currentSession().menu());
-                        clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), step == RfStorage.INSTALL ? 0 : -1);
+                        clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1),
+                                step == RfStorage.INSTALL || step == RfStorage.REMOVE_LOCKED ? 0 : -1);
                         if (step == RfStorage.FILTER) {
                             boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
                             CreativeInput.type(screen(), RfStorage.QUERY, classic);
@@ -5861,7 +5862,7 @@ public final class InWorldGameplayHarness {
                 }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                         && step.matches(mc.player, currentSession().menu(), mc.level, position.get(), module, carried()),
                         () -> { if (step.capture) capture(step.label); }, 10);
-                if (step.capture) add(step.label + "-authority", () -> server(() ->
+                if (step.verifyServer()) add(step.label + "-authority", () -> server(() ->
                         step.matches(player(), serverMenu(), serverLevel(), position.get(), module, 0)
                                 && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(step.label + "-server", Boolean.TRUE.equals(task.join())), 5);

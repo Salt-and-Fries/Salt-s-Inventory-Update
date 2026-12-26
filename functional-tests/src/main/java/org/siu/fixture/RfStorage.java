@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 /** Exercise the actual module, lock button and virtual rows of Modular Storage. */
 public enum RfStorage {
-    TAKE(9), INSTALL("installed"), LOCK("locked"), PICK_APPLES(11), STORE_APPLES(-1),
+    TAKE(9), INSTALL("installed"), LOCK("locked"), REMOVE_LOCKED(-1), PICK_APPLES(11), STORE_APPLES(-1),
     PICKUP(10), DEPOSIT("stored"),
     FILTER("filtered"), WITHDRAW(-1), RETURN(10, "returned"),
     PICK_SAMPLE(10), STAMP(-1), RESTORE_SAMPLE(10, "sampled"), CLEAR("cleared");
@@ -36,6 +36,8 @@ public enum RfStorage {
         capture = frame != null;
         label = "rf-modular-" + (capture ? frame : name().toLowerCase(java.util.Locale.ROOT));
     }
+
+    public boolean verifyServer() { return capture || this == REMOVE_LOCKED; }
 
     public static void seed(Player player, Item module) {
         player.getInventory().setItem(9, new ItemStack(module));
@@ -102,7 +104,7 @@ public enum RfStorage {
         // The height of the list varies with GUI scale. The lock and search
         // controls stay relative to the visible card. The list starts at 5,3.
         return switch (this) {
-            case INSTALL -> new Point(card.x + 8, card.y + 8);
+            case INSTALL, REMOVE_LOCKED -> new Point(card.x + 8, card.y + 8);
             case LOCK -> new Point(card.x + 8, card.y + 44);
             case FILTER -> new Point(50, card.y + 8);
             case STORE_APPLES, WITHDRAW -> new Point(14, 12);
@@ -131,7 +133,7 @@ public enum RfStorage {
         int fruit = player.getInventory().countItem(Items.APPLE);
         int count = player.getInventory().countItem(Items.DIAMOND);
         return switch (this) {
-            case INSTALL, LOCK -> carried == 0 && first.isEmpty() && second.isEmpty() && fruit == 3 && count == 7;
+            case INSTALL, LOCK, REMOVE_LOCKED -> carried == 0 && first.isEmpty() && second.isEmpty() && fruit == 3 && count == 7;
             case PICK_APPLES -> carried == 3 && first.isEmpty() && second.isEmpty() && fruit == 0 && count == 7;
             case STORE_APPLES, RETURN -> carried == 0 && apples(first) && second.isEmpty() && fruit == 0 && count == 7;
             case PICKUP, WITHDRAW, PICK_SAMPLE -> carried == 7 && apples(first) && second.isEmpty() && fruit == 0 && count == 0;

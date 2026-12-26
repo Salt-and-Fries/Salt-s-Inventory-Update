@@ -8974,7 +8974,7 @@ final class NativeReference {
                     }
                 }, () -> step.matches(mc.player, mc.player.containerMenu, mc.level, origin, Client.item(RfStorage.MODULE),
                         mc.player.containerMenu.getCarried().getCount()), 10, () -> { if (step.capture) capture(step.label, id); }));
-                if (step.capture) steps.add(new Step(step.label + "-authority", () -> server(p -> require(
+                if (step.verifyServer()) steps.add(new Step(step.label + "-authority", () -> server(p -> require(
                         step.matches(p, p.containerMenu, Client.level(p), origin, Client.item(RfStorage.MODULE),
                                 p.containerMenu.getCarried().getCount()), step.label)), () -> true, 5, () -> {}));
             }

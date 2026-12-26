@@ -84,6 +84,7 @@ CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
 
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in STATES)
+CHECKS.add("rf-modular-remove_locked-server")
 CHECKS.update(label + suffix for label in TOOLS for suffix in ("-return", "-server"))
 CHECKS.update({"rf-tool-porter-arrived", "rf-tool-porter-teleport-server"})
 CHECKS.update(name + "-grid" for name in CARD_MACHINES)
