@@ -394,6 +394,9 @@ def selection(mc, scenario):
     elif scenario == "disposal":
         from . import disposal
         files = disposal.pins(mc, "fabric")
+    elif scenario == "collectors":
+        from . import collectors
+        files = collectors.libraries(mc, "fabric") + [collectors.PINS[mc]["fabric"]]
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aenet", "powah"):

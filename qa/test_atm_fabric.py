@@ -301,6 +301,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("collectors-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
+                                                     "supermartijn642configlib", "itemcollectors"})
+                    self.assertEqual(reference.blocks("collectors", mc, loader="fabric"), client.collectors.BLOCKS)
                 elif profile.startswith("corelib-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "fusion", "simplemagnets", "rechiseled"})

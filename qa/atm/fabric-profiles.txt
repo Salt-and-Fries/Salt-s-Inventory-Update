@@ -20,6 +20,12 @@ classicpipes-1.21.1-fabric
 classicpipes-1.21.11-fabric
 classicpipes-26.1.2-fabric
 classicpipes-26.2-fabric
+collectors-1.20.1-fabric
+collectors-1.21.1-fabric
+collectors-1.21.11-fabric
+collectors-26.1.2-fabric
+collectors-26.2-fabric
+collectors-26.3-fabric
 cookbook-1.20.1-fabric
 cookbook-1.21.1-fabric
 cookbook-1.21.11-fabric

@@ -48,6 +48,8 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindCollectors());
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
@@ -118,6 +120,11 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(TrashCanMenus.MOD, () -> TrashCanMenus.bind(
             (type, action) -> DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(TrashCanMenus.MOD, "main"), action),
             (bytes, player) -> NativePayloads.buffer(bytes, player.registryAccess())));
+    }
+
+    private static void bindCollectors() {
+        CompatibilityRegistrations.register(CollectorControls.MOD, () -> CollectorControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(CollectorControls.MOD, "main"), action)));
     }
 
     private static void bindMagnets() {
@@ -244,6 +251,10 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();
+        }
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindCollectors());
+            CollectorWindow.install();
         }
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         if (DesktopEnvironment.isModLoaded("energizedpower"))

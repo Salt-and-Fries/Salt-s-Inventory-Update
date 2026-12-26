@@ -1,0 +1,110 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418061",
+      "filename": "itemcollectors-1.1.13-fabric-mc1.20.2.jar",
+      "sha512": "c03e66c5102f33f56f19c7d7a6de405779eb3ad4e1e71e11d8293e2a5e806b989c74700dacce29d16e2c924095b98149201b133670738ca8f520fa510ee0d791",
+      "size": 101265,
+      "curseforge": true
+    },
+    "forge": {
+      "project_id": "395620",
+      "version_id": "10418002",
+      "filename": "itemcollectors-1.1.13-forge-mc1.20.2.jar",
+      "sha512": "f6022ab705539dec2260472294cc6379a1604fe76de7cb353355a36e24feedf7a490de5020bc5cfa0b2631818d0ec598642631d89c510866611868ca35ace7ea",
+      "size": 737263,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418071",
+      "filename": "itemcollectors-1.1.13-fabric-mc1.21.jar",
+      "sha512": "60089ffefddacb44b7f4a8b792203a23f131c219ae6c4c2bdaa21bd128f8317480075e0c2155b2db01b4ebae09798589945bb857fa1cbe3d68d96735d0778546",
+      "size": 101349,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "395620",
+      "version_id": "10418109",
+      "filename": "itemcollectors-1.1.13-neoforge-mc1.21.jar",
+      "sha512": "94ab5656ddae62f19cb25ffab40604d71bdcd517dc2580b3853485da20764d5bb918ee3acd8aef592145d852fd2e6cc087212d3a6a1f747470ceb04a173f1f2b",
+      "size": 100901,
+      "curseforge": true
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418090",
+      "filename": "itemcollectors-1.1.13-fabric-mc1.21.11.jar",
+      "sha512": "9e320f274aa02b2ed3c65a284f739106454c2533f8836d5cc1ebdb3d9c93bc0cd7127eed88c762824f0035cc47c18bd98ff5659edda340e0ac7f0bb9d8c3d03a",
+      "size": 107297,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "395620",
+      "version_id": "10418126",
+      "filename": "itemcollectors-1.1.13-neoforge-mc1.21.11.jar",
+      "sha512": "d567a85b2da88c59d8f189f72e173cab74aa848cac5e6235a211fa8a45e133e448af3859582876bd672f45fdd9a71df5373ccd0e6a71db237437f2863a13fadb",
+      "size": 107138,
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418091",
+      "filename": "itemcollectors-1.1.13-fabric-mc26.1.jar",
+      "sha512": "0013d0ef18e6708e6f529815394172c80ee5a36e7b550b2e4f5bbff638786e2aa3faa2667bff771dbd54154c2a134631a2de0d08fe71711d0b69a0aedc83d70a",
+      "size": 107886,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "395620",
+      "version_id": "10418130",
+      "filename": "itemcollectors-1.1.13-neoforge-mc26.1.jar",
+      "sha512": "3264cedb71dd530fe2fad118429fd84e3803c907169ec474b2f5265d09d0dc305585e6c7afa4445b0bed0835461b350944c733879706a090d80efd6f224109c0",
+      "size": 106919,
+      "curseforge": true
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418093",
+      "filename": "itemcollectors-1.1.13-fabric-mc26.2.jar",
+      "sha512": "cc860eec7e0a549d875cff468490969ae7c3e90d8f4c1fbfa82e205b1e1cf731062a6e5d49a07d20962e1e735dc1894616d943b09afc679c02488db55e94f777",
+      "size": 107982,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "395620",
+      "version_id": "10418131",
+      "filename": "itemcollectors-1.1.13-neoforge-mc26.2.jar",
+      "sha512": "6fa019284078aacf4bc0f148edc2b9d26e91c2c10459e75b7a3870e96c5b925f632a82900d2de012ae59d1f5f1bf6e1299d45b1f0d6e34ba55975d1bfe346962",
+      "size": 115236,
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "395620",
+      "version_id": "10418095",
+      "filename": "itemcollectors-1.1.13-fabric-mc26.3.jar",
+      "sha512": "489cbbac8c8669a8a829452c79cac63d099518fd1e45779baf0f2c1f614822f5d22a9a2ee61085e3d26236cc0fd38b052ed1bae202a54dece41f6c528b0c99db",
+      "size": 108020,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "395620",
+      "version_id": "10418134",
+      "filename": "itemcollectors-1.1.13-neoforge-mc26.3.jar",
+      "sha512": "3ce85a0d8edb278df00ceca15c341ae9951376bc0dd889fb9d0b26a481c34fd96ddde040e08902bc014265bc8170e8aed7b11afb4d2acd801a12d461e387c28f",
+      "size": 115261,
+      "curseforge": true
+    }
+  }
+}

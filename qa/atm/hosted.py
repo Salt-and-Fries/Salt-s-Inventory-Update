@@ -1,7 +1,15 @@
 """Real block openings for candidate automatic windows from both pack exports."""
 from . import pack
 
-PROFILES = ("1.21.1", "26.1.2")
+PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2")
+MORE_RED = {
+    "1.20.1": ("47.4.0", "4.0.0.4", "morered-1.20.1-4.0.0.4.jar", 4691333, 756905,
+               "f7597a4cb98d40bfb9bc344a1389db6a498b339ae10cdc710a3ab83ed993788c"
+               "c332b899f3876b0dec79e12c57dd93fb72b950c240cae4ac818f68d7fa48f48f"),
+    "1.21.11": ("21.11.44", "21.11.3", "morered-21.11.3.jar", 7538463, 1650282,
+                "f22c46c6c0dbf823f6ea8511e379c63a35582b40a7a4f6e2ffa99952da28750b"
+                "be6dcc9720240c5286e4c788359168d575a74d3212ceb5aa5d897c5cd650a78f"),
+}
 FRAMES = CHECKS = ()
 COMMON = {
     "cold": ("auroral:cold_brewing_stand", "auroral:cold_brewing_stand", "ColdBrewingStandScreen"),
@@ -36,10 +44,21 @@ def slots(label):
 
 
 def routes(mc):
-    return {"host-" + key: entry for key, entry in (COMMON | (ATM10 if mc == "1.21.1" else ATM11)).items()}
+    if mc in MORE_RED:
+        entries = {"solder": COMMON["solder"]}
+        if mc == "1.21.11":
+            entries.update(ATM11)
+    else:
+        entries = COMMON | (ATM10 if mc == "1.21.1" else ATM11)
+    return {"host-" + key: entry for key, entry in entries.items()}
 
 
 def stage(mc, game):
+    if mc in MORE_RED:
+        runtime, release, name, file, size, digest = MORE_RED[mc]
+        pin = dict(project=387638, file=file, size=size, sha512=digest, path="mods/" + name)
+        pack.download(pin, game)
+        return runtime, {"morered": release}, {"source": "curseforge", "files": [pin]}
     old = mc == "1.21.1"
     source = "atm10" if old else "atm11"
     lock = pack.read_lock(source)

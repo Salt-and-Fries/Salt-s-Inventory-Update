@@ -104,6 +104,7 @@ import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
+import org.siu.fixture.CollectorFixture;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
@@ -275,6 +276,7 @@ final class NativeReference {
             standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
         if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",
                 org.siu.fixture.EnviroFixture::checkRegistry, () -> true, 4, () -> {}));
+        if (plan.scenario.equals("collectors")) collector(false);
         if (plan.scenario.equals("disposal")) wirelessChargers();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
@@ -1275,6 +1277,73 @@ final class NativeReference {
         steps.add(new Step("det-setting-" + enabled,
                 () -> server(p -> org.siu.fixture.DisenchantFixture.automatic(Client.block(id), enabled)),
                 () -> true, 3, () -> {}));
+    }
+
+    private void collector(boolean advanced) {
+        var fixture = new CollectorFixture(advanced);
+        String label = fixture.label;
+        steps.add(new Step(label + "-place", () -> server(p ->
+                fixture.place(p, Client.level(p), origin, Client.block(fixture.block))),
+                () -> fixture.placed(mc, origin, Client.block(fixture.block)), 8, () -> {}));
+        openCollector(fixture, false);
+        collectorSettings(fixture, false);
+        if (advanced) {
+            Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9));
+            Runnable filter = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(CollectorFixture.FILTER));
+            steps.add(new Step(label + "-take", sample, () -> CollectorFixture.sample(mc.player.containerMenu.getCarried()),
+                    6, () -> {}));
+            steps.add(new Step(label + "-filter", filter, () -> CollectorFixture.filter(mc.player.containerMenu, true),
+                    8, () -> {
+                require(CollectorFixture.sample(mc.player.containerMenu.getCarried()), "Collector consumed the template");
+                capture(label + "-filter", fixture.block);
+            }));
+            steps.add(new Step(label + "-put-back", sample, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && CollectorFixture.sample(mc.player.getInventory().getItem(9)), 7, () -> {}));
+            close(label + "-dismiss", false);
+            openCollector(fixture, true);
+            steps.add(new Step(label + "-clear", filter, () -> CollectorFixture.filter(mc.player.containerMenu, false),
+                    7, () -> server(p -> require(CollectorFixture.filter(p.containerMenu, false)
+                    && CollectorFixture.sample(p.getInventory().getItem(9)) && p.containerMenu.getCarried().isEmpty(),
+                    "Collector filter did not clear cleanly"))));
+        }
+        collectorSettings(fixture, true);
+        if (advanced) close(label, true);
+        else steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> {}));
+    }
+
+    private void openCollector(CollectorFixture fixture, boolean reopen) {
+        steps.add(new Step(fixture.label + (reopen ? "-reopen" : "-open"), () -> fixture.open(mc, origin),
+                () -> fixture.advanced ? Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && (!reopen || CollectorFixture.filter(screen.getMenu(), true))
+                        : Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(CollectorFixture.WIDGET),
+                12, () -> {
+            if (!reopen) fixture.start(mc.level, origin);
+            else {
+                require(fixture.matches(mc.level, origin), "Collector lost its settings");
+                server(p -> require(fixture.matches(Client.level(p), origin)
+                        && CollectorFixture.filter(p.containerMenu, true) && p.containerMenu.getCarried().isEmpty()
+                        && CollectorFixture.sample(p.getInventory().getItem(9)), "Collector lost its filter"));
+            }
+            if (fixture.advanced) capture(fixture.label + (reopen ? "-reopened" : ""), fixture.block);
+            else captureStandalone(fixture.label, fixture.block);
+        }));
+    }
+
+    private void collectorSettings(CollectorFixture fixture, boolean restore) {
+        String label = fixture.label + (restore ? "-restored" : "-settings");
+        for (var button : fixture.buttons()) {
+            steps.add(new Step(label + "-" + button.name(), () -> {
+                fixture.expect(button, restore);
+                if (fixture.advanced) Client.click(containerScreen(), button.x, button.y(restore));
+                else Client.clickAbsolute(Client.screen(mc), button.left(mc), button.top(mc, restore));
+            }, () -> fixture.matches(mc.level, origin), 5, () -> {}));
+        }
+        steps.add(new Step(label + "-check", () -> server(p -> require(fixture.confirmed(Client.level(p), origin, restore)
+                && (fixture.advanced || p.containerMenu == p.inventoryMenu), label)), () -> true, 8, () -> {
+            if (fixture.advanced) capture(label, fixture.block);
+            else if (!restore) captureStandalone(label, fixture.block);
+        }));
     }
 
     private void wirelessChargers() {
@@ -5055,6 +5124,10 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
+        if (name.equals("collector-advanced")) {
+            collector(true);
+            return;
+        }
         if (org.siu.fixture.FlyMenu.mounted(name)) {
             steps.add(new Step(name + "-equip", () -> server(p ->
                     org.siu.fixture.FlyMenu.prepare(Client.level(p), origin, p, Client.item(id), name)),

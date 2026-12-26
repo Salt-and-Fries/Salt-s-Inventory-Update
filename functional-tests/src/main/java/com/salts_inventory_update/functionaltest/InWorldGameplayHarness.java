@@ -94,6 +94,7 @@ import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
+import org.siu.fixture.CollectorFixture;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
@@ -8678,6 +8679,11 @@ public final class InWorldGameplayHarness {
             DisenchantProbe.run();
             return;
         }
+        if (SCENARIO.equals("collectors")) {
+            CollectorProbe.run(false);
+            CollectorProbe.run(true);
+            return;
+        }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
             return;
@@ -16119,6 +16125,108 @@ public final class InWorldGameplayHarness {
                     () -> enabled(currentSession().menu()), () -> {}, 10);
             add(label + "-check", () -> server(() -> enabled(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+        }
+    }
+
+    private static final class CollectorProbe {
+        static void run(boolean advanced) {
+            var fixture = new CollectorFixture(advanced);
+            String label = fixture.label;
+            var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", fixture.block);
+            add(label + "-place", () -> server(() -> {
+                fixture.place(player(), serverLevel(), origin, block);
+                return null;
+            }), () -> taskDone() && fixture.placed(mc, origin, block), () -> {}, 8);
+            open(fixture, false);
+            settings(fixture, false);
+            if (advanced) {
+                addTankInventory(label);
+                Runnable sample = () -> {
+                    var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                };
+                add(label + "-take", sample, () -> carried() == 13, () -> {}, 6);
+                add(label + "-copy", () -> clickSlot(CollectorFixture.FILTER, left()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && CollectorFixture.filter(currentSession().menu(), true), () -> {
+                    check(label + "-filter-copy", CollectorFixture.sample((ItemStack) field(screen(), "sharedCarried")));
+                    capture(label + "-filter");
+                }, 8);
+                add(label + "-put-back", sample, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && carried() == 0 && CollectorFixture.sample(mc.player.getInventory().getItem(9)), () -> {}, 7);
+                add(label + "-dismiss", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+                open(fixture, true);
+                filterState(fixture, true);
+                add(label + "-clear", () -> clickSlot(CollectorFixture.FILTER, left()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && CollectorFixture.filter(currentSession().menu(), false), () -> {}, 7);
+                filterState(fixture, false);
+            }
+            settings(fixture, true);
+            add(label + "-close", () -> {
+                if (advanced) closeWindows();
+                else call(nativeScreen(), "onClose");
+            }, () -> sessions().isEmpty() && nativeScreen() == null,
+                    () -> check(label + (advanced ? "-session-closed" : "-return"),
+                            mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
+        }
+
+        private static void open(CollectorFixture fixture, boolean reopen) {
+            String label = fixture.label;
+            add(label + (reopen ? "-reopen" : "-open"), () -> fixture.open(mc, origin),
+                    () -> fixture.advanced ? screen() != null && sessions().size() == 1
+                            : nativeScreen() != null && sessions().isEmpty()
+                            && nativeScreen().getClass().getName().equals(CollectorFixture.WIDGET), () -> {
+                if (!reopen) fixture.start(mc.level, origin);
+                if (fixture.advanced) {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    if (!reopen) {
+                        var menu = currentSession().menu();
+                        check(label + "-captured-session", activeWindow != null && menu.slots.size() == 45
+                                && menu.getType() == registryValue("MENU", CollectorFixture.MENU));
+                        check(label + "-layout", translatedTitle("itemcollectors.block.advanced_collector")
+                                && machineLayout().regions().stream().anyMatch(region -> region.id().equals("machine")
+                                && region.contains(8, 90) && region.contains(216, 107) && !region.contains(32, 124)));
+                    }
+                }
+                capture(label + (reopen ? "-reopened" : ""));
+            }, 12);
+        }
+
+        private static void settings(CollectorFixture fixture, boolean restore) {
+            String label = fixture.label + (restore ? "-restored" : "-settings");
+            for (var button : fixture.buttons()) {
+                add(label + "-" + button.name(), () -> {
+                    fixture.expect(button, restore);
+                    if (fixture.advanced) machineClick(button.x, button.y(restore));
+                    else {
+                        int x = button.left(mc), y = button.top(mc, restore);
+                        hudPointerAt(x, y);
+                        mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                        mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+                    }
+                }, () -> fixture.matches(mc.level, origin), () -> {}, 5);
+            }
+            add(label + "-check", () -> server(() -> fixture.confirmed(serverLevel(), origin, restore)
+                    && (fixture.advanced || player().containerMenu == player().inventoryMenu)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                check(label + "-server", Boolean.TRUE.equals(task.join()));
+                if (fixture.advanced || !restore) capture(label);
+            }, 8);
+        }
+
+        private static void filterState(CollectorFixture fixture, boolean filled) {
+            String name = fixture.label + (filled ? "-persisted" : "-filter-clear");
+            add(name + "-check", () -> server(() -> fixture.matches(serverLevel(), origin)
+                    && CollectorFixture.filter(serverMenu(), filled) && serverMenu().getCarried().isEmpty()
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && CollectorFixture.sample(player().getInventory().getItem(9))), InWorldGameplayHarness::taskDone,
+                    () -> check(name, Boolean.TRUE.equals(task.join()) && carried() == 0 && fixture.matches(mc.level, origin)
+                            && CollectorFixture.filter(currentSession().menu(), filled)
+                            && CollectorFixture.sample(mc.player.getInventory().getItem(9))), 6);
         }
     }
 
@@ -23739,7 +23847,7 @@ public final class InWorldGameplayHarness {
             var list = machineLayout().regions().stream().filter(r -> r.id().equals("recipes")).findFirst().orElseThrow();
             var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
             int x = (int) call(context, "contentX") + list.x() + 24;
-            int y = (int) call(context, "contentY") + list.y() + (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 10 : 22);
+            int y = (int) call(context, "contentY") + list.y() + (LEGACY || VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 10 : 22);
             clickAt(x, y);
         }, () -> currentSession().menu().getSlot(0).hasItem(), () -> capture("solder-result"), 10);
         add("solder-preview", () -> server(() -> serverMenu().getSlot(0).hasItem()

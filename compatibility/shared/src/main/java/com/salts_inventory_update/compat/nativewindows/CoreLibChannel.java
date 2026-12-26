@@ -1,11 +1,17 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** SuperMartijn642's Core Lib uses one channel per mod, with the discriminator
  * assigned at registration. Resolve that table once. Callers select exactly
@@ -64,6 +70,38 @@ final class CoreLibChannel {
                     .findFirst().orElseThrow(() -> new NoSuchMethodException("NeoForge server payload context"));
             context = player -> receiver.newInstance(source.newInstance(player.connection, id));
         }
+    }
+
+    /** Widget buttons send either a discriminator alone (held item) or an
+     * undimensioned block position. Only allow the owning menu's actions. */
+    DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> controls(
+            String menuClass, String prefix, Set<String> names, String positionGetter) throws ReflectiveOperationException {
+        boolean held = positionGetter == null;
+        var actions = new HashMap<Integer, Constructor<?>>();
+        for (String name : names) {
+            var message = Class.forName(prefix + name);
+            actions.put(index(message), held ? message.getConstructor() : message.getConstructor(BlockPos.class));
+        }
+        return context -> {
+            var player = context.player();
+            var menu = context.menu();
+            if (!context.visible() || player.isSpectator() || !menu.getClass().getName().equals(menuClass)
+                    || !menu.stillValid(player)) return;
+            var data = ByteBuffer.wrap(context.data());
+            var action = actions.get(readIndex(data));
+            if (action == null || data.remaining() != (held ? 0 : 9)) return;
+            var pos = held ? null : (BlockPos) ForeignMenuAccess.invoke(menu, positionGetter);
+            if (!held && (pos == null || data.getLong() != pos.asLong() || data.get() != 0
+                    || !pos.closerToCenterThan(player.position(), 8))) return;
+            DesktopSessions.withSessionTransition(player, context.sessionId(), () -> {
+                try {
+                    receive(held ? action.newInstance() : action.newInstance(pos), player);
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException("Cannot apply widget control for " + menuClass, error);
+                }
+            });
+            context.broadcastChanges();
+        };
     }
 
     int readIndex(ByteBuffer data) {
