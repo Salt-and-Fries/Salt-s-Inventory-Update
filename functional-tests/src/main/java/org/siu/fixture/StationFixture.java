@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.util.EnumMap;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** No simulated menu state. The station discovers and operates real neighboring barrels. */
 public final class StationFixture {
@@ -56,9 +58,56 @@ public final class StationFixture {
         try {
             if (menu.getClass().getMethod("selectedSide").invoke(menu) != side) return false;
             var stack = menu.getSlot(10).getItem();
-            return side == Direction.WEST ? stack.is(Items.COBBLESTONE) && stack.getCount() == 7
-                : stack.is(Items.IRON_INGOT) && stack.getCount() == 5;
+            return switch (side) {
+                case WEST -> stack.is(Items.COBBLESTONE) && stack.getCount() == 7;
+                case EAST -> stack.is(Items.IRON_INGOT) && stack.getCount() == 5;
+                default -> stack.is(Items.BRICK) && stack.getCount() == side.ordinal() + 1;
+            };
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean reopened(AbstractContainerMenu menu) {
+        return menu(menu, false) && side(menu, Direction.EAST) && menu.getCarried().isEmpty();
+    }
+
+    /** Add the four remaining neighbors only after the player has reopened the unobstructed station. */
+    public static final class Neighbors {
+        private final EnumMap<Direction, BlockState> previous = new EnumMap<>(Direction.class);
+
+        public void add(ServerLevel level, BlockPos pos) {
+            for (var side : Direction.values()) {
+                if (side == Direction.WEST || side == Direction.EAST) continue;
+                var target = pos.relative(side);
+                if (level.getBlockEntity(target) != null) throw new IllegalStateException("Occupied " + side);
+                previous.put(side, level.getBlockState(target));
+                level.setBlock(target, Blocks.BARREL.defaultBlockState(), 3);
+                ((Container) level.getBlockEntity(target)).setItem(0, new ItemStack(Items.BRICK, side.ordinal() + 1));
+            }
+        }
+
+        public void remove(ServerLevel level, BlockPos pos) {
+            previous.forEach((side, state) -> {
+                var target = pos.relative(side);
+                var barrel = (Container) level.getBlockEntity(target);
+                var stack = barrel.getItem(0);
+                if (!stack.is(Items.BRICK) || stack.getCount() != side.ordinal() + 1)
+                    throw new IllegalStateException("Barrel contents changed at " + side);
+                barrel.clearContent();
+                level.setBlock(target, state, 3);
+            });
+            previous.clear();
+        }
+
+        public static boolean discovered(AbstractContainerMenu menu, boolean all) {
+            try {
+                var entry = menu.getClass().getMethod("sideEntry", Direction.class);
+                for (var side : Direction.values()) {
+                    boolean expected = all || side == Direction.WEST || side == Direction.EAST;
+                    if ((entry.invoke(menu, side) != null) != expected) return false;
+                }
+                return reopened(menu);
+            } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        }
     }
 
     public static void northBarrel(ServerLevel level, BlockPos pos, boolean add) {

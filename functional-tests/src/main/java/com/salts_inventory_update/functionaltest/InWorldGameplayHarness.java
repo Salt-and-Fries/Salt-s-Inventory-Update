@@ -21239,6 +21239,39 @@ public final class InWorldGameplayHarness {
             }, 5);
         }
 
+        private static void reopenWithNeighbors() {
+            int[] prior = new int[1];
+            add("station-save", () -> {
+                prior[0] = currentSession().sessionId();
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add("station-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> sessions().size() == 1 && StationFixture.reopened(sessions().get(0).menu()), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("station-persisted", activeSession.sessionId() != prior[0] && carried() == 0);
+                capture("station-reopened");
+            }, 10);
+            checkpoint("station-reopened");
+            var neighbors = new StationFixture.Neighbors();
+            add("station-add-four", () -> server(() -> {
+                neighbors.add(serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && StationFixture.Neighbors.discovered(currentSession().menu(), true),
+                    () -> capture("station-six"), 9);
+            for (var side : net.minecraft.core.Direction.values()) {
+                String name = "station-side-" + side.name().toLowerCase(java.util.Locale.ROOT);
+                add(name, () -> button(side), () -> StationFixture.side(currentSession().menu(), side),
+                        () -> check(name + "-active", carried() == 0 && currentSession().menu().getSlot(10).isActive()), 7);
+                checkpoint(name);
+            }
+            add("station-remove-four", () -> server(() -> {
+                neighbors.remove(serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && StationFixture.Neighbors.discovered(currentSession().menu(), false),
+                    () -> check("station-two", carried() == 0), 9);
+        }
+
         private static boolean trapdoor(AbstractContainerMenu menu) {
             int iron = 0;
             for (int index = 1; index <= 9; index++) {
@@ -21289,6 +21322,7 @@ public final class InWorldGameplayHarness {
                     capture("station-east");
                 }, 8);
                 checkpoint("station-changed");
+                reopenWithNeighbors();
                 add("station-get-iron", () -> cell(10), () -> carried() == 5
                     && !currentSession().menu().getSlot(10).hasItem(),
                     () -> check("station-neighbor-pickup", ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_INGOT)), 8);

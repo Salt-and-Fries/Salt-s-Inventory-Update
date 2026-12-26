@@ -44,9 +44,9 @@ fun qaRuntimeVersion(minecraft: String, dependency: String, baseline: String): S
     return runtime[dependency] as? String ?: baseline
 }
 
-// Classic Pipes requires Forge 47.4.10+. Only its hosted Forge fixture uses this loader.
-val qaForgeVersion = if (compatibilityQaManifest?.get("loader") == "forge"
-    && compatibilityQaManifest?.get("scenario") == "classicpipes") {
+// Some publisher ports require newer Forge releases. Only the active QA fixture
+// supplies an override, leaving the shipping loader baseline unchanged.
+val qaForgeVersion = if (compatibilityQaManifest?.get("loader") == "forge") {
     qaRuntimeVersion("1.20.1", "forge", "47.4.0")
 } else "47.4.0"
 

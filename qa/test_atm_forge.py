@@ -16,10 +16,15 @@ from qa.atm import client, forge, ftb, tanks, waystones
 class ForgeFixtureTests(unittest.TestCase):
     def test_station_ports_use_required_runtime_with_jei_and_config(self):
         for mc, runtime, release in (("1.20.1", "47.4.28", "10416098"), ("26.3", "26.3.0.100", "10416075")):
-            with self.subTest(mc=mc), patch.object(client.fabric, "download"):
-                version, expected, receipt = client.stations.stage(mc, self.directory)
-                self.assertEqual(version, runtime)
-                self.assertEqual(set(expected), {"justenoughcraftingtables", "jei", "mezz_config"})
+            with (self.subTest(mc=mc), patch.object(client.fabric, "download"), patch.object(client.pack, "hosted_paths"),
+                  patch.object(client, "EVIDENCE", self.directory)):
+                version, fixture, expected = client.prepare(f"stations-{mc}", self.directory / mc)
+                loader = "forge" if mc == "1.20.1" else "neoforge"
+                self.assertEqual(version, mc)
+                self.assertEqual(json.loads(fixture.read_bytes())["runtime"], {loader: runtime})
+                self.assertEqual(expected[loader], runtime)
+                self.assertEqual(set(expected), {loader, "justenoughcraftingtables", "jei", "mezz_config"})
+                receipt = json.loads((self.directory / "stations-fixtures.json").read_bytes())
                 station, config, jei = receipt["artifacts"]
                 self.assertEqual(station["coordinate"], "curseforge:1757848:" + release)
                 self.assertTrue(config["filename"].startswith("mezz_config-"))

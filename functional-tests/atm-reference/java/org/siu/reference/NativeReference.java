@@ -5132,6 +5132,24 @@ final class NativeReference {
             button.getY() + button.getHeight() / 2);
     }
 
+    private void stationReopen(String id) {
+        close("station-save", false);
+        steps.add(new Step("station-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && StationFixture.reopened(mc.player.containerMenu),
+                10, () -> capture("station-reopened", id)));
+        var neighbors = new StationFixture.Neighbors();
+        steps.add(new Step("station-add-four", () -> server(p -> neighbors.add(Client.level(p), origin)),
+                () -> StationFixture.Neighbors.discovered(mc.player.containerMenu, true), 9, () -> capture("station-six", id)));
+        for (var side : Direction.values()) {
+            steps.add(new Step("station-side-" + side.name().toLowerCase(java.util.Locale.ROOT), () -> stationButton(side),
+                    () -> StationFixture.side(mc.player.containerMenu, side), 7, () -> server(p -> require(
+                            StationFixture.side(p.containerMenu, side) && p.containerMenu.getCarried().isEmpty(),
+                            "Wrong server-side station neighbor " + side))));
+        }
+        steps.add(new Step("station-remove-four", () -> server(p -> neighbors.remove(Client.level(p), origin)),
+                () -> StationFixture.Neighbors.discovered(mc.player.containerMenu, false), 9, () -> {}));
+    }
+
     private void stationControls(String name, String id) {
         boolean slab = name.equals("station-slab");
         steps.add(new Step(name + "-menu", () -> {}, () -> StationFixture.menu(mc.player.containerMenu, slab), 6, () -> {}));
@@ -5147,6 +5165,7 @@ final class NativeReference {
             steps.add(new Step("station-west", () -> {}, () -> StationFixture.side(mc.player.containerMenu, Direction.WEST), 6, () -> {}));
             steps.add(new Step("station-east", () -> stationButton(Direction.EAST),
                 () -> StationFixture.side(mc.player.containerMenu, Direction.EAST), 8, () -> capture("station-east", id)));
+            stationReopen(id);
             steps.add(new Step("station-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
                 () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
                     && mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> {}));
