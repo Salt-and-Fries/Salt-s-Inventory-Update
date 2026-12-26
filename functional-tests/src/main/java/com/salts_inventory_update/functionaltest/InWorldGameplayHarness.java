@@ -16018,7 +16018,7 @@ public final class InWorldGameplayHarness {
                 .findFirst().orElseThrow(() -> new IllegalStateException("Missing iron sulfur JEI tab"));
             call(screen(), "selectRecipeBrowserCategory", window, category);
         }, 10);
-        add("sulfur-layout", () -> {}, () -> true, () -> {
+        add("sulfur-layout", () -> hudPointerAt(12, 12), () -> true, () -> {
             var window = windowKind("JEI");
             var category = call(screen(), "selectedRecipeBrowserCategory", window);
             var visible = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);

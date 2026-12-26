@@ -72,10 +72,10 @@
     },
     "neoforge": {
       "project_id": "538392",
-      "version_id": "10525651",
-      "filename": "modonomicon-26.1.2-neoforge-2.27.0.jar",
-      "size": 3572063,
-      "sha512": "7252488ee16b4671d6edb97004198c5d77b71fb2f2239760f3c617c32580b8f683c1cde2810a8cac2786709e1075d837ebac729abc695a0bb358671df1f090b2",
+      "version_id": "10414142",
+      "filename": "modonomicon-26.1.2-neoforge-2.26.0.jar",
+      "size": 3560678,
+      "sha512": "50d5a7c4f189e26e4a9e3423cbe942de5e4988665328e20c89e3a42de5eea310d134651391c778061a1572ba7028fe43563ccd58ece7ee0b33f69f60d0499baa",
       "curseforge": true
     }
   },

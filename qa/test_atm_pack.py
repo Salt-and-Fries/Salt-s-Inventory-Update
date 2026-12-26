@@ -29,6 +29,19 @@ class ClientPreparation(unittest.TestCase):
                "> Could not GET 'https://maven.fabricmc.net/net/fabricmc/foo.pom'. "
                "Received status code 502 from server: Bad Gateway\n")
 
+    def test_auto_trader_desktop_exercises_pack_mouse_tweaks(self):
+        for mc, mod_version, release in (("1.21.1", "2.26.1", 5637846), ("26.1.2", "2.31", 7840778)):
+            for original in (False, True):
+                with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
+                      patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                      patch.object(client.fabric, "download"), patch.object(client, "EVIDENCE", Path(root))):
+                    _, _, expected = client.prepare(f"villagers-{mc}", Path(root), reference=original)
+                    mouse = [call.args[0]["file"] for call in download.call_args_list if call.args[0]["project"] == 60089]
+                    self.assertEqual(mouse, [] if original else [release])
+                    self.assertEqual(expected.get("mousetweaks"), None if original else mod_version)
+                    self.assertIn("easy_villagers", expected)
+                    self.assertIn("easy_piglins", expected)
+
     def test_gateway_error_keeps_initial_log_and_retries_only_once(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(client, "_run_gradle") as run, \
                 patch.object(client.time, "sleep"):
@@ -92,7 +105,7 @@ class BookPins(unittest.TestCase):
     def test_modonomicon_reader_and_forge_materials(self):
         book = client.PANELS["modonomicon"]
         releases = {"1.20.1": 7446143, "1.21.1": 10412313, "1.21.11": 7925575,
-                    "26.1.2": 10525651, "26.2": 8806201, "26.3": 10120974}
+                    "26.1.2": 10414142, "26.2": 8806201, "26.3": 10120974}
         for version, release in releases.items():
             with self.subTest(version=version), patch.object(pack, "download") as download:
                 self.assertIn("modonomicon-" + version, reference.PROFILES)
@@ -100,6 +113,9 @@ class BookPins(unittest.TestCase):
                 files = [call.args[0] for call in download.call_args_list]
                 self.assertEqual(files, receipt["files"])
                 pins = {538392: release}
+                if version in ("1.21.1", "26.1.2"):
+                    lock = pack.read_lock("atm10" if version == "1.21.1" else "atm11")
+                    self.assertEqual(files, [pin for pin in lock["files"] if pin["project"] == 538392])
                 modules = {"modonomicon"}
                 if version == "1.20.1":
                     pins.update({430636: 9530571, 388172: 9842853, 238222: 9882487, 1689768: 10459375})
