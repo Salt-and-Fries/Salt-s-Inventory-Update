@@ -1026,7 +1026,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "fly":
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
         required.update({"fly-filter-server", "fly-filter-cleared", "fly-schedule-saved"})
-        frames.update({"fly-schedule-editor", "fly-schedule-entry"})
+        frames.update({"fly-schedule-editor", "fly-schedule-named", "fly-schedule-entry", "fly-cannon-settings",
+                       "fly-gauge-filled", "fly-blueprint-filled", "fly-frog-address", "fly-post-address"})
+        required.update({"fly-cannon-authority", "fly-gauge-server", "fly-blueprint-server",
+                         "fly-frog-saved", "fly-post-saved"})
         required.update({"fly-toolbox-deposit-server", "fly-toolbox-withdraw-server"})
         required.update(label + "-artwork" for label in menus)
         frames.update({"fly-filter-deny", "fly-toolbox-deposit", "fly-toolbox-withdraw"})

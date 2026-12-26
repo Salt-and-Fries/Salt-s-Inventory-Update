@@ -5121,6 +5121,9 @@ public final class InWorldGameplayHarness {
             }
         }
         if (label.equals("fly-toolbox")) flyToolbox();
+        if (label.equals("fly-cannon")) flyCannon();
+        if (label.equals("fly-frog") || label.equals("fly-post")) flyAddress(label);
+        if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
         if(label.equals("ae2-sky_stone_chest")) {
             var gestures = SCENARIO.equals("atm10") || SCENARIO.equals("atm11") ? new PackMouseProbe() : null;
             if (gestures != null) gestures.wheel();
@@ -5135,6 +5138,9 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
+                () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals("gg-magmatic")) addMagmaticCycle(position);
         if (blockId.equals(EquipmentFixture.CHEST))
             addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
@@ -7452,34 +7458,70 @@ public final class InWorldGameplayHarness {
         add("fly-schedule-add", () -> clickProjected(new DesktopWindowBounds(43, 25, 16, 15), -1),
                 () -> field(flyScreen(), "editingDestination") != null,
                 () -> capture("fly-schedule-editor"), 8);
+        add("fly-schedule-station", () -> {
+            clickProjected(new DesktopWindowBounds(120, 89, 16, 10), -1);
+            CreativeInput.type(screen(), "Depot", false);
+        }, () -> ((net.minecraft.client.gui.screens.Screen) flyScreen()).children().stream()
+                .anyMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox box
+                        && box.getValue().equals("Depot")), () -> capture("fly-schedule-named"), 5);
         add("fly-schedule-accept", () -> flyButton("editorConfirm"),
                 () -> field(flyScreen(), "editingDestination") == null
                         && ((List<?>) field(field(flyScreen(), "schedule"), "entries")).size() == 1,
                 () -> capture("fly-schedule-entry"), 8);
     }
 
-    private static void flyFilter() {
-        addTankInventory("fly-filter");
-        add("fly-filter-seed", () -> server(() -> {
+    private static void flyCannon() {
+        boolean[] before = new boolean[1];
+        add("fly-cannon-settings", () -> {
+            before[0] = (boolean) field(field(currentSession().menu(), "contentHolder"), "skipMissing");
+            flyButton("showSettingsButton");
+        }, () -> Boolean.FALSE.equals(call(flyScreen(), "placementSettingsHidden")), () -> {}, 8);
+        add("fly-cannon-skip", () -> flyButton("skipMissingButton"),
+                () -> (boolean) field(field(currentSession().menu(), "contentHolder"), "skipMissing") != before[0],
+                () -> capture("fly-cannon-settings"), 8);
+        add("fly-cannon-check", () -> server(() ->
+                (boolean) field(field(serverMenu(), "contentHolder"), "skipMissing") != before[0]),
+                InWorldGameplayHarness::taskDone, () -> check("fly-cannon-authority", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void flyAddress(String label) {
+        add(label + "-pencil", () -> {
+            var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
+            clickAt(context.windowX() + 130, context.contentY() - 7);
+        }, () -> ((net.minecraft.client.gui.components.EditBox) field(flyScreen(), "addressBox")).isFocused(),
+                () -> {}, 6);
+        add(label + "-address", () -> CreativeInput.type(screen(), "Harbor", false),
+                () -> ((net.minecraft.client.gui.components.EditBox) field(flyScreen(), "addressBox")).getValue().equals("Harbor"),
+                () -> capture(label + "-address"), 6);
+    }
+
+    private static void flyGhost(String label) {
+        addTankInventory(label);
+        add(label + "-seed", () -> server(() -> {
             player().getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
             player().inventoryMenu.broadcastFullState();
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.DIAMOND), () -> {}, 6);
-        add("fly-filter-deny", () -> clickProjected(new DesktopWindowBounds(18, 75, 18, 18), -1),
+        if (label.equals("fly-filter")) add("fly-filter-deny",
+                () -> clickProjected(new DesktopWindowBounds(18, 75, 18, 18), -1),
                 () -> (boolean) field(currentSession().menu(), "blacklist"), () -> {}, 6);
-        add("fly-filter-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
-        add("fly-filter-copy", () -> clickSlot(36, left()),
+        add(label + "-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add(label + "-copy", () -> clickSlot(36, left()),
                 () -> carried() == 3 && currentSession().menu().getSlot(36).getItem().is(Items.DIAMOND),
                 () -> {}, 6);
-        add("fly-filter-return", () -> pickPlayer(9), () -> carried() == 0,
-                () -> capture("fly-filter-deny"), 6);
-        add("fly-filter-check", () -> server(() -> {
+        add(label + "-return", () -> pickPlayer(9), () -> carried() == 0,
+                () -> capture(label.equals("fly-filter") ? "fly-filter-deny" : label + "-filled"), 6);
+        add(label + "-authority", () -> server(() -> {
             var menu = serverMenu();
             var source = player().getInventory().getItem(9);
-            return (boolean) field(menu, "blacklist") && menu.getSlot(36).getItem().is(Items.DIAMOND)
-                    && source.is(Items.DIAMOND) && source.getCount() == 3 && menu.getCarried().isEmpty()
-                    && player().containerMenu == player().inventoryMenu;
-        }), InWorldGameplayHarness::taskDone, () -> check("fly-filter-server", Boolean.TRUE.equals(task.join())), 5);
+            return (!label.equals("fly-filter") || (boolean) field(menu, "blacklist"))
+                    && player().containerMenu == player().inventoryMenu && menu.getSlot(36).getItem().is(Items.DIAMOND)
+                    && source.is(Items.DIAMOND) && source.getCount() == 3 && menu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void flyFilter() {
+        flyGhost("fly-filter");
         add("fly-filter-clear", () -> clickProjected(new DesktopWindowBounds(152, 75, 18, 18), -1),
                 () -> !currentSession().menu().getSlot(36).hasItem(), () -> {}, 6);
         add("fly-filter-reset", () -> server(() -> !serverMenu().getSlot(36).hasItem()
@@ -24339,7 +24381,8 @@ public final class InWorldGameplayHarness {
             var owner = player();
             var stack = owner.getMainHandItem();
             Object saved = call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
-            return saved != null && ((List<?>) field(saved, "entries")).size() == 1
+            var entries = saved == null ? List.of() : (List<?>) field(saved, "entries");
+            return entries.size() == 1 && "Depot".equals(call(field(entries.get(0), "instruction"), "getFilter"))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
