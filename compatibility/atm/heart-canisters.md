@@ -67,5 +67,30 @@ binds the actual opening stack and lets BHC serialize into that stack. The
 Forge probe changes the selected slot to stone before closing the blade and
 checks the reopened blade and untouched stone.
 
-These focused results cover inventory interactions. They do not measure
-combat or health bonuses, simultaneous multiplayer use or every GUI scale.
+## Health and combat effects
+
+At `225e12e64` the two pack releases also exercised the socketed items outside their menus. Each desktop run passed 164 checks with 16 frames. Each original and desktop pair recorded the same server measurements.
+
+| NeoForge | Original | SIU | Blade health removed | Arrow base damage |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | [51952029028](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51952029028) | [51952025135](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51952025135) | 8 to 9 | 2 to 2.5 |
+| 26.1.2 | [51952036727](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51952036727) | [51952033009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51952033009) | 8 to 9 | 2 to 2.5 |
+
+* Both amulets were equipped through the real Curios slot after inserting one red canister. Maximum health rose by two and returned to baseline on removal. The desktop puts the equipped icon above Character while the publisher puts it beside the player inventory.
+* The character struck a fresh iron golem with the same blade before and after socketing. The bow fired one arrow into the stone platform at full draw in each state. Reading the projectile's base damage on the server avoids random critical damage and rounding. Both clients consumed exactly one arrow per shot.
+* The menu pairs retain the red canister in the top arm of the amulet cross, the uppermost cell of the blade and the offset cell beside the bow's other three tiers. The loaded weapon frames show the same reticle target and full draw on the ordinary HUD.
+
+These figures use publisher defaults. Simultaneous multiplayer, custom damage settings and every possible GUI scale were outside the focused runs.
+
+## Other amulet releases
+
+Both amulets also passed the reversible two-point health check through Curios on the four other releases. On Forge the equipped strip contains one slot. The newer releases show both rows of the native equipment bank side by side above Character. The blade retains all four tier indicators and the modern bow keeps its offset red cell. On 26.3 the tests also trigger the bow's real punch event during desktop camera control. Forge has no Vigor Bow.
+
+| Target | Original | Desktop | Checks and frames |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51951086444](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51951086444) | [51952021104](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51952021104) | 121 and 10 |
+| NeoForge 1.21.11 | [51953895325](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953895325) | [51953891825](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953891825) | 144 and 12 |
+| NeoForge 26.2 | [51953902223](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953902223) | [51953898936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953898936) | 144 and 12 |
+| NeoForge 26.3 | [51953909725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953909725) | [51953905821](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953905821) | 154 and 12 |
+
+The Forge original used `db6b68019` and its desktop used `225e12e64`. Three earlier desktop launches stopped at the JVM constant pool limit in the shared QA harness. Grouping the machine, equipment, security and canister scenarios into nested classes left each set of callbacks in its own constant pool. The remaining three pairs above used `3fcf2914c`.
