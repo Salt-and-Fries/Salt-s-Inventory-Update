@@ -684,7 +684,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(classicpipes.BLOCKS)
         frames.update(classicpipes.FRAMES)
         required.update(("classic-request-list", "classic-provider-server", "classic-request-server",
-                         "classic-request-sort", "classic-request-return", "classic-request-carpet-server"))
+                         "classic-request-sort", "classic-request-return", "classic-request-carpet-server",
+                         "classic-request-submitted", "classic-request-quantity-server"))
+        if loader == "neoforge" and mc in ("1.21.1", "26.1.2"):
+            frames.update(("classic-jei", "classic-jei-preview", "classic-ghost-drag", "classic-ghost-applied"))
+            required.update(("classic-jei-target", "classic-jei-server", "classic-jei-stale",
+                             "classic-ghost-cancelled", "classic-ghost-server", "classic-ghost-click"))
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "dire":
         menus = set(dire.BLOCKS) | set(dire.ITEMS)

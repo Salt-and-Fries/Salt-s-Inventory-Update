@@ -5489,6 +5489,13 @@ public final class InWorldGameplayHarness {
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
+        boolean pipeCatalog = SCENARIO.equals("classicpipes")
+                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei");
+        if (pipeCatalog && label.equals("classic-routing"))
+            addCatalogSample("classic-ghost", Items.CRAFTING_TABLE, "crafting table", 0);
+        var pipeRecipe = pipeCatalog && label.equals("classic-recipe")
+                ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
+        if (pipeRecipe != null) classicRecipe(pipeRecipe);
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
         if (label.equals("sushi-roller")) {
@@ -6120,12 +6127,8 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
             }
         }
-        if (assembler != null) add("ie-jei-expired", () -> {
-            assembler[0].transfer().accept(false);
-            assembler[0] = null;
-            server(() -> player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty());
-        }, InWorldGameplayHarness::taskDone, () -> check("ie-jei-stale", Boolean.TRUE.equals(task.join())
-                && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0), 6);
+        if (assembler != null) stalePattern("ie-jei", assembler);
+        if (pipeRecipe != null) stalePattern("classic-jei", pipeRecipe);
         if (extreme != null) ReactorProbe.restore(label, extreme);
         if (factory != null) add(label + "-dismantle", () -> server(() -> {
             factory.restore(serverLevel(), position.get());
@@ -13712,6 +13715,19 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("classic-provider-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void classicRecipe(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+        var point = nativeCraftingButton("classic-jei", Items.IRON_BLOCK, true, transfer);
+        add("classic-jei-fill", () -> clickAt(point[0], point[1]),
+                () -> ClassicPipeFixture.ironPattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("classic-jei-preview"), 12);
+        add("classic-jei-read", () -> server(() -> ClassicPipeFixture.ironPattern(serverMenu())
+                        && player().getInventory().countItem(Items.IRON_INGOT) == 0
+                        && player().getInventory().countItem(Items.IRON_BLOCK) == 0), InWorldGameplayHarness::taskDone,
+                () -> check("classic-jei-server", Boolean.TRUE.equals(task.join())), 5);
+        add("classic-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> windowKind("JEI") == null, () -> {}, 6);
+    }
+
     private static void classicRequest() {
         add("classic-request-list", () -> {}, () -> ClassicPipeFixture.listed(currentSession().menu(), 24), () -> {}, 4);
         add("classic-request-sort", () -> clickProjected(new DesktopWindowBounds(140, 205, 1, 1), -1),
@@ -13722,12 +13738,13 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && ClassicPipeFixture.listed(currentSession().menu(), 17),
                 () -> capture("classic-request-updated"), 7);
         var first = new DesktopWindowBounds(16, 44, 1, 1);
-        add("classic-request-open", () -> {
+        Runnable openAmount = () -> {
             var p = projectedPoint(first, -1);
             var view = screen();
             mouseOn(view, "mouseClicked", p[0], p[1], left(), 0, 0);
             mouseOn(view, "mouseReleased", p[0], p[1], left(), 0, 0);
-        }, () -> ClassicPipeFixture.amount(nativeScreen(), 1), () -> {}, 7);
+        };
+        add("classic-request-open", openAmount, () -> ClassicPipeFixture.amount(nativeScreen(), 1), () -> {}, 7);
         add("classic-request-amount", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 106, 30),
                 () -> ClassicPipeFixture.amount(nativeScreen(), 2), () -> capture("classic-request-amount"), 7);
         add("classic-request-return", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 45, 80),
@@ -13766,6 +13783,14 @@ public final class InWorldGameplayHarness {
         }, () -> ClassicPipeFixture.carpet(currentSession().menu(), 3), () -> capture("classic-request-filtered"), 14);
         add("classic-request-count", () -> server(() -> ClassicPipeFixture.withdrawn(serverLevel(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("classic-request-carpet-server", Boolean.TRUE.equals(task.join())), 5);
+        add("classic-request-reopen", openAmount, () -> ClassicPipeFixture.amount(nativeScreen(), 1), () -> {}, 7);
+        add("classic-request-double", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 106, 30),
+                () -> ClassicPipeFixture.amount(nativeScreen(), 2), () -> {}, 7);
+        add("classic-request-submitted", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 125, 80),
+                () -> nativeScreen() instanceof InventoryDesktopScreen && currentSession().menu() == activeSession.menu()
+                        && ClassicPipeFixture.carpet(activeSession.menu(), 1), () -> {}, 14);
+        add("classic-request-stock-count", () -> server(() -> ClassicPipeFixture.carpetStock(serverLevel(), origin, 1)),
+                InWorldGameplayHarness::taskDone, () -> check("classic-request-quantity-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void laserNodeControls() {
@@ -18533,6 +18558,16 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Native slot " + slot + " not hittable at " + x + "," + y);
         }
         return new double[]{x, y};
+    }
+
+    private static void stalePattern(String label,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] action) {
+        add(label + "-expired", () -> {
+            action[0].transfer().accept(false);
+            action[0] = null;
+            server(() -> player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty());
+        }, InWorldGameplayHarness::taskDone, () -> check(label + "-stale", Boolean.TRUE.equals(task.join())
+                && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0), 6);
     }
 
     private static double[] nativeCraftingButton(String label, net.minecraft.world.item.Item result, boolean ready,

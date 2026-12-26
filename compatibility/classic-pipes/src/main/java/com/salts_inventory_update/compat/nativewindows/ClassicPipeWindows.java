@@ -52,6 +52,15 @@ public final class ClassicPipeWindows {
 
         @Override public boolean supportsGhostIngredients() { return ClassicPipeMenus.filter(name); }
 
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof NativeCraftingOwner target && context instanceof DesktopNativeContext<?, ?> owner)
+                target.siu$recipeOwner(owner);
+        }
+
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
+        }
+
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             return layout(name);
         }

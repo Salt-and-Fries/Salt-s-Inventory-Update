@@ -114,6 +114,7 @@
     "ForceInfuserGuideMixin",
     "SilentMachineTextMixin",
     "ClassicPipeAmountMixin",
+    "ClassicPipeRecipeMixin",
     "ClassicPipePageMixin",
     "KitchenScreenMixin",
     "GadgetNameFieldMixin",

@@ -69,4 +69,8 @@ def stage(version, game):
     name = f"{MOD}-{loader}-{version}-{release(version)}.jar"
     pin = {"project": 1351745, "file": file, "path": "mods/" + name, "size": size, "sha512": digest}
     pack.download(pin, game)
-    return runtime, {MOD: release(version)}, {"source": source, "files": [pin]}
+    expected, receipt = {MOD: release(version)}, {"source": source, "files": [pin]}
+    if source in ("atm10", "atm11"):
+        from . import catalog
+        catalog.stage(version, game, expected, receipt)
+    return runtime, expected, receipt

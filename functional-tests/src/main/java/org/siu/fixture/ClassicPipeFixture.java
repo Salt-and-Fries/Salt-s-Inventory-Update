@@ -82,6 +82,14 @@ public final class ClassicPipeFixture {
         return stack.is(Items.COAL) && stack.getCount() == 1;
     }
 
+    public static boolean ironPattern(AbstractContainerMenu menu) {
+        for (int i = 0; i < 10; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (!stack.is(i == 9 ? Items.IRON_BLOCK : Items.IRON_INGOT) || stack.getCount() != 1) return false;
+        }
+        return menu.getCarried().isEmpty();
+    }
+
     public static boolean provider(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
         var original = player.getInventory().getItem(9);
         return Boolean.TRUE.equals(inspect(level.getBlockEntity(pos), "shouldLeaveOne")) && sampled(menu)
@@ -161,13 +169,17 @@ public final class ClassicPipeFixture {
     }
 
     public static boolean withdrawn(ServerLevel level, BlockPos pos) {
+        return carpetStock(level, pos, 3);
+    }
+
+    public static boolean carpetStock(ServerLevel level, BlockPos pos, int remaining) {
         var barrel = (Container) level.getBlockEntity(pos.east(2));
         int count = 0;
         for (int i = 0; i < barrel.getContainerSize(); i++) {
             var stack = barrel.getItem(i);
             if (redCarpet(stack.getItem())) count += stack.getCount();
         }
-        return stock(level, pos, 16) && count == 3;
+        return stock(level, pos, 16) && count == remaining;
     }
 
     @SuppressWarnings("unchecked")

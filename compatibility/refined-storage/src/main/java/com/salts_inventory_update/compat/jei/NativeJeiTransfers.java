@@ -5,7 +5,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
-import java.lang.reflect.Field;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -22,24 +22,11 @@ import org.jspecify.annotations.Nullable;
 final class NativeJeiTransfers {
     private NativeJeiTransfers() {}
     private static final String AE_HANDLERS = "tamaized.ae2jeiintegration.integration.modules.jei.transfer.";
-    private static final String UNIVERSAL = "mezz.jei.library.recipes.UniversalRecipeTransferHandlerAdapter";
-    private static final ClassValue<Field> UNIVERSAL_HANDLER = new ClassValue<>() {
-        @Override protected Field computeValue(Class<?> adapter) {
-            try {
-                Field field = adapter.getDeclaredField("universalRecipeTransferHandler");
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException failure) {
-                throw new IllegalStateException("Cannot identify the JEI universal transfer provider", failure);
-            }
-        }
-    };
-
     static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu,
             IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
             Supplier<?> tooltipBuilder) {
         if (!(menu instanceof NativeRecipeMenu target) || !target.siu$hasRecipeTarget()) return null;
-        String name = nativeHandlerName(handler);
+        String name = NativeCraftingJei.nativeHandlerName(handler);
         if (target instanceof RefinedRecipeTarget) {
             boolean pattern = menu.getClass().getName().equals(
                     "com.refinedmods.refinedstorage.common.autocrafting.patterngrid.PatternGridContainerMenu");
@@ -64,17 +51,6 @@ final class NativeJeiTransfers {
         });
         return new RecipeBrowserTransferPlan(new RecipeBrowserTransferRect(rect.getX(), rect.getY(),
                 rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
-    }
-
-    private static String nativeHandlerName(IRecipeTransferHandler<?, ?> handler) {
-        // AE2's encoder and RS processing recipes are universal. Inspect its owner, then preview and
-        // activate through the same adapter that JEI returned for this menu.
-        if (!handler.getClass().getName().equals(UNIVERSAL)) return handler.getClass().getName();
-        try {
-            return UNIVERSAL_HANDLER.get(handler.getClass()).get(handler).getClass().getName();
-        } catch (IllegalAccessException failure) {
-            throw new IllegalStateException("Cannot read the JEI universal transfer provider", failure);
-        }
     }
 
     private static List<Component> nativeTransferTooltip(@Nullable IRecipeTransferError preview, String handler,

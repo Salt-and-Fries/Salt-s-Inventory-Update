@@ -126,6 +126,7 @@
     "SilentBlueprintInput",
     "ForceCardMenuMixin",
     "ClassicPipeAmountMixin",
+    "ClassicPipeRecipeMixin",
     "ClassicPipePageMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",
