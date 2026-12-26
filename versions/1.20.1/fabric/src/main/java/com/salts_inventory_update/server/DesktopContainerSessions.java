@@ -3943,6 +3943,7 @@ public final class DesktopContainerSessions {
         private boolean replacingPlayer;
         private int serverHandlerCallbackDepth;
         private boolean serverHandlerBroadcastPending;
+        private boolean inNativeCursorReceiver;
         private final TokenBucket operationRate = new TokenBucket(40.0D, 80.0D, System.nanoTime());
         private long lastClickSequence;
         private final TokenBucket resyncRate = new TokenBucket(1.0D, 1.0D, System.nanoTime());
@@ -4890,13 +4891,20 @@ public final class DesktopContainerSessions {
 
         @Override
         public void withNativeCursor(Runnable receiver) {
-            if (CURSOR_MUTATION_MENU.get() != null) throw new IllegalStateException("Nested native cursor action");
             requireCursorContext(this.player, this.sessions, this.session);
-            withCanonicalCarried(this.player, this.sessions, this.session.menu, () -> {
-                receiver.run();
-                requireCursorContext(this.player, this.sessions, this.session);
-                return null;
-            });
+            // Legacy dispatch mirrors the cursor for the entire payload callback.
+            // Only recursion into a second native receiver is illegal.
+            if (this.sessions.inNativeCursorReceiver) throw new IllegalStateException("Nested native cursor action");
+            this.sessions.inNativeCursorReceiver = true;
+            try {
+                withCanonicalCarried(this.player, this.sessions, this.session.menu, () -> {
+                    receiver.run();
+                    requireCursorContext(this.player, this.sessions, this.session);
+                    return null;
+                });
+            } finally {
+                this.sessions.inNativeCursorReceiver = false;
+            }
             broadcastChanges();
         }
 
