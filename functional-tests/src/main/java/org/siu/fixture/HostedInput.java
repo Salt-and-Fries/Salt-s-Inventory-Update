@@ -118,8 +118,17 @@ public final class HostedInput {
         void run() throws ReflectiveOperationException;
     }
 
+    /** Forge exposes the active key directly. Vanilla and Fabric expose its serialized binding. */
+    static InputConstants.Key key(KeyMapping mapping) throws ReflectiveOperationException {
+        try {
+            return (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        } catch (NoSuchMethodException vanilla) {
+            return InputConstants.getKey(mapping.saveString());
+        }
+    }
+
     static void click(KeyMapping mapping, Action consume) throws ReflectiveOperationException {
-        var previous = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        var previous = key(mapping);
         var temporary = InputConstants.getKey("key.keyboard.f23");
         try {
             mapping.setKey(temporary);
@@ -142,7 +151,7 @@ public final class HostedInput {
     /** Exercise the configured GLFW key through the game's normal key event handlers. */
     static void press(KeyMapping mapping) throws ReflectiveOperationException {
         requireHostedDisplay();
-        var key = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        var key = key(mapping);
         withKey(Class.forName("org.lwjgl.glfw.GLFW"), key.getValue(), () -> {});
     }
 
@@ -163,7 +172,7 @@ public final class HostedInput {
 
     /** Hold or release an existing binding across a hosted capture. */
     static void hold(KeyMapping mapping, boolean down) throws ReflectiveOperationException {
-        var key = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        var key = key(mapping);
         hold(key.getValue(), down);
     }
 

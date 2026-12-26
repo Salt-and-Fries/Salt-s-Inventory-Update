@@ -96,7 +96,7 @@ public final class RechiseledFixture {
     public static void open() {
         try {
             var key = (KeyMapping) Class.forName(ROOT + "RechiseledClient").getField("OPEN_CHISEL_KEY").get(null);
-            HostedInput.click(key, () -> {});
+            KeyMapping.click(HostedInput.key(key));
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot activate the Rechiseled open key", error);
         }
