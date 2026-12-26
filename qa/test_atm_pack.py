@@ -77,6 +77,19 @@ class ClientPreparation(unittest.TestCase):
                     self.assertEqual("jei" in expected, bool(catalogs))
                     self.assertEqual("mezz_config" in expected, bool(catalogs))
 
+    def test_advancement_tab_shares_character_with_both_pack_panels(self):
+        for mc, files in (("1.21.1", (5850587, 9153039, 9806453, 9006294)),
+                          ("26.1.2", (8569736, 8502256, 10293228, 9076588))):
+            for original in (True, False):
+                with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
+                      patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                      patch.object(client, "EVIDENCE", Path(root))):
+                    _, _, expected = client.prepare(f"advancements-{mc}", Path(root), reference=original)
+                    self.assertCountEqual([call.args[0]["file"] for call in download.call_args_list], files)
+                    self.assertEqual(set(expected), {"betteradvancements", "curios", "apothic_attributes", "placebo"})
+                    config = Path(root) / "game/config/betteradvancements-client.toml"
+                    self.assertEqual(config.read_text(encoding="utf-8"), "addInventoryButton = true\n")
+
     def test_wearables_pin_the_curios_provider_and_only_overlapping_accessories(self):
         for mc, release in (("1.20.1", 6418456), ("1.21.1", 9806453), ("1.21.11", 7642217),
                             ("26.1.2", 10293228), ("26.2", 10294098), ("26.3", 9822276)):

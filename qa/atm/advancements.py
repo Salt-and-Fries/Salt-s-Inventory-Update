@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, pack
+from . import attributes, curios, fabric, pack
 
 
 PACKS = {"1.21.1": ("atm10", "0.4.3.21"), "26.1.2": ("atm11", "0.6.0.76")}
@@ -38,7 +38,12 @@ def stage(version, game):
     lock = pack.read_lock(source)
     filename = f"BetterAdvancements-NeoForge-{version}-{release}.jar"
     pin, = [entry for entry in lock["files"] if entry["path"] == "mods/" + filename]
-    pack.download(pin, game)
-    return lock["neoforge"], {"betteradvancements": release}, {
-        "source": source, "files": [pin], "addInventoryButton": True,
-    }
+    # Exercise the opt-in tab next to the pack's left and upper panels.
+    # The normal full-pack profiles keep the player's original settings.
+    runtime, expected, receipt = attributes.stage(version, game)
+    _, provider, equipment = curios.resolve(version)
+    expected.update(betteradvancements=release, curios=provider)
+    for extra in (pin, *equipment["files"]):
+        pack.download(extra, game)
+        receipt["files"].append(extra)
+    return runtime, expected, {**receipt, "addInventoryButton": True}

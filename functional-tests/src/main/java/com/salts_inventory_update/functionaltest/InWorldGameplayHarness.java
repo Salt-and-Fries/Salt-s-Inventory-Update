@@ -27259,6 +27259,41 @@ public final class InWorldGameplayHarness {
             }, () -> taskDone() && infiniteItems() == creative, () -> {}, 6);
         }
 
+        private boolean fitted(AttributeProbe attributes, boolean enabled) {
+            var session = curiosSession();
+            if (session == null || !attributes.aligned() || (enabled ? !positioned() : widget() != null)) return false;
+            var panel = windowSession(session.sessionId());
+            Object owner = windowKind("CHARACTER");
+            return panel != null && number(panel, "x") == number(owner, "x")
+                && number(panel, "width") == number(owner, "width")
+                && number(panel, "y") + number(panel, "height") + 4 == (enabled ? center("Y") - 14 : number(owner, "y"))
+                && ((List<?>) call(session.menu(), "displayedSlots")).size() == 35;
+        }
+
+        private void combinedPanels() {
+            var attributes = new AttributeProbe();
+            add("advancements-attributes", () -> attributes.press("toggleBtn"), attributes::aligned, () -> {}, 8);
+            add("advancements-curios", () -> characterClick(32, 14), () -> curiosSession() != null,
+                () -> check("advancements-joined-fit", fitted(attributes, true)), 12);
+            add("advancements-joined", () -> {
+                beforeX = center("X");
+                moveQaWindow(windowKind("CHARACTER"), 224, 181);
+            }, () -> true, () -> {
+                check("advancements-joined-moved", center("X") != beforeX && fitted(attributes, true));
+                capture("advancements-joined");
+            }, 10);
+            add("advancements-hide", () -> option(false), () -> widget() == null, () -> {
+                check("advancements-hide-gap", fitted(attributes, false));
+                capture("advancements-no-tab");
+            }, 8);
+            add("advancements-show", () -> option(true), this::positioned,
+                () -> check("advancements-show-gap", fitted(attributes, true)), 8);
+            add("advancements-joined-close", () -> characterClick(32, 14),
+                () -> curiosSession() == null && positioned() && attributes.aligned(), () -> {}, 7);
+            add("advancements-joined-reopen", () -> characterClick(32, 14),
+                () -> fitted(attributes, true), this::point, 10);
+        }
+
         private void resumeInventory(String kind) {
             String label = "advancements-" + kind.toLowerCase(java.util.Locale.ROOT);
             add(label + "-open", () -> {
@@ -27276,9 +27311,12 @@ public final class InWorldGameplayHarness {
         }
 
         void schedule() {
+            boolean combined = loadedMods().containsKey("curios") && loadedMods().containsKey("apothic_attributes");
             add("advancements-seed", () -> server(() -> {
                 command("gamemode survival @a");
                 command("advancement grant @a until minecraft:story/mine_stone");
+                if (combined && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    call(curiosInventory(player()), "loadDatapacks");
                 return null;
             }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
             boolean missingTab = LEGACY && loadedMods().containsKey("fabricloader");
@@ -27318,6 +27356,7 @@ public final class InWorldGameplayHarness {
                 moveQaWindow(owner, 155, 70);
             }, () -> true, () -> check("advancements-move", positioned() && (center("X") != beforeX || center("Y") != beforeY)), 8);
             add("advancements-after-move", this::point, () -> true, () -> capture("advancements-moved"), 8);
+            if (combined) combinedPanels();
             add("advancements-secondary", () -> {
                 mouse("mouseClicked", center("X"), center("Y"), right(), 0, 0);
                 mouse("mouseReleased", center("X"), center("Y"), right(), 0, 0);

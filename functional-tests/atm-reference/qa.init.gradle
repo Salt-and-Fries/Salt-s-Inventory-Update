@@ -38,7 +38,8 @@ gradle.projectsEvaluated {
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
-    if (scenario in ['wearables', 'cloudcurios'] && !fabric)
+    if (!fabric && (scenario in ['wearables', 'cloudcurios']
+            || (scenario == 'advancements' && mc in ['1.21.1', '26.1.2'])))
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))
     if (scenario == 'cloudcurios')
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))
