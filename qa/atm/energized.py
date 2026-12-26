@@ -8,6 +8,7 @@ from . import fabric, pack
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 V2 = {"1.20.1", "1.21.11"}
+GUIDE = ("energy-book", "energy-book-next", "energy-book-back")
 
 
 STATIONS = (

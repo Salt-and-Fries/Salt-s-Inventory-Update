@@ -18,6 +18,27 @@ public final class EnergizedFixture {
     private EnergizedFixture() {}
 
     public static final String TELEPORTER = "energizedpower:inventory_teleporter";
+    public static final String BOOK = "energizedpower:energized_power_book";
+    public static final String READER = "me.jddev0.ep.screen.EnergizedPowerBookScreen";
+
+    public static boolean page(Object screen, int index) {
+        if (screen == null || !screen.getClass().getName().equals(READER)) return false;
+        try {
+            return field(screen, "currentPage").equals(index);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read EP guide page", error);
+        }
+    }
+
+    public static void turn(Object screen, boolean forward, java.util.function.BiConsumer<Integer, Integer> click) {
+        try {
+            var button = (net.minecraft.client.gui.components.AbstractWidget) field(screen,
+                    forward ? "forwardButton" : "backButton");
+            click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot find EP guide page control", error);
+        }
+    }
 
     // The publisher's 1.21.1 line is newer than its 1.21.11 port.
     public static boolean version3(String minecraft) {
@@ -207,17 +228,18 @@ public final class EnergizedFixture {
             }
         }
 
-        private static Object field(Object owner, String name) throws ReflectiveOperationException {
-            for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-                try {
-                    var f = type.getDeclaredField(name);
-                    f.setAccessible(true);
-                    return f.get(owner);
-                } catch (NoSuchFieldException inherited) {
-                    // Fields live on each machine's nearest common tier.
-                }
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                var f = type.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(owner);
+            } catch (NoSuchFieldException inherited) {
+                // Fields live on each machine's nearest common tier.
             }
-            throw new NoSuchFieldException(name);
         }
+        throw new NoSuchFieldException(name);
     }
 }

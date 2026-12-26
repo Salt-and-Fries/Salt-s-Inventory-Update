@@ -837,6 +837,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             "-client-lock", "-server-lock", "-restored", "-server-restored", "-released"))
         frames.update(name + "-loaded" for name in energized.ITEMS)
         frames.update(energized.controls(mc))
+        frames.update(energized.GUIDE)
+        required.add("energy-book-return")
         required.update(name + "-server" for name in energized.controls(mc))
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)

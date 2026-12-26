@@ -326,6 +326,8 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("energized"))
+            standaloneItem("energy-book", EnergizedFixture.BOOK, "EnergizedPowerBookScreen");
         if (plan.items.containsKey("logic-array")) noteBoard();
         if (plan.scenario.equals("engineering")) crateCart();
         if (plan.scenario.equals("colony")) {
@@ -1328,6 +1330,12 @@ final class NativeReference {
         steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals(screen),
                 9, () -> captureStandalone(label, book)));
+        if (book.equals(EnergizedFixture.BOOK)) for (boolean next : List.of(true, false)) {
+            String page = next ? "energy-book-next" : "energy-book-back";
+            steps.add(new Step(page, () -> EnergizedFixture.turn(Client.screen(mc), next,
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                    () -> EnergizedFixture.page(Client.screen(mc), next ? 1 : 0), 6, () -> captureStandalone(page, book)));
+        }
         steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }

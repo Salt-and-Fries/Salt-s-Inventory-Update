@@ -8059,6 +8059,7 @@ public final class InWorldGameplayHarness {
                 addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
             addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
+            addEnergyGuide();
             return;
         }
         if (SCENARIO.equals("railfleet")) {
@@ -9187,6 +9188,27 @@ public final class InWorldGameplayHarness {
             closeWindows();
             server(() -> { command("gamemode survival @a"); return null; });
         }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
+    }
+
+    private static void addEnergyGuide() {
+        var book = (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.BOOK);
+        add("energy-book-equip", () -> server(() -> {
+            player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(book));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(book), () -> {}, 6);
+        add("energy-book-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> EnergizedFixture.page(nativeScreen(), 0) && sessions().isEmpty(), () -> capture("energy-book"), 9);
+        for (boolean next : List.of(true, false)) {
+            String label = next ? "energy-book-next" : "energy-book-back";
+            add(label, () -> EnergizedFixture.turn(nativeScreen(), next, (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> EnergizedFixture.page(nativeScreen(), next ? 1 : 0), () -> capture(label), 6);
+        }
+        add("energy-book-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                () -> check("energy-book-return", sessions().isEmpty() && mc.player.getMainHandItem().is(book)
+                        && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
     }
 
     private static void addEnergyPattern(String label) {
