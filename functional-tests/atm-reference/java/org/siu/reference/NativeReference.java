@@ -97,6 +97,7 @@ import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.AetherIIControls;
 import org.siu.fixture.BumblezoneFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
@@ -275,6 +276,7 @@ final class NativeReference {
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("aether")) aetherCloud();
+        if (plan.scenario.equals("aetherii")) guidebook();
         if (plan.scenario.equals("cloudcurios")) {
             aetherCloud();
             wearableScreen("wearables-curios", "g", "CuriosScreen");
@@ -3537,6 +3539,60 @@ final class NativeReference {
             () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.RING)),
             5, () -> {}));
         close("cloud", false);
+    }
+
+    private void guidebook() {
+        steps.add(new Step("aetherii-gloves", () -> server(p -> AetherIIControls.seedGloves(p, Client::item)),
+                () -> pending.isDone() && mc.player.getInventory().getItem(9).getCount() == 1, 5, () -> {}));
+        steps.add(new Step("aetherii-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> capture("aetherii-inventory", "")));
+        steps.add(new Step("aetherii-guidebook",
+                () -> AetherIIControls.button(Client.screen(mc), plan.minecraft, "GuidebookButton", 0),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("GuidebookEquipmentScreen")
+                        && mc.player.containerMenu != mc.player.inventoryMenu, 8, () -> capture("aetherii-guidebook", "")));
+        for (boolean equip : new boolean[]{true, false}) {
+            var label = equip ? "aetherii-equip" : "aetherii-return";
+            steps.add(new Step(label + "-take", () -> Client.click(containerScreen(),
+                    equip ? playerSource(9) : AetherIIControls.gloves(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+            steps.add(new Step(label, () -> Client.click(containerScreen(),
+                    equip ? AetherIIControls.gloves(mc.player.containerMenu) : playerSource(9)),
+                    () -> AetherIIControls.equipped(mc.player, equip), 6, () -> capture(label, "")));
+            steps.add(new Step(label + "-server", () -> server(p -> require(AetherIIControls.equipped(p, equip),
+                    "Incorrect server handwear after " + label)), () -> pending.isDone(), 3, () -> {}));
+            if (equip) for (boolean discover : new boolean[]{true, false}) {
+                String tab = discover ? "aetherii-discovery" : "aetherii-equipment";
+                String target = discover ? "GuidebookDiscoveryScreen" : "GuidebookEquipmentScreen";
+                steps.add(new Step(tab, () -> AetherIIControls.button(Client.screen(mc), plan.minecraft,
+                        "GuidebookTab", discover ? 1 : 0), () -> Client.screen(mc) != null
+                        && target.equals(Client.screen(mc).getClass().getSimpleName())
+                        && AetherIIControls.equipped(mc.player, true), 8, () -> captureMenuDialog(tab, "")));
+            }
+        }
+        close("aetherii-guidebook", false);
+    }
+
+    private void arkeniumForge(String id) {
+        steps.add(new Step("aetherii-forge-stock", () -> server(p -> AetherIIControls.seedForge(p, p.containerMenu, Client::item)),
+                () -> pending.isDone() && AetherIIControls.ready(mc.player.containerMenu), 10, () -> {}));
+        steps.add(new Step("aetherii-forge-tier", () -> Client.click(containerScreen(), 129, 120),
+                () -> screenField(containerScreen(), "selectedTier") != null, 6, () -> capture("aetherii-forge-tier", id)));
+        steps.add(new Step("aetherii-forge-upgrade", () -> Client.click(containerScreen(), 140, 73),
+                () -> AetherIIControls.upgraded(mc.player.containerMenu), 10, () -> capture("aetherii-forge-upgrade", id)));
+        steps.add(new Step("aetherii-forge-pick", () -> Client.click(containerScreen(), playerSource(AetherIIControls.CHARM_SLOT)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+        steps.add(new Step("aetherii-forge-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(3)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(3).hasItem(), 6, () -> {}));
+        steps.add(new Step("aetherii-forge-lock", () -> Client.click(containerScreen(), 140, 73),
+                () -> AetherIIControls.locked(mc.player, mc.player.containerMenu), 8, () -> capture("aetherii-forge-lock", id)));
+        steps.add(new Step("aetherii-forge-locked", () -> server(p -> require(AetherIIControls.locked(p, p.containerMenu),
+                "The server did not lock the charm")), () -> pending.isDone(), 3, () -> {}));
+        steps.add(new Step("aetherii-forge-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+        steps.add(new Step("aetherii-forge-store", () -> Client.click(containerScreen(), playerSource(AetherIIControls.CHARM_SLOT)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("aetherii-forge-collected", () -> server(p -> require(AetherIIControls.collected(p, p.containerMenu),
+                "The upgraded sword or embedded charm was lost or duplicated")), () -> pending.isDone(), 3, () -> {}));
     }
 
     private void aetherCycle(String name, String id, AetherFixture.Cycle cycle) {
@@ -7407,6 +7463,7 @@ final class NativeReference {
         if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
         var cycle = AetherFixture.Cycle.find(plan.scenario, id);
         if (cycle != null) aetherCycle(name, id, cycle);
+        if (name.equals("aetherii-arkenium_forge")) arkeniumForge(id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {

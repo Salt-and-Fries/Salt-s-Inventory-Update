@@ -87,6 +87,7 @@ import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.AetherIIControls;
 import org.siu.fixture.BumblezoneFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
@@ -9908,6 +9909,64 @@ public final class InWorldGameplayHarness {
                 return stack.is(Items.IRON_SWORD) && stack.getCount() == 1
                         && stack.getHoverName().getString().contains("42");
             }), InWorldGameplayHarness::taskDone, () -> check("aetherii-forge-renamed", Boolean.TRUE.equals(task.join())), 5);
+            add("aetherii-forge-take-iron", () -> clickSlot(0, left()), () -> WearablesProbe.settled(1), () -> {}, 5);
+            add("aetherii-forge-store-iron", InWorldGameplayHarness::storeInPlayer, () -> WearablesProbe.settled(0), () -> {}, 5);
+            upgrade();
+        }
+
+        private static void upgrade() {
+            add("aetherii-forge-stock", () -> server(() -> {
+                AetherIIControls.seedForge(player(), serverMenu(), AetherProbe::item);
+                return null;
+            }), () -> taskDone() && AetherIIControls.ready(currentSession().menu()), () -> {}, 10);
+            add("aetherii-forge-tier", () -> clickProjected(new DesktopWindowBounds(119, 110, 20, 20), -1),
+                    () -> field(field(field(activeWindow, "apiState"), "screen"), "selectedTier") != null,
+                    () -> capture("aetherii-forge-tier"), 6);
+            Runnable forge = () -> clickProjected(new DesktopWindowBounds(130, 63, 20, 20), -1);
+            add("aetherii-forge-upgrade", forge, () -> WearablesProbe.settled(0)
+                    && AetherIIControls.upgraded(currentSession().menu()), () -> capture("aetherii-forge-upgrade"), 10);
+            add("aetherii-forge-pick", () -> pickPlayer(AetherIIControls.CHARM_SLOT),
+                    () -> WearablesProbe.settled(1), () -> {}, 5);
+            add("aetherii-forge-insert", () -> clickSlot(3, left()),
+                    () -> WearablesProbe.settled(0) && currentSession().menu().getSlot(3).hasItem(), () -> {}, 6);
+            add("aetherii-forge-lock", forge, () -> WearablesProbe.settled(0)
+                    && AetherIIControls.locked(mc.player, currentSession().menu()), () -> capture("aetherii-forge-lock"), 8);
+            add("aetherii-forge-locked", () -> server(() -> AetherIIControls.locked(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-forge-lock-server", Boolean.TRUE.equals(task.join())), 3);
+            add("aetherii-forge-take", () -> clickSlot(0, left()), () -> WearablesProbe.settled(1), () -> {}, 5);
+            add("aetherii-forge-store", () -> pickPlayer(AetherIIControls.CHARM_SLOT),
+                    () -> WearablesProbe.settled(0), () -> {}, 5);
+            add("aetherii-forge-collected", () -> server(() -> AetherIIControls.collected(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-forge-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void gloveSlot(boolean source) {
+            var menu = mc.player.containerMenu;
+            var slot = source ? menu.slots.stream().filter(s -> s.container == mc.player.getInventory()
+                    && s.getContainerSlot() == 9).findFirst().orElseThrow() : AetherIIControls.gloves(menu);
+            var owner = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+            HostedInput.click(owner, VersionInfo.MINECRAFT_VERSION, number(owner, "leftPos") + slot.x + 8,
+                    number(owner, "topPos") + slot.y + 8);
+        }
+
+        private static void gloveActions() {
+            for (boolean equip : new boolean[]{true, false}) {
+                var label = equip ? "aetherii-equip" : "aetherii-return";
+                add(label + "-take", () -> gloveSlot(equip),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, () -> {}, 5);
+                add(label, () -> gloveSlot(!equip), () -> AetherIIControls.equipped(mc.player, equip),
+                        () -> capture(label), 6);
+                add(label + "-check", () -> server(() -> AetherIIControls.equipped(player(), equip)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+                if (equip) for (boolean discover : new boolean[]{true, false}) {
+                    String tab = discover ? "aetherii-discovery" : "aetherii-equipment";
+                    String target = discover ? "GuidebookDiscoveryScreen" : "GuidebookEquipmentScreen";
+                    add(tab, () -> AetherIIControls.button(nativeScreen(), VersionInfo.MINECRAFT_VERSION,
+                            "GuidebookTab", discover ? 1 : 0), () -> nativeScreen() != null
+                            && target.equals(nativeScreen().getClass().getSimpleName())
+                            && AetherIIControls.equipped(mc.player, true), () -> capture(tab), 8);
+                }
+            }
         }
 
         private static Object button() {
@@ -9922,6 +9981,10 @@ public final class InWorldGameplayHarness {
         private static int coord(String method) { return (int)call(button(), method); }
 
         void schedule() {
+            add("aetherii-gloves", () -> server(() -> {
+                AetherIIControls.seedGloves(player(), AetherProbe::item);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1, () -> {}, 5);
             add("aetherii-inventory-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {
                     check("aetherii-native-widget", button().getClass().getSimpleName().equals("GuidebookButton")
@@ -9950,6 +10013,7 @@ public final class InWorldGameplayHarness {
             add("aetherii-server", () -> server(() -> player().containerMenu != player().inventoryMenu
                     && player().containerMenu.getType() == registryValue("MENU", "aether_ii:guidebook")),
                 InWorldGameplayHarness::taskDone, () -> check("aetherii-guidebook-server", Boolean.TRUE.equals(task.join())), 4);
+            gloveActions();
             add("aetherii-dismiss", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && (nativeScreen() == null || screen() != null),
                     () -> check("aetherii-guidebook-close", sessions().isEmpty()), 8);

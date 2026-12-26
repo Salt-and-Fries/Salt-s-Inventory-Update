@@ -9,6 +9,10 @@ BLOCKS = {"aetherii-" + key: "aether_ii:" + key for key in (
 PROCESSING = {"aetherii-" + key for key in ("holystone_smoker", "amber_hourglass", "altar", "alkahest_purifier")}
 CYCLES = {label + "-" + state: BLOCKS[label] for label in PROCESSING
           for state in ("recipes", "placed", "burning", "advanced", "finished")}
+FORGE = {"aetherii-forge-tier", "aetherii-forge-upgrade", "aetherii-forge-lock"}
+BOOK = {label: "com.aetherteam.aetherii.client.gui.screen.guidebook.Guidebook"
+        + ("DiscoveryScreen" if label == "aetherii-discovery" else "EquipmentScreen")
+        for label in ("aetherii-guidebook", "aetherii-equip", "aetherii-return", "aetherii-discovery", "aetherii-equipment")}
 
 
 def stage(mc, game):

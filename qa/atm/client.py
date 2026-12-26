@@ -1119,10 +1119,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
         frames.update(aetherii.CYCLES)
+        frames.update(aetherii.FORGE)
+        frames.update(aetherii.BOOK)
+        required.update({"aetherii-equip-server", "aetherii-return-server", "aetherii-forge-lock-server",
+                         "aetherii-forge-server", "aetherii-guidebook-server"})
         required.update(name + suffix for name in aetherii.PROCESSING for suffix in ("-recipe-server", "-cycle-server"))
         frames.update({"aetherii-bench-choices", "aetherii-bench-result"})
         required.add("aetherii-bench-crafted")
-        frames.update({"aetherii-inventory", "aetherii-guidebook", "aetherii-forge-name", "aetherii-forge-applied",
+        frames.update({"aetherii-inventory", "aetherii-forge-name", "aetherii-forge-applied",
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
