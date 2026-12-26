@@ -92,6 +92,7 @@ import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
+import org.siu.fixture.CompactRoom;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -340,6 +341,7 @@ final class NativeReference {
                     "Viewer altered inventory")), () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 6, () -> {}));
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
+        if (plan.scenario.equals("compactrooms")) compactRooms();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
@@ -760,6 +762,39 @@ final class NativeReference {
         close(label, false);
         steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
+    }
+
+    private void compactRooms() {
+        boolean forge = plan.minecraft.equals("1.20.1");
+        String machine = CompactRoom.machine(forge);
+        if (forge) standaloneItem("room-guide", CompactRoom.DEVICE, "PersonalShrinkingDeviceScreen");
+        steps.add(new Step("room-place", () -> server(p -> CompactRoom.prepare(p, Client.level(p), origin,
+                        Client.block(machine), Client.item(CompactRoom.DEVICE), forge)),
+                () -> pending.isDone() && mc.level.getBlockState(origin).is(Client.block(machine))
+                        && mc.player.getMainHandItem().is(Client.item(CompactRoom.DEVICE)), 8, () -> {}));
+        steps.add(new Step("room-enter", () -> CompactRoom.useBlock(mc, origin),
+                () -> CompactRoom.inside(mc) && Client.screen(mc) == null, 24, () -> {}));
+        steps.add(new Step("room-exit", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> !CompactRoom.inside(mc) && mc.level != null && Client.screen(mc) == null, 16, () -> {}));
+        steps.add(new Step("room-clear", () -> server(CompactRoom::clearHand),
+                () -> pending.isDone() && mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+        steps.add(new Step("room-preview", () -> CompactRoom.useBlock(mc, origin), () -> CompactRoom.preview(Client.screen(mc)),
+                30, () -> captureStandalone("room-preview", machine)));
+        if (forge) {
+            steps.add(new Step("room-preview-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null, 7, () -> {}));
+            return;
+        }
+        steps.add(new Step("room-upgrades-open", () -> CompactRoom.requestUpgrades(Client.screen(mc)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu.slots.size() == 45,
+                9, () -> {}));
+        steps.add(new Step("room-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIAMOND_AXE), 6, () -> {}));
+        steps.add(new Step("room-apply", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> CompactRoom.installed(mc.player, mc.player.containerMenu), 7, () -> {}));
+        steps.add(new Step("room-upgrades", () -> server(p -> require(CompactRoom.installed(p, p.containerMenu),
+                "Missing tree cutter")), () -> pending.isDone(), 8, () -> capture("room-upgrades", machine)));
+        close("room-upgrades", false);
     }
 
     private void enderLinks() {
@@ -7263,6 +7298,7 @@ final class NativeReference {
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
                 : screen instanceof CreativeModeInventoryScreen ? "minecraft:creative"
                 : screen.getClass().getName().equals(CrashUtilitiesFixture.VIEWER) ? ""
+                : name.startsWith("fly-") ? org.siu.fixture.FlyMenu.key(menu)
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
