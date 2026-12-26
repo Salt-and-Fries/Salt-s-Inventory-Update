@@ -290,7 +290,11 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();
-        if (plan.scenario.equals("sticks") && loaded.containsKey("curios")) equippedStation();
+        if (plan.scenario.equals("sticks")) {
+            if (loaded.containsKey("curios")) equippedStation();
+            portableAnvil(false);
+            portableAnvil(true);
+        }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
@@ -1738,10 +1742,6 @@ final class NativeReference {
         close("stick-curio-reopened", false);
         steps.add(new Step("stick-curio-return", () -> server(PortableCrafting::unequip),
                 () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
-        if (List.of("1.20.1", "1.21.1", "26.1.2").contains(plan.minecraft)) {
-            portableAnvil(false);
-            portableAnvil(true);
-        }
     }
 
     private void portableAnvil(boolean lastUse) {
@@ -1762,7 +1762,7 @@ final class NativeReference {
         }, () -> mc.player.containerMenu.getSlot(0).hasItem() && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
         steps.add(new Step(name + "-edit", () -> {
             Client.click(containerScreen(), 130, 29);
-            CreativeInput.type(containerScreen(), "x", true);
+            CreativeInput.type(containerScreen(), "x", CreativeInput.classic(plan.minecraft));
         }, () -> PortableCrafting.renamed(mc.player.containerMenu.getSlot(2).getItem()), 8, () -> capture(name, id)));
         steps.add(new Step(name + "-take", () -> {
             if (lastUse) server(p -> PortableCrafting.wear(p, p.containerMenu));

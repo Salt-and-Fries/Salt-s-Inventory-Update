@@ -1,12 +1,15 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Run one real Data Center cycle with the orange wool queue selected through the editor. */
@@ -44,7 +47,7 @@ public enum NeuralCenter {
         }
     }
 
-    private static void buildShell(BlockEntity tile) {
+    private static void buildShell(BlockEntity tile) throws ReflectiveOperationException {
         var level = tile.getLevel();
         var controller = tile.getBlockPos();
         level.setBlock(controller, tile.getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST), 3);
@@ -54,11 +57,15 @@ public enum NeuralCenter {
                 for (int z = -3; z <= 3; z++) {
                     if (x == 0 && y == 0 && z == 0) continue;
                     boolean wall = x == 0 || x == 6 || Math.abs(z) == 3 || y == 5;
-                    var block = y == -1 ? Blocks.OBSIDIAN : wall ? Blocks.GLASS : Blocks.AIR;
+                    var block = y == -1 ? Blocks.OBSIDIAN : wall ? Blocks.BLACK_STAINED_GLASS : Blocks.AIR;
                     level.setBlock(controller.offset(x, y, z), block.defaultBlockState(), 3);
                 }
             }
         }
+        var layout = (java.util.Optional<?>) Class.forName("dev.shadowsoffire.hostilenetworks.multiblock.DataCenterShell")
+                .getMethod("findFor", BlockPos.class, BlockState.class, Level.class)
+                .invoke(null, controller, tile.getBlockState(), level);
+        if (layout.isEmpty()) throw new IllegalStateException("Hostile Networks rejected the supplied Data Center shell");
     }
 
     private static void charge(Object storage, String version) {

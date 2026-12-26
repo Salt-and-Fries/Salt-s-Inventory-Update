@@ -10862,13 +10862,9 @@ public final class InWorldGameplayHarness {
                         () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
             }
             duplicateCraftingSticks();
-            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios")) {
-                equippedStation();
-                if (List.of("1.20.1", "1.21.1", "26.1.2").contains(VersionInfo.MINECRAFT_VERSION)) {
-                    anvil(false);
-                    anvil(true);
-                }
-            }
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios")) equippedStation();
+            anvil(false);
+            anvil(true);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) replacedStation();
             // The Forge release only has a shortcut for a separately equipped Curios item.
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
@@ -10986,7 +10982,7 @@ public final class InWorldGameplayHarness {
                     && currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
             add(name + "-focus", () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35),
                     () -> screen().isTextInputActive(), () -> {}, 4);
-            add(name + "-edit", () -> CreativeInput.type(screen(), "x", true),
+            add(name + "-edit", () -> CreativeInput.type(screen(), "x", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
                     () -> PortableCrafting.renamed(currentSession().menu().getSlot(2).getItem()),
                     () -> capture(name), 8);
             add(name + "-take", () -> {
