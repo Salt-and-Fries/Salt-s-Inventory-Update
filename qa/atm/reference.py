@@ -1427,6 +1427,7 @@ def verify(plan, expected, output):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)
+        client.performance.summary(output)
         required["pack-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"

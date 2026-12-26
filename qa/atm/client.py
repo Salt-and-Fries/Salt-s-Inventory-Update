@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 
-from . import biblio, catalog, createfly, decor, fabric
+from . import biblio, catalog, createfly, decor, fabric, performance
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
@@ -1351,6 +1351,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"pack-theurgy-list_filter", "pack-theurgy-attribute_filter", "pack-theurgy-the_hermetica"})
         required.update({"creative-tab-search-matches-hit", "pack-creative-manual-focus", "pack-creative-result",
                          "pack-creative-right-click", "pack-mode-survival"})
+        performance.summary(output)
+        required.update({"pack-world-timing", "pack-inventory-timing"})
         required.update({"pack-menus", "pack-character-inventory", "pack-jei-provider", "pack-jei-filter", "pack-jei-restore"})
         required.update({"pack-inventory", "pack-close", "ae2-cursor-conserved", "ae2-store-in-player"})
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
@@ -1416,7 +1418,7 @@ def collect(output, log, game):
             lines = stream.read().decode("utf8", errors="replace").splitlines()
         (EVIDENCE / source.name).write_text("\n".join(
             "[redacted]" if REDACT.search(line) else line for line in lines), encoding="utf-8")
-    for filename in ("results.json", "pack-menus.json"):
+    for filename in ("results.json", "pack-menus.json", "pack-frames.json"):
         report = output / filename
         if report.is_file() and not report.is_symlink():
             shutil.copyfile(report, EVIDENCE / report.name)

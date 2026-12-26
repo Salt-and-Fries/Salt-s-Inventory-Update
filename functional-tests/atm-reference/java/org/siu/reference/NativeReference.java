@@ -219,7 +219,15 @@ final class NativeReference {
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
         if (plan.scenario.startsWith("atm")) {
             steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
-            inventory("pack-inventory", 20);
+            var packFrames = new org.siu.fixture.PackFrames();
+            steps.add(new Step("pack-world-timing", packFrames::begin, packFrames::done,
+                    0, () -> packFrames.finish(output, "world", mc)));
+            steps.add(new Step("pack-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 20, () -> capture("pack-inventory", "")));
+            steps.add(new Step("pack-inventory-timing", packFrames::begin,
+                    () -> Client.screen(mc) instanceof InventoryScreen && packFrames.done(),
+                    0, () -> packFrames.finish(output, "inventory", mc)));
+            close("pack-inventory", false);
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();

@@ -8531,8 +8531,14 @@ public final class InWorldGameplayHarness {
             return;
         }
         add("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, () -> {}, 1);
+        var packFrames = new org.siu.fixture.PackFrames();
+        add("pack-world-timing", packFrames::begin, packFrames::done,
+                () -> packFrames.finish(output, "world", mc), 0);
         add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> capture("pack-inventory"), 20);
+        add("pack-inventory-timing", packFrames::begin,
+                () -> windowKind("INVENTORY") != null && packFrames.done(),
+                () -> packFrames.finish(output, "inventory", mc), 0);
         add("pack-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                 () -> windowKind("CHARACTER") != null, () -> {
                     check("pack-character-inventory", windowKind("INVENTORY") != null);

@@ -6,6 +6,8 @@ import re
 import subprocess
 import sys
 
+from . import performance
+
 ROOT = Path("build/atm-review")
 
 
@@ -48,6 +50,8 @@ def main(profile):
         for key in ("original", "desktop"):
             info = metadata[key]
             print(f"- [{key} {info['sha']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{info['run']})", file=out)
+        if original["profile"] in ("atm10-client", "atm11-client"):
+            performance.compare(ROOT, out)
 
 
 if __name__ == "__main__":
