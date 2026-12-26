@@ -15159,6 +15159,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 mouseY
             );
             ((DesktopWindowDefinition) window.apiDefinition).render(this.apiContext(window, graphics, mouseX, mouseY));
+            if (window.apiDefinition instanceof FurnaceDesktopWindowDefinition) {
+                this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
+            }
             DesktopDebug.detail(
                 "client api render end desktop={} window={} menu={} definition={}",
                 this.desktopId,
@@ -20283,15 +20286,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     CONTAINER_WIDGETS_TEXTURE_WIDTH,
                     CONTAINER_WIDGETS_TEXTURE_HEIGHT
                 );
-            }
-
-            InventoryDesktopScreen desktop = current(Minecraft.getInstance());
-            if (desktop == null || !desktop.contextualRecipePresentation || !desktop.externallyPresented()) {
-                int buttonX = contentX + FURNACE_RECIPE_BUTTON_X;
-                int buttonY = contentY + FURNACE_RECIPE_BUTTON_Y;
-                boolean hovered = contains(context.mouseX(), context.mouseY(), buttonX, buttonY, RECIPE_BOOK_BUTTON_WIDTH, RECIPE_BOOK_BUTTON_HEIGHT);
-                Identifier sprite = RecipeBookComponent.RECIPE_BUTTON_SPRITES.get(true, hovered || context.recipeBookVisible());
-                context.sprite(sprite, buttonX, buttonY, RECIPE_BOOK_BUTTON_WIDTH, RECIPE_BOOK_BUTTON_HEIGHT);
             }
         }
 

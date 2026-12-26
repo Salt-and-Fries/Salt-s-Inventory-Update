@@ -21283,7 +21283,17 @@ public final class InWorldGameplayHarness {
                     click(target);
                 }, () -> true, () -> check(name + "-inert", !open() && carried() == 0), 6);
                 add(name + "-show", () -> FastBenchFixture.hide(false), () -> true, () -> {
-                    check(name + "-restored", rect() != null && !open());
+                    Object button = rect();
+                    check(name + "-restored", button != null && !open());
+                    int x = ((Number) call(button, "x")).intValue();
+                    int y = ((Number) call(button, "y")).intValue();
+                    int width = mc.getWindow().getGuiScaledWidth();
+                    CAPTURE_CHECKS.put(name + "-restored", path -> {
+                        int hidden = FastBenchFixture.greenPixels(path.resolveSibling(name + ".png"), x, y, width);
+                        int shown = FastBenchFixture.greenPixels(path, x, y, width);
+                        record(name + "-pixels", hidden == 0 && shown >= 10 ? "PASS" : "FAIL",
+                            "Green recipe book pixels hidden=" + hidden + ", restored=" + shown);
+                    });
                     capture(name + "-restored");
                 }, 8);
                 add(name + "-toggle", () -> click(rect()), () -> true, () -> {
