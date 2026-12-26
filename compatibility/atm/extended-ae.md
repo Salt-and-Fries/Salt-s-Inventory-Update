@@ -1,0 +1,33 @@
+# ExtendedAE and MEGA Cells
+
+## Powered storage and page handling
+
+The [shared test fixture](../../functional-tests/src/main/java/org/siu/fixture/AePanelFixture.java) powers each station with an AE2 creative energy cell. Players move two differently sized storage cells into opposite banks of the Extended Drive and recover them. They insert and remove an encoded processing pattern in the last well of each provider. In the interfaces they copy 18 different samples from player inventory and return every real stack. The Extended Interface then switches pages and accepts a nineteenth sample in slot 36. That slot occupies the same screen position as slot 18. Both pages must retain their own sample, the displayed slots must belong to the active page, the server must agree, and the cursor must end empty. The desktop additionally checks that all four configuration rows contain nine distinct slots each after each page switch.
+
+### Progressive slowdown
+
+AE2 exposes the mutable list backing each slot group. ExtendedAE's `ContainerExInterface.showPage` appended the storage group to each configuration row while deciding which slots to activate. The screen calls this method every redraw. On SIU, repeatedly picking and returning items in the detached inventory became progressively slower. The fifteenth return in the 1.21.1 profile took about 42 seconds.
+
+[InterfacePageMixin](../ae2/addons/src/main/java/com/salts_inventory_update/compat/ae2/extended/mixin/InterfacePageMixin.java) gives the page loop its own temporary list. The publisher still activates the actual slots. The next runs recovered normal input times, but the new row assertions failed in all four clients. The screen constructor also used the first live row to collect every amount control. [InterfaceAmountMixin](../ae2/addons/src/main/java/com/salts_inventory_update/compat/ae2/extended/mixin/InterfaceAmountMixin.java) gives the constructor a separate collection. Neither hook changes AE2's global menu contract, creates new slots or handles a server transaction. The short-lived copies trade a small allocation per row for bounded work. They target only the two known package names on releases with ExtendedAE.
+
+| Target | Before, seconds | After page fix alone, seconds |
+| --- | ---: | ---: |
+| Forge 1.20.1 | 281 ([51939423711](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939423711)) | 15 ([51942940297](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942940297)) |
+| Fabric 1.20.1 | 430 ([51939417341](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939417341)) | 15 ([51942933860](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942933860)) |
+| NeoForge 1.21.1 | 514 ([51939404538](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939404538)) | 15 ([51942930689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942930689)) |
+| NeoForge 26.1.2 | 341 ([51939410809](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939410809)) | 16 ([51942936962](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942936962)) |
+
+These are wall-clock differences between the first and sixteenth `ae2-ex_interface-sample-*-pick` start times in the packaged client logs, including the intervening 15 returns. The runs use the same interactions and stage delays at `907b9e9fb` and `9ab5e2230`. The two earlier timeouts occurred after this interval. The second column of measurements includes the still-failing row checks later in those runs. The timestamps have one-second resolution and hosted runner speeds vary. This comparison measures the delayed interaction sequence. It cannot establish frame rate in a full pack.
+
+## Regression runs
+
+The packaged runs on `9a75cb944` required the row checks, all inventory and server checks and the final resource reload. Each station used the actual publisher menu. The counts include other AE2 add-ons in the same fixture. The second column gives the elapsed time for the same 15 cycles.
+
+| Target | Seconds | Original | SIU | SIU checks / frames |
+| --- | ---: | --- | --- | ---: |
+| Forge 1.20.1 | 15 | [51937468714](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937468714), partial | [51944090006](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944090006) | 886 / 136 |
+| Fabric 1.20.1 | 15 | [51939420461](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939420461) | [51944083519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944083519) | 513 / 64 |
+| NeoForge 1.21.1 | 15 | [51939407707](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939407707) | [51944079981](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944079981) | 1,045 / 161 |
+| NeoForge 26.1.2 | 16 | [51939414194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939414194) | [51944086838](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944086838) | 864 / 134 |
+
+The [original-client notes](../../functional-tests/atm-reference/README.md) describe the Forge Omni Cell failure. It occurs on the final handheld opening. It prevents claiming a complete original run on that loader.
