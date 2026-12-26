@@ -25,6 +25,7 @@ POWERED = {"kitchen-electric_oven-" + state for state in ("idle", "powered", "ba
 OVEN_FRAMES = {"kitchen-oven-active", "kitchen-oven-done"}
 PERSISTENT = {"kitchen-double_fridge", "kitchen-oven"}
 QUEUE = {"cookbook-table-oven-select", "cookbook-table-queue"}
+PREFERENCES = {"cookbook-table-favorite", "cookbook-crafting_book-remembered", "cookbook-crafting_book-favorite"}
 CONNECTED_OVEN = {"connected-oven-active", "connected-oven-finished"}
 
 

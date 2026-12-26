@@ -766,7 +766,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server-bread" for name in kitchen.CRAFTING)
         required.add("cookbook-table-replaced-closed")
         if mc in kitchen.PACKS:
-            frames.update(kitchen.QUEUE | kitchen.CONNECTED_OVEN)
+            frames.update(kitchen.QUEUE | kitchen.CONNECTED_OVEN | kitchen.PREFERENCES)
+            required.update(name + "-server-preferences" for name in kitchen.CRAFTING)
             required.update({"cookbook-table-queued-server", "connected-oven-menu", "connected-oven-server"})
         required.update(name + "-localized-title" for name in menus)
         frames.add("cookbook-offhand")

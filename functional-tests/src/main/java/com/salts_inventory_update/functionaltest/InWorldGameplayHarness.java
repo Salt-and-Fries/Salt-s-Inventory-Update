@@ -164,6 +164,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.CookbookPreferences;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
@@ -14115,12 +14116,40 @@ public final class InWorldGameplayHarness {
                                 && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off))), 6);
     }
 
+    private static void addCookbookPreferences(String label) {
+        boolean table = label.equals("cookbook-table");
+        var version = VersionInfo.MINECRAFT_VERSION;
+        add(label + "-preferences", () -> {}, () -> CookbookPreferences.starred(mc.player, currentSession().menu(), !table)
+                && CookbookPreferences.sorted(currentSession().menu(), !table && version.equals("26.1.2")), () -> {
+            if (!table) capture(label + "-remembered");
+        }, 6);
+        add(label + "-sort", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(175, table ? 27 : 7, 20, 20), -1);
+            clickAt(point[0], point[1]);
+        }, () -> CookbookPreferences.sorted(currentSession().menu(), table), () -> {}, 6);
+        add(label + "-hover-bread", () -> {
+            var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", (double) point[0], (double) point[1]);
+        }, () -> true, () -> {}, 6);
+        add(label + "-favorite", () -> {
+            var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));
+            HostedInput.altClick(screen(), version, point[0], point[1]);
+            hudPointerAt(1, 1);
+            call(screen(), "mouseMoved", 1d, 1d);
+        }, () -> carried() == 0 && CookbookPreferences.starred(mc.player, currentSession().menu(), table),
+                () -> capture(label + "-favorite"), 8);
+        add(label + "-saved", () -> server(() -> CookbookPreferences.saved(player(), version, table)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-preferences", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void addCookbookControls(String label) {
         add(label + "-list", () -> {}, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0, () -> {
             var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
             check(label + "-localized-title", !title.getString().isBlank() && !title.getString().contains("cookingforblockheads"));
         }, 7);
         addCatalogSearch(label, 0, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0);
+        if (CookbookPreferences.applies(label, VersionInfo.MINECRAFT_VERSION)) addCookbookPreferences(label);
         add(label + "-select", () -> clickSlot(KitchenFixture.recipe(currentSession().menu(), label), left()),
                 () -> KitchenFixture.selected(currentSession().menu(), label), () -> capture(label + "-selected"), 10);
         if (!KitchenFixture.crafts(label)) return;

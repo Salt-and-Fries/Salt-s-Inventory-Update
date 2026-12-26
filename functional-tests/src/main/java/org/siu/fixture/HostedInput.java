@@ -55,6 +55,11 @@ public final class HostedInput {
         shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
+    public static void altClick(Screen screen, String version, double x, double y) {
+        // The two Cooking pack releases use GLFW. One reads the key, the other reads the event.
+        modified("ALT", button(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT, 4));
+    }
+
     public static void click(Screen screen, String version, double x, double y) {
         try {
             button(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT, 0).run();

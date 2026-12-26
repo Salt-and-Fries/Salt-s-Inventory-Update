@@ -1523,7 +1523,7 @@ def verify(plan, expected, output):
             if label in kitchen.CRAFTING:
                 required[label + "-crafted"] = screen
         if plan["minecraft"] in kitchen.PACKS:
-            required.update(dict.fromkeys(kitchen.QUEUE, screen))
+            required.update(dict.fromkeys(kitchen.QUEUE | kitchen.PREFERENCES, screen))
             required.update(dict.fromkeys(kitchen.CONNECTED_OVEN, kitchen.screen("kitchen-oven")))
     if plan["scenario"] == "kitchen":
         for label in plan["blocks"]:

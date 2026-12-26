@@ -174,6 +174,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.CookbookPreferences;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
@@ -5511,10 +5512,39 @@ final class NativeReference {
                 require(KitchenFixture.delivered(p, p.containerMenu), "Server cutting board result mismatch"))));
     }
 
+    private void cookbookPreferences(String label, String id) {
+        boolean table = label.equals("cookbook-table");
+        var version = plan.minecraft;
+        steps.add(new Step(label + "-preferences", () -> {}, () -> CookbookPreferences.starred(mc.player, mc.player.containerMenu, !table)
+                && CookbookPreferences.sorted(mc.player.containerMenu, !table && version.equals("26.1.2")), 6, () -> {
+            if (!table) capture(label + "-remembered", id);
+        }));
+        steps.add(new Step(label + "-sort", () -> {
+            var owner = containerScreen();
+            HostedInput.click(owner, version, (int) screenField(owner, "leftPos") + 185,
+                    (int) screenField(owner, "topPos") + (table ? 37 : 17));
+        }, () -> CookbookPreferences.sorted(mc.player.containerMenu, table), 6, () -> {}));
+        steps.add(new Step(label + "-hover-bread", () -> {
+            var slot = mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label));
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 6, () -> {}));
+        steps.add(new Step(label + "-favorite", () -> {
+            var owner = containerScreen();
+            var slot = mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label));
+            HostedInput.altClick(owner, version, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+            Client.hover(mc, owner, 85, 8);
+        }, () -> CookbookPreferences.starred(mc.player, mc.player.containerMenu, table), 8,
+                () -> capture(label + "-favorite", id)));
+        steps.add(new Step(label + "-saved", () -> server(p -> require(CookbookPreferences.saved(p, version, table),
+                "Missing saved favorite, changed ingredients or wrong sort order")), () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void cookbookControls(String label, String id) {
         steps.add(new Step(label + "-list", () -> {},
                 () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0, 7, () -> {}));
         catalogSearch(label, id, 0, () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0);
+        if (CookbookPreferences.applies(label, plan.minecraft)) cookbookPreferences(label, id);
         steps.add(new Step(label + "-select", () -> Client.click(containerScreen(),
                 mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label))),
                 () -> KitchenFixture.selected(mc.player.containerMenu, label), 10, () -> capture(label + "-selected", id)));
