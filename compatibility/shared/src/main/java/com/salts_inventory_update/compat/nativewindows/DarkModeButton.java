@@ -17,7 +17,7 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
     static final class Bindings {
         private static final String ROOT = "com.buuz135.darkmodeeverywhere.";
         private static final List<String> CONTROLS = List.of("InventoryDesktopScreen:blitWindowControl",
-                "InventoryDesktopScreen:renderJeiDefaultTabButton", "InventoryDesktopScreen:renderJeiIngredientTabs");
+                "InventoryDesktopScreen:blitRecipeControl");
         private final Field client, x, y, show, config, values, selected, name;
         private final Method read, select, displayName;
 

@@ -25393,8 +25393,7 @@ public final class InWorldGameplayHarness {
                 check("darkmode-exclusions", (boolean) call(PROXY, "isElementNameBlacklisted", "renderCrosshair")
                     && (boolean) call(PROXY, "isElementNameBlacklisted", "mezz.jei.common.render.FluidTankRenderer:drawTextureWithMasking")
                     && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitWindowControl")
-                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:renderJeiDefaultTabButton")
-                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:renderJeiIngredientTabs")
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitRecipeControl")
                     && !(boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitRegion"));
             }, 14);
             add("darkmode-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);

@@ -13219,20 +13219,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderRecipeBrowserTabFrame(GuiGraphicsExtractor graphics, int x, int y, boolean selected) {
-        blitRegion(
-            graphics,
-            selected ? JEI_TAB_SELECTED_TEXTURE : JEI_TAB_UNSELECTED_TEXTURE,
-            x,
-            y,
-            0,
-            0,
-            JEI_RECIPE_TAB_SIZE,
-            JEI_RECIPE_TAB_SIZE,
-            JEI_RECIPE_TAB_SIZE,
-            JEI_RECIPE_TAB_SIZE,
-            JEI_RECIPE_TAB_SIZE,
-            JEI_RECIPE_TAB_SIZE
-        );
+        blitRecipeControl(graphics, selected ? JEI_TAB_SELECTED_TEXTURE : JEI_TAB_UNSELECTED_TEXTURE,
+            x, y, JEI_RECIPE_TAB_SIZE, JEI_RECIPE_TAB_SIZE);
     }
 
     private void renderRecipeBrowserPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
@@ -13267,7 +13255,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderRecipeBrowserIcon(GuiGraphicsExtractor graphics, ResourceLocation texture, int x, int y, int size) {
-        blitRegion(graphics, texture, x, y, 0, 0, size, size, 16, 16, 16, 16);
+        blitRecipeControl(graphics, texture, x, y, size, 16);
+    }
+
+    // GUI shaders identify the immediate draw method. Keep these glyphs separate from window artwork.
+    private static void blitRecipeControl(GuiGraphicsExtractor graphics, ResourceLocation texture,
+                                          int x, int y, int size, int source) {
+        if (currentGuiTint != NORMAL_GUI_TINT) {
+            blitRegion(graphics, texture, x, y, 0, 0, size, size, source, source, source, source);
+            return;
+        }
+        graphics.unwrap().blit(texture, x, y, size, size, 0F, 0F, source, source, source, source);
     }
 
     private String jeiRecipeButtonTooltip(JeiRecipeButton button) {
