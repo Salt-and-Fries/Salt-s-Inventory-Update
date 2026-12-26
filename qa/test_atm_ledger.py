@@ -22,6 +22,19 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_security_devices_share_all_block_and_item_cases_with_the_boat_reproducer(self):
+        for mc in ("26.2", "26.3"):
+            with self.subTest(mc=mc):
+                self.assertIn("security-" + mc, client.PROFILES)
+                self.assertIn("security-" + mc, reference.PROFILES)
+                self.assertIn("securitydevices-" + mc, reference.PROFILES)
+                self.assertNotIn("securitydevices-" + mc, client.PROFILES)
+                full = reference.capture_plan("security", mc, "neoforge")
+                devices = reference.capture_plan("securitydevices", mc, "neoforge")
+                self.assertEqual(full["blocks"], client.security.BLOCKS)
+                self.assertEqual(full["items"], client.security.ITEMS)
+                self.assertEqual(devices, dict(full, scenario="securitydevices"))
+
     def test_workbench_screens_cover_both_loaders(self):
         for mc in client.workbenches.PROFILES:
             for loader in ("fabric", client.loader_for(mc)):

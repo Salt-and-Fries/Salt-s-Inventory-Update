@@ -15,6 +15,9 @@ PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
+# On these two releases an upstream sea boat cast crashes the original server on open.
+# Keep the full security scenario as a reproducer and independently compare every other device.
+PROFILES += ("securitydevices-26.2", "securitydevices-26.3")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
 # Explicit reproduction of the upstream 26.x saddle-slot crash, separate from the in-world equip route.
 PROFILES += ("mobileslot-26.1.2", "mobileslot-26.2", "mobileslot-26.3")
@@ -437,7 +440,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.agritech.BLOCKS
     if scenario == "keypads":
         return {}
-    if scenario == "security":
+    if scenario in ("security", "securitydevices"):
         return client.security.BLOCKS
     if scenario == "forcecraft":
         return client.forcecraft.blocks(minecraft)
@@ -1456,14 +1459,15 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.sushi.FOOD_FRAMES, drawers.ADDON))
     if plan["scenario"] == "keypads":
         required.update({label: info[1] for label, info in client.security.keypad_frames().items()})
-    if plan["scenario"] == "security":
+    if plan["scenario"] in ("security", "securitydevices"):
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required["sc-held-disguise_module-loaded"] = client.security.screen("securitycraft:disguise_module")
         owners = {**plan["items"], **plan["blocks"]}
         required.update({label: client.security.screen(owners[owner])
                          for label, owner in client.security.VISIT_FRAMES.items()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
-        required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
+        if plan["scenario"] == "security":
+            required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
         required.update(dict.fromkeys(client.security.BOOK, client.security.ROOT + "ReinforcedLecternScreen"))
         required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
     if plan["scenario"] == "forcecraft":
@@ -2117,7 +2121,8 @@ def verify(plan, expected, output):
             menu = drawers.CABINET if owner == "drawer-armory_cabinet" else drawers.TITANIUM
             if frame["menu"] != menu or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong drawer menu for " + label)
-        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter", "security") else label)
+        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in (
+            "energized", "endfilter", "security", "securitydevices") else label)
         if label in requester:
             item = requester[label]
         if label == "ae2-requester":
@@ -2247,7 +2252,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "keypads" and label.startswith("lock-"):
             if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != client.security.keypad_frames()[label]:
                 raise RuntimeError(f"Unexpected owner dialog or keypad menu {label}: {frame}")
-        if plan["scenario"] == "security" and label.startswith("sc-"):
+        if plan["scenario"] in ("security", "securitydevices") and label.startswith("sc-"):
             owner = client.security.VISIT_FRAMES.get(label, label.removesuffix("-active"))
             source = item or plan["items"].get(owner) or plan["blocks"][owner]
             expected_item_menu = client.security.menu(source)
@@ -2779,7 +2784,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.silent.items(mc) if scenario == "silent" else
                      client.theurgy.ITEMS if scenario == "theurgy" else
                      client.forcecraft.items(mc) if scenario == "forcecraft" else
-                     client.security.ITEMS if scenario == "security" else
+                     client.security.ITEMS if scenario in ("security", "securitydevices") else
                      client.pncwork.ITEMS if scenario == "pncwork" else
                      client.pnctools.ITEMS if scenario == "pnctools" else
                      client.logistics.ITEMS if scenario == "logistics" else
@@ -2827,7 +2832,8 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
                "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    mc, fixture, expected = client.prepare(profile.replace("mobileslot-", "mobile-"), directory, reference=True)
+    staged_profile = profile.replace("mobileslot-", "mobile-").replace("securitydevices-", "security-")
+    mc, fixture, expected = client.prepare(staged_profile, directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)

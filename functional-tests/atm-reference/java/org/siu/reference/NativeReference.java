@@ -288,10 +288,8 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
-        if (plan.scenario.equals("security")) {
-            securityBoat();
-            securityLectern();
-        }
+        if (plan.scenario.equals("security")) securityBoat();
+        if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices")) securityLectern();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
@@ -8398,7 +8396,7 @@ final class NativeReference {
                         () -> true, 5, () -> {}));
             }
         }
-        if (plan.scenario.equals("security") || plan.scenario.equals("agritech")
+        if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
                 || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
             machineControls(name, id);
         if (plan.scenario.equals("agritech")) agritechCycle(name, id);
