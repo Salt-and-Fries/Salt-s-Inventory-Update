@@ -68,7 +68,8 @@ public final class WitchTrade {
                 + "sell:{id:'minecraft:diamond',count:1},maxUses:5,uses:0,xp:2,priceMultiplier:0f}]}}";
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(), summon);
         var villagers = level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(pos),
-                mob -> mob.getType() == EntityType.VILLAGER);
+                mob -> "minecraft:villager".equals(String.valueOf(
+                        net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()))));
         if (villagers.size() != 1) throw new IllegalStateException("Expected one villager at " + pos);
         price = new ItemStack(Items.EMERALD, 9);
         reward = new ItemStack(Items.DIAMOND);
