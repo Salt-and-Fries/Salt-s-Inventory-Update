@@ -322,8 +322,8 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                         def mapped = classpath.files.findAll { candidate ->
                             if (!candidate.isFile() || !candidate.name.endsWith('.jar')) return false
                             new java.util.zip.ZipFile(candidate).withCloseable { zip ->
-                                def metadata = zip.getEntry('fabric.mod.json')
-                                metadata && zip.getInputStream(metadata).withCloseable { stream ->
+                                def modDescriptor = zip.getEntry('fabric.mod.json')
+                                modDescriptor && zip.getInputStream(modDescriptor).withCloseable { stream ->
                                     new JsonSlurper().parse(stream).id == upstream.loomMod
                                 }
                             }
