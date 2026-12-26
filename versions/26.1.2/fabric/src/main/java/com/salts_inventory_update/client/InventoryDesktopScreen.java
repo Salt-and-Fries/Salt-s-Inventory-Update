@@ -7782,8 +7782,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void fitAttachedWindow(InventoryWindow owner, InventoryWindow child) {
         var dock = child.apiAttachment;
         if (dock == null) return;
+        int tabs = AttachedWindowLayout.upperReserve(this.apiExternalRegions(owner));
         var fitted = AttachedWindowLayout.above(owner.x, owner.y, owner.width, owner.height,
-            dock.preferredHeight(), dock.topProtrusion(), dock.gap(), this.desktopWidth(), this.desktopHeight());
+            dock.preferredHeight(), dock.topProtrusion(), dock.gap() + tabs, this.desktopWidth(), this.desktopHeight());
         owner.x = fitted.ownerX(); owner.y = fitted.ownerY();
         child.x = fitted.childX(); child.y = fitted.childY();
         child.width = fitted.width(); child.height = fitted.childHeight();
@@ -8306,7 +8307,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (child != null) {
             var dock = child.apiAttachment;
             x = Math.min(x, window.x);
-            y = Math.min(y, window.y - dock.gap() - child.height - dock.topProtrusion());
+            y -= dock.gap() + child.height + dock.topProtrusion();
             right = Math.max(right, window.x + window.width);
         }
         return WindowBounds.fromEdges(x, y, right, bottom);

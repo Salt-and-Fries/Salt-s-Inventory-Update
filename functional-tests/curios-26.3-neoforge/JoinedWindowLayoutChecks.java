@@ -1,3 +1,4 @@
+import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import com.salts_inventory_update.client.AttachedWindowLayout;
 import com.salts_inventory_update.compat.curios.CuriosPanelLayout;
 
@@ -25,6 +26,23 @@ public final class JoinedWindowLayoutChecks {
                     checks++;
                 }
             }
+        }
+        var tab = DesktopWindowRegion.visualAndInteractive(148, -28, 28, 28);
+        int reserve = AttachedWindowLayout.upperReserve(java.util.List.of(tab,
+                DesktopWindowRegion.interactive(0, -12, 12, 12),
+                DesktopWindowRegion.visual(0, -120, 0, 16),
+                DesktopWindowRegion.visual(0, -95, 16, 0),
+                DesktopWindowRegion.transientVisualAndInteractive(5, -170, 20, 20)));
+        require(reserve == 28, "Only the tallest active tab should raise the panel");
+        require(AttachedWindowLayout.upperReserve(java.util.List.of(tab.transientRegion())) == 0,
+                "Hiding the permanent tab must restore the ordinary gap");
+        for (int height : new int[] {200, 240, 360, 540}) {
+            var joined = AttachedWindowLayout.above(20, 15, 176, 106, CuriosPanelLayout.preferredHeight(176, 35),
+                    23, CuriosPanelLayout.WINDOW_GAP + reserve, 320, height);
+            require(joined.childY() + joined.childHeight() + CuriosPanelLayout.WINDOW_GAP == joined.ownerY() + tab.y(),
+                    "Curios must clear the tab, including after viewport shrink");
+            require(joined.childY() >= 23 && joined.ownerY() + 106 <= height && joined.childHeight() >= 32,
+                    "Joined group must fit, including the upper toggle and a full row");
         }
         var full = AttachedWindowLayout.above(10,20,176,106,600,23,CuriosPanelLayout.WINDOW_GAP,427,240);
         require(full.ownerY() == 134 && full.childY() == 23, "Overflow must push Character to the bottom and retain its top tab");

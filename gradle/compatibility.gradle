@@ -969,6 +969,8 @@ gradle.projectsEvaluated {
             def layoutClasses = extension.layout.buildDirectory.dir('curios-layout-checks')
             def compileLayout = extension.tasks.register('compileCuriosLayoutChecks', JavaCompile) {
                 source(root.file("versions/native-shared/src/main/java/com/salts_inventory_update/client/AttachedWindowLayout.java"))
+                source(root.file("versions/common/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowRegion.java"))
+                source(root.file("versions/common/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHitRole.java"))
                 source(root.file("compatibility/versions/${extension.parent.name}/${extension.name}/src/main/java/com/salts_inventory_update/compat/curios/CuriosPanelLayout.java"))
                 source(root.file('functional-tests/curios-26.3-neoforge/JoinedWindowLayoutChecks.java'))
                 classpath = extension.files()
