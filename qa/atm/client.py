@@ -1316,9 +1316,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update("ec-" + name + "-rotate" for name in extcraft.TABLES)
         if scenario == "tweaks":
             frames.update(craftingtweaks.DESKTOP_FRAMES)
-            if mc != "1.20.1":
-                frames.add("table-refill-stack")
-                required.update({"table-empty-server", "table-refill-server", "table-refill-stack-server"})
+            if mc == "1.20.1":
+                required.add("table-refill-reopened-server")
         if scenario == "magica":
             for label in magica.items(mc):
                 frames.update((label, label + "-loaded"))

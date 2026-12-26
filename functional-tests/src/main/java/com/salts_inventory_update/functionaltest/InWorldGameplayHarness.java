@@ -5488,20 +5488,43 @@ public final class InWorldGameplayHarness {
                     () -> check("table-force-drops", task.join().equals(10)), 8);
         }
 
+        private static com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lock(int index) {
+            var owner = player();
+            var lockedMenu = (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
+                    "threeRows", 314, owner.getInventory());
+            com.salts_inventory_update.api.desktop.DesktopItemSources.register(lockedMenu.getType(), (p, menu) ->
+                    menu.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                            index, "siu-tweaks-fixture", p.getInventory().getItem(index)) : null);
+            return com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, lockedMenu);
+        }
+
+        private static void lockedRefill() {
+            var source = new com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease[1];
+            add("table-log-lock", () -> server(() -> {
+                var bag = player().getInventory();
+                int index = java.util.stream.IntStream.range(0, 36).filter(i -> bag.getItem(i).is(Items.OAK_LOG))
+                        .findFirst().orElseThrow();
+                source[0] = lock(index);
+                return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), index);
+            }), InWorldGameplayHarness::taskDone, () -> check("table-log-locked", Boolean.TRUE.equals(task.join())), 4);
+            verify("table-refill-locked", () -> shortcut("RefillLastStack", false),
+                    (menu, player) -> CraftingTweakFixture.logs(menu, player, 0), false);
+            add("table-log-release", () -> server(() -> { source[0].close(); return null; }),
+                    InWorldGameplayHarness::taskDone, () -> {}, 4);
+        }
+
         static void refill() {
             add("table-logs", () -> server(() -> {
                 serverMenu().getSlot(1).set(new ItemStack(Items.OAK_LOG, 6));
                 serverMenu().broadcastFullState();
                 return null;
             }), () -> taskDone() && CraftingTweakFixture.logs(currentSession().menu(), mc.player, 6), () -> {}, 6);
-            // 18.x offers no server-side recipe refill handler.
-            if (!VERSION.equals("1.20.1")) {
-                verify("table-empty", () -> button(2, false), (menu, player) -> CraftingTweakFixture.logs(menu, player, 0), false);
-                verify("table-refill", () -> shortcut("RefillLast", false),
-                        (menu, player) -> CraftingTweakFixture.logs(menu, player, 1), false);
-                verify("table-refill-stack", () -> shortcut("RefillLastStack", true),
-                        (menu, player) -> CraftingTweakFixture.logs(menu, player, 6), true);
-            }
+            verify("table-empty", () -> button(2, false), (menu, player) -> CraftingTweakFixture.logs(menu, player, 0), false);
+            lockedRefill();
+            verify("table-refill", () -> shortcut("RefillLast", false),
+                    (menu, player) -> CraftingTweakFixture.logs(menu, player, 1), false);
+            verify("table-refill-stack", () -> shortcut("RefillLastStack", true),
+                    (menu, player) -> CraftingTweakFixture.logs(menu, player, 6), true);
             add("table-single", () -> clickSlot(0, left()), () -> carried() == 4, () -> {}, 8);
             checkCraftStack("table-single", Items.OAK_PLANKS, 4, 5);
             add("table-store-single", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
@@ -5524,6 +5547,8 @@ public final class InWorldGameplayHarness {
                     () -> check(label + "-guide", call(screen(), "recipeBookButtonRect", activeWindow) != null), 8);
             Runnable key = () -> shortcut("Balance", false);
             Runnable click = () -> button(1, false);
+            if (VERSION.equals("1.20.1") && label.equals("table-hotkeys"))
+                verify("table-refill-reopened", () -> shortcut("RefillLast", false), CraftingTweakFixture::seeded, false);
             if (!label.equals("table-hotkeys")) verify(label + "-no-key", key, CraftingTweakFixture::seeded, false);
             if (!label.equals("table-buttons")) verify(label + "-no-button", click, CraftingTweakFixture::seeded, false);
             if (!label.equals("table-disabled"))
@@ -5582,6 +5607,24 @@ public final class InWorldGameplayHarness {
         }
 
         private DesktopContainerSession first;
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+
+        private void inventoryOnly() {
+            add("table-inventory", () -> {
+                InventoryDesktopScreen.openOrToggleInventory(mc);
+                server(() -> {
+                    player().inventoryMenu.getSlot(1).set(ItemStack.EMPTY);
+                    CraftingTweakFixture.seedTargets(player());
+                    return null;
+                });
+            }, () -> taskDone() && windowKind("INVENTORY") != null && windowKind("CHARACTER") == null
+                    && sessions().isEmpty() && CraftingTweakFixture.inventory(mc.player, 14, 18, 2), () -> {}, 8);
+            add("table-no-grid", () -> shortcut("TransferStack", slotPoint(0, 9, windowKind("INVENTORY")), true, false),
+                    () -> carried() == 0 && CraftingTweakFixture.inventory(mc.player, 14, 18, 2), () -> {}, 8);
+            add("table-no-grid-authority", () -> server(() -> CraftingTweakFixture.inventory(player(), 14, 18, 2)),
+                    InWorldGameplayHarness::taskDone, () -> check("table-no-grid-server", Boolean.TRUE.equals(task.join())), 4);
+            add("table-no-grid-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
 
         private void target(String label, boolean useFirst, int slot, String name, boolean shift,
                             int left, int right, int iron, int blocks) {
@@ -5597,6 +5640,7 @@ public final class InWorldGameplayHarness {
         }
 
         void targets() {
+            inventoryOnly();
             addContainer("table-first", "minecraft:crafting_table", 0);
             if (!STEPS.removeLast().name().equals("close-table-first"))
                 throw new IllegalStateException("Missing close step for first table");
@@ -5621,17 +5665,27 @@ public final class InWorldGameplayHarness {
             add("table-pair", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 server(() -> {
-                    player().inventoryMenu.getSlot(1).set(ItemStack.EMPTY);
-                    CraftingTweakFixture.seedTargets(player());
-                    return null;
+                    var owner = player();
+                    CraftingTweakFixture.seedTargets(owner);
+                    lease = lock(14);
+                    return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 14);
                 });
             }, () -> taskDone() && sessions().size() == 2 && windowKind("INVENTORY") != null
                     && CraftingTweakFixture.targets(first.menu(), currentSession().menu(), mc.player, 0, 0, 18, 2),
-                    () -> check("table-distinct", first.sessionId() != currentSession().sessionId()), 8);
+                    () -> {
+                        check("table-distinct", first.sessionId() != currentSession().sessionId());
+                        check("table-source-locked", Boolean.TRUE.equals(task.join()));
+                    }, 8);
+            target("table-locked-transfer", true, 14, "TransferStack", false, 0, 0, 18, 2);
             target("table-transfer", true, 9, "TransferStack", false, 3, 0, 18, 2);
             target("table-transfer-all", false, 10, "TransferStack", true, 3, 7, 18, 2);
             target("table-compress", true, 12, "CompressOne", false, 3, 7, 9, 3);
             target("table-decompress", false, 13, "DecompressStack", false, 3, 7, 36, 0);
+            add("table-unlock", () -> server(() -> {
+                if (lease == null) return false;
+                lease.close();
+                return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 14);
+            }), InWorldGameplayHarness::taskDone, () -> check("table-source-released", Boolean.TRUE.equals(task.join())), 4);
             add("table-pair-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                     () -> check("table-pair-closed", sessions().isEmpty() && carried() == 0), 7);
         }

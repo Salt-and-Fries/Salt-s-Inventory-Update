@@ -10,16 +10,19 @@ PROFILES = tuple(PINS)
 ACTIONS = {"table-balance", "table-rotate", "table-clear"}
 FRAMES = ACTIONS | {"table-workbench", "table-seed"}
 MODES = {"table-hotkeys", "table-buttons", "table-disabled"}
-DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack", "table-mini-rotate", "table-mini-result",
+DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack", "table-refill-stack", "table-mini-rotate", "table-mini-result",
                   "table-first", "table-second", "table-transfer-all"} | MODES
 DESKTOP_ACTIONS = {"table-mouse-balance", "table-key-rotate", "table-reverse", "table-spread",
                    "table-clear-full", "table-force", "table-single", "table-option",
                    "table-hotkeys-active", "table-hotkeys-no-button", "table-buttons-active",
                    "table-buttons-no-key", "table-disabled-no-key", "table-disabled-no-button",
                    "table-mini-balance", "table-mini-rotate", "table-mini-clear", "table-mini-result",
-                   "table-transfer", "table-transfer-all", "table-compress", "table-decompress"}
+                   "table-empty", "table-refill-locked", "table-refill", "table-refill-stack",
+                   "table-no-grid", "table-locked-transfer", "table-transfer", "table-transfer-all",
+                   "table-compress", "table-decompress"}
 CHECKS = {label + "-server" for label in ACTIONS | DESKTOP_ACTIONS} | {
     "table-force-drops", "table-guide-hidden", "table-distinct", "table-pair-closed",
+    "table-log-locked", "table-source-locked", "table-source-released",
     "table-incompatible-server", "table-craft-stack-server", "table-full-server",
     "table-workbench-captured-session", "table-workbench-session-closed", "table-workbench-window-size-positive"}
 CHECKS.update(label + suffix for label in MODES for suffix in ("-guide", "-captured-session", "-session-closed"))

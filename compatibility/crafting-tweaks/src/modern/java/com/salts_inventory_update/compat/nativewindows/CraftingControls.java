@@ -13,7 +13,7 @@ final class CraftingControls extends CraftingButtons {
     private final ToIntFunction<KeyEvent> nativeCode;
 
     static void install(Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
-        Bindings bindings = Bindings.bind(true);
+        Bindings bindings = Bindings.bind();
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
                 () -> new CraftingControls(bindings, channel, atlas, nativeCode));
         DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/inventory"),

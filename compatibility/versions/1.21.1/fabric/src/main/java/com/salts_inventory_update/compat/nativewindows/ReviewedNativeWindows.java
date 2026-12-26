@@ -325,7 +325,7 @@ public final class ReviewedNativeWindows {
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(CRAFTING_TWEAKS,
-                ResourceLocation.fromNamespaceAndPath("craftingtweaks", "gui.png"), true));
+                ResourceLocation.fromNamespaceAndPath("craftingtweaks", "gui.png")));
         boolean xycraftSearch = DesktopEnvironment.isModLoaded("xycraft_core");
         if (xycraftSearch || DesktopEnvironment.isModLoaded("allthetweaks")) {
             CompatibilityRegistrations.register(xycraftSearch ? "xycraft_core" : "allthetweaks", () ->

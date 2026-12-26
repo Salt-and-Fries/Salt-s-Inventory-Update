@@ -297,7 +297,7 @@ public final class ReviewedNativeWindows {
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(CRAFTING_TWEAKS,
-                ResourceIds.of("craftingtweaks", "gui.png"), false));
+                ResourceIds.of("craftingtweaks", "gui.png")));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindCarving());

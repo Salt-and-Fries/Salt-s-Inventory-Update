@@ -22,9 +22,9 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
         private final Field transfer;
         private final Field[] mappings = new Field[Action.ALL.length];
 
-        static Bindings bind(boolean serverRefill) {
+        static Bindings bind() {
             try {
-                var bindings = new Bindings(serverRefill);
+                var bindings = new Bindings();
                 // The publisher hides the standard image button on container
                 // screens. The desktop draws its own table, character and furnace toggles.
                 DesktopRecipeBookButtons.suppressWhile(() -> bindings.option(bindings.hideVanillaGuide));
@@ -34,7 +34,7 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
             }
         }
 
-        private Bindings(boolean serverRefill) throws ReflectiveOperationException {
+        private Bindings() throws ReflectiveOperationException {
             var options = Class.forName(CraftingGridActions.ROOT + "config.CraftingTweaksConfig");
             config = options.getMethod("getActive");
             mode = config.getReturnType().getMethod("getCraftingTweaksMode", String.class);
@@ -43,7 +43,7 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
             hideVanillaGuide = client.getType().getField("hideVanillaCraftingGuide");
             var keys = Class.forName(CraftingGridActions.ROOT + "client.ModKeyMappings");
             for (var action : Action.ALL) {
-                if (action.button() || action.compression() || (serverRefill && action.refill()))
+                if (action.button() || action.compression() || action.refill())
                     mappings[action.ordinal()] = keys.getField("key" + action.name);
             }
             transfer = keys.getField("keyTransferStack");

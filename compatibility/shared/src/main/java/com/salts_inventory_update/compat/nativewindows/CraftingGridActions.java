@@ -147,9 +147,12 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
                 for (int i = 0; i < 64; i++) if (!table.pickupCraftingResult(0)) break;
             }
             case REFILL, REFILL_STACK -> {
+                if (refillGrid == null) {
+                    return menu instanceof CraftingMenu workbench && menu.getSlot(0) instanceof LegacyCraftingRefill memory
+                            && memory.siu$refill(player, workbench, action == Action.REFILL_STACK);
+                }
                 // The publisher scans the whole inventory and may consume any matching ingredient.
-                if (refillGrid == null || DesktopItemSources.hasLockedSourceInRange(player, 0,
-                        player.getInventory().getContainerSize())) return false;
+                if (DesktopItemSources.hasLockedSourceInRange(player, 0, player.getInventory().getContainerSize())) return false;
                 refillGrid.invoke(refill.invoke(grid), grid, player, menu, action == Action.REFILL_STACK);
             }
             case ROTATE, REVERSE -> rotateGrid.invoke(rotation.invoke(grid), grid, player, menu, action == Action.REVERSE);

@@ -10,8 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 final class CraftingControls extends CraftingButtons {
     private final ResourceLocation channel, atlas;
 
-    static void install(ResourceLocation channel, ResourceLocation atlas, boolean serverRefill) {
-        Bindings bindings = Bindings.bind(serverRefill);
+    static void install(ResourceLocation channel, ResourceLocation atlas) {
+        Bindings bindings = Bindings.bind();
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
                 () -> new CraftingControls(bindings, channel, atlas));
         DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/inventory"),

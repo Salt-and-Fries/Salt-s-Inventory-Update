@@ -45,9 +45,10 @@ desktop, with `reference-` prepended for the SIU-free screen.
   an empty cursor consumes 16 of 17 logs for 64 planks. Clicking again
   with the full stack preserves both cursor and input. Normal primary
   clicks and secondary clicks with stack crafting off each consume one.
-* On 21.x and later, the publisher's server-side refill handler restores
-  one log, then all six available logs, using the preceding plank recipe.
-  Crafting Tweaks 18.x supplies no equivalent server handler.
+* Clear the remaining logs after crafting planks. While a source lock
+  protects the six logs, refill must leave the workbench empty. Once
+  unlocked, restore one log and then all six logs. Crafting Tweaks 21.x
+  and later use the publisher's server refill handler.
 * Reopen the workbench in hotkey-only, button-only and disabled modes.
   Verify accepted controls and unchanged stacks for inactive controls.
   Check that the guide reappears after restoring the preference.
@@ -66,3 +67,91 @@ Versions with server refill recorded 129 checks and 14 captures on
 1.21.1 [51894180480](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894180480), 26.1.2 [51894183600](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894183600) and
 26.3 Fabric [51894186923](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894186923). These runs predate the Character,
 two-table and Extended Crafting tests.
+
+### The older workbench
+
+Crafting Tweaks 18.2.9 provides two refill keys but replays clicks against
+the original screen in `ClientProvider.refillLastCrafted`. This cannot
+target a separate SIU session. For Minecraft 1.20.1 only, a server-side
+result slot remembers up to nine single-item copies at the moment a
+player takes a crafted result. A refill matches the items and their tags
+against that player's unlocked inventory and uses normal slot insertion.
+When replacing an unrelated input, full storage leaves the input in
+place. There is no forced drop. The client cannot supply a recipe, an
+item or a count.
+
+The memory belongs to the particular result slot. This keeps two
+simultaneous workbenches independent. Closing a workbench also releases
+its memory, so a fresh table starts without a previous recipe. The
+`table-refill-reopened` check requests that action on a newly opened
+table with different ingredients and verifies that they stay put.
+
+## Choosing a grid
+
+Crafting Tweaks normally gets the active menu from the player. SIU can
+keep several tables open and a separate player inventory. The hovered
+player stack identifies a source, but it cannot tell the server which
+table should receive it.
+
+* Character's own input and result cells use its 2×2 grid. The publisher
+  provides shortcuts there and hides the three workbench buttons.
+* From a bag or hotbar stack, a focused eligible table receives the
+  command. Without one, an open Character provides its own grid. A
+  closed Character never receives commands from inventory shortcuts.
+* The client sends a session and an inventory index. On the server the
+  selected menu must still be available. The publisher's registered
+  grid must start at slot 1 and match its expected size. A transfer or
+  compression resolves that index to the actual player's slot in this
+  menu and checks pickup permission and item locks. Shift-transfer
+  considers only additional unlocked stacks with matching components.
+  The upstream message handlers run with this menu selected temporarily.
+  The previous selection is restored even if a handler fails.
+
+The fixture exercises all four Character cells with balance, rotation
+and clear. Its log recipe checks the 64-plank cursor and one remaining
+log. A second scenario uses two adjacent workbenches. It requests three
+bricks for the first and Shift-transfers the remaining seven to the
+second, then compresses one iron block and decompresses the entire
+stack. Both tables, the player's 2×2 cells, cursor, storage totals and
+the server's selected menu are checked after each operation. A separate
+check issues Transfer Stack with only Inventory open. In the protected
+source scenario a fourth stack of four bricks stays in its leased slot
+through both direct and bulk transfer.
+
+The [1.20.1 Forge Character frame](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896859187)
+shows the 64-plank cursor and a single log left in the top-left cell.
+The [26.3 Fabric paired frame](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896855968)
+shows three and seven bricks in separate workbenches. The lower table
+has the green focus indicator, with its buttons clear of Inventory.
+[1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896849693)
+also passed this sequence on `62fac8578`. These three captures predate
+the additional protected sources and the 1.20.1 refill path.
+
+## Extended Crafting
+
+The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896750681)
+and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894875559)
+have eight provider layouts. Both Basic variants and manual Advanced
+place their controls on the left. Basic Auto and manual Advanced use
+the 10-pixel-wide artwork. Advanced Auto starts two rows lower on the
+right. Both Elite and Ultimate variants align with the first row on
+the right. Preserve the actual publisher widgets, including the narrow
+column that extends into the left edge of the Advanced texture. A hosted
+press routes the chosen action to the screen's session. The original
+handler remains responsible for presses outside SIU.
+
+The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894878963)
+and [initial desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894882487)
+both lost six columns. Crafting Tweaks 26.1.2.4 supplied 25, 49 or 81
+cells in the corresponding JSON but omitted dimensions. The loader
+kept the 3×3 defaults and rejected all six records. Compatibility fills
+the dimensions only on this release, only for those named publisher
+records with the expected cell counts and both defaults intact.
+The provider still handles registration, mode and disable preferences.
+
+The joint `extcraft` profiles retain the fifteen original menu checks
+and require balance, rotate and clear through the projected widgets
+on all eight tables. Each starts with stacks of seven and three bricks
+at opposite corners. Checks require five per corner, then five in the
+adjacent perimeter cells, then ten returned to inventory. The fixture
+checks every other cell, cursor and server state after each press.

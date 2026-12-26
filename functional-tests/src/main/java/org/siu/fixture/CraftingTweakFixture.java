@@ -91,16 +91,22 @@ public enum CraftingTweakFixture {
         bag.setItem(11, new ItemStack(Items.BRICK, 2));
         bag.setItem(12, new ItemStack(Items.IRON_INGOT, 18));
         bag.setItem(13, new ItemStack(Items.IRON_BLOCK, 2));
+        bag.setItem(14, new ItemStack(Items.BRICK, 4));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean inventory(Player player, int bricks, int iron, int blocks) {
+        var bag = player.getInventory();
+        if (bag.countItem(Items.BRICK) != bricks || bag.countItem(Items.IRON_INGOT) != iron
+                || bag.countItem(Items.IRON_BLOCK) != blocks || !player.inventoryMenu.getCarried().isEmpty()
+                || !bag.getItem(14).is(Items.BRICK) || bag.getItem(14).getCount() != 4) return false;
+        for (int i = 1; i <= 4; i++) if (player.inventoryMenu.getSlot(i).hasItem()) return false;
+        return true;
     }
 
     public static boolean targets(AbstractContainerMenu first, AbstractContainerMenu second, Player player,
                                   int left, int right, int iron, int blocks) {
-        var bag = player.getInventory();
-        if (bag.countItem(Items.BRICK) != 10 - left - right || bag.countItem(Items.IRON_INGOT) != iron
-                || bag.countItem(Items.IRON_BLOCK) != blocks || !player.inventoryMenu.getCarried().isEmpty()) return false;
-        for (int i = 1; i <= 4; i++) if (player.inventoryMenu.getSlot(i).hasItem()) return false;
-        return grid(first, left) && grid(second, right);
+        return inventory(player, 14 - left - right, iron, blocks) && grid(first, left) && grid(second, right);
     }
 
     private static boolean grid(AbstractContainerMenu menu, int expected) {
