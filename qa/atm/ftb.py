@@ -44,6 +44,8 @@ def evidence(version):
         checks.update(("ftb-edit-mode", "ftb-edit-selection", "ftb-release-outside", "ftb-release-across"))
     else:
         checks.add("ftb-legacy-right-click")
+    if version == "26.1.2":
+        checks.add("ftb-ultimine-caption")
     for route in routes:
         frames.add(f"ftb-{route}")
         checks.update(f"ftb-{route}-{phase}" for phase in ("hover", "open", "return", "restored"))

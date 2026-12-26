@@ -13522,8 +13522,14 @@ public final class InWorldGameplayHarness {
 
         private void route(String label, String button, String expected) {
             hover(label, button);
-            add(label + "-open", () -> click(button), () -> opened(expected),
-                () -> capture(label), 20);
+            add(label + "-open", () -> click(button), () -> opened(expected), () -> {
+                if (ULTIMINE.equals(button) && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                    var widgets = (List<?>) call(call(nativeScreen(), "getGui"), "getWidgets");
+                    var heading = (net.minecraft.network.chat.Component) field(widgets.get(0), "rawText");
+                    check("ftb-ultimine-caption", "FTB Ultimine Configuration".equals(heading.getString()));
+                }
+                capture(label);
+            }, 20);
             add(label + "-return", FtbProbe::escape,
                 () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
             restore(label);
