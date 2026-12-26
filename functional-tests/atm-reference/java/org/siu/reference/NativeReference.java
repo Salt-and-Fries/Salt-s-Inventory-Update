@@ -9510,7 +9510,7 @@ final class NativeReference {
 
         private void barrelSearch(String name, String source) {
             steps.add(new Step(name + "-magnifier", () -> clickWidget(storageField("searchBox"), 4, 4),
-                    () -> containerScreen().getFocused() == storageField("searchBox"), 7, () -> {}));
+                    () -> containerScreen().getFocused() == storageField("searchBox") && barrelSearchFocused(), 7, () -> {}));
             steps.add(new Step(name + "-search", () -> CreativeInput.type(containerScreen(), "dirt",
                     CreativeInput.classic(plan.minecraft)), () -> "dirt".equals(read(storageField("searchBox"), "getValue"))
                     && (int) storageField("visibleSlotsCount") == 1
@@ -9527,8 +9527,14 @@ final class NativeReference {
                 // The older Fabric ports have no Escape handler for an active search.
                 if (loaded.containsKey("fabricloader")) Client.click(containerScreen(), mc.player.containerMenu.getSlot(2));
                 else Client.escape(containerScreen());
-            }, () -> showing("StorageContainerMenu") && containerScreen().getFocused() != storageField("searchBox"),
+            }, () -> showing("StorageContainerMenu") && !barrelSearchFocused()
+                    && (loaded.containsKey("fabricloader") || containerScreen().getFocused() != storageField("searchBox")),
                     8, () -> {}));
+        }
+
+        private boolean barrelSearchFocused() {
+            // Fabric StorageScreenBase unfocuses the widget but leaves the parent pointing at the last clicked child.
+            return ((net.minecraft.client.gui.components.events.GuiEventListener) storageField("searchBox")).isFocused();
         }
 
         private void barrelContents(String name, String source, String menu) {
