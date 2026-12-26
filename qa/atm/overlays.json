@@ -1,0 +1,198 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "6942971",
+        "filename": "moreoverlays-1.24.1-mc1.20.4-fabric.jar",
+        "sha512": "58360d7b4d6e7c08248640a2e78207ecfa25d68668449ef569d38a5e9093e0649f3919425a41e76b905af0354f29536c0aeb064856c1380737e82af983f81fbe",
+        "size": 120660,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "u7YbT4Xy",
+        "filename": "mezz_config-1.20.1-fabric-0.7.6.jar",
+        "sha512": "ab2abe6db005be0ba82ad784a19b786386fef2119b0588ffd952b6ce1b94eb20333970755017ffadaff93cb0e1d9d6fa9fb92287f74cafec3779b72f280d4653"
+      },
+      {
+        "project_id": "532610",
+        "version_id": "4749199",
+        "filename": "owo-lib-0.11.2+1.20.jar",
+        "sha512": "807e4a3daf493e92c5ff0d5657efbba2a4e0cd2a9b753f2d6f153422629415f189345842a6dd258c87d4c02ebf38950a517bcd8a7ed929af6ed6485ae46cf77e",
+        "size": 905421,
+        "curseforge": true
+      }
+    ],
+    "forge": [
+      {
+        "project_id": "391382",
+        "version_id": "6945288",
+        "filename": "moreoverlays-1.24.1-mc1.20.1-forge.jar",
+        "sha512": "6ec056e9be95ca9fc19bd4cf32867649a8d529ec1e45e37f0a5501a88b7ddc6a567ad28b097fae18a9ad367434cf19590a1610526dd13e9159a238cc683b4c42",
+        "size": 114550,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "Jwr2EwNV",
+        "filename": "mezz_config-1.20.1-forge-0.7.6.jar",
+        "sha512": "332d2fc549a7a67bfa7a358f755e815fe9e4e7bfa52c905ba3f174c2a1f551d7854ce4222f0f47e7c1cf373915b859f6a78bf9e7c5295b1cbba458230db03769"
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "6942215",
+        "filename": "moreoverlays-1.24.1-mc1.21.1-fabric.jar",
+        "sha512": "d81efba81f84178667217d98c0b1735313d6a25c0f92e1ea662afde898c8d2a98b2fb6942cd662f96798cd0056efd75c1d13cfbe9874cb63be2f1e727266252a",
+        "size": 115461,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "PX8ilsBA",
+        "filename": "mezz_config-1.21.1-fabric-0.7.6.jar",
+        "sha512": "282826b74c87e2e6d5d15ae56de8d38f10474f16d42c20e437ccbcc1690fd5394fc655e6fad7c9c813089661a40e3417290bae192e22cfea4d6c0de6326cf7cf"
+      }
+    ]
+  },
+  "1.21.11": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "7623450",
+        "filename": "moreoverlays-1.24.4-mc1.21.11-fabric.jar",
+        "sha512": "d6fe4b6dcc13ac5341eb7844f169570dd8992fc18b71c15fa43bd8645bdfaf4849cb36ce737757c9611e00b190aa26b654134d254a34941a430d85a02f2d916c",
+        "size": 120899,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "8gStKqne",
+        "filename": "mezz_config-1.21.11-fabric-0.7.6.jar",
+        "sha512": "ead703ed38ec0f0355a4fae00a628110a0319ec3e84caf8b857efa9260af021f8a969684de8a8cfe4e4418072a37a8bbb5fce53d4c9326087b079107c326a1de"
+      },
+      {
+        "project_id": "532610",
+        "version_id": "7557686",
+        "filename": "owo-lib-0.13.0+1.21.11.jar",
+        "sha512": "acdd14f068a1751ec9e9baa4c6febc1a807a522ada80c2d999abf07e4a5693892fc92497f13043fbb7fc6e04c1eb42fb59a364a6ef813302f60833355a489c2e",
+        "size": 2254955,
+        "curseforge": true
+      }
+    ],
+    "neoforge": [
+      {
+        "project_id": "391382",
+        "version_id": "7576549",
+        "filename": "moreoverlays-1.24.3-mc1.21.11-neoforge.jar",
+        "sha512": "2c6ea2c6355db2cc256afc7bfd49146acfe6201a83e8b4b890629e6f3bc0949b577d439a2f3101c0c00b67c8fac52e90fe9de9287c0d120665a8ca4f9bfc050a",
+        "size": 114547,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "c7amd8qk",
+        "filename": "mezz_config-1.21.11-neoforge-0.7.6-standalone.jar",
+        "sha512": "369d78a675108037fe10dc3cfbc662a2516fb2f48e505adf347997308ab7298b94f1957d00053d8a7bde2c78c96851164cb8cdccb299c55b7761d2d0046ec5b5"
+      }
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "7950671",
+        "filename": "moreoverlays-1.24.4-mc26.1.2-fabric.jar",
+        "sha512": "02324f8fc895e9284ab31dbd891209b4da0ee84aeb6777bb0f734ed42db64209be2b44dc20dd178c6fad08f7c9f80b0890e5e20ab6c744270c615a9be24b9340",
+        "size": 120168,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "TfW9T1B2",
+        "filename": "mezz_config-26.1.2-fabric-0.7.6.jar",
+        "sha512": "2cd92f4b7aa5e96fa917fba4dd49b065f1ed31b2173d2a689531731a89a3c7d9c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548"
+      },
+      {
+        "project_id": "532610",
+        "version_id": "8589921",
+        "filename": "owo-lib-0.13.1+26.1.jar",
+        "sha512": "2e95f7b87b04477c114f6a0dd8cad49b1415bd1715abd535294613be88e8b3796f5fd0b614b58e2188e2095d6f0e3179d0cc4a0679380026622fb7fc05417b74",
+        "size": 2263241,
+        "curseforge": true
+      }
+    ]
+  },
+  "26.2": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "8363493",
+        "filename": "moreoverlays-1.24.4-mc26.2-fabric.jar",
+        "sha512": "a7e33fcf7abbd8109db78f48d0e3c7a7bac9fc8d8cffac05433bcf52a62465d31a9a5f21a151172b5d124a8a6b9dd11a667a9775d2e1efeada03e816c486e8e5",
+        "size": 146180,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "2UoRD5cn",
+        "filename": "mezz_config-26.2-fabric-0.7.6.jar",
+        "sha512": "c01f2d2caee9317ba0a0912a35942124708128e6371919757201f18142773453dc2f0a3239b0c8f8137577d96761f2305039fafbf221dea60d2132dc23994b88"
+      }
+    ],
+    "neoforge": [
+      {
+        "project_id": "391382",
+        "version_id": "8342360",
+        "filename": "moreoverlays-1.24.4-mc26.2-neoforge.jar",
+        "sha512": "c83114e7583db7635580d72110fdbce3668bf15b296aa2722dda39f60539af4e9f659e1e329ccd123d3eee3a46e09c53eae2833497fadad2812c96d631b892fb",
+        "size": 122712,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "DWQiujwW",
+        "filename": "mezz_config-26.2-neoforge-0.7.6-standalone.jar",
+        "sha512": "40c5e57abed73e3c1712f80b54d9bcc6da43f63c42388d3ce099f965ec4b647a9e5a028e4b9f9468533aa354274aec8bb152ece629badf325b09233b5b42605c"
+      }
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {
+        "project_id": "391382",
+        "version_id": "8971353",
+        "filename": "moreoverlays-1.24.4-mc26.3-fabric.jar",
+        "sha512": "9a6555435daf687c5478c13f65cc4b0bc1cda6402191c9ffa2a5220cee37a5dda59b94326e829850b2daa6394aae524b44a203c4a74d2d7b954959be90896eaa",
+        "size": 145615,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "MzGKWwYI",
+        "filename": "mezz_config-26.3-fabric-0.7.6.jar",
+        "sha512": "24031025961572a03548f41ad7a0e1b48bb170d9f1b4a90e83876ebee2f5d737c5b7c8f31a5057e3904132d19203ab3c8358455f8e10514088cd816ca9be8e2e"
+      }
+    ],
+    "neoforge": [
+      {
+        "project_id": "391382",
+        "version_id": "8971256",
+        "filename": "moreoverlays-1.24.4-mc26.3-neoforge.jar",
+        "sha512": "1017b71702d0346fa05fffd82385176ed4ea6eac4839cb128dd30b963026eb2116c9cc8988fbced0d42cff03f70a411d69e2ea12bc964c21906124d4c636d19c",
+        "size": 128165,
+        "curseforge": true
+      },
+      {
+        "project_id": "7tEfOcA7",
+        "version_id": "3aAMrfKx",
+        "filename": "mezz_config-26.3-neoforge-0.7.6-standalone.jar",
+        "sha512": "afafecae67aa50d6cebdbe4c40928734365f327626f5bab8b41c79de257f3b83c0c589a50b44c10d6e8288a0fe452da8e2621fc9da08b951001d1060216d6fe6"
+      }
+    ]
+  }
+}

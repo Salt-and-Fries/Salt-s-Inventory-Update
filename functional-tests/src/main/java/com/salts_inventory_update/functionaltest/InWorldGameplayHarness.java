@@ -21215,7 +21215,7 @@ public final class InWorldGameplayHarness {
             add("lights-search", () -> {
                 var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-                CreativeInput.type(screen(), LightsFixture.QUERY, false);
+                CreativeInput.type(screen(), LightsFixture.QUERY, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
                 hudPointerAt(4, 4);
             }, () -> LightsFixture.QUERY.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
                 int x = (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 4;
@@ -21930,12 +21930,8 @@ public final class InWorldGameplayHarness {
                 check("overlays-unfiltered", color(9) == 0 && color(10) == 0 && color(11) == 0);
                 capture("overlays-empty");
             }, 10);
-            add("overlays-type", () -> {
-                for (char ch : "crafting table".toCharArray()) {
-                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "charTyped", ch, 0);
-                    else call(screen(), "charTyped", construct(ClassFor("net.minecraft.client.input.CharacterEvent"), (int) ch));
-                }
-            }, () -> color(9) != 0 && color(10) == 0, () -> {
+            add("overlays-type", () -> CreativeInput.type(screen(), "crafting table",
+                CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> color(9) != 0 && color(10) == 0, () -> {
                 check("overlays-typed", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
                     .access().filterText()) && color(11) == color(9));
                 captureFiltered();

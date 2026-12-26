@@ -1,9 +1,14 @@
 """Compare More Overlays' JEI match feedback with and without the desktop."""
 
-from . import pack
+import json
+from pathlib import Path
+
+from . import fabric, pack
 
 
-PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
+PROFILES = tuple(PINS)
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
 FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage"}
 CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-typed", "overlays-unfiltered",
@@ -12,7 +17,16 @@ CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-t
 
 
 def stage(version, game):
-    lock = pack.read_lock(PROFILES[version])
+    if version not in PACKS:
+        loader = "forge" if version == "1.20.1" else "neoforge"
+        target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                   if t["minecraft"] == version and t["loader"] == loader]
+        overlay, config = PINS[version][loader]
+        jei = target["integrations"]["jei"]
+        runtime = "47.4.0" if loader == "forge" else target["qa_runtime"][loader]
+        expected = {"moreoverlays": overlay["filename"].split("-")[1], "mezz_config": "0.7.6", "jei": jei["version"]}
+        return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in (overlay, config, jei)]}
+    lock = pack.read_lock(PACKS[version])
     expected = ({"jei": "19.76.1.484", "mezz_config": "0.7.5", "moreoverlays": "1.24.2"} if version == "1.21.1"
                 else {"jei": "29.54.0.123", "mezz_config": "0.7.6", "moreoverlays": "1.24.4"})
     files = []
@@ -20,4 +34,4 @@ def stage(version, game):
         pin, = [f for f in lock["files"] if f["project"] == project]
         pack.download(pin, game)
         files.append(pin)
-    return lock["neoforge"], expected, {"source": PROFILES[version], "files": files}
+    return lock["neoforge"], expected, {"source": PACKS[version], "files": files}

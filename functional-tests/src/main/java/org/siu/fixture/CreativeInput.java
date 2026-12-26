@@ -10,6 +10,10 @@ public final class CreativeInput {
 
     private CreativeInput() {}
 
+    public static boolean classic(String minecraft) {
+        return minecraft.equals("1.20.1") || minecraft.equals("1.21.1");
+    }
+
     // Resolve input on the base class. Looking up a method on a mod screen
     // can link unrelated optional parameter types such as Mekanism chemicals.
     // Invocation still dispatches to the concrete screen's override.

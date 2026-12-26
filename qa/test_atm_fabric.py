@@ -314,6 +314,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("overlays-"):
+                    mods = {"fabric-api", "fabricloader", "jei", "mezz_config", "moreoverlays"}
+                    if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2"):
+                        mods.add("owo")
+                    self.assertEqual(set(expected), mods)
                 elif profile.startswith("lootr-"):
                     mods = {"fabric-api", "fabricloader", "lootr"}
                     if mc in ("1.20.1", "1.21.1", "1.21.11"):

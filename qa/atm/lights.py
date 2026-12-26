@@ -15,7 +15,10 @@ CHECKS = {"lights-bound", "lights-tab", "lights-result", "lights-pixel-change", 
 
 def stage(version, game):
     if version in PINS:
-        return fabric.stage_single_port(version, game, PINS[version], "malisisswitchesreborn", "1.0.13")
+        runtime, expected, receipt = fabric.stage_single_port(
+            version, game, PINS[version], "malisisswitchesreborn", "1.0.13")
+        # The 26.3 release requires NeoForge >= 26.3.0.102.
+        return ("26.3.0.102" if version == "26.3" else runtime), expected, receipt
     lock = pack.read_lock("atm11")
     pin = next(entry for entry in lock["files"] if entry["project"] == 1526106)
     pack.download(pin, game)

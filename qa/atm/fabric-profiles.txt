@@ -50,6 +50,12 @@ lootr-1.21.11-fabric
 lootr-26.1.2-fabric
 lootr-26.2-fabric
 lootr-26.3-fabric
+overlays-1.20.1-fabric
+overlays-1.21.1-fabric
+overlays-1.21.11-fabric
+overlays-26.1.2-fabric
+overlays-26.2-fabric
+overlays-26.3-fabric
 coven-1.21.1-fabric
 dank-1.20.1-fabric
 dank-1.21.1-fabric

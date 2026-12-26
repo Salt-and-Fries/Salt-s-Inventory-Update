@@ -726,7 +726,7 @@ final class NativeReference {
                 .invoke(module.getField("filter").get(null), text);
             // Send the double-click through Minecraft so NeoForge's pre-screen listener receives it.
             var window = mc.getWindow();
-            boolean legacy = plan.minecraft.equals("1.21.1");
+            boolean legacy = CreativeInput.classic(plan.minecraft);
             long handle = (long) window.getClass().getMethod(legacy ? "getWindow" : "handle").invoke(window);
             var mouse = mc.mouseHandler;
             pointer(mc, containerScreen(), edit.getX() + 5, edit.getY() + 5);
@@ -828,7 +828,7 @@ final class NativeReference {
         steps.add(new Step("lights-type", () -> Client.click(containerScreen(), 178, -14),
             () -> containerScreen().children().stream().anyMatch(child ->
                 child instanceof net.minecraft.client.gui.components.EditBox box && box.visible),
-            5, () -> CreativeInput.type(containerScreen(), LightsFixture.QUERY, false)));
+            5, () -> CreativeInput.type(containerScreen(), LightsFixture.QUERY, CreativeInput.classic(plan.minecraft))));
         steps.add(new Step("lights-search", () -> {}, () -> light.lamp(containerScreen().getMenu().getSlot(0).getItem()),
             9, () -> { light.sample(); capture("lights-search", ""); }));
         steps.add(new Step("lights-cycle", () -> {}, light::changed, 6, () -> {
