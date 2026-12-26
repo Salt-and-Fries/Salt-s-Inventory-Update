@@ -38,6 +38,18 @@ registration alone says nothing about overlays or buttons.
   The bundled energy API supplies transactions. A machine that exposes
   these capabilities still needs separate review in its own project.
 
+## Additional release review
+
+Four more projects account for 22 targets in 18 files from the same inspection.
+The class names below distinguish the matches in the archive reports.
+
+| Project | Files | Targets | Finding |
+| --- | ---: | ---: | --- |
+| FerriteCore | 8 | 12 | `PalettedContainerMixin` references level chunk data. `ConfigFileHandler` references Fabric's `ModContainer`. Neither stores player items. The client reference in the deduplication code has no matching GUI type. |
+| Colorwheel Patcher | 4 | 4 | `ClrwlPatcherFabric` uses the client singleton. The patcher has configuration records, file and ZIP utilities and loader entry points. It has no corresponding screen, command, menu or button. Colorwheel's own chat commands remain separate. |
+| Player Animator | 4 | 4 | The matched `Container` belongs to the layered animation API. The other matches are first-person, world and biped renderers. The separate Player Animation Library project has commands and remains open. |
+| Sussy Sniffers | 2 | 2 | The slot is an entity equipment position. `SnifferSaddleLayer` submits the saddle to the animal renderer. The mod initializer uses a loader container. Neither archive supplies a saddle inventory window. |
+
 ## Cases kept open
 
 ChoiceTheorem's Overhauled Village includes configuration providers and
