@@ -78,6 +78,9 @@ gradle.projectsEvaluated {
     qa.resources.srcDir(new File(generated, 'resources'))
     if (stagedClient && fullScenario in ['wearables', 'cloudcurios'] && loader != 'fabric')
         qa.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))
+    // Aether embeds Curios 5.6.1, which checks item tags instead of slot validators.
+    if (stagedClient && fullScenario == 'cloudcurios')
+        qa.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))
     // Utility Vest defines a body slot and tag but no player entity assignment.
     if (stagedClient && fullScenario == 'vest')
         qa.resources.srcDir(root.file('functional-tests/atm-vest/resources'))

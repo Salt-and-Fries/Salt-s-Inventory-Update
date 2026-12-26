@@ -28,6 +28,8 @@ gradle.projectsEvaluated {
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
     if (scenario in ['wearables', 'cloudcurios'] && !fabric)
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))
+    if (scenario == 'cloudcurios')
+        observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))
     if (scenario == 'vest') observer.resources.srcDir(root.file('functional-tests/atm-vest/resources'))
     if (scenario == 'rsaddons') observer.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
     if (scenario == 'modonomicon' && !forge)
