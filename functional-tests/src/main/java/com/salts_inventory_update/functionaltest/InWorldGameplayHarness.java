@@ -4375,6 +4375,24 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.startsWith("host-")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                check(label + "-inventory", windowKind("INVENTORY") != null);
+                // Probe the desktop's real mouse hit map, including automatic windows
+                // with no registered DesktopNativeTemplate.
+                int cells = 0;
+                for (var slot : menu.slots) {
+                    if (slot.container == mc.player.getInventory() || !slot.isActive()) continue;
+                    var at = slotPoint(slot.index);
+                    var hit = call(screen(), "slotAt", at[0], at[1]);
+                    if (hit == null || ((Number) call(hit, "slotId")).intValue() != slot.index
+                            || ((Number) call(hit, "sessionId")).intValue() != currentSession().sessionId())
+                        throw new IllegalStateException("Wrong slot under " + label + " cell " + slot.index);
+                    cells++;
+                }
+                check(label + "-targets", cells > 0);
+            }
             if (label.equals("mr-router")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -8926,7 +8944,8 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
                 || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
-                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
+                || SCENARIO.equals("hosted")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
