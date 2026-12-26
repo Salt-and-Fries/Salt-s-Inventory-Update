@@ -37,7 +37,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
-                        || label.startsWith("transmog-")
+                        || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
@@ -57,6 +57,7 @@ class FrameReview {
                 observation = compareController(a, b);
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
                 observation = compareNode(a, b);
+            if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
             if (label.startsWith("magnet-")) observation = compareMagnet(label, a, b,
                     files.contains("magnet-basic-filter.png"));
@@ -288,6 +289,16 @@ class FrameReview {
             if ((b.getRGB(c + shift.dx, r + shift.dy) & 0xffffff) == 0xdfdbe3) lightInk++;
         }
         return nativeInk == 0 ? " unchanged palette" : " lightened=" + lightInk + "/" + nativeInk;
+    }
+
+    static String compareOverlay(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("More Overlays requires the hosted scale-2 capture");
+        // Slots 9..35 move as one group when the restored browser makes space.
+        var grid = align(b, a.getRGB(478, 450, 324, 108, null, 0, 324), 478, 450, 324, 108, -64);
+        return "grid=" + grid.pixels + "/34992 shift (" + grid.dx + " " + grid.dy + ")"
+            + " dirt=" + differences(a, b, 480, 452, 32, 32, grid.dx, grid.dy) + "/1024"
+            + " table=" + differences(a, b, 516, 452, 32, 32, grid.dx, grid.dy) + "/1024";
     }
 
     static String compareTransmog(BufferedImage a, BufferedImage b) throws IOException {
