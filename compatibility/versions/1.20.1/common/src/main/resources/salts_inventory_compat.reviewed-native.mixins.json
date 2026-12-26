@@ -51,6 +51,7 @@
     "StationResultMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
+    "MoonlightOpenersMixin",
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",
     "LegacyPortableStationOpeningMixin",

@@ -69,6 +69,7 @@
     "RefinedPatternGridMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
+    "MoonlightOpenersMixin",
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",
     "StarlightCrateAccess",

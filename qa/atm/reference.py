@@ -1036,6 +1036,14 @@ def verify(plan, expected, output):
     if plan["scenario"] == "pantry":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         if "host-supp-safe" in plan["blocks"]:
+            for label, screen in client.pantry.EDITORS.items():
+                key = label.removeprefix("edit-")
+                if key == "way_sign" and plan["minecraft"] == "1.20.1":
+                    key = "sign_post"
+                required[label] = "net.mehvahdjukaar.supplementaries.client.screens." + screen
+                actual = report["frames"][label]
+                if (actual["menu"], actual["slots"], actual["block"]) != ("", 0, "supplementaries:" + key):
+                    raise RuntimeError(f"Unexpected Supplementaries editor for {label}: {actual}")
             required.update(dict.fromkeys(("red-merchant", "red-merchant-pay"),
                                           "net.mehvahdjukaar.supplementaries.client.screens.RedMerchantScreen"))
         for label, (block, menu, screen) in client.pantry.routes(plan["minecraft"], platform).items():

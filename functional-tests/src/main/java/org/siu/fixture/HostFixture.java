@@ -142,6 +142,7 @@ public enum HostFixture {
         if (!gift.is(net.minecraft.world.item.Items.DIRT) || gift.getCount() != 1) return false;
         try {
             var type = tile.getClass();
+            if (!(boolean) type.getMethod("isUnused").invoke(tile)) return false;
             if (trapped) return (boolean) type.getMethod("isPrimed").invoke(tile);
             return (boolean) type.getMethod("isPacked").invoke(tile)
                     && NOTE.equals(type.getMethod("getDescription").invoke(tile))

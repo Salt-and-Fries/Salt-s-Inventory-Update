@@ -36,6 +36,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
+import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -10526,7 +10527,10 @@ public final class InWorldGameplayHarness {
                 for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
                 hostEffects(HostEffects.DELIGHT);
             }
-            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) redMerchant();
+            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) {
+                redMerchant();
+                for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
+            }
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
                 if (entries.contains("host-cold=")) guideMe();
@@ -16679,6 +16683,35 @@ public final class InWorldGameplayHarness {
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     == (fixture == OccultNetwork.REMOTE);
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
+    }
+
+    private static void supplementaryEditor(SupplementaryEditor editor) {
+        var version = VersionInfo.MINECRAFT_VERSION;
+        var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", editor.block(version));
+        String label = editor.label;
+        add(label + "-place", () -> server(() -> {
+            editor.place(player(), serverLevel(), origin, block);
+            return null;
+        }), () -> taskDone() && editor.ready(mc, origin, block), () -> {}, 6);
+        if (editor == SupplementaryEditor.WAY_SIGN)
+            add(label + "-attach", () -> editor.use(mc, origin),
+                    () -> mc.level.getBlockState(origin).is(block) && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+        add(label + "-open", () -> editor.use(mc, origin), () -> editor.open(nativeScreen()),
+                () -> check(label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+        add(label + "-input", () -> {
+            var owner = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+            editor.edit(owner, version, (x, y) -> {
+                mouseOn(owner, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(owner, "mouseReleased", x, y, left(), 0, 0);
+            });
+        }, () -> editor.open(nativeScreen()), () -> capture(label), 6);
+        add(label + "-finish", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> nativeScreen() == null && editor.saved(mc.level, origin), () -> {}, 7);
+        add(label + "-persist", () -> server(() -> {
+            boolean saved = editor.saved(serverLevel(), origin);
+            serverLevel().removeBlock(origin, false);
+            return saved;
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void nativeSign(InheritedMenus.Sign sign) {

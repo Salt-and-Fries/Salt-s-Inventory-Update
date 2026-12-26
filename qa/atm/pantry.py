@@ -15,6 +15,12 @@ SUPPLEMENTARIES = {
 }
 
 
+EDITORS = {
+    "edit-speaker_block": "SpeakerBlockScreen", "edit-doormat": "DoormatScreen",
+    "edit-blackboard": "BlackBoardScreen", "edit-way_sign": "SignPostScreen",
+}
+
+
 CANVAS = {"canvas-sign": "farmersdelight:red_canvas_sign",
           "canvas-hanging": "farmersdelight:red_hanging_canvas_sign"}
 

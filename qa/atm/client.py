@@ -1162,6 +1162,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if actions:
                 frames.update(("red-merchant", "red-merchant-pay", "cannon-power"))
                 frames.update(("gift-note", "gift-reopened"))
+                frames.update(pantry.EDITORS)
+                required.update(label + suffix for label in pantry.EDITORS for suffix in ("-native", "-saved"))
                 required.update(("gift-unwrapped-server", "host-supp-present-kept-inventory",
                                  "host-supp-trapped_present-kept-inventory"))
                 required.update(("cannon-saved", "host-supp-present-packed-server", "host-supp-trapped_present-packed-server"))

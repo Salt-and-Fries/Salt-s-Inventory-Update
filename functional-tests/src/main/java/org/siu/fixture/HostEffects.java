@@ -22,6 +22,8 @@ public enum HostEffects {
         if (this == UNDERGARDEN) {
             player.setItemSlot(EquipmentSlot.HEAD, active ? new ItemStack(Items.IRON_HELMET) : ItemStack.EMPTY);
         } else {
+            // Both disposable worlds start on Peaceful, which refills hunger every ten ticks.
+            command.accept(active ? "difficulty easy" : "difficulty peaceful");
             // Comfort only paints when injured with no saturation. A partially
             // depleted food bar also reveals which icons Nourishment redraws.
             player.setHealth(active ? 12 : player.getMaxHealth());

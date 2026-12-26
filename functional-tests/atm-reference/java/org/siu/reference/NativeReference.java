@@ -47,6 +47,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
+import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -421,7 +422,10 @@ final class NativeReference {
             for (var sign : InheritedMenus.Sign.canvas(plan.minecraft)) nativeSign(sign);
             hostEffects(HostEffects.DELIGHT);
         }
-        if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-supp-safe")) redMerchant();
+        if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-supp-safe")) {
+            redMerchant();
+            for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
+        }
         if (plan.scenario.equals("witchtrades")) witchTrades();
         if (plan.scenario.equals("witchmagic")) witchMagic();
         if (plan.scenario.equals("waystones")) waystones();
@@ -1380,6 +1384,28 @@ final class NativeReference {
                     () -> capture(label, route.source)));
             close(label, false);
         }
+    }
+
+    private void supplementaryEditor(SupplementaryEditor editor) {
+        String id = editor.block(plan.minecraft), label = editor.label;
+        var block = Client.block(id);
+        steps.add(new Step(label + "-place", () -> server(p -> editor.place(p, Client.level(p), origin, block)),
+                () -> pending.isDone() && editor.ready(mc, origin, block), 6, () -> {}));
+        if (editor == SupplementaryEditor.WAY_SIGN)
+            steps.add(new Step(label + "-attach", () -> editor.use(mc, origin),
+                    () -> mc.level.getBlockState(origin).is(block) && mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+        steps.add(new Step(label + "-open", () -> editor.use(mc, origin),
+                () -> editor.open(Client.screen(mc)), 7, () -> {}));
+        steps.add(new Step(label + "-input", () -> editor.edit(Client.screen(mc), plan.minecraft,
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                () -> editor.open(Client.screen(mc)), 6, () -> captureStandalone(label, id)));
+        steps.add(new Step(label + "-finish", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && editor.saved(mc.level, origin), 7, () -> {}));
+        steps.add(new Step(label + "-persist", () -> server(p -> {
+            var level = Client.level(p);
+            require(editor.saved(level, origin), "Server did not save " + label);
+            level.removeBlock(origin, false);
+        }), () -> pending.isDone(), 6, () -> {}));
     }
 
     private void nativeSign(InheritedMenus.Sign sign) {
