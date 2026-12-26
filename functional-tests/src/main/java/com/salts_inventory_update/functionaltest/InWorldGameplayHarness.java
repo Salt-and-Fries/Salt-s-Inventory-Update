@@ -32,6 +32,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.InfuserBook;
 import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
@@ -25561,6 +25562,34 @@ public final class InWorldGameplayHarness {
         return field(field(field(activeWindow, "apiState"), "screen"), "scrollPanel");
     }
 
+    private static void infuserBook() {
+        java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
+        // The Infuser has its own projected toggle in the publisher artwork.
+        Runnable toggle = () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1);
+        add("infuser-book-grant", () -> server(() -> {
+            command(InfuserBook.GRANT);
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+        add("infuser-book-open", toggle, () -> book.get() != null && InfuserBook.recipe(book.get()) != null,
+                () -> capture("infuser-book-open"), 8);
+        add("infuser-book-focus", () -> {
+            var box = InfuserBook.search(book.get());
+            clickAt(box.getX() + 5, box.getY() + 5);
+        }, () -> InfuserBook.search(book.get()).isFocused(), () -> {}, 5);
+        add("infuser-book-query", () -> CreativeInput.type(screen(), InfuserBook.QUERY,
+                CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+            () -> InfuserBook.search(book.get()).getValue().equals(InfuserBook.QUERY)
+                    && InfuserBook.recipe(book.get()) != null, () -> {}, 6);
+        add("infuser-book-select", () -> {
+            var button = InfuserBook.recipe(book.get());
+            clickAt(button.getX() + 10, button.getY() + 10);
+        }, () -> InfuserBook.preview(book.get(), VersionInfo.MINECRAFT_VERSION, currentSession().menu()),
+            () -> capture("infuser-book-ghost"), 9);
+        add("infuser-book-verify", () -> server(() -> InfuserBook.empty(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("infuser-book-empty", Boolean.TRUE.equals(task.join())), 5);
+        add("infuser-book-close", toggle, () -> book.get() == null, () -> {}, 6);
+    }
+
     private static void workstation(String label) {
         switch (label) {
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
@@ -25574,13 +25603,7 @@ public final class InWorldGameplayHarness {
             case "host-loader" -> transferMaterial(label, 0, Items.REDSTONE);
             case "host-mill" -> transferMaterial(label, 0, Items.STICK);
             case "host-infuser" -> {
-                for (boolean open : new boolean[]{true, false}) {
-                    String action = open ? "infuser-book-open" : "infuser-book-close";
-                    // Infuser owns its toggle. SIU's built-in crafting button is absent on a native host.
-                    add(action, () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1),
-                            () -> (call(screen(), "visibleRecipeBook", activeWindow) != null) == open,
-                            () -> { if (open) capture(action); }, 6);
-                }
+                infuserBook();
                 transferMaterial(label, 1, (net.minecraft.world.item.Item)
                         registryValue("ITEM", "undergarden:utherium_crystal"));
             }

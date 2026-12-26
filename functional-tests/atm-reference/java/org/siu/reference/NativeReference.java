@@ -42,6 +42,7 @@ import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.InfuserBook;
 import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
@@ -5821,6 +5822,34 @@ final class NativeReference {
         }), () -> pending.isDone() && UndergardenHud.matches(mc.player, false), 8, () -> {}));
     }
 
+    private void infuserBook(String id) {
+        java.util.function.Supplier<Object> book = () -> InfuserBook.book(containerScreen());
+        Runnable toggle = () -> Client.click(containerScreen(), 15, 43);
+        steps.add(new Step("infuser-book-grant", () -> server(p -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(
+                    integrated.createCommandSourceStack().withSuppressedOutput(), InfuserBook.GRANT);
+        }), () -> pending.isDone(), 8, () -> {}));
+        steps.add(new Step("infuser-book-open", toggle,
+                () -> InfuserBook.open(book.get()) && InfuserBook.recipe(book.get()) != null, 8,
+                () -> capture("infuser-book-open", id)));
+        steps.add(new Step("infuser-book-focus", () -> {
+            var box = InfuserBook.search(book.get());
+            Client.clickAbsolute(containerScreen(), box.getX() + 5, box.getY() + 5);
+        }, () -> InfuserBook.search(book.get()).isFocused(), 5, () -> {}));
+        steps.add(new Step("infuser-book-query", () -> CreativeInput.type(containerScreen(), InfuserBook.QUERY,
+                CreativeInput.classic(plan.minecraft)),
+                () -> InfuserBook.search(book.get()).getValue().equals(InfuserBook.QUERY)
+                    && InfuserBook.recipe(book.get()) != null, 6, () -> {}));
+        steps.add(new Step("infuser-book-select", () -> {
+            var button = InfuserBook.recipe(book.get());
+            Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
+        }, () -> InfuserBook.preview(book.get(), plan.minecraft, mc.player.containerMenu), 9,
+            () -> capture("infuser-book-ghost", id)));
+        steps.add(new Step("infuser-book-close", toggle, () -> !InfuserBook.open(book.get()), 6,
+                () -> server(p -> require(InfuserBook.empty(p.containerMenu), "Ghost preview changed real items"))));
+    }
+
     private void workstationProduct(HostFixture fixture, String id) {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
@@ -6336,6 +6365,7 @@ final class NativeReference {
                 }));
         if (name.startsWith("host-")) {
             var fixture = HostFixture.route(name);
+            if (fixture == HostFixture.INFUSER) infuserBook(id);
             if (fixture != null) workstationProduct(fixture, id);
         }
         if (name.equals("st-engineering_station")) {
