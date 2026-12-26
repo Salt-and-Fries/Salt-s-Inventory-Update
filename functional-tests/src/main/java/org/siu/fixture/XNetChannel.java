@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import static org.siu.fixture.McJtyFixture.read;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -33,23 +35,8 @@ public enum XNetChannel {
         return new Point(parent.x - 80 + area.x + area.width / 2, parent.y + area.y + area.height / 2);
     }
 
-    /** McJtyLib intercepts focused input before vanilla Screen dispatch. The
-     * reference harness calls that handler. The desktop must route it itself. */
     public void typeReference(Screen screen) {
-        if (this != NAME) return;
-        var window = read(screen, "getWindow");
-        var manager = read(window, "getWindowManager");
-        var focus = read(manager == null ? window : manager, "getTextFocus");
-        if (focus == null || !focus.getClass().getSimpleName().equals("TextField"))
-            throw new IllegalStateException("Missing XNet channel focus");
-        try {
-            var typed = screen.getClass().getMethod("charTypedFromEvent", char.class);
-            for (char ch : "salt".toCharArray()) typed.invoke(screen, ch);
-            screen.getClass().getMethod("keyTypedFromEvent", int.class, int.class)
-                    .invoke(screen, InputConstants.KEY_RETURN, 0);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing McJtyLib input receiver", failure);
-        }
+        if (this == NAME) McJtyFixture.typeReference(screen, "salt");
     }
 
     public void type(Screen screen, String minecraft) {
@@ -95,14 +82,6 @@ public enum XNetChannel {
             return field.get(owner);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing XNet field " + name, failure);
-        }
-    }
-
-    private static Object read(Object owner, String method) {
-        try {
-            return owner.getClass().getMethod(method).invoke(owner);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing XNet reader " + method, failure);
         }
     }
 }

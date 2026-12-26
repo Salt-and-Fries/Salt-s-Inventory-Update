@@ -164,6 +164,7 @@ import org.siu.fixture.AstraMachine;
 import org.siu.fixture.AstraSuit;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
+import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -4898,6 +4899,13 @@ public final class InWorldGameplayHarness {
         if (label.equals(HostFixture.INFERIUM.label))
             add(label + "-aim", () -> HostedInput.aim(mc, HostedInput.hit(mc, position.get()).getLocation()),
                     () -> mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty(), () -> {}, 6);
+        if (label.equals("rf-modular_storage")) {
+            var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
+            add("rf-modular-seed", () -> server(() -> {
+                RfStorage.seed(player(), module);
+                return null;
+            }), () -> taskDone() && RfStorage.seeded(mc.player, module), () -> {}, 6);
+        }
         if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
             McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
             return null;
@@ -5825,6 +5833,30 @@ public final class InWorldGameplayHarness {
                     () -> capture("rf-infuser-returned"), 8);
             add("rf-infuser-conserved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, false)),
                     InWorldGameplayHarness::taskDone, () -> check("rf-infuser-returned-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (label.equals("rf-modular_storage")) {
+            var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
+            addTankInventory("rf-modular");
+            for (var step : RfStorage.values()) {
+                add(step.label, () -> {
+                    if (step.playerSlot >= 0) pickPlayer(step.playerSlot);
+                    else {
+                        var point = step.target(currentSession().menu());
+                        clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), step == RfStorage.INSTALL ? 0 : -1);
+                        if (step == RfStorage.FILTER) {
+                            boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+                            CreativeInput.type(screen(), RfStorage.QUERY, classic);
+                            CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, classic);
+                        }
+                    }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && step.matches(mc.player, currentSession().menu(), mc.level, position.get(), module, carried()),
+                        () -> { if (step.capture) capture(step.label); }, 10);
+                if (step.capture) add(step.label + "-authority", () -> server(() ->
+                        step.matches(player(), serverMenu(), serverLevel(), position.get(), module, 0)
+                                && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(step.label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
         }
         if (label.equals("rf-controller")) {
             java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");

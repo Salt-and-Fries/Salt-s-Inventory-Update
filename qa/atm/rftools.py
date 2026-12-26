@@ -42,6 +42,8 @@ STATES = {state: "rf-timer" for state in ("rf-timer-paused", "rf-timer-running")
 STATES.update({"rf-controller-" + action: "rf-controller" for action in
                ("select", "create", "name", "disable", "enable")})
 STATES.update({"rf-infuser-" + action: "rf-machine_infuser" for action in ("loaded", "reopened", "returned")})
+STATES.update({"rf-modular-" + action: "rf-modular_storage" for action in
+               ("installed", "locked", "stored", "filtered", "returned")})
 CARD_MACHINES = ("rf-builder", "rf-composer")
 STATES.update({source + suffix: source for source in CARD_MACHINES for suffix in ("-loaded", "-return")})
 ITEM_SCREENS = {

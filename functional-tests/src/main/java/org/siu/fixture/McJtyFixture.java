@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Function;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -19,6 +21,32 @@ import net.minecraft.world.level.Level;
 /** Shared station setup and independent state checks for publisher and SIU runs. */
 public final class McJtyFixture {
     private McJtyFixture() {}
+
+    /** McJtyLib intercepts focused input before vanilla Screen dispatch. The
+     * reference harness calls that handler. The desktop must route it itself. */
+    public static void typeReference(Screen screen, String text) {
+        var window = read(screen, "getWindow");
+        var manager = read(window, "getWindowManager");
+        var focus = read(manager == null ? window : manager, "getTextFocus");
+        if (focus == null || !focus.getClass().getSimpleName().equals("TextField"))
+            throw new IllegalStateException("Missing McJtyLib text focus");
+        try {
+            var typed = screen.getClass().getMethod("charTypedFromEvent", char.class);
+            for (char ch : text.toCharArray()) typed.invoke(screen, ch);
+            screen.getClass().getMethod("keyTypedFromEvent", int.class, int.class)
+                    .invoke(screen, InputConstants.KEY_RETURN, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing McJtyLib input receiver", failure);
+        }
+    }
+
+    static Object read(Object owner, String method) {
+        try {
+            return owner.getClass().getMethod(method).invoke(owner);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing McJtyLib reader " + method, failure);
+        }
+    }
 
     public static final String[] PROJECTORS = {
             "rf-shield_block1", "rf-shield_block2", "rf-shield_block3", "rf-shield_block4"

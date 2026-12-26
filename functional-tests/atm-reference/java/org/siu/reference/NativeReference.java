@@ -174,6 +174,7 @@ import org.siu.fixture.AstraMachine;
 import org.siu.fixture.AstraSuit;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
+import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -7580,6 +7581,9 @@ final class NativeReference {
             p.getInventory().setItem(9, new ItemStack(Client.item(RfTool.SHAPE.item)));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getInventory().getItem(9).is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
+        if (name.equals("rf-modular_storage")) steps.add(new Step("rf-modular-seed",
+                () -> server(p -> RfStorage.seed(p, Client.item(RfStorage.MODULE))),
+                () -> RfStorage.seeded(mc.player, Client.item(RfStorage.MODULE)), 6, () -> {}));
         if (name.equals("rf-machine_infuser")) steps.add(new Step("rf-infuser-seed",
                 () -> server(p -> McJtyFixture.seedInfuser(p, Client.item(McJtyFixture.SHARD))),
                 () -> mc.player.getInventory().getItem(9).getCount() == 9, 6, () -> {}));
@@ -8403,6 +8407,22 @@ final class NativeReference {
                     8, () -> capture("rf-infuser-returned", id)));
             steps.add(new Step("rf-infuser-conserved", () -> server(p -> require(
                     McJtyFixture.shards(p, p.containerMenu, shard.get(), false), "Shards lost in transfer")), () -> true, 5, () -> {}));
+        }
+        if (name.equals("rf-modular_storage")) {
+            for (var step : RfStorage.values()) {
+                steps.add(new Step(step.label, () -> {
+                    if (step.playerSlot >= 0) Client.click(containerScreen(), step.source(mc.player.containerMenu));
+                    else {
+                        var point = step.target(mc.player.containerMenu);
+                        Client.click(containerScreen(), point.x, point.y);
+                        if (step == RfStorage.FILTER) McJtyFixture.typeReference(containerScreen(), RfStorage.QUERY);
+                    }
+                }, () -> step.matches(mc.player, mc.player.containerMenu, mc.level, origin, Client.item(RfStorage.MODULE),
+                        mc.player.containerMenu.getCarried().getCount()), 10, () -> { if (step.capture) capture(step.label, id); }));
+                if (step.capture) steps.add(new Step(step.label + "-authority", () -> server(p -> require(
+                        step.matches(p, p.containerMenu, Client.level(p), origin, Client.item(RfStorage.MODULE),
+                                p.containerMenu.getCarried().getCount()), step.label)), () -> true, 5, () -> {}));
+            }
         }
         if (name.equals("rf-controller")) {
             for (var step : org.siu.fixture.XNetChannel.values()) {
