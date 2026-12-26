@@ -182,7 +182,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "enderio":
         return enderio.blocks(minecraft)
     if scenario == "energized":
-        return energized.BLOCKS
+        return energized.blocks(minecraft)
     if scenario == "aether":
         return client.aether.BLOCKS
     if scenario == "circuitry":
@@ -1327,7 +1327,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "tweaks":
         required.update(dict.fromkeys(craftingtweaks.FRAMES, SCREEN_PACKAGES["minecraft"]))
     if plan["scenario"] == "energized":
-        required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
+        routes = energized.controls(plan["minecraft"]) | energized.carts(plan["minecraft"])
+        required.update(dict.fromkeys(routes, SCREEN_PACKAGES["energizedpower"]))
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "rsclassic":
         root = "com.refinedmods.refinedstorage.screen."

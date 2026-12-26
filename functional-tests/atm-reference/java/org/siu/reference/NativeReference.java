@@ -319,7 +319,7 @@ final class NativeReference {
         });
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
-        if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values())
+        if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
         if (plan.scenario.equals("railfleet")) for (var cart : RailFixture.Cart.values())
             if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
@@ -5790,9 +5790,9 @@ final class NativeReference {
                         () -> true, 10, () -> capture(label, id)));
             }
         }
-        if (name.equals("energy-fluid_tank_small")) energyTank(id, false);
-        if (name.equals("energy-advanced_fluid_pump")) energyTank(id, true);
-        if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name)) {
+        if (name.equals("energy-fluid_tank_small") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, false);
+        if (name.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, true);
+        if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
             steps.add(new Step(control.label, () -> {
                 control.start(mc.player.containerMenu);
                 Client.click(containerScreen(), control.x, control.y);

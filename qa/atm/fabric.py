@@ -222,6 +222,9 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "energized":
+        from . import energized
+        files = [energized.PINS[mc]["fabric"]]
     elif scenario == "waystones":
         from . import waystones
         files = waystones.files(mc, "fabric")

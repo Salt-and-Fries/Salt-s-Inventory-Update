@@ -16,6 +16,11 @@ public final class EnergizedFixture {
 
     public static final String TELEPORTER = "energizedpower:inventory_teleporter";
 
+    // The publisher's 1.21.1 line is newer than its 1.21.11 port.
+    public static boolean version3(String minecraft) {
+        return !minecraft.equals("1.20.1") && !minecraft.equals("1.21.11");
+    }
+
     public static String insert(String device) {
         return switch (device) {
             case TELEPORTER -> "energizedpower:teleporter_matrix";
@@ -28,6 +33,10 @@ public final class EnergizedFixture {
         BASIC("minecart_battery_box", "MinecartBatteryBox"),
         ADVANCED("minecart_advanced_battery_box", "MinecartAdvancedBatteryBox"),
         ELITE("minecart_elite_battery_box", "MinecartEliteBatteryBox");
+
+        public static List<Cart> routes(String minecraft) {
+            return version3(minecraft) ? List.of(values()) : List.of(BASIC, ADVANCED);
+        }
 
         public final String menu, label;
         private final String type;
@@ -71,9 +80,13 @@ public final class EnergizedFixture {
         public boolean matches(AbstractContainerMenu menu, int millibuckets) {
             try {
                 var getter = menu.getClass().getMethod("getFluid", int.class);
+                // EP wraps Fabric droplets and exposes the same mB value as NeoForge.
+                var stackType = getter.getReturnType();
+                var amountGetter = stackType.getMethod(stackType.getName().equals("me.jddev0.ep.fluid.FluidStack")
+                        ? "getMilliBucketsAmount" : "getAmount");
                 for (int i = 0; i < tanks; i++) {
                     var fluid = getter.invoke(menu, i);
-                    var amount = (Number) fluid.getClass().getMethod("getAmount").invoke(fluid);
+                    var amount = (Number) amountGetter.invoke(fluid);
                     if (amount.intValue() != (i == tank ? millibuckets : 0)) return false;
                 }
                 return true;
@@ -83,7 +96,12 @@ public final class EnergizedFixture {
         }
     }
 
-    public static List<Control> controls(String name) {
+    public static List<Control> controls(String name, String minecraft) {
+        if (name.equals("energy-powered_furnace") && !version3(minecraft)) {
+            return List.of(new Control("redstone", -12, 36, "getRedstoneMode"),
+                    new Control("comparator", -12, 60, "getComparatorMode"),
+                    new Control("upgrade", -12, 12, "isInUpgradeModuleView"));
+        }
         return switch (name) {
             case "energy-powered_furnace" -> List.of(
                     new Control("redstone", -12, 36, "getRedstoneMode"),
@@ -150,7 +168,10 @@ public final class EnergizedFixture {
                 Object actual = switch (getter) {
                     case "getRedstoneMode" -> field(block, "redstoneMode");
                     case "getComparatorMode" -> field(block, "comparatorMode");
-                    case "isIgnoreNBT" -> ((boolean[]) field(block, "ignoreNBT"))[0];
+                    case "isIgnoreNBT" -> {
+                        Object value = field(block, "ignoreNBT");
+                        yield value instanceof boolean[] byPattern ? byPattern[0] : value;
+                    }
                     case "isSecondaryExtractMode" -> field(block, "secondaryExtractMode");
                     case "isAllowOutputOverflow" -> field(block, "allowOutputOverflow");
                     default -> value(menu);

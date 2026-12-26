@@ -4651,9 +4651,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
-        if (label.equals("energy-fluid_tank_small")) addEnergyTank(false);
-        if (label.equals("energy-advanced_fluid_pump")) addEnergyTank(true);
-        if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label)) {
+        if (label.equals("energy-fluid_tank_small") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(false);
+        if (label.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(true);
+        if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
             add(control.label, () -> {
                 control.start(currentSession().menu());
                 int x = number(activeWindow, "x"), y = number(activeWindow, "y");
@@ -8019,7 +8019,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
             if (!SCENARIO.equals("energized")) return;
-            for (var cart : EnergizedFixture.Cart.values())
+            for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
                 addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
             addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);

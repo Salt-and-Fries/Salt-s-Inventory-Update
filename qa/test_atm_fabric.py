@@ -123,6 +123,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config"})
                     self.assertEqual(set(reference.blocks("miaddons", mc, loader="fabric")),
                                      {"mi-hammer", "mi-furnace", "mi-bronze"})
+                elif profile.startswith("energized-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "energizedpower"})
+                    blocks = reference.blocks("energized", mc, loader="fabric")
+                    self.assertEqual(len(blocks), 87 if mc in ("1.20.1", "1.21.11") else 107)
+                    self.assertEqual(blocks["energy-mv_transformer_1_to_n"], "energizedpower:transformer_1_to_n")
                 elif profile.startswith("waystones-"):
                     extras = {"shogi"} if mc.startswith("26.") else set()
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "waystones", "balm", *extras})

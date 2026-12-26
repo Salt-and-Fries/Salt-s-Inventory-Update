@@ -1,0 +1,113 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "8109999",
+      "filename": "energizedpower-1.20.1-2.15.22-fabric.jar",
+      "release": "1.20.1-2.15.22-fabric",
+      "size": 5226982,
+      "sha512": "7063a5483075dae41f1fcc1d78a08de588a90df7e162205ecf2d73e6f1049433cd7c17e8f76652a76d2cf58fbd4216e85238e00739895430b005be8d628aaa4c"
+    },
+    "forge": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "8110004",
+      "filename": "energizedpower-1.20.1-2.15.22-forge.jar",
+      "release": "1.20.1-2.15.22-forge",
+      "size": 5197895,
+      "sha512": "929f7983e7aee63ec40e07f12619909acbfa76553fddb215c45d1d3a3326c08cef507c55a69a466f7a65afda4f9f81d8507ca4a2a3f5b2ae973e42a61780476c"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118663",
+      "filename": "energizedpower-3.0.13-1.21.1-fabric.jar",
+      "release": "3.0.13+1.21.1-fabric",
+      "size": 6239844,
+      "sha512": "9848d8806f4eddea54997defbdb1c9595c61cbce3d6b9e46a92ccae67e3d80e61657d9429e44e0c16f91787e1eb1d7f6f505f37a9688e578251b1d87969ea2d9"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118784",
+      "filename": "energizedpower-3.0.13-1.21.1-neoforge.jar",
+      "release": "3.0.13+1.21.1-neoforge",
+      "size": 6205567,
+      "sha512": "816b10da10a23ac375230f098f9716ed70a3e018be0171806cba497fc0689ceaa2a02e338507d4d3458fbf81c5d679b088407d3579a9f0951ef9f91c87585864"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "7495066",
+      "filename": "energizedpower-1.21.11-2.15.12-fabric.jar",
+      "release": "1.21.11-2.15.12-fabric",
+      "size": 5243320,
+      "sha512": "16b37268557a81e8a889315ae4044a4f6ba3b8e793c80076f234642850142cde7128d7bfd9977d4f824ac08ea1ca8b6624a668ae81573a5a720c9e3560744451"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "7728078",
+      "filename": "energizedpower-1.21.11-2.15.14-neoforge.jar",
+      "release": "1.21.11-2.15.14-neoforge",
+      "size": 5224746,
+      "sha512": "422b323080a3fa4a3d102eb8367a9818ee6bf5aca7957f345803fb1269446ad99050dc2e2624c2a975bbeed5d7f974cf1276adfdcd9e2c8ad65f6b254267db2e"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118689",
+      "filename": "energizedpower-3.0.13-26.1.x-fabric.jar",
+      "release": "3.0.13+26.1.x-fabric",
+      "size": 6431809,
+      "sha512": "156a3adbbc4c19da9258e5dfe3091d39846c99ea35037744fc9a64f4d4d8fb9352546eb5a53640b5fe5dadd13d216618f13c38e683d8e0f140e6432126f2320d"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118706",
+      "filename": "energizedpower-3.0.13-26.2.x-fabric.jar",
+      "release": "3.0.13+26.2.x-fabric",
+      "size": 6462916,
+      "sha512": "cdd93e28493db9a165354932e8eeafcd5c90561d308f4daea7c5b46bf8bf2c9f54c62a1c16e8181bfa2ea85594f120653718165934b1f35b6bf9e15c069315f5"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118829",
+      "filename": "energizedpower-3.0.13-26.2.x-neoforge.jar",
+      "release": "3.0.13+26.2.x-neoforge",
+      "size": 6455544,
+      "sha512": "e58c0aa689f190389bde500dbf6747da0b86bf0e48ec88c120021401e6ff56e5fbb1650a9e0d67000754f02010ea9596dd5b0fc5445a56b07271ed04fabe05d1"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118768",
+      "filename": "energizedpower-3.0.13-26.3.x-fabric.jar",
+      "release": "3.0.13+26.3.x-fabric",
+      "size": 6444599,
+      "sha512": "9f2855a070b9a5736361a5a7da099330e765f85401961f0cd2568b3a776941246f47fe37bbe06e8b3a24dc9e2a33e6d9b697d11e9f033c94f7d56c1d1b38e587"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "project_id": "782147",
+      "version_id": "10118851",
+      "filename": "energizedpower-3.0.13-26.3.x-neoforge.jar",
+      "release": "3.0.13+26.3.x-neoforge",
+      "size": 6437652,
+      "sha512": "c2c43c1110d6dedc33ac34163f16c66ed7106eaaad93f98283d47c87997bd05938bcb0924ba0177d29d938af9131ff637e9bc0070f21ca2295b948b5046abbd0"
+    }
+  }
+}

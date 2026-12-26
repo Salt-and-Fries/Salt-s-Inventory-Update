@@ -54,6 +54,12 @@ disposal-1.21.11-fabric
 disposal-26.1.2-fabric
 disposal-26.2-fabric
 disposal-26.3-fabric
+energized-1.20.1-fabric
+energized-1.21.1-fabric
+energized-1.21.11-fabric
+energized-26.1.2-fabric
+energized-26.2-fabric
+energized-26.3-fabric
 essentials-1.20.1-fabric
 essentials-1.21.1-fabric
 essentials-1.21.11-fabric

@@ -1,5 +1,13 @@
-"""Energized Power 3.0.13. A registry id is not necessarily a physical block."""
-from . import pack
+"""Publisher menus for EP 2.15 and 3.0. The native menu and block IDs can differ."""
+import json
+from pathlib import Path
+
+from . import fabric, pack
+
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = tuple(PINS)
+V2 = {"1.20.1", "1.21.11"}
 
 
 STATIONS = (
@@ -56,10 +64,42 @@ def block_for(key):
 BLOCKS = {"energy-" + key: "energizedpower:" + block_for(key) for key in STATIONS}
 
 
-def stage(game):
-    lock = pack.read_lock("atm11")
-    pin, = [entry for entry in lock["files"] if entry["project"] == 782147]
+def blocks(mc):
+    if mc not in V2:
+        return BLOCKS
+    # EPMenuTypes in 2.15 predates the XP stores, elite tier and UHV machines.
+    return {label: block for label, block in BLOCKS.items()
+            if not label.startswith(("energy-xp_storage_", "energy-elite_", "energy-turbo_", "energy-uhv_"))
+            and label not in ("energy-configurable_uhv_transformer", "energy-fluid_freezer", "energy-solar_panel_7")}
+
+
+def carts(mc):
+    return {key: menu for key, menu in CARTS.items() if mc not in V2 or key != "energy-minecart_elite_battery_box"}
+
+
+def controls(mc):
+    if mc not in V2:
+        return CONTROLS
+    # 2.15 has no side I/O view and its fluid meters are display-only.
+    return {"energy-control-" + key: CONTROLS["energy-control-" + key]
+            for key in ("redstone", "comparator", "upgrade", "match", "extract", "overflow")}
+
+
+def stage(mc, game):
+    if mc == "26.1.2":
+        lock = pack.read_lock("atm11")
+        pin, = [entry for entry in lock["files"] if entry["project"] == 782147]
+        release, runtime, source = "3.0.13+26.1.x-neoforge", lock["neoforge"], "atm11"
+    else:
+        loader = "forge" if mc == "1.20.1" else "neoforge"
+        entry = PINS[mc][loader]
+        release, source = entry["release"], "curseforge"
+        pin = dict(project=int(entry["project_id"]), file=int(entry["version_id"]),
+                   path="mods/" + entry["filename"], size=entry["size"], sha512=entry["sha512"])
+        runtime = "47.4.0"
+        if loader == "neoforge":
+            target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                       if t["minecraft"] == mc and t["loader"] == loader)
+            runtime = target["qa_runtime"]["neoforge"]
     pack.download(pin, game)
-    return lock["neoforge"], {"energizedpower": "3.0.13+26.1.x-neoforge"}, {
-        "source": "atm11", "files": [pin], "blocks": BLOCKS,
-    }
+    return runtime, {"energizedpower": release}, {"source": source, "files": [pin], "blocks": blocks(mc)}
