@@ -1319,7 +1319,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if mc in craftingtweaks.PACKS and loader == "neoforge":
                 frames.update(craftingtweaks.TERMINALS)
                 required.update(label + "-" + action for label in craftingtweaks.TERMINALS
-                                for action in ("grid", "moved", "closed"))
+                                for action in ("grid", "default", "title", "moved", "closed", "player-split-server", "player-server"))
+                required.update("table-ae-wireless-" + action for action in
+                                ("player-drive", "network-split-server", "network-server", "network-drive"))
             if mc == "1.20.1":
                 required.add("table-refill-reopened-server")
         if scenario == "magica":

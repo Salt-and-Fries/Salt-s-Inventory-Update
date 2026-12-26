@@ -5658,6 +5658,48 @@ public final class InWorldGameplayHarness {
             add("table-mini-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
 
+        private static void terminalArrow(CraftingTerminalFixture terminal, boolean storage) {
+            String label = terminal.label + (storage ? "-network" : "-player");
+            int initial = storage ? 4 : 0;
+            add(label + "-seed", () -> server(() -> {
+                terminal.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && terminal.contents(currentSession().menu(), mc.player, 4, 0, initial), () -> {}, 8);
+            add(label + "-pick", () -> clickSlot(terminal.grid(currentSession().menu()), right()), () -> carried() == 2,
+                    () -> {}, 6);
+            verify(label + "-split", () -> clickSlot(terminal.grid(currentSession().menu()) + 1, left()),
+                    (menu, owner) -> terminal.contents(menu, owner, 2, 2, initial), false);
+            verify(label, () -> {
+                var button = AdvancedAeProbe.widget(storage ? "clearCraftingGrid" : "clearToPlayerInv");
+                clickAt(button.getX() + 4, button.getY() + 4);
+            }, (menu, owner) -> terminal.contents(menu, owner, 0, 0, 4), false);
+            if (terminal == CraftingTerminalFixture.WIRELESS) {
+                add(label + "-stock", () -> server(() -> WirelessTerminalFixture.serverStock(
+                        mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK + (storage ? 4 : 0))
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-drive", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
+        private static void dragTerminal(String label) {
+            var surface = (com.salts_inventory_update.api.client.desktop.DesktopWindowSurface) field(activeWindow, "apiSurface");
+            int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+            int width = number(activeWindow, "width"), height = number(activeWindow, "height");
+            // AE has a detached button bar and a variable-width search field.
+            // Pick the actual title's MOVE region, away from resize edges.
+            int top = (int) call(AdvancedAeProbe.content(), "getGuiTop") + 9;
+            for (int left = (int) call(AdvancedAeProbe.content(), "getGuiLeft") + 15; left < x + width; left += 3) {
+                if (surface.hitRole(x, y, width, height, left, top)
+                        != com.salts_inventory_update.api.client.desktop.DesktopHitRole.MOVE) continue;
+                mouse("mouseClicked", left, top, left(), 0, 0);
+                check(label + "-title", field(screen(), "movingWindow") == activeWindow);
+                mouse("mouseDragged", left + 42, top + 14, left(), 42, 14);
+                mouse("mouseReleased", left + 42, top + 14, left(), 0, 0);
+                return;
+            }
+            throw new IllegalStateException("No terminal title move target at " + x + "," + top + " width " + width);
+        }
+
         static void terminals() {
             if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2")) return;
             for (var terminal : CraftingTerminalFixture.values()) {
@@ -5675,16 +5717,21 @@ public final class InWorldGameplayHarness {
                     var widgets = content.children().stream()
                             .filter(child -> child.getClass().getName().startsWith("net.blay09.mods.craftingtweaks.")).toList();
                     record(label + "-provider", "INFO", "grid=" + slot + " widgets=" + widgets.size());
-                    check(label + "-grid", slot >= 0 && content.getClass().getName().equals("appeng.client.gui.me.items.CraftingTermScreen"));
+                    check(label + "-default", widgets.isEmpty());
+                    check(label + "-grid", slot == (terminal == CraftingTerminalFixture.WIRED ? 41 : 2)
+                            && content.getClass().getName().equals("appeng.client.gui.me.items.CraftingTermScreen"));
                     start[0] = number(activeWindow, "x");
                 }, 15);
-                add(label + "-drag", () -> moveQaWindow(activeWindow, start[0] + 42, number(activeWindow, "y")),
+                add(label + "-drag", () -> dragTerminal(label),
                         () -> number(activeWindow, "x") != start[0], () -> {
                             check(label + "-moved", Math.abs(number(activeWindow, "x") - start[0]) >= 20);
                             capture(label);
                         }, 8);
+                terminalArrow(terminal, false);
+                if (terminal == CraftingTerminalFixture.WIRELESS) terminalArrow(terminal, true);
                 add(label + "-close", InWorldGameplayHarness::closeWindows,
-                        () -> nativeScreen() == null && sessions().isEmpty(), () -> check(label + "-closed", carried() == 0), 7);
+                        () -> nativeScreen() == null && sessions().isEmpty(), () -> check(label + "-closed", carried() == 0
+                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
             }
         }
 

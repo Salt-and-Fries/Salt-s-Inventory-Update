@@ -6,8 +6,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** The two exact AE2 menu classes named by the shipped Crafting Tweaks providers. */
 public enum CraftingTerminalFixture {
@@ -49,5 +52,20 @@ public enum CraftingTerminalFixture {
         if (cells.size() != 9 || cells.get(8).index != cells.get(0).index + 8)
             throw new IllegalStateException("Unexpected crafting matrix " + cells);
         return cells.get(0).index;
+    }
+
+    public void seed(AbstractContainerMenu menu) {
+        menu.getSlot(grid(menu)).set(new ItemStack(Items.IRON_INGOT, 4));
+        menu.broadcastFullState();
+    }
+
+    public boolean contents(AbstractContainerMenu menu, Player player, int a, int b, int inventory) {
+        int first = grid(menu);
+        for (int i = 0; i < 9; i++) {
+            var stack = menu.getSlot(first + i).getItem();
+            int count = i == 0 ? a : i == 1 ? b : 0;
+            if (count == 0 ? !stack.isEmpty() : !stack.is(Items.IRON_INGOT) || stack.getCount() != count) return false;
+        }
+        return player.getInventory().countItem(Items.IRON_INGOT) == inventory && menu.getCarried().isEmpty();
     }
 }
