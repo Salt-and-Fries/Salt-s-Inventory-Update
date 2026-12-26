@@ -21702,8 +21702,8 @@ public final class InWorldGameplayHarness {
                 CAPTURE_CHECKS.put("witchery-search", path -> {
                     try {
                         var image = area.read(path);
-                        int blue = image.color(0x5555ff);
-                        int purple = image.color(0xaa00aa);
+                        int blue = image.color(0x5555ff, 0, 19);
+                        int purple = image.color(0xaa00aa, 10, 9);
                         record("witchery-labels", blue > 100 && purple > 100 ? "PASS" : "FAIL",
                             "Creative tab pixels " + blue + ", banner pixels " + purple);
                     } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
@@ -22234,13 +22234,14 @@ public final class InWorldGameplayHarness {
         }
 
         private record TooltipImage(java.awt.image.BufferedImage image, int x0, int top, double scale) {
-            int color(int color) {
-                return color(color, color == 0x5555ff ? 0 : 20, color == 0x5555ff ? 19 : 9);
-            }
-
             int color(int color, int offset, int height) {
                 // 1.21.1 shades full-bright glyphs by 252/255. Only inspect the expected text rows.
-                int shaded = color == 0x5555ff ? 0x5454fc : 0x545454;
+                int shaded = switch (color) {
+                    case 0x5555ff -> 0x5454fc;
+                    case 0xaa00aa -> 0xa800a8;
+                    case 0x555555 -> 0x545454;
+                    default -> throw new IllegalArgumentException("Unknown tooltip color " + color);
+                };
                 int y0 = top + offset;
                 int total = 0;
                 for (int y = (int) (y0 * scale); y < (y0 + height) * scale; y++)
@@ -22304,16 +22305,16 @@ public final class InWorldGameplayHarness {
                     });
                     if (mode.equals("hidden")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int shown = area.read(path.resolveSibling("tooltips-search.png")).color(0x5555ff);
-                            int hidden = area.read(path).color(0x5555ff);
+                            int shown = area.read(path.resolveSibling("tooltips-search.png")).color(0x5555ff, 0, 19);
+                            int hidden = area.read(path).color(0x5555ff, 0, 19);
                             record("tooltips-tab-color", shown > hidden + 400 ? "PASS" : "FAIL",
                                 "Blue tab glyph pixels visible " + shown + " hidden " + hidden);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
                     if (mode.equals("advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555);
-                            int advanced = area.read(path).color(0x555555);
+                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555, 20, 9);
+                            int advanced = area.read(path).color(0x555555, 20, 9);
                             record("tooltips-advanced-visible", advanced > before + 300 ? "PASS" : "FAIL",
                                 "Dark gray identifier glyph pixels normal " + before + " advanced " + advanced);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
