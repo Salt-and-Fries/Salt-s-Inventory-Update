@@ -45,6 +45,10 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.equals("rf-controller") || label.startsWith("rf-controller-"))
+                observation = compareController(a, b);
+            if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
+                observation = compareNode(a, b);
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
             if (label.startsWith("magnet-")) observation = compareMagnet(label, a, b,
                     files.contains("magnet-basic-filter.png"));
@@ -202,7 +206,7 @@ class FrameReview {
     private static Shift align(BufferedImage b, int[] art, int x, int top, int w, int h, int minX) {
         int best = w * h + 1, dx = 0, dy = 0;
         var screen = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
-        for (int y = 40; y <= 450; y += 2) {
+        for (int y = 40; y <= Math.min(450, b.getHeight() - h); y += 2) {
             for (int offset = minX; offset <= 24; offset += 2) {
                 int diff = 0;
                 for (int j = 0; j < h && diff < best; j++) {
@@ -218,6 +222,31 @@ class FrameReview {
             }
         }
         return new Shift(best, dx, dy);
+    }
+
+    static String compareController(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("XNet requires the hosted scale-2 capture");
+        // XNet adds 80 units west of the original centered menu. SIU centers
+        // the entire window including its 18-unit east rail, a 62-pixel shift.
+        // Align both halves independently to observe any change at the gutter.
+        var list = align(b, a.getRGB(234, 222, 326, 454, null, 0, 326), 296, 222, 326, 454, -24);
+        var editor = align(b, a.getRGB(564, 222, 324, 296, null, 0, 324), 626, 222, 324, 296, -24);
+        return "strip=" + list.pixels + "/" + 326 * 454 + " shift (" + (62 + list.dx) + " " + list.dy + ")"
+                + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
+    }
+
+    static String compareNode(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("LaserIO requires the hosted scale-2 capture");
+        // The copied tool can cover one socket. Anchor the other controls
+        // to the six tabs and face label, excluding the adjacent block preview.
+        var tabs = align(b, a.getRGB(474, 278, 332, 50, null, 0, 332), 474, 278, 332, 50, -24);
+        int dx = tabs.dx, dy = tabs.dy;
+        return "tabs=" + tabs.pixels + "/" + 332 * 50 + " shift (" + dx + " " + dy + ")"
+                + " grid=" + differences(a, b, 586, 330, 108, 108, dx, dy)
+                + " settings=" + differences(a, b, 776, 320, 28, 28, dx, dy)
+                + " overclocker=" + differences(a, b, 766, 422, 36, 36, dx, dy);
     }
 
     static String compareMagnet(String label, BufferedImage a, BufferedImage b, boolean basicFiltered) throws IOException {

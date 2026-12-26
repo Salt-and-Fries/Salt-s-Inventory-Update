@@ -24300,10 +24300,9 @@ public final class InWorldGameplayHarness {
             case "host-infuser" -> {
                 for (boolean open : new boolean[]{true, false}) {
                     String action = open ? "infuser-book-open" : "infuser-book-close";
-                    add(action, () -> {
-                        var rect = call(screen(), "recipeBookButtonRect", activeWindow);
-                        clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
-                    }, () -> (call(screen(), "visibleRecipeBook", activeWindow) != null) == open,
+                    // Infuser owns its toggle. SIU's built-in crafting button is absent on a native host.
+                    add(action, () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1),
+                            () -> (call(screen(), "visibleRecipeBook", activeWindow) != null) == open,
                             () -> { if (open) capture(action); }, 6);
                 }
                 transferMaterial(label, 1, (net.minecraft.world.item.Item)

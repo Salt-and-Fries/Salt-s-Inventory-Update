@@ -133,8 +133,8 @@ def prepare(profile, directory, *, reference=False):
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
         security_catalog = not reference and scenario == "security" and version in ("1.21.1", "26.1.2")
-        if (scenario in ("colony", "iejobs", "oriparts") or disposal_catalog or security_catalog
-                or (not reference and scenario in ("laserio", "dire", "railfilters"))):
+        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or security_catalog
+                or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
