@@ -96,6 +96,7 @@ import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.CollectorFixture;
+import org.siu.fixture.DummyFixture;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
@@ -8682,6 +8683,10 @@ public final class InWorldGameplayHarness {
             DisenchantProbe.run();
             return;
         }
+        if (SCENARIO.equals("trainingdummy") || SCENARIO.equals("dummysolo")) {
+            trainingDummy();
+            return;
+        }
         if (SCENARIO.equals("collectors")) {
             CollectorProbe.run(false);
             CollectorProbe.run(true);
@@ -16129,6 +16134,53 @@ public final class InWorldGameplayHarness {
             add(label + "-check", () -> server(() -> enabled(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
         }
+    }
+
+    private static void trainingDummy() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        var spawner = (net.minecraft.world.item.Item) registryValue("ITEM", DummyFixture.SPAWNER);
+        add("dummy-place", () -> server(() -> {
+            id.set(DummyFixture.place(serverLevel(), player(), origin, spawner));
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) != null
+                && mc.player.getMainHandItem().is(Items.STICK), () -> {}, 8);
+        for (boolean reopen : new boolean[]{false, true}) {
+            String label = reopen ? "dummy-reopened" : "dummy-open";
+            add(label, () -> HostedInput.interact(mc, id.get(), VersionInfo.MINECRAFT_VERSION), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && DummyFixture.menu(currentSession().menu())
+                        && currentSession().menu().getSlot(0).hasItem() == reopen;
+            }, () -> {
+                if (reopen) check("dummy-persisted", currentSession().menu().getSlot(0).getItem().is(Items.IRON_HELMET));
+                else check("dummy-route", currentSession().menu().getType() == registryValue("MENU", DummyFixture.MENU));
+                capture(label);
+            }, 8);
+            if (!reopen) {
+                add("dummy-tray", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> {
+                    var menu = currentSession().menu();
+                    for (int i = 0; i < 6; i++) slotPoint(i);
+                    check("dummy-layout", inventoryClearOfActiveWindow()
+                            && (!SCENARIO.equals("dummysolo") || menu.slots.size() == 42));
+                }, 8);
+                add("dummy-helmet", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+                add("dummy-equip", () -> clickSlot(0, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(0).getItem().is(Items.IRON_HELMET)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("dummy-equipped"), 7);
+                add("dummy-gear", () -> server(() -> DummyFixture.equipped(serverLevel(), player(), id.get())),
+                        InWorldGameplayHarness::taskDone, () -> check("dummy-gear-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        }
+        add("dummy-cleanup", () -> server(() -> {
+            boolean good = DummyFixture.equipped(serverLevel(), player(), id.get());
+            serverLevel().getEntity(id.get()).discard();
+            return good;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) == null,
+                () -> check("dummy-closed", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static final class CollectorProbe {

@@ -106,6 +106,7 @@ import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.CollectorFixture;
+import org.siu.fixture.DummyFixture;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
@@ -278,6 +279,7 @@ final class NativeReference {
             standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
         if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",
                 org.siu.fixture.EnviroFixture::checkRegistry, () -> true, 4, () -> {}));
+        if (plan.scenario.equals("trainingdummy") || plan.scenario.equals("dummysolo")) trainingDummy();
         if (plan.scenario.equals("collectors")) collector(false);
         if (plan.scenario.equals("disposal")) wirelessChargers();
         if (plan.scenario.equals("magica")) magicaRift();
@@ -774,6 +776,33 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void trainingDummy() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("dummy-place", () -> server(p -> id.set(DummyFixture.place(
+                Client.level(p), p, origin, Client.item(DummyFixture.SPAWNER)))),
+                () -> mc.level.getEntity(id.get()) != null && mc.player.getMainHandItem().is(Items.STICK), 8, () -> {}));
+        for (boolean reopen : new boolean[]{false, true}) {
+            String label = reopen ? "dummy-reopened" : "dummy-open";
+            steps.add(new Step(label, () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && DummyFixture.menu(mc.player.containerMenu)
+                            && mc.player.containerMenu.getSlot(0).hasItem() == reopen, 8,
+                    () -> capture(label, DummyFixture.SPAWNER)));
+            if (!reopen) {
+                steps.add(new Step("dummy-helmet", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().is(Items.IRON_HELMET), 5, () -> {}));
+                steps.add(new Step("dummy-equip", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0)
+                                .getItem().is(Items.IRON_HELMET), 8, () -> capture("dummy-equipped", DummyFixture.SPAWNER)));
+            }
+            close(label, false);
+        }
+        steps.add(new Step("dummy-cleanup", () -> server(p -> {
+            var level = Client.level(p);
+            require(DummyFixture.equipped(level, p, id.get()), "Dummy helmet was lost or duplicated");
+            level.getEntity(id.get()).discard();
+        }), () -> mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
     private void mount(String label, java.util.function.ToIntFunction<ServerPlayer> spawn,
