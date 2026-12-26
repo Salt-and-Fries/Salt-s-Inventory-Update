@@ -93,8 +93,15 @@ public final class RefinedClient {
         }
 
         @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
-            if (context.model() instanceof RefinedFlowSession flow && context instanceof DesktopInputContext<?, ?> input)
-                flow.siu$flushFlow(input);
+            if (!(context instanceof DesktopInputContext<?, ?> input)) return;
+            if (context.model() instanceof RefinedFlowSession flow) flow.siu$flushFlow(input);
+            // RS pauses sorting during a wheel transfer, including removal of empty
+            // rows. Its keyReleased can go to Inventory or another focused control.
+            if (context.model() instanceof com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu grid
+                    && !input.shiftDown() && !input.ctrlDown()) {
+                var repository = grid.getRepository();
+                if (repository.setPreventSorting(false)) repository.sort();
+            }
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {

@@ -99,9 +99,15 @@ class NativeTemplateContextsTest {
                 return net.minecraft.world.item.ItemStack.EMPTY;
             }
         };
+        var open = (DesktopWindowHandle) Proxy.newProxyInstance(DesktopWindowHandle.class.getClassLoader(),
+                new Class<?>[]{DesktopWindowHandle.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("isOpen")) return true;
+                    throw new AssertionError("Unexpected handle callback " + method);
+                });
         var input = (DesktopInputContext<?, ?>) Proxy.newProxyInstance(DesktopInputContext.class.getClassLoader(),
                 new Class<?>[]{DesktopInputContext.class, DesktopRenderContext.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "model" -> model;
+                    case "windowHandle" -> open;
                     case "sendPayload" -> {
                         assertSame(channel, args[0]);
                         assertSame(data, args[1]);
