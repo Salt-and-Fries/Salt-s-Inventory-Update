@@ -2328,7 +2328,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 height = Math.max(InventoryDesktopScreen.this.minResizableHeight(window), height);
                 if (maximum != null) { width = Math.min(width, maximum.width()); height = Math.min(height, maximum.height()); }
                 window.allowRecipePlacement = false;
-                InventoryDesktopScreen.this.applyInternalWindowSize(window, DesktopWindowSize.of(width, height));
+                InventoryDesktopScreen.this.applyInternalWindowSize(window, DesktopWindowSize.of(width, height), false);
                 InventoryDesktopScreen.this.snapResizableWindow(window);
                 InventoryDesktopScreen.this.commitApiSurface(window);
                 InventoryDesktopScreen.this.saveWindowState(window);
@@ -10685,6 +10685,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void apiMoved(InventoryWindow window) {
+        if (window.nativePlacement != null) window.nativePlacement.clear();
         if (window.apiClosedDelivered || window.apiDisposed) return;
         if (window.apiDefinition == null) {
             return;
@@ -10704,6 +10705,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void apiResized(InventoryWindow window) {
+        if (this.resizingWindow == window && window.nativePlacement != null) window.nativePlacement.clear();
         if (window.apiClosedDelivered || window.apiDisposed) return;
         if (window.apiDefinition == null) {
             return;
@@ -10759,7 +10761,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.apiDefinition instanceof DesktopWindowPresentation internalDefinition) {
                 DesktopWindowSize desired = internalDefinition.desiredWindowSize(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
                 if (desired != null) {
-                    this.applyInternalWindowSize(window, desired);
+                    this.applyInternalWindowSize(window, desired, true);
                 }
                 this.commitApiSurface(window);
                 this.clampInternalWindowRegions(window);
@@ -11286,7 +11288,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return DesktopWindowSize.of(width, height);
     }
 
-    private void applyInternalWindowSize(InventoryWindow window, DesktopWindowSize desired) {
+    private void applyInternalWindowSize(InventoryWindow window, DesktopWindowSize desired, boolean contentDriven) {
+        if (!contentDriven && window.nativePlacement != null) window.nativePlacement.clear();
         if (window.apiDefinition != null) desired = this.boundedApiSize(window, desired);
         int maxWidth = Math.max(1, this.desktopWidth());
         int maxHeight = Math.max(1, this.desktopHeight());
@@ -11305,9 +11308,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         var before = (height > oldHeight || width > oldWidth) && window.session != null
                 && !window.session.isCompanion() && !window.persistentHidden && !window.apiDisposed
                 && this.windows.contains(window) ? this.recipePlacementBounds(window) : null;
+        int oldX = window.x, oldY = window.y;
         window.width = width;
         window.height = height;
         this.clampWindowIntoDesktop(window, 0);
+        if (contentDriven && window.apiDefinition instanceof NativeTemplateWindow
+                && (window.nativePlacement != null || before != null && (oldX != window.x || oldY != window.y))) {
+            if (window.nativePlacement == null) window.nativePlacement = new NativeContentPlacement();
+            var prior = window.nativePlacement.resized(oldX, oldY, oldWidth, oldHeight, window.x, window.y, width, height);
+            if (prior != null) {
+                window.x = prior.x();
+                window.y = prior.y();
+                this.clampWindowIntoDesktop(window, 0);
+            }
+        }
         this.apiResized(window);
         if (before != null) this.fitInventoryAfterGrowth(window, before);
         DesktopDebug.trace(
@@ -11333,7 +11347,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE)
             );
             if (desired != null) {
-                this.applyInternalWindowSize(window, desired);
+                this.applyInternalWindowSize(window, desired, false);
             }
         } catch (RuntimeException exception) {
             DesktopDebug.warn("client initial internal api size failed desktop={} window={} reason={}", this.desktopId, window.debugName(), exception.toString());
@@ -20597,6 +20611,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private String apiUnavailableKey = "";
         private DesktopWindowEnvironment apiEnvironment;
         private DesktopWindowSize apiInitialSize;
+        private @Nullable NativeContentPlacement nativePlacement;
         private List<DesktopPopup> apiPopups = List.of();
         private List<com.salts_inventory_update.api.client.desktop.DesktopSurfaceControl> apiSurfaceControls = List.of();
         private @Nullable DesktopWindowControl apiControlFocus;

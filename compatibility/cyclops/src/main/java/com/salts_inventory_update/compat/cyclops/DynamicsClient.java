@@ -27,36 +27,6 @@ public final class DynamicsClient {
     private static void network(String id) {
         NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
                 () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)) {
-                    private DesktopWindowBounds regular;
-                    private boolean restoreEditor;
-
-                    private boolean expanded(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
-                        if (!(context instanceof DesktopNativeContext<?, ?> nativeContext)) return false;
-                        for (var widget : nativeContext.nativeView().widgets())
-                            if (widget.id().equals("script/focus")) return true;
-                        return false;
-                    }
-
-                    @Override public void tick(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
-                        if (!id.equals("integratedscripting:part_terminal_scripting")) return;
-                        // Track the normal editor before expansion. The focus canvas and
-                        // exterior file rail commit separately from the body resize.
-                        if (expanded(context)) {
-                            restoreEditor = regular != null;
-                            return;
-                        }
-                        if (restoreEditor) {
-                            if (context.windowWidth() > regular.width() || context.windowHeight() > regular.height())
-                                return;
-                            restoreEditor = false;
-                            context.windowHandle().moveTo(regular.x(), regular.y());
-                        }
-                        if (regular == null || regular.x() != context.windowX() || regular.y() != context.windowY()
-                                || regular.width() != context.windowWidth() || regular.height() != context.windowHeight())
-                            regular = new DesktopWindowBounds(context.windowX(), context.windowY(),
-                                    context.windowWidth(), context.windowHeight());
-                    }
-
                     // The publisher opens both request pages with empty names.
                     // The live status stays in the graph, including failed plans.
                     private final Component fallback = switch (id) {
