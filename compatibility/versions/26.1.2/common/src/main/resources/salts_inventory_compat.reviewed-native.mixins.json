@@ -97,6 +97,7 @@
     "AmendmentsBookSigningMixin",
     "McJtyInputMixin",
     "McJtyGridMixin",
+    "McJtyRowsMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",

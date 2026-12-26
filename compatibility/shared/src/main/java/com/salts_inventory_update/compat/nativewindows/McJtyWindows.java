@@ -7,11 +7,14 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
+import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.lang.reflect.Method;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 /** McJtyLib windows use a private widget tree. Retain its painted regions
@@ -87,6 +90,31 @@ public record McJtyWindows(String name, int tabletSize) implements DesktopNative
 
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
+        if (context.model() instanceof StorageList list) list.siu$rows(null);
+    }
+
+    public interface StorageList {
+        @Nullable Rows siu$rows();
+        void siu$rows(@Nullable Rows rows);
+    }
+
+    public interface Rows {
+        @Nullable Slot siu$resolve(double x, double y);
+    }
+
+    @Override public @Nullable DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu, Void> c, double x, double y) {
+        if (!name.equals("modular_storage") || !(c.model() instanceof StorageList list)
+                || !(c instanceof DesktopNativeContext<?, ?> context)) return null;
+        var rows = list.siu$rows();
+        var point = context.nativeSourceAt(x, y).orElse(null);
+        // Only the list has virtual cells. Leave the scrollbar, module bank,
+        // player slots and the adjacent crafting grid to the ordinary route.
+        if (rows == null || point == null || point.x() < 5 || point.x() >= 240 || point.y() < 3
+                || point.y() >= context.nativeView().imageBounds().height() - 86) return null;
+        var slot = rows.siu$resolve(point.x(), point.y());
+        if (slot == null || slot.y >= 0 || slot.index < 3 || !slot.isActive()
+                || c.model().getSlot(slot.index) != slot || !slot.hasItem() && c.carriedStack().isEmpty()) return null;
+        return DesktopSlotHit.of(slot.index, (int) x - 8, (int) y - 8);
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {

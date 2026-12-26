@@ -62,6 +62,7 @@
     "TrashSlotBackgroundMixin",
     "McJtyInputMixin",
     "McJtyGridMixin",
+    "McJtyRowsMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",
     "EnderPasscodeLabelsMixin",

@@ -105,6 +105,7 @@
   "client": [
     "McJtyInputMixin",
     "McJtyGridMixin",
+    "McJtyRowsMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
