@@ -1,4 +1,4 @@
-"""Inspect ambiguous and apparently UI-free releases on a hosted runner.
+"""Identify UI owners, structure templates and bundled releases on a hosted runner.
 
 Only names, sizes, digests and reference evidence leave the job. Never import
 publisher code or extract archive paths. Hits require human inspection. A
@@ -156,31 +156,43 @@ def inspect(data, *, owners=False, budget=None, depth=0):
                 size=len(data), sha512=hashlib.sha512(data).hexdigest())
 
 
-def requests():
-    with HERE.joinpath("inspection.csv").open(encoding="utf8") as handle:
-        pins = list(csv.DictReader(handle))
+def requests(scope=None):
+    """Group aliases and embedded modules by the URL of the file we actually read."""
+    pins = []
+    for name in (("inspection.csv", "routes.csv") if scope else ("inspection.csv",)):
+        with HERE.joinpath(name).open(encoding="utf8") as handle:
+            pins.extend(csv.DictReader(handle))
     projects = {p["project"] for p in pins}
     by_file = {p["file"]: p for p in pins}
     sources = {}
+    selected = set()
     with CATALOG.open(encoding="utf8") as handle:
         for row in csv.DictReader(handle):
-            if row["project"] not in projects or row["distribution"] != "Project listing":
+            if scope:
+                if row["audit"] != scope:
+                    continue
+            elif row["project"] not in projects or row["distribution"] != "Project listing":
                 continue
             url = row["upstream"]
             key = url.rsplit("/", 1)[1]
             if url.startswith("https://www.curseforge.com/"):
-                if by_file[key]["project"] != row["project"]:
+                owner = url.split("/")[-3] if scope else row["project"]
+                if by_file[key]["project"] != owner:
                     raise ValueError(f"Incorrect project for {url}")
                 pin = by_file[key]
             elif re.fullmatch(r"https://modrinth.com/mod/[\w-]+/version/\w+", url):
                 pin = dict(file=key, modrinth=url.split("/")[4], project=row["project"])
             else:
                 raise ValueError(f"Unknown source {url}")
-            sources.setdefault(url, dict(pin=pin, targets=[]))["targets"].append(row["minecraft"] + ":" + row["loader"])
+            selected.add(pin["project"])
+            entry = sources.setdefault(url, dict(pin=pin, targets=[]))
+            target = row["minecraft"] + ":" + row["loader"]
+            if target not in entry["targets"]:
+                entry["targets"].append(target)
     for name in ("atm10", "atm11"):
         for item in pack.read_lock(name)["files"]:
             key = str(item["file"])
-            if key not in by_file:
+            if key not in by_file or (scope and by_file[key]["project"] not in selected):
                 continue
             pin = by_file[key]
             if int(pin["curseforge"]) != item["project"] or item["size"] != int(pin["bytes"]):
@@ -188,6 +200,9 @@ def requests():
             pin["sha512"] = item["sha512"]
             url = "https://www.curseforge.com/minecraft/mc-mods/" + pin["project"] + "/files/" + key
             sources.setdefault(url, dict(pin=pin, targets=[]))["targets"].append(name)
+    if scope:
+        for entry in sources.values():
+            entry["owners"] = True
     return sources
 
 
@@ -257,27 +272,50 @@ def audit(entry):
             time.sleep(2 ** attempt)
 
 
+def write_evidence(sources, handle, sha):
+    # Do not hold an entire loader catalog and its nested class references in
+    # memory while waiting for a slow CDN. Only the current batch is retained.
+    missing, damaged = [], []
+    handle.write('{"sha":' + json.dumps(sha) + ',"releases":{')
+    urls = list(sources)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for start in range(0, len(urls), 16):
+            batch = urls[start:start + 16]
+            results = pool.map(audit, (sources[url] for url in batch))
+            for i, (url, result) in enumerate(zip(batch, results, strict=True)):
+                if start or i:
+                    handle.write(",\n")
+                handle.write(json.dumps(url) + ":" + json.dumps(result, separators=(",", ":")))
+                if "error" in result:
+                    missing.append(url)
+                if count := unreadable(result):
+                    damaged.append((result["project"], result["targets"], count))
+    handle.write("}}\n")
+    return missing, damaged
+
+
 def main():
-    if sys.argv[1:] not in ([], ["--passive"]):
-        raise SystemExit("Use inspect_ui [--passive]")
-    sources = requests()
-    if sys.argv[1:]:
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--passive", action="store_true")
+    options.add_argument("--scope", choices=("native", "shared", "inspect"))
+    args = parser.parse_args()
+    sources = requests(args.scope.title() if args.scope else None)
+    if args.passive:
         sources = passive_sources(sources)
     folder = Path("build/ci-reports")
     folder.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        results = dict(zip(sources, pool.map(audit, sources.values()), strict=True))
-    (folder / "inspection.json").write_text(json.dumps(dict(sha=os.environ["GITHUB_SHA"], releases=results),
-                                                         indent=2) + "\n", encoding="utf8")
-    missing = [url for url, result in results.items() if "error" in result]
-    damaged = [result for result in results.values() if unreadable(result)]
+    with (folder / "inspection.json").open("w", encoding="utf8") as handle:
+        missing, damaged = write_evidence(sources, handle, os.environ["GITHUB_SHA"])
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as report:
-        print(f"Scanned {len(results)-len(missing)} of {len(results)} publisher files. "
+        print(f"Scanned {len(sources)-len(missing)} of {len(sources)} publisher files. "
               "This is static inspection. No gameplay was exercised.", file=report)
         if damaged:
             print("\n|Publisher project|Targets|Unreadable templates|\n|---|---|---|", file=report)
-            for result in damaged:
-                print(f"|{result['project']}|{', '.join(result['targets'])}|{unreadable(result)}|", file=report)
+            for project, targets, count in damaged:
+                print(f"|{project}|{', '.join(targets)}|{count}|", file=report)
     if missing or damaged:
         raise RuntimeError(f"{len(missing)} unreadable releases and {len(damaged)} with damaged structures. "
                            "See inspection.json for archive and member details.")

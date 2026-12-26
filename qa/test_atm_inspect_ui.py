@@ -2,7 +2,9 @@ import csv
 import gzip
 import hashlib
 import io
+import json
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from qa.atm import inspect_ui
@@ -105,6 +107,32 @@ class ArchiveInspectionTest(unittest.TestCase):
                     source = sources[row["upstream"]]
                     self.assertEqual(len(source["expected_hash"]), 128)
                     self.assertIn(row["minecraft"] + ":" + row["loader"], source["targets"])
+
+    def test_scoped_sources_include_carriers_and_separate_ports(self):
+        catalogs = {k: inspect_ui.requests(k) for k in ("Native", "Shared", "Inspect")}
+        with inspect_ui.CATALOG.open(encoding="utf8") as handle:
+            for row in csv.DictReader(handle):
+                if row["audit"] in catalogs:
+                    key = row["upstream"]
+                    entry = catalogs[row["audit"]][key]
+                    self.assertIn(row["minecraft"] + ":" + row["loader"], entry["targets"])
+                    self.assertTrue(entry["owners"])
+                    if "curseforge.com/" in key:
+                        self.assertEqual(entry["pin"]["project"], key.split("/")[-3])
+                        self.assertGreater(int(entry["pin"]["bytes"]), 0)
+                        self.assertLessEqual(int(entry["pin"]["bytes"]), inspect_ui.MAX_DOWNLOAD)
+        self.assertTrue(any("atm11" in item["targets"] for item in catalogs["Native"].values()))
+
+    def test_stream_carries_errors_and_nested_damage_across_batches(self):
+        sources = {f"file-{n}": {"project": str(n), "targets": ["atm10"]} for n in range(33)}
+        sources["file-15"]["error"] = "offline"
+        sources["file-32"]["bundled"] = {"child": {"damaged": {"template": "truncated"}}}
+        output = io.StringIO()
+        with patch.object(inspect_ui, "audit", side_effect=lambda item: item):
+            missing, damaged = inspect_ui.write_evidence(sources, output, "abc")
+        self.assertEqual(json.loads(output.getvalue()), {"sha": "abc", "releases": sources})
+        self.assertEqual(missing, ["file-15"])
+        self.assertEqual(damaged, [("32", ["atm10"], 1)])
 
     def test_includes_pack_and_listed_releases(self):
         sources = inspect_ui.requests()

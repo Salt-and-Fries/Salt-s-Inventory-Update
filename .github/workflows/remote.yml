@@ -98,6 +98,8 @@ jobs:
         run: |
           if [[ "$PROFILE" == inspect-passive ]]; then
             python -B -m qa.atm.inspect_ui --passive
+          elif [[ "$PROFILE" == inspect-routes-* ]]; then
+            python -B -m qa.atm.inspect_ui --scope "${PROFILE#inspect-routes-}"
           elif [[ "$PROFILE" == inspect-ui ]]; then
             python -B -m qa.atm.inspect_ui
           elif [[ "$PROFILE" == timing-* ]]; then
