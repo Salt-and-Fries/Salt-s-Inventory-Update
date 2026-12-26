@@ -81,6 +81,22 @@ Core now checks the full surface once when a native menu acquires its first visi
 
 All three `market-both-paid` captures have an eight-pixel gap including the rail. Inventory stays at the chosen position after the refund and purchase. The emerald count remains visible in both columns.
 
+### Additional two-stall comparisons
+
+| Target | SIU | Revision | Checks and frames |
+| --- | --- | --- | --- |
+| 1.20.1 Fabric | [51937013489](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937013489) | `dd17f5131` | 42 and 9 |
+| 1.21.1 Fabric | [51938474786](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938474786) | `493a7879d` | 42 and 9 |
+| 1.21.11 NeoForge | [51937010573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937010573) | `dd17f5131` | 49 and 10 |
+| 1.21.11 Fabric | [51938478347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938478347) | `493a7879d` | 49 and 10 |
+| 26.1.2 Fabric | [51938481631](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938481631) | `493a7879d` | 87 and 16 |
+| 26.2 NeoForge | [51938488674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938488674) | `493a7879d` | 87 and 16 |
+| 26.2 Fabric | [51938485004](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938485004) | `493a7879d` | 87 and 16 |
+| 26.3 NeoForge | [51938492562](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938492562) | `493a7879d` | 93 and 16 |
+| 26.3 Fabric | [51937016507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937016507) | `dd17f5131` | 93 and 16 |
+
+Both 1.21.11 runs show the left stall's three category buttons clear of Inventory. The same gap appears on Fabric 1.20.1 and all five additional 26.x runs. The 1.21.1 Fabric second stall opens below and to the right. Comparing `market-both-paid`, `market-refund` and `farm-market-bought` shows the original stall and Inventory staying put during the refund and purchase on all nine. Only the two older releases retain a crossed-out selected result after payment.
+
 ## Pack limits
 
 In the full packs, check edited listings and missing-payment hints, two different stalls open together and long localized prices. In ATM11, verify the configured Twilight Forest exclusions against an ordinary stall with the same pack data.
