@@ -3,7 +3,6 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import java.util.function.Predicate;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,10 +18,7 @@ public abstract class PortableStationStorageMixin {
             target = "Lcom/ofekn/crafting_on_a_stick/CoasUtils;searchInventory(Lnet/minecraft/world/entity/player/Player;"
                     + "Lnet/minecraft/world/item/Item;Ljava/util/function/Predicate;)Ljava/util/Optional;"))
     private static Predicate<ItemStack> salts$originalStation(Predicate<ItemStack> filter,
-            @Local(argsOnly = true) Player player, @Local(argsOnly = true) AbstractContainerMenu menu) {
-        int slot = DesktopMenuBindings.itemSourceSlot(menu);
-        if (slot < 0) return filter;
-        ItemStack source = player.getInventory().getItem(slot);
-        return candidate -> candidate == source && filter.test(candidate);
+            @Local(argsOnly = true) AbstractContainerMenu menu) {
+        return DesktopMenuBindings.itemSourceFilter(menu, filter);
     }
 }

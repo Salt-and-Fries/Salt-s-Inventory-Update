@@ -3,10 +3,13 @@ package com.salts_inventory_update.compat.curios;
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.compat.EquipmentSlotLeases;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 /** Curios indexes equipment by group and position in the player's capability. */
 public final class CurioItemSources {
+    public record Slot(String group, int index, Supplier<ItemStack> current, BooleanSupplier valid) {}
     private record Key(String group, int index) {}
     private static final EquipmentSlotLeases<Key> ACTIVE = new EquipmentSlotLeases<>();
 

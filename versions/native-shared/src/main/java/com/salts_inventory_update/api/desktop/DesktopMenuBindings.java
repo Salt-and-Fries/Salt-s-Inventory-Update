@@ -34,6 +34,15 @@ public final class DesktopMenuBindings {
         return AutomaticContainerSources.itemSlot(menu);
     }
 
+    /**
+     * Restrict a native inventory search to the exact opening item. A lost or replaced source
+     * matches nothing, including during removal. Menus without an item binding keep their filter.
+     */
+    public static java.util.function.Predicate<ItemStack> itemSourceFilter(
+            AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter) {
+        return AutomaticContainerSources.itemFilter(menu, filter);
+    }
+
     /** Bounded menu capacity accepted by the desktop protocol. */
     public static int maxMenuSlots() { return com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS; }
 

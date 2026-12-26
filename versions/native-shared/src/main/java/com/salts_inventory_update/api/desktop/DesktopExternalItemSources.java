@@ -1,9 +1,13 @@
 package com.salts_inventory_update.api.desktop;
 
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.AutomaticContainerSources;
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Protects sources outside the player's vanilla inventory, such as accessory slots. */
@@ -16,6 +20,17 @@ public final class DesktopExternalItemSources {
      */
     public static void register(MenuType<?> type, Resolver resolver) {
         DesktopItemSourceLocks.registerExternal(type, resolver);
+    }
+
+    /**
+     * Bind the next synchronous desktop menu to an already reserved equipment slot. Use this when
+     * the menu type is shared with vanilla and only its opener knows the slot. The key must be
+     * stable and unique for this player. The getter returns the live stack, never a copy.
+     * Ownership of the lease transfers here, including when no desktop menu opens. Install any
+     * returned replacement stack in that same slot, just as for {@link DesktopMenuBindings#openFromItem}.
+     */
+    public static <T> T open(ServerPlayer owner, String key, Supplier<ItemStack> current, Lease lease, Supplier<T> opener) {
+        return AutomaticContainerSources.openEquipped(owner, key, current, lease, opener);
     }
 
     @FunctionalInterface

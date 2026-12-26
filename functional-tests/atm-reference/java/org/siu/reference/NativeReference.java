@@ -1732,7 +1732,7 @@ final class NativeReference {
                 && (legacy ? !mc.player.containerMenu.getSlot(5).hasItem() : PortableCrafting.filled(mc.player.containerMenu)),
                 9, () -> capture("stick-curio-reopened", id)));
         close("stick-curio-reopened", false);
-        steps.add(new Step("stick-curio-return", () -> server(PortableCrafting.GEAR::exchange),
+        steps.add(new Step("stick-curio-return", () -> server(PortableCrafting::unequip),
                 () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
     }
 

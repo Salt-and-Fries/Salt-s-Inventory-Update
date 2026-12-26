@@ -10914,7 +10914,7 @@ public final class InWorldGameplayHarness {
                 boolean safe = !curioLocked() && ItemStack.matches(gear.equipped(owner), clean)
                         && ItemStack.matches(owner.getInventory().getItem(10), clean)
                         && owner.getInventory().countItem(Items.COBBLESTONE) == 7;
-                gear.exchange(owner);
+                PortableCrafting.unequip(owner);
                 return safe;
             }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table")),
                     () -> check("stick-curio-spill", Boolean.TRUE.equals(task.join())), 8);

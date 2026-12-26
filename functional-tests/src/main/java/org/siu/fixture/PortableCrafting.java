@@ -27,6 +27,18 @@ public final class PortableCrafting {
                 && GEAR.equipped(player).is(item);
     }
 
+    public static void unequip(ServerPlayer player) {
+        // The Forge grid returns loose ingredients to the first empty hotbar cell on close.
+        var held = player.getMainHandItem();
+        if (!held.isEmpty()) {
+            if (!held.is(Items.COBBLESTONE) || held.getCount() != 7 || !player.getInventory().getItem(9).isEmpty())
+                throw new IllegalStateException("Unexpected hand contents after closing portable crafting");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.getInventory().setItem(9, held);
+        }
+        GEAR.exchange(player);
+    }
+
     public static boolean filled(AbstractContainerMenu menu) {
         var stack = menu.getSlot(5).getItem();
         return stack.is(Items.COBBLESTONE) && stack.getCount() == 7 && menu.getCarried().isEmpty();

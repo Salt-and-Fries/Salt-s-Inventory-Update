@@ -1,5 +1,6 @@
 package com.salts_inventory_update.internal.desktop;
 
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import java.lang.reflect.Modifier;
@@ -8,6 +9,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +21,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Session-owned sources inferred from native containers or explicitly supplied by an item opener. */
 public final class AutomaticContainerSources {
     private static final Map<AbstractContainerMenu, Source> SOURCES = Collections.synchronizedMap(new WeakHashMap<>());
-    private record Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing) { }
+    private record Equipment(String key, Supplier<ItemStack> current, DesktopExternalItemSources.Lease lease) { }
+    private record Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing, Equipment equipment) {
+        Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing) {
+            this(owner, block, inventorySlot, backing, null);
+        }
+    }
     private static final ThreadLocal<Opening> OPENING = new ThreadLocal<>();
 
     private AutomaticContainerSources() { }
@@ -37,24 +44,43 @@ public final class AutomaticContainerSources {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             if (inventory.getItem(slot) != stack) continue;
             if (DesktopItemSourceLocks.isInventorySlotLocked(owner, slot)) return locked;
-            Opening previous = OPENING.get();
-            Opening opening = new Opening(new Source(owner, null, slot, stack));
-            OPENING.set(opening);
-            try {
-                T result = open.get();
-                // A native use handler can return a transformed stack which Minecraft installs
-                // after openMenu returns. Track that exact instance, even among identical items.
-                if (opening.menu != null && result instanceof ItemStack replacement && replacement != stack) {
-                    SOURCES.replace(opening.menu, opening.source, new Source(owner, null, slot, replacement));
-                }
-                return result;
-            } finally {
-                if (previous == null) OPENING.remove();
-                else OPENING.set(previous);
-            }
+            return open(new Source(owner, null, slot, stack), open);
         }
         // An accessory or an external inventory retains its own native ownership rules.
         return open.get();
+    }
+
+    public static <T> T openEquipped(ServerPlayer owner, String key, Supplier<ItemStack> current,
+            DesktopExternalItemSources.Lease lease, Supplier<T> opener) {
+        ItemStack stack;
+        try {
+            stack = current.get();
+            if (key.isBlank() || stack.isEmpty() || !lease.isValid())
+                throw new IllegalStateException("Missing equipment source");
+        } catch (RuntimeException | Error failure) {
+            lease.close();
+            throw failure;
+        }
+        return open(new Source(owner, null, -1, stack, new Equipment(key, current, lease)), opener);
+    }
+
+    private static <T> T open(Source source, Supplier<T> opener) {
+        Opening previous = OPENING.get();
+        Opening opening = new Opening(source);
+        OPENING.set(opening);
+        try {
+            T result = opener.get();
+            // Some use handlers return a transformed stack which the caller installs after openMenu.
+            if (opening.menu != null && result instanceof ItemStack replacement && replacement != source.backing()) {
+                SOURCES.replace(opening.menu, source, new Source(source.owner(), null, source.inventorySlot(),
+                        replacement, source.equipment()));
+            }
+            return result;
+        } finally {
+            if (previous == null) OPENING.remove();
+            else OPENING.set(previous);
+            if (opening.menu == null && source.equipment() != null) source.equipment().lease().close();
+        }
     }
 
     public static String bindOpeningItem(ServerPlayer owner, AbstractContainerMenu menu) {
@@ -62,12 +88,20 @@ public final class AutomaticContainerSources {
         if (opening == null || opening.menu != null || opening.source.owner() != owner) return null;
         opening.menu = menu;
         SOURCES.put(menu, opening.source);
-        return "automatic-item:" + owner.getUUID() + ":" + opening.source.inventorySlot();
+        Equipment equipment = opening.source.equipment();
+        return "automatic-item:" + owner.getUUID() + ":" + (equipment == null
+                ? opening.source.inventorySlot() : "equipment:" + equipment.key());
     }
 
     public static int itemSlot(AbstractContainerMenu menu) {
         Source source = SOURCES.get(menu);
         return source == null ? -1 : source.inventorySlot();
+    }
+
+    public static Predicate<ItemStack> itemFilter(AbstractContainerMenu menu, Predicate<ItemStack> filter) {
+        Source source = SOURCES.get(menu);
+        if (source == null || source.block() != null) return filter;
+        return candidate -> !candidate.isEmpty() && candidate == liveItem(source) && filter.test(candidate);
     }
 
     public static String bind(ServerPlayer owner, AbstractContainerMenu menu, MenuProvider provider) {
@@ -103,9 +137,11 @@ public final class AutomaticContainerSources {
         return null;
     }
     public static void bindClient(Player owner, AbstractContainerMenu menu, String key) {
-        if (!key.startsWith("automatic-item:") || !key.startsWith("automatic-item:" + owner.getUUID() + ":")) return;
+        if (!key.startsWith("automatic-item:")) return;
+        String prefix = "automatic-item:" + owner.getUUID() + ":";
+        if (!key.startsWith(prefix) || key.startsWith("equipment:", prefix.length())) return;
         try {
-            int slot = Integer.parseInt(key.substring(key.lastIndexOf(':') + 1));
+            int slot = Integer.parseInt(key.substring(prefix.length()));
             if (slot >= 0 && slot < PhysicalPlayerInventory.get(owner).getContainerSize())
                 SOURCES.put(menu, new Source(owner, null, slot, PhysicalPlayerInventory.get(owner).getItem(slot)));
         } catch (NumberFormatException ignored) { }
@@ -137,10 +173,16 @@ public final class AutomaticContainerSources {
             && source.block().getLevel() == source.owner().level()
             && source.block().getLevel().isLoaded(source.block().getBlockPos())
             && Container.stillValidBlockEntity(source.block(), source.owner());
-        return source.inventorySlot() >= 0 && !liveItem(source).isEmpty();
+        return !liveItem(source).isEmpty();
     }
 
     private static ItemStack liveItem(Source source) {
+        Equipment equipment = source.equipment();
+        if (equipment != null) {
+            return equipment.lease().isValid() && equipment.current().get() == source.backing()
+                    ? source.backing() : ItemStack.EMPTY;
+        }
+        if (source.inventorySlot() < 0) return ItemStack.EMPTY;
         ItemStack current = PhysicalPlayerInventory.get(source.owner()).getItem(source.inventorySlot());
         boolean matches = source.owner() instanceof ServerPlayer
             ? current == source.backing() : current.is(source.backing().getItem());
@@ -183,7 +225,11 @@ public final class AutomaticContainerSources {
             && !current.isEmpty() && current.is(before.getItem()) && current.getCount() == before.getCount();
     }
     public static void release(AbstractContainerMenu menu) {
-        SOURCES.remove(menu);
-        AutomaticContainerSupport.release(menu);
+        Source source = SOURCES.remove(menu);
+        try {
+            if (source != null && source.equipment() != null) source.equipment().lease().close();
+        } finally {
+            AutomaticContainerSupport.release(menu);
+        }
     }
 }

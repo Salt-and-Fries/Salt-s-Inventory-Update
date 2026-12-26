@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import com.salts_inventory_update.compat.nativewindows.PortableStationSources;
 import java.util.Map;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -33,7 +34,21 @@ final class CuriosEquipment {
     }
 
     static DesktopExternalItemSources.Lease acquire(Player player, ItemStack source) {
-        if (source.isEmpty()) throw new IllegalStateException("Missing equipped source");
+        var slot = find(player, source);
+        if (slot == null) throw new IllegalStateException("Source item is no longer equipped");
+        return CurioItemSources.acquire(player, slot.group(), slot.index(),
+                () -> slot.valid().getAsBoolean() && slot.current().get() == source && !source.isEmpty());
+    }
+
+    static void registerStations() {
+        if (DesktopEnvironment.isModLoaded("crafting_on_a_stick")) {
+            DesktopEnvironment.registerIntegration("crafting_on_a_stick",
+                    () -> PortableStationSources.install(CuriosEquipment::find));
+        }
+    }
+
+    private static CurioItemSources.Slot find(Player player, ItemStack source) {
+        if (source.isEmpty()) return null;
         var groups = CuriosApi.getCuriosInventory(player).map(inv -> inv.getCurios()).orElse(Map.of());
         for (var group : groups.values()) {
             var handler = group.getStacks();
@@ -41,13 +56,12 @@ final class CuriosEquipment {
                 if (handler.getStackInSlot(i) != source) continue;
                 int index = i;
                 String key = group.getIdentifier();
-                return CurioItemSources.acquire(player, key, index, () -> {
+                return new CurioItemSources.Slot(key, index, () -> handler.getStackInSlot(index), () -> {
                     var active = CuriosDesktopMenu.group(player, key);
-                    return active != null && active.getStacks() == handler && index < handler.getSlots()
-                        && handler.getStackInSlot(index) == source && !source.isEmpty();
+                    return active != null && active.getStacks() == handler && index < handler.getSlots();
                 });
             }
         }
-        throw new IllegalStateException("Source item is no longer equipped");
+        return null;
     }
 }

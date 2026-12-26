@@ -48,6 +48,7 @@ public final class CuriosIntegration {
     }
     public static void initializeCommon() {
         OccultismEquipment.register();
+        CuriosEquipment.registerStations();
         CuriosEquipment.register("ars_elemental", "curio_holder", "caster_holder");
         com.salts_inventory_update.compat.nativewindows.ArsLecternSources.equipment(CuriosEquipment::acquire);
         CuriosEquipment.register("utilityvest", com.salts_inventory_update.compat.nativewindows.VestMenus.paths());

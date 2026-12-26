@@ -58,6 +58,7 @@
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",
     "LegacyPortableStationOpeningMixin",
+    "LegacyCurioStationMixin",
     "GeckoLibStackSyncMixin",
     "AdAstraMachinePacketMixin",
     "PowahCableOpeningMixin",
