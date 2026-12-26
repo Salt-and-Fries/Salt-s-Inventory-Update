@@ -563,6 +563,8 @@ def verify(plan, expected, output):
     gated = set()
     if plan["scenario"] in ("framing", "framingae"):
         required.update(dict.fromkeys(client.PANELS[plan["scenario"]].STATES, SCREEN_PACKAGES["framedblocks"]))
+    if plan["scenario"] == "extcraft":
+        required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
         required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
     if plan["scenario"] == "adastra":
@@ -2625,10 +2627,11 @@ def verify(plan, expected, output):
             if (frame["menu"] != block or frame["block"] != block or frame["slots"] != client.shell.SLOTS[label]
                     or frame["screen"] != client.shell.PACKAGE + client.shell.SCREENS[label]):
                 raise RuntimeError(f"Unexpected Player Shells menu {frame}")
-        if plan["scenario"] == "extcraft" and label in client.extcraft.BLOCKS:
-            block = client.extcraft.BLOCKS[label]
+        if plan["scenario"] == "extcraft" and label in client.extcraft.FRAMES:
+            owner = client.extcraft.ACTIONS.get(label, label)
+            block = client.extcraft.BLOCKS[owner]
             if (frame["menu"] != block or frame["block"] != block
-                    or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[label]):
+                    or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected Extended Crafting machine {frame}")
         if plan["scenario"] == "flow" and label in client.flow.FRAMES:
             owner = client.flow.EXTRACTOR if label in client.flow.STATES else label

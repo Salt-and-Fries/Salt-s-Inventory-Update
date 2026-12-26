@@ -14,10 +14,13 @@ SLOTS = {"ec-" + tier + suffix: 36 + size * size + outputs
          for suffix, outputs in (("_table", 1), ("_auto_table", 2))}
 SLOTS.update({"ec-" + name: 46 for name in MACHINES if name.endswith("_crafter")})
 SLOTS.update({"ec-crafting_core": 36, "ec-flux_alternator": 36, "ec-compressor": 39})
-FRAMES = set(BLOCKS)
+ACTIONS = {"ec-crystaltine": "ec-elite_table", "ec-material": "ec-compressor", "ec-material-result": "ec-compressor",
+           **dict.fromkeys(("ec-powered", "ec-processing", "ec-powered-result"), "ec-ultimate_auto_table")}
+FRAMES = set(BLOCKS) | set(ACTIONS)
 CHECKS = {name + "-" + suffix for name in BLOCKS
           for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory")}
 
+CHECKS.update({"ec-pause", "ec-crystaltine-server", "ec-powered-server", "ec-material-server"})
 CHECKS.update({"ec-craft", "ec-running", "ec-limit", "ec-memory-save", "ec-memory-select", "ec-memory-clear"})
 CHECKS.update(f"ec-{name}-{action}-server" for name in TABLES for action in ("balance", "rotate", "clear"))
 

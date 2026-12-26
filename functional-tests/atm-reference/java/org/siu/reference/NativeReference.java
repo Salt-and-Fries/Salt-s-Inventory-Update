@@ -201,6 +201,7 @@ import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
+import org.siu.fixture.ExtendedCraftingCase;
 import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -7115,6 +7116,43 @@ final class NativeReference {
                         && fixture.claimed(p, p.containerMenu, Client::item, count[0]), "Lost output from " + label))));
     }
 
+    private void extendedRecipe(ExtendedCraftingCase sample, String id) {
+        String version = plan.minecraft;
+        String label = sample.label;
+        if (sample == ExtendedCraftingCase.COMPRESSOR)
+            steps.add(new Step("ec-limit", () -> Client.click(containerScreen(), 95, 80),
+                    () -> ExtendedCraftingCase.unlimited(mc.level.getBlockEntity(origin)), 8, () -> {}));
+        if (sample == ExtendedCraftingCase.ULTIMATE)
+            steps.add(new Step("ec-pause", () -> Client.click(containerScreen(), 232, 120),
+                    () -> ExtendedCraftingCase.stopped(mc.level.getBlockEntity(origin)), 8, () -> {}));
+        steps.add(new Step(label + "-seed", () -> server(p -> sample.load(p.containerMenu,
+                Client.level(p).getBlockEntity(origin), version, Client::item)),
+                () -> sample.prepared(mc.player.containerMenu, mc.level.getBlockEntity(origin), version, sample.result(Client::item)),
+                10, () -> capture(label, id)));
+        if (sample == ExtendedCraftingCase.ULTIMATE)
+            steps.add(new Step("ec-resume", () -> Client.click(containerScreen(), 232, 120),
+                    () -> ExtendedCraftingCase.processing(mc.level.getBlockEntity(origin), version),
+                    6, () -> capture("ec-processing", id)));
+        if (sample != ExtendedCraftingCase.ELITE) {
+            steps.add(new Step(label + "-complete", () -> {
+                if (sample == ExtendedCraftingCase.COMPRESSOR) Client.click(containerScreen(), 74, 34);
+            }, () -> sample.complete(mc.player.containerMenu, mc.level.getBlockEntity(origin), version,
+                    sample.result(Client::item)), 8, () -> capture(label + "-result", id)));
+        }
+        var before = new java.util.concurrent.atomic.AtomicInteger();
+        steps.add(new Step(label + "-claim", () -> {
+            before.set(mc.player.getInventory().countItem(sample.result(Client::item)));
+            var screen = containerScreen();
+            var slot = screen.getMenu().getSlot(sample.output);
+            HostedInput.shiftClick(screen, version, (int) screenField(screen, "leftPos") + slot.x + 8,
+                    (int) screenField(screen, "topPos") + slot.y + 8);
+        }, () -> sample.claimed(mc.player.containerMenu, mc.player, mc.level.getBlockEntity(origin),
+                version, sample.result(Client::item), before.get()), 8, () -> {}));
+        steps.add(new Step(label + "-verified", () -> server(p -> require(sample.claimed(p.containerMenu, p,
+                        Client.level(p).getBlockEntity(origin), version, sample.result(Client::item), before.get()),
+                "Server rejected " + label)), () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void dragonsteel() {
         boolean legacy = plan.minecraft.equals("1.20.1");
         for (boolean finish : new boolean[] { false, true }) {
@@ -7634,6 +7672,10 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (plan.scenario.equals("extcraft")) {
+            var sample = ExtendedCraftingCase.find(name);
+            if (sample != null) extendedRecipe(sample, id);
+        }
         if (MythMachine.INLET.equals(id)) dragonsteel();
         if (plan.scenario.equals("adastra")) {
             for (var machine : AstraMachine.values()) {

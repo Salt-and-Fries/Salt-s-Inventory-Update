@@ -191,6 +191,7 @@ import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
+import org.siu.fixture.ExtendedCraftingCase;
 import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -12950,11 +12951,50 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check("tf-charge", Boolean.TRUE.equals(task.join())), 5);
     }
 
+    private static void extendedRecipe(ExtendedCraftingCase sample) {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        String label = sample.label;
+        java.util.function.Function<String, net.minecraft.world.item.Item> item =
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        if (sample == ExtendedCraftingCase.COMPRESSOR) machineSwitch("ec-limit", 95, 80, "isLimitingInput");
+        if (sample == ExtendedCraftingCase.ULTIMATE) machineSwitch("ec-pause", 232, 120, "isRunning");
+        add(label + "-seed", () -> server(() -> {
+            sample.load(serverMenu(), serverLevel().getBlockEntity(origin), version, item);
+            return null;
+        }), () -> taskDone() && sample.prepared(currentSession().menu(), mc.level.getBlockEntity(origin), version,
+                sample.result(item)), () -> capture(label), 10);
+        if (sample == ExtendedCraftingCase.ULTIMATE) {
+            add("ec-resume", () -> clickProjected(new DesktopWindowBounds(231, 119, 2, 2), -1),
+                    () -> ExtendedCraftingCase.processing(mc.level.getBlockEntity(origin), version),
+                    () -> capture("ec-processing"), 6);
+        }
+        if (sample != ExtendedCraftingCase.ELITE) {
+            add(label + "-complete", () -> {
+                if (sample == ExtendedCraftingCase.COMPRESSOR)
+                    clickProjected(new DesktopWindowBounds(73, 33, 2, 2), -1);
+            }, () -> sample.complete(currentSession().menu(), mc.level.getBlockEntity(origin), version, sample.result(item)),
+                    () -> capture(label + "-result"), 8);
+        }
+        addTankInventory(label);
+        var before = new java.util.concurrent.atomic.AtomicInteger();
+        add(label + "-claim", () -> {
+            before.set(mc.player.getInventory().countItem(sample.result(item)));
+            var point = slotPoint(sample.output);
+            HostedInput.shiftClick(screen(), version, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                && sample.claimed(currentSession().menu(), mc.player, mc.level.getBlockEntity(origin), version,
+                        sample.result(item), before.get()), () -> {}, 8);
+        add(label + "-verified", () -> server(() -> sample.claimed(serverMenu(), player(), serverLevel().getBlockEntity(origin),
+                        version, sample.result(item), before.get())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
     private static void extendedCrafting(String label) {
         if (label.endsWith("_table") && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks"))
             CraftingTweakProbe.extended(label);
-        if (label.equals("ec-compressor")) {
-            machineSwitch("ec-limit", 95, 80, "isLimitingInput");
+        var sample = ExtendedCraftingCase.find(label);
+        if (sample != null) {
+            extendedRecipe(sample);
             return;
         }
         boolean automatic = label.equals("ec-basic_auto_table");
