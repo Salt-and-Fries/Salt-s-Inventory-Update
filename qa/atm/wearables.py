@@ -16,6 +16,7 @@ CURIO_FRAMES = {"curios-" + suffix for suffix in (
 CURIO_FRAMES.update(label + suffix for label in TOGGLES for suffix in ("-before", "-off"))
 CURIO_CHECKS = {"curios-" + suffix for suffix in (
     "native-types", "shortcut-repeat-does-not-close", "equal-width", "four-pixel-gap",
+    "server-ring-100", "server-ring-8", "stale-click-fixture-index", "stale-click-fixture-stack",
     "cosmetics-present", "all-native-types-displayed", "native-slot-received",
     "scroll-offset-positive", "top-tab-on-screen", "reaches-right-wall", "reaches-bottom-wall",
     "late-click-rejected-safely", "late-click-cursor-preserved", "owner-closes-panel",

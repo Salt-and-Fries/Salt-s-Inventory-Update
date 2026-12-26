@@ -461,6 +461,9 @@ public final class InWorldGameplayHarness {
         call(group,"removeModifier",id);
         if(count!=8)call(group,"addPermanentModifier",modifier);
         call(group,"update");
+        int size = (int) call(call(curiosGroup(player()), "getStacks"), "getSlots");
+        if (size != count) throw new IllegalStateException("Curios server ring capacity " + size + ", expected " + count);
+        check("curios-server-ring-" + count, true);
     }
     private static Object curiosContext() {
         return call(screen(),"apiContext",windowSession(currentSession().sessionId()),null,Integer.MIN_VALUE,Integer.MIN_VALUE);
@@ -668,7 +671,16 @@ public final class InWorldGameplayHarness {
     private static void addCuriosRegression() {
         add("curios-native-fixture",()->{
             closeWindows();SaltsInventoryConfig.update(c -> {c.allowResizing=true;c.returnHotbarToInventory=false;c.persistentWindows=false;});
-            server(()->{accessorySeed();check("curios-native-types",((Map<?,?>)call(curiosInventory(player()),"getCurios")).size()==11);return null;});
+            server(()->{
+                accessorySeed();
+                Object inventory = curiosInventory(player());
+                // Modern Curios gates modifier updates until the provider applies
+                // the datapack configuration to its newly created slot groups.
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    call(inventory, "loadDatapacks");
+                check("curios-native-types",((Map<?,?>)call(inventory,"getCurios")).size()==11);
+                return null;
+            });
         },InWorldGameplayHarness::taskDone,()->{},8);
         add("curios-open-character",InWorldGameplayHarness::accessoryOpen,()->windowKind("CHARACTER")!=null,()->{},8);
         add("curios-open-native-panel",()->dispatchMovementKey("KEY_G","PRESS"),
@@ -738,7 +750,9 @@ public final class InWorldGameplayHarness {
             Object removed=((List<?>)call(obsolete,"displayedSlots")).stream()
                 .max(Comparator.comparingInt(slot->number(slot,"accessoryIndex"))).orElseThrow();
             Slot removedSlot=removed instanceof Slot nativeSlot?nativeSlot:(Slot)field(removed,"nativeSlot");
-            check("curios-stale-click-fixture-index",number(removed,"accessoryIndex")==99);
+            if (number(removed,"accessoryIndex") != 99)
+                throw new IllegalStateException("Missing obsolete ring slot 99, menu still has " + obsolete.slots.size() + " slots");
+            check("curios-stale-click-fixture-index", true);
             var reserved=player().getInventory().removeItemNoUpdate(9);
             check("curios-stale-click-fixture-stack",reserved.is(Items.DIAMOND)&&reserved.getCount()==4);
             player().inventoryMenu.setCarried(reserved.copy());obsolete.setCarried(reserved.copy());
