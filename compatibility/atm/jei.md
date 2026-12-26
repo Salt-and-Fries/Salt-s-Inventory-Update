@@ -210,6 +210,7 @@ off. Both states match all 34,992 aligned pixels for these pairs.
 
 | Target | Original | SIU | Aligned comparison |
 | --- | --- | --- | --- |
+| 1.21.11 Fabric | [51929092093](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929092093) | [51925767867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925767867) | [51929866647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929866647) |
 | 26.1.2 Fabric | [51929095731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929095731) | [51925771604](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925771604) | [51929624162](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929624162) |
 | 26.2 Fabric | [51929099152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929099152) | [51925778947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925778947) | [51929620664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929620664) |
 | 26.3 NeoForge | [51929102796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929102796) | [51925782541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925782541) | [51929617255](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929617255) |
