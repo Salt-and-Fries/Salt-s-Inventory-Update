@@ -148,7 +148,6 @@
     "RequesterRowStyleMixin",
     "MowzieTradeTransportMixin",
     "CreateScreenBridgeMixin",
-    "CreateStockHeightMixin",
     "TradingPostScreenMixin",
     "TradingPostPacketMixin",
     "BountifulScreenMixin",

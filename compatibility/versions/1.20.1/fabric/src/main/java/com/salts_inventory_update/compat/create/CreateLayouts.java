@@ -46,8 +46,7 @@ final class CreateLayouts {
     static DesktopNativeLayout build(CreateWindows.Kind kind,DesktopNativeView v,AbstractContainerMenu menu,CreateWindows.State state){
         var screen=CreateNativeAccess.screen(menu);
         return switch(kind){
-            case TOOLBOX->nativeToolbox(v);
-            case MOUNTED_TOOLBOX->nativeToolbox(v);
+            case TOOLBOX, MOUNTED_TOOLBOX->nativeToolbox(v);
             case SCHEMATICANNON->cannon(v,state);
             case SCHEMATIC_TABLE->table(v);
             case BLUEPRINT->blueprint(v);
@@ -64,12 +63,6 @@ final class CreateLayouts {
             case AMMO->ammo(v);
             case TIMED_FUZE,PROXIMITY_FUZE,INERTIA_FUZE,IMPACT_FUZE->nativePanel(v,0,14,179,69,179,16,96,100).finish();
         };
-    }
-    static DesktopNativeLayout toolbox(DesktopNativeView v){
-        // The original inventory overlaps the left of the native footer.
-        // Preserve the entire ring; restore that footer from its original atlas.
-        var p=panel(v,30,14,188,133);p.h=157;p.widget(185,147,155,133);
-        return p.preview(218,100,110,130).finish();
     }
     private static Plan nativePanel(DesktopNativeView v,int sx,int sy,int w,int h,int px,int py,int pw,int ph){
         var p=panel(v,sx,sy,w,h).preview(px,py,pw,ph);

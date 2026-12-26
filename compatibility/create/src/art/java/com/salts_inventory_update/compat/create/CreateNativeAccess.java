@@ -19,12 +19,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Access to upstream-owned state only. No Core implementation or synthetic menus. */
 public final class CreateNativeAccess {
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
-    private static final Map<Object,Integer> HEIGHTS=new WeakHashMap<>();
     private CreateNativeAccess() { }
     public static void register(AbstractContainerScreen<?> screen) { SCREENS.put(screen.getMenu(),new WeakReference<>(screen)); }
     static AbstractContainerScreen<?> screen(AbstractContainerMenu menu) { var ref=SCREENS.get(menu);return ref==null?null:ref.get(); }
-    static void forget(AbstractContainerMenu menu) { var screen=screen(menu);SCREENS.remove(menu);if(screen!=null)HEIGHTS.remove(screen); }
-    public static int compactHeight(Object screen,int original) { return Math.min(original,HEIGHTS.getOrDefault(screen,original)); }
+    static void forget(AbstractContainerMenu menu) { SCREENS.remove(menu); }
     static void prepare(AbstractContainerMenu menu,net.minecraft.client.Minecraft mc) {
         var screen=screen(menu);
         if(screen!=null&&screen.getClass().getName().endsWith(".PackagePortScreen")&&field(screen,"addressBox") instanceof EditBox box)box.setWidth(110);

@@ -189,7 +189,7 @@
     "RequesterRowStyleMixin",
     "MowzieTradeTransportMixin",
     "CreateScreenBridgeMixin",
-    "CreateStockHeightMixin",
+    "CreateStockCloseMixin",
     "TradingPostScreenMixin",
     "TradingPostPacketMixin",
     "BountifulScreenMixin",
