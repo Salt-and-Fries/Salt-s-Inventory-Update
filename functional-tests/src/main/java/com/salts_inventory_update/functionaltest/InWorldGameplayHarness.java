@@ -5763,6 +5763,8 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(left + 42, top + 14);
                 mouse("mouseDragged", left + 42, top + 14, left(), 42, 14);
                 mouse("mouseReleased", left + 42, top + 14, left(), 0, 0);
+                hudPointerAt(2, 2);
+                call(screen(), "mouseMoved", 2d, 2d);
                 return;
             }
             throw new IllegalStateException("No terminal title move target at " + x + "," + top + " width " + width);
@@ -5883,6 +5885,7 @@ public final class InWorldGameplayHarness {
                             check(label + "-moved", Math.abs(number(activeWindow, "x") - start[0]) >= 20);
                             capture(label);
                         }, 8);
+                AdvancedAeProbe.checkHeader(label);
                 if (enabled) terminalTweaks(terminal, label, close);
                 else {
                     terminalArrow(terminal, false);
@@ -7728,12 +7731,17 @@ public final class InWorldGameplayHarness {
                      "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",
                      "ae2-part-flow_terminal", "ae2-part-flow_monitor", "ae2-part-flow_level_emitter",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
+                     "table-ae-wired", "table-ae-wireless", "table-ae-wired-enabled", "table-ae-wireless-enabled",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
                     Object content = field(state, "content");
                     var title = (net.minecraft.network.chat.Component) call(content, "desktopManagementTitle");
                     int expected = mc.font.width(title);
                     check(label + "-full-title", expected > 0 && number(content, "desktopRenderedTitleWidth") == expected);
+                    if (label.startsWith("table-ae-")) {
+                        var heading = net.minecraft.network.chat.Component.translatable("gui.ae2.Terminal");
+                        check(label + "-native-heading", title.getString().equals(heading.getString()));
+                    }
                     if (label.startsWith("ae2-part-essentia_") && !label.endsWith("_level_emitter")) {
                         String key = "gui.ae2.DesktopWindow." + label.substring("ae2-part-".length());
                         check(label + "-essentia-name", net.minecraft.locale.Language.getInstance().has(key)

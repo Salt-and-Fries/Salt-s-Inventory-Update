@@ -124,21 +124,6 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         }
     }
 
-    /** Unnamed addon menus use their own localized screen-document title. */
-    private static Component nativeContentTitle(Component title) {
-        if (!(title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text)
-                || !text.getKey().startsWith("gui.ae2.DesktopWindow.")
-                || !Component.translatable(text.getKey()).getString().equals(text.getKey()))
-            return title;
-        // MenuTypeBuilder may append the real custom name after its synthetic
-        // prefix. Preserve that name, while omitting only the unknown prefix.
-        var siblings=title.getSiblings();
-        var nativeTitle=Component.empty().withStyle(title.getStyle());
-        int first=!siblings.isEmpty() && siblings.get(0).getString().equals(" - ") ? 1 : 0;
-        for(int i=first;i<siblings.size();i++)nativeTitle.append(siblings.get(i).copy());
-        return nativeTitle;
-    }
-
     public static final class State {
         AEBaseMenu model;
         AEBaseScreen<?> content;
@@ -217,7 +202,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             setContent(menu.isDesktopToolboxCompanion()
                     ? new com.salts_inventory_update.compat.ae2.nativeview.ToolboxCompanionScreen(
                             (appeng.menu.me.networktool.NetworkToolMenu) menu, title)
-                    : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(AddonHeader.title(menu, title))));
+                    : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), NativeContentTitle.resolve(menu, AddonHeader.title(menu, title))));
             content.loadDesktopPreferences(preferences);
             // Registration immediately replays the bounded pre-open queue.
             // Reaction Chamber creates the widgets addressed by those updates in init().

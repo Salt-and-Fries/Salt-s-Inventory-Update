@@ -1327,6 +1327,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "ae2" in expected:
                 frames.update(craftingtweaks.TERMINALS)
                 frames.update(craftingtweaks.TERMINAL_CONTROLS)
+                required.update(label + mode + "-" + check for label in craftingtweaks.TERMINALS
+                                for mode in ("", "-enabled") for check in ("full-title", "native-heading", "title-clearance"))
                 required.update(label + "-enabled-" + action for label in craftingtweaks.TERMINALS
                                 for action in ("grid", "title", "moved", "closed"))
                 required.update(label + "-" + check for label in craftingtweaks.TERMINAL_CONTROLS

@@ -251,10 +251,26 @@ terminal's own inventory adapter to the grid handler only for the
 duration of an authorized command. No ordinary AE2 menus are changed.
 
 The hosted client requests Unlock before dragging a locked title and
-restores the lock after releasing the pointer. The default case splits
+restores the lock on close. The default case splits
 four ingots into two stacks and uses the native return arrows. In the
 wireless case the second return increases the drive stock from 17 to
 21. With the provider enabled, clearing ten bricks must return them
 to the player. Inventory shortcuts must respect the locked terminal
 and the add-on opt-out. A positive transfer must move six ingots from
 Inventory to the matrix without modifying the drive.
+
+The first 1.21.1 desktop run showed that some Balance operations can
+mutate a stack count without notifying the wireless host. The legacy
+bridge now writes changed stack counts through the real inventory and
+the test closes and reopens the wireless terminal before Rotate.
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902821438)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902826114)
+at `0de0b8ca5` each passed 300 checks with 29 captures. Both preserve
+the 5 + 5 split on reopen and return the bricks to Inventory. The
+detached player inventory leaves room for AE2's original toolbar,
+search, matrix, two arrows and the three optional buttons beside the
+first column. Dragging preserves their relative positions and click
+targets. The 1.21.1 desktop visibly clipped the wireless heading,
+while the mounted terminal repeated the crafting panel caption.
+The original screens both use AE2's localized “Terminal” above
+the search results and “Crafting Terminal” above the matrix.
