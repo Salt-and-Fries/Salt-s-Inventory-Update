@@ -10199,8 +10199,11 @@ public final class InWorldGameplayHarness {
 
         private static void guidebookReturn() {
             add("aetherii-reopen-inventory", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null && AetherIIControls.returned(mc.player, false), () -> {}, 6);
+                // The remembered window survives Escape from the book, even while the world is in front.
+                if (nativeScreen() != screen() || windowKind("INVENTORY") == null)
+                    InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> nativeScreen() instanceof InventoryDesktopScreen && windowKind("INVENTORY") != null
+                    && AetherIIControls.returned(mc.player, false), () -> capture("aetherii-reopen-inventory"), 6);
             Runnable open = () -> clickAt(coord("getX") + 50, coord("getY") + 11);
             add("aetherii-carry", () -> pickPlayer(9), () -> WearablesProbe.settled(1),
                     () -> check("aetherii-disabled", !(boolean) field(button(), "active")), 6);
