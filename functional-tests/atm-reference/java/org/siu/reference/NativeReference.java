@@ -3431,6 +3431,35 @@ final class NativeReference {
                 "Bee was not released intact")), () -> pending.isDone(), 5, () -> {}));
         close("bz-case-reopen", false);
         steps.add(new Step("bz-case-hand", () -> {}, () -> bumbleHeld(0), 5, () -> {}));
+        steps.add(new Step("essence-stock", () -> server(p -> BumblezoneFixture.essence(p, Client::item)),
+                () -> mc.player.getMainHandItem().is(Client.item(BumblezoneFixture.DRINK))
+                        && mc.player.getOffhandItem().is(Client.item(BumblezoneFixture.CALM)), 6, () -> {}));
+        steps.add(new Step("essence-drink", () -> BumblezoneFixture.drink(mc),
+                () -> mc.player.getMainHandItem().isEmpty(), 0, () -> mc.options.keyUse.setDown(false)));
+        steps.add(new Step("essence-hud", () -> {}, () -> Client.screen(mc) == null
+                && BumblezoneFixture.active(mc.player.getOffhandItem(), plan.minecraft), 16, () -> worldFrame("essence-hud")));
+        inventory("essence-inventory", 10);
+        steps.add(new Step("essence-clear", BumblezoneFixture::swap,
+                () -> mc.player.getOffhandItem().isEmpty() && mc.player.getMainHandItem().is(Client.item(BumblezoneFixture.CALM))
+                        && !BumblezoneFixture.active(mc.player.getMainHandItem(), plan.minecraft), 12,
+                () -> worldFrame("essence-clear")));
+        if (BumblezoneFixture.travel(plan.minecraft, loaded.containsKey("fabricloader"))) {
+            var loading = new BumblezoneFixture.Loading();
+            steps.add(new Step("hive-enter", () -> server(p -> BumblezoneFixture.teleport(p, Client.level(p), true)), () -> {
+                loading.observe(Client.screen(mc), type -> {
+                    frames.put("hive-loading", new Frame("", type, "", 0,
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("hive-loading");
+                });
+                return Client.screen(mc) == null && BumblezoneFixture.arrived(mc, true);
+            }, 12, () -> {
+                require(loading.saved(), "Missing native dimension loading frame");
+                worldFrame("hive-arrival");
+            }));
+            steps.add(new Step("hive-leave", () -> server(p -> BumblezoneFixture.teleport(p, Client.level(p), false)),
+                    () -> Client.screen(mc) == null && BumblezoneFixture.arrived(mc, false), 12, () -> {}));
+            inventory("hive-inventory", 10);
+        }
     }
 
     private void aetherCloud() {

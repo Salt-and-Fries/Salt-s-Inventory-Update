@@ -954,6 +954,18 @@ def verify(plan, expected, output):
             kind = label.split("-")[1]
             required[label] = root + {"case": "BuzzingBriefcaseScreen", "flower": "CrystallineFlowerScreen",
                                       "cocoon": "StrictChestScreen"}[kind]
+        inventory = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["essence-inventory"] = inventory
+        world = {"essence-hud", "essence-clear"}
+        if plan["minecraft"] != "1.20.1" and "fabricloader" not in mods:
+            required["hive-loading"] = "net.minecraft.client.gui.screens." + (
+                "ReceivingLevelScreen" if plan["minecraft"] == "1.21.1" else "LevelLoadingScreen")
+            required["hive-inventory"] = inventory
+            world.add("hive-arrival")
+        for label in world:
+            required[label] = ""
+            if report["frames"][label]["screen"] or report["frames"][label]["menu"] != "minecraft:inventory":
+                raise RuntimeError(f"Unexpected Bumblezone overlay context for {label}")
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))

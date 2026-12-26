@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -24,10 +26,98 @@ public final class BumblezoneFixture {
     public static final String COCOON = "the_bumblezone:honey_cocoon";
     public static final String STORAGE = "the_bumblezone:strict_9x2";
     public static final String CASE = "the_bumblezone:buzzing_briefcase";
+    public static final String DRINK = "the_bumblezone:essence_of_the_bees";
+    public static final String CALM = "the_bumblezone:essence_calming";
     private static final String STINGER = "the_bumblezone:bee_stinger";
     private static final String PUFF = "the_bumblezone:pollen_puff";
 
     private BumblezoneFixture() {}
+
+    public static void essence(ServerPlayer player, Function<String, Item> items) {
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(DRINK)));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(items.apply(CALM)));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void drink(Minecraft client) {
+        client.options.keyUse.setDown(true);
+        client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+    }
+
+    public static boolean active(ItemStack stack, String version) {
+        try {
+            if (version.equals("1.20.1")) {
+                var ability = Class.forName("com.telepathicgrunt.the_bumblezone.items.essence.AbilityEssenceItem");
+                return (boolean) ability.getMethod("getIsActive", ItemStack.class).invoke(null, stack);
+            }
+            var entry = Class.forName("com.telepathicgrunt.the_bumblezone.modinit.BzDataComponents")
+                    .getField("ABILITY_ESSENCE_ACTIVITY_DATA");
+            var component = entry.getType().getMethod("get").invoke(entry.get(null));
+            var data = ItemStack.class.getMethod("get", Class.forName("net.minecraft.core.component.DataComponentType"))
+                    .invoke(stack, component);
+            return (boolean) data.getClass().getMethod("isActive").invoke(data);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing essence activity", failure);
+        }
+    }
+
+    public static void swap() {
+        KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.f"));
+    }
+
+    /** Both classic releases use ReceivingLevelScreen. Exercise the two distinct
+     * loading implementations on the actual pack loaders, once per client. */
+    public static boolean travel(String version, boolean fabric) {
+        return !fabric && (version.equals("1.21.1") || version.equals("26.1.2"));
+    }
+
+    public static void teleport(ServerPlayer player, ServerLevel level, boolean enter) {
+        try {
+            var hook = Class.forName("com.telepathicgrunt.the_bumblezone.entities.teleportation.EntityTeleportationHookup");
+            if (enter) {
+                var hive = player.blockPosition().east(2);
+                level.setBlockAndUpdate(hive, Blocks.BEEHIVE.defaultBlockState());
+                if (!(boolean) hook.getMethod("runGenericTeleport", net.minecraft.world.entity.player.Player.class, BlockPos.class)
+                        .invoke(null, player, hive)) throw new IllegalStateException("Publisher rejected the beehive");
+            } else {
+                hook.getMethod("teleportOutOfBz", net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Bumblezone teleport failed", failure);
+        }
+    }
+
+    public static boolean arrived(Minecraft client, boolean entered) {
+        if (client.player == null || client.level == null) return false;
+        if (!entered) return Level.OVERWORLD.equals(client.level.dimension());
+        try {
+            return client.level.dimension().equals(Class.forName("com.telepathicgrunt.the_bumblezone.modinit.BzDimension")
+                    .getField("BZ_WORLD_KEY").get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Bumblezone dimension key", failure);
+        }
+    }
+
+    /** Tick callbacks read the previous rendered frame. Observe the real loading
+     * screen first, then capture once on the following tick. */
+    public static final class Loading {
+        private String observed;
+        private boolean saved;
+
+        public void observe(Object screen, java.util.function.Consumer<String> save) {
+            if (saved) return;
+            if (observed != null) {
+                save.accept(observed);
+                saved = true;
+            } else if (screen != null) {
+                var type = screen.getClass().getName();
+                if (type.endsWith(".ReceivingLevelScreen") || type.endsWith(".LevelLoadingScreen")) observed = type;
+            }
+        }
+
+        public boolean saved() { return saved; }
+    }
 
     public record Catalog(java.util.List<?> rows, String query, Enum<?> order) {
         public boolean filtered() {

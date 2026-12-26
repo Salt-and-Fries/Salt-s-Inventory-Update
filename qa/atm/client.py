@@ -1082,6 +1082,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "bumblezone":
         menus = set(bumblezone.MENUS)
         frames.update(bumblezone.FRAMES)
+        frames.update(bumblezone.ESSENCE)
+        if loader == "neoforge":
+            frames.update(bumblezone.TRAVEL)
+            required.add("hive-transition")
         required.update(bumblezone.CHECKS)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "aether":

@@ -9531,6 +9531,46 @@ public final class InWorldGameplayHarness {
                     Boolean.TRUE.equals(task.join()) && caseHeld(0)
                             && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 8);
             add("bz-case-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+            add("essence-stock", () -> server(() -> {
+                BumblezoneFixture.essence(player(), BumbleProbe::item);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && mc.player.getMainHandItem().is(item(BumblezoneFixture.DRINK))
+                    && mc.player.getOffhandItem().is(item(BumblezoneFixture.CALM)), () -> {}, 6);
+            add("essence-drink", () -> BumblezoneFixture.drink(mc), () -> mc.player.getMainHandItem().isEmpty(),
+                    () -> mc.options.keyUse.setDown(false), 0);
+            add("essence-hud", () -> {}, () -> nativeScreen() == null
+                    && BumblezoneFixture.active(mc.player.getOffhandItem(), VersionInfo.MINECRAFT_VERSION),
+                    () -> capture("essence-hud"), 16);
+            inventory("essence-inventory");
+            add("essence-clear", BumblezoneFixture::swap, () -> mc.player.getOffhandItem().isEmpty()
+                    && mc.player.getMainHandItem().is(item(BumblezoneFixture.CALM))
+                    && !BumblezoneFixture.active(mc.player.getMainHandItem(), VersionInfo.MINECRAFT_VERSION),
+                    () -> capture("essence-clear"), 12);
+            if (BumblezoneFixture.travel(VersionInfo.MINECRAFT_VERSION, "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))) {
+                var loading = new BumblezoneFixture.Loading();
+                add("hive-enter", () -> server(() -> {
+                    BumblezoneFixture.teleport(player(), serverLevel(player()), true);
+                    return null;
+                }), () -> {
+                    loading.observe(nativeScreen(), type -> capture("hive-loading"));
+                    return taskDone() && nativeScreen() == null && BumblezoneFixture.arrived(mc, true);
+                }, () -> {
+                    check("hive-transition", loading.saved() && sessions().isEmpty() && carried() == 0);
+                    capture("hive-arrival");
+                }, 12);
+                add("hive-leave", () -> server(() -> {
+                    BumblezoneFixture.teleport(player(), serverLevel(player()), false);
+                    return null;
+                }), () -> taskDone() && nativeScreen() == null && BumblezoneFixture.arrived(mc, false)
+                        && DesktopContainerClient.canUseServerSessions(), () -> {}, 12);
+                inventory("hive-inventory");
+            }
+        }
+
+        private static void inventory(String label) {
+            add(label, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null && sessions().isEmpty(), () -> capture(label), 10);
+            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
         }
     }
 
