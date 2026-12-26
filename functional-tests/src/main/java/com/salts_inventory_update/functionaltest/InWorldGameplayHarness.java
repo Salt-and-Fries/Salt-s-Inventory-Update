@@ -33,7 +33,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
-import org.siu.fixture.InfuserBook;
+import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
@@ -26111,36 +26111,39 @@ public final class InWorldGameplayHarness {
         return field(field(field(activeWindow, "apiState"), "screen"), "scrollPanel");
     }
 
-    private static void infuserBook() {
+    private static void hostRecipeBook(HostRecipeBook target) {
         java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
-        // The Infuser has its own projected toggle in the publisher artwork.
         Runnable toggle = () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1);
-        boolean special = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
-        add("infuser-book-grant", () -> server(() -> {
-            if (special) InfuserBook.requireSpecial(mc.getSingleplayerServer());
-            command(InfuserBook.GRANT);
+        boolean special = target.special(VersionInfo.MINECRAFT_VERSION);
+        add(target.label + "-grant", () -> server(() -> {
+            if (special) HostRecipeBook.requireSpecial(mc.getSingleplayerServer());
+            command(target.grant);
             return null;
         }), InWorldGameplayHarness::taskDone, () -> {}, 8);
-        add("infuser-book-open", toggle, () -> book.get() != null && (InfuserBook.recipe(book.get()) == null) == special,
-                () -> capture("infuser-book-open"), 8);
-        add("infuser-book-focus", () -> {
-            var box = InfuserBook.search(book.get());
+        if (target == HostRecipeBook.POT) add("pot-meal-rim", () -> {}, () -> {
+            var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+            return !layout.placements(new DesktopWindowBounds(144, 29, 1, 1)).isEmpty();
+        }, () -> {}, 2);
+        add(target.label + "-open", toggle, () -> book.get() != null && (HostRecipeBook.recipe(book.get()) == null) == special,
+                () -> capture(target.label + "-open"), 8);
+        add(target.label + "-focus", () -> {
+            var box = HostRecipeBook.search(book.get());
             clickAt(box.getX() + 5, box.getY() + 5);
-        }, () -> InfuserBook.search(book.get()).isFocused(), () -> {}, 5);
-        add("infuser-book-query", () -> CreativeInput.type(screen(), InfuserBook.QUERY,
+        }, () -> HostRecipeBook.search(book.get()).isFocused(), () -> {}, 5);
+        add(target.label + "-query", () -> CreativeInput.type(screen(), target.query,
                 CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
-            () -> InfuserBook.search(book.get()).getValue().equals(InfuserBook.QUERY)
-                    && (InfuserBook.recipe(book.get()) == null) == special,
-            () -> { if (special) capture("infuser-book-search"); }, 6);
-        if (!special) add("infuser-book-select", () -> {
-            var button = InfuserBook.recipe(book.get());
+            () -> HostRecipeBook.search(book.get()).getValue().equals(target.query)
+                    && (HostRecipeBook.recipe(book.get()) == null) == special,
+            () -> { if (special) capture(target.label + "-search"); }, 6);
+        if (!special) add(target.label + "-select", () -> {
+            var button = HostRecipeBook.recipe(book.get());
             clickAt(button.getX() + 10, button.getY() + 10);
-        }, () -> InfuserBook.preview(book.get(), currentSession().menu()),
-            () -> capture("infuser-book-ghost"), 9);
-        add("infuser-book-verify", () -> server(() -> InfuserBook.empty(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
-                InWorldGameplayHarness::taskDone, () -> check("infuser-book-empty", Boolean.TRUE.equals(task.join())), 5);
-        add("infuser-book-close", toggle, () -> book.get() == null, () -> {}, 6);
-        workstationProduct(HostFixture.TOTEM);
+        }, () -> target.preview(book.get(), currentSession().menu(), VersionInfo.MINECRAFT_VERSION),
+            () -> capture(target.label + "-ghost"), 9);
+        add(target.label + "-verify", () -> server(() -> target.empty(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(target.label + "-empty", Boolean.TRUE.equals(task.join())), 5);
+        add(target.label + "-close", toggle, () -> book.get() == null, () -> {}, 6);
+        if (target == HostRecipeBook.INFUSER) workstationProduct(HostFixture.TOTEM);
     }
 
     private static void workstation(String label) {
@@ -26150,6 +26153,9 @@ public final class InWorldGameplayHarness {
             case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);
             case "host-supp-pulley_block" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
                     registryValue("ITEM", "supplementaries:rope"));
+            case "host-rice" -> hostRecipeBook(HostRecipeBook.POT);
+            case "host-supp-notice_board" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
+                    registryValue("ITEM", "minecraft:writable_book"));
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
@@ -26162,7 +26168,7 @@ public final class InWorldGameplayHarness {
             case "host-loader" -> transferMaterial(label, 0, Items.REDSTONE);
             case "host-mill" -> transferMaterial(label, 0, Items.STICK);
             case "host-infuser" -> {
-                infuserBook();
+                hostRecipeBook(HostRecipeBook.INFUSER);
                 transferMaterial(label, 1, (net.minecraft.world.item.Item)
                         registryValue("ITEM", "undergarden:utherium_crystal"));
             }

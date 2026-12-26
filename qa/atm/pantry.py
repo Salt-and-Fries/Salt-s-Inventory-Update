@@ -11,7 +11,7 @@ FRAMES = CHECKS = ()
 SUPPLEMENTARIES = {
     "safe": "ShulkerBoxScreen", "sack": "VariableSizeContainerScreen", "lunch_basket": "VariableSizeContainerScreen",
     "present": "PresentScreen", "trapped_present": "TrappedPresentScreen", "pulley_block": "PulleyScreen",
-    "cannon": "CannonScreen",
+    "cannon": "CannonScreen", "notice_board": "NoticeBoardScreen",
 }
 
 

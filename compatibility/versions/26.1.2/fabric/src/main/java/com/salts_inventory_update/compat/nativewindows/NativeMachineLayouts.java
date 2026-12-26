@@ -70,7 +70,8 @@ public final class NativeMachineLayouts {
     }
 
     public static DesktopNativeLayout cooking(DesktopNativeView view) {
-        return cooking(view,box(29,16,115,57));
+        // Include the white right bevel of the meal pot at native column 144.
+        return cooking(view,box(29,16,116,57));
     }
 
     public static DesktopNativeLayout copperPot(DesktopNativeView view) {

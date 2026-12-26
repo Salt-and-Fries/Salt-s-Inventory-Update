@@ -6,12 +6,26 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** Exercise the publisher's Mysterious Totem recipe with all ingredients missing. */
-public final class InfuserBook {
-    public static final String GRANT = "recipe give @a undergarden:denizen_totem_infusing";
-    public static final String QUERY = "totem";
+/** Both machines place the book at (5, 34), but grant and paint different recipes. */
+public enum HostRecipeBook {
+    INFUSER("infuser-book", "undergarden:denizen_totem_infusing", "totem", 4),
+    POT("pot-book", "farmersdelight:cooking/cooked_rice", "cooked rice", 9);
 
-    private InfuserBook() {}
+    public final String label;
+    public final String grant;
+    public final String query;
+    private final int slots;
+
+    HostRecipeBook(String label, String recipe, String query, int slots) {
+        this.label = label;
+        this.grant = "recipe give @a " + recipe;
+        this.query = query;
+        this.slots = slots;
+    }
+
+    public boolean special(String version) {
+        return this == INFUSER && version.equals("1.21.1");
+    }
 
     private static Object read(Object owner, String name) {
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
@@ -49,8 +63,8 @@ public final class InfuserBook {
         return null;
     }
 
-    public static boolean empty(AbstractContainerMenu menu) {
-        for (int i = 0; i < 4; i++) if (menu.getSlot(i).hasItem()) return false;
+    public boolean empty(AbstractContainerMenu menu) {
+        for (int i = 0; i < slots; i++) if (menu.getSlot(i).hasItem()) return false;
         return menu.getCarried().isEmpty();
     }
 
@@ -71,9 +85,13 @@ public final class InfuserBook {
         }
     }
 
-    public static boolean preview(Object book, AbstractContainerMenu menu) {
+    public boolean preview(Object book, AbstractContainerMenu menu, String version) {
         if (!empty(menu)) return false;
+        if (this == POT && CreativeInput.classic(version))
+            return ((List<?>) read(read(book, "ghostRecipe"), "ingredients")).size() == 3;
         var ingredients = (Map<?, ?>) read(read(book, "ghostSlots"), "ingredients");
+        if (this == POT) return ingredients.size() == 3 && ingredients.containsKey(menu.getSlot(0))
+                && ingredients.containsKey(menu.getSlot(6)) && ingredients.containsKey(menu.getSlot(7));
         return ingredients.size() == 3 && ingredients.containsKey(menu.getSlot(0))
             && ingredients.containsKey(menu.getSlot(2)) && ingredients.containsKey(menu.getSlot(3));
     }

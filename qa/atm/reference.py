@@ -1008,7 +1008,8 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
             required[label] = frame["screen"]
             if label == "host-rice":
-                required.update(dict.fromkeys(("host-rice-working", "host-rice-product"), frame["screen"]))
+                required.update(dict.fromkeys(("host-rice-working", "host-rice-product", "pot-book-open",
+                                              "pot-book-ghost"), frame["screen"]))
     if plan["scenario"] == "hosted":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         if "herbsandharvest" in expected:
