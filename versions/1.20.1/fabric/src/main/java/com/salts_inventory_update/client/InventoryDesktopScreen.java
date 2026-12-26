@@ -5872,6 +5872,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void syncMovementKey(KeyEvent event, boolean down) {
+        if (down && WindowedInventoryClient.reserved(this.minecraft, event.key(), false)) down = false;
         if (this.minecraft.options.keyUp.matches(event.key(), event.scancode())) {
             this.minecraft.options.keyUp.setDown(down);
         } else if (this.minecraft.options.keyLeft.matches(event.key(), event.scancode())) {
@@ -18013,7 +18014,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 || this.apiGestureId != 0 || this.apiModalWindow() != null) return ItemStack.EMPTY;
         var x = (int) this.scaledMouseX();
         var y = (int) this.scaledMouseY();
-        return this.popupControlAt(x, y) == null ? this.tooltipItemAt(x, y) : ItemStack.EMPTY;
+        if (!this.sharedCarried.isEmpty() || this.popupControlAt(x, y) != null) return ItemStack.EMPTY;
+        var hovered = this.windowAt(x, y);
+        if (hovered != null && (hovered.kind == WindowKind.JEI || hovered.kind == WindowKind.RECIPE_BROWSER_VIEW)) {
+            var entry = this.hoveredJeiLookupEntry(this.jeiAccess());
+            return entry != null && entry.ingredient() instanceof ItemStack stack ? stack : ItemStack.EMPTY;
+        }
+        return this.tooltipItemAt(x, y);
     }
 
     private ItemStack tooltipItemAt(int mouseX, int mouseY) {

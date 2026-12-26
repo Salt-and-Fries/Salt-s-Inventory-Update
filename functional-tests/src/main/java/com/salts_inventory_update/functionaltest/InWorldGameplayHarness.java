@@ -9090,6 +9090,9 @@ public final class InWorldGameplayHarness {
     private static void flyPonder(FlyPonder scene) {
         boolean toolbox = SCENARIO.equals("fly");
         String label = scene.label;
+        boolean remap = scene == FlyPonder.ENCHANTMENT;
+        String key = remap ? "KEY_A" : "KEY_W";
+        var atRest = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
         var item = (net.minecraft.world.item.Item) registryValue("ITEM", scene.source);
         add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), item); return null; }),
             () -> taskDone() && FlyPonder.retained(mc.player, item), () -> {}, 5);
@@ -9099,27 +9102,54 @@ public final class InWorldGameplayHarness {
         };
         add(label + "-hover", hover, () -> FlyPonder.tracking(item), () -> capture(label + "-hover"), 7);
         add(label + "-hold", () -> {
+            if (remap) {
+                FlyPonder.binding().setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.a"));
+                call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
+            }
+            atRest.set(mc.player.getEyePosition());
             simulatedHeldKey = FlyPonder.key();
-            dispatchMovementKey("KEY_W", "PRESS");
+            dispatchMovementKey(key, "PRESS");
             FlyPonder.requireHeld(mc, true);
+            check(label + "-press", !(remap ? mc.options.keyLeft : mc.options.keyUp).isDown());
         }, () -> {
             if (nativeScreen() == screen()) hover.run();
             return FlyPonder.open(nativeScreen());
         }, () -> {}, 0);
         add(label + "-play", () -> {
             simulatedHeldKey = -1;
-            dispatchMovementKey("KEY_W", "RELEASE");
+            dispatchMovementKey(key, "RELEASE");
             FlyPonder.requireHeld(mc, false);
+            if (remap) {
+                FlyPonder.binding().setKey(FlyPonder.binding().getDefaultKey());
+                call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
+            }
         }, () -> scene.playing(nativeScreen(), item), () -> capture(label), 4);
         add(label + "-back", () -> FlyPonder.back(nativeScreen()),
             () -> nativeScreen() == screen() && windowKind("INVENTORY") != null
                 && (!toolbox || windowSession(activeSession.sessionId()) == activeWindow),
-            () -> check(label + "-resumed", (toolbox ? currentSession().menu() == activeSession.menu() : sessions().isEmpty())
-                && FlyPonder.retained(mc.player, item) && carried() == 0), 6);
+            () -> {
+                check(label + "-resumed", (toolbox ? currentSession().menu() == activeSession.menu() : sessions().isEmpty())
+                    && FlyPonder.retained(mc.player, item) && carried() == 0);
+                check(label + "-stationary", mc.player.getEyePosition().distanceToSqr(atRest.get()) < 0.001
+                    && !mc.options.keyUp.isDown() && !mc.options.keyLeft.isDown());
+            }, 6);
         add(label + "-check", () -> server(() -> FlyPonder.retained(player(), item)
+                && player().getEyePosition().distanceToSqr(atRest.get()) < 0.001
                 && player().containerMenu == player().inventoryMenu && (!toolbox || serverMenu().getSlot(0).getItem().isEmpty()
                     && player().getInventory().countItem(Items.COPPER_INGOT) == 5)),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-leave", () -> hudPointerAt(12, 12), () -> true, () -> {
+            simulatedHeldKey = FlyPonder.key();
+            try {
+                dispatchMovementKey("KEY_W", "PRESS");
+                com.salts_inventory_update.client.WindowedInventoryClient.syncMovementKeys(mc, true);
+                check(label + "-walk", mc.options.keyUp.isDown());
+            } finally {
+                simulatedHeldKey = -1;
+                dispatchMovementKey("KEY_W", "RELEASE");
+            }
+            check(label + "-released", !mc.options.keyUp.isDown());
+        }, 3);
     }
 
     private static void flyGoggles() {

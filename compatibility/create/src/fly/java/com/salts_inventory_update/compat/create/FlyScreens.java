@@ -1,12 +1,18 @@
 package com.salts_inventory_update.compat.create;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
+import com.salts_inventory_update.api.client.desktop.DesktopMouseFocus;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.zurrtum.create.api.registry.CreateRegistries;
+import com.zurrtum.create.catnip.registry.RegisteredObjectsHelper;
 import com.zurrtum.create.client.AllMenuScreens;
 import com.zurrtum.create.client.foundation.gui.menu.ScreenFactory;
+import com.zurrtum.create.client.ponder.enums.PonderKeybinds;
+import com.zurrtum.create.client.ponder.foundation.PonderIndex;
+import com.zurrtum.create.client.ponder.foundation.PonderTooltipHandler;
 import com.zurrtum.create.foundation.gui.menu.MenuBase;
 import io.netty.buffer.Unpooled;
 import java.util.Set;
@@ -27,6 +33,14 @@ public final class FlyScreens extends CreatePresentation {
 
     public static void initialize() {
         DesktopClientApi.onClientStarted(mc -> FlyMenus.TYPES.forEach(FlyScreens::register));
+        DesktopMouseFocus.register((code, mouse, item) -> {
+            if (mouse || !PonderTooltipHandler.enable || PonderKeybinds.PONDER.isUnbound()) return false;
+            // Create polls the configured key directly. Forwarding it to walking
+            // as well can take the player out of reach of the open machine.
+            var key = InputConstants.getKey(PonderKeybinds.PONDER.saveString());
+            return key.getValue() == code && key.getType() != InputConstants.Type.MOUSE
+                    && PonderIndex.getSceneAccess().doScenesExistForId(RegisteredObjectsHelper.getKeyOrThrow(item.getItem()));
+        });
     }
 
     private static void register(String name, MenuType<AbstractContainerMenu> type) {

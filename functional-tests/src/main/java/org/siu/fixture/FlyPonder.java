@@ -46,13 +46,16 @@ public enum FlyPonder {
         return stack.is(item) && stack.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
     }
 
-    public static int key() {
+    public static KeyMapping binding() {
         try {
-            var binding = (KeyMapping) Class.forName(ROOT + "enums.PonderKeybinds").getField("PONDER").get(null);
-            return binding.getDefaultKey().getValue();
+            return (KeyMapping) Class.forName(ROOT + "enums.PonderKeybinds").getField("PONDER").get(null);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Ponder key", failure);
         }
+    }
+
+    public static int key() {
+        return InputConstants.getKey(binding().saveString()).getValue();
     }
 
     public static boolean tracking(Item item) {

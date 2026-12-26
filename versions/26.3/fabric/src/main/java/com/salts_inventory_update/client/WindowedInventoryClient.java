@@ -179,7 +179,7 @@ public final class WindowedInventoryClient {
             || InputConstants.isKeyDown(InputConstants.KEY_RALT);
     }
 
-    private static boolean reserved(Minecraft minecraft, int code, boolean mouse) {
+    static boolean reserved(Minecraft minecraft, int code, boolean mouse) {
         return DesktopClientEvents.hasFocusListeners() && minecraft.gui.screen() instanceof InventoryDesktopScreen desktop
             && DesktopClientEvents.reserveMouseFocus(code, mouse, desktop.mouseFocusItem());
     }
@@ -407,7 +407,7 @@ public final class WindowedInventoryClient {
 
         InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(keyMapping);
         if (key.getType() == InputConstants.Type.KEYBOARD && key.getValue() != InputConstants.UNKNOWN.getValue()) {
-            keyMapping.setDown(InputConstants.isKeyDown(key.getValue()));
+            keyMapping.setDown(focusKeyDown(minecraft, key.getValue()));
         }
     }
 

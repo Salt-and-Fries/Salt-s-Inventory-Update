@@ -352,7 +352,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.MOUSE_CHECKS)
     for scene in createfly.addon_scenes(scenario, mc):
         frames.update((scene, scene + "-hover"))
-        required.update(scene + "-" + step for step in ("hover", "hold", "play", "back", "resumed", "server"))
+        required.update(scene + "-" + step for step in ("hover", "press", "hold", "play", "back", "resumed",
+                                                       "stationary", "server", "walk", "released"))
     if scenario == "mekdevices":
         menus = set(mekanism.DEVICES)
         frames.update(mekanism.DEVICE_PAGES)
