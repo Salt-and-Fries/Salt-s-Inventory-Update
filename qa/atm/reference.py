@@ -944,6 +944,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
+        required.update(dict.fromkeys(client.aether.CYCLES, SCREEN_PACKAGES["aether"]))
     if plan["scenario"] in ("aether", "cloudcurios"):
         required["cloud-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         cloud = "AccessoriesScreen" if plan["minecraft"] == "1.20.1" else "AetherAccessoriesScreen"
@@ -1950,7 +1951,7 @@ def verify(plan, expected, output):
             if item:
                 expected_item_menu = devices[item][0]
         if plan["scenario"] == "aether" and label.startswith("aether-"):
-            source = client.aether.BLOCKS.get(label, client.aether.BOOK)
+            source = client.aether.BLOCKS.get(label, client.aether.CYCLES.get(label, client.aether.BOOK))
             if (frame["menu"], frame["block"]) != (source, source):
                 raise RuntimeError("Unexpected Aether source or menu for " + label)
         transport = industrial.reference_transport(plan["minecraft"]).get(label)

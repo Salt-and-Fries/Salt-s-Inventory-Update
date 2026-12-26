@@ -3311,6 +3311,32 @@ final class NativeReference {
         close("cloud", false);
     }
 
+    private void aetherCycle(String name, String id) {
+        var cycle = AetherFixture.Cycle.machine(id);
+        steps.add(new Step(name + "-ingredient", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
+        steps.add(new Step(name + "-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && cycle.loaded(mc.player.containerMenu), 4, () -> {}));
+        steps.add(new Step(name + "-fuel", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().getCount() == cycle.fuelCount(), 4, () -> {}));
+        steps.add(new Step(name + "-burning", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && cycle.progress(mc.player.containerMenu, 1),
+                4, () -> capture(name + "-burning", id)));
+        steps.add(new Step(name + "-advanced", () -> {}, () -> cycle.progress(mc.player.containerMenu, 2),
+                4, () -> capture(name + "-advanced", id)));
+        steps.add(new Step(name + "-finished", () -> {}, () -> cycle.finished(mc.player.containerMenu),
+                4, () -> capture(name + "-finished", id)));
+        if (cycle != AetherFixture.Cycle.INCUBATOR) {
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+        }
+        steps.add(new Step(name + "-cycle-server", () -> server(p -> require(cycle.collected(p, p.containerMenu, origin),
+                "Aether recipe did not consume the expected ingredients or deliver its result at " + id)),
+                () -> true, 4, () -> {}));
+    }
+
     private void readLore() {
         steps.add(new Step("aether-lore-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
@@ -6990,6 +7016,7 @@ final class NativeReference {
             machineControls(name, id);
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
+        if (plan.scenario.equals("aether")) aetherCycle(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -9282,7 +9309,9 @@ final class NativeReference {
             if (plan.scenario.equals("hosted") || plan.scenario.equals("atm10")) {
                 for (var target : HostFixture.values()) if (id.equals(plan.blocks.get(target.label))) return;
             }
-            if (plan.scenario.equals("adastra")) {
+            if (plan.scenario.equals("aether")) {
+                AetherFixture.Cycle.machine(id).seed(player, Client::item);
+            } else if (plan.scenario.equals("adastra")) {
                 AstraMachine.supply(id, container, player, Client::item);
             } else if (id.startsWith("iceandfire:")) {
                 MythMachine.supply(id, container, Client::item);

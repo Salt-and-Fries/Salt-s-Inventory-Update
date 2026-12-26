@@ -4607,7 +4607,9 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container) {
                     container.clearContent();
-                    if (SCENARIO.equals("adastra")) {
+                    if (SCENARIO.equals("aether")) {
+                        AetherFixture.Cycle.machine(blockId).seed(p, AetherProbe::item);
+                    } else if (SCENARIO.equals("adastra")) {
                         AstraMachine.supply(blockId, container, p, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
                     } else if (blockId.startsWith("iceandfire:")) {
                         MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
@@ -5140,6 +5142,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (SCENARIO.equals("aether")) AetherProbe.cycle(label, blockId, position);
         if (label.equals(Workbenches.MASON)) masonBench(position);
         if (label.startsWith("host-")) {
             if (label.equals("host-solder")) solderingRecipe();
@@ -9153,6 +9156,31 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AetherProbe {
+        private static void cycle(String label, String id, java.util.function.Supplier<BlockPos> position) {
+            var cycle = AetherFixture.Cycle.machine(id);
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 1
+                    && mc.player.getInventory().getItem(10).getCount() == cycle.fuelCount(), () -> {}, 6);
+            add(label + "-ingredient", () -> pickPlayer(9), () -> WearablesProbe.settled(1), () -> {}, 4);
+            add(label + "-load", () -> clickSlot(0, left()),
+                    () -> WearablesProbe.settled(0) && cycle.loaded(currentSession().menu()), () -> {}, 4);
+            add(label + "-fuel", () -> pickPlayer(10), () -> WearablesProbe.settled(cycle.fuelCount()), () -> {}, 4);
+            add(label + "-burning", () -> clickSlot(1, left()),
+                    () -> WearablesProbe.settled(0) && cycle.progress(currentSession().menu(), 1),
+                    () -> capture(label + "-burning"), 4);
+            add(label + "-advanced", () -> {}, () -> cycle.progress(currentSession().menu(), 2),
+                    () -> capture(label + "-advanced"), 4);
+            add(label + "-finished", () -> {}, () -> cycle.finished(currentSession().menu()),
+                    () -> capture(label + "-finished"), 4);
+            if (cycle != AetherFixture.Cycle.INCUBATOR) {
+                add(label + "-take", () -> clickSlot(2, left()), () -> WearablesProbe.settled(1), () -> {}, 4);
+                add(label + "-store", () -> pickPlayer(9), () -> WearablesProbe.settled(0), () -> {}, 4);
+            }
+            add(label + "-balance", () -> server(() -> cycle.collected(player(), serverMenu(), position.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-cycle-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         private static int page() {
             return AetherFixture.page(field(field(activeWindow, "apiState"), "screen"));
         }

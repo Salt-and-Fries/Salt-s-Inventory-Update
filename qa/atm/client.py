@@ -1067,6 +1067,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
+        frames.update(aether.CYCLES)
+        required.update(name + "-cycle-server" for name in aether.BLOCKS)
         frames.update({"cloud-inventory", "cloud-open", "cloud-ring"})
         required.update({"cloud-embedded", "cloud-owned", "cloud-conserved"})
         if loader == "forge":
