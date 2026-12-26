@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -6272,6 +6273,35 @@ final class NativeReference {
         steps.add(new Step("saw-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> Workbenches.loaded(mc.player.containerMenu) && mc.player.containerMenu.getCarried().isEmpty(),
                 10, () -> capture("host-sawmill-recipes", id)));
+        for (int wheel : new int[]{-1, 1}) {
+            steps.add(new Step(wheel < 0 ? "saw-down" : "saw-up", () -> {
+                var view = containerScreen();
+                var tile = Workbenches.firstTile(mc.player.containerMenu, view);
+                double x = (int) screenField(view, "leftPos") + tile[0];
+                double y = (int) screenField(view, "topPos") + tile[1];
+                if (plan.minecraft.equals("1.20.1"))
+                    Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
+                            .invoke(view, x, y, (double) wheel);
+                else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                        .invoke(view, x, y, 0D, (double) wheel);
+            }, () -> wheel < 0 ? Workbenches.firstVisible(containerScreen()) > 0 : Workbenches.firstVisible(containerScreen()) == 0,
+                    6, () -> {
+                        require(Workbenches.loaded(mc.player.containerMenu), "Scroll changed sawmill input");
+                        if (wheel < 0) capture("host-sawmill-scroll", id);
+                    }));
+        }
+        if (plan.minecraft.equals("26.1.2")) {
+            steps.add(new Step("saw-focus", () -> {
+                var box = Workbenches.search(containerScreen());
+                Client.clickAbsolute(containerScreen(), box.getX() + 5, box.getY() + 5);
+            }, () -> Workbenches.search(containerScreen()).canConsumeInput(), 6, () -> {}));
+            steps.add(new Step("saw-filter", () -> CreativeInput.type(containerScreen(), "fence", false),
+                    () -> Workbenches.narrowed(containerScreen()), 6, () -> capture("host-sawmill-filter", id)));
+            steps.add(new Step("saw-clear", () -> {
+                for (int i = 0; i < 5; i++) CreativeInput.tap(containerScreen(), 259, false);
+            }, () -> Workbenches.search(containerScreen()).getValue().isEmpty(), 6,
+                    () -> require(Workbenches.loaded(mc.player.containerMenu), "Search changed sawmill input")));
+        }
         steps.add(new Step("saw-cut", () -> {
             var point = Workbenches.firstTile(mc.player.containerMenu, containerScreen());
             Client.click(containerScreen(), point[0], point[1]);

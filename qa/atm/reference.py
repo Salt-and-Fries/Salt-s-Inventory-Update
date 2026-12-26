@@ -1027,6 +1027,9 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected workbench in {label}: {frame}")
             required[label] = screen
             if label == client.workbenches.SAW:
+                required[label + "-scroll"] = screen
+                if plan["minecraft"] == "26.1.2":
+                    required[label + "-filter"] = screen
                 required.update(dict.fromkeys((label + "-recipes", label + "-selected", label + "-result"), screen))
             elif label == client.workbenches.MASON:
                 required["mason-variants"] = screen

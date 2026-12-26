@@ -1135,6 +1135,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("decor-cooked-server")
         if scenario == "workbenches":
             surfaces = workbenches.routes(mc, loader)
+            frames.add("host-sawmill-scroll")
+            required.update({"saw-down-input", "saw-up-input"})
+            if mc == "26.1.2":
+                frames.add("host-sawmill-filter")
+                required.add("saw-filter-kept-input")
             frames.update(surfaces)
             required.update(label + "-" + check for label in surfaces for check in (
                 "captured-session", "window-size-positive", "session-closed"))

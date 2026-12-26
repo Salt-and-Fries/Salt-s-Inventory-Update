@@ -71,13 +71,34 @@ public final class Workbenches {
         return input.is(Items.OAK_LOG) && input.getCount() == LOGS;
     }
 
+    private static Object screenField(Object screen, String name) {
+        try {
+            var field = screen.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(screen);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Sawmill " + name, error);
+        }
+    }
+
+    public static int firstVisible(Object screen) {
+        return (int) screenField(screen, "startIndex");
+    }
+
+    public static EditBox search(Object screen) {
+        return (EditBox) screenField(screen, "searchBox");
+    }
+
+    public static boolean narrowed(Object screen) {
+        return search(screen).getValue().equals("fence")
+                && ((List<?>) screenField(screen, "filteredRecipes")).size() == 2;
+    }
+
     /** The first native button moves down when the search field appears. */
     public static int[] firstTile(AbstractContainerMenu menu, Object screen) {
         try {
-            var box = screen.getClass().getDeclaredField("searchBox");
-            box.setAccessible(true);
             boolean wide = menu.getClass().getField("isWide").getBoolean(menu);
-            return new int[]{wide ? 48 : 60, ((EditBox) box.get(screen)).visible ? 35 : 21};
+            return new int[]{wide ? 48 : 60, search(screen).visible ? 35 : 21};
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot find Sawmill recipe tile", error);
         }

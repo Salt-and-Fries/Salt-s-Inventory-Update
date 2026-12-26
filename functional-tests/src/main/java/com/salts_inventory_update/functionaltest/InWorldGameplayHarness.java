@@ -26551,13 +26551,40 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
         add("saw-load", () -> clickSlot(0, left()), () -> carried() == 0 && Workbenches.loaded(currentSession().menu())
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("host-sawmill-recipes"), 10);
-        add("saw-cut", () -> {
+        java.util.function.Supplier<Object> view = () -> field(field(activeWindow, "apiState"), "screen");
+        java.util.function.Supplier<int[]> tile = () -> {
             var menu = currentSession().menu();
-            var screen = field(field(activeWindow, "apiState"), "screen");
-            var first = Workbenches.firstTile(menu, screen);
+            var first = Workbenches.firstTile(menu, view.get());
             var origin = slotPoint(0);
             var input = menu.getSlot(0);
-            clickAt(origin[0] - input.x - 8 + first[0], origin[1] - input.y - 8 + first[1]);
+            return new int[]{origin[0] - input.x - 8 + first[0], origin[1] - input.y - 8 + first[1]};
+        };
+        for (int wheel : new int[]{-1, 1}) {
+            add(wheel < 0 ? "saw-down" : "saw-up", () -> {
+                var at = tile.get();
+                scroll(at[0], at[1], wheel);
+            }, () -> wheel < 0 ? Workbenches.firstVisible(view.get()) > 0 : Workbenches.firstVisible(view.get()) == 0,
+                    () -> {
+                        check(wheel < 0 ? "saw-down-input" : "saw-up-input", Workbenches.loaded(currentSession().menu()) && carried() == 0);
+                        if (wheel < 0) capture("host-sawmill-scroll");
+                    }, 6);
+        }
+        // The 26.1.2 fixture exposes the publisher search box above two rows of recipes.
+        if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+            add("saw-focus", () -> {
+                var at = tile.get();
+                clickAt(at[0], at[1] - 17);
+            }, () -> Workbenches.search(view.get()).canConsumeInput(), () -> {}, 6);
+            add("saw-filter", () -> CreativeInput.type(screen(), "fence", false),
+                    () -> Workbenches.narrowed(view.get()), () -> capture("host-sawmill-filter"), 6);
+            add("saw-clear", () -> {
+                for (int i = 0; i < 5; i++) CreativeInput.tap(screen(), 259, false);
+            }, () -> Workbenches.search(view.get()).getValue().isEmpty(),
+                    () -> check("saw-filter-kept-input", Workbenches.loaded(currentSession().menu()) && carried() == 0), 6);
+        }
+        add("saw-cut", () -> {
+            var at = tile.get();
+            clickAt(at[0], at[1]);
         }, () -> currentSession().menu().getSlot(1).hasItem(), () -> {
             cut[0] = Workbenches.selected(currentSession().menu(), VersionInfo.MINECRAFT_VERSION);
             capture("host-sawmill-selected");
