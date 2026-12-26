@@ -101,21 +101,21 @@ public final class EasyVillagerFixture {
     public static final class Production {
         public final int input;
         public final int output;
+        private final String label;
         private ItemStack payment;
         private ItemStack product;
 
-        private Production(int input, int output, ItemStack product) {
+        private Production(String label, int input, int output) {
+            this.label = label;
             this.input = input;
             this.output = output;
-            this.product = product;
         }
 
         public static Production forBlock(String label) {
             return switch (label) {
-                case AUTO -> new Production(3, 7, ItemStack.EMPTY);
-                case "villager-incubator" -> new Production(0, 4, ItemStack.EMPTY);
-                case "villager-farmer" -> new Production(-1, 3, new ItemStack(Items.WHEAT, 8));
-                case "villager-iron_farm" -> new Production(-1, 3, new ItemStack(Items.IRON_INGOT, 5));
+                case AUTO -> new Production(label, 3, 7);
+                case "villager-incubator" -> new Production(label, 0, 4);
+                case "villager-farmer", "villager-iron_farm" -> new Production(label, -1, 3);
                 default -> null;
             };
         }
@@ -123,7 +123,8 @@ public final class EasyVillagerFixture {
         public void stock(ServerPlayer player, AbstractContainerMenu menu) {
             if (menu.getSlot(output).hasItem()) throw new IllegalStateException("Occupied machine output");
             if (input < 0) {
-                // Test the last output cell without waiting for a crop or iron golem.
+                // The plan is built before 26.x binds item components. Seed the last output only in-world.
+                product = label.equals("villager-farmer") ? new ItemStack(Items.WHEAT, 8) : new ItemStack(Items.IRON_INGOT, 5);
                 menu.getSlot(output).set(product.copy());
                 payment = ItemStack.EMPTY;
             } else if (input == 0) {
