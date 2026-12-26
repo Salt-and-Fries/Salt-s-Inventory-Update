@@ -342,6 +342,20 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         return super.charTyped(c,e);
     }
     @Override public boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.wantsTextInput(extension(c)),false)||super.wantsTextInput(c)||nestedTextInput(c);}
+    public boolean hasCarriedActionHint() {
+        var lines = initial.tooltip;
+        if (lines == null || lines.isEmpty() || inspecting || pointerSource != null || hostScroll
+                || NativeModalLayer.bounds(initial.screen) != null) return false;
+        return call(() -> {
+            for (var line : lines) if (!template.isCarriedActionHint(line)) return false;
+            return true;
+        }, false);
+    }
+
+    /** Replay only the native components already approved by hasCarriedActionHint. */
+    public boolean appendCarriedActionHint(DesktopRenderContext<AbstractContainerMenu,State> c, int x, int y) {
+        return super.appendTooltip(c, x, y);
+    }
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,State> c,int x,int y){
         if (NativeModalLayer.bounds(c.state().screen) != null) {
             if (sourceAt(c,x,y).isPresent()) super.appendTooltip(c,x,y);

@@ -14011,12 +14011,15 @@ public final class InWorldGameplayHarness {
         return Integer.valueOf(expected).equals(call(menu, "siu$classicParameter", key));
     }
 
+    private static DesktopWindowHandle refinedInventory() {
+        return screen().workspaceAccess().windows().stream()
+                .filter(window -> window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                .findFirst().orElseThrow().handle();
+    }
+
     private static void focusRefinedInventory() {
         // A tall grid may be in front of the inventory. Raise its existing window like the focus action.
-        var inventory = screen().workspaceAccess().windows().stream()
-                .filter(window -> window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
-                .findFirst().orElseThrow();
-        if (!inventory.handle().request(DesktopWindowAction.FOCUS))
+        if (!refinedInventory().request(DesktopWindowAction.FOCUS))
             throw new IllegalStateException("Inventory focus unavailable while using Refined Storage");
     }
 
@@ -14264,6 +14267,53 @@ public final class InWorldGameplayHarness {
         return owner.getMenu() == currentSession().menu() && RefinedFixture.active(owner, populated, active);
     }
 
+    private static boolean refinedHint(double[] point, Object owner, boolean expected) {
+        var hovered = call(screen(), "windowAt", point[0], point[1]);
+        if (hovered != owner || hovered == null) return false;
+        var hint = call(screen(), "carriedHintOwner", hovered);
+        return expected ? hint != null && hint == field(activeWindow, "apiDefinition") : hint == null;
+    }
+
+    private static void addRefinedHint(double[] point) {
+        int[] home = new int[2];
+        add("rs-hint-idle", () -> {}, () -> true, () -> {
+            check("rs-hint-visible", carried() == 32 && refinedHint(point, activeWindow, true));
+            capture("rs-hint-idle");
+        }, 4);
+        add("rs-hint-cover", () -> {
+            focusRefinedInventory();
+            var inventory = refinedInventory();
+            home[0] = inventory.state().x();
+            home[1] = inventory.state().y();
+            inventory.moveTo((int) point[0] - 20, (int) point[1] - 25);
+        }, () -> true, () -> {
+            check("rs-hint-covered", carried() == 32 && refinedHint(point, windowKind("INVENTORY"), false));
+            capture("rs-hint-cover");
+        }, 5);
+        add("rs-hint-uncover", () -> refinedInventory().moveTo(home[0], home[1]), () -> true,
+                () -> check("rs-hint-restored", refinedHint(point, activeWindow, true)), 5);
+        // Leave the cursor over the grid while two inventory slots are in a real split gesture.
+        add("rs-hint-drag", () -> {
+            var first = slotPoint(0, 9, windowKind("INVENTORY"));
+            var next = slotPoint(0, 10, windowKind("INVENTORY"));
+            mouse("mouseClicked", first[0], first[1], left(), 0, 0);
+            mouse("mouseDragged", next[0], next[1], left(), next[0] - first[0], next[1] - first[1]);
+            mouse("mouseDragged", point[0], point[1], left(), point[0] - next[0], point[1] - next[1]);
+        }, () -> field(screen(), "dragDistribution") != null, () -> {
+            check("rs-hint-drag-hidden", refinedHint(point, activeWindow, false));
+            capture("rs-hint-drag");
+        }, 4);
+        add("rs-hint-split", () -> {
+            var slot = slotPoint(0, 10, windowKind("INVENTORY"));
+            mouse("mouseReleased", slot[0], slot[1], left(), 0, 0);
+        }, () -> WearablesProbe.settled(0) && mc.player.getInventory().getItem(9).getCount() == 16
+                && mc.player.getInventory().getItem(10).getCount() == 16, () -> {}, 5);
+        add("rs-hint-first", () -> pickPlayer(9), () -> WearablesProbe.settled(16), () -> {}, 5);
+        add("rs-hint-combine", () -> pickPlayer(10), () -> WearablesProbe.settled(0), () -> {}, 5);
+        add("rs-hint-recover", () -> pickPlayer(10), () -> WearablesProbe.settled(32),
+                () -> check("rs-hint-recovered", refinedHint(point, activeWindow, true)), 5);
+    }
+
     private static void addRefinedGrid(RefinedGear.Power power) {
         String label = power == null ? "rs-grid" : power.label();
         boolean active = power == null || !power.empty();
@@ -14286,9 +14336,17 @@ public final class InWorldGameplayHarness {
                 point[1] = ((Number) call(context, "contentY")).intValue() + 27;
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> {}, 5);
+            if (power != null && active && deposit) addRefinedHint(point);
             add(name, () -> clickAt(point[0], point[1]),
                     () -> carried() == cursor && refinedGridState(active && deposit, active)
-                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                if (power != null && active && deposit) {
+                    var lines = (List<?>) field(field(activeWindow, "apiState"), "tooltip");
+                    check("rs-hint-mixed-rejected", lines != null && !lines.isEmpty()
+                            && !(boolean) call(field(activeWindow, "apiDefinition"), "hasCarriedActionHint"));
+                }
+                capture(name);
+            }, 8);
             add(name + "-authority", () -> server(() -> (power == null
                     ? RefinedFixture.stored(serverLevel(player()), origin, deposit ? 32 : 0)
                     : power.transferred(player(), serverLevel(player()), deposit) && gearLocked(player(), RefinedGear.INDEX)

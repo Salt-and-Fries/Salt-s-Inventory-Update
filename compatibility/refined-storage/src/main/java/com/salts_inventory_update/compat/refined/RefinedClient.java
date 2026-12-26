@@ -55,6 +55,10 @@ public final class RefinedClient {
     }
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeDialog.Replies {
+        @Override public boolean isCarriedActionHint(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent component) {
+            return component instanceof com.refinedmods.refinedstorage.common.support.tooltip.MouseClientTooltipComponent;
+        }
+
         @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             if (context.model() instanceof RefinedRecipeTarget target
                     && context instanceof DesktopNativeContext<?, ?> owner

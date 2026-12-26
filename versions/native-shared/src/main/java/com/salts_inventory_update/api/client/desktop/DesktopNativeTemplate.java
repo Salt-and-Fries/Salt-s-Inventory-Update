@@ -1,5 +1,6 @@
 package com.salts_inventory_update.api.client.desktop;
 
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jspecify.annotations.Nullable;
 
@@ -21,6 +22,13 @@ public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extend
      * The first call precedes creation of this template's desktop state.
      */
     default @Nullable NativeScope enterNativeScope(T menu) { return null; }
+
+    /**
+     * Opt in a publisher's action glyph beside a carried stack. Core replays the
+     * captured tooltip only if every component qualifies and the pointer is idle
+     * over this window. Item details and normal hover text should return false.
+     */
+    default boolean isCarriedActionHint(ClientTooltipComponent component) { return false; }
 
     /** Opt in only when a browser handler accepts samples on this original
      * screen and its actions use the hosted menu's validated transport. */

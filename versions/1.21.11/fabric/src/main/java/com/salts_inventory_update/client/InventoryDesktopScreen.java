@@ -10700,8 +10700,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
+    private @Nullable NativeTemplateWindow carriedHintOwner(InventoryWindow hovered) {
+        if (!(hovered.apiDefinition instanceof NativeTemplateWindow host) || hovered.apiDisposed || hovered.apiClosedDelivered
+                || this.apiPointerCaptureWindow != null || this.pendingSlotClick != null || this.dragDistribution != null
+                || this.ingredientDrag != null || this.movingWindow != null || this.resizingWindow != null
+                || this.pressedControlWindow != null || this.popupWindow != null || this.scrollingStorageWindow != null
+                || this.scrollingCreativeWindow != null || this.scrollingJeiWindow != null) return null;
+        return host.hasCarriedActionHint() ? host : null;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiAppendTooltip(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
+        if (!this.sharedCarried.isEmpty()) {
+            // Only the frontmost window selected by windowAt may replay a captured action hint.
+            var host = this.carriedHintOwner(window);
+            return host != null && host.appendCarriedActionHint(this.apiContext(window, graphics, mouseX, mouseY), mouseX, mouseY);
+        }
         for (var attachment : window.builtinAttachments) if (attachment.appendTooltip(
             this.apiContext(window, graphics, mouseX, mouseY), mouseX, mouseY)) return true;
         if (window.apiClosedDelivered || window.apiDisposed) return false;
@@ -18182,7 +18196,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        if (this.sharedCarried.isEmpty() && hoveredWindow != null && this.apiAppendTooltip(graphics, hoveredWindow, mouseX, mouseY)) {
+        if (hoveredWindow != null && this.apiAppendTooltip(graphics, hoveredWindow, mouseX, mouseY)) {
             return;
         }
 
