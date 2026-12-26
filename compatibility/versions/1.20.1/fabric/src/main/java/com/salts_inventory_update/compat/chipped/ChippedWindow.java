@@ -174,7 +174,8 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
     private Picker picker(DesktopWindowContext<AbstractContainerMenu,State> c){
         int rows=Math.min(5,c.state().eligible.size()),w=143;
         for(int i:c.state().eligible){var stack=c.minecraft().player.getInventory().getItem(i);w=Math.max(w,Math.min(230,c.fontWidth(stack.getHoverName().getString()+" x"+stack.getCount())+43));}
-        int h=rows==0?62:39+rows*20;
+        // Leave two pixels of inset above and below the full 20-pixel row hit area.
+        int h = 44 + Math.max(1, rows) * 20;
         int px=Math.max(2,Math.min(c.windowX()+111,c.minecraft().getWindow().getGuiScaledWidth()-w-2));
         int py=Math.max(2,Math.min(c.windowY()+43,c.minecraft().getWindow().getGuiScaledHeight()-h-2));
         return new Picker(px,py,w,h,rows);
@@ -200,7 +201,8 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
             c.text(c.trimToWidth(item.getHoverName().getString()+" x"+item.getCount(),p.width-43),p.x+32,by+5,0xFFFFEBCA,false);
         }
         if(p.rows==0)c.text("No usable materials",p.x+9,p.y+27,0xFFFFEBCA,false);
-        c.text("Player inventory"+(s.eligible.size()>5?"  (scroll)":"") ,p.x+9,p.y+p.height-15,0xFFDFC7A5,false);
+        c.text(s.eligible.size() > 5 ? "Player inventory (scroll)" : "Player inventory",
+            p.x + 9, p.y + p.height - 15, 0xFF352719, false);
     }
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e,boolean twice){
         var s=c.state();double x=e.x()-c.windowX(),y=e.y()-c.windowY();widgets(c);
