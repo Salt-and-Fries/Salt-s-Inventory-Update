@@ -115,6 +115,9 @@ class FabricFixtureTests(unittest.TestCase):
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
                              "574123": "darkmodeeverywhere", "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                    if profile.startswith("workbenches-"):
+                        names.update({"964817": "sawmill", "499980": "moonlight", "456956": "chipped",
+                                      "841890": "athena", "570073": "resourcefullib"})
                     if profile.startswith("pantry-"):
                         names.update({"993166": "farmersdelight", "499980": "moonlight", "412082": "supplementaries"})
                     if profile.startswith("inherited-"):
@@ -275,6 +278,14 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("classicpipes", mc, "fabric")
                     self.assertEqual(len(routes["blocks"]), 11)
                     self.assertEqual(routes["blocks"]["classic-request"], "classicpipes:request_pipe")
+                elif profile.startswith("workbenches-"):
+                    provided = {"fabric-api", "fabricloader", "sawmill", "moonlight"}
+                    if mc != "26.1.2":
+                        provided.update(("chipped", "athena", "resourcefullib"))
+                    self.assertEqual(set(expected), provided)
+                    routes = reference.blocks("workbenches", mc, loader="fabric")
+                    self.assertEqual(routes["host-sawmill"], "sawmill:sawmill")
+                    self.assertEqual(len(routes), 8 if "chipped" in provided else 1)
                 elif profile.startswith("pantry-"):
                     required = {"fabric-api", "fabricloader", "farmersdelight"}
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):

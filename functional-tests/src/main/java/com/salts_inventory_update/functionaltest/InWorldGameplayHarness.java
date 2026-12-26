@@ -33,6 +33,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
@@ -4333,6 +4334,10 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (blockId.startsWith("botanypots:")) HostFixture.preparePot(p, level, pos);
+                if (SCENARIO.equals("workbenches")) {
+                    Workbenches.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId);
+                    return null;
+                }
                 if (SCENARIO.equals("pantry")) HostFixture.preparePantry(p, level, pos, blockId);
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
@@ -4728,6 +4733,12 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.startsWith("bench-")) {
+                var definition = field(activeWindow, "apiDefinition");
+                check(label + "-bench", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
+                        && definition != null && definition.getClass().getName().endsWith(".chipped.ChippedWindow")
+                        && number(activeWindow, "width") == 270 && number(activeWindow, "height") == 181);
+            }
             if (label.startsWith("host-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
@@ -4962,6 +4973,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (label.equals(Workbenches.MASON)) masonBench();
         if (label.startsWith("host-")) {
             if (label.equals("host-solder")) solderingRecipe();
             add(label + "-show-player", () -> {
@@ -10211,7 +10223,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
                 || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
                 || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
-                || SCENARIO.equals("hosted") || SCENARIO.equals("pantry")) {
+                || SCENARIO.equals("hosted") || SCENARIO.equals("pantry") || SCENARIO.equals("workbenches")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
@@ -26146,8 +26158,68 @@ public final class InWorldGameplayHarness {
         if (target == HostRecipeBook.INFUSER) workstationProduct(HostFixture.TOTEM);
     }
 
+    private static void sawmill() {
+        var cut = new Workbenches.Cut[1];
+        add("saw-stock", () -> pickPlayer(Workbenches.SOURCE),
+                () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("saw-load", () -> clickSlot(0, left()), () -> carried() == 0 && Workbenches.loaded(currentSession().menu())
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("host-sawmill-recipes"), 10);
+        add("saw-cut", () -> {
+            var menu = currentSession().menu();
+            var screen = field(field(activeWindow, "apiState"), "screen");
+            var first = Workbenches.firstTile(menu, screen);
+            var origin = slotPoint(0);
+            var input = menu.getSlot(0);
+            clickAt(origin[0] - input.x - 8 + first[0], origin[1] - input.y - 8 + first[1]);
+        }, () -> currentSession().menu().getSlot(1).hasItem(), () -> {
+            cut[0] = Workbenches.selected(currentSession().menu(), VersionInfo.MINECRAFT_VERSION);
+            capture("host-sawmill-selected");
+        }, 9);
+        add("saw-take", () -> clickSlot(1, left()),
+                () -> carried() == cut[0].output().getCount() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("saw-deposit", () -> pickPlayer(Workbenches.OTHER),
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && cut[0].paid(mc.player, currentSession().menu()), () -> capture("host-sawmill-result"), 7);
+        add("saw-verify", () -> server(() -> cut[0].paid(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("host-sawmill-paid-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void masonBench() {
+        java.util.function.Supplier<Object> state = () -> field(activeWindow, "apiState");
+        var chosen = new ItemStack[1];
+        add("mason-picker", () -> clickAt(number(activeWindow, "x") + 231, number(activeWindow, "y") + 32),
+                () -> Boolean.TRUE.equals(field(state.get(), "picker")), () -> capture("mason-picker"), 7);
+        add("mason-select", () -> clickAt(number(activeWindow, "x") + 130, number(activeWindow, "y") + 74),
+                () -> number(state.get(), "selected") == Workbenches.SOURCE
+                        && Workbenches.variants(currentSession().menu()).size() > 54, () -> {
+            check("mason-owned", carried() == 0 && mc.player.getInventory().countItem(Items.STONE) == 11);
+            capture("mason-variants");
+        }, 10);
+        add("mason-scroll", () -> scroll(number(activeWindow, "x") + 108, number(activeWindow, "y") + 93, -3),
+                () -> number(state.get(), "scroll") > 0, () -> capture("mason-scrolled"), 6);
+        add("mason-restore", () -> scroll(number(activeWindow, "x") + 108, number(activeWindow, "y") + 93, 3),
+                () -> number(state.get(), "scroll") == 0, () -> {}, 5);
+        add("mason-variant", () -> {
+            var variants = Workbenches.variants(currentSession().menu());
+            int slot = ((ItemStack) variants.get(0)).is(Items.STONE) ? 1 : 0;
+            chosen[0] = ((ItemStack) variants.get(slot)).copy();
+            clickAt(number(activeWindow, "x") + 100 + slot * 18, number(activeWindow, "y") + 73);
+        }, () -> ((ItemStack) call(currentSession().menu(), "chosenStack")).is(chosen[0].getItem()), () -> {}, 5);
+        add("mason-preview", () -> clickAt(number(activeWindow, "x") + 37, number(activeWindow, "y") + 156),
+                () -> number(state.get(), "mode") == 1, () -> {
+            check("mason-mode", carried() == 0 && !chosen[0].is(Items.STONE));
+            capture("mason-chosen");
+        }, 5);
+        add("mason-craft", () -> clickAt(number(activeWindow, "x") + 43, number(activeWindow, "y") + 136),
+                () -> number(state.get(), "selected") == -1 && Workbenches.converted(mc.player, chosen[0]),
+                () -> capture("mason-crafted"), 9);
+        add("mason-check", () -> server(() -> Workbenches.converted(player(), chosen[0]) && serverMenu().getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("mason-paid-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void workstation(String label) {
         switch (label) {
+            case Workbenches.SAW -> sawmill();
             case "host-supp-safe", "host-supp-sack", "host-supp-present", "host-supp-trapped_present" ->
                     transferMaterial(label, 0, Items.DIRT);
             case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);

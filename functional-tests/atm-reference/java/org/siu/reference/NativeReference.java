@@ -43,6 +43,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
@@ -6148,6 +6149,28 @@ final class NativeReference {
         if (target == HostRecipeBook.INFUSER) workstationProduct(HostFixture.TOTEM, id);
     }
 
+    private void sawmill(String id) {
+        var cut = new Workbenches.Cut[1];
+        steps.add(new Step("saw-stock", () -> Client.click(containerScreen(), playerSource(Workbenches.SOURCE)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        steps.add(new Step("saw-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> Workbenches.loaded(mc.player.containerMenu) && mc.player.containerMenu.getCarried().isEmpty(),
+                10, () -> capture("host-sawmill-recipes", id)));
+        steps.add(new Step("saw-cut", () -> {
+            var point = Workbenches.firstTile(mc.player.containerMenu, containerScreen());
+            Client.click(containerScreen(), point[0], point[1]);
+        }, () -> mc.player.containerMenu.getSlot(1).hasItem(), 9, () -> {
+            cut[0] = Workbenches.selected(mc.player.containerMenu, plan.minecraft);
+            capture("host-sawmill-selected", id);
+        }));
+        steps.add(new Step("saw-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> ItemStack.matches(mc.player.containerMenu.getCarried(), cut[0].output()), 6, () -> {}));
+        steps.add(new Step("saw-deposit", () -> Client.click(containerScreen(), playerSource(Workbenches.OTHER)),
+                () -> cut[0].paid(mc.player, mc.player.containerMenu), 7, () -> capture("host-sawmill-result", id)));
+        steps.add(new Step("saw-verify", () -> server(p -> require(cut[0].paid(p, p.containerMenu),
+                "Sawmill payment does not match the selected recipe")), () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void workstationProduct(HostFixture fixture, String id) {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
@@ -6678,6 +6701,12 @@ final class NativeReference {
                     require(action.changed(p.containerMenu), "Missing machine change " + action.name)),
                     () -> pending.isDone(), 4, () -> {}));
             }
+        }
+        if (name.equals(Workbenches.SAW)) sawmill(id);
+        if (name.equals(Workbenches.MASON)) {
+            steps.add(new Step("mason-select", () -> Client.click(containerScreen(), playerSource(Workbenches.SOURCE)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && Workbenches.variants(mc.player.containerMenu).size() > 54,
+                    9, () -> capture("mason-variants", id)));
         }
         if (name.startsWith("host-")) {
             var fixture = HostFixture.route(name);
@@ -8999,6 +9028,10 @@ final class NativeReference {
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
         if (id.startsWith("botanypots:")) HostFixture.preparePot(player, level, origin);
+        if (plan.scenario.equals("workbenches")) {
+            Workbenches.place(player, level, origin, block, id);
+            return;
+        }
         if (plan.scenario.equals("pantry")) {
             HostFixture.preparePantry(player, level, origin, id);
             level.setBlockAndUpdate(origin, block.defaultBlockState());

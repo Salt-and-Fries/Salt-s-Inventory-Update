@@ -1,0 +1,140 @@
+{
+  "1.20.1": [
+    {
+      "project": 964817,
+      "file": 8345185,
+      "path": "mods/sawmill-1.20-1.4.11.jar",
+      "size": 569065,
+      "sha512": "257cdc00716e22c5d07e9aeb9b979ecd2a42857921e8566fc21cb48ebaf04fc911d56ba3e6e94496e9e7bc907e20d4c10697dbe52b46e66b4a3665cb343ca521"
+    },
+    {
+      "project": 456956,
+      "file": 5813138,
+      "path": "mods/chipped-forge-1.20.1-3.0.7.jar",
+      "size": 15060263,
+      "sha512": "be1871655e213cf488d5049058200e03655f63b5922b6031af142d79d8958dca6653e7fa501f1aa2fda5544ad44a4f593521a7927a516e99579406a23a187045"
+    },
+    {
+      "project": 841890,
+      "file": 5176879,
+      "path": "mods/athena-forge-1.20.1-3.1.2.jar",
+      "size": 91808,
+      "sha512": "5a71a1c220eafbfbdb570fa204454352b48d55f238db1a5b398a8c40f6b0fbd8c09a2f6c10def330abdf3daadaa24dfa52471f8de931a93fd99dc7d85b60960b"
+    },
+    {
+      "project": 570073,
+      "file": 5659871,
+      "path": "mods/resourcefullib-forge-1.20.1-2.1.29.jar",
+      "size": 432753,
+      "sha512": "8dbe951d431545a7d18081a8b11a52a248e6d8ff9862ae6462b0f5a6f57ff523af12704c3adb071ae99a7c5c1dd895bd7875dea59f9c4956c1597a668b6e8820"
+    }
+  ],
+  "1.20.1-fabric": [
+    {
+      "project": 964817,
+      "file": 8345182,
+      "path": "mods/sawmill-1.20-1.4.11-fabric.jar",
+      "size": 564901,
+      "sha512": "0a4e79c9b9374b7d8472e3b1303899da9d1c4c6df70f3186679842965ac0f27079a6a9f9348c0143864aabbedca65565b40c757dcf6fb27dc146a057d6a62c73"
+    },
+    {
+      "project": 456956,
+      "file": 5813139,
+      "path": "mods/chipped-fabric-1.20.1-3.0.7.jar",
+      "size": 15057458,
+      "sha512": "5e12cc2ac7aec827a06fb9358fa53a25040428ae0f192a96305b129b084073154a6ae862d6875f6a02fe89a7a11d253049ce90b292f4c4ab2c72a9c94b93c9b0"
+    },
+    {
+      "project": 841890,
+      "file": 5176880,
+      "path": "mods/athena-fabric-1.20.1-3.1.2.jar",
+      "size": 74370,
+      "sha512": "e55d49348a9d944bbd19390c64a4f42a1375eaaf0cbd4d69b4f523e441d9d23ce9498c912db724260cde32a43b776832cb867161e0989995d974de7e19e12389"
+    },
+    {
+      "project": 570073,
+      "file": 5659872,
+      "path": "mods/resourcefullib-fabric-1.20.1-2.1.29.jar",
+      "size": 431646,
+      "sha512": "d3fcf5440c9359ee84cdec6ab198a6b2e10e5b1939995d2b12837ffdaa1f82d3caa80b14107cf02380718c65f20672b1faca3a498d2b41d79c79de34b2f7189b"
+    }
+  ],
+  "1.21.1": [
+    {
+      "project": 964817,
+      "file": 9782035,
+      "path": "mods/sawmill-1.21-1.9.3-neoforge.jar",
+      "size": 531042,
+      "sha512": "efb42e0328b891b03b0d87cf9e25df2c3342f0ebb6b3b5256bb7a1a9188141f69b0dbe934c3f24b3f241a4129e2794d3ce1c719b14fb656260dcb8c2e3e9e604"
+    },
+    {
+      "project": 456956,
+      "file": 5813117,
+      "path": "mods/chipped-neoforge-1.21.1-4.0.2.jar",
+      "size": 15020578,
+      "sha512": "f3083b01267e7c674c4b42f45a317c93ee7723443cba2051fe5bc593638b533b0fe90699e2101661c934dff458eab693cce4e188533bfe977778c249563a2fa5"
+    },
+    {
+      "project": 841890,
+      "file": 8061947,
+      "path": "mods/athena-neoforge-1.21.1-4.0.6.jar",
+      "size": 99944,
+      "sha512": "ab40a306a26ce834daae921a1e87768cd2538a4bfe27a4480f97af854084cc334e7416b1bd0b7583834a32a86951283f29fd4b1df7b98a967a6b26a3ec05e2cf"
+    },
+    {
+      "project": 570073,
+      "file": 5973188,
+      "path": "mods/resourcefullib-neoforge-1.21-3.0.12.jar",
+      "size": 484332,
+      "sha512": "a9d20e345faa9bcb297bd95ac9524205834804d1bb13518397dd4f7f62b352b08c3339ee7f7870d3669078ceeb33d5c31ea527aecce4b31d62ec1ff7d8b562c8"
+    }
+  ],
+  "1.21.1-fabric": [
+    {
+      "project": 964817,
+      "file": 9782034,
+      "path": "mods/sawmill-1.21-1.9.3-fabric.jar",
+      "size": 534293,
+      "sha512": "73ca782ce970a8c99a6bbc310985443d46811d70d1e599d90d5440021c7e277704da4375b39957b9df98076e5ff9053667fdc53f0e04aa433fbbb18caa48614e"
+    },
+    {
+      "project": 456956,
+      "file": 5813118,
+      "path": "mods/chipped-fabric-1.21.1-4.0.2.jar",
+      "size": 15016830,
+      "sha512": "68b7ec7efd754f1baef14326e1742332fe671f385bad2c91313de8324cf26b20f2a5548fc36174fd35ae87c1b957aea1441b223001ba18042d2bfcd65362151e"
+    },
+    {
+      "project": 841890,
+      "file": 8061949,
+      "path": "mods/athena-fabric-1.21.1-4.0.6.jar",
+      "size": 88425,
+      "sha512": "6fec9964e4ce654f3b0c7fd849e34ce28aaeed15557dc253bbef59c577add7b96fe2fb454ece6183aec8356bcfd8d9c7327f48ced154f48b75c78043dea7eb10"
+    },
+    {
+      "project": 570073,
+      "file": 5973189,
+      "path": "mods/resourcefullib-fabric-1.21-3.0.12.jar",
+      "size": 485586,
+      "sha512": "df8a9586eaa0e2f8e1e6a5651ba79ff6c95327b0ab89cdab4708cc6ed51c3da6829d00e8f176e7e7b7b37d4af8c5bd9e3df047f3a8a04fd1af925d80c774185b"
+    }
+  ],
+  "26.1.2": [
+    {
+      "project": 964817,
+      "file": 9782242,
+      "path": "mods/sawmill-26.1.2-1.9.4-neoforge.jar",
+      "size": 514554,
+      "sha512": "e4e18b13da72216c9345767df0faa06a30120cc57141d5dcbe390570d3934bbd9556d67cff2171b00ce31707eebc2cd60495c5340d0122a22d56d678c67657ea"
+    }
+  ],
+  "26.1.2-fabric": [
+    {
+      "project": 964817,
+      "file": 9782241,
+      "path": "mods/sawmill-26.1.2-1.9.4-fabric.jar",
+      "size": 519162,
+      "sha512": "2c60b2fb6d67331d54bdbe9aedc38546ff8450ef00d11ea5b58ff5f52bcf6270ea22d2d3734690d5b6232a755074c23ed33c8d308bb5340cef8566cbba803784"
+    }
+  ]
+}

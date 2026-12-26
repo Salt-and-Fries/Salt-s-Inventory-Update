@@ -63,6 +63,9 @@ stations-1.20.1-fabric
 stations-1.21.1-fabric
 stations-26.1.2-fabric
 stations-26.3-fabric
+workbenches-1.20.1-fabric
+workbenches-1.21.1-fabric
+workbenches-26.1.2-fabric
 pantry-1.20.1-fabric
 pantry-1.21.1-fabric
 pantry-1.21.11-fabric

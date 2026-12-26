@@ -84,7 +84,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("fts",), fabric.fts.PROFILES),
             (("ftb",), ftb.PROFILES),
             (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays"), all_versions),
-            (("amendments",), fabric.amendments.PROFILES),
+            (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry",), all_versions),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),

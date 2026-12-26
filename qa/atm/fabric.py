@@ -339,16 +339,17 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
-    elif scenario in ("ftb", "fts", "amendments", "myths", "tamed", "pantry"):
-        from . import ftb, myths, pantry
-        module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths, "pantry": pantry}[scenario]
+    elif scenario in ("ftb", "fts", "amendments", "myths", "tamed", "pantry", "workbenches"):
+        from . import ftb, myths, pantry, workbenches
+        module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths,
+                  "pantry": pantry, "workbenches": workbenches}[scenario]
         files = _fabric_pins(module, mc)
         if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
-        if scenario in ("amendments", "pantry") and mc == "1.21.1":
+        if scenario in ("amendments", "pantry", "workbenches") and mc == "1.21.1":
             # Moonlight 3.9.6 declares both minimums.
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
-        if scenario in ("amendments", "pantry") and mc == "26.1.2":
+        if scenario in ("amendments", "pantry", "workbenches") and mc == "26.1.2":
             target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "uncraft":
         release, name, size, digest = uncraft.FABRIC[mc]
