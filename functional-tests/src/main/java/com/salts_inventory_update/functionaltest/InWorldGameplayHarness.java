@@ -24257,7 +24257,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
             var owner = player();
             var stack = owner.getMainHandItem();
-            Object saved = call(stack.getItem().getClass(), "getSchedule", owner.registryAccess(), stack);
+            Object saved = call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
             return saved != null && ((List<?>) field(saved, "entries")).size() == 1
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
