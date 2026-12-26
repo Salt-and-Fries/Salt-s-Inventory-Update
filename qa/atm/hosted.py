@@ -22,7 +22,7 @@ GUIDEME = dict.fromkeys(("guideme-index", "guideme-chapter", "guideme-back", "gu
 
 def guide_book(scenario, mc, expected):
     return (scenario == "hosted" and "auroral" in expected
-            or scenario == "aenet" and mc in ("1.20.1", "26.2"))
+            or scenario == "aenet" and mc in ("1.20.1", "26.2") and "fabricloader" not in expected)
 
 
 COMMON = {

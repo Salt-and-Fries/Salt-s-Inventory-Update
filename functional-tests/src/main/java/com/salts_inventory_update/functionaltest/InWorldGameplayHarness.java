@@ -9119,7 +9119,8 @@ public final class InWorldGameplayHarness {
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                     AeNetworkProbe.instrument("ae2-profiler", AeNetworkFixture.PROFILER);
             }
-            if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)) guideMe();
+            if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)
+                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("guideme")) guideMe();
             return;
         }
         if (AE_FABRIC) {

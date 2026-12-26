@@ -35,21 +35,25 @@ The 1.21.11 game uses `net.minecraft.resources.Identifier`. No matching publishe
 
 ## Hosted runs
 
-Each link identifies the checked commit in a GitHub-hosted Minecraft run. Counts include the other workstations in that profile. The original column is a separate launch without SIU. The Fabric columns exercise Botany Pots without the Forge-only mods.
+Each link identifies the checked commit in a GitHub-hosted Minecraft run. Counts include the other workstations in that profile. The original column is a separate launch without SIU. The Fabric rows exercise Botany Pots without the Forge-only mods.
 
 | Game and loader | Original | Desktop | Desktop checks | Desktop frames |
 | --- | --- | --- | ---: | ---: |
-| 1.20.1 Forge | [158d16188](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910592978) | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909805593) | 94 | 16 |
+| 1.20.1 Forge | [158d16188](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910592978) | [60e4180ce](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911512340) | 94 | 16 |
 | 1.20.1 Fabric | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909820763) | [1005939c0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909149832) | 69 | 10 |
 | 1.21.1 Fabric | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910407695) | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910404056) | 69 | 10 |
-| 1.21.1 NeoForge | Pending | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909794823) | 249 | 45 |
+| 1.21.1 NeoForge | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912207070) | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912203511) | 263 | 47 |
 | 1.21.11 NeoForge | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910400163) | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910396083) | 139 | 25 |
-| 26.1.2 NeoForge | Pending | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909802119) | 185 | 35 |
+| 26.1.2 NeoForge | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912214044) | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912210820) | 200 | 37 |
 | 26.3 NeoForge | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909816423) | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909812809) | 45 | 8 |
 
 The 1.21.1 Fabric harvest comparison shows the same planted carrot, dirt, hoe silhouette and stack of three carrots in the first output. The 26.3 stand now shows the complete top bubble and the same gray tooltip line in both clients. The older 1.21.11 stand shows its name alone. On 1.21.1 NeoForge the cheese moved from raw input to aged output and the guide displayed a gold bookmark, intact outer tabs and both page arrows. The Infuser’s opposite catalyst well showed the native red cross while the helmet processed. The result retained seven damage and gained the infusion component.
 
-The [1.20.1 Forge pre-adjustment desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909805593) exposed a separate placement problem. Open the `host-effects-hud` and `host-effects-inventory` frames at GUI scale 2. The Virulence and Brittleness rows beside Character in the lower left obscured the player’s armor and hearts. [The common placement calculation](../../versions/common/src/main/java/com/salts_inventory_update/layout/CharacterEffectsPlacement.java) protects the visible center HUD and tries the opposite side or space above and below Character when a neighboring window is present. It operates in scaled GUI pixels and leaves the player’s window positions alone.
+The [1.20.1 Forge pre-adjustment desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909805593) exposed a separate placement problem. Open the `host-effects-hud` and `host-effects-inventory` frames at GUI scale 2. The Virulence and Brittleness rows beside Character in the lower left obscured the player’s armor and hearts. [The common placement calculation](../../versions/common/src/main/java/com/salts_inventory_update/layout/CharacterEffectsPlacement.java) protects the visible center HUD and tries the opposite side or space above and below Character when a neighboring window is present. It operates in scaled GUI pixels and leaves the player’s window positions alone. In the [new 1.20.1 desktop frame](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911512340) the bottom edge of the two rows is at y=793 of 900. The armor and heart rows below are legible.
+
+### Infuser recipe book
+
+[InfuserBook](../../functional-tests/src/main/java/org/siu/fixture/InfuserBook.java) distinguishes two publisher policies. On 26.1.2 an unlocked Mysterious Totem is searchable. Clicking its recipe while missing the ingredients shows three ghost stacks in the original and the desktop. The real server menu stays empty. In 1.21.1 The Undergarden implements `InfusingRecipe.isSpecial()` and excludes this recipe from the list. An earlier [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910790801) timed out waiting for a button that the publisher never offers. Use the empty search result and the actual manual conversion as separate checks on that version.
 
 ### ATM10 addon
 

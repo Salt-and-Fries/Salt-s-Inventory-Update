@@ -356,7 +356,7 @@ final class NativeReference {
             if (loaded.containsKey("herbsandharvest")) herbsGuide();
             if (loaded.containsKey("undergarden")) undergardenHud();
         }
-        if (plan.scenario.equals("aenet") && GuideMeBook.useAe(plan.minecraft)) guideMe();
+        if (plan.scenario.equals("aenet") && GuideMeBook.useAe(plan.minecraft) && loaded.containsKey("guideme")) guideMe();
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
