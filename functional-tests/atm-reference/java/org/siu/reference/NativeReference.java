@@ -53,6 +53,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.FlyPonder;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -506,6 +507,8 @@ final class NativeReference {
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
+        if (plan.scenario.equals("fly") && FlyPonder.supported(plan.minecraft))
+            for (var scene : FlyPonder.values()) ponder(scene);
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),
                     () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.MEAL)), 6, () -> {}));
@@ -636,6 +639,29 @@ final class NativeReference {
         }));
         steps.add(new Step("advancements-return", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
+    }
+
+    private void ponder(FlyPonder scene) {
+        String label = scene.label;
+        var item = Client.item(scene.source);
+        steps.add(new Step(label + "-seed", () -> server(p -> FlyPonder.seed(p, item)),
+                () -> FlyPonder.retained(mc.player, item), 5, () -> {}));
+        steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
+        steps.add(new Step(label + "-hover", () -> {
+            var slot = playerSource(FlyPonder.SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> FlyPonder.tracking(item), 7, () -> capture(label + "-hover", scene.source)));
+        steps.add(new Step(label + "-hold", () -> FlyPonder.referenceHeldKey = FlyPonder.key(),
+                () -> FlyPonder.open(Client.screen(mc)), 0, () -> FlyPonder.referenceHeldKey = -1));
+        steps.add(new Step(label, () -> {}, () -> scene.playing(Client.screen(mc), item),
+                4, () -> captureStandalone(label, scene.source)));
+        steps.add(new Step(label + "-back", () -> FlyPonder.back(Client.screen(mc)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {
+                    require(FlyPonder.retained(mc.player, item), "Lost Ponder subject " + scene.source);
+                    server(p -> require(FlyPonder.retained(p, item), "Server lost " + scene.source));
+                }));
+        close(label, false);
     }
 
     private void inventory(String name, int delay) {

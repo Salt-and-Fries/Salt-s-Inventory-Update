@@ -42,6 +42,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.FlyPonder;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -9062,6 +9063,38 @@ public final class InWorldGameplayHarness {
                         && player().inventoryMenu.getCarried().isEmpty();
             }), InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+        if (SCENARIO.equals("fly") && FlyPonder.supported(VersionInfo.MINECRAFT_VERSION))
+            for (var scene : FlyPonder.values()) flyPonder(scene);
+    }
+
+    private static void flyPonder(FlyPonder scene) {
+        String label = scene.label;
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", scene.source);
+        add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), item); return null; }),
+            () -> taskDone() && FlyPonder.retained(mc.player, item), () -> {}, 5);
+        Runnable hover = () -> {
+            var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        };
+        add(label + "-hover", hover, () -> FlyPonder.tracking(item), () -> capture(label + "-hover"), 7);
+        add(label + "-hold", () -> {
+            simulatedHeldKey = FlyPonder.key();
+            dispatchMovementKey("KEY_W", "PRESS");
+        }, () -> {
+            if (nativeScreen() == screen()) hover.run();
+            return FlyPonder.open(nativeScreen());
+        }, () -> {}, 0);
+        add(label + "-play", () -> {
+            simulatedHeldKey = -1;
+            dispatchMovementKey("KEY_W", "RELEASE");
+        }, () -> scene.playing(nativeScreen(), item), () -> capture(label), 4);
+        add(label + "-back", () -> FlyPonder.back(nativeScreen()),
+            () -> nativeScreen() == screen() && windowSession(activeSession.sessionId()) == activeWindow,
+            () -> check(label + "-resumed", currentSession().menu() == activeSession.menu()
+                && FlyPonder.retained(mc.player, item) && carried() == 0), 6);
+        add(label + "-check", () -> server(() -> FlyPonder.retained(player(), item)
+                && serverMenu().getSlot(0).getItem().isEmpty() && player().getInventory().countItem(Items.COPPER_INGOT) == 5),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static Object flyScreen() {

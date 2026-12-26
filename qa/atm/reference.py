@@ -1182,6 +1182,13 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
     if plan["scenario"] in ("create", "fly"):
         root = client.create.ROOT if plan["scenario"] == "create" else createfly.ROOT
+        for label, source in createfly.addon_scenes(plan["scenario"], plan["minecraft"]).items():
+            required[label] = "com.zurrtum.create.client.ponder.foundation.ui.PonderUI"
+            required[label + "-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            for name, menu, slots in ((label, "", 0), (label + "-hover", "minecraft:inventory", 46)):
+                frame = report["frames"][name]
+                if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
+                    raise RuntimeError(f"Unexpected Create Fly scene for {name}: {frame}")
         for label, (source, menu, screen) in (createfly.BLOCKS | createfly.ITEMS).items():
             frame = report["frames"][label]
             required[label] = root + screen

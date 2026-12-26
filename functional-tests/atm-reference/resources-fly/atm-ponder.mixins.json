@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.siu.reference.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["PonderKey"],
+  "injectors": { "defaultRequire": 1 }
+}

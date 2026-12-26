@@ -4,6 +4,13 @@ import json
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 ROOT = "com.zurrtum.create.client.content."
+PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantment_industry:mechanical_grindstone"}
+
+
+def addon_scenes(scenario, mc):
+    return PONDER if scenario == "fly" and mc in ("1.21.11", "26.1.2") else {}
+
+
 BLOCKS = {
     "fly-toolbox": ("red_toolbox", "toolbox", "equipment.toolbox.ToolboxScreen"),
     "fly-cannon": ("schematicannon", "schematicannon", "schematics.cannon.SchematicannonScreen"),

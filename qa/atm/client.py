@@ -1134,6 +1134,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
     elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
+        for scene in createfly.addon_scenes(scenario, mc):
+            frames.update((scene, scene + "-hover"))
+            required.update(scene + "-" + step for step in ("hover", "hold", "play", "back", "resumed", "server"))
         for label in ("fly-toolbox", "fly-post", "fly-frog"):
             required.update({label + "-present-server", label + "-released-server"})
         required.update({"fly-toolbox-present-lid", "fly-toolbox-released-lid"})

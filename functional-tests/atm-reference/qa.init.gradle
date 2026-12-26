@@ -20,7 +20,9 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
+    def flyPonder = scenario == 'fly' && mc in ['1.21.11', '26.1.2']
     observer.java.srcDir(new File(sources, 'java'))
+    if (flyPonder) observer.java.srcDir(new File(sources, 'java-fly'))
     if (scenario == 'relics') observer.java.srcDir(new File(sources, 'java-relics'))
     observer.java.srcDir(new File(sources, "java-${loader}"))
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
@@ -42,6 +44,12 @@ gradle.projectsEvaluated {
     observer.compileClasspath += target.sourceSets.main.compileClasspath
     def artifact = target.tasks.register('atmReferenceJar', Jar) {
         from(observer.output)
+        if (flyPonder) {
+            from(new File(sources, 'resources-fly'))
+            filesMatching('fabric.mod.json') {
+                filter { line -> line.replace('"schemaVersion": 1,', '"schemaVersion": 1, "mixins": ["atm-ponder.mixins.json"],') }
+            }
+        }
         if (scenario == 'relics') {
             from(new File(sources, 'resources-relics'))
             if (forge) manifest.attributes('MixinConfigs': 'atm-research.mixins.json')
