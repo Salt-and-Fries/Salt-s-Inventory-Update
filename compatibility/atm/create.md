@@ -168,3 +168,28 @@ The handlers now consume the same per-key result as Core. The regression
 check observes the player's actual movement input after the loader callback,
 including press and release with the cursor over and away from a scene.
 
+Both desktop reruns at `e70ddfa48` passed 381 checks and captured
+48 frames each. [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937357980) and
+[NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937361416) suppressed walking while
+the player held W over the Mechanical Press. Returning from Ponder
+left the same desktop available. W moved the player over an apple
+and releasing W cleared forward input.
+
+The standalone window controls suite initially omitted its simulated
+held key on [51937341262](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937341262), [51937344747](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937344747) and
+[51937347867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937347867). Those runs sent keyboard events while
+the hardware polling path continued to see W as released. The source
+and packaged launchers now install the same polling fixture as the
+ATM tests when checking the controls or running complete Core checks.
+[51937337880](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937337880) stopped before gameplay because the Forge
+mapping for a protected constructor used duplicate parameter names.
+The Ars fixture now supplies explicit parameter names.
+
+At `3e9efa9b1`, the four standalone reruns passed with forward input
+in both cursor and camera mode and no movement on release. The checks
+ran on [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938610679),
+[1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938613918),
+[1.21.11 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938620383) and
+[26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938617318), with 118, 118, 118 and
+129 records respectively.
+

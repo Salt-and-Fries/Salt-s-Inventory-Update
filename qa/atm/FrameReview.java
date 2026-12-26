@@ -38,6 +38,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (create != null || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
+                        || label.startsWith("classic-request") || scriptEditor(label)
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
@@ -52,6 +53,9 @@ class FrameReview {
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
+            if (label.startsWith("classic-request") && !label.equals("classic-request-amount"))
+                observation = compareRequest(a, b);
+            if (scriptEditor(label)) observation = compareScript(a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
                 observation = compareShortMachine(a, b);
@@ -350,6 +354,37 @@ class FrameReview {
         // Charge meter and four slots, including the plus and arrow, as one rigid group.
         var shift = align(b, a.getRGB(484, 316, 304, 88, null, 0, 304), 484, 316, 304, 88, -24);
         return "table=" + shift.pixels + "/" + (304 * 88) + " shift (" + shift.dx + " " + shift.dy + ")";
+    }
+
+    static String compareRequest(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Classic Pipes requires the hosted scale-2 capture");
+        // This terminal sits beside the player's workspace. Align the search
+        // field so an intentionally changed page is measured independently.
+        var search = align(b, a.getRGB(476, 266, 326, 28, null, 0, 326), 852, 266, 326, 28, -24);
+        int dx = 376 + search.dx, dy = search.dy;
+        return "search=" + search.pixels + "/" + 326 * 28
+                + " controls=" + differences(a, b, 500, 622, 296, 36, dx, dy) + "/" + 296 * 36
+                + " grid=" + differences(a, b, 478, 298, 324, 288, dx, dy) + "/" + 324 * 288
+                + " page=" + differences(a, b, 526, 588, 228, 26, dx, dy) + "/" + 228 * 26
+                + " shift (" + dx + " " + dy + ")";
+    }
+
+    private static boolean scriptEditor(String label) {
+        return label.matches("idnet-(disk|created|edited|reopened)");
+    }
+
+    static String compareScript(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Integrated Scripting requires the hosted scale-2 capture");
+        // The file list keeps its full height beside the shorter editor.
+        // Include the line-number gutter and first row in the editor crop.
+        var tree = align(b, a.getRGB(392, 244, 144, 432, null, 0, 144), 392, 244, 144, 432, -24);
+        var body = align(b, a.getRGB(544, 244, 338, 234, null, 0, 338), 544, 244, 338, 234, -24);
+        return "tree=" + tree.pixels + "/" + 144 * 432 + " shift (" + tree.dx + " " + tree.dy + ")"
+                + " editor=" + body.pixels + "/" + 338 * 234 + " shift (" + body.dx + " " + body.dy + ")"
+                + " gutter=" + differences(a, b, 544, 246, 26, 230, body.dx, body.dy) + "/" + 26 * 230
+                + " first line=" + differences(a, b, 572, 246, 300, 18, body.dx, body.dy) + "/" + 300 * 18;
     }
 
     static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {
