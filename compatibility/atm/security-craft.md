@@ -112,4 +112,15 @@ The six faces of a brown mushroom block exercise both pages of the disguise edit
 
 Each scanner and editor desktop passed 305 checks with 41 captures. The `7426236e9` keypad runs each passed 152 checks with 36 captures. After cooking, a second server identity took ownership of each device. The real player received the native challenge and could enter the passcode to reopen. With an allowlist module the same user could open directly. Both routes retained the cooked result in the original output slot and the green recipe button. Adding a denylist entry invalidated the open menu, closed the session and prevented a fresh use from opening either a desktop or a server menu.
 
-These tests use one connected player and a second identity supplied by NeoForge's fake player factory. Simultaneous remote clients and full-pack behavior require separate evidence.
+The reader checks at `3b805b16f` on 1.21.1 ([51948333548](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948333548)) and 26.1.2 ([51948336954](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948336954)) also exercise a fresh unlisted, then allowed, then denied guest. Both show the signature, access levels and Link button on an authorized open. Neither an unlisted player nor a revoked player could reopen the setup menu.
+
+These tests use one connected player and a second identity supplied by the loader's fake player factory. Simultaneous remote clients and full-pack behavior require separate evidence.
+
+## Reinforced lectern
+
+The original menu has its own permission-aware book reader. It stays native in SIU. The player places a two-page book through a normal use action, clicks the page arrow, closes, reopens at page two and uses Take Book. The server verifies the empty lectern and exactly one returned book. The original page numbers, arrows, Done and Take Book controls match the desktop runs. No second inventory or desktop session appeared.
+
+| NeoForge | Original at `1509200d0` | SIU at `5ffdf2307` | SIU checks and frames |
+| --- | --- | --- | --- |
+| 1.21.1 | [51949042932](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949042932) | [51949278138](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949278138) | 328 and 45 |
+| 26.1.2 | [51949046759](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949046759) | [51949281470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949281470) | 328 and 45 |

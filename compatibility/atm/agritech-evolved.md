@@ -58,6 +58,19 @@ The silo draws from a working planter at the inclusive range of 32 blocks with t
 
 The `-running` captures retain the narrow green progress and red power strips. In `-finished` the planters have used the fertilizer and the composter displays its product in the output column. In `ate-silo-reopened` and `ate-silo-collected` the range module stays on the right and the harvested wheat leaves the grid. Vanilla shows the hotbar at the bottom of the original inventory. SIU keeps its separate hotbar and inventory, preserving the actual transfer destination.
 
-## Further checks
+The same work cycles passed on Forge 1.20.1 at `da5dfb80e` ([51948542934](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948542934), 179 checks and 35 captures). NeoForge 26.2 ([51947619038](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947619038)) and 26.3 ([51947622483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947622483)) at `7426236e9` each passed 177 checks with 35 captures. Both planters' working views show the same seed, soil, fertilizer and output columns across these releases. The automation frames confirm the rightmost module well and power strip remain clear of the inventory.
 
-Compare the planter and composter progress hotspots with JEI present and reopen a partly full silo after reconnecting. The isolated profiles do not establish full-pack behavior.
+The unmodified 26.2 ([51949921704](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949921704)) and 26.3 ([51949925095](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949925095)) clients at `993d87127` each saved 34 frames. Both refused the upgrade. After the player returned the module to inventory, the silo harvested at 16 blocks and left the planter at 17 untouched. Compare `ate-silo-reopened` and `ate-silo-collected` with the desktop runs above. Only the repaired desktops show the module in its side socket after reopening. In both cases the underlying wheat reaches the player.
+
+## JEI from the progress strips
+
+The advanced planter and composter count the lower edge of their clickable rectangles. The painted bars end at row 71. The click handlers accept rows through 73 and 72 respectively. The previous crop discarded those final rows. The desktop now retains the complete interactive area while still excluding the original inventory caption.
+
+| NeoForge | Original | Desktop at `da5dfb80e` | Desktop checks and frames |
+| --- | --- | --- | --- |
+| 1.21.1 | [51949024042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949024042) | [51948510560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948510560) | 191 and 38 |
+| 26.1.2 | [51948934464](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948934464) | [51948518799](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948518799) | 189 and 38 |
+
+During a real cycle the clients click the final accepted row on each machine. Both planters open AgriTech's shared planter category. The composter opens Composting. The three visible recipe cards, left tabs and right catalog match each original on its own release. The first native observer assumed that every JEI screen belonged to the player's inventory. It now verifies the same live machine under the recipe viewer. Both clients return to that menu, finish work and collect the server-confirmed result.
+
+The hosted comparisons for 1.21.1 ([51950057157](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950057157)) and 26.1.2 ([51950060513](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950060513)) pair each JEI frame with the same machine on the same mod and catalog versions. These checks cover ordinary closes and reopens within a connection. Reconnect and full-pack behavior require separate evidence.

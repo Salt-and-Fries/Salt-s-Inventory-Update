@@ -104,6 +104,12 @@ Those runs also resize the exposed chest and tank controls from GUI scale 2 to 3
 
 At `3509b8043`, runs [51947024956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947024956) on 1.21.1 and [51947028654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947028654) on 26.1.2 each passed all 177 checks with 32 frames. In `eq-dimensional_chest-scale-3` the drawer folds to the left. At scale 2 it returns to the right, with the player cells and header clear in both views. The tank kept its water reading, and the controls worked again after both scale changes. This correction leaves pinned positions and player placement preferences intact.
 
+## Linked tablet across dimensions
+
+At `5ffdf2307`, the 1.21.1 pair ([51949259718](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949259718) original, [51949255719](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949255719) desktop) and 26.1.2 pair ([51949267321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949267321) original, [51949263394](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949263394) desktop) each passed. Both desktop runs recorded 187 checks and 34 frames.
+
+The player closes the linked tablet after depositing two diamonds in the private Overworld chest. The same tablet opens in the Nether. Both versions show the two diamonds in the penultimate cell of the bottom row. A shift-click returns both to the player. The server checks the active menu and the physical chest after returning to the Overworld. The original closes the tablet before the return. SIU travels back with it open and must discard the session, release the item lock on both sides and have no pending slot changes.
+
 ## Further checks
 
 Check permissions with two connected players, resize during the drawer animation, and confirm tablet persistence across reconnect. Compare all three mod families in the actual packs with their normal resource packs and controls.
