@@ -49,13 +49,15 @@ public final class TheurgySulfur {
         }
     }
 
-    public static boolean tooltip(Minecraft mc) {
+    public static boolean tooltip(Minecraft mc) { return tooltip(mc, ""); }
+
+    public static boolean tooltip(Minecraft mc, String suffix) {
         try {
             var lines = Screen.getTooltipFromItem(mc, mc.player.getInventory().getItem(SLOT));
             for (var line : lines) {
                 var contents = line.getContents();
                 if (contents.getClass().getSimpleName().equals("TranslatableContents")
-                        && "item.theurgy.alchemical_sulfur_iron.tooltip".equals(contents.getClass().getMethod("getKey").invoke(contents)))
+                        && ("item.theurgy.alchemical_sulfur_iron.tooltip" + suffix).equals(contents.getClass().getMethod("getKey").invoke(contents)))
                     return ((Object[]) contents.getClass().getMethod("getArgs").invoke(contents)).length == 3;
             }
             return false;

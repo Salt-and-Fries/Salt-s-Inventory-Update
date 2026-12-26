@@ -46,11 +46,13 @@ public enum TheurgyDerivative {
             && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty();
     }
 
-    public boolean tooltip(Minecraft mc) {
+    public boolean tooltip(Minecraft mc) { return tooltip(mc, ""); }
+
+    public boolean tooltip(Minecraft mc, String suffix) {
         var stack = mc.player.getInventory().getItem(slot);
         var lines = Screen.getTooltipFromItem(mc, stack);
         if (!matches(stack) || !stack.getHoverName().getString().contains(source)) return false;
-        var key = "item." + id.replace(':', '.') + ".tooltip";
+        var key = "item." + id.replace(':', '.') + ".tooltip" + suffix;
         for (var line : lines) {
             var text = line.getContents();
             try {

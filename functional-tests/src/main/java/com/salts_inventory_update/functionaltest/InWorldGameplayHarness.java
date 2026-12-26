@@ -11429,8 +11429,8 @@ public final class InWorldGameplayHarness {
             try {
                 var image = javax.imageio.ImageIO.read(path.toFile());
                 double scale = image.getWidth() / (double) width;
-                // 1.21.11's text shader quantizes the publisher's 0x404040 to 0x3f3f3f.
-                int caption = VersionInfo.MINECRAFT_VERSION.equals("1.21.11") ? 0x3f3f3f : 0x404040;
+                // Native and hosted 1.21.x render the same 0x404040 text at 252/255 brightness.
+                int caption = VersionInfo.MINECRAFT_VERSION.startsWith("1.21.") ? 0x3f3f3f : 0x404040;
                 int x0 = (int) anchor[0], y0 = (int) anchor[1], ink = 0;
                 for (int y = (int) (y0 * scale); y < (y0 + 9) * scale; y++)
                     for (int x = (int) (x0 * scale); x < (x0 + 90) * scale; x++)
@@ -15858,6 +15858,20 @@ public final class InWorldGameplayHarness {
         add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
+    private static void materialModifiers(String name, java.util.function.Predicate<String> visible) {
+        for (String modifier : List.of("shift", "control")) {
+            String frame = name + "-" + modifier;
+            String suffix = modifier.equals("shift") ? ".extended" : ".usage";
+            add(frame + "-hold", () -> simulatedHeldKey = com.mojang.blaze3d.platform.InputConstants
+                .getKey("key.keyboard.left." + modifier).getValue(), () -> true, () -> {
+                    check(frame + "-visible", visible.test(suffix) && carried() == 0);
+                    capture(frame);
+                }, 8);
+            add(frame + "-release", () -> simulatedHeldKey = -1, () -> true,
+                () -> check(frame + "-released", !visible.test(suffix) && visible.test("")), 4);
+        }
+    }
+
     private static void derivatives() {
         add("derivative-seed", () -> server(() -> {
             TheurgyDerivative.seed(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -15873,6 +15887,7 @@ public final class InWorldGameplayHarness {
                 check(material.label + "-caption", material.tooltip(mc));
                 capture(material.label);
             }, 9);
+            materialModifiers(material.label, suffix -> material.tooltip(mc, suffix));
         }
         add("derivative-pick", () -> pickPlayer(TheurgyDerivative.SULFUR.slot),
             () -> TheurgyDerivative.SULFUR.matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
@@ -16011,6 +16026,7 @@ public final class InWorldGameplayHarness {
             check("sulfur-material", TheurgySulfur.tooltip(mc));
             capture("sulfur-tooltip");
         }, 8);
+        materialModifiers("sulfur", suffix -> TheurgySulfur.tooltip(mc, suffix));
         add("sulfur-lookup", () -> TheurgySulfur.lookup(mc), () -> windowKind("JEI") != null, () -> {
             var window = windowKind("JEI");
             var categories = (List<?>) field(window, "jeiRecipeCategories");

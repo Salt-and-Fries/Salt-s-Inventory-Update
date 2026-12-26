@@ -1249,6 +1249,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "modonomicon" and loader == "forge":
             frames.update(modonomicon.MATERIAL_FRAMES)
             required.update(modonomicon.MATERIAL_CHECKS)
+        if scenario == "derivatives" or (scenario == "modonomicon" and loader == "forge"):
+            names = ("sulfur",) if scenario == "modonomicon" else ("derivative-sulfur", "derivative-niter")
+            for name in names:
+                for modifier in ("shift", "control"):
+                    frame = name + "-" + modifier
+                    frames.add(frame)
+                    required.update((frame + "-visible", frame + "-released"))
         if scenario in ("occultism", "satchels", "sticks", "modonomicon"):
             captures, checks = fixture.coverage(mc)
             frames.update(captures)
