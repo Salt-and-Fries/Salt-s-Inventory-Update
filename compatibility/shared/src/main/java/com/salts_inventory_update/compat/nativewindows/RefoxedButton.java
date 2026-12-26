@@ -123,15 +123,21 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
         int count = (visible ? 1 : 0) + (quick ? 2 : 0);
         if (count == 0) return List.of();
         int x = c.windowWidth() - 2;
-        int y = storage ? 24 : top(x, TrashSlotPanel.location(c.windowHandle()));
+        // An explicit override can enable the three controls on a single-row hopper.
+        // Move them up, then close the gaps if necessary. Keep the full hit targets.
+        int step = count == 1 ? 18 : Math.max(16, Math.min(18, (c.windowHeight() - 18) / (count - 1)));
+        int height = 16 + step * (count - 1);
+        int y = storage ? Math.max(1, Math.min(24, c.windowHeight() - height - 1))
+            : top(x, TrashSlotPanel.location(c.windowHandle()));
         if (storage) for (var r : c.surface().regions()) {
-            if (r.y() < y + count * 18 && r.y() + r.height() > y && r.x() + r.width() > x)
+            if (r.y() < y + height && r.y() + r.height() > y && r.x() + r.width() > x)
                 x = r.x() + r.width() + 2;
         }
-        if (area.size() != count || area.get(0).x() != x || area.get(0).y() != y) {
+        if (area.size() != count || area.get(0).x() != x || area.get(0).y() != y
+                || count > 1 && area.get(1).y() != y + step) {
             var regions = new ArrayList<DesktopWindowRegion>(count);
             for (int i = 0; i < count; i++) regions.add(
-                DesktopWindowRegion.visualAndInteractive(x, y + 18 * i, 14, 16).withRole(DesktopHitRole.CONTROL));
+                DesktopWindowRegion.visualAndInteractive(x, y + step * i, 14, 16).withRole(DesktopHitRole.CONTROL));
             area = List.copyOf(regions);
         }
         return area;

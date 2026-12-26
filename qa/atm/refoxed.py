@@ -28,7 +28,7 @@ QUICK_STACK_CHECKS.update(grid + suffix for grid in GRIDS for suffix in
 
 OVERRIDE_MENUS = {"refoxed-hopper", "refoxed-dispenser"}
 OVERRIDE_CHECKS = {menu + suffix for menu in OVERRIDE_MENUS for suffix in
-                   ("-captured-session", "-configured", "-synced", "-session-closed")}
+                   ("-captured-session", "-configured", "-controls", "-synced", "-session-closed")}
 
 
 def configure_overrides(game):

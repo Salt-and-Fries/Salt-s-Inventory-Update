@@ -1078,7 +1078,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             surfaces = hosted.routes(mc)
             frames.update(surfaces)
             frames.update(label + "-player" for label in surfaces)
-            frames.add("solder-result")
+            frames.update({"solder-result", "solder-scrolled"})
+            required.update({"solder-wheel", "solder-top"})
+            if mc in ("1.21.11", "26.1.2"):
+                frames.add("solder-empty")
+                required.update({"solder-search", "solder-clear"})
             required.update({"solder-preview-server", "solder-cost-server", "solder-return"})
             required.update(label + "-" + action for label in surfaces for action in (
                 "menu-type", "inventory", "targets", "captured-session", "window-size-positive", "session-closed"))

@@ -21799,9 +21799,23 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && overrideResult(activeSession.menu(), false), () -> {
                 var tab = panel(activeWindow);
+                boolean quick = hopper && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
                 check(name + "-configured", (boolean) field(tab, "enabled") == hopper
-                    && (boolean) field(tab, "visible") == hopper
-                    && (boolean) field(tab, "quick") == (hopper && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")));
+                    && (boolean) field(tab, "visible") == hopper && (boolean) field(tab, "quick") == quick);
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                var regions = (List<?>) call(tab, "regions", context);
+                boolean fits = regions.size() == (quick ? 3 : hopper ? 1 : 0);
+                int edge = 0;
+                for (int i = 0; i < regions.size(); i++) {
+                    var button = (DesktopWindowRegion) regions.get(i);
+                    double x = number(activeWindow, "x") + button.x() + 7;
+                    double y = number(activeWindow, "y") + button.y() + 8;
+                    fits &= button.width() == 14 && button.height() == 16 && button.y() >= edge
+                        && button.y() + 16 <= number(activeWindow, "height")
+                        && call(screen(), "slotAt", x, y) == null && (int) call(tab, "control", context, x, y) == i;
+                    edge = button.y() + button.height();
+                }
+                check(name + "-controls", fits);
             }, 8);
             add(name + "-action", () -> {
                 var p = slotPoint(1);
@@ -23852,7 +23866,16 @@ public final class InWorldGameplayHarness {
         if (transmission) machinePage("mek-mm-return", () -> machineClick(10, 11), MoreMachineFixture.STATION);
     }
 
+    private static Object solderPanel() {
+        return field(field(field(activeWindow, "apiState"), "screen"), "scrollPanel");
+    }
+
     private static void solderingRecipe() {
+        boolean search = !LEGACY && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        var first = new DesktopWindowBounds(28, search ? 39 : 27, 1, 1);
+        // In More Red 4.0.0.4 the first row is the two-input variant.
+        int cost = LEGACY ? 4 : 5;
+        var gate = (net.minecraft.world.item.Item) registryValue("ITEM", LEGACY ? "morered:and_2_gate" : "morered:and_gate");
         var plate = (net.minecraft.world.item.Item) registryValue("ITEM", "morered:stone_plate");
         add("solder-materials", () -> server(() -> {
             player().getInventory().setItem(9, new ItemStack(plate, 4));
@@ -23860,20 +23883,35 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).is(plate)
                 && mc.player.getInventory().getItem(10).getCount() == 20, () -> {}, 8);
-        add("solder-select", () -> {
-            var list = machineLayout().regions().stream().filter(r -> r.id().equals("recipes")).findFirst().orElseThrow();
-            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-            int x = (int) call(context, "contentX") + list.x() + 24;
-            int y = (int) call(context, "contentY") + list.y() + (LEGACY || VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 10 : 22);
-            clickAt(x, y);
-        }, () -> currentSession().menu().getSlot(0).hasItem(), () -> capture("solder-result"), 10);
-        add("solder-preview", () -> server(() -> serverMenu().getSlot(0).hasItem()
+        add("solder-wheel", () -> {
+            var point = projectedPoint(first, -1);
+            scroll(point[0], point[1], -3);
+        }, () -> (float) field(solderPanel(), "scrollDistance") > 0, () -> capture("solder-scrolled"), 6);
+        add("solder-top", () -> {
+            var point = projectedPoint(first, -1);
+            scroll(point[0], point[1], 3);
+        }, () -> (float) field(solderPanel(), "scrollDistance") == 0, () -> {}, 6);
+        if (search) {
+            add("solder-search", () -> {
+                clickProjected(new DesktopWindowBounds(28, 22, 1, 1), -1);
+                CreativeInput.type(screen(), "zzzz", false);
+            }, () -> ((java.util.List<?>) field(solderPanel(), "buttons")).isEmpty(),
+                    () -> capture("solder-empty"), 6);
+            add("solder-clear", () -> {
+                for (int i = 0; i < 4; i++)
+                    CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE, false);
+            }, () -> !((java.util.List<?>) field(solderPanel(), "buttons")).isEmpty(), () -> {}, 6);
+        }
+        add("solder-select", () -> clickProjected(first, -1),
+                () -> currentSession().menu().getSlot(0).getItem().is(gate), () -> capture("solder-result"), 10);
+        add("solder-preview", () -> server(() -> serverMenu().getSlot(0).getItem().is(gate)
                 && player().getInventory().getItem(9).getCount() == 4 && player().getInventory().getItem(10).getCount() == 20),
                 InWorldGameplayHarness::taskDone, () -> check("solder-preview-server", Boolean.TRUE.equals(task.join())), 5);
         add("solder-pickup", () -> clickSlot(0, left()), () -> carried() > 0
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
-        add("solder-applied", () -> server(() -> !player().inventoryMenu.getCarried().isEmpty()
-                && player().getInventory().getItem(9).getCount() == 3 && player().getInventory().getItem(10).getCount() == 15),
+        add("solder-applied", () -> server(() -> player().inventoryMenu.getCarried().is(gate)
+                && player().inventoryMenu.getCarried().getCount() == 1
+                && player().getInventory().getItem(9).getCount() == 3 && player().getInventory().getItem(10).getCount() == 20 - cost),
                 InWorldGameplayHarness::taskDone, () -> check("solder-cost-server", Boolean.TRUE.equals(task.join())), 5);
         add("solder-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 7);
     }
