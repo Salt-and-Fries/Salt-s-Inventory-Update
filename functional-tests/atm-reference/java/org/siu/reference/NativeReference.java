@@ -2635,7 +2635,15 @@ final class NativeReference {
             .map(child -> (net.minecraft.client.gui.components.AbstractWidget) child)
             .filter(button -> button.visible && button.active)
             .sorted(java.util.Comparator.comparingInt(button -> button.getY())).toList();
-        require(buttons.size() == 2, "Expected player and external " + type + ", got " + buttons.size());
+        // Forge ReFoxed 1.2.2 tests slot.container instanceof Inventory. Iron
+        // Furnaces wraps all 36 player cells in SlotItemHandler, so its only
+        // native button sorts the external side even though it sits by that row.
+        boolean wrapped = plan.minecraft.equals("1.20.1") && plan.scenario.equals("furnaces");
+        if (wrapped) require(!playerSide && containerScreen().getMenu().slots.stream()
+            .noneMatch(s -> s.container instanceof net.minecraft.world.entity.player.Inventory),
+            "Expected Forge furnace slots to use the native inventory wrapper");
+        int expected = wrapped ? 1 : 2;
+        require(buttons.size() == expected, "Expected " + expected + " " + type + " buttons, got " + buttons.size());
         var button = buttons.get(playerSide ? 1 : 0);
         Client.clickAbsolute(containerScreen(), button.getX() + 7, button.getY() + 8);
     }
