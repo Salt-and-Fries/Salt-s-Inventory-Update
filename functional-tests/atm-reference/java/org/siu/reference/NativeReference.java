@@ -9426,7 +9426,7 @@ final class NativeReference {
                     5, () -> {
                         capture("ae2-radio-offline", id);
                         server(p -> require(AeNetworkFixture.offline(p.containerMenu) && p.containerMenu.getCarried().isEmpty()
-                                && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
+                                && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin),
                                 "Disconnected terminal allowed a withdrawal"));
                     }));
             close("ae2-radio-offline", false);

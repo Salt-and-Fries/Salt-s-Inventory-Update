@@ -7894,7 +7894,7 @@ public final class InWorldGameplayHarness {
                 add("ae2-radio-offline-server", () -> server(() -> AeNetworkFixture.offline(serverMenu())
                         && player().inventoryMenu.getCarried().isEmpty()
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                        && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK)),
+                        && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin)),
                         InWorldGameplayHarness::taskDone, () -> check("ae2-radio-offline-authority", Boolean.TRUE.equals(task.join())
                                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
             }

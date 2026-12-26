@@ -60,10 +60,24 @@ public final class AeNetworkFixture {
         if (!server.overworld().isEmptyBlock(pos)) throw new IllegalStateException("Access point stayed in the world");
     }
 
+    // Removing the access point can unmount the drive before the new grid
+    // boots. Inspect the physical cell even when no DriveWatcher is mounted.
+    public static boolean retainedStock(MinecraftServer server, BlockPos pos) {
+        try {
+            var drive = server.overworld().getBlockEntity(pos.south());
+            var slots = drive.getClass().getMethod("getInternalInventory").invoke(drive);
+            var cell = (ItemStack) Class.forName("appeng.api.inventories.InternalInventory")
+                    .getMethod("getStackInSlot", int.class).invoke(slots, 0);
+            return WirelessTerminalFixture.portableStock(cell, WirelessTerminalFixture.STOCK);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the disconnected drive", failure);
+        }
+    }
+
     public static boolean returnHome(MinecraftServer server, ServerPlayer player, BlockPos pos, Item item) {
         if (!player.getMainHandItem().is(item) || player.containerMenu != player.inventoryMenu
                 || !player.inventoryMenu.getCarried().isEmpty()
-                || !WirelessTerminalFixture.serverStock(server, pos, WirelessTerminalFixture.STOCK)) return false;
+                || !retainedStock(server, pos)) return false;
         var commands = server.getCommands();
         var source = server.createCommandSourceStack().withSuppressedOutput();
         commands.performPrefixedCommand(source, "execute in minecraft:overworld run tp @a "
