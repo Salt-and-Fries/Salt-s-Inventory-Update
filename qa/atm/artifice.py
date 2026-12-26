@@ -22,24 +22,31 @@ IRON_LIB = (1492763, 10346675, "irons_lib-1.20.1-2.5.0.jar", 1178616,
             "b2146d3b238517b8a42735b00a16775e1ddfbd7650f89873d8be6462a811bbea"
             "f6cd64a885a0b7002444857dc20ff281ce61fda5f024ec9a00ae0b2d93441ecd")
 
+MOUSE_TWEAKS = (60089, 5338457, "MouseTweaks-forge-mc1.20.1-2.25.1.jar", 76237,
+                "a3bb0272c0a1a3be9250dfee030bb8f86217fa6a32bd534be8c940fdd8c466c8"
+                "00c2df85874877983ced36ecfc28c8ced6c0d42107c1ab621385b4be9a7c65eb")
+
 
 def stage(version, game):
     runtime = PROFILES[version]
     source = runtime if runtime.startswith("atm") else None
     expected = {"irons_artifice": version + "-1.2.0", "irons_lib": version + "-2.5.0"}
+    # Both packs use Mouse Tweaks. Its normal slot transfer must yield to
+    # bullet selection and to vanilla bundle selection on modern clients.
     pins = []
     if source:
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
-        projects = {1492763, 388172}
+        projects = {1492763, 388172, 60089}
+        expected["mousetweaks"] = "2.26.1" if source == "atm10" else "2.31"
         if source == "atm11":
             projects.add(1650193)
         pins.extend(entry for entry in lock["files"] if entry["project"] in projects)
         expected["geckolib"] = "4.9.6" if source == "atm10" else "5.5.3"
     else:
-        expected["geckolib"] = "4.8.6"
+        expected.update(geckolib="4.8.6", mousetweaks="2.25.1")
         gecko, = (pin for pin in ae2.FORGE_FILES if pin[0] == 388172)
-        for project, file, name, size, digest in (IRON_LIB, gecko):
+        for project, file, name, size, digest in (IRON_LIB, gecko, MOUSE_TWEAKS):
             pins.append({"project": project, "file": file, "path": "mods/" + name, "size": size, "sha512": digest})
     if version in ARTIFICE:
         file, size, digest = ARTIFICE[version]

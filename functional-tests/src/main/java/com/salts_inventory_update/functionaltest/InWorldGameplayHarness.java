@@ -2019,8 +2019,8 @@ public final class InWorldGameplayHarness {
         addContainer("mt-chest", "minecraft:chest", 0); STEPS.removeLast();
         add("mt-api-detection", () -> {}, () -> true, () -> {
             boolean adapted;
-            try { adapted=ClassFor("yalter.mousetweaks.api.IMTModGuiContainer3Ex").isInstance(screen()); }
-            catch (Throwable absent) { adapted=false; }
+            try { adapted = Class.forName("yalter.mousetweaks.api.IMTModGuiContainer3Ex").isInstance(screen()); }
+            catch (ClassNotFoundException absent) { adapted = false; }
             check("optional-screen-adapter", adapted != MT_ABSENT);
         }, 2);
         if (!MT_ABSENT) add("mt-first-event-paused", () -> {
