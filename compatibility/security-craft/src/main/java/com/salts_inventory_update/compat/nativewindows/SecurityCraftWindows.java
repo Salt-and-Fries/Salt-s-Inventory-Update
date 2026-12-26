@@ -77,7 +77,9 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
             case SCANNER -> scanner(view.imageBounds().width() > 190);
             case POCKET -> view.imageBounds().width() == 256
                     ? DesktopNativeLayout.builder().keep("editor", box(4, 4, 248, 148), 0, 0)
-                            .hide(box(4, 4, 118, 13)).build()
+                            .hide(box(4, 4, 118, 13))
+                            // The player caption starts beside the last construction row.
+                            .hide(box(4, 138, 119, 14)).build()
                     : face(6, 18, 164, 172);
         };
     }

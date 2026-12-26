@@ -58,6 +58,16 @@ The original 1.21.1 fixture initially looked up the expected lens before item re
 
 The original selector bevel was a three-sided extension of the old inventory frame. Leaving it inside the new window drew a disconnected outline. The desktop run's `sc-projector-active` and `sc-held-disguise_module-loaded` now show all three stair properties, both page arrows and the 3D preview inside one continuous frame. The disguise reopened with the changed facing.
 
+### Named reader guests and expanded device grids
+
+At `f0ce702f3`, [51874918115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874918115) on Forge 1.20.1 passed 268 checks with 32 frames and [51874921650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874921650) on NeoForge 1.21.1 passed 279 checks with 34 frames. Two earlier launches at `7c683e145` failed to compile an unrelated probe before reaching the game. The later launches include its correction.
+
+* The reader first lost its original owner. The server checked that access was invalid, then granted the same player access through an Allowlist Module within the same task. That guest retained the editor. A Denylist Module then overrode the grant, closed the editor and returned exactly one linked card.
+* The trading station with a Storage Module placed two diamonds in the bottom-right reward stock slot. The original five payment inputs, two distinct banks of eight stored stacks and sample controls stay together. Combining the banks for sorting would mix payment with rewards.
+* The block pocket manager added 56 construction cells after the 36 player slots. Older loaders present the same placeholder inventory for multiple managers. The server now identifies each grid by its manager and sorts only the construction cells. Both runs moved three wall blocks from the final cell into the first using Sort, then Shift-clicked them back into the player inventory. Both expanded menus released on an ownership change.
+
+Reviewing `sc-walls-active` and `sc-walls-sorted` exposed part of the original Inventory caption beside the final row and dropped items from the preceding test. The crop now excludes that caption. The fixture removes old drops before placing the next device. The scanner fixture also uses the underlying contents list. On 1.21.11 and later the publisher wraps that list in a separate container, as [51874425408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874425408) on 26.1.2 revealed. The server distinguishes expanded storage by comparing the first real cell's backing container to that of the filters. A lens uses its own container.
+
 ## Briefcase and passcode-protected cooking
 
 `keypads` is a separate profile so the original sea boat failure cannot prevent comparison of the four protected menus. It uses a freshly owned device, sets up the code through the original controls, confirms it and waits for actual authorization. Both prompts stay native. Only the authorized menu enters the desktop. The briefcase check deposits an emerald, closes the menu, uses the code again and confirms the stored item after reopening. The desktop also checks the exact source lock and release.

@@ -102,5 +102,8 @@ final class SecurityCraftWindowsTest {
         assertTrue(trophy.placements(new DesktopWindowBounds(26, 6, 110, 9)).isEmpty());
         var pocket = layout(SecurityCraftDevice.POCKET, 256, 158);
         for (int i = 0; i < 56; ++i) cell(pocket, 123 + i % 7 * 18, 7 + i / 7 * 18);
+        assertTrue(pocket.placements(new DesktopWindowBounds(8, 146, 60, 6)).isEmpty());
+        var offset = new DesktopWindowBounds(6, 116, 110, 20);
+        assertEquals(offset.height(), pocket.placements(offset).get(0).bounds().height());
     }
 }

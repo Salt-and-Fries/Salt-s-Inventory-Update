@@ -238,9 +238,7 @@ public final class OwnedDeviceFixture {
 
     public static void place(ServerPlayer player, Level level, BlockPos pos, String id, Block block,
                              String version, Function<String, Item> items) {
-        player.getInventory().clearContent();
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+        MachineTransfer.clearStation(player, level, pos);
         BlockState state = block.defaultBlockState();
         if (id.equals("securitycraft:security_camera")) {
             level.setBlock(pos.north(), Blocks.STONE.defaultBlockState(), 3);

@@ -82,14 +82,18 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                 && (sample() ? stack.is(item()) && stack.getCount() == count : stack.isEmpty());
     }
 
-    public static void placeStation(ServerPlayer player, Level level, BlockPos pos, String id,
-                                     Block block, Function<String, Item> items) {
+    static void clearStation(ServerPlayer player, Level level, BlockPos pos) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
         // Reusing the station must not add the previous machine's contents to the next input.
         level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
                 new net.minecraft.world.phys.AABB(pos).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
-        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+    }
+
+    public static void placeStation(ServerPlayer player, Level level, BlockPos pos, String id,
+                                     Block block, Function<String, Item> items) {
+        clearStation(player, level, pos);
         level.setBlock(pos, block.defaultBlockState(), 3);
         if (!id.startsWith("agritechevolved:"))
             block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
