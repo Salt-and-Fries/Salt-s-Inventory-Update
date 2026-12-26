@@ -2,11 +2,20 @@ package org.siu.fixture;
 
 import java.util.Collection;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -21,6 +30,7 @@ public final class WaystoneJourney {
     public static BlockPos destination(BlockPos origin) { return origin.offset(11, 0, 0); }
 
     public static boolean activate(String version, ServerPlayer player, ServerLevel level, BlockPos origin) {
+        player.giveExperienceLevels(5 - player.experienceLevel);
         var pos = destination(origin);
         level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -38,9 +48,43 @@ public final class WaystoneJourney {
                     .invoke(stone, legacy ? DESTINATION : Component.literal(DESTINATION));
             Class.forName(BASE + "core.PlayerWaystoneManager").getMethod("activateWaystone", Player.class,
                     Class.forName(BASE + (legacy ? "api.IWaystone" : "api.Waystone"))).invoke(null, player, stone);
+            // Direct activation updates the save. The block-use path also syncs the player's list.
+            Class.forName(BASE + "core.WaystoneSyncManager").getMethod("sendActivatedWaystones", Player.class)
+                    .invoke(null, player);
             return activated(player);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not activate the Waystones destination", failure);
+        }
+    }
+
+    public static void prepareEditor(ServerPlayer player, BlockPos origin) {
+        // Both captures must look at the same block from within reach.
+        var stand = destination(origin).offset(-2, 0, 0);
+        player.teleportTo(stand.getX() + .5, stand.getY(), stand.getZ() + .5);
+        player.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void edit(Minecraft mc, BlockPos origin) {
+        var pos = destination(origin);
+        try {
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos), Direction.WEST, pos, false));
+        } finally {
+            mc.options.keyShift.setDown(false);
+        }
+    }
+
+    public static AbstractWidget modifierButton(Screen editor) {
+        try {
+            var field = editor.getClass().getDeclaredField("modifierButton");
+            field.setAccessible(true);
+            var button = (AbstractWidget) field.get(editor);
+            if (button == null || !button.visible || !button.active || !editor.children().contains(button))
+                throw new IllegalStateException("Manage Modifiers is unavailable");
+            return button;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Waystones modifier button", failure);
         }
     }
 

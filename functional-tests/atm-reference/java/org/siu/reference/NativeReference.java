@@ -811,6 +811,25 @@ final class NativeReference {
             capture("waystones-selection", "");
         }));
         close("waystones-selection", false);
+        boolean classic = plan.minecraft.equals("1.20.1");
+        String editor = classic ? "WaystoneSettingsScreen" : "WaystoneEditScreen";
+        steps.add(new Step("waystones-stand", () -> server(p -> WaystoneJourney.prepareEditor(p, origin)),
+                () -> pending.isDone() && mc.player.getInventory().getItem(9).is(Items.DIAMOND), 8, () -> {}));
+        steps.add(new Step("waystones-shift", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step("waystones-editor", () -> WaystoneJourney.edit(mc, origin),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals(editor),
+                10, () -> capture("waystones-editor", "")));
+        if (classic) {
+            close("waystones-editor", false);
+            return;
+        }
+        steps.add(new Step("waystones-modifiers", () -> {
+            var button = WaystoneJourney.modifierButton(Client.screen(mc));
+            Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+        }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("WaystoneModifierScreen"),
+                12, () -> capture("waystones-modifiers", "")));
+        close("waystones-modifiers", false);
     }
 
     private void witchMagic() {

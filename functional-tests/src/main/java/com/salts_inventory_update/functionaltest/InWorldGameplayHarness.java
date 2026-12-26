@@ -21945,13 +21945,91 @@ public final class InWorldGameplayHarness {
             add("waystones-disabled", () -> setting(""), () -> widget() == null, () -> {}, 4);
             add("waystones-reenabled", () -> setting(originalMode), () -> widget() != null && position(52, 54), () -> {}, 4);
             confirm("waystones-named", WaystoneJourney.DESTINATION, false);
+            add("waystones-survival", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems(), () -> check("waystones-uncharged", mc.player.experienceLevel == 5), 5);
             add("waystones-reopen-after-cancel", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                     () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 7);
             confirm("waystones-nearest", originalNearestMode(), true);
-            add("waystones-survival", () -> {
+            add("waystones-payment", () -> {
                 closeWindows();
-                server(() -> { setting(originalMode); command("gamemode survival @a"); return null; });
-            }, () -> taskDone() && !infiniteItems(), () -> {}, 5);
+                server(() -> { setting(originalMode); return player().experienceLevel; });
+            }, () -> taskDone() && mc.player.experienceLevel == 4, () -> {
+                check("waystones-charged", Integer.valueOf(4).equals(task.join()));
+                setting(originalMode);
+            }, 3);
+            add("waystones-after-travel", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && widget() != null,
+                    () -> hudPointerAt(center("X"), center("Y")), 5);
+            add("waystones-blocked", () -> clickAt(center("X"), center("Y")), () -> true, () -> {
+                check("waystones-cooldown", windowKind("CHARACTER") != null && !selector()
+                        && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.experienceLevel == 4);
+                capture("waystones-cooldown");
+            }, 8);
+            // Allow the publisher's ten-second cooldown to expire with the launcher still visible.
+            add("waystones-wait", () -> {}, () -> true, () -> {}, 210);
+            add("waystones-expiry", () -> clickAt(center("X"), center("Y")), this::selector,
+                    () -> check("waystones-recovered", mc.player.containerMenu.getType() == registryValue("MENU", selectorId)
+                            && mc.player.experienceLevel == 4), 8);
+            add("waystones-finish", () -> call(nativeScreen(), "onClose"),
+                    () -> !selector() && mc.player.containerMenu == mc.player.inventoryMenu, InWorldGameplayHarness::closeWindows, 5);
+            editor();
+        }
+
+        private void editor() {
+            boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            String name = classic ? "WaystoneSettingsScreen" : "WaystoneEditScreen";
+            String id = classic ? "waystones:waystone_settings" : "waystones:waystone";
+            add("waystones-stand", () -> server(() -> {
+                WaystoneJourney.prepareEditor(player(), origin);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.DIAMOND), () -> {}, 8);
+            add("waystones-shift", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add("waystones-editor", () -> WaystoneJourney.edit(mc, origin),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(name), () -> {
+                check("waystones-editor-native", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty()
+                        && mc.player.containerMenu.getType() == registryValue("MENU", id));
+                capture("waystones-editor");
+            }, 10);
+            if (classic) {
+                add("waystones-editor-close", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
+                return;
+            }
+            add("waystones-modifiers", () -> {
+                var page = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                var button = WaystoneJourney.modifierButton(page);
+                int x = button.getX() + button.getWidth() / 2, y = button.getY() + button.getHeight() / 2;
+                mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+            }, () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("waystones-sockets", currentSession().menu().getType() == registryValue("MENU", "waystones:waystone_modifiers")
+                        && currentSession().menu().slots.size() == 41);
+                capture("waystones-modifiers");
+            }, 12);
+            add("waystones-player", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            add("waystones-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("waystones-insert", () -> clickSlot(1, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(1).getItem().is(Items.DIAMOND)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("waystones-insert"), 7);
+            add("waystones-saved", () -> server(() -> serverMenu().getSlot(1).getItem().is(Items.DIAMOND)
+                    && player().getInventory().countItem(Items.DIAMOND) == 0), InWorldGameplayHarness::taskDone,
+                    () -> check("waystones-server-socket", Boolean.TRUE.equals(task.join())), 5);
+            add("waystones-remove", () -> {
+                var point = slotPoint(1);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !currentSession().menu().getSlot(1).hasItem() && mc.player.getInventory().countItem(Items.DIAMOND) == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("waystones-return", () -> server(() -> !serverMenu().getSlot(1).hasItem()
+                    && player().getInventory().countItem(Items.DIAMOND) == 1 && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("waystones-conserved", Boolean.TRUE.equals(task.join())), 5);
+            add("waystones-editor-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
         }
     }
 

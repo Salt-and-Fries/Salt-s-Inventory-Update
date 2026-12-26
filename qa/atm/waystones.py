@@ -17,6 +17,18 @@ def files(mc, loader):
     return [balm, *PINS[mc][loader]]
 
 
+def journey_cost(mc):
+    # A real paid warp and a short cooldown instead of five minutes on the runner.
+    if mc == "1.20.1":
+        return ("[xpCost]\nminimumBaseXpCost = 1.0\ninventoryButtonXpCostMultiplier = 1.0\n"
+                "[cooldowns]\ninventoryButtonCooldown = 10\n")
+    if mc.startswith("26."):
+        return ('[rules]\nwarpRequirements = ["is_inventory_button -> $xp_points_cost = 3", '
+                '"is_inventory_button -> cooldown_cost(\'inventory_button\', \'10s\')"]\n')
+    return ('[teleports]\nwarpRequirements = ["[source_is_inventory_button] add_xp_cost(3)", '
+            '"[source_is_inventory_button] add_cooldown(inventory_button, 10)"]\n')
+
+
 def configure(mc, game):
     # Full packs deliberately leave this off. Only change the disposable fixture.
     legacy = mc == "1.20.1"
@@ -27,7 +39,7 @@ def configure(mc, game):
     config = game / "config/waystones-common.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(f'[inventoryButton]\ninventoryButton = "{mode}"\n{normal}X = 58\n{normal}Y = 60\n'
-                      f'{creative}X = 82\n{creative}Y = 27\n', encoding="utf-8")
+                      f'{creative}X = 82\n{creative}Y = 27\n' + journey_cost(mc), encoding="utf-8")
     return mode
 
 

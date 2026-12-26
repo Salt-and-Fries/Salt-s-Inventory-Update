@@ -1342,8 +1342,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "waystones":
         menus = set()
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative",
-                       "waystones-named", "waystones-nearest"})
-        required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel"})
+                       "waystones-named", "waystones-nearest", "waystones-cooldown"})
+        required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel",
+                         "waystones-uncharged", "waystones-charged", "waystones-cooldown",
+                         "waystones-expiry", "waystones-recovered", "waystones-finish"})
+        frames.add("waystones-editor")
+        required.update({"waystones-editor-native", "waystones-editor-close"})
+        if mc != "1.20.1":
+            frames.update({"waystones-modifiers", "waystones-insert"})
+            required.update({"waystones-sockets", "waystones-server-socket", "waystones-remove", "waystones-conserved"})
         required.update(f"waystones-{mode}-{phase}" for mode in ("named", "nearest")
                         for phase in ("button", "target", "action", "position"))
         required.update({"waystones-native-hover", "waystones-launcher-position", "waystones-launcher-hover",

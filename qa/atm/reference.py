@@ -1475,7 +1475,18 @@ def verify(plan, expected, output):
             if report["frames"][name]["menu"] != expected:
                 raise RuntimeError(f"Unexpected Waystones menu for {name}: {report['frames'][name]}")
         required["waystones-native"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-        required["waystones-selection"] = "net.blay09.mods.waystones.client.gui.screen.WaystoneSelectionScreen"
+        prefix = "net.blay09.mods.waystones.client.gui.screen."
+        required["waystones-selection"] = prefix + "WaystoneSelectionScreen"
+        classic = plan["minecraft"] == "1.20.1"
+        required["waystones-editor"] = prefix + ("WaystoneSettingsScreen" if classic else "WaystoneEditScreen")
+        editor = report["frames"]["waystones-editor"]
+        if editor["menu"] != ("waystones:waystone_settings" if classic else "waystones:waystone") or editor["slots"]:
+            raise RuntimeError(f"Unexpected Waystones editor: {editor}")
+        if not classic:
+            required["waystones-modifiers"] = prefix + "WaystoneModifierScreen"
+            sockets = report["frames"]["waystones-modifiers"]
+            if (sockets["menu"], sockets["slots"]) != ("waystones:waystone_modifiers", 41):
+                raise RuntimeError(f"Unexpected Waystones modifier menu: {sockets}")
     if plan["scenario"] == "witchmagic":
         for name, screen in client.witchmagic.PAGES.items():
             frame = report["frames"][name]
