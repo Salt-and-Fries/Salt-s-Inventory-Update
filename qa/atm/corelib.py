@@ -9,8 +9,8 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 BLOCKS = magnets.BLOCKS
 ITEMS = magnets.ITEMS | chisel.ITEMS
-FRAMES = magnets.FRAMES | chisel.FRAMES
-CHECKS = magnets.CHECKS | chisel.CHECKS
+FRAMES = magnets.FRAMES | chisel.BASE_FRAMES
+CHECKS = magnets.CHECKS | chisel.BASE_CHECKS
 
 
 def stage(version, game):

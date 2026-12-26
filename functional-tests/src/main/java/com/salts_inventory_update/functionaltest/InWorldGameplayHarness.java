@@ -30895,6 +30895,76 @@ public final class InWorldGameplayHarness {
                     && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         if (!query.isEmpty()) clearChiselSearch(label, filter, classic);
+        else {
+            chiselScale(3);
+            var bricks = (net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:stone_bricks");
+            for (var choice : RechiseledFixture.Selection.values()) {
+                var expected = (net.minecraft.world.item.Item) registryValue("ITEM", choice.item);
+                add(choice.label, () -> machineClick(choice.x, choice.y),
+                        () -> choice.matches(currentSession().menu(), mc.player, expected, bricks),
+                        () -> capture(choice.label), 7);
+                add(choice.label + "-saved", () -> server(() -> choice.matches(serverMenu(), player(), expected, bricks)
+                                && choice.saved(player(), expected)), InWorldGameplayHarness::taskDone,
+                        () -> check(choice.label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            chiselScale(2);
+        }
+    }
+
+    private static void chiselScale(int scale) {
+        String name = "chisel-scale-" + scale;
+        add(name, () -> {
+            mc.options.guiScale().set(scale);
+            resizeHudGui();
+        }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+            activeWindow = windowSession(activeSession.sessionId());
+            int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+            check(name + "-visible", x >= 0 && y >= 0 && x + number(activeWindow, "width") <= screen().width
+                    && y + number(activeWindow, "height") <= screen().height && carried() == 0
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 13);
+        }, 8);
+    }
+
+    private static boolean chiselLock(net.minecraft.world.entity.player.Player owner, boolean belt, boolean locked) {
+        var gear = RechiseledFixture.BELT;
+        return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12) == (!belt && locked)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner)
+                && (!belt || (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                        "locked", owner, gear.group(), gear.index()) == locked);
+    }
+
+    private static void chiselKey(boolean belt) {
+        String name = belt ? "chisel-belt" : "chisel-inventory";
+        var tool = (net.minecraft.world.item.Item) registryValue("ITEM", "rechiseled:chisel");
+        var bricks = (net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:stone_bricks");
+        add(name + "-move", () -> server(() -> {
+            RechiseledFixture.move(player(), belt);
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && RechiseledFixture.ready(mc.player, belt, tool, bricks),
+                () -> {}, 8);
+        add(name, RechiseledFixture::open,
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && RechiseledFixture.Selection.RETURN.matches(sessions().get(0).menu(), mc.player, bricks, bricks), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(name + "-source", activeSession.menu().getType() == registryValue("MENU", "rechiseled:chisel_container")
+                    && field(activeWindow, "apiDefinition") != null && RechiseledFixture.source(activeSession.menu(), belt)
+                    && chiselLock(mc.player, belt, true));
+            capture(name);
+        }, 12);
+        add(name + "-lock", () -> server(() -> chiselLock(player(), belt, true)
+                        && RechiseledFixture.source(serverMenu(), belt)
+                        && RechiseledFixture.Selection.RETURN.matches(serverMenu(), player(), bricks, bricks)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-locked", Boolean.TRUE.equals(task.join())), 4);
+        add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        add(name + "-restore", () -> server(() -> {
+            boolean released = chiselLock(player(), belt, false);
+            RechiseledFixture.restore(player(), belt, tool, bricks);
+            return released;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(tool) && mc.player.getInventory().getItem(12).isEmpty()
+                && (!belt || RechiseledFixture.BELT.equipped(mc.player).isEmpty()),
+                () -> check(name + "-released", Boolean.TRUE.equals(task.join()) && chiselLock(mc.player, belt, false)
+                        && RechiseledFixture.Selection.RETURN.saved(mc.player, bricks)), 7);
     }
 
     private static void clearChiselSearch(String label, String query, boolean classic) {
@@ -31616,6 +31686,10 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             if (compact) RebornFixture.compact(false);
         },5);
+        if (label.equals("chisel")) {
+            chiselKey(false);
+            if (SCENARIO.equals("chisel")) chiselKey(true);
+        }
         if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
         if (label.equals("fly-controller") || label.equals("fly-package"))
             add(label + "-persisted", () -> server(() -> CreateProbe.heldSaved(label)),

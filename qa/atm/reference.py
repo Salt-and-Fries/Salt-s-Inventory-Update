@@ -766,7 +766,8 @@ def verify(plan, expected, output):
     if plan["scenario"] in ("chisel", "corelib"):
         fixture = client.PANELS["chisel"]
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
-        required.update(dict.fromkeys(fixture.FRAMES, item_screens[fixture.ITEM]))
+        frames = fixture.FRAMES if plan["scenario"] == "chisel" else fixture.BASE_FRAMES
+        required.update(dict.fromkeys(frames, item_screens[fixture.ITEM]))
     if plan["scenario"] in ("atm10", "atm11"):
         client.patchouli.check_pack(plan["minecraft"], mods)
         for label, (screen, source, menu, slots) in client.patchouli.PACK_SCREENS.items():
@@ -2000,10 +2001,10 @@ def verify(plan, expected, output):
         # Relics 0.8 WindowMixin uses calculateScale(0) for its description only.
         # At 1280×900 that is 3. Relics 0.12 rounds an odd auto-scale down to 2.
         # TBScreen asks for scale 16, clamped to 3 here, and restores 2 on close.
-        # Filtered magnets explicitly switch to 3, then restore 2 before closing.
+        # Magnets and Rechiseled switch to 3, then restore 2 before closing.
         auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1")
                        or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES)
-                       or (label.startswith("magnet-") and label.endswith("-scale-3")))
+                       or (label.startswith(("magnet-", "chisel-")) and label.endswith("-scale-3")))
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if prefix == client.crashui.SCREENS["cu-player"] and (frame["menu"] or frame["slots"] != 82):

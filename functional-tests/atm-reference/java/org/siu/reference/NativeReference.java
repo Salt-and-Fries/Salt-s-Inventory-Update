@@ -3974,6 +3974,38 @@ final class NativeReference {
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server did not close " + name))));
     }
 
+    private void chiselScale(int scale) {
+        steps.add(new Step("chisel-scale-" + scale, () -> {
+            mc.options.guiScale().set(scale);
+            Client.resize(mc);
+        }, () -> mc.getWindow().getGuiScale() == scale && Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu, 8, () ->
+                require(mc.player.containerMenu.getSlot(0).getItem().getCount() == 13, "Lost chisel contents on resize")));
+    }
+
+    private void chiselKey(String id, boolean belt) {
+        String name = belt ? "chisel-belt" : "chisel-inventory";
+        var tool = Client.item(id);
+        var bricks = Client.item("minecraft:stone_bricks");
+        steps.add(new Step(name + "-move", () -> server(p -> RechiseledFixture.move(p, belt)),
+                () -> Client.screen(mc) == null && RechiseledFixture.ready(mc.player, belt, tool, bricks), 8, () -> {}));
+        steps.add(new Step(name, RechiseledFixture::open,
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && RechiseledFixture.Selection.RETURN.matches(mc.player.containerMenu, mc.player, bricks, bricks),
+                10, () -> {
+            require(RechiseledFixture.source(mc.player.containerMenu, belt), "Wrong chisel key source");
+            capture(name, id);
+        }));
+        steps.add(new Step(name + "-server", () -> server(p -> require(RechiseledFixture.source(p.containerMenu, belt)
+                && RechiseledFixture.Selection.RETURN.matches(p.containerMenu, p, bricks, bricks),
+                "Wrong chisel source or contents on the server")), () -> true, 5, () -> {}));
+        close(name, false);
+        steps.add(new Step(name + "-restore", () -> server(p -> RechiseledFixture.restore(p, belt, tool, bricks)),
+                () -> mc.player.getMainHandItem().is(tool) && mc.player.getInventory().getItem(12).isEmpty()
+                        && (!belt || RechiseledFixture.BELT.equipped(mc.player).isEmpty()),
+                7, () -> require(RechiseledFixture.Selection.RETURN.saved(mc.player, bricks), "Missing chisel input")));
+    }
+
     private void heldItem(String name, String id) {
         boolean compact = name.equals(RebornFixture.COMPACT);
         if (id.startsWith("computercraft:")) {
@@ -4359,6 +4391,18 @@ final class NativeReference {
             steps.add(new Step("chisel-all", () -> Client.click(containerScreen(), 167, 121),
                     () -> mc.player.getInventory().getItem(10).is(Client.item("minecraft:stone_bricks")),
                     8, () -> capture("chisel-all", id)));
+            chiselScale(3);
+            var bricks = Client.item("minecraft:stone_bricks");
+            for (var choice : RechiseledFixture.Selection.values()) {
+                var expected = Client.item(choice.item);
+                steps.add(new Step(choice.label, () -> Client.click(containerScreen(), choice.x, choice.y),
+                        () -> choice.matches(mc.player.containerMenu, mc.player, expected, bricks),
+                        7, () -> capture(choice.label, id)));
+                steps.add(new Step(choice.label + "-saved", () -> server(p -> require(
+                        choice.matches(p.containerMenu, p, expected, bricks) && choice.saved(p, expected),
+                        "Wrong chisel contents after " + choice.label)), () -> true, 5, () -> {}));
+            }
+            chiselScale(2);
         }
         if (name.equals("carving-tool") || compact) {
             String prefix = compact ? "carving-compact-" : "carving-";
@@ -4506,6 +4550,10 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (id.equals("rechiseled:chisel")) {
+            chiselKey(id, false);
+            if (plan.scenario.equals("chisel")) chiselKey(id, true);
+        }
         if (compact) steps.add(new Step("carving-compact-restore",
                 () -> RebornFixture.compact(false), () -> true, 1, () -> {}));
         if (ForceEditor.supports(id)) forceEditor(name, id);
