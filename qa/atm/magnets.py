@@ -12,9 +12,10 @@ FRAMES = set(MENUS) | {name + "-changed" for name in MENUS}
 CHECKS = {name + "-" + action for name in MENUS for action in
           ("captured-session", "menu-type", "title", "server-change", "server-restore")}
 for panel in ("magnet-held", "magnet-advanced"):
-    FRAMES.add(panel + "-filter")
+    FRAMES.update({panel + "-filter", panel + "-reopened"})
+    CHECKS.add(panel + "-persisted")
     CHECKS.update(panel + "-filter-" + action for action in ("copy", "server", "clear"))
-CHECKS.update({"magnet-held-client-lock", "magnet-held-server-lock", "magnet-held-released"})
+CHECKS.update({"magnet-basic-isolated", "magnet-held-client-lock", "magnet-held-server-lock", "magnet-held-released"})
 
 
 def stage(version, game):

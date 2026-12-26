@@ -2140,21 +2140,27 @@ final class NativeReference {
     }
 
     private void magnet(String label, String id, boolean held) {
-        int[] before = new int[1];
+        boolean filtered = held || label.equals(plan.scenario.equals("coils") ? "magnet-basic" : "magnet-advanced");
+        var panel = new MagnetFixture(held, filtered);
+        steps.add(new Step(label + "-settings", () -> panel.start(mc.level, origin, mc.player),
+                () -> true, 2, () -> {}));
         for (boolean restore : new boolean[]{false, true}) {
             String action = label + (restore ? "-restore" : "-changed");
-            steps.add(new Step(action, () -> {
-                if (!restore) before[0] = MagnetFixture.value(mc.level, origin, mc.player, held);
-                Client.click(containerScreen(), MagnetFixture.x(held), MagnetFixture.y(held, restore));
-            }, () -> (MagnetFixture.value(mc.level, origin, mc.player, held) == before[0]) == restore, 9, () -> {
+            for (var button : panel.buttons(restore)) {
+                steps.add(new Step(action + "-" + button.name(), () -> {
+                    panel.expect(button, restore);
+                    Client.click(containerScreen(), button.x(restore), button.y(restore));
+                }, () -> panel.matches(mc.level, origin, mc.player), 4, () -> {}));
+            }
+            steps.add(new Step(action, () -> server(p -> require(panel.confirmed(Client.level(p), origin, p, restore), action)),
+                    () -> panel.confirmed(mc.level, origin, mc.player, restore), 6, () -> {
                 if (!restore) capture(action, id);
-                int value = MagnetFixture.value(mc.level, origin, mc.player, held);
-                server(p -> require(MagnetFixture.value(Client.level(p), origin, p, held) == value, action));
             }));
         }
+        if (filtered) magnetFilter(label, id, held);
     }
 
-    private void magnetFilter(String name, String id) {
+    private void magnetFilter(String name, String id, boolean held) {
         steps.add(new Step(name + "-sample", () -> server(p -> {
             p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:dirt"), 13));
             p.containerMenu.broadcastFullState();
@@ -2167,14 +2173,21 @@ final class NativeReference {
             capture(name + "-filter", id);
         }));
         steps.add(new Step(name + "-return", sample, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
-        if (plan.scenario.equals("coils")) {
-            close(name + "-dismiss", false);
-            steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                    && view.getMenu() == mc.player.containerMenu && view.getMenu().getSlot(0).getItem().is(Items.DIRT)
-                    && view.getMenu().getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 13,
-                    10, () -> capture(name + "-reopened", id)));
-        }
+        close(name + "-dismiss", false);
+        if (held) steps.add(new Step(name + "-resneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step(name + "-reopen", () -> {
+            if (held) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && view.getMenu().getSlot(0).getItem().is(Items.DIRT)
+                && view.getMenu().getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 13, 10, () -> {
+            if (held) mc.options.keyShift.setDown(false);
+            capture(name + "-reopened", id);
+            server(p -> require(p.containerMenu.getSlot(0).getItem().is(Items.DIRT)
+                    && p.containerMenu.getSlot(0).getItem().getCount() == 1
+                    && p.getInventory().getItem(9).getCount() == 13, "Filter lost after reopen"));
+        }));
         steps.add(new Step(name + "-clear", filter, () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6, () ->
                 server(p -> require(p.getInventory().getItem(9).getCount() == 13 && !p.containerMenu.getSlot(0).hasItem(),
                         "Filter did not clear cleanly"))));
@@ -3085,10 +3098,7 @@ final class NativeReference {
                             && !mc.player.containerMenu.getSlot(input).getItem().is(Client.item("minecraft:stone")),
                     10, () -> capture(prefix + "selected", id)));
         }
-        if (id.equals(MagnetFixture.ITEM)) {
-            magnet(name, id, true);
-            magnetFilter(name, id);
-        }
+        if (id.equals(MagnetFixture.ITEM)) magnet(name, id, true);
         if (id.equals(MekanismDevices.DASHBOARD)) {
             machinePage("mek-portable-frequency", id, -13, 15, "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", id, 13, 13, "mekanism:portable_qio_dashboard");
@@ -6271,7 +6281,6 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("magnet-")) magnet(name, id, false);
-        if (name.equals(plan.scenario.equals("coils") ? "magnet-basic" : "magnet-advanced")) magnetFilter(name, id);
         for (var page : MekanismStructures.pages(name)) {
             machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }

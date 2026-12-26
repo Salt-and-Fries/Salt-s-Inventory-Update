@@ -35,7 +35,8 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (label.startsWith("energy-") || label.startsWith("collector-"))
+                if (label.startsWith("energy-") || label.startsWith("collector-")
+                        || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
                 continue;
             }
@@ -45,6 +46,8 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
+            if (label.startsWith("magnet-")) observation = compareMagnet(label, a, b,
+                    files.contains("magnet-basic-filter.png"));
             boolean energy = label.startsWith("energy-");
             if (energy) {
                 if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -215,6 +218,28 @@ class FrameReview {
             }
         }
         return new Shift(best, dx, dy);
+    }
+
+    static String compareMagnet(String label, BufferedImage a, BufferedImage b, boolean basicFiltered) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Simple Magnets requires the hosted scale-2 capture");
+        // The swapped-settings profile puts the 224 x 206 filtered panel on the basic block.
+        // The other coil uses a 170 x 82 panel. The held magnet is always 224 x 196.
+        boolean held = label.startsWith("magnet-held");
+        boolean filtered = held || label.startsWith("magnet-basic") == basicFiltered;
+        int left = filtered ? 416 : 470, top = held ? 254 : filtered ? 244 : 368;
+        int x = left + 14, y = top + (held ? 42 : 46), width = held ? 420 : 222, height = held ? 110 : 104;
+        var shift = align(b, a.getRGB(x, y, width, height, null, 0, width), x, y, width, height,
+                label.endsWith("-filter") ? -380 : -24);
+        int dx = shift.dx, dy = shift.dy;
+        String result = shift.pixels + " of " + width * height + " control pixels differ at shift (" + dx + " " + dy + ")";
+        if (!held) result += " area=" + differences(a, b, left + 260, top + 92, 40, 40, dx, dy);
+        if (filtered) {
+            int row = top + (held ? 158 : 178);
+            result += " grid=" + differences(a, b, x, row, 324, 36, dx, dy)
+                    + " buttons=" + differences(a, b, left + 350, row - 2, 84, 40, dx, dy);
+        }
+        return result;
     }
 
     static String compareCollector(String label, BufferedImage a, BufferedImage b) throws IOException {
