@@ -216,13 +216,12 @@ final class NativeReference {
     NativeReference() throws IOException {
         plan = gson.fromJson(Files.readString(output.resolve("plan.json")), Plan.class);
         Files.createDirectory(output.resolve("screenshots"));
-        schedule();
+        steps.add(new Step("world-create-and-connect", this::createWorld,
+                () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
     }
 
     private void schedule() {
         // Match InWorldGameplayHarness world, placement, click and settling intervals.
-        steps.add(new Step("world-create-and-connect", this::createWorld,
-                () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
         steps.add(new Step("dismiss-loading-screen", () -> Client.screen(mc, null),
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
@@ -7907,6 +7906,9 @@ final class NativeReference {
             require(!id.startsWith("salts_inventory") && !id.equals("salts_gameplay_qa"), "Unexpected SIU mod " + id);
             loaded.put(id, version);
         });
+        // Several routes choose controls while building the step list.
+        // The loader inventory must be available before those decisions.
+        schedule();
         mc.options.pauseOnLostFocus = false;
         mc.options.renderDistance().set(2);
         mc.options.simulationDistance().set(5);
