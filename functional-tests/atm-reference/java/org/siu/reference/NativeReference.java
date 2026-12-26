@@ -175,6 +175,7 @@ import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.ConnectedKitchen;
+import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
@@ -5577,6 +5578,30 @@ final class NativeReference {
                 6, () -> capture(fixture.label + "-reopened", id)));
     }
 
+    private void ovenTransfer(int index) {
+        var screen = containerScreen();
+        var slot = mc.player.containerMenu.getSlot(index);
+        HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                (int) screenField(screen, "topPos") + slot.y + 8);
+    }
+
+    private void electricOven(String label, String id) {
+        steps.add(new Step(label + "-unfuel", () -> ovenTransfer(3), () -> !mc.player.containerMenu.getSlot(3).hasItem()
+                && mc.player.getInventory().countItem(Items.COAL) == 3, 5, () -> {}));
+        steps.add(new Step(label + "-idle", () -> server(p -> ElectricOven.load(p.containerMenu, p)),
+                () -> pending.isDone() && ElectricOven.idle(mc.player.containerMenu), 12, () -> capture(label + "-idle", id)));
+        steps.add(new Step(label + "-charge", () -> server(p -> ElectricOven.charge(p.containerMenu)),
+                () -> pending.isDone() && ElectricOven.active(mc.player.containerMenu, plan.minecraft), 3, () -> {}));
+        steps.add(new Step(label + "-powered", () -> Client.hover(mc, containerScreen(), 182, 57),
+                () -> true, 6, () -> capture(label + "-powered", id)));
+        steps.add(new Step(label + "-baked", () -> {}, () -> ElectricOven.done(mc.player.containerMenu),
+                6, () -> capture(label + "-baked", id)));
+        steps.add(new Step(label + "-collect", () -> ovenTransfer(4), () -> !mc.player.containerMenu.getSlot(4).hasItem()
+                && mc.player.getInventory().countItem(Items.BAKED_POTATO) == 1, 5, () -> {}));
+        steps.add(new Step(label + "-confirm", () -> server(p -> require(ElectricOven.delivered(p.containerMenu, p),
+                "Wrong electric oven consumption or result")), () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void kitchenControls(String label, String id) {
         var fixture = KitchenFixture.find(label);
         steps.add(new Step(label + "-populate", () -> server(p -> fixture.seed(p.containerMenu)),
@@ -5588,6 +5613,7 @@ final class NativeReference {
         steps.add(new Step(label + "-return", click, () -> fixture.loaded(mc.player.containerMenu), 6,
                 () -> server(p -> require(fixture.loaded(p.containerMenu), "Server slot not restored for " + label))));
         if (fixture == KitchenFixture.DOUBLE_FRIDGE) reopenKitchen(fixture, id);
+        if (fixture == KitchenFixture.ELECTRIC_OVEN && ElectricOven.supported(plan.minecraft)) electricOven(label, id);
         if (fixture == KitchenFixture.OVEN) {
             steps.add(new Step(label + "-bake", () -> server(p -> KitchenFixture.bake(p.containerMenu, p)),
                     () -> KitchenFixture.cooking(mc.player.containerMenu, plan.minecraft), 9,

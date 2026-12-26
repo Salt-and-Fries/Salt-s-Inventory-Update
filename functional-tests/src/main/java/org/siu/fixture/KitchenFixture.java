@@ -218,8 +218,12 @@ public enum KitchenFixture {
     }
 
     public static boolean cooking(AbstractContainerMenu menu, String version) {
+        return menu.getSlot(3).getItem().getCount() == 2 && preview(menu, version);
+    }
+
+    static boolean preview(AbstractContainerMenu menu, String version) {
         var input = menu.getSlot(7).getItem();
-        if (input.getItem() != Items.POTATO || menu.getSlot(3).getItem().getCount() != 2) return false;
+        if (input.getItem() != Items.POTATO) return false;
         try {
             var oven = menu.getClass().getMethod("getOven").invoke(menu);
             float progress = ((Number) oven.getClass().getMethod("getCookProgress", int.class).invoke(oven, 0)).floatValue();

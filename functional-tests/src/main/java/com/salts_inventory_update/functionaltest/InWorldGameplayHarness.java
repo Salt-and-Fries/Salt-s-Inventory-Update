@@ -165,6 +165,7 @@ import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.ConnectedKitchen;
+import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
@@ -14095,6 +14096,33 @@ public final class InWorldGameplayHarness {
         }, 6);
     }
 
+    private static void electricOven(String label) {
+        add(label + "-idle", () -> server(() -> {
+            ElectricOven.load(serverMenu(), player());
+            return null;
+        }), () -> taskDone() && ElectricOven.idle(currentSession().menu()), () -> capture(label + "-idle"), 12);
+        add(label + "-charge", () -> server(() -> {
+            ElectricOven.charge(serverMenu());
+            return null;
+        }), () -> taskDone() && ElectricOven.active(currentSession().menu(), VersionInfo.MINECRAFT_VERSION), () -> {}, 3);
+        add(label + "-powered", InWorldGameplayHarness::hoverOvenEnergy, () -> true,
+                () -> capture(label + "-powered"), 6);
+        add(label + "-baked", () -> {}, () -> ElectricOven.done(currentSession().menu()), () -> capture(label + "-baked"), 6);
+        add(label + "-collect", () -> {
+            var point = slotPoint(4);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> WearablesProbe.settled(0) && !currentSession().menu().getSlot(4).hasItem()
+                && mc.player.getInventory().countItem(Items.BAKED_POTATO) == 1, () -> {}, 5);
+        add(label + "-confirm", () -> server(() -> ElectricOven.delivered(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-power", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void hoverOvenEnergy() {
+        var point = projectedPoint(new DesktopWindowBounds(173, 22, 18, 70), -1);
+        hudPointerAt(point[0], point[1]);
+        call(screen(), "mouseMoved", point[0], point[1]);
+    }
+
     private static void addKitchenControls(KitchenFixture fixture) {
         String label = fixture.label;
         add(label + "-populate", () -> server(() -> {
@@ -14102,11 +14130,8 @@ public final class InWorldGameplayHarness {
             return fixture.loaded(serverMenu());
         }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && fixture.loaded(currentSession().menu()),
                 () -> capture(label + "-loaded"), 12);
-        if (fixture == KitchenFixture.ELECTRIC_OVEN) add(label + "-energy", () -> {
-            var point = projectedPoint(new DesktopWindowBounds(173, 22, 18, 70), -1);
-            hudPointerAt(point[0], point[1]);
-            call(screen(), "mouseMoved", point[0], point[1]);
-        }, () -> true, () -> capture(label + "-energy"), 10);
+        if (fixture == KitchenFixture.ELECTRIC_OVEN) add(label + "-energy", InWorldGameplayHarness::hoverOvenEnergy,
+                () -> true, () -> capture(label + "-energy"), 10);
         add(label + "-pickup", () -> clickSlot(fixture.slot, left()), () -> carried() == 3, () -> {}, 6);
         add(label + "-return", () -> clickSlot(fixture.slot, left()), () -> carried() == 0
                 && fixture.loaded(currentSession().menu()), () -> {}, 6);
@@ -14117,6 +14142,8 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 0 && !currentSession().menu().getSlot(fixture.slot).hasItem(), () -> {}, 6);
         add(label + "-verify", () -> server(() -> fixture.transferred(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-transfer", Boolean.TRUE.equals(task.join())), 4);
+        if (fixture == KitchenFixture.ELECTRIC_OVEN && ElectricOven.supported(VersionInfo.MINECRAFT_VERSION))
+            electricOven(label);
         if (fixture == KitchenFixture.OVEN) {
             add(label + "-bake", () -> server(() -> {
                 KitchenFixture.bake(serverMenu(), player());

@@ -781,6 +781,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(label + "-reopened" for label in kitchen.PERSISTENT)
         required.update(label + "-persisted" for label in kitchen.PERSISTENT)
         required.add("kitchen-oven-server-output")
+        if mc in kitchen.PACKS:
+            frames.update(kitchen.POWERED)
+            required.add("kitchen-electric_oven-server-power")
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "server-transfer"))
     elif scenario == "neural":
         menus = set(neural.blocks(mc)) | set(neural.ITEMS)
