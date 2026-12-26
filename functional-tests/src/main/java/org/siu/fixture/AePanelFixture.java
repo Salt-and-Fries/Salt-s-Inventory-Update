@@ -52,6 +52,23 @@ public final class AePanelFixture {
                 && slot(menu, 18).isActive() == (page == 1);
     }
 
+    public boolean intactConfigRows(AbstractContainerMenu menu) {
+        try {
+            var field = menu.getClass().getDeclaredField("CONFIG_PATTERN");
+            field.setAccessible(true);
+            var rows = (Object[]) field.get(null);
+            var slots = menu.getClass().getMethod("getSlots", field.getType().getComponentType());
+            if (rows.length != 4) return false;
+            for (var row : rows) {
+                var group = (List<?>) slots.invoke(menu, row);
+                if (group.size() != 9 || group.stream().distinct().count() != 9) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect ExtendedAE config rows", failure);
+        }
+    }
+
     public int count() { return samples.length; }
 
     public void supply(ServerLevel level, ServerPlayer player, BlockPos pos, String version, Function<String, Item> registry) {

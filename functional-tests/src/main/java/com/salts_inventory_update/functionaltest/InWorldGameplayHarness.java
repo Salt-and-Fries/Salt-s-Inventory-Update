@@ -8426,6 +8426,7 @@ public final class InWorldGameplayHarness {
             add(phase, () -> server(() -> panel.verify(serverLevel(), origin, player(), serverMenu(),
                     player().inventoryMenu.getCarried(), installed, page)), InWorldGameplayHarness::taskDone, () -> {
                 check(phase + "-server", Boolean.TRUE.equals(task.join()));
+                if (panel.hasSecondPage()) check(phase + "-config-rows", panel.intactConfigRows(currentSession().menu()));
                 capture(phase);
             }, 6);
         }

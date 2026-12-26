@@ -1683,6 +1683,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.FABRIC_CHECKS)
         frames.update(ae2.powered_panels(menus))
         required.update(label + "-server" for label in ae2.powered_panels(menus))
+        if "ae2-ex_interface" in menus:
+            required.update(("ae2-ex_interface-loaded-config-rows", "ae2-ex_interface-page-two-config-rows"))
         frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc))
@@ -1693,6 +1695,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.checks(mc))
         frames.update(ae2.powered_panels(menus))
         required.update(label + "-server" for label in ae2.powered_panels(menus))
+        if "ae2-ex_interface" in menus:
+            required.update(("ae2-ex_interface-loaded-config-rows", "ae2-ex_interface-page-two-config-rows"))
     elif scenario == "ftb":
         menus = set()
         captures, checks = ftb.evidence(mc, loader)
