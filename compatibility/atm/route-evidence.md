@@ -61,6 +61,37 @@ The scanner retains other entries from the same file and reports incomplete
 members as failures. These diagnostics describe the distributed bytes. They
 do not establish a Minecraft world generation failure.
 
+## Shared, native and uncertain archive ownership
+
+The three runs below used `2d7df3f28`. Each job read the publisher files
+and their bundled JARs without loading mod classes. The source index
+[route-files.csv](route-files.csv) keeps one line per URL in each scope.
+A file can serve several targets and ten entries recur across scopes. The
+1,820 records represent 1,810 distinct upstream URLs. Each listed target
+is associated with its upstream file. An embedded-only target uses its
+carrier, and companion listings use their own publisher IDs.
+
+| Audit | Target rows | Files including pack releases | Nested archives | Classes including nested | GitHub |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Native | 736 | 719 | 572 | 261,695 | [51936214415](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936214415) |
+| Shared | 892 | 895 | 439 | 203,255 | [51936217633](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936217633) |
+| Inspect | 204 | 206 | 72 | 25,141 | [51936221307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936221307) |
+
+A hit is a lead. For instance, FastSuite's test menus are not evidence
+of a player opening a new FastSuite inventory. The reader counts matching
+members per signal and records class names referencing menu types, menu
+providers, menu registries or container screens. It includes mapped and
+intermediary names. An empty owner list cannot rule out an inherited menu,
+reflection, a data pack, or a change to a host's input. Check these against
+the owning mod, scripts and actual gameplay. The [progress ledger](progress.csv)
+tracks acceptance independently from this index.
+
+To refresh an archive report, dispatch the `packaged` profile
+`inspect-routes-native`, `inspect-routes-shared` or `inspect-routes-inspect`.
+The runner writes individual evidence to `inspection.json` and compares
+downloaded SHA-512 values to the stored receipts. Investigate any mismatch
+against the publisher and the original pack before replacing a pin.
+
 ## Implications for the original audit
 
 - [Publisher structure checks](landmarks.md) cover Explorify, Structory,

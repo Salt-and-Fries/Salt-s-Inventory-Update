@@ -4,6 +4,7 @@ Only names, sizes, digests and reference evidence leave the job. Never import
 publisher code or extract archive paths. Hits require human inspection. A
 clean scan alone cannot rule out an inherited UI or reflective behavior.
 """
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import gzip
@@ -201,8 +202,11 @@ def requests(scope=None):
             url = "https://www.curseforge.com/minecraft/mc-mods/" + pin["project"] + "/files/" + key
             sources.setdefault(url, dict(pin=pin, targets=[]))["targets"].append(name)
     if scope:
-        for entry in sources.values():
+        with CATALOG.with_name("route-files.csv").open(encoding="utf8") as handle:
+            hashes = {row["upstream"]: row["sha512"] for row in csv.DictReader(handle) if row["scope"] == scope}
+        for url, entry in sources.items():
             entry["owners"] = True
+            entry["expected_hash"] = hashes[url]
     return sources
 
 
@@ -264,7 +268,7 @@ def audit(entry):
         try:
             result = inspect(download(pin, attempt), owners=entry.get("owners", False))
             if entry.get("expected_hash", result["sha512"]) != result["sha512"]:
-                raise ValueError("Release differs from inspection.csv")
+                raise ValueError("Release differs from the recorded inspection digest")
             return dict(project=pin["project"], targets=entry["targets"], **result)
         except (URLError, HTTPException, OSError, BadZipFile, ValueError, EOFError, zlib.error) as exc:
             if attempt == 2:
@@ -272,7 +276,33 @@ def audit(entry):
             time.sleep(2 ** attempt)
 
 
-def write_evidence(sources, handle, sha):
+CONTAINER = re.compile(r"(?:^|/)(?:AbstractContainerScreen|AbstractContainerMenu|MenuProvider|MenuType|MenuScreens|"
+                       r"class_(?:1703|3916|3917|465|3929))$")
+
+
+def archive_tree(node):
+    yield node
+    for child in node["bundled"].values():
+        yield from archive_tree(child)
+
+
+def route_record(scope, url, release):
+    """Retain candidate owner names and counts after the full job artifact expires."""
+    nodes = list(archive_tree(release))
+    signals, containers = Counter(), set()
+    for node in nodes:
+        for group, hits in node["hits"].items():
+            signals[group] += len(hits)
+        for name, refs in node["references"].items():
+            if name.endswith(".class") and any(CONTAINER.search(ref) for ref in refs):
+                containers.add(name[:-6].split("/")[-1])
+    return dict(scope=scope, project=release["project"], upstream=url, targets=" ".join(release["targets"]),
+                sha512=release["sha512"], classes=sum(x["classes"] for x in nodes), bundled=len(nodes) - 1,
+                signals=" ".join(f"{name}={n}" for name, n in sorted(signals.items())),
+                containers=" ".join(sorted(containers)))
+
+
+def write_evidence(sources, handle, sha, *, scope=None, records=None):
     # Do not hold an entire loader catalog and its nested class references in
     # memory while waiting for a slow CDN. Only the current batch is retained.
     missing, damaged = [], []
@@ -288,6 +318,8 @@ def write_evidence(sources, handle, sha):
                 handle.write(json.dumps(url) + ":" + json.dumps(result, separators=(",", ":")))
                 if "error" in result:
                     missing.append(url)
+                elif scope:
+                    records.append(route_record(scope, url, result))
                 if count := unreadable(result):
                     damaged.append((result["project"], result["targets"], count))
     handle.write("}}\n")
@@ -302,13 +334,20 @@ def main():
     options.add_argument("--passive", action="store_true")
     options.add_argument("--scope", choices=("native", "shared", "inspect"))
     args = parser.parse_args()
-    sources = requests(args.scope.title() if args.scope else None)
+    scope = args.scope.title() if args.scope else None
+    sources = requests(scope)
     if args.passive:
         sources = passive_sources(sources)
     folder = Path("build/ci-reports")
     folder.mkdir(parents=True, exist_ok=True)
+    records = []
     with (folder / "inspection.json").open("w", encoding="utf8") as handle:
-        missing, damaged = write_evidence(sources, handle, os.environ["GITHUB_SHA"])
+        missing, damaged = write_evidence(sources, handle, os.environ["GITHUB_SHA"], scope=scope, records=records)
+    if records:
+        with (folder / "route-files.csv").open("w", encoding="utf8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=list(records[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(sorted(records, key=lambda record: record["upstream"]))
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as report:
         print(f"Scanned {len(sources)-len(missing)} of {len(sources)} publisher files. "
               "This is static inspection. No gameplay was exercised.", file=report)

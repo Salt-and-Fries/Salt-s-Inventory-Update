@@ -123,6 +123,33 @@ class ArchiveInspectionTest(unittest.TestCase):
                         self.assertLessEqual(int(entry["pin"]["bytes"]), inspect_ui.MAX_DOWNLOAD)
         self.assertTrue(any("atm11" in item["targets"] for item in catalogs["Native"].values()))
 
+    def test_carrier_metadata_and_digests_match_each_scope(self):
+        with inspect_ui.CATALOG.with_name("route-files.csv").open(encoding="utf8") as handle:
+            records = list(csv.DictReader(handle))
+        for scope in ("Native", "Shared", "Inspect"):
+            sources = inspect_ui.requests(scope)
+            selected = [row for row in records if row["scope"] == scope]
+            self.assertCountEqual([row["upstream"] for row in selected], list(sources))
+            for row in selected:
+                source = sources[row["upstream"]]
+                self.assertEqual(source["pin"]["project"], row["project"])
+                self.assertCountEqual(source["targets"], row["targets"].split())
+                self.assertRegex(source["expected_hash"], r"^[a-f0-9]{128}$")
+                if "sha512" in source["pin"]:
+                    self.assertEqual(source["pin"]["sha512"], row["sha512"])
+
+    def test_nested_candidate_owners_have_a_reproducible_summary(self):
+        node = dict(classes=1, bundled={}, hits={"menu": {"Widget.class": "MenuType"}},
+                    references={"x/Widget.class": ["net/minecraft/world/inventory/MenuType"]})
+        root = dict(classes=2, bundled={"shared.jar": node}, hits={"menu": {"Slots.class": "Container"}},
+                    references={"y/Slots.class": ["net/minecraft/class_1703"],
+                                "Equipment.class": ["net/minecraft/world/entity/EquipmentSlot"]},
+                    sha512="a" * 128, project="host", targets=["atm10"])
+        record = inspect_ui.route_record("Shared", "example", root)
+        self.assertEqual(record["signals"], "menu=2")
+        self.assertEqual(record["containers"], "Slots Widget")
+        self.assertEqual((record["classes"], record["bundled"]), (3, 1))
+
     def test_stream_carries_errors_and_nested_damage_across_batches(self):
         sources = {f"file-{n}": {"project": str(n), "targets": ["atm10"]} for n in range(33)}
         sources["file-15"]["error"] = "offline"
