@@ -1,7 +1,11 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -19,6 +23,20 @@ public final class BiblioFixture {
     public static final String BOOK = "bibliocraft:slotted_book";
 
     private BiblioFixture() {}
+
+    // A click on the shelf face swaps items in the world, even for
+    // two empty stacks in 1.6.x. Sneak to open its full inventory.
+    public static boolean crouch(String id) {
+        return id.equals(LABEL) || id.equals("bibliocraft:oak_potion_shelf") || id.equals("bibliocraft:oak_tool_rack")
+                || id.equals("bibliocraft:oak_shelf");
+    }
+
+    // The stand reserves every horizontal face for swapping gear.
+    public static BlockHitResult stand(Minecraft client, BlockPos upper) {
+        var bounds = client.level.getBlockState(upper).getShape(client.level, upper).bounds();
+        var top = new Vec3(upper.getX() + 0.5, upper.getY() + bounds.maxY, upper.getZ() + 0.5);
+        return new BlockHitResult(top, Direction.UP, upper, false);
+    }
 
     public static String sample(String block) {
         return switch (block) {

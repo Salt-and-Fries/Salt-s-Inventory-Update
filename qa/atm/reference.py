@@ -1232,6 +1232,8 @@ def verify(plan, expected, output):
                                   else "com.refinedmods.refinedstorage.screen.grid.GridScreen")
     if plan["scenario"] == "rsclassic":
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
+    if plan["scenario"] in ("biblio", "biblionext"):
+        item_screens.update({source: required[label] for label, source in client.biblio.ITEMS.items()})
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":

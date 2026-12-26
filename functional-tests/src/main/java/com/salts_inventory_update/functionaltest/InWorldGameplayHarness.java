@@ -4194,7 +4194,7 @@ public final class InWorldGameplayHarness {
                     () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
             return;
         }
-        boolean crouch = blockId.equals(BiblioFixture.LABEL) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = BiblioFixture.crouch(blockId) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -4239,6 +4239,7 @@ public final class InWorldGameplayHarness {
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
                         : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
+                        : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
                         : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)

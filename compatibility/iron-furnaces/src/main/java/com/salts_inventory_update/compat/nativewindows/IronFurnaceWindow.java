@@ -50,7 +50,7 @@ public record IronFurnaceWindow(boolean heater, boolean modern)
             int top = Math.max(-context.windowY(), Math.min(8,
                     viewport.getGuiScaledHeight() - context.windowY() - drawer.height()));
             plan.exterior("settings", drawer, x, top);
-            if (open) {
+            if (open || flip && !modern) {
                 // The original inventory covered this unfinished edge. Borrow
                 // the furnace's own right bevel, clear of the augment toggle.
                 int rail = drawer.height() - 3;

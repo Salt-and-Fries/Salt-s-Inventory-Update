@@ -5028,7 +5028,7 @@ final class NativeReference {
                     })));
             steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
         }
-        boolean crouch = id.equals(BiblioFixture.LABEL) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = BiblioFixture.crouch(id) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
@@ -5087,11 +5087,13 @@ final class NativeReference {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
                 return;
             }
-            var station = name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
+            var station = name.equals("bc-fancy_armor_stand") ? origin.above()
+                    : name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
             var hit = extreme != null ? extreme.hit(origin)
                     : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
+                    : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
                     : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
