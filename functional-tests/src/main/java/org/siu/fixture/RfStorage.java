@@ -12,7 +12,8 @@ import net.minecraft.world.level.Level;
 
 /** Exercise the actual module, lock button and virtual rows of Modular Storage. */
 public enum RfStorage {
-    TAKE(9), INSTALL("installed"), LOCK("locked"), PICKUP(10), DEPOSIT("stored"),
+    TAKE(9), INSTALL("installed"), LOCK("locked"), PICK_APPLES(11), STORE_APPLES(-1),
+    PICKUP(10), DEPOSIT("stored"),
     FILTER("filtered"), WITHDRAW(-1), RETURN(10, "returned");
 
     public static final String MODULE = "rftoolsstorage:storage_module1";
@@ -32,11 +33,13 @@ public enum RfStorage {
     public static void seed(Player player, Item module) {
         player.getInventory().setItem(9, new ItemStack(module));
         player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 7));
+        player.getInventory().setItem(11, new ItemStack(Items.APPLE, 3));
         player.inventoryMenu.broadcastFullState();
     }
 
     public static boolean seeded(Player player, Item module) {
-        return player.getInventory().getItem(9).is(module) && diamonds(player.getInventory().getItem(10));
+        return player.getInventory().getItem(9).is(module) && diamonds(player.getInventory().getItem(10))
+                && apples(player.getInventory().getItem(11));
     }
 
     public Slot source(AbstractContainerMenu menu) {
@@ -68,7 +71,8 @@ public enum RfStorage {
             case INSTALL -> new Point(card.x + 8, card.y + 8);
             case LOCK -> new Point(card.x + 8, card.y + 44);
             case FILTER -> new Point(50, card.y + 8);
-            case DEPOSIT, WITHDRAW -> new Point(14, 12);
+            case STORE_APPLES, WITHDRAW -> new Point(14, 12);
+            case DEPOSIT -> new Point(14, 28);
             default -> throw new IllegalStateException("Expected a player slot");
         };
     }
@@ -81,18 +85,29 @@ public enum RfStorage {
         try {
             if (tile == null || (boolean) tile.getClass().getMethod("isLocked").invoke(tile) != (this != INSTALL))
                 return false;
-            if (this == FILTER && !QUERY.equals(tile.getClass().getMethod("getFilter").invoke(tile))) return false;
+            if ((this == FILTER || this == WITHDRAW || this == RETURN)
+                    && !QUERY.equals(tile.getClass().getMethod("getFilter").invoke(tile))) return false;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Modular Storage state", failure);
         }
-        var stack = menu.getSlot(3).getItem(); // first backing cell after the three card sockets
+        // The search hides cell 3. A click on the first visible row must now
+        // withdraw cell 4 and leave all three apples untouched.
+        var first = menu.getSlot(3).getItem();
+        var second = menu.getSlot(4).getItem();
+        int fruit = player.getInventory().countItem(Items.APPLE);
         int count = player.getInventory().countItem(Items.DIAMOND);
         return switch (this) {
-            case INSTALL, LOCK, RETURN -> carried == 0 && stack.isEmpty() && count == 7;
-            case PICKUP, WITHDRAW -> carried == 7 && stack.isEmpty() && count == 0;
-            case DEPOSIT, FILTER -> carried == 0 && diamonds(stack) && count == 0;
+            case INSTALL, LOCK -> carried == 0 && first.isEmpty() && second.isEmpty() && fruit == 3 && count == 7;
+            case PICK_APPLES -> carried == 3 && first.isEmpty() && second.isEmpty() && fruit == 0 && count == 7;
+            case STORE_APPLES, RETURN -> carried == 0 && apples(first) && second.isEmpty() && fruit == 0 && count == 7;
+            case PICKUP, WITHDRAW -> carried == 7 && apples(first) && second.isEmpty() && fruit == 0 && count == 0;
+            case DEPOSIT, FILTER -> carried == 0 && apples(first) && diamonds(second) && fruit == 0 && count == 0;
             case TAKE -> false;
         };
+    }
+
+    private static boolean apples(ItemStack stack) {
+        return stack.is(Items.APPLE) && stack.getCount() == 3;
     }
 
     private static boolean diamonds(ItemStack stack) {
