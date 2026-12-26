@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -133,13 +134,9 @@ public final class FurnitureHud {
     }
 
     public void attack(Minecraft mc) {
-        try {
-            var method = Minecraft.class.getDeclaredMethod("startAttack");
-            method.setAccessible(true);
-            method.invoke(mc);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot issue the wrench attack", failure);
-        }
+        // Fabric dispatches ClientPreAttackCallback during key handling, before
+        // startAttack. The isolated client uses the default attack binding.
+        KeyMapping.click(mc.options.keyAttack.getDefaultKey());
     }
 
     public boolean finish(ServerPlayer player, Level level) {
