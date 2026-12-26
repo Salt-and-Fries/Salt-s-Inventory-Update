@@ -30,6 +30,7 @@ ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
 VISITS = ("1.21.1", "26.1.2")
+PEER_CHECKS = ("peer-owner", "allowlisted", "peer-open", "peer-revoked", "peer-blocked")
 DISGUISE = "sc-held-disguise_module"
 VISIT_FRAMES = {**dict.fromkeys((DISGUISE + "-" + state for state in
                                 ("second", "edited", "first", "restored")), DISGUISE),

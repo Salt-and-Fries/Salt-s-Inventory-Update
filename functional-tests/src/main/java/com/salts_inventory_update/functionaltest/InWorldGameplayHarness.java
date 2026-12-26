@@ -11373,7 +11373,10 @@ public final class InWorldGameplayHarness {
                         VersionInfo.MINECRAFT_VERSION), vehicle::open, 8, Items.DIAMOND, 11);
             return;
         }
-        if (SCENARIO.equals("security")) securityBoat();
+        if (SCENARIO.equals("security")) {
+            securityBoat();
+            if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) securityGuest(null);
+        }
         if (SCENARIO.equals("keypads")) {
             for (var device : KeypadFixture.values()) keypad(device);
             return;
@@ -15941,6 +15944,63 @@ public final class InWorldGameplayHarness {
                     check(name + "-released",
                             !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                 }, 7);
+        if (!device.portable() && SecurityVisit.applies(version)) securityGuest(device);
+    }
+
+    // A second server identity owns the device. All use actions still travel through the connected client.
+    private static void securityGuest(KeypadFixture device) {
+        String name = device == null ? "sc-keycard_reader" : device.label;
+        String id = device == null ? "securitycraft:keycard_reader" : device.id;
+        String menu = device == null ? "securitycraft:keycard_setup" : device.menu();
+        String version = VersionInfo.MINECRAFT_VERSION;
+        Runnable open = () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin));
+        add(name + "-peer", () -> server(() -> {
+            if (device == null) OwnedDeviceFixture.place(player(), serverLevel(), origin, id,
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), version,
+                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+            return SecurityVisit.transfer(serverLevel(), player(), origin);
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", id)
+                && mc.player.getMainHandItem().isEmpty(), () -> check(name + "-peer-owner", Boolean.TRUE.equals(task.join())), 9);
+        if (device == null) {
+            add(name + "-unlisted", open, () -> true,
+                    () -> check(name + "-unlisted-blocked", sessions().isEmpty() && nativeScreen() == null
+                            && mc.player.containerMenu == mc.player.inventoryMenu), 10);
+        } else {
+            add(name + "-challenge", open, () -> sessions().isEmpty() && device.prompt(nativeScreen(), false),
+                    () -> capture(name + "-challenge"), 8);
+            add(name + "-passcode", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
+                    && sessions().get(0).menu().getType() == registryValue("MENU", menu)
+                    && device.cooked(sessions().get(0).menu(), mc.player), () -> capture(name + "-passcode"), 8);
+            add(name + "-passcode-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        }
+        add(name + "-allow", () -> server(() -> SecurityVisit.list(player(), origin, version,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module"), false)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-allowlisted", Boolean.TRUE.equals(task.join())), 5);
+        add(name + "-allowlisted-open", open, () -> sessions().size() == 1
+                && sessions().get(0).menu().getType() == registryValue("MENU", menu)
+                && (device == null || device.cooked(sessions().get(0).menu(), mc.player)), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(name + "-peer-open", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
+            capture(name + "-allowed");
+        }, 9);
+        add(name + "-deny", () -> server(() -> {
+            var openMenu = serverMenu();
+            return openMenu.stillValid(player()) && (device == null || device.cooked(openMenu, player()))
+                    && SecurityVisit.list(player(), origin, version,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module"), true)
+                    && !openMenu.stillValid(player());
+        }), () -> taskDone() && sessions().isEmpty(),
+                () -> check(name + "-peer-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+        add(name + "-denylisted-open", open, () -> true, () -> {}, 10);
+        add(name + "-denied", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), active -> true)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-peer-blocked", Boolean.TRUE.equals(task.join())
+                        && sessions().isEmpty() && (nativeScreen() == null || nativeScreen() == screen())
+                        && mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0), 6);
     }
 
     private static void securityBoat() {

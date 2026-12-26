@@ -1,6 +1,5 @@
 package org.siu.fixture;
 
-import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -36,13 +35,7 @@ public final class DimNetwork {
     }
 
     private static ServerPlayer peer(ServerLevel level, ServerPlayer user) throws ReflectiveOperationException {
-        var profile = GameProfile.class.getConstructor(UUID.class, String.class).newInstance(GUEST, "DimStoragePeer");
-        var peer = (ServerPlayer) Class.forName("net.neoforged.neoforge.common.util.FakePlayerFactory")
-                .getMethod("get", ServerLevel.class, GameProfile.class).invoke(null, level, profile);
-        peer.setPos(user.getX(), user.getY(), user.getZ());
-        if (!peer.getUUID().equals(GUEST) || user.getUUID().equals(GUEST))
-            throw new IllegalStateException("Expected distinct server players");
-        return peer;
+        return ServerPeer.at(level, user, GUEST, "DimStoragePeer");
     }
 
     public static boolean access(ServerLevel level, ServerPlayer player, AbstractContainerMenu menu, boolean shared) {

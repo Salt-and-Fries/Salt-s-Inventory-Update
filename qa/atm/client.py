@@ -559,6 +559,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for label in menus - {"lock-briefcase"}:
             required.update(label + "-" + step for step in ("book-open", "book-close", "book-owner", "cooked"))
             frames.add(label + "-book")
+            if mc in security.VISITS:
+                frames.update(label + "-" + step for step in ("challenge", "passcode", "allowed"))
+                required.update(label + "-" + step for step in security.PEER_CHECKS)
     elif scenario == "security":
         menus = set(security.BLOCKS) | set(security.ITEMS)
         frames.update({"security-boat", "security-boat-active", "sc-held-disguise_module-loaded"})
@@ -576,6 +579,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(label + "-active" for label in security.ACTIVE)
         if mc in security.VISITS:
             frames.update(security.VISIT_FRAMES)
+            frames.add("sc-keycard_reader-allowed")
+            required.add("sc-keycard_reader-unlisted-blocked")
+            required.update("sc-keycard_reader-" + step for step in security.PEER_CHECKS)
             frames.update(("disguise-scale-3", "disguise-scale-2"))
             required.update(("disguise-scale-3-retained", "disguise-scale-2-retained",
                              "disguise-restored", "disguise-server", "scanner-field-server"))

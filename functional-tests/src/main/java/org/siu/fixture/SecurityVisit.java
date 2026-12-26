@@ -1,9 +1,13 @@
 package org.siu.fixture;
 
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -14,9 +18,36 @@ import net.minecraft.world.phys.Vec3;
 /** Security Craft's paired devices and six-property editor on the two pack versions. */
 public final class SecurityVisit {
     public static final String SAMPLE = "minecraft:brown_mushroom_block";
+    private static final UUID OWNER = UUID.fromString("bc601b67-86f0-4d03-8d3b-4f88307a07bb");
 
     public static boolean applies(String version) {
         return version.equals("1.21.1") || version.equals("26.1.2");
+    }
+
+    public static boolean transfer(ServerLevel level, ServerPlayer player, BlockPos position) {
+        try {
+            var peer = ServerPeer.at(level, player, OWNER, "SecurityPeer");
+            var device = level.getBlockEntity(position);
+            var ownable = Class.forName("net.geforcemods.securitycraft.api.IOwnable");
+            var owned = ownable.getMethod("isOwnedBy", Entity.class);
+            if (!(boolean) owned.invoke(device, player)) return false;
+            ownable.getMethod("setOwner", String.class, String.class)
+                    .invoke(device, peer.getUUID().toString(), peer.getName().getString());
+            return (boolean) owned.invoke(device, peer) && !(boolean) owned.invoke(device, player)
+                    && !(boolean) device.getClass().getMethod("isAllowed", Entity.class).invoke(device, player)
+                    && !(boolean) device.getClass().getMethod("isDenied", Entity.class).invoke(device, player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot make the connected user a Security Craft guest", failure);
+        }
+    }
+
+    public static boolean list(ServerPlayer player, BlockPos position, String version, Item module, boolean deny) {
+        try {
+            var device = player.level().getBlockEntity(position);
+            return OwnedDeviceFixture.listGuest(player, device, version, module, deny);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot update the Security Craft guest list", failure);
+        }
     }
 
     private static Object selector(Object screen) throws ReflectiveOperationException {
