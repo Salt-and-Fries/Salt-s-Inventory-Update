@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 
-from . import biblio, catalog, createfly, decor, fabric, performance
+from . import biblio, catalog, createfly, decor, fabric, performance, waystones
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
@@ -30,7 +30,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "infinity-1.20.1", "infinity-1.21.1", "infinity-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
-            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
+            *(f"waystones-{mc}" for mc in waystones.PINS), "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
@@ -80,27 +80,6 @@ def powah_fixture(version, game):
     return pin[loader_for(version)], {"powah": pin["powah"]}, pin["files"]
 
 
-def waystones_fixture(version, game):
-    # Both full packs deliberately leave the button off. Change only this isolated fixture.
-    source, expected = {
-        "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
-        "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),
-    }[version]
-    lock = pack.read_lock(source)
-    pins = {f["path"]: f for f in lock["files"]}
-    selection = [pins[f"mods/{mod}-neoforge-{version}-{release}.jar"] for mod, release in expected.items()]
-    for item in selection:
-        pack.download(item, game)
-    config = game / "config/waystones-common.toml"
-    config.parent.mkdir()
-    # 21.1.48 treats lowercase "any" as a named destination. 26.1.2 accepts either case.
-    mode = "ANY" if version == "1.21.1" else "any"
-    config.write_text(f'[inventoryButton]\ninventoryButton = "{mode}"\ninventoryButtonX = 58\ninventoryButtonY = 60\n'
-                      'creativeInventoryButtonX = 82\ncreativeInventoryButtonY = 27\n', encoding="utf-8")
-    write(EVIDENCE / "waystones-fixtures.json", {"source": source, "files": selection, "mode": mode})
-    return version, lock["neoforge"], expected
-
-
 def loader_for(version):
     return "forge" if version == "1.20.1" else "neoforge"
 
@@ -113,6 +92,8 @@ def prepare(profile, directory, *, reference=False):
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
+    if scenario == "waystones":
+        mode = waystones.configure(version, game)
     if profile in fabric.PROFILES:
         data, expected = fabric.stage(version, scenario, directory)
         fixture = directory / "fixture.json"
@@ -124,7 +105,13 @@ def prepare(profile, directory, *, reference=False):
         record = json.loads(staging.read_bytes())
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
-        mc, runtime, expected = waystones_fixture(version, game)
+        mc = version
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = waystones.stage(version, loader, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = receipt["artifacts"]
+        write(EVIDENCE / "waystones-fixtures.json", {**receipt, "mode": mode})
     elif scenario in ("aetherii", "energized"):
         mc = version
         runtime, expected, receipt = (aetherii if scenario == "aetherii" else energized).stage(game)
@@ -1345,7 +1332,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(vehicle_checks)
     elif scenario == "waystones":
         menus = set()
-        frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative"})
+        frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative",
+                       "waystones-named", "waystones-nearest"})
+        required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel"})
+        required.update(f"waystones-{mode}-{phase}" for mode in ("named", "nearest")
+                        for phase in ("button", "target", "action", "position"))
         required.update({"waystones-native-hover", "waystones-launcher-position", "waystones-launcher-hover",
                          "waystones-restore-native-widget", "waystones-right-click-ignored", "waystones-native-menu",
                          "waystones-server-menu", "waystones-dismiss", "waystones-creative-offset",

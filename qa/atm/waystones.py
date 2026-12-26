@@ -1,0 +1,63 @@
+"""Original pack pins and matching Waystones releases for the isolated launcher checks."""
+import json
+from pathlib import Path
+
+from . import fabric, kitchen, pack
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PACKS = {
+    "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
+    "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),
+}
+
+
+def files(mc, loader):
+    # Balm has the same publisher and release pins as Cooking for Blockheads.
+    balm, = (pin for pin in kitchen.PINS[mc][loader] if pin["filename"].startswith("balm-"))
+    return [balm, *PINS[mc][loader]]
+
+
+def configure(mc, game):
+    # Full packs deliberately leave this off. Only change the disposable fixture.
+    legacy = mc == "1.20.1"
+    normal = "warpButton" if legacy else "inventoryButton"
+    creative = "creativeWarpButton" if legacy else "creativeInventoryButton"
+    # 21.1.48 and older treat lowercase "any" as a named destination.
+    mode = "ANY" if mc in ("1.20.1", "1.21.1") else "any"
+    config = game / "config/waystones-common.toml"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(f'[inventoryButton]\ninventoryButton = "{mode}"\n{normal}X = 58\n{normal}Y = 60\n'
+                      f'{creative}X = 82\n{creative}Y = 27\n', encoding="utf-8")
+    return mode
+
+
+def stage(mc, loader, destination):
+    if mc in PACKS:
+        source, expected = PACKS[mc]
+        lock = pack.read_lock(source)
+        pins = {f["path"]: f for f in lock["files"]}
+        selection = [pins[f"mods/{mod}-neoforge-{mc}-{release}.jar"] for mod, release in expected.items()]
+        for item in selection:
+            pack.download(item, destination)
+        return lock["neoforge"], expected, {"source": source, "files": selection}
+
+    runtime = "47.4.0"
+    if loader == "neoforge":
+        target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                   if t["minecraft"] == mc and t["loader"] == loader)
+        runtime = target["qa_runtime"]["neoforge"]
+    mods = destination / "mods"
+    mods.mkdir(parents=True, exist_ok=True)
+    expected, artifacts = {}, []
+    for pin in files(mc, loader):
+        name = pin["filename"]
+        mod, platform, version, release = name.removesuffix(".jar").split("-", 3)
+        if (platform, version) != (loader, mc) or mod not in ("balm", "waystones", "shogi"):
+            raise ValueError("Unexpected Waystones archive " + name)
+        fabric.download(pin, mods / name)
+        expected[mod] = release
+        source = "curseforge" if pin.get("curseforge") else "maven.modrinth"
+        artifacts.append({"coordinate": f"{source}:{pin['project_id']}:{pin['version_id']}",
+                          "filename": name, "path": str(mods / name), "sha512": pin["sha512"]})
+    return runtime, expected, {"source": "publisher", "artifacts": artifacts}
+

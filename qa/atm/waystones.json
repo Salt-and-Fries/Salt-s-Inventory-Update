@@ -1,0 +1,144 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-1.20.1-14.1.21.jar",
+        "project_id": "245755",
+        "sha512": "8cef799b2d6af0740b019f7ed4e1191367613b842f762ab4086a0576b6e15be54a090b51fba39be37bf872b3d7d7235c592cf99243ba93a80b999d89d566a690",
+        "size": 538364,
+        "version_id": "8837049"
+      }
+    ],
+    "forge": [
+      {
+        "curseforge": true,
+        "filename": "waystones-forge-1.20.1-14.1.21.jar",
+        "project_id": "245755",
+        "sha512": "3798eef2f81c2f6066d9dc2dc22bbe9d1c4b62d5aa494c592ffe67ee7f4fb8021361505b3c0b1358d4f9af27e50b1f12d29afb3b4b0b362b5ab227e8be171047",
+        "size": 536782,
+        "version_id": "8849482"
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-1.21.1-21.1.48.jar",
+        "project_id": "245755",
+        "sha512": "461d691cb2569f0b32d340528b177e47438d66bfcaf8b5289b61ddcd429b9b9b0c8dbe40225cbda5321f90ae8719d92bee5c38c794377936540ae5820fb56716",
+        "size": 1284831,
+        "version_id": "10031523"
+      }
+    ]
+  },
+  "1.21.11": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-1.21.11-21.11.9.jar",
+        "project_id": "245755",
+        "sha512": "047049d8c97c2acdf33c9abaaa6fa2da0ac4c57f81a4961a25c3d58addc6adfcdcc793a7bf6ca1b379312ace69f48b0d7c383b5f1d4309919178632b46ded978",
+        "size": 933036,
+        "version_id": "7750278"
+      }
+    ],
+    "neoforge": [
+      {
+        "curseforge": true,
+        "filename": "waystones-neoforge-1.21.11-21.11.9.jar",
+        "project_id": "245755",
+        "sha512": "03751d2f59694cdbb74f4bb5838190682f61e1033caeec79fbc0af812027cfc956b69b59870bb5cad460520073947790e08a47613bc81146b4a8f0bdbd5ac75d",
+        "size": 907863,
+        "version_id": "7750280"
+      }
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-26.1.2-26.1.2.19.jar",
+        "project_id": "245755",
+        "sha512": "e7eb3f5d4a76cf4e11196e30eb5986965bbeeb945cda748ce7028bb9700cb6d21da74215ea7444af2d3dbb6a7fd74dd56a4578733c203b17d829fbb83b4754a4",
+        "size": 1253927,
+        "version_id": "10031722"
+      },
+      {
+        "filename": "shogi-fabric-26.1.2-26.1.2.12.jar",
+        "project_id": "bi4iCmsw",
+        "sha512": "41d890700b37fdd0987ca21d9ee38f11947ce20b8751d09440868362da0c4b53fa0ed6bb76494afcdda43f5fbe02f36e28449fb6b5c7350804c83809c6cde8cf",
+        "version_id": "u9XumgCL"
+      }
+    ]
+  },
+  "26.2": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-26.2-26.2.0.16.jar",
+        "project_id": "245755",
+        "sha512": "ac20f16aae8dd5642ac59a7f53014b67b231a7cad76c9e02fca879a5a67bb3fb2193ef48c2bdf1eea1d47c1b6ba86d2e97c4d70ccc69871abe1b42f3c77fc30e",
+        "size": 1277961,
+        "version_id": "10031914"
+      },
+      {
+        "filename": "shogi-fabric-26.2-26.2.0.8.jar",
+        "project_id": "bi4iCmsw",
+        "sha512": "87355753211cf4037ec5dda3aeb50a9d5cfe6de5839e2bba9dfcde2911a3268834a913765b6011599674cce3961314c9d8d78f2cdc242113ef36f70db0910570",
+        "version_id": "kjPMnetX"
+      }
+    ],
+    "neoforge": [
+      {
+        "curseforge": true,
+        "filename": "waystones-neoforge-26.2-26.2.0.16.jar",
+        "project_id": "245755",
+        "sha512": "033305c2a15b735307dc64d4497f37a3fb4c74569432e8e7f6b67a45a4a70c9d2399f947ef41f26525e9a0b33d04695c8bce816f508a1a20581496c458658889",
+        "size": 1234283,
+        "version_id": "10031909"
+      },
+      {
+        "filename": "shogi-neoforge-26.2-26.2.0.8.jar",
+        "project_id": "bi4iCmsw",
+        "sha512": "33595503f864d98b95e94660cac67b5fdf7a296dd62cbc663d5df4d1dd102fbca770751efd2617ae8bd2e1fe6f3365f5c02e214dc155f0cebc8407eef646a32e",
+        "version_id": "UCEWNmEF"
+      }
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {
+        "curseforge": true,
+        "filename": "waystones-fabric-26.3-26.3.0.4.jar",
+        "project_id": "245755",
+        "sha512": "c2cbe8734ecbcb7e9240f0eea559a2e225a65e79f1a9b7af4e8ee9f5557802d06aa839394d109b0fae6b94b075e602b79fc0484e14435e8a55cad9f6b40834e2",
+        "size": 1262628,
+        "version_id": "10031505"
+      },
+      {
+        "filename": "shogi-fabric-26.3-26.3.0.3.jar",
+        "project_id": "bi4iCmsw",
+        "sha512": "f050b6360b188a82ca7e3fbb0d00eff4c02b9b39bc991fbddcf4a3588f594887d15f6421e50d5a7452a53ec35d44ec9b325d7826f77393af9543fe3383cb142d",
+        "version_id": "9gkJoFhj"
+      }
+    ],
+    "neoforge": [
+      {
+        "curseforge": true,
+        "filename": "waystones-neoforge-26.3-26.3.0.4.jar",
+        "project_id": "245755",
+        "sha512": "2e6977b389ec4bb0472e125dc326410a68634233f4e3c9e1d821622dfae525c5987ce00b8bfd1d63aa89206a0320ba1727729c38525c7405e3f31d5e379e6f1a",
+        "size": 1226932,
+        "version_id": "10031503"
+      },
+      {
+        "filename": "shogi-neoforge-26.3-26.3.0.3.jar",
+        "project_id": "bi4iCmsw",
+        "sha512": "51e57e3f262ad3e055245486a8ea3376db42eee93024492f38554fafae6e75c966df05442ddf96369bff6c8d11415258e2bac8c7b747bb4de40885dfa8e7c05d",
+        "version_id": "wFw6qDQV"
+      }
+    ]
+  }
+}

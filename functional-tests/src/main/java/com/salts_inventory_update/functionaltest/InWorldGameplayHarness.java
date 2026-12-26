@@ -21612,8 +21612,38 @@ public final class InWorldGameplayHarness {
     private static final class WaystonesProbe {
         private final Class<?> handler = ClassFor("net.blay09.mods.waystones.client.InventoryButtonGuiHandler");
         private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
+        private final String selectorId = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                ? "waystones:waystone_selection" : "waystones:inventory_selection";
+        private static final String DESTINATION = "Courtyard";
+        private final Class<?> api = ClassFor("net.blay09.mods.waystones.api.WaystonesAPI");
+        private final Class<?> manager = ClassFor("net.blay09.mods.waystones.core.PlayerWaystoneManager");
         private Object original;
         private String originalMode;
+        private Object previousButton;
+
+        private BlockPos destination() { return origin.offset(11, 0, 0); }
+
+        private boolean activate() {
+            var pos = destination();
+            var level = serverLevel();
+            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            var stoneType = VersionInfo.MINECRAFT_VERSION.startsWith("26.")
+                    ? field(ClassFor("net.blay09.mods.waystones.api.WaystoneTypes"), "ANDESITE")
+                    : field(ClassFor("net.blay09.mods.waystones.api.WaystoneStyles"), "DEFAULT");
+            var stone = ((java.util.Optional<?>) call(api, "placeWaystone", level, pos, stoneType)).orElseThrow();
+            call(stone, "setName", VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? DESTINATION
+                    : net.minecraft.network.chat.Component.literal(DESTINATION));
+            call(manager, "activateWaystone", player(), stone);
+            return includesDestination(call(api, "getActivatedWaystones", player()));
+        }
+
+        private static String text(Object name) {
+            return name instanceof net.minecraft.network.chat.Component component ? component.getString() : name.toString();
+        }
+
+        private static boolean includesDestination(Object list) {
+            return ((java.util.Collection<?>) list).stream().anyMatch(stone -> DESTINATION.equals(text(call(stone, "getName"))));
+        }
 
         private Object widget() {
             var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
@@ -21646,7 +21676,47 @@ public final class InWorldGameplayHarness {
             return nativeScreen() != null && nativeScreen().getClass().getName().endsWith(".WaystoneSelectionScreen");
         }
 
+        private String originalNearestMode() {
+            return switch (VersionInfo.MINECRAFT_VERSION) {
+                case "1.20.1", "1.21.1" -> "NEAREST";
+                default -> "nearest";
+            };
+        }
+
+        private void confirm(String label, String mode, boolean accept) {
+            add(label + "-mode", () -> {
+                previousButton = widget();
+                server(() -> { setting(mode); return true; });
+            }, InWorldGameplayHarness::taskDone, () -> setting(mode), 2);
+            add(label + "-button", () -> {}, () -> widget() != null && widget() != previousButton, () -> {}, 5);
+            add(label + "-open", () -> clickAt(center("X"), center("Y")),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("InventoryButtonReturnConfirmScreen"),
+                    () -> {
+                        check(label + "-target", text(field(nativeScreen(), "waystoneName")).contains(DESTINATION));
+                        capture(label);
+                    }, 9);
+            add(label + "-action", () -> {
+                Object page = nativeScreen();
+                var choices = ((List<?>) call(page, "children")).stream()
+                        .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                        .map(net.minecraft.client.gui.components.Button.class::cast)
+                        .sorted(java.util.Comparator.comparingInt(b -> b.getX())).toList();
+                if (choices.size() != 2) throw new IllegalStateException("Expected the two Waystones choices");
+                var button = choices.get(accept ? 0 : 1);
+                double x = button.getX() + button.getWidth() / 2.0, y = button.getY() + button.getHeight() / 2.0;
+                mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+            }, () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                    && (mc.player.blockPosition().distSqr(destination()) < 16) == accept, () -> {}, 8);
+            add(label + "-server", () -> server(() -> player().containerMenu == player().inventoryMenu
+                    && (player().blockPosition().distSqr(destination()) < 16) == accept),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-position", Boolean.TRUE.equals(task.join())), 2);
+        }
+
         private void schedule() {
+            add("waystones-activate", () -> server(this::activate),
+                    () -> taskDone() && includesDestination(call(api, "getActivatedWaystones", mc.player)),
+                    () -> check("waystones-activated", Boolean.TRUE.equals(task.join())), 5);
             add("waystones-native-inventory", () ->
                 setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
@@ -21677,12 +21747,13 @@ public final class InWorldGameplayHarness {
             }, () -> true, () -> check("waystones-right-click-ignored", windowKind("CHARACTER") != null
                 && mc.player.containerMenu == mc.player.inventoryMenu && !selector()), 8);
             add("waystones-launch", () -> clickAt(center("X"), center("Y")), this::selector, () -> {
-                check("waystones-native-menu", mc.player.containerMenu.getType() == registryValue("MENU", "waystones:inventory_selection")
+                check("waystones-native-menu", mc.player.containerMenu.getType() == registryValue("MENU", selectorId)
                     && sessions().isEmpty());
+                check("waystones-destination", includesDestination(call(mc.player.containerMenu, "getWaystones")));
                 capture("waystones-selection");
             }, 12);
             add("waystones-authority", () -> server(() -> player().containerMenu.getType()
-                == registryValue("MENU", "waystones:inventory_selection")), InWorldGameplayHarness::taskDone,
+                == registryValue("MENU", selectorId)), InWorldGameplayHarness::taskDone,
                 () -> check("waystones-server-menu", Boolean.TRUE.equals(task.join())), 2);
             add("waystones-dismiss", () -> call(nativeScreen(), "onClose"),
                 () -> !selector() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 5);
@@ -21697,9 +21768,13 @@ public final class InWorldGameplayHarness {
                 }, 12);
             add("waystones-disabled", () -> setting(""), () -> widget() == null, () -> {}, 4);
             add("waystones-reenabled", () -> setting(originalMode), () -> widget() != null && position(52, 54), () -> {}, 4);
+            confirm("waystones-named", DESTINATION, false);
+            add("waystones-reopen-after-cancel", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 7);
+            confirm("waystones-nearest", originalNearestMode(), true);
             add("waystones-survival", () -> {
                 closeWindows();
-                server(() -> { command("gamemode survival @a"); return null; });
+                server(() -> { setting(originalMode); command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems(), () -> {}, 5);
         }
     }

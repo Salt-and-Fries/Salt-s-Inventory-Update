@@ -130,6 +130,7 @@ REFINED_TIERS = {
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
 PROFILES += ("lantern-1.21.1-fabric",)
+PROFILES += tuple(f"waystones-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
@@ -243,6 +244,11 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "waystones":
+        from . import waystones
+        files = waystones.files(mc, "fabric")
+        if mc == "26.1.2":
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "fly":
         # Enchantment Industry requires an exact Dragons Plus release. Keep them
         # with their published parent on the two releases which have both.
