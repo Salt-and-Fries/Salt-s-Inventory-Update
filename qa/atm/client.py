@@ -465,6 +465,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("restored", "server-restored", "state-restored"))
         required.update({"security-boat-menu-type", "security-boat-server", "security-boat-client",
                          "security-boat-close", "security-boat-remove"})
+        if mc not in ("1.20.1", "1.21.1"):
+            required.update(("security-boat-reopen", "security-boat-release"))
         frames.update(label + "-active" for label in security.ACTIVE)
         if mc in ("1.21.1", "26.1.2"):
             frames.update(("scanner-sample-drag", "scanner-sample-applied"))

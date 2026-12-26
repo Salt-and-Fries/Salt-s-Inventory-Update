@@ -11318,10 +11318,21 @@ public final class InWorldGameplayHarness {
         machineControls("security-boat", OwnedDeviceFixture.BOAT);
         add("security-boat-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+        boolean liveEntity = !version.equals("1.20.1") && !version.equals("1.21.1");
+        if (liveEntity) {
+            add("security-boat-crouch-again", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), () -> {}, 7);
+            add("security-boat-reopen", () -> HostedInput.interact(mc, id.get(), version),
+                    () -> sessions().size() == 1 && OwnedDeviceFixture.editingBoat(sessions().get(0).menu(),
+                            mc.level.getEntity(id.get())) && sessions().get(0).menu().getSlot(36).hasItem(),
+                    () -> mc.options.keyShift.setDown(false), 8);
+        }
         add("security-boat-remove", () -> server(() -> {
             serverLevel(player()).getEntity(id.get()).discard();
             return null;
         }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
+        if (liveEntity) add("security-boat-release", () -> {}, () -> sessions().isEmpty(),
+                InWorldGameplayHarness::closeWindows, 7);
     }
 
     private static void equipmentControls(String name, String id) {
