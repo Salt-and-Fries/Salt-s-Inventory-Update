@@ -43,9 +43,11 @@ public enum AstraFlight {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
             "summon " + entity + " " + (pos.getX() + 0.5) + " " + pos.getY() + " " + (pos.getZ() + 0.5)
                     + " {NoGravity:1b,Invulnerable:1b,OnGround:1b}");
+        // Rover radio and trunk parts share their parent's EntityType.
         var vehicles = level.getEntitiesOfClass(Entity.class, new AABB(pos).inflate(0.5),
-                e -> entity.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()));
-        if (vehicles.size() != 1) throw new IllegalStateException("Expected one " + entity);
+                e -> entity.equals(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString())
+                        && !e.getClass().getName().endsWith(".VehiclePart"));
+        if (vehicles.size() != 1) throw new IllegalStateException("Expected one " + entity + ", found " + vehicles);
         var vehicle = vehicles.get(0);
         try {
             var inventory = (Container) vehicle.getClass().getMethod("inventory").invoke(vehicle);

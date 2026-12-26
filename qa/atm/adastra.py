@@ -20,7 +20,9 @@ SLOTS = {
 }
 BLOCKS = {key: (ASTRA if key.startswith("ada-") else GISELLE) + ":" + key[4:] for key in SLOTS}
 STATES = {"ada-redstone": "ada-coal_generator", "ada-gravity": "ada-gravity_normalizer",
-          "gis-length": "gis-gravity_normalizer", "gis-invert": "gis-rocket_sensor"}
+          "gis-length": "gis-gravity_normalizer", "gis-invert": "gis-rocket_sensor",
+          "ada-preview": "ada-nasa_workbench", "ada-crafted": "ada-nasa_workbench",
+          "gis-supplied": "gis-fuel_loader"}
 VEHICLES = {"ada-rocket": ("ad_astra:tier_1_rocket", 46), "ada-rover": ("ad_astra:tier_1_rover", 54),
             "ada-lander": ("ad_astra:lander", 47)}
 PLANETS = ("ada-planets", "ada-page-1", "ada-page-2")

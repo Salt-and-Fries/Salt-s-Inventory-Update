@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class AdAstraClient {
     private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Map<ResourceLocation,Integer> COLORS=new HashMap<>();
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CONTROLS=Objects.requireNonNull(ResourceLocation.tryParse("salts_inventory_update:textures/gui/window_controls.png"));
     private static boolean listening;
     private AdAstraClient() { }
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{install();listen(mc);});}
@@ -26,7 +26,7 @@ public final class AdAstraClient {
         for(var spec:AdAstraSpec.all()){
             var type=NativeMenuSupport.type(spec.menu);
             if(type==null||!INSTALLED.add(spec.menu))continue;
-            DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","ad-astra-native/"+spec.id),120,
+            DesktopClientApi.registerNativeMatcher(Objects.requireNonNull(ResourceLocation.tryParse("salts_inventory_compat:ad-astra-native/"+spec.id)),120,
                 Set.of(type),lookup->true,lookup->new Template(spec));
         }
     }
@@ -98,7 +98,7 @@ public final class AdAstraClient {
         }
         @Override public void renderNativeUnderlay(DesktopRenderContext<AbstractContainerMenu,State> c){
             var b=spec.body();
-            c.texture(ResourceLocation.parse(spec.texture),c.contentX(),c.contentY(),0,b.y(),spec.width,b.height(),spec.width,b.height(),spec.width,spec.textureHeight);
+            c.texture(spec.textureId,c.contentX(),c.contentY(),0,b.y(),spec.width,b.height(),spec.width,b.height(),spec.width,spec.textureHeight);
         }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,
                 com.salts_inventory_update.api.client.input.MouseButtonEvent event,boolean twice){
@@ -134,7 +134,7 @@ public final class AdAstraClient {
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,State> c){return "ad-astra-native-approved-1:"+spec.id;}
     }
     private static int surface(AdAstraSpec spec){
-        var texture=ResourceLocation.parse(spec.texture);
+        var texture=spec.textureId;
         return COLORS.computeIfAbsent(texture,id->{
             try(var stream=Minecraft.getInstance().getResourceManager().getResource(id).orElseThrow().open();var im=NativeImage.read(stream)){
                 int abgr=im.getPixelRGBA(7,spec.plate+16);return (abgr&0xff00ff00)|((abgr&255)<<16)|((abgr>>>16)&255);
@@ -142,7 +142,7 @@ public final class AdAstraClient {
         });
     }
     private static void frame(DesktopRenderContext<?,?> c,AdAstraSpec s,int x,int y,int h){
-        var texture=ResourceLocation.parse(s.texture);int w=s.width;
+        var texture=s.textureId;int w=s.width;
         c.fill(x,y,x+w,y+h,surface(s));
         c.texture(texture,x,y,0,s.plate,w,6,w,6,w,s.textureHeight);
         c.texture(texture,x,y+h-6,0,s.textureHeight-6,w,6,w,6,w,s.textureHeight);

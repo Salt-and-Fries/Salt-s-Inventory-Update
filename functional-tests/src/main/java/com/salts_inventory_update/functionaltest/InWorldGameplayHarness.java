@@ -145,6 +145,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraFlight;
+import org.siu.fixture.AstraMachine;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -3918,10 +3919,13 @@ public final class InWorldGameplayHarness {
                 boolean conserved = flight.contents(serverMenu(), player(), true);
                 serverLevel().getEntity(id.get()).discard();
                 return conserved;
-            }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {
-                check(name + "-server", Boolean.TRUE.equals(task.join()));
-                check(name + "-invalidated", sessions().isEmpty());
-            }, 12);
+            }), () -> taskDone() && mc.level.getEntity(id.get()) == null && sessions().isEmpty(),
+                () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 12);
+            add(name + "-invalidation", () -> server(() -> {
+                var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+                return ((Map<?, ?>) field(state, "sessions")).isEmpty() && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-invalidated", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 4);
             add(name + "-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && !mc.player.isCrouching(), () -> {}, 5);
         }
@@ -3947,6 +3951,21 @@ public final class InWorldGameplayHarness {
     }
 
     private static void astraControls(String label) {
+        for (var machine : AstraMachine.values()) {
+            if (!machine.owner.equals(label)) continue;
+            addTankInventory(label);
+            add(label + "-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 7);
+            add(machine.state, () -> clickSlot(machine.input, left()),
+                () -> carried() == 0 && machine.ready(currentSession().menu()), () -> capture(machine.state), 12);
+            add(machine.state + "-sync", () -> server(() -> machine.supplied(serverMenu(), player(), VersionInfo.MINECRAFT_VERSION)),
+                InWorldGameplayHarness::taskDone, () -> check(machine.state + "-server", Boolean.TRUE.equals(task.join())), 5);
+            if (machine == AstraMachine.NASA) {
+                add("ada-crafted", () -> clickSlot(14, left()), () -> carried() == 0 && AstraMachine.consumed(currentSession().menu()),
+                    () -> capture("ada-crafted"), 10);
+                add("ada-crafted-sync", () -> server(() -> AstraMachine.crafted(serverMenu(), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("ada-crafted-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
         for (var action : org.siu.fixture.AstraAction.values()) {
             if (!action.owner.equals(label)) continue;
             add(action.name, () -> clickProjected(new DesktopWindowBounds(action.x - 1, action.y - 1, 2, 2), -1),
@@ -4461,7 +4480,9 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container) {
                     container.clearContent();
-                    if (blockId.startsWith("iceandfire:")) {
+                    if (SCENARIO.equals("adastra")) {
+                        AstraMachine.supply(blockId, container, p, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+                    } else if (blockId.startsWith("iceandfire:")) {
                         MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
                     } else if (blockId.startsWith("ironfurnaces:")) {
                         if (label.equals("if-copper")) container.setItem(0, new ItemStack(Items.RAW_IRON));

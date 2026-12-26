@@ -155,6 +155,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraFlight;
+import org.siu.fixture.AstraMachine;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -6713,6 +6714,23 @@ final class NativeReference {
                     capture(name, id);
                 }));
         if (plan.scenario.equals("adastra")) {
+            for (var machine : AstraMachine.values()) {
+                if (!machine.owner.equals(name)) continue;
+                steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 7, () -> {}));
+                steps.add(new Step(machine.state, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(machine.input)),
+                    () -> machine.ready(mc.player.containerMenu), 12, () -> capture(machine.state, id)));
+                steps.add(new Step(machine.state + "-sync", () -> server(p ->
+                    require(machine.supplied(p.containerMenu, p, plan.minecraft), "Missing supply " + machine.state)),
+                    () -> pending.isDone(), 5, () -> {}));
+                if (machine == AstraMachine.NASA) {
+                    steps.add(new Step("ada-crafted", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(14)),
+                        () -> AstraMachine.consumed(mc.player.containerMenu), 10, () -> capture("ada-crafted", id)));
+                    steps.add(new Step("ada-crafted-sync", () -> server(p ->
+                        require(AstraMachine.crafted(p.containerMenu, p), "Missing crafted rocket")),
+                        () -> pending.isDone(), 5, () -> {}));
+                }
+            }
             for (var action : org.siu.fixture.AstraAction.values()) {
                 if (!action.owner.equals(name)) continue;
                 steps.add(new Step(action.name, () -> Client.click(containerScreen(), action.x, action.y),
@@ -9140,7 +9158,9 @@ final class NativeReference {
             if (plan.scenario.equals("hosted") || plan.scenario.equals("atm10")) {
                 for (var target : HostFixture.values()) if (id.equals(plan.blocks.get(target.label))) return;
             }
-            if (id.startsWith("iceandfire:")) {
+            if (plan.scenario.equals("adastra")) {
+                AstraMachine.supply(id, container, player, Client::item);
+            } else if (id.startsWith("iceandfire:")) {
                 MythMachine.supply(id, container, Client::item);
             } else if (id.startsWith("ironfurnaces:")) {
                 if (id.equals("ironfurnaces:copper_furnace")) container.setItem(0, new ItemStack(Items.RAW_IRON));
