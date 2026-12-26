@@ -10636,8 +10636,12 @@ public final class InWorldGameplayHarness {
             }
             addRefinedItem("rs-worn-portable_grid_item", "refinedstorage:creative_portable_grid");
             addRefinedItem("rs-worn-wireless_grid", "refinedstorage:creative_wireless_grid");
-            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
+            addRefinedItem("rs-worn-powered-portable_grid_item", "refinedstorage:portable_grid");
+            addRefinedItem("rs-worn-powered-wireless_grid", "refinedstorage:wireless_grid");
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                 addRefinedItem("rs-worn-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
+                addRefinedItem("rs-worn-powered-wireless_autocrafting_monitor", "refinedstorage:wireless_autocrafting_monitor");
+            }
             return;
         }
         if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
@@ -11514,10 +11518,13 @@ public final class InWorldGameplayHarness {
 
     private static void addRefinedItem(String label, String id) {
         boolean equipped = label.startsWith("rs-worn-");
+        var power = label.startsWith("rs-worn-powered-")
+                ? new RefinedGear.Power(label, VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) : null;
         add(label + "-fixture", () -> server(() -> {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
                     (net.minecraft.world.item.Item) registryValue("ITEM", id),
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+            if (power != null) power.charge(player());
             if (label.equals(RefinedFixture.CRAFTING)) {
                 for (var upgrade : RefinedFixture.UPGRADES)
                     player().getInventory().setItem(upgrade.source(), new ItemStack(
@@ -11559,6 +11566,10 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())
                         && (label.endsWith("_monitor") || gearLocked(mc.player, RefinedGear.INDEX))
                         && !gearLocked(mc.player, 0)), 4);
+        if (power != null) add(label + "-power", () -> server(() -> {
+            power.verify(RefinedGear.equipped(player()));
+            return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-debited", Boolean.TRUE.equals(task.join())), 3);
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
@@ -11593,6 +11604,7 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join()) && RefinedGear.equipped(mc.player).isEmpty()), 8);
         add(label + "-retention", () -> server(() -> {
             var hand = player().getMainHandItem();
+            if (power != null) power.verify(hand);
             return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
                     && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(hand))

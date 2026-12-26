@@ -185,7 +185,9 @@ def gear_items(version):
     types = ["portable_grid_item", "wireless_grid"]
     if version == "26.1.2":
         types.append("wireless_autocrafting_monitor")
-    return {"rs-worn-" + name: ITEMS["rs-" + name] for name in types}
+    creative = {"rs-worn-" + name: ITEMS["rs-" + name] for name in types}
+    powered = {"rs-worn-powered-" + name: ITEMS["rs-" + name].replace(":creative_", ":") for name in types}
+    return {**creative, **powered}
 
 
 def stage_gear(version, game):

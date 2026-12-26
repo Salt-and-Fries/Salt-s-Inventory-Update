@@ -2937,8 +2937,11 @@ final class NativeReference {
 
     private void refinedItem(String name, String id) {
         boolean equipped = name.startsWith("rs-worn-");
+        var power = name.startsWith("rs-worn-powered-")
+                ? new RefinedGear.Power(name, plan.minecraft.equals("26.1.2")) : null;
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
+            if (power != null) power.charge(p);
             if (name.equals(RefinedFixture.CRAFTING)) {
                 for (var upgrade : RefinedFixture.UPGRADES)
                     p.getInventory().setItem(upgrade.source(), new ItemStack(Client.item(upgrade.id())));
@@ -2967,6 +2970,8 @@ final class NativeReference {
                     require(source.is(Client.item(id)), "Item source changed at " + name);
                     capture(name, id);
                 }));
+        if (power != null) steps.add(new Step(name + "-debited",
+                () -> server(p -> power.verify(RefinedGear.equipped(p))), () -> true, 3, () -> {}));
         if (RefinedFixture.classicUpgrade(name)) {
             steps.add(new Step(name + "-ready", () -> {
                 var slot = RefinedFixture.classicSelector(mc.player.containerMenu);
@@ -2981,7 +2986,10 @@ final class NativeReference {
         if (name.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
-        if (equipped) steps.add(new Step("unequip-" + name, () -> server(RefinedGear::exchange),
+        if (equipped) steps.add(new Step("unequip-" + name, () -> server(p -> {
+            RefinedGear.exchange(p);
+            if (power != null) power.verify(p.getMainHandItem());
+        }),
                 () -> RefinedGear.equipped(mc.player).isEmpty() && mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
         steps.add(new Step("retained-" + name, () -> server(p -> require(
                 p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu

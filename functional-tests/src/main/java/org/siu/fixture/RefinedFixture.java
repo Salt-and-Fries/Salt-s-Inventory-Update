@@ -26,7 +26,7 @@ public final class RefinedFixture {
     public static String menu(String label) {
         if (label.equals("rs-classic-transmitter")) return "creativewirelesstransmitter:creative_wireless_transmitter";
         if (label.equals("rs-interdimensional")) return "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter";
-        if (label.startsWith("rs-worn-")) return "refinedstorage:" + label.substring("rs-worn-".length());
+        if (label.startsWith("rs-worn-")) return "refinedstorage:" + RefinedGear.kind(label);
         if (label.startsWith("rs-chemical-")) return "refinedstorage_mekanism_integration:chemical_storage_block";
         if (label.startsWith("rs-step_")) return "stepcrafter:" + label.substring(3);
         if (label.startsWith("rs-classic-cable-")) return "cabletiers:" + label.substring("rs-classic-cable-".length());
@@ -305,7 +305,8 @@ public final class RefinedFixture {
     }
 
     public static boolean wireless(String label) {
-        return label.startsWith("rs-classic-wireless_") || label.startsWith("rs-worn-wireless_")
+        if (label.startsWith("rs-worn-")) return RefinedGear.kind(label).startsWith("wireless_");
+        return label.startsWith("rs-classic-wireless_")
                 || label.startsWith("rs-wireless_") && !label.equals("rs-wireless_transmitter");
     }
 

@@ -2248,7 +2248,7 @@ def verify(plan, expected, output):
             if label in refined.CHEMICAL and frame["menu"] != refined.CHEMICAL_MENU:
                 raise RuntimeError("Wrong Refined Storage chemical menu " + label)
             if item:
-                expected_item_menu = refined.menu(label.removeprefix("rs-worn-"))
+                expected_item_menu = refined.menu(label.removeprefix("rs-worn-").removeprefix("powered-"))
         if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
             item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
         if plan["scenario"] == "rstiers" and item:
