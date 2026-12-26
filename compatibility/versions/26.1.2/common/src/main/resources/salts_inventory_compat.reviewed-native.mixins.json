@@ -94,6 +94,7 @@
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "CannonSettingsMixin",
     "DimPanelMenuMixin",
     "DimPanelScreenMixin",
     "BiblioGridMixin",

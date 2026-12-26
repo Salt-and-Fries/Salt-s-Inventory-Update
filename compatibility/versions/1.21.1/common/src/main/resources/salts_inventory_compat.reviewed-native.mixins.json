@@ -112,6 +112,7 @@
     "MythDragonPortraitMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "CannonSettingsMixin",
     "DimPanelMenuMixin",
     "DimPanelScreenMixin",
     "SecurityModuleBlendMixin",
