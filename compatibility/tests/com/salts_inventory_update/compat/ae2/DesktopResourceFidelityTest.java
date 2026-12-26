@@ -49,11 +49,18 @@ final class DesktopResourceFidelityTest {
         var language = JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
         var expected = new HashSet<String>();
         for (var key : manifest.getAsJsonArray("translationKeys")) expected.add(key.getAsString());
-        expected.add("gui.ae2.DesktopWindow.wireless_requester_terminal");
-        expected.add("gui.ae2.DesktopWindow.portable_mana_cell");
-        assertEquals(expected, language.keySet(), "Keep additions scoped to SIU's addon window titles");
-        for (var key : manifest.getAsJsonArray("translationKeys")) {
-            assertTrue(language.has(key.getAsString()));
+        for (var title : Set.of("wireless_requester_terminal", "portable_mana_cell", "arcane_terminal",
+                "wireless_arcane_terminal", "arcane_inscriber", "essentia_terminal", "portable_essentia_cell",
+                "wireless_essentia_terminal", "essentia_storage_bus", "essentia_import_bus", "essentia_export_bus"))
+            expected.add("gui.ae2.DesktopWindow." + title);
+        for (var control : Set.of("title", "inventory", "hotbar", "head", "chest", "legs", "feet",
+                "all", "bar", "toggle", "cycle", "filter"))
+            expected.add("gui.ae2.DesktopCard." + control);
+        assertEquals(expected, language.keySet(), "Keep additions scoped to SIU addon titles and card controls");
+        for (var key : expected) assertFalse(language.get(key).getAsString().isBlank(), key);
+        for (var control : Set.of("inventory", "hotbar", "filter")) {
+            String format = language.get("gui.ae2.DesktopCard." + control).getAsString();
+            assertEquals(2, format.split("%s", -1).length, "Expected one value in " + control);
         }
         assertFalse(language.has("item.ae2.certus_quartz_crystal"));
     }

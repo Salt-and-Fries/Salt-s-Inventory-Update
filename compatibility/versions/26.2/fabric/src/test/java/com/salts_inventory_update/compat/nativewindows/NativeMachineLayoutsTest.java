@@ -43,7 +43,10 @@ class NativeMachineLayoutsTest {
         var layout=NativeMachineLayouts.cooking(view(new int[][]{{30,17},{124,55}},List.of(button)));
         var placed=layout.placements(button.bounds()).get(0);
         assertFalse(placed.exterior());assertEquals(0,placed.bounds().x());
-        assertEquals(139,layout.width());assertEquals(57,layout.height());
+        assertEquals(140,layout.width());assertEquals(57,layout.height());
+        // The meal pot's right bevel must survive both the crop and the 24px book column.
+        assertEquals(144,layout.sourceAt(139,28).orElseThrow().x());
+        assertTrue(layout.sourceAt(140,28).isEmpty());
         assertEquals(5,layout.sourceAt(placed.bounds().x(),placed.bounds().y()).orElseThrow().x());
         assertTrue(layout.regions().stream().noneMatch(DesktopNativeRegion::exterior));
         realSlots(view(new int[][]{{30,17},{124,55}},List.of(button)),NativeMachineLayouts::cooking);
