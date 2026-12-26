@@ -33,13 +33,18 @@ public final class ExtendedCraftingWindows {
             return builder.keep("machine", new DesktopWindowBounds(7, 7, width - 14, bottom - 7), 0, 0)
                     .hide(new DesktopWindowBounds(7, 7, width - 52, 10)).build();
         }
-        // The narrow Crafting Tweaks column on the 5x5 table reaches into the
-        // left bevel. Include it only while the publisher has visible controls.
-        int left = 7;
-        for (var widget : view.widgets()) {
-            if (widget.visible() && widget.type().startsWith("net.blay09.mods.craftingtweaks."))
-                left = Math.min(left, widget.bounds().x());
+        // The 5x5 table's narrow buttons reach into the left bevel. Keep
+        // their exact hit boxes without bringing back the white border
+        // between buttons or below the column.
+        var column = view.widgets().stream().filter(w -> w.visible() && w.bounds().x() < 7
+                && w.type().startsWith("net.blay09.mods.craftingtweaks.")).toList();
+        int left = column.stream().mapToInt(w -> w.bounds().x()).min().orElse(7);
+        int body = column.stream().mapToInt(w -> w.bounds().x() + w.bounds().width()).max().orElse(7);
+        for (var widget : column) {
+            var bounds = widget.bounds();
+            builder.keep(widget.id(), bounds, bounds.x() - left, bounds.y() - 17);
         }
-        return builder.keep("machine", new DesktopWindowBounds(left, 17, width - left - 7, bottom - 17), 0, 0).build();
+        return builder.keep("machine", new DesktopWindowBounds(body, 17, width - body - 7, bottom - 17),
+                body - left, 0).build();
     }
 }
