@@ -143,7 +143,11 @@ public enum RfTool {
         try {
             var row = ((Object[]) field(gui, "panels"))[1];
             var children = (List<?>) row.getClass().getMethod("getChildren").invoke(row);
-            clickWidget(gui, children.get(1), click); // Destination, Set, Clear
+            // GuiItemScreen keeps its window protected. The shape editor
+            // additionally implements IKeyReceiver with a public getter.
+            var window = gui.getClass().getSuperclass().getDeclaredField("window");
+            window.setAccessible(true);
+            clickWidget(window.get(gui), children.get(1), click); // Destination, Set, Clear
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Set control", failure);
         }
@@ -240,9 +244,8 @@ public enum RfTool {
         }
     }
 
-    private static void clickWidget(Object gui, Object widget, BiConsumer<Integer, Integer> click)
+    private static void clickWidget(Object window, Object widget, BiConsumer<Integer, Integer> click)
             throws ReflectiveOperationException {
-        var window = gui.getClass().getMethod("getWindow").invoke(gui);
         var panel = window.getClass().getMethod("getToplevel").invoke(window);
         var target = center(panel, widget);
         if (target == null) throw new IllegalStateException("Missing tool control");
@@ -270,7 +273,7 @@ public enum RfTool {
         public void toggle(Object gui, BiConsumer<Integer, Integer> click) {
             try {
                 expected = !solid(card(gui));
-                clickWidget(gui, field(gui, "solidLabel"), click);
+                clickWidget(gui.getClass().getMethod("getWindow").invoke(gui), field(gui, "solidLabel"), click);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot locate shape card controls", failure);
             }
