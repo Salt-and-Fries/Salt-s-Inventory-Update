@@ -6765,6 +6765,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.cancelApiInput(window, "surface-mode-change");
         }
         if (window.apiDisposed) return;
+        // Some native menus receive their first category buttons after placement.
+        var beforeRail = window.apiDefinition instanceof NativeTemplateWindow
+                && com.salts_inventory_update.layout.InventoryPlacement.firstRail(window.apiSurface.regions(), surface.regions())
+                && window.session != null && !window.session.isCompanion() && !window.persistentHidden
+                && window.allowRecipePlacement && window.pinMode == PinMode.UNPINNED && this.windows.contains(window)
+                ? this.recipePlacementBounds(window) : null;
         window.apiSurface = surface;
         window.apiPopups = popups;
         window.apiSurfaceControls = surfaceControls;
@@ -6774,6 +6780,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         window.apiDecoration = decoration;
         window.apiChrome = chrome;
+        if (beforeRail != null) this.fitInventoryAfterGrowth(window, beforeRail);
         if (surface.viewportPolicy() == DesktopViewportPolicy.ADAPT) {
             WindowBounds bounds = this.visibleWindowBounds(window);
             int viewportWidth = this.desktopWidth(), viewportHeight = this.desktopHeight();

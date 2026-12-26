@@ -1,7 +1,9 @@
 package com.salts_inventory_update.layout;
 
 import com.salts_inventory_update.api.client.desktop.DesktopHudSlot;
+import com.salts_inventory_update.api.client.desktop.DesktopHitRole;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -10,6 +12,17 @@ import java.util.List;
  * All inputs are visible footprints, including tabs and built-in attachments. */
 public final class InventoryPlacement {
     private InventoryPlacement() {}
+
+    /** Only a newly populated control rail can trigger another initial placement.
+     * Sliding or animating existing controls and opening popups leave windows alone. */
+    public static boolean firstRail(List<DesktopWindowRegion> previous, List<DesktopWindowRegion> next) {
+        if (!previous.isEmpty() || next.isEmpty()) return false;
+        for (var region : next) {
+            if (region.constrainsWindow() && region.interactive() && region.visual()
+                    && region.role() == DesktopHitRole.CONTENT && region.width() > 0 && region.height() > 0) return true;
+        }
+        return false;
+    }
 
     /** A new attachment has no previous footprint until it docks.
      * A replacement may add rows or tabs to a window that already fit.

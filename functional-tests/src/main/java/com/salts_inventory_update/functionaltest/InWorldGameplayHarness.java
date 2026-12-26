@@ -13982,7 +13982,16 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(id, FarmingFixture.seeds(second[0].menu()), windowSession(id));
             clickAt(point[0], point[1]);
         }, () -> carried() == 0 && FarmingFixture.reserved(mc.player, currentSession().menu(), second[0].menu()),
-                () -> capture("market-both-paid"), 8);
+                () -> {
+                    var market = windowSession(second[0].sessionId());
+                    var extent = (DesktopWindowBounds) call(screen(), "recipePlacementBounds", market);
+                    var inventory = (DesktopWindowBounds) call(screen(), "recipePlacementBounds", windowKind("INVENTORY"));
+                    boolean clear = extent.x() + extent.width() < inventory.x() || inventory.x() + inventory.width() < extent.x()
+                            || extent.y() + extent.height() < inventory.y() || inventory.y() + inventory.height() < extent.y();
+                    record("market-rail-clear", clear && extent.width() > number(market, "width") ? "PASS" : "FAIL",
+                            "second stall=" + extent + ", inventory=" + inventory);
+                    capture("market-both-paid");
+                }, 8);
         add("market-both-check", () -> server(() -> FarmingFixture.reserved(player(), serverMenu(), serverMenu(second[0].sessionId()))),
                 InWorldGameplayHarness::taskDone, () -> check("market-both-server", Boolean.TRUE.equals(task.join())), 4);
         add("market-cancel-second", () -> clickWindowControl(windowSession(second[0].sessionId()), "CLOSE"),

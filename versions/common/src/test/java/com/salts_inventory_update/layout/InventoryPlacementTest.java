@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopHudLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopHudSlot;
 import com.salts_inventory_update.api.client.desktop.DesktopTransform;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -46,6 +47,24 @@ class InventoryPlacementTest {
         assertFalse(InventoryPlacement.grewOver(tallerFilter, GRID, PLAYER));
         assertFalse(InventoryPlacement.grewOver(module, tallerFilter,
                 new DesktopWindowBounds(430, 182, 178, 86)));
+    }
+
+    @Test void lateCategoryRailClearsTheInventoryOnceWithoutChasingAnimations() {
+        var filters = List.of(DesktopWindowRegion.visualAndInteractive(178, 30, 20, 48));
+        assertTrue(InventoryPlacement.firstRail(List.of(), filters));
+        assertFalse(InventoryPlacement.firstRail(filters, filters));
+        assertFalse(InventoryPlacement.firstRail(filters, List.of(DesktopWindowRegion.visualAndInteractive(181, 30, 21, 48))));
+        assertFalse(InventoryPlacement.firstRail(List.of(), List.of(filters.get(0).transientRegion())));
+        assertFalse(InventoryPlacement.firstRail(List.of(), List.of(DesktopWindowRegion.visual(178, 30, 20, 48))));
+        var market = new DesktopWindowBounds(45, 130, 178, 100);
+        var catalog = new DesktopWindowBounds(45, 130, 198, 100);
+        var inventory = new DesktopWindowBounds(231, 146, 178, 68);
+        assertTrue(InventoryPlacement.grewOver(market, catalog, inventory));
+        var neighbors = List.of(catalog, new DesktopWindowBounds(231, 38, 198, 100));
+        var clear = InventoryPlacement.fit(inventory, 640, 360, 8, 8, neighbors, List.of());
+        assertEquals(new DesktopWindowBounds(251, 146, 178, 68), clear);
+        assertSame(clear, InventoryPlacement.fit(clear, 640, 360, 8, 8, neighbors, List.of()));
+        assertFalse(InventoryPlacement.grewOver(market, catalog, new DesktopWindowBounds(200, 146, 178, 68)));
     }
 
     @Test void playerAloneOrWithShortWindowKeepsDefaultCenter() {
