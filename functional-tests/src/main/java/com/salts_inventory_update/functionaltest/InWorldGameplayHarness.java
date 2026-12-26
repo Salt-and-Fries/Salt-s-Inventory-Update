@@ -36,6 +36,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
+import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -11416,8 +11417,12 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("discoveries")) {
+            DiscoveryProbe.run();
+            return;
+        }
         if (SCENARIO.equals("landmarks")) {
-            for (var site : Landmark.values()) visitLandmark(site);
+            for (var site : Landmark.ORIGINALS) visitLandmark(site);
             merchant(HostedMerchant.vagabond());
             return;
         }
@@ -29837,12 +29842,41 @@ public final class InWorldGameplayHarness {
         }, 7);
     }
 
+    private static final class DiscoveryProbe {
+        static void run() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            boolean cloth = version.equals("1.21.1") && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            for (var site : Landmark.discoveries(version)) visitLandmark(site);
+            add("tree-grants", () -> server(() -> {
+                DiscoveryTabs.grant(InWorldGameplayHarness::command);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 12);
+            add("tree-open", () -> setNativeScreen(DiscoveryTabs.open(mc)),
+                    () -> sessions().isEmpty() && DiscoveryTabs.ready(nativeScreen()), () -> {}, 10);
+            for (String mod : DiscoveryTabs.MODS) {
+                String name = "tree-" + mod;
+                add(name + "-selected", () -> DiscoveryTabs.select(nativeScreen(), mod, version),
+                        () -> DiscoveryTabs.selected(nativeScreen(), mod), () -> capture(name), 10);
+            }
+            Object[] parent = new Object[1];
+            add("moogs-settings", () -> {
+                parent[0] = nativeScreen();
+                setNativeScreen(DiscoveryTabs.settings((net.minecraft.client.gui.screens.Screen) parent[0], cloth));
+            }, () -> sessions().isEmpty() && DiscoveryTabs.settingsOpen(nativeScreen(), cloth),
+                    () -> capture("moogs-settings"), 12);
+            add("moogs-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == parent[0] && DiscoveryTabs.ready(nativeScreen()), () -> {}, 8);
+            add("tree-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+        }
+    }
+
     private static void visitLandmark(Landmark site) {
         String name = site.label;
         add(name + "-place", () -> server(() -> {
             boolean oldShip = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
                     && "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-            site.prepare(player(), serverLevel(), origin, oldShip, InWorldGameplayHarness::command);
+            site.prepare(player(), serverLevel(), origin, VersionInfo.MINECRAFT_VERSION, oldShip, InWorldGameplayHarness::command);
             return null;
         }), () -> taskDone() && site.matches(mc.level, origin), () -> {}, 10);
         if (site.lectern()) {
@@ -29851,17 +29885,17 @@ public final class InWorldGameplayHarness {
                     () -> capture(name), 10);
             add(name + "-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                     VersionInfo.MINECRAFT_VERSION), () -> nativeScreen() == null
-                    && Landmark.taken(mc.player, mc.level, origin), () -> {}, 6);
-            add(name + "-verify", () -> server(() -> Landmark.taken(player(), serverLevel(), origin)),
+                    && site.taken(mc.player, mc.level, origin), () -> {}, 6);
+            add(name + "-verify", () -> server(() -> site.taken(player(), serverLevel(), origin)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
             return;
         }
         int[] slot = {-1};
         ItemStack[] original = {ItemStack.EMPTY};
         add(name + "-open", () -> Landmark.use(mc, origin), () -> singleNativeWindow()
-                && currentSession().menu().getType() == registryValue("MENU", "minecraft:generic_9x3")
-                && Landmark.lootSlot(currentSession().menu()) >= 0, () -> {
-            slot[0] = Landmark.lootSlot(currentSession().menu());
+                && currentSession().menu().getType() == registryValue("MENU", site.menu())
+                && site.lootSlot(currentSession().menu()) >= 0, () -> {
+            slot[0] = site.lootSlot(currentSession().menu());
             original[0] = currentSession().menu().getSlot(slot[0]).getItem().copy();
             capture(name);
         }, 10);

@@ -47,6 +47,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
+import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -302,8 +303,9 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
+        if (plan.scenario.equals("discoveries")) discoveries();
         if (plan.scenario.equals("landmarks")) {
-            for (var site : Landmark.values()) visitLandmark(site);
+            for (var site : Landmark.ORIGINALS) visitLandmark(site);
             merchant(HostedMerchant.vagabond());
         }
         if (plan.scenario.equals("cataclysm")) {
@@ -7398,9 +7400,37 @@ final class NativeReference {
         }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
     }
 
+    private void discoveries() {
+        for (var site : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
+        steps.add(new Step("tree-grants", () -> server(p -> DiscoveryTabs.grant(text -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(
+                    integrated.createCommandSourceStack().withSuppressedOutput(), text);
+        })), () -> pending.isDone(), 12, () -> {}));
+        steps.add(new Step("tree-open", () -> Client.screen(mc, DiscoveryTabs.open(mc)),
+                () -> DiscoveryTabs.ready(Client.screen(mc)), 10, () -> {}));
+        for (String mod : DiscoveryTabs.MODS) {
+            String name = "tree-" + mod;
+            steps.add(new Step(name, () -> DiscoveryTabs.select(Client.screen(mc), mod, plan.minecraft),
+                    () -> DiscoveryTabs.selected(Client.screen(mc), mod), 10,
+                    () -> captureStandalone(name, mod + ":root")));
+        }
+        boolean cloth = loaded.containsKey("cloth_config");
+        var parent = new net.minecraft.client.gui.screens.Screen[1];
+        steps.add(new Step("moogs-settings", () -> {
+            parent[0] = Client.screen(mc);
+            Client.screen(mc, DiscoveryTabs.settings(parent[0], cloth));
+        }, () -> DiscoveryTabs.settingsOpen(Client.screen(mc), cloth), 12,
+                () -> captureStandalone("moogs-settings", "moogs_structures")));
+        steps.add(new Step("moogs-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == parent[0] && DiscoveryTabs.ready(Client.screen(mc)), 8, () -> {}));
+        steps.add(new Step("tree-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null, 8, () -> {}));
+    }
+
     private void visitLandmark(Landmark site) {
         String name = site.label;
-        steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin,
+        steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin, plan.minecraft,
                 ReferenceLoader.FABRIC && plan.minecraft.equals("1.20.1"), text -> {
             var integrated = mc.getSingleplayerServer();
             integrated.getCommands().performPrefixedCommand(
@@ -7411,13 +7441,13 @@ final class NativeReference {
                     () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10,
                     () -> captureNativeMenu(name, "minecraft:lectern")));
             steps.add(new Step(name + "-take", () -> Landmark.take(Client.screen(mc), plan.minecraft),
-                    () -> Client.screen(mc) == null && Landmark.taken(mc.player, mc.level, origin), 6,
-                    () -> server(p -> require(Landmark.taken(p, Client.level(p), origin), "Missing " + name + " book"))));
+                    () -> Client.screen(mc) == null && site.taken(mc.player, mc.level, origin), 6,
+                    () -> server(p -> require(site.taken(p, Client.level(p), origin), "Missing " + name + " book"))));
             return;
         }
         steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
-                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && Landmark.lootSlot(mc.player.containerMenu) >= 0,
-                10, () -> capture(name, "minecraft:barrel")));
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && site.lootSlot(mc.player.containerMenu) >= 0,
+                10, () -> capture(name, site.block())));
         close(name, false);
     }
 

@@ -416,6 +416,9 @@ def selection(mc, scenario):
         from . import stellaris
         files = stellaris.PINS[mc]["fabric"]
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc])
+    elif scenario == "discoveries":
+        from . import discoveries
+        files = discoveries.pins(mc, fabric_port=True)
     elif scenario == "landmarks":
         from . import landmarks
         files = landmarks.pins(mc, fabric_port=True)

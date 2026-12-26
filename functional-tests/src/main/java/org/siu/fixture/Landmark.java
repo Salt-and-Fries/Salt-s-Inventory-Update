@@ -25,7 +25,23 @@ public enum Landmark {
     TREASURE("manor-treasure", "structory:harvest/old_manor/old_manor", 11, 3, 23),
     MANSION("old-mansion", "structory:harvest/old_mansion", 28, 11, 25),
     TOWER("nomad-barrel", "structory_towers:nomad_outpost", 1, 1, 1),
-    WARSHIP("ship-lectern", "illagerwarship:illager-warship", 4, 8, 11);
+    WARSHIP("ship-lectern", "illagerwarship:illager-warship", 4, 8, 11),
+    HALL("crimson-hall", "mns:crimson_manor/hall", 13, 15, 31),
+    SHIP("bloody-mary", "mes:mega_ship/bloody_mary", 23, 15, 29),
+    SPIRE("ender-spire", "mes:decoration/ender_spire", 3, 4, 3),
+    WARPED("warped-tower", "mvs:houses/large_warped_tower", 13, 27, 14),
+    ARENA("sky-arena", "mss:arena/arena_1", 24, 19, 44),
+    BREWER("crashed-ship", "nullscape:crashed_ship/loot/brewing_stand_1", 0, 0, 0);
+
+    public static final java.util.List<Landmark> ORIGINALS = java.util.List.of(HUT, MANOR, TREASURE, MANSION, TOWER, WARSHIP);
+
+    public static java.util.List<Landmark> discoveries(String version) {
+        return switch (version) {
+            case "1.20.1" -> java.util.List.of(HALL, SPIRE, WARPED, ARENA);
+            case "26.3" -> java.util.List.of(HALL, SHIP, WARPED, ARENA, BREWER);
+            default -> java.util.List.of(HALL, SHIP, WARPED, ARENA);
+        };
+    }
 
     public final String label;
     private final String template;
@@ -37,13 +53,40 @@ public enum Landmark {
         offset = new BlockPos(x, y, z);
     }
 
-    public boolean lectern() { return this != TREASURE && this != TOWER; }
+    public boolean lectern() {
+        return switch (this) {
+            case TREASURE, TOWER, SPIRE, ARENA, BREWER -> false;
+            default -> true;
+        };
+    }
+
+    public String block() {
+        return lectern() ? "minecraft:lectern" : this == BREWER ? "minecraft:brewing_stand" : "minecraft:barrel";
+    }
+
+    public String menu() { return this == BREWER ? "minecraft:brewing_stand" : "minecraft:generic_9x3"; }
+
+    private net.minecraft.world.item.Item book() {
+        return this == HALL || this == SHIP ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK;
+    }
+
+    // The release-specific template pool redirects to these subdirectories.
+    private String template(String version, boolean legacyShip) {
+        if (this == WARSHIP && !legacyShip) return "illagerwarship:warshipfix";
+        if (this == BREWER || ORIGINALS.contains(this)) return template;
+        String folder;
+        if (version.equals("1.20.1")) folder = "1_20_0";
+        else if (this == ARENA || version.equals("1.21.1")) folder = "1_21_0";
+        else if (version.equals("26.3")) folder = "26_3_0";
+        else folder = this == SHIP ? "1_21_6" : "1_21_9";
+        return template.replace(":", ":" + folder + "/");
+    }
 
     private static String coord(BlockPos pos) {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
-    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, boolean legacyShip, Consumer<String> command) {
+    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, String version, boolean legacyShip, Consumer<String> command) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
@@ -55,12 +98,17 @@ public enum Landmark {
             case MANSION -> 82;
             case TOWER -> 112;
             case WARSHIP -> 146;
+            case HALL -> 28;
+            case SHIP, SPIRE -> 70;
+            case WARPED -> 111;
+            case ARENA -> 168;
+            case BREWER -> 232;
         };
         var anchor = target.offset(-16, height, -16);
         // Only the 1.20.1 Fabric pool still generates illager-warship. Newer jars
         // can contain both templates but reference warshipfix in the actual pool.
         boolean fixedShip = this == WARSHIP && !legacyShip;
-        String structure = fixedShip ? "illagerwarship:warshipfix" : template;
+        String structure = template(version, legacyShip);
         var block = fixedShip ? new BlockPos(11, 8, 43) : offset;
         if (this != TREASURE) command.accept("place template " + structure + " " + coord(anchor));
         var source = anchor.offset(block);
@@ -71,10 +119,11 @@ public enum Landmark {
     }
 
     public boolean matches(Level level, BlockPos pos) {
+        if (this == BREWER) return level.getBlockState(pos).is(Blocks.BREWING_STAND);
         if (!lectern()) return level.getBlockState(pos).is(Blocks.BARREL);
         // The client receives HAS_BOOK. The actual stack is sent when the menu opens.
         return hasBook(level, pos, true) && (!(level instanceof ServerLevel)
-                || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().is(Items.WRITABLE_BOOK));
+                || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().is(book()));
     }
 
     private static boolean hasBook(Level level, BlockPos pos, boolean present) {
@@ -102,13 +151,14 @@ public enum Landmark {
         throw new IllegalStateException("Missing active Take Book control on the publisher lectern");
     }
 
-    public static boolean taken(Player player, Level level, BlockPos pos) {
-        return player.containerMenu == player.inventoryMenu && player.getInventory().countItem(Items.WRITABLE_BOOK) == 1
+    public boolean taken(Player player, Level level, BlockPos pos) {
+        return player.containerMenu == player.inventoryMenu && player.getInventory().countItem(book()) == 1
                 && hasBook(level, pos, false) && (!(level instanceof ServerLevel)
                 || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().isEmpty());
     }
 
-    public static int lootSlot(AbstractContainerMenu menu) {
+    public int lootSlot(AbstractContainerMenu menu) {
+        if (this == BREWER) return menu.slots.size() == 41 && menu.getSlot(0).getItem().is(Items.POTION) ? 0 : -1;
         if (menu.slots.size() != 63) return -1;
         for (int slot = 0; slot < 27; slot++) if (menu.getSlot(slot).hasItem()) return slot;
         return -1;

@@ -100,6 +100,9 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
+                    if profile.startswith("discoveries-"):
+                        mod = {"967466": "mns", "892382": "mes", "656977": "mvs", "1040210": "mss",
+                               "570354": "nullscape", "1337167": "moogs_structures"}[pin["project_id"]]
                     if profile.startswith("landmarks-"):
                         mod = {"698309": "explorify", "636540": "structory", "aKCwCJlY": "structory",
                                "783522": "structory_towers", "j3FONRYr": "structory_towers",
@@ -383,6 +386,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
+                elif profile.startswith("discoveries-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "moogs_structures", "mns",
+                                                     "mes", "mss", "mvs", "nullscape"})
                 elif profile.startswith("landmarks-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "explorify", "structory",
                                                      "structory_towers", "illagerwarship"})

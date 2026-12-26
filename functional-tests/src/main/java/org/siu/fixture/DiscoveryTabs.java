@@ -1,0 +1,102 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.advancements.AdvancementTab;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+
+/** Use the publisher's real discovery criteria and Minecraft's own tab hit tests. */
+public final class DiscoveryTabs {
+    private DiscoveryTabs() {}
+    public static final List<String> MODS = List.of("mns", "mes", "mvs", "mss", "nullscape");
+
+    public static void grant(Consumer<String> command) {
+        for (var mod : MODS) command.accept("advancement grant @a until " + mod + ":root");
+    }
+
+    public static AdvancementsScreen open(Minecraft mc) {
+        return new AdvancementsScreen(mc.player.connection.getAdvancements());
+    }
+
+    private static Object field(Object owner, String name) {
+        try {
+            var field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read advancement " + name, failure);
+        }
+    }
+
+    private static boolean owns(Object key, String mod) {
+        // 1.20.1 stores Advancement directly. Newer tabs key widgets by holder.
+        if (key.getClass().getSimpleName().equals("Advancement")) {
+            try {
+                key = key.getClass().getMethod("getId").invoke(key);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing advancement ID", failure);
+            }
+        }
+        return key.toString().equals(mod + ":root");
+    }
+
+    private static AdvancementTab tab(AdvancementsScreen screen, String mod) {
+        var tabs = (Map<?, ?>) field(screen, "tabs");
+        for (Object entry : tabs.values()) {
+            var widgets = (Map<?, ?>) field(entry, "widgets");
+            if (widgets.keySet().stream().anyMatch(key -> owns(key, mod))) return (AdvancementTab) entry;
+        }
+        return null;
+    }
+
+    public static boolean ready(Object screen) {
+        return screen instanceof AdvancementsScreen tree && MODS.stream().allMatch(mod -> tab(tree, mod) != null);
+    }
+
+    public static void select(Object screen, String mod, String version) {
+        var tree = (AdvancementsScreen) screen;
+        var target = tab(tree, mod);
+        int left = (tree.width - AdvancementsScreen.WINDOW_WIDTH) / 2;
+        int top = (tree.height - AdvancementsScreen.WINDOW_HEIGHT) / 2;
+        // Tab type is package-private on the oldest client. Probe only the four
+        // strips around the frame, using the same hit test as Minecraft.
+        for (int dy = -14; dy <= AdvancementsScreen.WINDOW_HEIGHT + 16; dy += 8) {
+            for (int dx = -14; dx <= AdvancementsScreen.WINDOW_WIDTH + 16; dx += 8) {
+                if (dx >= 0 && dy >= 0 && dx < AdvancementsScreen.WINDOW_WIDTH && dy < AdvancementsScreen.WINDOW_HEIGHT)
+                    continue;
+                if (target.isMouseOver(left, top, left + dx, top + dy)) {
+                    HostedInput.click(tree, version, left + dx, top + dy);
+                    return;
+                }
+            }
+        }
+        throw new IllegalStateException("No visible tab for " + mod);
+    }
+
+    public static boolean selected(Object screen, String mod) {
+        if (!(screen instanceof AdvancementsScreen tree)) return false;
+        var current = field(tree, "selectedTab");
+        return current != null && current == tab(tree, mod);
+    }
+
+    public static Screen settings(Screen parent, boolean cloth) {
+        String prefix = "com.finndog.moogs_structures.client.";
+        try {
+            // Same factory and no-Cloth explanation used by the loader config extensions.
+            if (cloth) return (Screen) Class.forName(prefix + "MoogsStructuresConfigScreen")
+                    .getMethod("create", Screen.class).invoke(null, parent);
+            return (Screen) Class.forName(prefix + "ClothRequiredScreen").getConstructor(Screen.class).newInstance(parent);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open Moog's settings", failure);
+        }
+    }
+
+    public static boolean settingsOpen(Object screen, boolean cloth) {
+        if (!(screen instanceof Screen settings) || settings.children().isEmpty()) return false;
+        return cloth ? screen.getClass().getName().startsWith("me.shedaniel.clothconfig")
+                : screen.getClass().getSimpleName().equals("ClothRequiredScreen");
+    }
+}

@@ -1,0 +1,226 @@
+{
+  "10063010": {
+    "curseforge": true,
+    "filename": "MoogsSoaringStructures-universal-1.20-2.3.0.jar",
+    "project_id": "1040210",
+    "sha512": "26ee78f42a5b4fcef467a72b7b03c68e5f1c8d05dd24abf9648d94359bddb4b3bd084f50f19d9117e00c7f3dd1d4fe61d3908df34e879ad712db1bb516025d23",
+    "size": 8202433,
+    "version_id": "10063010"
+  },
+  "10063017": {
+    "curseforge": true,
+    "filename": "MoogsVoyagerStructures-universal-1.20-5.2.0.jar",
+    "project_id": "656977",
+    "sha512": "b6168ad0ff6336b9e27d24ad696b87b51cba01bafc55e762ebd39fc5b502ac899e74f8a5647068fb399d0e1b488bb55055dcbf202ad6e4019804786b7e803f77",
+    "size": 2485484,
+    "version_id": "10063017"
+  },
+  "10063432": {
+    "curseforge": true,
+    "filename": "MoogsEndStructures-universal-1.20-2.2.0.jar",
+    "project_id": "892382",
+    "sha512": "25b833b12e1f8579be256db192bf3acd3162d410be151ad072a9cb8f88bf30e7f4a41aade53d8dab8395bc74af53c640a7ff5c14716a43531e69cf5d9597ef64",
+    "size": 2326634,
+    "version_id": "10063432"
+  },
+  "10171251": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-1.20-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "25100e4d7c54d80d7d0e14fd3935b950f58767d6cf6e52eea54a1c301ddc365eb34b8b28c66904f536d13c75bad56459cb8b00d209ce8d739e0cdde723a7e7ca",
+    "size": 1184616,
+    "version_id": "10171251"
+  },
+  "10171257": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-1.21.1-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "893bb483d3c01331445ed14fcd2df7c4ba725e10c84a8ec139efb8051546e7210b60d94a1f51ae35dbbed3537e6038fa76048c7adb8d8b95a57a319da319f2de",
+    "size": 1181877,
+    "version_id": "10171257"
+  },
+  "10171266": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-1.21.11-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "264b3f43716f37e1ef4b34d158a7cb1969d6b14a45ccd57a1efbae9f09f18edbb32d56912ac363bfd4ccd2d08d7f65188648416533506f3af05457ea45b3d66e",
+    "size": 1186253,
+    "version_id": "10171266"
+  },
+  "10171268": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-26.1.2-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "b4c454e450fd134c316b015d745bbdc87568343c4683a107077243680b4554a9b96c251715efe0555e8bcbb55fbfff7dac161d470871cde78f613cea71f9bc77",
+    "size": 1182606,
+    "version_id": "10171268"
+  },
+  "10171270": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-26.2-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "721b654928bf9067bc481d794971bda5b927bb0511a4b8e59457d90cc99a6b7d2174826c934e9ee4a88d0fe60fae32c8542232c4e7726243cb279d41ba12822f",
+    "size": 1178873,
+    "version_id": "10171270"
+  },
+  "10171272": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-fabric-26.3-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "a236c7c1ad5b758be026575210103df9d83407d7b41b280436dfe19d587297e608db5cece560562606df0f6dc6d7b26d9c46bb7343c375dfea264d66e049beb5",
+    "size": 1188378,
+    "version_id": "10171272"
+  },
+  "10171327": {
+    "curseforge": true,
+    "filename": "MoogsEndStructures-universal-1.21-2.2.1.jar",
+    "project_id": "892382",
+    "sha512": "a7c8f9ee1e9bd4abb6a3ac8e74b7b23b23a511b4df6e576d742ca3933f93e2ea1d802f1af71ee3a05cd4b9dbb33f54d8d7b07a005463aab0e7231643810b6ee5",
+    "size": 3362389,
+    "version_id": "10171327"
+  },
+  "10171328": {
+    "curseforge": true,
+    "filename": "MoogsSoaringStructures-universal-1.21-2.3.1.jar",
+    "project_id": "1040210",
+    "sha512": "8515e51185364fe7c0a4bb8de377befe492a3c3f46b6865a1282f7015586018ebb1862ba9a2df2432fa802cb935862d81008ec60d693a92849a39fc85551aa64",
+    "size": 5073317,
+    "version_id": "10171328"
+  },
+  "10171333": {
+    "curseforge": true,
+    "filename": "MoogsVoyagerStructures-universal-1.21-5.2.1.jar",
+    "project_id": "656977",
+    "sha512": "62709546b44966bd3e1ace4d2659c1852af0db2c74a5bd02ec8883e88b41867aeccac13aee0d7f27ef5106d071fda73397e7c42dc77ec85653a8245407458c09",
+    "size": 2346700,
+    "version_id": "10171333"
+  },
+  "10171678": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-neoforge-1.21.1-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "3b4b40300775ef3e66fcf2053090fa7b50878bcd7ce3b0415e6f6b36248a274b367b1cb0885f21777492ea0e00aca18a4d50cf00053f7a2c5fa7a3904b0954a7",
+    "size": 1185512,
+    "version_id": "10171678"
+  },
+  "10171692": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-neoforge-1.21.11-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "c6664f9426a8715c85417885c758c974c8f75a309a1992f09fd71ce826c51fa8a9849e8bfca80678dcf5d16871cedf1ef2635f4fa669eca976129e876ea46639",
+    "size": 1189210,
+    "version_id": "10171692"
+  },
+  "10171695": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-neoforge-26.1.2-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "5acd32cd60594eb0531873098ecec8761cdbac2790e0de1e1d30a48b29c1194e1ed332b58e9f4f36a89de36780b2cc9a9b50f04c48456ab1d46aa133c59fbe9e",
+    "size": 1185192,
+    "version_id": "10171695"
+  },
+  "10171698": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-neoforge-26.2-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "3204d65c0a635b72cce3205a5734804ed5f633d0b916bad188b88e76246484fa0694d3e54599caf6d7f0a3390efc9ae9a5311c4e00cfb14d8cfa5d19a26722a1",
+    "size": 1181445,
+    "version_id": "10171698"
+  },
+  "10171702": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-neoforge-26.3-4.1.1.jar",
+    "project_id": "1337167",
+    "sha512": "b9d2228da5d1c178bdb80e0734383a41c48853bfa124633061ec8a8318660e408327f2e183b68cff4f4bd8e36702dd342000d2d0d7bae0d5698f8f925915fc97",
+    "size": 1190914,
+    "version_id": "10171702"
+  },
+  "10213775": {
+    "curseforge": true,
+    "filename": "MoogsNetherStructures-universal-1.20-3.2.0.jar",
+    "project_id": "967466",
+    "sha512": "dcb7224e8ace94b7d30a414416daba317471a3a78bee0cb6760c538a73cda34ee1e75bd726e4d7287dd5ad0845d46c3265a58bacbfad4e7a50d097e28b216181",
+    "size": 4266191,
+    "version_id": "10213775"
+  },
+  "10217180": {
+    "curseforge": true,
+    "filename": "MoogsNetherStructures-universal-1.21-3.2.1.jar",
+    "project_id": "967466",
+    "sha512": "9038eb96ac39de28afa8db712c0aab6cd39179307a3fe166aa86808a7948da1530483ae41207486a3d6d0a2b09283ae5bf38baa02706ff4e01ce8a01ec7b1d63",
+    "size": 5048648,
+    "version_id": "10217180"
+  },
+  "10271212": {
+    "curseforge": true,
+    "filename": "cloth-config-15.0.166-neoforge.jar",
+    "project_id": "348521",
+    "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac",
+    "size": 1164704,
+    "version_id": "10271212"
+  },
+  "10471057": {
+    "curseforge": true,
+    "filename": "MoogsStructureLib-forge-1.20-4.1.2.jar",
+    "project_id": "1337167",
+    "sha512": "baee6cdde96e66378bc4130b79e23b4d27202e81416ddd251c87f0f8c002dc27149fa291a424aac5b4830dd03b6f641ad6cc474ae183a01d5d8b299c496416c7",
+    "size": 1189990,
+    "version_id": "10471057"
+  },
+  "10471703": {
+    "curseforge": true,
+    "filename": "MoogsNetherStructures-universal-1.21-3.2.2.jar",
+    "project_id": "967466",
+    "sha512": "7c8c7beab425d283cd38c79810360bec8e70541ca8f89aab658e9ccbba4759520229a21e1da0aa384561ad150200c3863bd5d9c8c40ba00afb11e8fc7873001d",
+    "size": 5048651,
+    "version_id": "10471703"
+  },
+  "5759138": {
+    "curseforge": true,
+    "filename": "Nullscape_1.20.x_v1.2.8.jar",
+    "project_id": "570354",
+    "sha512": "fcd11f20ab1b374a219e915156c8439f2d6fcabb060406f4d0a11392f945228e1c6e375f8e9e3048ac01c3a351c88bde4327e1f958bfd5ef4ab81c178f9e35da",
+    "size": 399214,
+    "version_id": "5759138"
+  },
+  "7078265": {
+    "curseforge": true,
+    "filename": "Nullscape_1.21.x_v1.2.14.jar",
+    "project_id": "570354",
+    "sha512": "b35a9dfdc7180ca851aea378ee4687e18b3aae717c16870a7762afc67dc0c77598fb2c4a62cb12d6ed0eacf7c9166520e0a3e7dce20da09817065d27e62c8b44",
+    "size": 355748,
+    "version_id": "7078265"
+  },
+  "7756060": {
+    "curseforge": true,
+    "filename": "Nullscape_1.21.x_v1.2.17.jar",
+    "project_id": "570354",
+    "sha512": "16e12725973e03284d1a9d71c750b9687b91d91789eae8df657aa0f90d3487a68687711e486e2e294800eb492c355960b09be43006f3e0c48f67fc91f4f30bc2",
+    "size": 343959,
+    "version_id": "7756060"
+  },
+  "8394599": {
+    "curseforge": true,
+    "filename": "Nullscape_26.1.2_v1.2.20.jar",
+    "project_id": "570354",
+    "sha512": "f6c3a74d21a016adf5d21dd2fc503afac5bfe18241153d791cf2a7bfc1c6982fabe526daf1a08f2f10b4cfa6886b1006e0aaf54fcaf4c7fd201def7c0a43df77",
+    "size": 346778,
+    "version_id": "8394599"
+  },
+  "8396846": {
+    "curseforge": true,
+    "filename": "Nullscape_26.2_v1.2.20.jar",
+    "project_id": "570354",
+    "sha512": "8c8f5ec050fb038da653c1023d2bbaf01cf0a88354d8081dbf99513375a64ebc18c669650d017c938ab4c4314c47f8b706422d8df43f4652c6c85460a63b6f01",
+    "size": 346840,
+    "version_id": "8396846"
+  },
+  "9001762": {
+    "curseforge": true,
+    "filename": "Nullscape_26.3_v2.0.1+26.3.jar",
+    "project_id": "570354",
+    "sha512": "ae84946fd6a62ea0863cbc9fd2766ad08635a856d2e15af861af7d00807c98e606d1a2a06eb176ea6275031b66b6a186b245c7a4097797d3c12244ca9a4fe968",
+    "size": 259205,
+    "version_id": "9001762"
+  }
+}
