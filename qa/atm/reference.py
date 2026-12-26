@@ -1636,9 +1636,8 @@ def verify(plan, expected, output):
                 continue
             required[name] = SCREEN_PACKAGES["powah"]
     elif plan["scenario"] == "tanks":
-        # The reference follows the stationary tank. Pump and minecart scenarios
-        # have their own block, menu and closure sequences in the SIU driver.
-        for name in tanks.NATIVE_FRAMES:
+        # Stationary checks exercise the four bucket slots and the tier-five pump without In Motion.
+        for name in tanks.FRAMES:
             required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
     elif plan["scenario"] == "mobile":
         for name, menu in MOBILE_MENUS.items():
@@ -2462,7 +2461,8 @@ def verify(plan, expected, output):
             if frame["block"] != plan["blocks"]["powah-" + source] or frame["menu"] != "powah:" + menu:
                 raise RuntimeError("Wrong active Powah machine for " + label)
         if plan["scenario"] == "tanks" and label != "inventory-after-resource-reload":
-            if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != "sophisticatedstorage:tank":
+            source = "sophisticatedstorage:netherite_tank" if label in tanks.PUMP_FRAMES else "sophisticatedstorage:tank"
+            if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != source:
                 raise RuntimeError("Wrong stationary tank menu for " + label)
         if plan["scenario"] == "mobile" and label in MOBILE_MENUS:
             source = ("minecraft:donkey" if label.startswith("horse-")

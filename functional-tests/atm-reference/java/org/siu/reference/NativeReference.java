@@ -92,6 +92,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
+import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
@@ -375,6 +376,13 @@ final class NativeReference {
             if (!name.equals(BOUNDARY)) container(name, id);
             if (name.equals("det-auto")) automaticTable(id, false);
         });
+        if (plan.scenario.equals("tanks")) {
+            steps.add(new Step("tank-pump-seed", () -> server(p -> {
+                p.getInventory().setItem(10, new ItemStack(Client.item(MobileReference.PUMP)));
+                p.inventoryMenu.broadcastChanges();
+            }), () -> mc.player.getInventory().getItem(10).is(Client.item(MobileReference.PUMP)), 6, () -> {}));
+            container("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank");
+        }
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
@@ -8930,6 +8938,19 @@ final class NativeReference {
                         () -> tankReady(mc.player.containerMenu, true), 6, () -> {}));
             }
         }
+        if (prefix.equals("tank")) {
+            for (boolean fill : List.of(true, false)) {
+                String label = "tank-bucket-" + (fill ? "emptied" : "filled");
+                int x = fill ? 40 : 61;
+                steps.add(new Step(label, () -> Client.click(containerScreen(), x, 66),
+                        () -> StorageTankFixture.processed(mc.player.containerMenu, fill), 10, () -> capture(label, id)));
+                steps.add(new Step(label + "-server", () -> server(p ->
+                        require(p.getInventory().getItem(9).isEmpty() && StorageTankFixture.processed(p.containerMenu, fill),
+                                "Server mismatch for " + label)), () -> true, 3, () -> {}));
+                steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), x, 98),
+                        () -> tankReady(mc.player.containerMenu, fill), 6, () -> {}));
+            }
+        }
         steps.add(new Step("tank-return", () -> Client.click(containerScreen(), waterSlot),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
                 6, () -> {
@@ -9292,6 +9313,43 @@ final class NativeReference {
             steps.add(new Step("pump-tab", () -> clickTab("PumpUpgradeTab"),
                 () -> ((java.util.Optional<?>) read(storageField("settingsTabControl"), "getOpenTab")).isPresent(),
                 10, () -> capture("tank-advanced-pump", id)));
+            if (!plan.scenario.equals("tanks")) return;
+            for (var setting : StorageTankFixture.PumpSetting.values()) {
+                String label = "tank-pump-" + setting.name().toLowerCase(java.util.Locale.ROOT);
+                boolean[] before = new boolean[1];
+                steps.add(new Step(label, () -> {
+                    before[0] = setting.enabled(mc.player.containerMenu);
+                    clickWidget(pumpTab(), setting.centerX(), 33);
+                }, () -> setting.enabled(mc.player.containerMenu) != before[0], 8, () -> {}));
+                steps.add(new Step(label + "-server", () -> server(p ->
+                        require(setting.enabled(p.containerMenu) != before[0], "Server mismatch for " + label)),
+                        () -> true, 3, () -> {}));
+            }
+            steps.add(new Step("tank-filter-pickup", () -> {
+                waterSlot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET))
+                        .findFirst().orElseThrow();
+                Client.click(containerScreen(), waterSlot);
+            }, () -> tankReady(mc.player.containerMenu, false), 6, () -> {}));
+            for (boolean set : List.of(true, false)) {
+                String label = set ? "tank-filter-water" : "tank-filter-clear";
+                steps.add(new Step(label, () -> clickWidget(pumpTab(), 12, 53),
+                        () -> StorageTankFixture.waterFilter(mc.player.containerMenu, set)
+                                && (set ? tankReady(mc.player.containerMenu, false) : mc.player.containerMenu.getCarried().isEmpty()),
+                        10, () -> { if (set) capture(label, id); }));
+                steps.add(new Step(label + "-server", () -> server(p ->
+                        require(StorageTankFixture.waterFilter(p.containerMenu, set)
+                                && tankAmount(p.containerMenu) == 0
+                                && (set ? tankReady(p.containerMenu, false) && p.getInventory().getItem(9).isEmpty()
+                                        : p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(9).is(Items.WATER_BUCKET)),
+                                "Server mismatch for " + label)), () -> true, 3, () -> {}));
+                if (set) steps.add(new Step("tank-filter-return", () -> Client.click(containerScreen(), waterSlot),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
+                        6, () -> waterSlot = null));
+            }
+        }
+
+        private Object pumpTab() {
+            return ((java.util.Optional<?>) read(storageField("settingsTabControl"), "getOpenTab")).orElseThrow();
         }
 
         private void toggle(String label, int row, String frame, String id) {

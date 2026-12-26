@@ -69,12 +69,16 @@ PORT_BACKPACK = {
     "26.3": ("3.26.30.2302", 10466915, 1408449,
         "c03fa7ae832073058e17d9ac7219ecf7b8ec53e6a28dee94fb53cc0b52e894cb5319480eecb9106cf61c18515b5aa78ec223573eb512e137869458059350b411"),
 }
-NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
+NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained", "tank-bucket-emptied", "tank-bucket-filled"}
 DECORATION_FRAMES = {"decoration-barrel", "decoration-picker", "decoration-tint", "decoration-toggle",
                      "decoration-preview", "decoration-output"}
-FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
+PUMP_FRAMES = {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled", "tank-filter-water"}
+FRAMES = NATIVE_FRAMES | PUMP_FRAMES
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
           "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
+          "tank-bucket-emptied-authority", "tank-bucket-filled-authority",
+          "tank-pump-direction-authority", "tank-pump-handlers-authority", "tank-pump-world-authority",
+          "tank-pump-hand-authority", "tank-filter-water-authority", "tank-filter-clear-authority",
           "tank-inventory-conserved", "tank-tooltip-name", "tank-tooltip-background", "tank-netherite-rail",
           "tank-pump-enable-alignment", "tank-pump-enable-server", "tank-pump-disable-alignment", "tank-pump-disable-server",
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",

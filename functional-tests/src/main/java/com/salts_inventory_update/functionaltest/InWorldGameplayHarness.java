@@ -82,6 +82,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
+import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
@@ -15381,6 +15382,22 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         }, () -> tankClientReady(true), () -> {}, 6);
         addTankTransfer("tank", false);
+        for (boolean fill : List.of(true, false)) {
+            String label = "tank-bucket-" + (fill ? "emptied" : "filled");
+            add(label, () -> {
+                double[] gauge = tankGauge();
+                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 4);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && StorageTankFixture.processed(currentSession().menu(), fill), () -> capture(label), 10);
+            add(label + "-server", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                    && player().inventoryMenu.getSlot(9).getItem().isEmpty()
+                    && StorageTankFixture.processed(serverMenu(), fill)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            add(label + "-take", () -> {
+                double[] gauge = tankGauge();
+                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 36);
+            }, () -> tankClientReady(fill), () -> {}, 6);
+        }
         add("tank-return", InWorldGameplayHarness::storeInPlayer,
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add("tank-conservation", () -> server(() -> {
@@ -15448,6 +15465,42 @@ public final class InWorldGameplayHarness {
                 .filter(t -> t.getClass().getName().contains("PumpUpgradeTab")).findFirst().orElseThrow();
             clickAt(((Number) call(tab, "getX")).doubleValue() + 8, ((Number) call(tab, "getY")).doubleValue() + 8);
         }, () -> ((Optional<?>) call(tankTabs(), "getOpenTab")).isPresent(), () -> capture("tank-advanced-pump"), 10);
+        for (var setting : StorageTankFixture.PumpSetting.values()) {
+            String label = "tank-pump-" + setting.name().toLowerCase(java.util.Locale.ROOT);
+            boolean[] before = new boolean[1];
+            add(label, () -> {
+                before[0] = setting.enabled(currentSession().menu());
+                clickPump(setting.centerX(), 33);
+            }, () -> setting.enabled(currentSession().menu()) != before[0], () -> {}, 8);
+            add(label + "-server", () -> server(() -> setting.enabled(serverMenu()) != before[0]),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
+        add("tank-filter-pickup", () -> {
+            double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> tankClientReady(false), () -> {}, 6);
+        for (boolean set : List.of(true, false)) {
+            String label = set ? "tank-filter-water" : "tank-filter-clear";
+            add(label, () -> clickPump(12, 53),
+                    () -> StorageTankFixture.waterFilter(currentSession().menu(), set)
+                        && (set ? tankClientReady(false) : carried() == 0),
+                    () -> { if (set) capture(label); }, 10);
+            add(label + "-server", () -> server(() -> {
+                var inventory = player().inventoryMenu;
+                return StorageTankFixture.waterFilter(serverMenu(), set)
+                        && tankAmount(serverMenu()) == 0
+                        && (set ? tankCursor(inventory.getCarried(), false) && inventory.getSlot(9).getItem().isEmpty()
+                                : inventory.getCarried().isEmpty() && tankCursor(inventory.getSlot(9).getItem(), false));
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            if (set) add("tank-filter-return", InWorldGameplayHarness::storeInPlayer,
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+        }
+    }
+
+    private static void clickPump(int dx, int dy) {
+        var tab = ((Optional<?>) call(tankTabs(), "getOpenTab")).orElseThrow();
+        clickAt(((Number) call(tab, "getX")).intValue() + dx, ((Number) call(tab, "getY")).intValue() + dy);
     }
 
     /** Exercise the same layouts on In Motion entities and on a rotating Create bearing. */
