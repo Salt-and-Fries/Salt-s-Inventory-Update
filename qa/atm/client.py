@@ -121,6 +121,8 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
+        if scenario == "refoxed" and version != "1.21.1":
+            receipt["config"] = refoxed.configure_overrides(game)
         if scenario == "energized":
             energized.stage_catalog(version, destination, expected, receipt)
         if scenario == "galore" and not reference:
@@ -1287,6 +1289,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update({"artifice-chest", "artifice-stored"})
         if scenario == "artifice" and mc.startswith("26."):
             required.update(("artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"))
+        if scenario == "refoxed" and mc != "1.21.1":
+            frames.update(menu + "-result" for menu in refoxed.OVERRIDE_MENUS)
+            required.update(refoxed.OVERRIDE_CHECKS)
         if scenario == "refoxed" and mc != "1.20.1":
             frames.add("refoxed-quick-stacked")
             frames.update(grid + "-ready" for grid in refoxed.GRIDS)

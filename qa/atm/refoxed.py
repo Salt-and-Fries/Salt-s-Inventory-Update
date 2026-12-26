@@ -25,6 +25,28 @@ GRIDS = {"refoxed-crafter", "refoxed-workbench"}
 QUICK_STACK_CHECKS.update(grid + suffix for grid in GRIDS for suffix in
                           ("-captured-session", "-no-sort", "-guarded", "-synced", "-session-closed"))
 
+OVERRIDE_MENUS = {"refoxed-hopper", "refoxed-dispenser"}
+OVERRIDE_CHECKS = {menu + suffix for menu in OVERRIDE_MENUS for suffix in
+                   ("-captured-session", "-configured", "-synced", "-session-closed")}
+
+
+def configure_overrides(game):
+    # The two standalone profiles use a real GUI-specific range and a
+    # menu-specific opt-out. Leave the ATM10 export and mixed profiles intact.
+    config = Path("config/invtweaks-client.toml")
+    (game / config).parent.mkdir(parents=True, exist_ok=True)
+    (game / config).write_text("""[[sorting.containerOverrides]]
+containerClass = "net.minecraft.client.gui.screens.inventory.HopperScreen"
+x = 151
+y = 20
+sortRange = "3,1-2"
+
+[[sorting.containerOverrides]]
+containerClass = "net.minecraft.world.inventory.DispenserMenu"
+sortRange = ""
+""", encoding="utf-8")
+    return config.as_posix()
+
 
 def stage(version, game):
     if version == "1.20.1":

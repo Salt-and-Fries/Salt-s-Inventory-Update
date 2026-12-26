@@ -21631,6 +21631,47 @@ public final class InWorldGameplayHarness {
                     && inChest(chest, Items.DIRT) == 43 && inChest(chest, Items.GRAVEL) == 2;
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
         }
+        private static boolean overrideResult(AbstractContainerMenu menu, boolean hopper) {
+            return menu.getSlot(0).getItem().getCount() == 2 && menu.getSlot(4).getItem().getCount() == 6
+                && menu.getSlot(1).getItem().getCount() == (hopper ? 0 : 3)
+                && menu.getSlot(2).getItem().getCount() == (hopper ? 0 : 5)
+                && menu.getSlot(3).getItem().getCount() == (hopper ? 8 : 0) && menu.getCarried().isEmpty();
+        }
+        private void override(boolean hopper) {
+            String name = hopper ? "refoxed-hopper" : "refoxed-dispenser";
+            addContainer(name, hopper ? "minecraft:hopper" : "minecraft:dispenser", 2);
+            var close = STEPS.removeLast();
+            add(name + "-seed", () -> server(() -> {
+                var menu = serverMenu();
+                int[] amounts = {2, 3, 5, 0, 6};
+                for (int i = 0; i < amounts.length; i++) {
+                    int count = amounts[i];
+                    menu.getSlot(i).set(count == 0 ? ItemStack.EMPTY : new ItemStack(Items.DIRT, count));
+                }
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && overrideResult(activeSession.menu(), false), () -> {
+                var tab = panel(activeWindow);
+                check(name + "-configured", (boolean) field(tab, "enabled") == hopper
+                    && (boolean) field(tab, "visible") == hopper
+                    && (boolean) field(tab, "quick") == (hopper && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")));
+            }, 8);
+            add(name + "-action", () -> {
+                var p = slotPoint(1);
+                hudPointerAt(p[0], p[1]);
+                key(96, 0);
+            }, () -> overrideResult(activeSession.menu(), hopper) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(name + "-result"), 8);
+            add(name + "-verify", () -> server(() -> {
+                var menu = serverMenu();
+                boolean ok = overrideResult(menu, hopper);
+                for (int i = 0; i < 5; i++) menu.getSlot(i).set(ItemStack.EMPTY);
+                menu.broadcastChanges();
+                return ok;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced",
+                Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            STEPS.addLast(close);
+        }
         private void grid(boolean crafter) {
             String name = crafter ? "refoxed-crafter" : "refoxed-workbench";
             int result = crafter ? 45 : 0;
@@ -21781,6 +21822,10 @@ public final class InWorldGameplayHarness {
             });
             add("refoxed-result", () -> {}, () -> true, () -> capture("refoxed-sorted"), 5);
             storage();
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                override(true);
+                override(false);
+            }
             add("refoxed-release", () -> {
                 closeWindows();
                 server(() -> {

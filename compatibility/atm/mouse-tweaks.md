@@ -17,13 +17,13 @@ The hosted `<minecraft>:<loader>:mouse-tweaks` profile exercises the released mo
 | 1.21.1 NeoForge | [2.26.1](https://modrinth.com/mod/mouse-tweaks/version/9I21YYxf) | [bcd1c6db0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883095965) | 89 |
 | 1.21.1 Fabric | [2.26](https://modrinth.com/mod/mouse-tweaks/version/ylmBQ38A) | [8c2d2cb89](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883830780) | 89 |
 | 1.21.11 NeoForge | [2.30](https://modrinth.com/mod/mouse-tweaks/version/bSiQNj2W) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885513180) | 101 |
-| 1.21.11 Fabric | [2.30](https://modrinth.com/mod/mouse-tweaks/version/i1duwnJl) | Pending | — |
+| 1.21.11 Fabric | [2.30](https://modrinth.com/mod/mouse-tweaks/version/i1duwnJl) | [511bdc58e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887843191) | 101 |
 | 26.1.2 NeoForge | [2.31](https://modrinth.com/mod/mouse-tweaks/version/Vd1fgVcT) | [bcd1c6db0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883099491) | 89 |
-| 26.1.2 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/EBIKCzuP) | Pending | — |
+| 26.1.2 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/EBIKCzuP) | [511bdc58e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887846690) | 101 |
 | 26.2 NeoForge | [2.31](https://modrinth.com/mod/mouse-tweaks/version/rokwij6O) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885516580) | 101 |
-| 26.2 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/jOiTBIaB) | Pending | — |
+| 26.2 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/jOiTBIaB) | [511bdc58e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887850184) | 101 |
 | 26.3 NeoForge | [2.31](https://modrinth.com/mod/mouse-tweaks/version/f4tPRGDq) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885519828) | 101 |
-| 26.3 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/LeMuMhLv) | [bcd1c6db0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883103074) | 89 |
+| 26.3 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/LeMuMhLv) | [511bdc58e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887854699) | 101 |
 
 The [earlier 1.20.1 Fabric gameplay check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/50893358670) and [26.2 Fabric Raised pairing](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/50893442961) are historical evidence. The table tracks fresh gameplay for this review.
 
