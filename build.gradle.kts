@@ -145,6 +145,16 @@ fun SourceSet.addFabricPlatformSourceDir(minecraftVersion: String) {
     }
 }
 
+// Prism otherwise resolves common mappings from live Maven metadata during
+// configuration, including for versions unrelated to the selected task.
+val neoFormPins = mapOf(
+    "1.21.1" to "1.21.1-20240808.144430",
+    "1.21.11" to "1.21.11-20251209.172050",
+    "26.1.2" to "26.1.2-2",
+    "26.2" to "26.2-1",
+    "26.3" to "26.3-1",
+)
+
 prism {
     metadata {
         expand("legacy_core_version", coreVersionFor("1.20.1"))
@@ -183,6 +193,7 @@ prism {
     }
 
     version("26.1.2") {
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
         if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.1.2", "fabric_loader", "0.19.2")
             fabricApi(qaRuntimeVersion("26.1.2", "fabric_api", "0.149.0+26.1.2"))
@@ -193,6 +204,7 @@ prism {
     }
 
     version("26.2") {
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
         if (rootProject.findProject(":26.2:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.2", "fabric_loader", "0.19.3")
             fabricApi(qaRuntimeVersion("26.2", "fabric_api", "0.153.0+26.2"))
@@ -203,7 +215,7 @@ prism {
     }
 
     version("26.3") {
-        neoFormVersion = "26.3-1"
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
         if (rootProject.findProject(":26.3:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("26.3", "fabric_loader", "0.19.5")
             fabricApi(qaRuntimeVersion("26.3", "fabric_api", "0.161.0+26.3"))
@@ -214,6 +226,7 @@ prism {
     }
 
     version("1.21.11") {
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
         if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("1.21.11", "fabric_loader", "0.19.2")
             fabricApi(qaRuntimeVersion("1.21.11", "fabric_api", "0.141.4+1.21.11"))
@@ -224,6 +237,7 @@ prism {
     }
 
     version("1.21.1") {
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
         if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
             loaderVersion = qaRuntimeVersion("1.21.1", "fabric_loader", "0.16.10")
             fabricApi(qaRuntimeVersion("1.21.1", "fabric_api", "0.116.1+1.21.1"))
@@ -263,6 +277,7 @@ prism {
             }
         }
         version("1.21.1") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
                 loaderVersion = "0.18.2"
                 fabricApi("0.116.1+1.21.1")
@@ -272,6 +287,7 @@ prism {
             }
         }
         version("1.21.11") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
                 loaderVersion = "0.19.2"
                 fabricApi("0.141.4+1.21.11")
@@ -279,6 +295,7 @@ prism {
             neoforge { loaderVersion = "21.11.42" }
         }
         version("26.1.2") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.149.0+26.1.2")
@@ -286,6 +303,7 @@ prism {
             neoforge { loaderVersion = "26.1.2.59-beta" }
         }
         version("26.2") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.2:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.153.0+26.2")
@@ -293,7 +311,7 @@ prism {
             neoforge { loaderVersion = "26.2.0.90" }
         }
         version("26.3") {
-            neoFormVersion = "26.3-1"
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.3:fabric") != null) fabric {
                 loaderVersion = "0.19.5"
                 fabricApi("0.161.0+26.3")
@@ -313,6 +331,7 @@ prism {
             license = "MIT AND LGPL-3.0-or-later"
         }
         version("26.1.2") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.1.2:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.1.2", "fabric_loader", "0.19.2")
                 fabricApi(qaRuntimeVersion("26.1.2", "fabric_api", "0.149.0+26.1.2"))
@@ -323,6 +342,7 @@ prism {
         }
 
         version("26.2") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.2:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.2", "fabric_loader", "0.19.3")
                 fabricApi(qaRuntimeVersion("26.2", "fabric_api", "0.153.0+26.2"))
@@ -333,7 +353,7 @@ prism {
         }
 
         version("26.3") {
-            neoFormVersion = "26.3-1"
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":26.3:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("26.3", "fabric_loader", "0.19.5")
                 fabricApi(qaRuntimeVersion("26.3", "fabric_api", "0.161.0+26.3"))
@@ -344,6 +364,7 @@ prism {
         }
 
         version("1.21.11") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":1.21.11:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("1.21.11", "fabric_loader", "0.19.2")
                 fabricApi(qaRuntimeVersion("1.21.11", "fabric_api", "0.141.4+1.21.11"))
@@ -354,6 +375,7 @@ prism {
         }
 
         version("1.21.1") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
             if (rootProject.findProject(":1.21.1:fabric") != null) fabric {
                 loaderVersion = qaRuntimeVersion("1.21.1", "fabric_loader", "0.16.10")
                 fabricApi(qaRuntimeVersion("1.21.1", "fabric_api", "0.116.1+1.21.1"))
