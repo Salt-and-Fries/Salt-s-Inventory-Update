@@ -690,10 +690,11 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static String pendingEquipmentKey;
+
     private static void retainedEquipment(String provider, String key, String menu) {
         String label = "wearables-persistent-" + provider;
-        Runnable shortcut = () -> net.minecraft.client.KeyMapping.click(
-            com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + key));
+        Runnable shortcut = () -> pendingEquipmentKey = key;
         int[] session = {-1};
         add(label + "-open", () -> {
             SaltsInventoryConfig.update(c -> c.persistentWindows = true);
@@ -10071,6 +10072,14 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("wearables")) {
+            // END runs between SIU's early Curios listener and the publisher's own listener.
+            // Dispatch in START so both see the same physical press in normal priority order.
+            ClientTickEvents.START_CLIENT_TICK.register(client -> {
+                if (pendingEquipmentKey == null) return;
+                String key = pendingEquipmentKey;
+                pendingEquipmentKey = null;
+                equipmentKey(key);
+            });
             var mods = loadedMods();
             if (mods.containsKey("jei")) {
                 add("tabs-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -10079,8 +10088,8 @@ public final class InWorldGameplayHarness {
             }
             if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
             if (mods.containsKey("curios")) addCuriosRegression();
-            if (mods.containsKey("accessories")) retainedEquipment("accessories", "h", "AccessoriesDesktopMenu");
-            if (mods.containsKey("curios")) retainedEquipment("curios", "g", "CuriosDesktopMenu");
+            if (mods.containsKey("accessories")) retainedEquipment("accessories", "KEY_H", "AccessoriesDesktopMenu");
+            if (mods.containsKey("curios")) retainedEquipment("curios", "KEY_G", "CuriosDesktopMenu");
             return;
         }
         if (SCENARIO.equals("inherited")) {

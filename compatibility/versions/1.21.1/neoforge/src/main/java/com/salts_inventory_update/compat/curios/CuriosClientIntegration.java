@@ -60,13 +60,8 @@ public final class CuriosClientIntegration {
             var mc = Minecraft.getInstance();
             if (mc.player == null || !mc.isWindowActive()) { heldDesktopKey = -1; return; }
             if (!DesktopClientApi.isDesktopAvailable() || mc.screen != null) return;
-            var workspace = DesktopClientApi.currentWorkspace().orElse(null);
             if (!KeyRegistry.openCurios.consumeClick()) return;
-            if (workspace == null) {
-                DesktopClientApi.openPlayerWorkspace();
-                workspace = DesktopClientApi.currentWorkspace().orElse(null);
-            }
-            if (workspace != null) toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));
+            EquipmentPanelSelection.openFromNative(CURIOS, CuriosClientIntegration::toggle);
         });
     }
     static void toggle(DesktopWindowHandle owner) {

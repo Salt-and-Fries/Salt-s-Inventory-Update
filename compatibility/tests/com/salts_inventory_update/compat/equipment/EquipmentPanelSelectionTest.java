@@ -14,6 +14,21 @@ class EquipmentPanelSelectionTest {
     }
     private final EquipmentPanelSelection<Panel> views = new EquipmentPanelSelection<>(p -> p.open, Panel::close);
 
+    @Test void resumingRequiresALivePanelOfTheRequestedKindAndOwner() {
+        for (var kind : EquipmentPanelSelection.Kind.values()) {
+            assertTrue(views.request(OWNER, kind, 0));
+            assertFalse(views.selected(OWNER, kind));
+            Panel panel = new Panel();
+            assertTrue(views.accept(OWNER, kind, panel));
+            assertTrue(views.selected(OWNER, kind));
+            assertFalse(views.selected(UUID.randomUUID(), kind));
+            assertFalse(views.selected(OWNER, kind == CURIOS ? ACCESSORIES : CURIOS));
+            assertTrue(panel.open);
+            panel.close();
+            assertFalse(views.selected(OWNER, kind));
+        }
+    }
+
     @Test void switchingClosesTheOldPanelBeforeTheNewOpenRequest() {
         assertTrue(views.request(OWNER, CURIOS, 0));
         Panel curios = new Panel();

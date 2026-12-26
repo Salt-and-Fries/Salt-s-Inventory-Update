@@ -23,15 +23,7 @@ public final class AccessoriesClient {
     }
     public static boolean openFromNative(){
         if(AccessoriesIntegration.MENU==null||!DesktopClientApi.isDesktopAvailable())return false;
-        var workspace=DesktopClientApi.currentWorkspace().orElse(null);
-        // A retained workspace can exist while its screen is dismissed. Ensure
-        // Character before the inventory toggle so an existing inventory alone
-        // cannot toggle away the last visible window during this reopen.
-        if(workspace!=null)workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER);
-        if(workspace==null||!workspace.isNativeScreenActive()){
-            DesktopClientApi.openPlayerWorkspace();workspace=DesktopClientApi.currentWorkspace().orElse(null);
-        }
-        if(workspace==null)return false;toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));return true;
+        return EquipmentPanelSelection.openFromNative(ACCESSORIES, AccessoriesClient::toggle);
     }
     static void toggle(DesktopWindowHandle owner){
         if(!owner.isOpen()||!DesktopClientApi.isDesktopAvailable())return;

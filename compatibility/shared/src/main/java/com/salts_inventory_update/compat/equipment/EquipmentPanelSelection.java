@@ -5,7 +5,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
+import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 
 /** One selected equipment view per Character, including requests still in flight. */
 public final class EquipmentPanelSelection<P> {
@@ -20,6 +22,26 @@ public final class EquipmentPanelSelection<P> {
     public EquipmentPanelSelection(Predicate<P> isOpen, Consumer<P> close) {
         this.isOpen = isOpen;
         this.close = close;
+    }
+
+    /** A world shortcut resumes a dismissed workspace before selecting its equipment view. */
+    public static boolean openFromNative(Kind kind, Consumer<DesktopWindowHandle> toggle) {
+        var workspace = DesktopClientApi.currentWorkspace().orElse(null);
+        boolean opening = workspace == null || !workspace.isNativeScreenActive();
+        if (opening) {
+            DesktopClientApi.openPlayerWorkspace();
+            workspace = DesktopClientApi.currentWorkspace().orElse(null);
+            if (workspace == null) return false;
+        }
+        var owner = workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER);
+        // The retained panel is already visible again. Toggling it would close that session.
+        if (!opening || !DESKTOP.selected(owner.instanceId(), kind)) toggle.accept(owner);
+        return true;
+    }
+
+    boolean selected(UUID owner, Kind kind) {
+        Selection<P> current = selections.get(owner);
+        return current != null && current.kind == kind && current.panel != null && isOpen.test(current.panel);
     }
 
     /** Returns true only when the caller should send a new menu-open request. */

@@ -60,13 +60,8 @@ public final class CuriosClientIntegration {
             if (mc.player == null) EquipmentPanelSelection.DESKTOP.clear();
             if (mc.player == null || !mc.isWindowActive()) { heldDesktopKey = -1; return; }
             if (!DesktopClientApi.isDesktopAvailable() || mc.screen != null) return;
-            var workspace = DesktopClientApi.currentWorkspace().orElse(null);
             if (!CuriosKeyMappings.OPEN_CURIOS_INVENTORY.consumeClick()) return;
-            if (workspace == null) {
-                DesktopClientApi.openPlayerWorkspace();
-                workspace = DesktopClientApi.currentWorkspace().orElse(null);
-            }
-            if (workspace != null) toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));
+            EquipmentPanelSelection.openFromNative(CURIOS, CuriosClientIntegration::toggle);
         });
     }
     static void toggle(DesktopWindowHandle owner) {

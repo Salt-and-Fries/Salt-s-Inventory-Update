@@ -85,6 +85,31 @@ Fabric 1.21.1 Aether 1.5.11 showed the same slot order and ring
 ownership at `fd4f721b8` in original [51916206601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916206601)
 and desktop [51916202852](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916202852).
 
+Forge 1.20.1 has a different ownership rule. Aether 1.5.2 embeds Curios
+5.6.1 and marks all six of its groups private. With the published
+defaults, the [original Cloud](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914999490)
+and the [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916948572)
+keep the iron ring out of a general Curios panel. The desktop verified
+the six private groups, no general launcher and the ring's return.
+The separate `cloudcurios` fixture adds eleven public groups. On this
+older API a tag qualifies the diamond for the head group. The newer
+`curios:all` validator alone had left the slot rejecting diamonds in
+[51916952306](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916952306). No eligibility rule changes in the shipped mod.
+The corrected original [51918026861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918026861) and desktop
+[51918023682](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918023682) ran at `de109df3b`. The desktop
+passed 92 checks across 19 captures. The original's narrow scroll
+column became an attached four-row grid with the same helmet,
+necklace and bag sequence. Equipment and the purple cosmetic grid
+both accepted and returned the four diamonds. The ring remained
+exclusive to Cloud throughout the provider switch.
+
+The current Curios menu separates the newer reset callback from
+the base slot layout. Both releases check the actual slot counts and
+backing inventories. This avoids loading an interface absent from
+5.6.1 while preserving the callback on 5.14.1. The latter passed all
+110 checks on the [standalone Forge profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916960431)
+at `c77e6aa92`.
+
 ## Fabric 1.20.1 rendering
 
 The first [visible equip](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51915202502)
@@ -97,6 +122,26 @@ and its exact bulk-write method together, retaining all vanilla
 vertex operations. The published files remain unchanged. The
 standalone hosted profile checks that the consumer loads without the
 writer and renders both equipped items before and after the toggle.
+
+The Aether profile covers the other rendering path. Original
+[51917222101](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917222101) and desktop [51917218127](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917218127)
+ran with Sodium 0.5.13 and Indium 1.0.36 at `18c579a33`.
+The desktop confirmed the writer was present and switched from
+Cloud to the general Accessories panel and back with the ring in
+place. Both clients showed the same eight equipment cells in two
+columns and the same ring position. The hosted launcher uses the
+Minecraft 1.20.1 LWJGL 3.3.1 distribution for this pair. Loom's
+3.3.2 snapshot triggered Sodium's startup check in the earlier
+[51916193887](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916193887) and [51916198943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916198943)
+runs. Sodium's checks stay enabled.
+
+The Fabric comparison sheets for [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918030439)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918033624)
+also show the original flame, freezing arrow, incubation meter and
+book pages. The workstations retained the native slot arrangement
+without the inventory underneath. The Book of Lore kept the
+inspected item and the two navigation arrows on the book window.
+Next and Previous changed the description in the original order.
 
 ## Publisher diagnostics
 
