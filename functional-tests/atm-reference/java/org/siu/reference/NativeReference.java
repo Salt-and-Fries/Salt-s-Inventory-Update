@@ -5853,6 +5853,13 @@ final class NativeReference {
                     count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
                     capture(label + "-product", id);
                 }));
+        if (fixture == HostFixture.INFERIUM) steps.add(new Step(label + "-preview", () -> {
+            var slot = mc.player.containerMenu.getSlot(1);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            server(p -> require(HostFixture.mysticalCrop(Client.level(p), origin), "Missing Inferium pot recipe"));
+        }, () -> pending.isDone() && HostFixture.mysticalCrop(mc.level, origin)
+                && screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(1),
+                10, () -> capture(label + "-preview", id)));
         steps.add(new Step(label + "-collect", () -> {
             var owner = containerScreen();
             var slot = owner.getMenu().getSlot(fixture.output(owner.getMenu()));
@@ -8721,8 +8728,9 @@ final class NativeReference {
         if (entity instanceof Container container) {
             container.clearContent();
             // These machines are loaded through their input slots after opening.
-            if (plan.scenario.equals("hosted") && plan.blocks.entrySet().stream()
-                    .anyMatch(entry -> id.equals(entry.getValue()) && HostFixture.route(entry.getKey()) != null)) return;
+            if (plan.scenario.equals("hosted") || plan.scenario.equals("atm10")) {
+                for (var target : HostFixture.values()) if (id.equals(plan.blocks.get(target.label))) return;
+            }
             if (id.startsWith("iceandfire:")) {
                 MythMachine.supply(id, container, Client::item);
             } else if (id.startsWith("ironfurnaces:")) {

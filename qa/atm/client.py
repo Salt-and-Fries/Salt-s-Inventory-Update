@@ -1570,6 +1570,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(appliances.PACK_CHECKS)
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
+            if loaded.get("botanypotsmystical") != "21.1.12":
+                raise RuntimeError("Unexpected Mystical Agriculture crop provider")
+            menus.add("host-inferium")
+            frames.update({"host-inferium-player", "host-inferium-product", "host-inferium-preview"})
+            required.update("host-inferium-" + step for step in (
+                "menu-type", "inventory", "targets", "recipe-server", "claimed-server"))
             menus.update({"cc-printer", "cc-disk"})
             frames.update(cc.PACK_BLOCKS.keys() | cc.TURTLE_FRAMES | cc.PRINTER_FRAMES)
             required.update(cc.PACK_CHECKS)

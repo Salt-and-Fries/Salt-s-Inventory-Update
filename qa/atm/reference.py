@@ -460,7 +460,9 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if cable_boundary:
             selected["powah-energy_cable-synthetic-boundary"] = selected.pop("powah-energy_cable")
         return selected
-    machines = PACK_BLOCKS | cc.PACK_BLOCKS if scenario == "atm10" else PACK_BLOCKS
+    machines = PACK_BLOCKS
+    if scenario == "atm10":
+        machines = machines | cc.PACK_BLOCKS | {"host-inferium": client.hosted.ATM10["pot"][0]}
     return {**machines, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
@@ -1599,6 +1601,16 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         for suffix in ("", "-ready", "-moved"):
             required["quarry-mover" + suffix] = quarry.PACKAGE + quarry.SCREENS["mover"]
+        if plan["scenario"] == "atm10":
+            if mods.get("botanypotsmystical") != "21.1.12":
+                raise RuntimeError("Unexpected Mystical Agriculture crop provider")
+            block, menu, screen = client.hosted.ATM10["pot"]
+            for label in ("host-inferium", "host-inferium-product", "host-inferium-preview"):
+                required[label] = SCREEN_PACKAGES["botanypots"]
+                frame = report["frames"][label]
+                if (frame["block"], frame["menu"], frame["screen"].split(".")[-1], frame["slots"]) != (
+                        block, menu, screen, 38):
+                    raise RuntimeError(f"Unexpected Inferium pot frame for {label}")
         for frame in client.appliances.PACK_FRAMES:
             required[frame] = SCREEN_PACKAGES["refurbished_furniture"] + "StoveScreen"
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):

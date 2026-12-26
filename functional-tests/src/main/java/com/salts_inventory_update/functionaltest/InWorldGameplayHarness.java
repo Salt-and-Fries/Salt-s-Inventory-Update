@@ -10066,6 +10066,7 @@ public final class InWorldGameplayHarness {
         addContainer(EvilFixture.INFUSER, "evilcraft:blood_infuser", 0, "evilcraft:blood_infuser", 43);
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
+            addContainer(HostFixture.INFERIUM.label, "botanypots:terracotta_botany_pot", 0, "botanypots:basic_pot_menu");
             addItemIntegration("pack-chipped", "rechiseled:chisel");
             addItemIntegration("pack-create", "rechiseled:chisel");
         }
@@ -25680,6 +25681,14 @@ public final class InWorldGameplayHarness {
             count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
             capture(name + "-product");
         }, 6);
+        if (fixture == HostFixture.INFERIUM) add(name + "-preview", () -> {
+            var point = slotPoint(1);
+            hudPointerAt(point[0], point[1]);
+            server(() -> HostFixture.mysticalCrop(serverLevel(), origin));
+        }, () -> taskDone() && HostFixture.mysticalCrop(mc.level, origin), () -> {
+            check(name + "-recipe-server", Boolean.TRUE.equals(task.join()));
+            capture(name + "-preview");
+        }, 10);
         add(name + "-collect", () -> {
             setNativeViewShift(true);
             try { clickSlot(fixture.output(currentSession().menu()), left()); }

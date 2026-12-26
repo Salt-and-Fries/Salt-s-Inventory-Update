@@ -199,6 +199,13 @@ class CapturePlan(unittest.TestCase):
         report["ccCodeSource"] = f"union:/game/mods/{client.cc.OVERRIDE}%231081!/"
         client.cc.verify_source(report, "1.21.1", "neoforge")
 
+    def test_only_atm10_grows_the_botany_pots_addon_crop(self):
+        for pack_name, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            with self.subTest(pack=pack_name):
+                blocks = reference.capture_plan(pack_name, version, "neoforge")["blocks"]
+                crops = {k: v for k, v in blocks.items() if v.startswith("botanypots:")}
+                self.assertEqual(crops, {"host-inferium": "botanypots:terracotta_botany_pot"} if pack_name == "atm10" else {})
+
     def test_packs_exercise_the_available_quarry_mover(self):
         for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
             with self.subTest(scenario=scenario):

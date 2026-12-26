@@ -18,6 +18,8 @@ public enum HostFixture {
         new Input(2, "undergarden:rogdorium")),
     CHEESE("cheese", 3, "herbsandharvest:aged_cheddar", new Input(1, "herbsandharvest:raw_cheddar")),
     POT("pot", 1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot")),
+    INFERIUM("inferium", 1, "mysticalagriculture:inferium_seeds",
+        new Input(0, "mysticalagriculture:inferium_farmland"), new Input(1, "mysticalagriculture:inferium_seeds")),
     HOPPER("hopper", -1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot"));
 
     public record Input(int slot, String id) {}
@@ -91,6 +93,18 @@ public enum HostFixture {
         }
     }
 
+    public static boolean mysticalCrop(Level level, BlockPos origin) {
+        var pot = level.getBlockEntity(origin);
+        try {
+            var crop = pot.getClass().getMethod("getOrInvalidateCrop").invoke(pot);
+            return crop != null && crop.getClass().getName().equals(
+                    "net.darkhax.botanypotsmystical.common.impl.data.recipe.crop.MysticalCrop")
+                && (int) pot.getClass().getMethod("getRequiredGrowthTicks").invoke(pot) > 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect planted Inferium crop", failure);
+        }
+    }
+
     /** Advance only the growth clock. The block must have recognized both inputs and harvest on its own. */
     public void grow(Level level, BlockPos origin, boolean legacy) {
         var pot = level.getBlockEntity(origin);
@@ -124,8 +138,8 @@ public enum HostFixture {
         if (this == BREWER && player.getInventory().countItem(items.apply(STAND)) != 1) return false;
         for (int i = 0; i < menu.slots.size() - 36; i++) {
             var stack = menu.getSlot(i).getItem();
-            if ((this == POT || this == HOPPER) && i == 0) {
-                if (!stack.is(items.apply("minecraft:dirt")) || stack.getCount() != 1) return false;
+            if ((this == POT || this == HOPPER || this == INFERIUM) && i == 0) {
+                if (!stack.is(items.apply(inputs.get(0).id())) || stack.getCount() != 1) return false;
             } else if (this == HOPPER && i == 1) {
                 if (!stack.is(items.apply("minecraft:carrot")) || stack.getCount() != 1) return false;
             } else if (!stack.isEmpty()) return false;
