@@ -1751,7 +1751,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(energized.GUIDE, "me.jddev0.ep.screen.EnergizedPowerBookScreen"))
         for label in energized.GUIDE:
             page = report["frames"][label]
-            if (page["block"], page["menu"], page["slots"]) != ("energizedpower:energized_power_book", "", 0):
+            stand = "minecraft:lectern" if label.startswith("energy-book-lectern") else "energizedpower:energized_power_book"
+            if (page["block"], page["menu"], page["slots"]) != (stand, "", 0):
                 raise RuntimeError("Unexpected Energized Power guide owner for " + label)
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "rsclassic":

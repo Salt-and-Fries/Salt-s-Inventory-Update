@@ -999,7 +999,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(name + "-loaded" for name in energized.ITEMS)
         frames.update(energized.controls(mc))
         frames.update(energized.GUIDE)
-        required.add("energy-book-return")
+        required.update(("energy-book-return", "energy-lectern-server"))
         if "jei" in expected:
             for case in (menu + "-jei" for menu in menus if menu.endswith("auto_crafter")):
                 frames.update((case, case + "-preview"))

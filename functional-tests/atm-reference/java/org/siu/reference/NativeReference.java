@@ -463,8 +463,10 @@ final class NativeReference {
         if (plan.scenario.equals("aeworn")) wornTerminal();
         if (plan.scenario.equals("aenet")) remoteTerminal();
         if (mcjty) rfTools();
-        if (plan.scenario.equals("energized"))
+        if (plan.scenario.equals("energized")) {
             standaloneItem("energy-book", EnergizedFixture.BOOK, "EnergizedPowerBookScreen");
+            energyLectern();
+        }
         if (plan.items.containsKey("logic-array")) noteBoard();
         if (plan.scenario.equals("engineering")) crateCart();
         if (plan.scenario.equals("colony")) {
@@ -8958,8 +8960,11 @@ final class NativeReference {
                         () -> true, 10, () -> capture(label, id)));
             }
         }
-        if (name.equals("energy-fluid_tank_small") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, false);
-        if (name.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, true);
+        if (name.equals("energy-powered_furnace")) energyFurnace(id);
+        if (name.startsWith("energy-") && EnergizedFixture.version3(plan.minecraft)) {
+            for (var target : EnergizedFixture.Reservoir.values())
+                if (name.equals(target.machine)) energyTank(id, target);
+        }
         if (name.startsWith("energy-") && name.endsWith("auto_crafter")) energyPattern(name, id);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
             steps.add(new Step(control.label, () -> {
@@ -10336,33 +10341,76 @@ final class NativeReference {
         }
     }
 
-    private void energyTank(String id, boolean pump) {
-        var meters = EnergizedFixture.Meter.forMachine(pump);
-        String prefix = pump ? "energy-pump" : "energy";
-        steps.add(new Step(prefix + "-water", () -> server(p -> {
-            require(meters.get(0).matches(p.containerMenu, 0), "Expected empty tank");
-            p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+    private void energyLectern() {
+        var book = Client.item(EnergizedFixture.BOOK);
+        steps.add(new Step("energy-lectern-place", () -> server(p -> Client.level(p).setBlockAndUpdate(origin,
+                net.minecraft.world.level.block.Blocks.LECTERN.defaultBlockState())),
+                () -> EnergizedFixture.lectern(mc.level, origin, false), 8, () -> {}));
+        Runnable use = () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+        steps.add(new Step("energy-lectern-install", use, () -> mc.player.getMainHandItem().isEmpty()
+                && EnergizedFixture.lectern(mc.level, origin, true), 8, () -> {}));
+        steps.add(new Step("energy-lectern-open", use, () -> EnergizedFixture.page(Client.screen(mc), 0)
+                && mc.player.containerMenu == mc.player.inventoryMenu, 10,
+                () -> captureStandalone("energy-book-lectern", "minecraft:lectern")));
+        steps.add(new Step("energy-lectern-turn", () -> EnergizedFixture.turn(Client.screen(mc), true,
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                () -> EnergizedFixture.page(Client.screen(mc), 1), 14,
+                () -> captureStandalone("energy-book-lectern-next", "minecraft:lectern")));
+        steps.add(new Step("energy-lectern-take", () -> EnergizedFixture.takeBook(Client.screen(mc), plan.minecraft),
+                () -> Client.screen(mc) == null && mc.player.getInventory().countItem(book) == 1
+                        && EnergizedFixture.lectern(mc.level, origin, false), 8, () -> {}));
+        steps.add(new Step("energy-lectern-verify", () -> server(p -> require(
+                EnergizedFixture.taken(p, Client.level(p), origin, book), "Lectern failed to return exactly one guide")),
+                () -> pending.isDone(), 5, () -> {}));
+    }
+
+    private void energyFurnace(String id) {
+        steps.add(new Step("energy-furnace-charge", () -> server(p -> {
+            EnergizedFixture.charge(p, p.containerMenu);
             p.containerMenu.broadcastFullState();
-        }), () -> mc.player.containerMenu.slots.stream().anyMatch(s -> s.getItem().is(Items.WATER_BUCKET)), 6, () -> {}));
-        steps.add(new Step(prefix + "-water-pickup", () -> {
-            waterSlot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET)).findFirst().orElseThrow();
-            Client.click(containerScreen(), waterSlot);
-        }, () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+        }), () -> playerSource(9).getItem().is(Items.COBBLESTONE), 6, () -> {}));
+        steps.add(new Step("energy-furnace-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 2, 6, () -> {}));
+        steps.add(new Step("energy-furnace-start", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && EnergizedFixture.smelting(mc.player.containerMenu),
+                5, () -> capture("energy-control-smelt", id)));
+        steps.add(new Step("energy-furnace-result", () -> {}, () -> EnergizedFixture.smelted(mc.player.containerMenu),
+                5, () -> capture("energy-control-stone", id)));
+        steps.add(new Step("energy-furnace-paid", () -> server(p -> require(
+                EnergizedFixture.consumed(p, p.containerMenu), "Wrong smelting cost or result")),
+                () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step("energy-furnace-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(37)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 2, 6, () -> {}));
+        steps.add(new Step("energy-furnace-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Items.STONE), 6, () -> {}));
+        steps.add(new Step("energy-furnace-verify", () -> server(p -> require(EnergizedFixture.collected(p, p.containerMenu)
+                && p.containerMenu.getCarried().isEmpty(), "Smelted output or cursor mismatch")), () -> pending.isDone(), 4, () -> {}));
+    }
+
+    private void energyTank(String id, EnergizedFixture.Reservoir target) {
+        var meters = target.meters;
+        String prefix = target.prefix;
+        steps.add(new Step(prefix + "-bucket", () -> server(p -> {
+            require(meters.get(0).matches(p.containerMenu, 0), "Expected empty tank");
+            p.getInventory().setItem(9, new ItemStack(target.bucket));
+            p.containerMenu.broadcastFullState();
+        }), () -> playerSource(9).getItem().is(target.bucket), 6, () -> {}));
+        steps.add(new Step(prefix + "-bucket-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> target.cursor(mc.player.containerMenu.getCarried(), false), 6, () -> {}));
         for (var meter : meters) for (boolean fill : List.of(true, false)) {
             String label = meter.label(fill);
             int amount = fill ? 1000 : 0;
-            var bucket = fill ? Items.BUCKET : Items.WATER_BUCKET;
             steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(), fill ? 0 : 1),
-                    () -> mc.player.containerMenu.getCarried().is(bucket)
+                    () -> target.cursor(mc.player.containerMenu.getCarried(), fill)
                             && meter.matches(mc.player.containerMenu, amount), 10, () -> capture(label, id)));
             steps.add(new Step(label + "-server", () -> server(p -> require(
-                    p.containerMenu.getCarried().is(bucket) && p.containerMenu.getCarried().getCount() == 1
+                    target.cursor(p.containerMenu.getCarried(), fill)
                     && meter.matches(p.containerMenu, amount), "Server mismatch for " + label)),
                     () -> true, 3, () -> {}));
         }
-        steps.add(new Step(prefix + "-water-return", () -> Client.click(containerScreen(), waterSlot),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
-                6, () -> waterSlot = null));
+        steps.add(new Step(prefix + "-bucket-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && target.cursor(playerSource(9).getItem(), false),
+                6, () -> {}));
     }
 
     private void reactionChamber(String id) {

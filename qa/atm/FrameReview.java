@@ -171,6 +171,7 @@ class FrameReview {
     static String compareMachine(String label, BufferedImage a, BufferedImage b, boolean io) {
         String station = label.replaceFirst("-(?:cycle|pattern|jei-preview)$", "");
         if (label.startsWith("energy-control-pump-")) station = "energy-advanced_fluid_pump";
+        else if (label.startsWith("energy-control-solidifier-")) station = "energy-stone_solidifier";
         else if (label.startsWith("energy-control-")) station = switch (label) {
             case "energy-control-match", "energy-control-extract", "energy-control-overflow" -> "energy-auto_crafter";
             case "energy-control-fill", "energy-control-drain" -> "energy-fluid_tank_small";

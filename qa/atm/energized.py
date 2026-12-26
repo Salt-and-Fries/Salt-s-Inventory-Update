@@ -8,7 +8,7 @@ from . import fabric, pack
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 V2 = {"1.20.1", "1.21.11"}
-GUIDE = ("energy-book", "energy-book-next", "energy-book-back")
+GUIDE = ("energy-book", "energy-book-next", "energy-book-back", "energy-book-lectern", "energy-book-lectern-next")
 
 
 STATIONS = (
@@ -45,8 +45,11 @@ ITEMS = {"energy-" + key: "energizedpower:" + key for key in ("inventory_charger
 CARTS = {"energy-minecart_" + tier + "battery_box": "energizedpower:minecart_" + tier + "battery_box"
          for tier in ("", "advanced_", "elite_")}
 CONTROLS = {"energy-control-" + action: "energizedpower:" + station
-            for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore")),
+            for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore",
+                                                           "smelt", "stone")),
                                      ("fluid_tank_small", ("fill", "drain")),
+                                     ("stone_solidifier", tuple(f"solidifier-{tank}-{action}"
+                                                                for tank in range(2) for action in ("fill", "drain"))),
                                      ("advanced_fluid_pump", tuple(f"pump-{tank}-{action}"
                                                                   for tank in range(4) for action in ("fill", "drain"))),
                                      ("auto_crafter", ("match", "extract", "overflow")))
@@ -86,7 +89,7 @@ def controls(mc):
     # 2.15 has no side I/O view and its fluid meters are display-only.
     cycles = {label: owner for label, owner in PATTERNS.items() if not label.startswith("energy-elite_")}
     return cycles | {"energy-control-" + key: CONTROLS["energy-control-" + key]
-                     for key in ("redstone", "comparator", "upgrade", "match", "extract", "overflow")}
+                     for key in ("redstone", "comparator", "upgrade", "smelt", "stone", "match", "extract", "overflow")}
 
 
 def stage_catalog(mc, destination, expected, receipt):

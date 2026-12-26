@@ -5466,8 +5466,11 @@ public final class InWorldGameplayHarness {
             if (panel != null) AdvancedAeProbe.poweredPanel(panel);
         }
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
-        if (label.equals("energy-fluid_tank_small") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(false);
-        if (label.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(true);
+        if (label.equals("energy-powered_furnace")) addEnergyFurnace();
+        if (label.startsWith("energy-") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) {
+            for (var target : EnergizedFixture.Reservoir.values())
+                if (label.equals(target.machine)) addEnergyTank(target);
+        }
         if (label.startsWith("energy-") && label.endsWith("auto_crafter")) addEnergyPattern(label);
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
             add(control.label, () -> {
@@ -12542,6 +12545,49 @@ public final class InWorldGameplayHarness {
         add("energy-book-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("energy-book-return", sessions().isEmpty() && mc.player.getMainHandItem().is(book)
                         && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
+        add("energy-lectern-place", () -> server(() -> serverLevel().setBlockAndUpdate(origin,
+                net.minecraft.world.level.block.Blocks.LECTERN.defaultBlockState())),
+                () -> taskDone() && EnergizedFixture.lectern(mc.level, origin, false), () -> {}, 8);
+        Runnable use = () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin));
+        add("energy-lectern-install", use, () -> mc.player.getMainHandItem().isEmpty()
+                && EnergizedFixture.lectern(mc.level, origin, true), () -> {}, 8);
+        add("energy-lectern-open", use, () -> EnergizedFixture.page(nativeScreen(), 0)
+                && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                () -> capture("energy-book-lectern"), 10);
+        add("energy-lectern-turn", () -> EnergizedFixture.turn(nativeScreen(), true, (x, y) ->
+                HostedInput.click((net.minecraft.client.gui.screens.Screen) nativeScreen(), VersionInfo.MINECRAFT_VERSION, x, y)),
+                () -> EnergizedFixture.page(nativeScreen(), 1), () -> capture("energy-book-lectern-next"), 14);
+        add("energy-lectern-take", () -> EnergizedFixture.takeBook((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        VersionInfo.MINECRAFT_VERSION), () -> nativeScreen() == null && sessions().isEmpty()
+                        && mc.player.getInventory().countItem(book) == 1 && EnergizedFixture.lectern(mc.level, origin, false),
+                () -> {}, 8);
+        add("energy-lectern-verify", () -> server(() -> EnergizedFixture.taken(player(), serverLevel(), origin, book)),
+                InWorldGameplayHarness::taskDone, () -> check("energy-lectern-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void addEnergyFurnace() {
+        add("energy-furnace-charge", () -> server(() -> {
+            EnergizedFixture.charge(player(), serverMenu());
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.COBBLESTONE), () -> {}, 6);
+        add("energy-furnace-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add("energy-furnace-pickup", () -> pickPlayer(9), () -> carried() == 2, () -> {}, 6);
+        add("energy-furnace-start", () -> clickSlot(36, left()), () -> carried() == 0
+                && EnergizedFixture.smelting(currentSession().menu()), () -> capture("energy-control-smelt"), 5);
+        add("energy-furnace-result", () -> {}, () -> EnergizedFixture.smelted(currentSession().menu()),
+                () -> capture("energy-control-stone"), 5);
+        add("energy-furnace-paid", () -> server(() -> EnergizedFixture.consumed(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("energy-control-smelt-server", Boolean.TRUE.equals(task.join())), 4);
+        add("energy-furnace-take", () -> clickSlot(37, left()), () -> carried() == 2, () -> {}, 6);
+        add("energy-furnace-return", () -> pickPlayer(9), () -> carried() == 0
+                && mc.player.getInventory().getItem(9).is(Items.STONE), () -> {}, 6);
+        add("energy-furnace-verify", () -> server(() -> EnergizedFixture.collected(player(), serverMenu())
+                        && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("energy-control-stone-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addEnergySelect(String name, int index) {
@@ -12601,37 +12647,36 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void addEnergyTank(boolean pump) {
-        var meters = EnergizedFixture.Meter.forMachine(pump);
-        String prefix = pump ? "energy-pump" : "energy";
-        add(prefix + "-water", () -> server(() -> {
+    private static void addEnergyTank(EnergizedFixture.Reservoir target) {
+        var meters = target.meters;
+        String prefix = target.prefix;
+        add(prefix + "-bucket", () -> server(() -> {
             if (!meters.get(0).matches(serverMenu(), 0)) throw new IllegalStateException("Expected empty tank");
-            player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+            player().getInventory().setItem(9, new ItemStack(target.bucket));
             player().inventoryMenu.broadcastFullState();
             return null;
-        }), () -> taskDone() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET), () -> {}, 6);
+        }), () -> taskDone() && mc.player.inventoryMenu.getSlot(9).getItem().is(target.bucket), () -> {}, 6);
         addTankInventory(prefix);
-        add(prefix + "-water-pickup", () -> {
+        add(prefix + "-bucket-pickup", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                && tankCursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
+                && target.cursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
         for (var meter : meters) for (boolean fill : List.of(true, false)) {
             String label = meter.label(fill);
             int amount = fill ? 1000 : 0;
             add(label, () -> {
-                int x = number(activeWindow, "x") + meter.desktopX(number(activeWindow, "width"));
-                int y = number(activeWindow, "y") + 47;
-                mouse("mouseClicked", x, y, fill ? left() : right(), 0, 0);
-                mouse("mouseReleased", x, y, fill ? left() : right(), 0, 0);
+                var point = projectedPoint(new DesktopWindowBounds(meter.originalX(), meter.originalY(), 1, 1), -1);
+                mouse("mouseClicked", point[0], point[1], fill ? left() : right(), 0, 0);
+                mouse("mouseReleased", point[0], point[1], fill ? left() : right(), 0, 0);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations() && meter.matches(currentSession().menu(), amount)
-                    && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
+                    && target.cursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
             add(label + "-authority", () -> server(() -> meter.matches(serverMenu(), amount)
-                    && tankCursor(player().inventoryMenu.getCarried(), fill)),
+                    && target.cursor(player().inventoryMenu.getCarried(), fill)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+        add(prefix + "-bucket-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && carried() == 0 && target.cursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
     }
 
     private static void addStickOptions(StickFixture network) {

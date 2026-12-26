@@ -41,6 +41,72 @@ public final class EnergizedFixture {
         }
     }
 
+    public static boolean lectern(Level level, BlockPos pos, boolean loaded) {
+        var state = level.getBlockState(pos);
+        return state.is(net.minecraft.world.level.block.Blocks.LECTERN)
+                && state.getValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK) == loaded;
+    }
+
+    public static void takeBook(net.minecraft.client.gui.screens.Screen screen, String version) {
+        var label = net.minecraft.network.chat.Component.translatable("lectern.take_book").getString();
+        var button = screen.children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
+                .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                .filter(widget -> widget.active && widget.visible && label.equals(widget.getMessage().getString()))
+                .findFirst().orElseThrow();
+        HostedInput.click(screen, version, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static boolean taken(ServerPlayer player, ServerLevel level, BlockPos pos, Item book) {
+        return lectern(level, pos, false)
+                && level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.LecternBlockEntity stand
+                && stand.getBook().isEmpty() && player.getInventory().countItem(book) == 1
+                && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    /** Charge a real empty machine. All item changes go through the regular screen. */
+    public static void charge(ServerPlayer player, AbstractContainerMenu menu) {
+        try {
+            var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+            var capacity = block.getClass().getMethod("getCapacity");
+            // EP exposes long Energy on Fabric, int FE on Forge/NeoForge.
+            block.getClass().getMethod("setEnergy", capacity.getReturnType()).invoke(block, capacity.invoke(block));
+            player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 2));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot supply a charged furnace", failure);
+        }
+    }
+
+    public static boolean smelting(AbstractContainerMenu menu) {
+        try {
+            return (boolean) menu.getClass().getMethod("isCrafting").invoke(menu)
+                    && (int) menu.getClass().getMethod("getScaledProgressArrowSize").invoke(menu) > 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read furnace progress", failure);
+        }
+    }
+
+    public static boolean smelted(AbstractContainerMenu menu) {
+        return !menu.getSlot(36).hasItem() && menu.getSlot(37).getItem().is(Items.STONE)
+                && menu.getSlot(37).getItem().getCount() == 2;
+    }
+
+    public static boolean consumed(ServerPlayer player, AbstractContainerMenu menu) {
+        try {
+            var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+            long now = ((Number) block.getClass().getMethod("getEnergy").invoke(block)).longValue();
+            long full = ((Number) block.getClass().getMethod("getCapacity").invoke(block)).longValue();
+            return now >= 0 && now < full && smelted(menu) && player.getInventory().getItem(9).isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read furnace energy", failure);
+        }
+    }
+
+    public static boolean collected(ServerPlayer player, AbstractContainerMenu menu) {
+        var stack = player.getInventory().getItem(9);
+        return !menu.getSlot(36).hasItem() && !menu.getSlot(37).hasItem()
+                && stack.is(Items.STONE) && stack.getCount() == 2;
+    }
+
     // The publisher's 1.21.1 line is newer than its 1.21.11 port.
     public static boolean version3(String minecraft) {
         return !minecraft.equals("1.20.1") && !minecraft.equals("1.21.11");
@@ -171,19 +237,38 @@ public final class EnergizedFixture {
         }
     }
 
-    public record Meter(int tank, int tanks) {
-        public static List<Meter> forMachine(boolean pump) {
-            return pump ? List.of(new Meter(0, 4), new Meter(1, 4), new Meter(2, 4), new Meter(3, 4))
-                    : List.of(new Meter(0, 1));
+    public enum Reservoir {
+        TANK("energy-fluid_tank_small", "energy", Items.WATER_BUCKET, new Meter(0, 1)),
+        PUMP("energy-advanced_fluid_pump", "energy-pump", Items.WATER_BUCKET,
+                new Meter(0, 4), new Meter(1, 4), new Meter(2, 4), new Meter(3, 4)),
+        WATER("energy-stone_solidifier", "energy-solidifier-water", Items.WATER_BUCKET, new Meter(0, 2)),
+        LAVA("energy-stone_solidifier", "energy-solidifier-lava", Items.LAVA_BUCKET, new Meter(1, 2));
+
+        public final String machine, prefix;
+        public final Item bucket;
+        public final List<Meter> meters;
+
+        Reservoir(String machine, String prefix, Item bucket, Meter... meters) {
+            this.machine = machine;
+            this.prefix = prefix;
+            this.bucket = bucket;
+            this.meters = List.of(meters);
         }
+
+        public boolean cursor(ItemStack stack, boolean filledTank) {
+            return stack.getCount() == 1 && stack.is(filledTank ? Items.BUCKET : bucket);
+        }
+    }
+
+    public record Meter(int tank, int tanks) {
 
         public String label(boolean fill) {
-            return "energy-control-" + (tanks == 1 ? "" : "pump-" + tank + "-") + (fill ? "fill" : "drain");
+            String machine = tanks == 1 ? "" : (tanks == 2 ? "solidifier-" : "pump-") + tank + "-";
+            return "energy-control-" + machine + (fill ? "fill" : "drain");
         }
 
-        public int originalX() { return tanks == 1 ? 88 : 214 + 18 * (tank % 2); }
+        public int originalX() { return tanks == 1 ? 88 : tanks == 2 ? 52 + 108 * tank : 214 + 18 * (tank % 2); }
         public int originalY() { return 43 + 54 * (tank / 2); }
-        public int desktopX(int width) { return tanks == 1 ? width / 2 : width - 72 + 18 * tank; }
 
         /** Only the selected tank may change, even when several contain the same fluid. */
         public boolean matches(AbstractContainerMenu menu, int millibuckets) {
