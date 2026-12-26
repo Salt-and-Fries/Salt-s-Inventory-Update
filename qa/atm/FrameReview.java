@@ -57,6 +57,10 @@ class FrameReview {
             if (label.startsWith("classic-request") && !label.equals("classic-request-amount"))
                 observation = compareRequest(a, b);
             if (scriptEditor(label)) observation = compareScript(a, b);
+            if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
+            if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
+            if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-"))
+                observation = compareModularStorage(a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
                 observation = compareShortMachine(a, b);
@@ -220,10 +224,14 @@ class FrameReview {
     private record Shift(int pixels, int dx, int dy) {}
 
     private static Shift align(BufferedImage b, int[] art, int x, int top, int w, int h, int minX) {
+        return align(b, art, x, top, w, h, minX, 24, 2, 450);
+    }
+
+    private static Shift align(BufferedImage b, int[] art, int x, int top, int w, int h, int minX, int maxX, int unit, int maxY) {
         int best = w * h + 1, dx = 0, dy = 0;
         var screen = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
-        for (int y = 40; y <= Math.min(450, b.getHeight() - h); y += 2) {
-            for (int offset = minX; offset <= 24; offset += 2) {
+        for (int y = 20 * unit; y <= Math.min(maxY, b.getHeight() - h); y += unit) {
+            for (int offset = minX; offset <= maxX; offset += unit) {
                 int diff = 0;
                 for (int j = 0; j < h && diff < best; j++) {
                     int pos = (y + j) * b.getWidth() + x + offset;
@@ -388,6 +396,39 @@ class FrameReview {
                 + " first line=" + differences(a, b, 572, 246, 300, 18, body.dx, body.dy) + "/" + 300 * 18;
     }
 
+    static String compareFocusedScript(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Focused scripting requires the hosted scale-2 capture");
+        // Match filename and editor corner independently of the selection. Keep
+        // the entire Find bar within the frame for every candidate shift.
+        var frame = align(b, a.getRGB(36, 16, 132, 24, null, 0, 132), 36, 16, 132, 24, -16, 40, 2, 66);
+        return "header=" + frame.pixels + "/" + 132 * 24
+                + " first line=" + differences(a, b, 38, 40, 132, 18, frame.dx, frame.dy) + "/" + 132 * 18
+                + " selection=" + differences(a, b, 100, 40, 38, 18, frame.dx, frame.dy) + "/" + 38 * 18
+                + " find=" + differences(a, b, 40, 826, 1200, 24, frame.dx, frame.dy) + "/" + 1200 * 24
+                + " shift (" + frame.dx + " " + frame.dy + ")";
+    }
+
+    static String comparePorter(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Charged Porter requires the hosted scale-2 capture");
+        // The two bound rows, including Set and Clear, stay on the publisher screen.
+        return "destinations=" + differences(a, b, 310, 318, 660, 64, 0, 0) + "/" + 660 * 64;
+    }
+
+    static String compareModularStorage(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Modular Storage requires the hosted scale-2 capture");
+        // The bank moves to a side rail independent of both the virtual rows and crafting drawer.
+        var rows = align(b, a.getRGB(394, 136, 492, 460, null, 0, 492), 352, 136, 492, 460, -24);
+        var bank = align(b, a.getRGB(392, 610, 164, 150, null, 0, 164), 858, 610, 164, 150, -24);
+        var drawer = align(b, a.getRGB(258, 140, 110, 398, null, 0, 110), 208, 140, 110, 398, -24);
+        return "rows=" + rows.pixels + "/" + 492 * 460 + " shift (" + (rows.dx - 42) + " " + rows.dy + ")"
+                + " first row=" + differences(a, b, 398, 138, 452, 32, rows.dx - 42, rows.dy) + "/" + 452 * 32
+                + " controls=" + bank.pixels + "/" + 164 * 150 + " shift (" + (bank.dx + 466) + " " + bank.dy + ")"
+                + " crafting=" + drawer.pixels + "/" + 110 * 398 + " shift (" + (drawer.dx - 50) + " " + drawer.dy + ")";
+    }
+
     static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("RFTools requires the hosted scale-2 capture");
@@ -422,25 +463,50 @@ class FrameReview {
                 + " overclocker=" + differences(a, b, 766, 422, 36, 36, dx, dy);
     }
 
+    // 1280 physical pixels span 427 GUI units at scale 3. The extra column lost to
+    // rounding moves across the controls when the window docks against the right edge.
+    // Compare the center of each GUI unit to avoid reporting that as displaced artwork.
+    private static BufferedImage scaleThreeSamples(BufferedImage frame) {
+        var samples = new BufferedImage(427, 300, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < samples.getHeight(); y++) {
+            for (int x = 0; x < samples.getWidth(); x++) {
+                int center = (2 * x + 1) * frame.getWidth() / (2 * samples.getWidth());
+                samples.setRGB(x, y, frame.getRGB(center, 3 * y + 1));
+            }
+        }
+        return samples;
+    }
+
     static String compareMagnet(String label, BufferedImage a, BufferedImage b, boolean basicFiltered) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
-            throw new IOException("Simple Magnets requires the hosted scale-2 capture");
+            throw new IOException("Simple Magnets requires the hosted 1280 x 900 capture");
+        boolean sampled = label.endsWith("-scale-3");
+        if (sampled) {
+            a = scaleThreeSamples(a);
+            b = scaleThreeSamples(b);
+        }
         // The swapped-settings profile puts the 224 x 206 filtered panel on the basic block.
         // The other coil uses a 170 x 82 panel. The held magnet is always 224 x 196.
         boolean held = label.startsWith("magnet-held");
         boolean filtered = held || label.startsWith("magnet-basic") == basicFiltered;
-        int left = filtered ? 416 : 470, top = held ? 254 : filtered ? 244 : 368;
-        int x = left + 14, y = top + (held ? 42 : 46), width = held ? 420 : 222, height = held ? 110 : 104;
-        var shift = align(b, a.getRGB(x, y, width, height, null, 0, width), x, y, width, height,
-                label.endsWith("-filter") ? -380 : -24);
+        int unit = sampled ? 1 : 2;
+        int left = ((a.getWidth() / unit - (filtered ? 224 : 170)) / 2) * unit;
+        int top = ((a.getHeight() / unit - (held ? 196 : filtered ? 206 : 82)) / 2) * unit;
+        int x = left + 7 * unit, y = top + (held ? 21 : 23) * unit;
+        int width = (held ? 210 : 111) * unit, height = (held ? 55 : 52) * unit;
+        int[] controls = a.getRGB(x, y, width, height, null, 0, width);
+        var shift = sampled ? align(b, controls, x, y, width, height, -left, a.getWidth() - left - 224,
+                1, b.getHeight() - (held ? 77 : 85))
+                : align(b, controls, x, y, width, height, label.endsWith("-filter") ? -380 : -24);
         int dx = shift.dx, dy = shift.dy;
-        String result = shift.pixels + " of " + width * height + " control pixels differ at shift (" + dx + " " + dy + ")";
+        String result = shift.pixels + " of " + width * height + (sampled ? " GUI samples" : " control pixels")
+                + " differ at shift (" + dx + " " + dy + ")";
         if (shift.pixels > 0) result += differenceExtent(a, b, x, y, width, height, shift);
-        if (!held) result += " area=" + differences(a, b, left + 260, top + 92, 40, 40, dx, dy);
+        if (!held) result += " area=" + differences(a, b, left + 130 * unit, top + 46 * unit, 20 * unit, 20 * unit, dx, dy);
         if (filtered) {
-            int row = top + (held ? 158 : 178);
-            result += " grid=" + differences(a, b, x, row, 324, 36, dx, dy)
-                    + " buttons=" + differences(a, b, left + 350, row - 2, 84, 40, dx, dy);
+            int row = top + (held ? 79 : 89) * unit;
+            result += " grid=" + differences(a, b, x, row, 162 * unit, 18 * unit, dx, dy)
+                    + " buttons=" + differences(a, b, left + 175 * unit, row - unit, 42 * unit, 20 * unit, dx, dy);
         }
         return result;
     }
