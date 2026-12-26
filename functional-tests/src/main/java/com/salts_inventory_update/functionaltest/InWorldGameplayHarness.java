@@ -142,6 +142,7 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
+import org.siu.fixture.AstraFlight;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -646,8 +647,7 @@ public final class InWorldGameplayHarness {
         }
 
         private void button(boolean curios) {
-            Object context = call(screen(), "apiContext", windowKind("CHARACTER"), null, 0, 0);
-            clickAt((int) call(context, "contentX") + (curios ? 32 : 69), (int) call(context, "contentY") + 14);
+            characterClick(curios ? 32 : 69, 14);
         }
 
         private List<?> cells() {
@@ -3864,6 +3864,70 @@ public final class InWorldGameplayHarness {
         check(label + "-route", menu.getType() == registryValue("MENU", expectedMenu)
             && inventory == (label.equals("gis-rocket_sensor") ? 0 : 36)
             && plan.regions().stream().anyMatch(r -> r.id().equals("native-working-apparatus")));
+    }
+
+    private static void astraFlight() {
+        for (var flight : AstraFlight.values()) {
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            String name = flight.name;
+            add(name + "-spawn", () -> server(() -> {
+                id.set(flight.spawn(player(), serverLevel(), origin));
+                return null;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) != null, () -> {}, 8);
+            add(name + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            add(name, () -> HostedInput.interact(mc, id.get(), VersionInfo.MINECRAFT_VERSION), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && flight.contents(currentSession().menu(), mc.player, false);
+            }, () -> {
+                mc.options.keyShift.setDown(false);
+                var menu = currentSession().menu();
+                astraLayout(name, flight.menu);
+                for (int i = 0; i < flight.cells; i++) {
+                    var slot = menu.getSlot(i);
+                    if (com.salts_inventory_update.internal.desktop.DesktopSortSlots.storageSlot(menu, slot) != (i < flight.cargo)
+                            || (flight.cargo == 0 || i == flight.cells - 1) && slot.mayPlace(new ItemStack(Items.DIAMOND)))
+                        throw new IllegalStateException("Wrong cargo permissions " + name + " " + i);
+                }
+                check(name + "-cargo", mc.player.getVehicle() == null);
+                capture(name);
+            }, 10);
+            add(name + "-transfer", () -> {
+                var point = slotPoint(flight.sample);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check(name + "-collected", carried() == 0 && flight.contents(currentSession().menu(), mc.player, true)), 9);
+            add(name + "-remove", () -> server(() -> {
+                boolean conserved = flight.contents(serverMenu(), player(), true);
+                serverLevel().getEntity(id.get()).discard();
+                return conserved;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {
+                check(name + "-server", Boolean.TRUE.equals(task.join()));
+                check(name + "-invalidated", sessions().isEmpty());
+            }, 12);
+            add(name + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && !mc.player.isCrouching(), () -> {}, 5);
+        }
+        add("ada-planets", () -> server(() -> {
+            AstraFlight.planets(player(), serverLevel());
+            return null;
+        }), () -> taskDone() && AstraFlight.page(nativeScreen(), 0), () -> {
+            check("ada-planets-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+            capture("ada-planets");
+        }, 10);
+        for (int index = 1; index <= 2; index++) {
+            int page = index;
+            add("ada-page-" + page, () -> AstraFlight.selectFirst((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                () -> AstraFlight.page(nativeScreen(), page), () -> capture("ada-page-" + page), 9);
+        }
+        for (int index = 1; index >= -1; index--) {
+            int page = index;
+            add("ada-back-" + page, () -> CreativeInput.tap((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256, true),
+                () -> page == -1 ? nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu
+                        : AstraFlight.page(nativeScreen(), page),
+                () -> check(page < 0 ? "ada-closed" : "ada-return-" + page, sessions().isEmpty()), 7);
+        }
     }
 
     private static void astraControls(String label) {
@@ -8896,6 +8960,11 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void characterClick(int x, int y) {
+        Object context = call(screen(), "apiContext", windowKind("CHARACTER"), null, 0, 0);
+        clickAt((int) call(context, "contentX") + x, (int) call(context, "contentY") + y);
+    }
+
     private static final class AetherProbe {
         private static int page() {
             return AetherFixture.page(field(field(activeWindow, "apiState"), "screen"));
@@ -8951,6 +9020,70 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).is(item(AetherFixture.SAMPLE))
                     && player().inventoryMenu.getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check("aether-lore-conserved", Boolean.TRUE.equals(task.join())), 4);
+            new AetherProbe().cloud();
+        }
+
+        private int slot;
+
+        private void cloud() {
+            boolean curios = !loadedMods().containsKey("accessories");
+            add("cloud-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(item(AetherFixture.RING)));
+                player().inventoryMenu.broadcastFullState();
+                mtSync();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item(AetherFixture.RING)), () -> {}, 5);
+            add("cloud-character", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null,
+                () -> capture("cloud-inventory"), 8);
+            add("cloud-button", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu"), () -> {
+                var menu = currentSession().menu();
+                slot = menu.slots.stream().filter(s -> s.mayPlace(mc.player.getInventory().getItem(9)))
+                    .findFirst().orElseThrow().index;
+                check("cloud-embedded", windowSession(activeSession.sessionId()) == null);
+                capture("cloud-open");
+            }, 10);
+            add("cloud-take", () -> accessoryPlayerClick(9, left()), () -> WearablesProbe.settled(1), () -> {}, 6);
+            add("cloud-equip", this::ringClick, () -> WearablesProbe.settled(0) && equipped(),
+                () -> capture("cloud-ring"), 8);
+            add("cloud-equipment-server", () -> server(() -> serverMenu().getSlot(slot).getItem().is(item(AetherFixture.RING))
+                    && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("cloud-owned", Boolean.TRUE.equals(task.join())), 5);
+            // Cloud shifts the provider button with the player portrait.
+            add("cloud-provider", () -> characterClick(curios ? 14 : 50, 14),
+                () -> active(curios ? "CuriosDesktopMenu" : "AccessoriesDesktopMenu")
+                    && windowSession(activeSession.sessionId()) != null,
+                () -> {
+                    check("cloud-provider-shared", currentSession().menu().slots.stream()
+                        .filter(s -> s.getItem().is(item(AetherFixture.RING))).count() == 1);
+                    capture("cloud-provider");
+                }, 10);
+            add("cloud-reopen", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu") && equipped(),
+                () -> check("cloud-return", windowSession(activeSession.sessionId()) == null), 10);
+            add("cloud-remove", this::ringClick, () -> WearablesProbe.settled(1), () -> {}, 6);
+            add("cloud-store", () -> accessoryPlayerClick(9, left()), () -> WearablesProbe.settled(0), () -> {}, 6);
+            add("cloud-close", () -> characterClick(15, 72), () -> sessions().isEmpty(), () -> {}, 8);
+            add("cloud-balance", () -> server(() -> player().getInventory().getItem(9).is(item(AetherFixture.RING))
+                    && player().inventoryMenu.getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("cloud-conserved", Boolean.TRUE.equals(task.join()));
+                    closeWindows();
+                }, 5);
+        }
+
+        private boolean active(String menu) {
+            var open = sessions();
+            if (open.size() != 1 || !open.get(0).menu().getClass().getSimpleName().equals(menu)) return false;
+            activeSession = open.get(0);
+            return true;
+        }
+
+        private boolean equipped() {
+            return currentSession().menu().getSlot(slot).getItem().is(item(AetherFixture.RING));
+        }
+
+        private void ringClick() {
+            Object cell = ((List<?>) field(currentSession().menu(), "cells")).get(slot);
+            characterClick(77 + number(cell, "x") + 8, 8 + number(cell, "y") + 8);
         }
 
         private static net.minecraft.world.item.Item item(String id) {
@@ -9216,6 +9349,7 @@ public final class InWorldGameplayHarness {
                 var route = entry.split("=", 4);
                 addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
             }
+            astraFlight();
             return;
         }
         if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")

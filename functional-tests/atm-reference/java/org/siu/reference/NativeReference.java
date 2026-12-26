@@ -152,6 +152,7 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
+import org.siu.fixture.AstraFlight;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -261,6 +262,7 @@ final class NativeReference {
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
+        if (plan.scenario.equals("aether")) aetherCloud();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
@@ -454,6 +456,7 @@ final class NativeReference {
         // The original ATM11 pack can abort Creative population on Theurgy's
         // duplicate stack. Preserve independent block captures and still fail the run.
         if (plan.scenario.equals("atm11")) creativeSearch();
+        if (plan.scenario.equals("adastra")) astraFlight();
         if (plan.scenario.equals("theurgy")) {
             theurgyHud();
             theurgyCreative();
@@ -917,6 +920,53 @@ final class NativeReference {
         close("witchery-creative", false);
         steps.add(new Step("witchery-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void astraFlight() {
+        for (var flight : AstraFlight.values()) {
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            String name = flight.name;
+            steps.add(new Step(name + "-spawn", () -> server(p -> id.set(flight.spawn(p, Client.level(p), origin))),
+                () -> mc.level.getEntity(id.get()) != null, 8, () -> {}));
+            steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 7, () -> {}));
+            steps.add(new Step(name, () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && flight.contents(mc.player.containerMenu, mc.player, false),
+                10, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(name, flight.entity);
+                }));
+            steps.add(new Step(name + "-transfer", () -> {
+                var slot = mc.player.containerMenu.getSlot(flight.sample);
+                if (flight == AstraFlight.LANDER) {
+                    // Upstream incorrectly treats recovery index 10 as a player slot on Shift-click.
+                    Client.click(containerScreen(), slot);
+                    Client.click(containerScreen(), playerSource(9));
+                } else {
+                    var screen = containerScreen();
+                    HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+                }
+            }, () -> flight.contents(mc.player.containerMenu, mc.player, true), 9, () -> server(p ->
+                require(flight.contents(p.containerMenu, p, true), "Missing cargo " + name))));
+            close(name, false);
+            steps.add(new Step(name + "-remove", () -> server(p -> Client.level(p).getEntity(id.get()).discard()),
+                () -> mc.level.getEntity(id.get()) == null && !mc.player.isCrouching(), 7, () -> {}));
+        }
+        steps.add(new Step("ada-planets", () -> server(p -> AstraFlight.planets(p, Client.level(p))),
+            () -> AstraFlight.page(Client.screen(mc), 0), 10, () -> capture("ada-planets", "")));
+        for (int index = 1; index <= 2; index++) {
+            int page = index;
+            steps.add(new Step("ada-page-" + page, () -> AstraFlight.selectFirst(Client.screen(mc)),
+                () -> AstraFlight.page(Client.screen(mc), page), 9, () -> capture("ada-page-" + page, "")));
+        }
+        for (int index = 1; index >= 0; index--) {
+            int page = index;
+            steps.add(new Step("ada-back-" + page, () -> CreativeInput.tap(Client.screen(mc), 256, true),
+                () -> AstraFlight.page(Client.screen(mc), page), 7, () -> {}));
+        }
+        close("ada-planets", false);
     }
 
     private void theurgyHud() {
@@ -3130,6 +3180,43 @@ final class NativeReference {
         steps.add(new Step("mr-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> !mc.player.containerMenu.getSlot(0).hasItem() && mc.player.containerMenu.getCarried().isEmpty(),
                 6, () -> {}));
+    }
+
+    private void aetherCloud() {
+        String screen = plan.minecraft.equals("1.20.1") ? "AccessoriesScreen" : "AetherAccessoriesScreen";
+        steps.add(new Step("cloud-seed", () -> server(p -> {
+            p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.RING)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getInventory().getItem(9).is(Client.item(AetherFixture.RING)), 6, () -> {}));
+        steps.add(new Step("cloud-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> capture("cloud-inventory", "")));
+        steps.add(new Step("cloud-button", () -> {
+            var button = (net.minecraft.client.gui.components.AbstractWidget) containerScreen().children().stream()
+                .filter(child -> child.getClass().getName().equals("com.aetherteam.aether.client.gui.component.inventory.AccessoryButton"))
+                .findFirst().orElseThrow();
+            Client.clickAbsolute(containerScreen(), button.getX() + 6, button.getY() + 4);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+            && view.getClass().getSimpleName().equals(screen), 10, () -> capture("cloud-open", "")));
+        steps.add(new Step("cloud-take", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
+        int[] ring = {-1};
+        steps.add(new Step("cloud-equip", () -> {
+            var menu = mc.player.containerMenu;
+            var slot = menu.slots.stream().filter(s -> s.index > 8 && s.container != mc.player.getInventory()
+                && s.mayPlace(menu.getCarried())).findFirst().orElseThrow();
+            ring[0] = slot.index;
+            Client.click(containerScreen(), slot);
+        }, () -> mc.player.containerMenu.getSlot(ring[0]).getItem().is(Client.item(AetherFixture.RING))
+            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("cloud-ring", "")));
+        steps.add(new Step("cloud-server", () -> server(p -> require(
+            p.containerMenu.getSlot(ring[0]).getItem().is(Client.item(AetherFixture.RING))
+                && p.getInventory().getItem(9).isEmpty(), "Aether ring missing on server")), () -> true, 4, () -> {}));
+        steps.add(new Step("cloud-remove", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(ring[0])),
+            () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
+        steps.add(new Step("cloud-store", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.RING)),
+            5, () -> {}));
+        close("cloud", false);
     }
 
     private void readLore() {

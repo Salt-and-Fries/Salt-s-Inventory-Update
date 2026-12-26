@@ -1066,6 +1066,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
+        frames.update({"cloud-inventory", "cloud-open", "cloud-ring", "cloud-provider"})
+        required.update({"cloud-embedded", "cloud-owned", "cloud-provider-shared", "cloud-return", "cloud-conserved"})
         required.update(name + "-menu-type" for name in menus)
         required.update({"aether-lore-insert-server", "aether-lore-conserved"})
     elif scenario == "aetherii":

@@ -1,8 +1,10 @@
 package org.siu.fixture;
 
-/** The shipped English Zanite Shovel entry exceeds the first six lines in both releases. */
+/** Shared equipment and Book of Lore samples for both Aether releases. */
 public final class AetherFixture {
+    public static final String RING = "aether:iron_ring";
     public static final String BOOK = "aether:book_of_lore";
+    // The shipped English entry exceeds the first six lines in both releases.
     public static final String SAMPLE = "aether:zanite_shovel";
 
     private AetherFixture() {}

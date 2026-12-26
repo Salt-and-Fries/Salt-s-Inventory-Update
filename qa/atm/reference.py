@@ -547,7 +547,19 @@ def verify(plan, expected, output):
     if plan["scenario"] == "flow":
         required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
     if plan["scenario"] == "adastra":
-        for label in client.adastra.FRAMES:
+        for label, (entity, slots) in client.adastra.VEHICLES.items():
+            kind = label[4:]
+            required[label] = "earth.terrarium.adastra.client.screens.vehicles." + kind.title() + "Screen"
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
+                    entity, "ad_astra:" + kind + "_menu", slots, required[label]):
+                raise RuntimeError(f"Unexpected Ad Astra vehicle for {label}: {frame}")
+        for label in client.adastra.PLANETS:
+            required[label] = "earth.terrarium.adastra.client.screens.PlanetsScreen"
+            frame = report["frames"][label]
+            if (frame["menu"], frame["slots"]) != ("ad_astra:planets_menu", 0):
+                raise RuntimeError(f"Expected native planet navigation for {label}: {frame}")
+        for label in (*client.adastra.BLOCKS, *client.adastra.STATES):
             owner = client.adastra.STATES.get(label, label)
             block = plan["blocks"][owner]
             required[label] = client.adastra.screen(block)
@@ -915,6 +927,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
+        required["cloud-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        cloud = "AccessoriesScreen" if plan["minecraft"] == "1.20.1" else "AetherAccessoriesScreen"
+        required.update(dict.fromkeys(("cloud-open", "cloud-ring"), SCREEN_PACKAGES["aether"] + cloud))
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})

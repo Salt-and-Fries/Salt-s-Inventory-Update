@@ -21,10 +21,16 @@ SLOTS = {
 BLOCKS = {key: (ASTRA if key.startswith("ada-") else GISELLE) + ":" + key[4:] for key in SLOTS}
 STATES = {"ada-redstone": "ada-coal_generator", "ada-gravity": "ada-gravity_normalizer",
           "gis-length": "gis-gravity_normalizer", "gis-invert": "gis-rocket_sensor"}
-FRAMES = set(BLOCKS).union(STATES)
+VEHICLES = {"ada-rocket": ("ad_astra:tier_1_rocket", 46), "ada-rover": ("ad_astra:tier_1_rover", 54),
+            "ada-lander": ("ad_astra:lander", 47)}
+PLANETS = ("ada-planets", "ada-page-1", "ada-page-2")
+FRAMES = set(BLOCKS).union(STATES, VEHICLES, PLANETS)
 CHECKS = {name + "-" + suffix for name in BLOCKS
           for suffix in ("captured-session", "route", "slot-count", "window-size-positive", "session-closed")}
 CHECKS.update(label + "-server" for label in STATES)
+CHECKS.update(name + "-" + suffix for name in VEHICLES
+              for suffix in ("route", "cargo", "collected", "server", "invalidated"))
+CHECKS.update({"ada-planets-native", "ada-return-1", "ada-return-0", "ada-closed"})
 
 
 def menu(block):
