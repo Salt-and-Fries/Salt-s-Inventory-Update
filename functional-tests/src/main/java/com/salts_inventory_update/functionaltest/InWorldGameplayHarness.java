@@ -128,6 +128,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.GadgetCharge;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
@@ -15550,6 +15551,31 @@ public final class InWorldGameplayHarness {
     }
 
     private static void equipmentControls(String name, String id) {
+        if (id.equals(GadgetCharge.STATION)) {
+            var version = VersionInfo.MINECRAFT_VERSION;
+            var laser = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.LASER);
+            add(name + "-uncharged", () -> server(() -> GadgetCharge.empty(player(), laser, version)),
+                    () -> taskDone() && GadgetCharge.empty(mc.player, laser, version),
+                    () -> check(name + "-empty-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-take-laser", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-install", () -> clickSlot(GadgetCharge.SOCKET, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && GadgetCharge.charging(currentSession().menu(), mc.player, laser, version),
+                    () -> capture(name + "-laser"), 10);
+            add(name + "-powered", () -> server(() -> GadgetCharge.charging(serverMenu(), player(), laser, version)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-laser-server", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-retrieve", () -> {
+                var point = slotPoint(GadgetCharge.SOCKET);
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && GadgetCharge.returned(currentSession().menu(), mc.player, laser, version) > 0,
+                    () -> capture(name + "-returned"), 8);
+            add(name + "-delivered", () -> {
+                int charge = GadgetCharge.returned(currentSession().menu(), mc.player, laser, version);
+                server(() -> charge > 0 && charge == GadgetCharge.returned(serverMenu(), player(), laser, version));
+            }, InWorldGameplayHarness::taskDone, () -> check(name + "-charge-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
         if (id.equals(EquipmentFixture.TACKLE)) {
             var hook = (net.minecraft.world.item.Item) registryValue("ITEM", EquipmentFixture.HOOK);
             add(name + "-pick-hook", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);

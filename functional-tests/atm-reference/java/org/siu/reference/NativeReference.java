@@ -138,6 +138,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.GadgetCharge;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
@@ -4553,6 +4554,34 @@ final class NativeReference {
     }
 
     private void equipmentControls(String name, String id) {
+        if (id.equals(GadgetCharge.STATION)) {
+            var version = plan.minecraft;
+            steps.add(new Step(name + "-uncharged", () -> server(p -> require(
+                    GadgetCharge.empty(p, Client.item(GadgetFixture.LASER), version), "Mining Gadget already charged")),
+                    () -> pending.isDone() && GadgetCharge.empty(mc.player, Client.item(GadgetFixture.LASER), version), 5, () -> {}));
+            steps.add(new Step(name + "-take-laser", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(GadgetFixture.LASER)), 6, () -> {}));
+            steps.add(new Step(name + "-install", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(GadgetCharge.SOCKET)),
+                    () -> GadgetCharge.charging(mc.player.containerMenu, mc.player, Client.item(GadgetFixture.LASER), version),
+                    10, () -> capture(name + "-laser", id)));
+            steps.add(new Step(name + "-powered", () -> server(p -> require(
+                    GadgetCharge.charging(p.containerMenu, p, Client.item(GadgetFixture.LASER), version), "Missing laser charge")),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step(name + "-retrieve", () -> {
+                var owner = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(GadgetCharge.SOCKET);
+                HostedInput.shiftClick(owner, version, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> GadgetCharge.returned(mc.player.containerMenu, mc.player, Client.item(GadgetFixture.LASER), version) > 0,
+                    8, () -> capture(name + "-returned", id)));
+            steps.add(new Step(name + "-delivered", () -> {
+                var laser = Client.item(GadgetFixture.LASER);
+                int charge = GadgetCharge.returned(mc.player.containerMenu, mc.player, laser, version);
+                server(p -> require(charge > 0 && charge == GadgetCharge.returned(p.containerMenu, p, laser, version),
+                        "Lost charge or device on retrieval"));
+            }, () -> pending.isDone(), 5, () -> {}));
+            return;
+        }
         if (id.equals(EquipmentFixture.TACKLE)) {
             steps.add(new Step(name + "-pick-hook", () -> Client.click(containerScreen(), playerSource(10)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.HOOK)), 7, () -> {}));

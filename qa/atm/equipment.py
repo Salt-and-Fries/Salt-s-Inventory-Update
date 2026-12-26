@@ -1,5 +1,5 @@
 """Fishing equipment, power and dimensional storage using matching publisher releases."""
-from . import pack
+from . import gadgets, pack
 
 PROJECTS = {"aquaculture": 60028, "dimstorage": 353882, "edivadlib": 638508, "charginggadgets": 399757}
 RUNTIME = {"1.20.1": "47.4.0", "1.21.11": "21.11.42", "26.2": "26.2.0.95", "26.3": "26.3.0.119"}
@@ -84,6 +84,9 @@ def frames(version):
         if block.endswith(":tackle_box"):
             for state in ("hook", "last-cell", "quick-move"):
                 result[label + "-" + state] = label
+        if block.endswith(":charging_station"):
+            result[label + "-laser"] = label
+            result[label + "-returned"] = label
     return result
 
 
@@ -92,15 +95,20 @@ def menu(block):
 
 
 def stage(version, game):
+    expected = VERSIONS[version].copy()
     if version in RUNTIME:
         runtime = RUNTIME[version]
         files = [{"project": PROJECTS[mod], "file": number, "path": "mods/" + file, "size": size, "sha512": digest}
                  for mod, (file, number, size, digest) in PINS[version].items()]
+        pins = {entry["project"]: entry for entry in gadgets.FORGE}
     else:
         lock = pack.read_lock("atm10" if version == "1.21.1" else "atm11")
         runtime = lock["neoforge"]
         pins = {entry["project"]: entry for entry in lock["files"]}
         files = [pins[PROJECTS[mod]] for mod in VERSIONS[version]]
+    if "charginggadgets" in expected:
+        files.append(pins[gadgets.MINE_PROJECT])
+        expected[gadgets.MINE] = gadgets.MINE_VERSIONS[version]
     for pin in files:
         pack.download(pin, game)
-    return runtime, VERSIONS[version].copy(), {"files": files}
+    return runtime, expected, {"files": files}
