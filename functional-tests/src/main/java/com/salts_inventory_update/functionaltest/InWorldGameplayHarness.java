@@ -16193,9 +16193,10 @@ public final class InWorldGameplayHarness {
         }
 
         static void addAll() {
+            var home = new DesktopWindowState[1];
             for (var gesture : RefinedGrid.values()) {
                 if (gesture == RefinedGrid.SEND) plainWheel();
-                if (gesture == RefinedGrid.SEND) coveredWheel();
+                if (gesture == RefinedGrid.SEND) coveredWheel(home);
                 if (gesture == RefinedGrid.DEPOSIT) hotbar();
                 double[] point = new double[2];
                 add(gesture.label + "-hover", () -> {
@@ -16220,7 +16221,15 @@ public final class InWorldGameplayHarness {
                         () -> capture(gesture.label), 8);
                 add(gesture.label + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()),
                         origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
-                        () -> check(gesture.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+                        () -> {
+                            check(gesture.label + "-server", Boolean.TRUE.equals(task.join()));
+                            if (gesture == RefinedGrid.TAKE) {
+                                var inventory = refinedInventory();
+                                check("rs-grid-restore-inventory", inventory.moveTo(home[0].x(), home[0].y()));
+                                if (home[0].locked())
+                                    check("rs-grid-inventory-relock", inventory.request(DesktopWindowAction.LOCK));
+                            }
+                        }, 3);
             }
         }
 
@@ -16242,8 +16251,7 @@ public final class InWorldGameplayHarness {
             return (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
         }
 
-        static void coveredWheel() {
-            var home = new DesktopWindowState[1];
+        static void coveredWheel(DesktopWindowState[] home) {
             var point = new double[2];
             add("rs-grid-cover-slot", () -> {
                 var inventory = refinedInventory();
@@ -16260,9 +16268,8 @@ public final class InWorldGameplayHarness {
                     && call(screen(), "slotAt", point[0], point[1]) == null, () -> {}, 5);
             add("rs-grid-covered-wheel", () -> RefinedGrid.SEND.perform(screen(), VersionInfo.MINECRAFT_VERSION,
                     point[0], point[1]), () -> true, () -> {
-                var inventory = refinedInventory();
-                check("rs-grid-restore-inventory", inventory.moveTo(home[0].x(), home[0].y()));
-                if (home[0].locked()) check("rs-grid-inventory-relock", inventory.request(DesktopWindowAction.LOCK));
+                // A tall grid can entirely cover the original Inventory when explicitly focused.
+                check("rs-grid-side-by-side", refinedInventory().moveTo(8, home[0].y()));
             }, 6);
             add("rs-grid-covered-authority", () -> server(() -> RefinedGrid.STOW.server(player(), serverLevel(player()),
                     origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
