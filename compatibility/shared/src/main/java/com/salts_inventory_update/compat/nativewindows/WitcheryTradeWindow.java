@@ -7,7 +7,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
 
@@ -29,9 +31,16 @@ record WitcheryTradeWindow(WitcheryTraders trader) implements DesktopNativeTempl
         var layout = DesktopNativeLayout.builder()
                 .keep("trade", new DesktopWindowBounds(4, 5, 97, bottom - 5), 0, 0)
                 .region(new DesktopNativeRegion("base", new DesktopWindowBounds(4, 158, 97, 1), 0, bottom - 5, false, List.of()));
-        int row = (bottom - 5 - 61) / 2;
+        // Witchery labels the meter with the same name as the title bar.
+        int row = (bottom - 5 - 51) / 2;
         return layout.keep("exchange", new DesktopWindowBounds(135, 17, 106, 26), 104, row)
-                .keep("hunger", new DesktopWindowBounds(106, 43, 90, 28), 112, row + 33).build();
+                .keep("hunger", new DesktopWindowBounds(106, 53, 90, 18), 112, row + 33).build();
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        var title = context.originalTitle();
+        return trader == WitcheryTraders.IMP && title.getString().equals("container.witchery.imp_trade")
+                ? Component.translatable("entity.witchery.imp") : title;
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> c) {

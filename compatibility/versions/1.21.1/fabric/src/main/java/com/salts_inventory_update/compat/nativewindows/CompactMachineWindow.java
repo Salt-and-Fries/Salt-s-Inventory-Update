@@ -38,6 +38,9 @@ final class CompactMachineWindow implements DesktopNativeTemplate<AbstractContai
     private void paint(DesktopRenderContext<AbstractContainerMenu, Void> context, List<DesktopControlState> controls) {
         int width = context.windowWidth(), height = context.windowHeight();
         int x = context.windowX(), y = context.windowY();
+        // The original screen writes the texture's RGB directly. Its 52% alpha
+        // center needs a matching backing when drawn on the blended desktop.
+        context.fill(x + 2, y + 2, x + width - 2, y + height - 2, 0xff639bff);
         // The original 32px panel uses 4px fixed edges and a flexible center.
         for (int row = 0; row < 3; row++) {
             int v = row == 0 ? 0 : row == 1 ? 4 : 28;
@@ -56,6 +59,15 @@ final class CompactMachineWindow implements DesktopNativeTemplate<AbstractContai
         context.text(context.trimToWidth(title(context).getString(), Math.max(0, right - x - 8)),
                 x + 8, y + 6, 0xffffffff, false);
         MockupNativeTemplate.paintControls(context, controls);
+    }
+
+    @Override public void renderNativeUnderlay(DesktopRenderContext<AbstractContainerMenu, Void> context) {
+        // The native capture already contains the panel behind all nine cells.
+        // Compositing that RGB over a second blue panel turns the strip cyan.
+        int strip = 9 * 18;
+        int left = context.contentX() + (context.contentWidth() - strip) / 2;
+        int top = context.contentY();
+        context.fill(left, top, left + strip, top + 18, 0xff000000);
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {

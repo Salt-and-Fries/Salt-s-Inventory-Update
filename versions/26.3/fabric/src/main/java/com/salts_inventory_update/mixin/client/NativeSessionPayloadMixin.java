@@ -74,9 +74,12 @@ public abstract class NativeSessionPayloadMixin {
     @Inject(method="send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",at=@At("HEAD"),cancellable=true)
     private void salts$fullNativeActions(Packet<?> packet,ChannelFutureListener listener,boolean flush,CallbackInfo ci) {
         var mc=net.minecraft.client.Minecraft.getInstance();
-        if(!com.salts_inventory_update.client.NativeContainerView.isActive(mc))return;
+        // A merchant button sends the vanilla packet from either a full screen
+        // or a hosted native fragment. Both belong to the same session.
+        boolean full=com.salts_inventory_update.client.NativeContainerView.isActive(mc);
+        if(!full && !(packet instanceof net.minecraft.network.protocol.game.ServerboundSelectTradePacket))return;
         var scope=com.salts_inventory_update.client.NativeContainerView.input();
-        if(scope==null)return;
+        if(scope==null || (!full && !(scope.screen().getMenu() instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess)))return;
         if(packet instanceof net.minecraft.network.protocol.game.ServerboundSelectTradePacket trade) {
             com.salts_inventory_update.client.DesktopContainerClient.clickButton(scope.sessionId(),trade.getItem());ci.cancel();
         } else if(packet instanceof net.minecraft.network.protocol.game.ServerboundSetBeaconPacket beacon) {
