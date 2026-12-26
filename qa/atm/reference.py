@@ -1399,7 +1399,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "reliq":
         version = plan["minecraft"]
         suffix = "Gui" if version == "1.20.1" else "Screen"
-        for name in client.reliq.FRAMES:
+        for name in client.reliq.ORIGINAL:
             reader = name == "reliq-tome"
             required[name] = "reliquary.client.gui." + ("AlkahestryTome" if reader else "MobCharmBelt") + suffix
             frame = report["frames"][name]

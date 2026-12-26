@@ -104,6 +104,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ReliquaryBeltMixin",
     "McJtyInputMixin",
     "McJtyGridMixin",
     "McJtyRowsMixin",

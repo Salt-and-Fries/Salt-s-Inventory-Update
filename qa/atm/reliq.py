@@ -21,9 +21,12 @@ PINS = {
     "26.3": (10466872, "2.0.105.1618", 2240996, "2ba669c272a955a9fc24993bafb7a03e0147e1037781df6bbef21afc53e78d58"
                                                "7448ab9a5775bdee994f9ed22d9085cee1f59ad840ad534722774eada54f0469"),
 }
-FRAMES = {"reliq-empty", "reliq-loaded", "reliq-pair", "reliq-reopen", "reliq-tome"}
+ORIGINAL = {"reliq-empty", "reliq-loaded", "reliq-pair", "reliq-reopen", "reliq-tome", "reliq-dense"}
+FRAMES = ORIGINAL | {"reliq-covered", "reliq-reflow"}
 CHECKS = {"reliq-owner", "reliq-lock", "reliq-ring", "reliq-stored", "reliq-released", "reliq-persistent",
-          "reliq-recovered", "reliq-conserved", "reliq-reader", "reliq-return"}
+          "reliq-recovered", "reliq-conserved", "reliq-reader", "reliq-return", "reliq-full-grid",
+          "reliq-full-server", "reliq-covered-slot", "reliq-edge-targets", "reliq-reflow-server", "reliq-reopen-full",
+          "reliq-reflow-targets", "reliq-release-owner"}
 
 
 def stage(version, game):

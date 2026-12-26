@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import java.util.Comparator;
+import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -76,5 +78,72 @@ public final class ReliquaryFixture {
     public static void giveTome(ServerPlayer player, Item tome) {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tome));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    /** Fill the publisher's real capacity using distinct registered mobs. The expected stacks stay server-side. */
+    public static final class FullBelt {
+        private ItemStack[] expected;
+        private volatile int count;
+
+        public void prepare(ServerPlayer player, Item belt, Item charm, Item tome) {
+            try {
+                var registry = Class.forName("reliquary.item.MobCharmRegistry");
+                var names = (Set<?>) registry.getMethod("getRegisteredNames").invoke(null);
+                var ordered = names.stream().sorted(Comparator.comparing(Object::toString)).toList();
+                if (ordered.size() < 20) throw new IllegalStateException("Unexpected charm registry size " + ordered.size());
+                var create = charm.getClass().getMethod("getStackFor", ordered.get(0).getClass());
+                var insert = belt.getClass().getMethod("putMobCharmInSlot", ItemStack.class, int.class, ItemStack.class);
+                var source = new ItemStack(belt);
+                expected = new ItemStack[ordered.size()];
+                for (int i = 0; i < ordered.size(); i++) {
+                    var stack = (ItemStack) create.invoke(charm, ordered.get(i));
+                    if (!stack.is(charm)) throw new IllegalStateException("Invalid charm " + ordered.get(i));
+                    expected[i] = stack.copy();
+                    insert.invoke(belt, source, i, stack);
+                }
+                player.getInventory().clearContent();
+                player.getInventory().setItem(12, new ItemStack(belt));
+                player.setItemInHand(InteractionHand.MAIN_HAND, source);
+                player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(tome));
+                player.inventoryMenu.broadcastFullState();
+                count = ordered.size();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot prepare a full Reliquary charm belt", failure);
+            }
+        }
+
+        public int size() { return count; }
+
+        public boolean ready(Player player, Item belt, Item tome) {
+            return count > 0 && player.getMainHandItem().is(belt) && player.getOffhandItem().is(tome)
+                    && sizeOf(player.getMainHandItem()) == count;
+        }
+
+        private static int sizeOf(ItemStack belt) {
+            try {
+                var item = belt.getItem();
+                return (int) item.getClass().getMethod("getCharmCount", ItemStack.class).invoke(item, belt);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect Reliquary belt", failure);
+            }
+        }
+
+        public boolean visible(AbstractContainerMenu menu, int removed) {
+            int filled = count - (removed < 0 ? 0 : 1);
+            return menu.slots.size() == count + 37 && menu.getSlot(filled - 1).hasItem()
+                    && !menu.getSlot(filled).hasItem() && menu.getCarried().isEmpty();
+        }
+
+        public boolean matches(Player player, AbstractContainerMenu menu, int removed) {
+            int filled = count - (removed < 0 ? 0 : 1);
+            if (!visible(menu, removed) || sizeOf(player.getMainHandItem()) != filled
+                    || sizeOf(player.getInventory().getItem(12)) != 0 || !player.inventoryMenu.getCarried().isEmpty()) return false;
+            for (int i = 0; i < count; i++) {
+                var stack = i == removed ? player.getInventory().getItem(9)
+                        : menu.getSlot(removed >= 0 && i > removed ? i - 1 : i).getItem();
+                if (!ItemStack.matches(expected[i], stack)) return false;
+            }
+            return true;
+        }
     }
 }

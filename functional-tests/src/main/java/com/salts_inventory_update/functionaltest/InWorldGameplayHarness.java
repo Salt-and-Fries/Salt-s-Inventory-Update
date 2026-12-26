@@ -24947,6 +24947,95 @@ public final class InWorldGameplayHarness {
             add("reliq-finish", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> check("reliq-return",
                             mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+            dense();
+        }
+
+        private static boolean hit(int id, double x, double y) {
+            var found = call(screen(), "slotAt", x, y);
+            return found != null && number(found, "sessionId") == activeSession.sessionId() && number(found, "slotId") == id;
+        }
+
+        private static boolean distinct(int filled) {
+            var window = (UUID) field(activeWindow, "apiInstanceId");
+            var cells = DesktopClientApi.currentWorkspace().orElseThrow().visibleSlots(window);
+            if (cells.size() != filled + 1) return false;
+            var seen = new java.util.BitSet();
+            for (var cell : cells) {
+                int slot = cell.menuSlotId();
+                if (slot < 0 || slot > filled || seen.get(slot)
+                        || cell.x() < 0 || cell.y() < 0 || cell.x() + 16 > mc.getWindow().getGuiScaledWidth()
+                        || cell.y() + 16 > mc.getWindow().getGuiScaledHeight()) return false;
+                seen.set(slot);
+                for (int dx = 1; dx <= 15; dx += 7)
+                    for (int dy = 1; dy <= 15; dy += 7)
+                        if (!hit(slot, cell.x() + (double) dx, cell.y() + (double) dy)) return false;
+            }
+            return true;
+        }
+
+        private static void dense() {
+            var full = new ReliquaryFixture.FullBelt();
+            var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+            int remove = 10;
+            add("reliq-dense-seed", () -> server(() -> {
+                full.prepare(player(), item(ReliquaryFixture.BELT), item(ReliquaryFixture.CHARM), item(ReliquaryFixture.TOME));
+                return null;
+            }), () -> taskDone() && full.ready(mc.player, item(ReliquaryFixture.BELT), item(ReliquaryFixture.TOME)), () -> {}, 9);
+            add("reliq-dense-open", () -> mc.gameMode.useItem(mc.player, main),
+                    () -> sessions().size() == 1 && full.visible(sessions().get(0).menu(), -1), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check("reliq-full-grid", distinct(full.size()));
+                        capture("reliq-dense");
+                    }, 15);
+            add("reliq-authority", () -> server(() -> locked(player()) && full.matches(player(), serverMenu(), -1)),
+                    InWorldGameplayHarness::taskDone, () -> check("reliq-full-server", Boolean.TRUE.equals(task.join())), 5);
+            add("reliq-edge", () -> moveQaWindow(activeWindow, 4, 18),
+                    () -> number(activeWindow, "x") < 30, () -> check("reliq-edge-targets", distinct(full.size())), 8);
+            var point = new double[2];
+            var book = new Object[1];
+            add("reliq-overlap-open", () -> {
+                var target = slotPoint(remove);
+                point[0] = target[0];
+                point[1] = target[1];
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND);
+            }, () -> sessions().size() == 2, () -> {
+                var reader = sessions().stream().filter(s -> s.menu().slots.isEmpty()).findFirst().orElseThrow();
+                book[0] = windowSession(reader.sessionId());
+                moveQaWindow(book[0], (int) point[0] - 52, (int) point[1] - 32);
+            }, 12);
+            add("reliq-overlap", () -> {}, () -> !hit(remove, point[0], point[1]), () -> {
+                check("reliq-covered-slot", point[0] > number(book[0], "x") && point[1] > number(book[0], "y")
+                        && point[0] < number(book[0], "x") + number(book[0], "width")
+                        && point[1] < number(book[0], "y") + number(book[0], "height"));
+                capture("reliq-covered");
+            }, 7);
+            add("reliq-uncover", () -> moveQaWindow(book[0], mc.getWindow().getGuiScaledWidth() - 206,
+                    mc.getWindow().getGuiScaledHeight() - 234), () -> hit(remove, point[0], point[1]), () -> {}, 7);
+            add("reliq-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"),
+                    mc.getWindow().getGuiScaledWidth() - 215, 18), 7);
+            add("reliq-extract", () -> clickAt(point[0], point[1]),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add("reliq-store", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && full.visible(currentSession().menu(), remove), () -> {
+                        check("reliq-reflow-targets", distinct(full.size() - 1));
+                        capture("reliq-reflow");
+                    }, 11);
+            add("reliq-reflow-check", () -> server(() -> locked(player()) && full.matches(player(), serverMenu(), remove)),
+                    InWorldGameplayHarness::taskDone, () -> check("reliq-reflow-server", Boolean.TRUE.equals(task.join())), 5);
+            add("reliq-close-both", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            add("reliq-reopen-dense", () -> mc.gameMode.useItem(mc.player, main),
+                    () -> sessions().size() == 1 && full.visible(sessions().get(0).menu(), remove), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check("reliq-reopen-full", distinct(full.size() - 1) && locked(mc.player));
+                    }, 13);
+            add("reliq-release-dense", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(),
+                    () -> check("reliq-release-owner", !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 12)
+                            && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
         }
 
         private static void belt(boolean reopening) {

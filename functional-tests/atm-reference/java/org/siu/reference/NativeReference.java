@@ -2698,6 +2698,15 @@ final class NativeReference {
                         && screen.getMenu() == mc.player.containerMenu && screen.getMenu().slots.isEmpty(),
                 12, () -> capture("reliq-tome", tome)));
         close("reliq-tome", false);
+        var full = new ReliquaryFixture.FullBelt();
+        steps.add(new Step("reliq-dense-seed", () -> server(p -> full.prepare(p, Client.item(belt), Client.item(charm), Client.item(tome))),
+                () -> pending.isDone() && full.ready(mc.player, Client.item(belt), Client.item(tome)), 8, () -> {}));
+        steps.add(new Step("reliq-dense", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && full.visible(mc.player.containerMenu, -1),
+                12, () -> capture("reliq-dense", belt)));
+        steps.add(new Step("reliq-dense-server", () -> server(p -> require(full.matches(p, p.containerMenu, -1),
+                "Full belt inventory disagrees with the charm registry")), () -> pending.isDone(), 4, () -> {}));
+        close("reliq-dense", false);
     }
 
     private void vest() {

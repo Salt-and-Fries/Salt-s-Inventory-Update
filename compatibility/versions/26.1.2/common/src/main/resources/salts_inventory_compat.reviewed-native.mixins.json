@@ -94,6 +94,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ReliquaryBeltMixin",
     "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
     "AmendmentsBookSigningMixin",

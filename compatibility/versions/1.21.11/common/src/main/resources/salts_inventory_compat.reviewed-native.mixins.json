@@ -49,6 +49,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ReliquaryBeltMixin",
     "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
     "ComputerLecternWheelMixin",
