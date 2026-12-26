@@ -237,6 +237,8 @@ class FrameReview {
             throw new IOException("Ad Astra requires the hosted scale-2 capture");
         if (label.equals("ada-planets") || label.startsWith("ada-page-")) return "native planet navigation";
         if (label.equals("ada-radio") || label.equals("ada-volume")) return "native radio controls";
+        if (label.equals("ada-flag")) return "native flag dialog";
+        if (label.equals("gis-can")) return "oxygen and charge HUD=" + differences(a, b, 0, 50, 150, 166, 0, 0) + "/24900";
         if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 104, 0, 0) + "/12896";
         record Body(int x, int y, int width, int height) {}
         var body = switch (label) {
@@ -256,13 +258,13 @@ class FrameReview {
             default -> throw new IOException("Missing Ad Astra comparison bounds for " + label);
         };
         int x = body.x * 2, y = body.y * 2, w = body.width * 2, h = body.height * 2;
-        // The supply probes explicitly move the machine to GUI x=36 beside the player tray.
-        int offset = switch (label) {
-            case "ada-preview", "ada-crafted", "gis-supplied" -> (36 + 7) * 2 - x;
-            default -> 0;
-        };
-        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x + offset, y, w, h, -24);
-        return "apparatus=" + shift.pixels + "/" + w * h + " shift (" + (offset + shift.dx) + " " + shift.dy + ")";
+        // The desktop auto-places short machines above the inventory and tall
+        // ones beside it. Keep both candidates rigid so a detached cell is visible.
+        var art = a.getRGB(x, y, w, h, null, 0, w);
+        var above = align(b, art, x, y, w, h, -24);
+        var beside = align(b, art, x + 372, y, w, h, -24);
+        var shift = above.pixels <= beside.pixels ? above : new Shift(beside.pixels, beside.dx + 372, beside.dy);
+        return "apparatus=" + shift.pixels + "/" + w * h + " shift (" + shift.dx + " " + shift.dy + ")";
     }
 
     static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {

@@ -561,10 +561,15 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["menu"], frame["slots"]) != ("ad_astra:planets_menu", 0):
                 raise RuntimeError(f"Expected native planet navigation for {label}: {frame}")
-        required["ada-suit"] = ""
-        suit = report["frames"]["ada-suit"]
-        if (suit["screen"], suit["block"], suit["menu"]) != ("", "ad_astra:space_suit", "minecraft:inventory"):
-            raise RuntimeError(f"Expected native oxygen overlay: {suit}")
+        for label, item in (("ada-suit", "ad_astra:space_suit"), ("gis-can", "ad_astra_giselle_addon:oxygen_can")):
+            required[label] = ""
+            suit = report["frames"][label]
+            if (suit["screen"], suit["block"], suit["menu"]) != ("", item, "minecraft:inventory"):
+                raise RuntimeError(f"Expected native oxygen overlay: {suit}")
+        required["ada-flag"] = "earth.terrarium.adastra.client.screens.blocks.FlagUrlScreen"
+        flag = report["frames"]["ada-flag"]
+        if (flag["block"], flag["menu"], flag["slots"]) != ("ad_astra:white_flag", "", 0):
+            raise RuntimeError(f"Unexpected flag owner: {flag}")
         for label in ("ada-radio", "ada-volume"):
             required[label] = "earth.terrarium.adastra.client.radio.screen.RadioScreen"
             radio = report["frames"][label]

@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.Block;
 public final class AstraSuit {
     public static final String SUIT = "ad_astra:space_suit";
     public static final String RADIO = "ad_astra:radio";
+    public static final String FLAG = "ad_astra:white_flag";
+    public static final String CAN = "ad_astra_giselle_addon:oxygen_can";
+    private static final String OXYGEN = "ad_astra_giselle_addon.common.content.oxygen.";
     private static final String ROOT = "earth.terrarium.adastra.";
     private static final String SCREEN = ROOT + "client.radio.screen.RadioScreen";
 
@@ -44,6 +47,52 @@ public final class AstraSuit {
 
     public static void open(Minecraft mc, BlockPos pos) {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    }
+
+    public static void flag(ServerPlayer player, ServerLevel level, BlockPos pos, Block flag) {
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, flag.defaultBlockState());
+        flag.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(flag.asItem()));
+    }
+
+    public static boolean blankFlag(Object screen) {
+        if (screen == null || !(ROOT + "client.screens.blocks.FlagUrlScreen").equals(screen.getClass().getName()))
+            return false;
+        try {
+            var field = screen.getClass().getDeclaredField("urlField");
+            var button = screen.getClass().getDeclaredField("button");
+            field.setAccessible(true);
+            button.setAccessible(true);
+            return ((net.minecraft.client.gui.components.EditBox) field.get(screen)).getValue().isEmpty()
+                    && !((net.minecraft.client.gui.components.Button) button.get(screen)).active;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing flag URL controls", failure);
+        }
+    }
+
+    public static void holdCan(ServerPlayer player, Item can) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(can));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean charging(net.minecraft.world.entity.player.Player player, String version) {
+        var stack = player.getMainHandItem();
+        if (stack.isEmpty() || !suited(player)) return false;
+        try {
+            // The publisher accepts a Botarium holder in 1.20 and a Common
+            // Storage Lib slot context in 1.21. Observe the ordinary hand stack.
+            var lookup = java.util.Arrays.stream(Class.forName(OXYGEN + "OxygenChargerUtils").getMethods())
+                    .filter(method -> method.getName().equals("get") && method.getParameterCount() == 1)
+                    .findFirst().orElseThrow();
+            var type = lookup.getParameterTypes()[0];
+            var slot = version.equals("1.20.1") ? type.getConstructor(ItemStack.class).newInstance(stack)
+                    : type.getMethod("ofIsolated", ItemStack.class).invoke(null, stack);
+            var charger = lookup.invoke(null, slot);
+            return charger != null && ((Enum<?>) Class.forName(OXYGEN + "IOxygenCharger")
+                    .getMethod("getChargeMode").invoke(charger)).name().equals("ARMORS");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing oxygen can state", failure);
+        }
     }
 
     public static boolean radio(Object screen, int volume) {

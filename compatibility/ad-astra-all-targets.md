@@ -1,6 +1,10 @@
 # Ad Astra and Giselle Addon native windows
 
-Implemented November 3, 2026. All fourteen approved Ad Astra inventory screen
+This records the original design and its November 3, 2026 fixtures. See
+[the ATM audit](atm/adastra.md) for the current publisher pins, vehicle access
+and transfer fixes, and GitHub Actions evidence.
+
+All fourteen approved Ad Astra inventory screen
 types and all four Giselle Addon screen types use the original native metal
 frames, materials and working apparatus. The player inventory is separate.
 
@@ -60,9 +64,10 @@ changed windows, not a complete gameplay suite. Dedicated-server multiplayer,
 every recipe/automation combination, resource packs, controllers and optional
 mod combinations are not exhaustively covered.
 
-The excluded test observer prepares recipe ingredients and invokes the native
-NASA recipe-cache update during fixture setup. Crafting and interaction checks
-then use actual input events. It is not included in shipping jars.
+The original test observer prepared recipe ingredients and invoked the native
+NASA recipe-cache update during setup. The hosted fixture now leaves one fin
+for the player to place and waits for Ad Astra's ordinary recipe refresh.
+Both fixtures are excluded from shipping jars.
 
 Evidence:
 

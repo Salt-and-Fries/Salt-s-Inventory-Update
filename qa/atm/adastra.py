@@ -28,13 +28,14 @@ DRAWERS = {"ada-gear": "ada-coal_generator", "ada-face": "ada-coal_generator", "
 VEHICLES = {"ada-rocket": ("ad_astra:tier_1_rocket", 46), "ada-rover": ("ad_astra:tier_1_rover", 54),
             "ada-lander": ("ad_astra:lander", 47)}
 PLANETS = ("ada-planets", "ada-page-1", "ada-page-2")
-FRAMES = set(BLOCKS).union(STATES, DRAWERS, VEHICLES, PLANETS, {"gis-face", "gis-reset", "ada-suit", "ada-radio", "ada-volume"})
+FRAMES = set(BLOCKS).union(STATES, DRAWERS, VEHICLES, PLANETS, {"gis-face", "gis-reset", "ada-suit", "ada-radio", "ada-volume", "ada-flag", "gis-can"})
 CHECKS = {name + "-" + suffix for name in BLOCKS
           for suffix in ("captured-session", "route", "slot-count", "window-size-positive", "session-closed")}
 CHECKS.update(label + "-server" for label in STATES)
 CHECKS.update(name + "-" + suffix for name in VEHICLES
               for suffix in ("route", "cargo", "collected", "server", "invalidated"))
 CHECKS.update(prefix + suffix for prefix in ("ada", "gis") for suffix in ("-gear-closed", "-face-server", "-reset-server"))
+CHECKS.update({"ada-flag-native", "gis-can-idle", "gis-can-server"})
 CHECKS.update({"ada-planets-native", "ada-return-1", "ada-return-0", "ada-closed", "ada-radio-native", "ada-suit-resumed"})
 
 

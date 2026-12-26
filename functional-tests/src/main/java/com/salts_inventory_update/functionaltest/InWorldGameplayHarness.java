@@ -4016,6 +4016,27 @@ public final class InWorldGameplayHarness {
         add("ada-radio-close", () -> CreativeInput.tap((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256, true),
             () -> nativeScreen() == null && AstraSuit.suited(mc.player),
             () -> check("ada-suit-resumed", sessions().isEmpty()), 8);
+        add("ada-flag-place", () -> server(() -> {
+            AstraSuit.flag(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", AstraSuit.FLAG));
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", AstraSuit.FLAG)
+                && mc.level.getBlockEntity(origin.above()) != null, () -> {}, 10);
+        add("ada-flag", () -> AstraSuit.open(mc, origin), () -> AstraSuit.blankFlag(nativeScreen()), () -> {
+            check("ada-flag-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+            capture("ada-flag");
+        }, 10);
+        add("ada-flag-cancel", () -> CreativeInput.tap((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256, true),
+            () -> nativeScreen() == null, () -> {}, 7);
+        add("gis-can-held", () -> server(() -> {
+            AstraSuit.holdCan(player(), (net.minecraft.world.item.Item) registryValue("ITEM", AstraSuit.CAN));
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", AstraSuit.CAN),
+            () -> check("gis-can-idle", !AstraSuit.charging(mc.player, VersionInfo.MINECRAFT_VERSION)), 5);
+        add("gis-can", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            () -> nativeScreen() == null && AstraSuit.charging(mc.player, VersionInfo.MINECRAFT_VERSION),
+            () -> capture("gis-can"), 12);
+        add("gis-can-sync", () -> server(() -> AstraSuit.charging(player(), VersionInfo.MINECRAFT_VERSION)),
+            InWorldGameplayHarness::taskDone, () -> check("gis-can-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void astraControls(String label) {

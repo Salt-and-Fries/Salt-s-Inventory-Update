@@ -995,6 +995,24 @@ final class NativeReference {
         }
         steps.add(new Step("ada-radio-close", () -> CreativeInput.tap(Client.screen(mc), 256, true),
             () -> Client.screen(mc) == null && AstraSuit.suited(mc.player), 8, () -> {}));
+        steps.add(new Step("ada-flag-place", () -> server(p -> AstraSuit.flag(p, Client.level(p), origin, Client.block(AstraSuit.FLAG))),
+            () -> mc.level.getBlockState(origin).getBlock() == Client.block(AstraSuit.FLAG)
+                    && mc.level.getBlockEntity(origin.above()) != null, 10, () -> {}));
+        steps.add(new Step("ada-flag", () -> AstraSuit.open(mc, origin), () -> AstraSuit.blankFlag(Client.screen(mc)),
+            10, () -> captureBlockUi("ada-flag", AstraSuit.FLAG)));
+        steps.add(new Step("ada-flag-cancel", () -> CreativeInput.tap(Client.screen(mc), 256, true),
+            () -> Client.screen(mc) == null, 7, () -> {}));
+        steps.add(new Step("gis-can-held", () -> server(p -> AstraSuit.holdCan(p, Client.item(AstraSuit.CAN))),
+            () -> mc.player.getMainHandItem().is(Client.item(AstraSuit.CAN)), 5,
+            () -> require(!AstraSuit.charging(mc.player, plan.minecraft), "Oxygen can already in armor mode")));
+        steps.add(new Step("gis-can", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            () -> Client.screen(mc) == null && AstraSuit.charging(mc.player, plan.minecraft), 12, () -> {
+                frames.put("gis-can", new Frame(AstraSuit.CAN, "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("gis-can");
+            }));
+        steps.add(new Step("gis-can-sync", () -> server(p ->
+            require(AstraSuit.charging(p, plan.minecraft), "Missing armor charge mode")), () -> pending.isDone(), 5, () -> {}));
     }
 
     private void theurgyHud() {
