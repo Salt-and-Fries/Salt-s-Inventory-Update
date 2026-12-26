@@ -3676,6 +3676,10 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                // Replacing a furnace drops installed augments. Picking one up
+                // turns the next empty-hand use into an in-world upgrade.
+                if (SCENARIO.equals("furnaces") && level.getBlockEntity(pos) instanceof Container oldFurnace)
+                    oldFurnace.clearContent();
                 if (label.startsWith("de-")) {
                     DraconicFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -11424,20 +11428,17 @@ public final class InWorldGameplayHarness {
         machineControls("security-boat", OwnedDeviceFixture.BOAT);
         add("security-boat-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
-        boolean liveEntity = !version.equals("1.20.1") && !version.equals("1.21.1");
-        if (liveEntity) {
-            add("security-boat-crouch-again", () -> mc.options.keyShift.setDown(true),
-                    () -> mc.player.isCrouching(), () -> {}, 7);
-            add("security-boat-reopen", () -> HostedInput.interact(mc, id.get(), version),
-                    () -> sessions().size() == 1 && OwnedDeviceFixture.editingBoat(sessions().get(0).menu(),
-                            mc.level.getEntity(id.get())) && sessions().get(0).menu().getSlot(36).hasItem(),
-                    () -> mc.options.keyShift.setDown(false), 8);
-        }
+        add("security-boat-crouch-again", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), () -> {}, 7);
+        add("security-boat-reopen", () -> HostedInput.interact(mc, id.get(), version),
+                () -> sessions().size() == 1 && OwnedDeviceFixture.editingBoat(sessions().get(0).menu(),
+                        mc.level.getEntity(id.get())) && sessions().get(0).menu().getSlot(36).hasItem(),
+                () -> mc.options.keyShift.setDown(false), 8);
         add("security-boat-remove", () -> server(() -> {
             serverLevel(player()).getEntity(id.get()).discard();
             return null;
         }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
-        if (liveEntity) add("security-boat-release", () -> {}, () -> sessions().isEmpty(),
+        add("security-boat-release", () -> {}, () -> sessions().isEmpty(),
                 InWorldGameplayHarness::closeWindows, 7);
     }
 
@@ -11549,6 +11550,20 @@ public final class InWorldGameplayHarness {
                     check(name + "-client", transfer.complete(currentSession().menu(), mc.player) && carried() == 0);
                     capture(name + "-active");
                 }, 8);
+        if (name.equals("sc-keycard_reader")) {
+            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
+                    () -> taskDone() && sessions().isEmpty(),
+                    () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-return-card", () -> server(() -> player().getInventory().countItem(transfer.item()) == 1
+                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-returned", Boolean.TRUE.equals(task.join())
+                            && mc.player.getInventory().countItem(transfer.item()) == 1), 5);
+        }
+        if (name.equals("sc-projector")) {
+            add(name + "-replace", () -> server(() -> OwnedDeviceFixture.replace(player(), serverMenu())),
+                    () -> taskDone() && sessions().isEmpty(),
+                    () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (id.equals("securitycraft:inventory_scanner") &&
                 (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
             addCatalogSample("scanner-sample", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(1),
@@ -15147,10 +15162,12 @@ public final class InWorldGameplayHarness {
                 change("if-comparator", -41, 92, "getRedstoneMode");
                 change("if-threshold", -25, 92, "getComSub");
             }
-            add("if-edge", () -> moveQaWindow(activeWindow, 8, 45), () ->
+            add("if-collapse", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
+            add("if-move", () -> moveQaWindow(activeWindow, 8, 45), () -> number(activeWindow, "x") < 59, () -> {}, 8);
+            add("if-edge", () -> click(-9, 10), () -> expanded() &&
                     machineLayout().regions().stream().anyMatch(r -> r.id().equals("settings")
                             && r.x() >= number(activeWindow, "width")), () -> capture("if-edge"), 8);
-            add("if-collapse", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
+            add("if-edge-close", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
         }
 
         static void insert(String label, int slot, ItemStack stack) {
@@ -23269,7 +23286,8 @@ public final class InWorldGameplayHarness {
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")
-                || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")) {
+                || SCENARIO.equals("furnaces") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack")
+                || SCENARIO.equals("stash") || SCENARIO.equals("decoration")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

@@ -16,6 +16,9 @@ description = "${description}"
 config = "${mod_id}.reviewed-native.mixins.json"
 
 [[mixins]]
+config = "${mod_id}.security-craft.mixins.json"
+
+[[mixins]]
 config = "${mod_id}.sophisticated.mixins.json"
 
 [[mixins]]

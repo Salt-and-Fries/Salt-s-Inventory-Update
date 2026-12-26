@@ -227,7 +227,9 @@ subprojects { target ->
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/security-craft/src/${part}/java"))
         }
-        if (!(target.parent.name in ['1.20.1', '1.21.1'])) {
+        if (target.parent.name in ['1.20.1', '1.21.1']) {
+            target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/security-craft/src/direct/resources'))
+        } else {
             def preview = target.parent.name in ['1.21.11', '26.1.2'] ? 'tint' : 'preview'
             target.sourceSets.main.java.srcDir(rootProject.file('compatibility/security-craft/src/modern/java'))
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/security-craft/src/${preview}/java"))

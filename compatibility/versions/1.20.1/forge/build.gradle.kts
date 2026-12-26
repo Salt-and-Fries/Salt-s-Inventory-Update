@@ -24,7 +24,7 @@ afterEvaluate {
             "ssn", "ssn-transport", "refined-classic", "titanium", "mekanism",
             "cyclops", "fieldnet", "engineering", "railcraft", "steves", "modular", "neural", "logistics", "pneumatic",
             "dire", "pocket", "reactors", "enviro", "draconic", "apotheosis", "reviewed-native",
-            "simplyswords", "feeding-trough", "chipped"
+            "simplyswords", "feeding-trough", "chipped", "security-craft"
         ).forEach { name -> config.invoke(mixin, "salts_inventory_compat.$name.mixins.json") }
     }
 }

@@ -77,6 +77,36 @@ public final class OwnedDeviceFixture {
         }
     }
 
+    public static boolean transferOwnership(ServerPlayer player, AbstractContainerMenu menu) {
+        try {
+            var block = menu.getClass().getField("be").get(menu);
+            var ownable = Class.forName("net.geforcemods.securitycraft.api.IOwnable");
+            var owned = ownable.getMethod("isOwnedBy", net.minecraft.world.entity.Entity.class);
+            if (!(boolean) owned.invoke(block, player) || !menu.stillValid(player)) return false;
+            ownable.getMethod("setOwner", String.class, String.class)
+                    .invoke(block, "86ba3af2-8852-43bb-b72e-855494b8fd14", "NewOwner");
+            return !(boolean) owned.invoke(block, player) && !menu.stillValid(player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot change Security Craft owner", failure);
+        }
+    }
+
+    public static boolean replace(ServerPlayer player, AbstractContainerMenu menu) {
+        try {
+            var original = (net.minecraft.world.level.block.entity.BlockEntity) menu.getClass().getField("be").get(menu);
+            if (!menu.stillValid(player)) return false;
+            var level = player.level();
+            var pos = original.getBlockPos();
+            var state = original.getBlockState();
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            install(player, level, pos, state);
+            var next = level.getBlockEntity(pos);
+            return next != null && original != next && original.getClass() == next.getClass() && !menu.stillValid(player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot replace Security Craft block", failure);
+        }
+    }
+
     private static void dyeLens(ItemStack stack, String version) {
         int rgb = 0x008099;
         try {
