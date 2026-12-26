@@ -512,6 +512,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "eq-dimensional_tablet" in menus:
             frames.add("eq-dimensional_tablet")
             required.add("eq-dimensional_tank-detached")
+            required.add("eq-dimensional_tank-water-server")
             required.update("eq-dimensional_tablet-" + suffix for suffix in (
                 "bind", "client-lock", "server-lock", "layout", "released", "stored"))
         frames.add("eq-tackle_box-sorted")

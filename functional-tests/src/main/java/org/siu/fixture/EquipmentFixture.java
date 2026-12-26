@@ -1,10 +1,14 @@
 package org.siu.fixture;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.Fluids;
 
 /** Check published block state and the rod's real accessory inventory. */
 public final class EquipmentFixture {
@@ -56,6 +60,31 @@ public final class EquipmentFixture {
             return (boolean) frequency.getClass().getMethod("hasOwner").invoke(frequency);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read dimensional device settings", failure);
+        }
+    }
+
+    /** Stow the empty bucket. Using it again on the tank would drain it instead of opening the menu. */
+    public static void stowBucket(ServerPlayer player) {
+        var bucket = player.getMainHandItem();
+        if (!bucket.is(Items.BUCKET) || bucket.getCount() != 1 || !player.getInventory().getItem(10).isEmpty())
+            throw new IllegalStateException("Tank did not return a single bucket");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(10, bucket);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean filled(AbstractContainerMenu menu, Player player) {
+        if (!player.getInventory().getItem(10).is(Items.BUCKET)
+                || player.getInventory().countItem(Items.WATER_BUCKET) != 0) return false;
+        try {
+            var owner = menu.getClass().getField("owner").get(menu);
+            var state = owner.getClass().getField("liquidState").get(owner);
+            // The server samples storage and syncs serverLiquid to the screen's clientLiquid.
+            var stack = state.getClass().getField(player instanceof ServerPlayer ? "serverLiquid" : "clientLiquid").get(state);
+            return stack.getClass().getMethod("getFluid").invoke(stack) == Fluids.WATER
+                    && (int) stack.getClass().getMethod("getAmount").invoke(stack) == 1000;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read dimensional tank fluid", failure);
         }
     }
 

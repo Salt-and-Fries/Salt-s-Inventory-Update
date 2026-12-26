@@ -87,6 +87,8 @@ def frames(version):
         if block.endswith(":charging_station"):
             result[label + "-laser"] = label
             result[label + "-returned"] = label
+        if block.endswith(":dimensional_tank"):
+            result[label + "-filled"] = label
     return result
 
 

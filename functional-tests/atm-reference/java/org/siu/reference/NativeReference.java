@@ -4612,6 +4612,10 @@ final class NativeReference {
         }
         boolean tank = id.equals(EquipmentFixture.TANK);
         if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+        if (tank) steps.add(new Step(name + "-water", () -> server(p -> require(
+                EquipmentFixture.filled(p.containerMenu, p), "Tank missing water on server")),
+                () -> pending.isDone() && EquipmentFixture.filled(mc.player.containerMenu, mc.player),
+                8, () -> capture(name + "-filled", id)));
         var previous = new java.util.concurrent.atomic.AtomicInteger();
         steps.add(new Step(name + "-panel", () -> {
             previous.set(mc.player.containerMenu.containerId);
@@ -4620,9 +4624,11 @@ final class NativeReference {
                 && widget.visible && w.getClass().getSimpleName().equals("OwnerButton")), 12, () -> capture(name + "-settings", id)));
         steps.add(new Step(name + "-configure", () -> Client.click(containerScreen(), 214, tank ? 195 : 67),
                 () -> mc.player.containerMenu != mc.player.inventoryMenu && mc.player.containerMenu.containerId != previous.get()
-                        && EquipmentFixture.configured(mc.player.containerMenu, tank), 9, () -> capture(name + "-changed", id)));
+                        && EquipmentFixture.configured(mc.player.containerMenu, tank)
+                        && (!tank || EquipmentFixture.filled(mc.player.containerMenu, mc.player)), 9, () -> capture(name + "-changed", id)));
         steps.add(new Step(name + "-configured", () -> server(p -> require(
-                EquipmentFixture.configured(p.containerMenu, tank), "Storage settings not applied")),
+                EquipmentFixture.configured(p.containerMenu, tank) && (!tank || EquipmentFixture.filled(p.containerMenu, p)),
+                "Storage settings or retained fluid incorrect")),
                 () -> true, 5, () -> {}));
     }
 
@@ -7349,6 +7355,15 @@ final class NativeReference {
                 () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
+        if (id.equals(EquipmentFixture.TANK)) {
+            steps.add(new Step(name + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), 6, () -> {}));
+            steps.add(new Step(name + "-pour", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> mc.player.getMainHandItem().is(Items.BUCKET)
+                    && Client.screen(mc) == null, 8, () -> {}));
+            steps.add(new Step(name + "-stow", () -> server(EquipmentFixture::stowBucket),
+                    () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
+                            && mc.player.getInventory().getItem(10).is(Items.BUCKET), 6, () -> {}));
+        }
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
                 RefinedChemical.seed(p, Client.level(p), origin, Client.item(RefinedChemical.TANK)),

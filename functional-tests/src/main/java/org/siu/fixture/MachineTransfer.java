@@ -109,6 +109,9 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
         if (id.equals(GadgetCharge.STATION)) {
             player.getInventory().setItem(10, new ItemStack(items.apply(GadgetFixture.LASER)));
         }
+        if (id.equals(EquipmentFixture.TANK)) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        }
         var transfer = forDevice(id, items);
         if (transfer != null) player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
         player.inventoryMenu.broadcastFullState();

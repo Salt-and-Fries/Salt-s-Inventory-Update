@@ -4985,6 +4985,17 @@ public final class InWorldGameplayHarness {
                     () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
         if (label.equals("meter-monitor")) add(label + "-formed",
                 () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
+        if (blockId.equals(EquipmentFixture.TANK)) {
+            add(label + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), () -> {}, 6);
+            add(label + "-pour", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> mc.player.getMainHandItem().is(Items.BUCKET)
+                    && sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add(label + "-stow", () -> server(() -> {
+                EquipmentFixture.stowBucket(player());
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                    && mc.player.getInventory().getItem(10).is(Items.BUCKET), () -> {}, 6);
+        }
         add("open-"+label, () -> {
             if (isStagedClient()) {
                 if (org.siu.fixture.FlyMenu.mounted(label)) {
@@ -15622,6 +15633,11 @@ public final class InWorldGameplayHarness {
         }
         boolean tank = id.equals(EquipmentFixture.TANK);
         if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+        if (tank) add(name + "-water", () -> server(() -> EquipmentFixture.filled(serverMenu(), player())),
+                () -> taskDone() && EquipmentFixture.filled(currentSession().menu(), mc.player), () -> {
+                    check(name + "-water-server", Boolean.TRUE.equals(task.join()));
+                    capture(name + "-filled");
+                }, 8);
         add(name + "-panel", () -> clickProjected(new DesktopWindowBounds(186, 26, 1, 1), -1), () -> {
             var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
             return !plan.placements(new DesktopWindowBounds(176, 36, 80, 180)).isEmpty();
@@ -15633,8 +15649,10 @@ public final class InWorldGameplayHarness {
                     check(name + "-replacement", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", id)
                             && mc.player.containerMenu == mc.player.inventoryMenu);
                 }, 9);
-        add(name + "-configured", () -> server(() -> EquipmentFixture.configured(serverMenu(), tank)),
-                () -> taskDone() && EquipmentFixture.configured(currentSession().menu(), tank), () -> {
+        add(name + "-configured", () -> server(() -> EquipmentFixture.configured(serverMenu(), tank)
+                        && (!tank || EquipmentFixture.filled(serverMenu(), player()))),
+                () -> taskDone() && EquipmentFixture.configured(currentSession().menu(), tank)
+                        && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player)), () -> {
                     check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
                     capture(name + "-changed");
                 }, 8);
