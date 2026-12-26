@@ -12517,7 +12517,32 @@ public final class InWorldGameplayHarness {
                 () -> check("decoration-recipe-authority", Boolean.TRUE.equals(task.join())), 3);
     }
 
+    private static void addRejectedStorageTransition() {
+        // A lectern is deliberately native-only. When an authenticated child request is
+        // rejected, no second opener may consume the provider or displace the live owner.
+        add("storage-reject-transition", () -> server(() -> {
+            var p = player();
+            var owner = serverMenu();
+            var attempts = new java.util.concurrent.atomic.AtomicInteger();
+            var provider = new net.minecraft.world.SimpleMenuProvider((id, inventory, user) -> {
+                attempts.incrementAndGet();
+                return new net.minecraft.world.inventory.LecternMenu(id);
+            }, net.minecraft.network.chat.Component.literal("Lectern"));
+            boolean[] denied = {false};
+            com.salts_inventory_update.api.server.desktop.DesktopSessions.withSessionTransition(p, activeSession.sessionId(), () -> {
+                var result = (java.util.OptionalInt) call(p, "openMenu", provider, (java.util.function.Consumer<Object>) buffer -> {});
+                denied[0] = result.isEmpty() && p.containerMenu == owner;
+            });
+            return denied[0] && attempts.get() == 1 && p.containerMenu == p.inventoryMenu && serverMenu() == owner;
+        }), InWorldGameplayHarness::taskDone, () -> {
+            check("storage-reject-server", Boolean.TRUE.equals(task.join()));
+            check("storage-reject-client", mc.player.containerMenu == mc.player.inventoryMenu
+                    && windowSession(activeSession.sessionId()) == activeWindow && carried() == 0);
+        }, 6);
+    }
+
     private static void addTankInteractions() {
+        if ("neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
         addTankInventory("tank");
         add("tank-pickup", () -> {
             check("tank-hosted-layout", field(field(activeWindow, "apiState"), "kind").toString().equals("TANK")
@@ -12808,6 +12833,7 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
             open(label, item, menu + "ContainerMenu", layout);
+            if (SCENARIO.equals("mobile") && item.equals("barrel")) addRejectedStorageTransition();
             addTankInventory(label);
             add(label + "-pickup", () -> {
                 var point = slotPoint(0, 11, windowKind("INVENTORY"));

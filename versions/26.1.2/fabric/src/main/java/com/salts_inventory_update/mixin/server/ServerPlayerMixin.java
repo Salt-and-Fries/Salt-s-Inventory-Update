@@ -35,10 +35,14 @@ public abstract class ServerPlayerMixin {
     // one-argument openMenu when the optional overload is absent on Fabric.
     @Inject(target=@org.spongepowered.asm.mixin.injection.Desc(value="openMenu",args={MenuProvider.class,java.util.function.Consumer.class},ret=OptionalInt.class),at=@At("HEAD"),cancellable=true,require=0,remap=false)
     private void salts_inventory_update$extendedDesktopMenu(MenuProvider provider,java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> writer,CallbackInfoReturnable<OptionalInt> cir) {
-        ServerPlayer player=(ServerPlayer)(Object)this;
-        if(DesktopContainerSessions.shouldCapture(player)) {
-            OptionalInt result=DesktopContainerSessions.captureNativeMenuSession(player,provider,writer);
-            if(result!=null)cir.setReturnValue(result);
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        if (!DesktopContainerSessions.shouldCapture(player)) return;
+        OptionalInt result = DesktopContainerSessions.captureNativeMenuSession(player, provider, writer);
+        if (result != null) {
+            cir.setReturnValue(result);
+        } else if (DesktopContainerSessions.hasActiveSessionTransition(player)) {
+            // Falling through would remove the temporarily bound owner of a rejected transition.
+            cir.setReturnValue(OptionalInt.empty());
         }
     }
 

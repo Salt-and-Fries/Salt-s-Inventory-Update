@@ -9,7 +9,6 @@
     "SettingsContainerSynchronizerMixin",
     "StorageContainerSynchronizerMixin",
     "PacketDistributorMixin",
-    "ServerPlayerOpeningDataMixin",
     "SophisticatedStorageOpenersMixin",
     "MovingSaddleSlotMixin",
     "ServerGamePacketListenerItemLockMixin"

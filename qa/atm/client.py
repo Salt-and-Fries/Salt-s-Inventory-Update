@@ -1323,7 +1323,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
         frames.update(vehicle_frames)
-        required.update(vehicle_checks | {"tank-survival"})
+        required.update(vehicle_checks | {"tank-survival", "storage-reject-server", "storage-reject-client"})
     elif scenario == "decoration":
         menus = {"sophisticated-decoration"}
         frames.update(tanks.DECORATION_FRAMES)
@@ -1360,6 +1360,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"sophisticated-tank"}
         frames.update(tanks.FRAMES)
         required.update(tanks.CHECKS)
+        if loader == "neoforge":
+            required.update({"storage-reject-server", "storage-reject-client"})
         if mc in tanks.PACK_PROFILES or mc == "1.20.1":
             vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
             frames.update(vehicle_frames)
