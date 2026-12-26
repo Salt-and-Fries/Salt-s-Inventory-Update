@@ -5,7 +5,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 
-/** Projection math for the 1.x manager's direct GL viewport. */
+/** Projection math for the 1.20.1 and 1.21.1 managers' direct GL viewport. */
 public final class TemplateProjection {
     private TemplateProjection() {}
 

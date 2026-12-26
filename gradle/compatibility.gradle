@@ -197,6 +197,10 @@ subprojects { target ->
                 target.sourceSets.main.java.srcDir(rootProject.file("compatibility/gadgets/src/${part}/java"))
             }
             target.sourceSets.test.java.srcDir(rootProject.file('compatibility/gadgets/src/test/java'))
+            if (target.parent.name in ['1.20.1', '1.21.1']) {
+                target.sourceSets.main.java.srcDir(rootProject.file('compatibility/gadgets/src/legacy/java'))
+                target.sourceSets.test.java.srcDir(rootProject.file('compatibility/gadgets/src/legacyTest/java'))
+            }
             def mods = ['mining-gadgets-351748': files[0], 'building-gadgets-298187': files[1]]
             target.repositories.maven {
                 url = 'https://www.cursemaven.com'

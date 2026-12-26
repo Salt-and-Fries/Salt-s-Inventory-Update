@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class TemplateProjectionTest {
-    @Test void alignsBothViewportEdgesInCroppedCapture() {
+    @Test void alignsLegacyViewportEdgesInCroppedCapture() {
         // 640 x 360 GUI. The capture starts at (219, 87) and the preview at (220, 105).
         for (int scale : new int[]{2, 3}) {
             var target = new DesktopNativeRenderTarget(240 * scale, 172 * scale, scale);
