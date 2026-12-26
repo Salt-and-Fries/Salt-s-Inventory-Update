@@ -795,8 +795,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())
         if mc == "1.21.1":
             frames.update(refined.CHEMICAL_ACTIONS)
+            frames.update(label + "-title" for label in refined.CHEMICAL)
             required.update(label + suffix for label in refined.CHEMICAL
-                            for suffix in ("-network-stored", "-capacity", "-filter-server", "-clear-server"))
+                            for suffix in ("-network-stored", "-capacity", "-title-full", "-title-exclusions",
+                                           "-filter-no-title", "-filter-server", "-clear-server"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
         required.update(name + "-bound" for name in worn if "wireless" in name)

@@ -2601,6 +2601,57 @@ public final class InWorldGameplayHarness {
         call(ClassFor("com.salts_inventory_update.api.desktop.DesktopMenuBindings"),"register",menuType,bindings,false);
     }
 
+    private static final String LONG_FURNACE_NAME = "Copper Refinery West Annex - Heat Treatment Furnace Number Four";
+
+    private static void nameFurnace(Object entity) {
+        var name = net.minecraft.network.chat.Component.literal(LONG_FURNACE_NAME);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            call(entity, "setCustomName", name);
+        } else {
+            var stack = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:furnace"));
+            call(stack, "set", field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME"), name);
+            call(entity, "applyComponentsFromItemStack", stack);
+        }
+    }
+
+    private static Object titleHint(int x, int y) {
+        return call(screen(), "clippedTitleAt", call(screen(), "windowAt", (double) x, (double) y), x, y);
+    }
+
+    private static void addTitleHover(String label, boolean clipped) {
+        String name = label + "-title";
+        add(name, () -> {
+            activeWindow = windowSession(currentSession().sessionId());
+            double x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
+            hudPointerAt(x, y);
+            call(screen(), "mouseMoved", x, y);
+        }, () -> true, () -> {
+            int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
+            var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+            var layout = call(screen(), "titleBarLayout", activeWindow);
+            var shown = (String) call(layout, "displayTitle");
+            var hint = titleHint(x, y);
+            check(name + "-full", call(screen(), "windowAt", (double) x, (double) y) == activeWindow
+                    && (clipped ? shown.endsWith("...") && !shown.equals(title.getString()) && title.equals(hint)
+                                 : shown.equals(title.getString()) && hint == null));
+            var button = ((List<?>) call(layout, "controls")).get(0);
+            check(name + "-exclusions", titleHint(number(button, "x") + 1, number(button, "y") + 1) == null
+                    && titleHint(x - 7, y) == null && titleHint(x, y + 12) == null);
+            capture(name);
+        }, 8);
+        if (label.equals("furnace-first")) add(name + "-drag", () -> {
+            int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x + 10, y + 10, left(), 10, 10);
+            check(name + "-moving", field(screen(), "movingWindow") == activeWindow && titleHint(x + 10, y + 10) == null);
+            mouse("mouseReleased", x + 10, y + 10, left(), 0, 0);
+        }, () -> true, () -> {
+            int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
+            check(name + "-restored", titleHint(x, y) instanceof net.minecraft.network.chat.Component title
+                    && LONG_FURNACE_NAME.equals(title.getString()));
+        }, 4);
+    }
+
     private static void addWindowControlsRegression() {
         add("window-controls-configure", () -> {
             closeWindows();
@@ -2617,11 +2668,12 @@ public final class InWorldGameplayHarness {
                     add(label + "-open", () -> { closeWindows(); InventoryDesktopScreen.openOrToggleCharacter(mc); },
                         () -> windowKind("CHARACTER") != null, () -> activeWindow = windowKind("CHARACTER"), 4);
                 } else {
-                    String fixture = "recipe-" + kind;
+                    String fixture = kind.equals("furnace") && attempt == 0 ? "recipe-furnace-named" : "recipe-" + kind;
                     addContainer(fixture, "minecraft:" + kind, 0);
                     // Retain only native opening, without crafting/smelting probes or auto-close.
                     if (!STEPS.removeLast().name().equals("close-" + fixture))
                         throw new IllegalStateException("Expected container fixture close step");
+                    if (kind.equals("furnace")) addTitleHover(label, attempt == 0);
                 }
                 add(label + "-recipe-click", () -> {
                     if (!kind.equals("character")) activeWindow = windowSession(currentSession().sessionId());
@@ -4644,6 +4696,7 @@ public final class InWorldGameplayHarness {
                     level.setBlock(beaconPos,(net.minecraft.world.level.block.state.BlockState)call(beacon,"defaultBlockState"),3);
                 }
                 Object entity=level.getBlockEntity(pos);
+                if (label.equals("recipe-furnace-named")) nameFurnace(entity);
                 if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
                     container.clearContent();
                     if (aetherCycle != null) {
@@ -5482,6 +5535,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.startsWith("rs-chemical-")) {
+            addTitleHover(label, !label.equals("rs-chemical-64b"));
             add(label + "-gauge", () -> {
                 double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
                 double y = number(activeWindow, "y") + 107;
@@ -14426,7 +14480,11 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0);
                 hudPointerAt(point[0], point[1]);
                 call(screen(), "mouseMoved", point[0], point[1]);
-            }, () -> true, () -> {}, 5);
+            }, () -> true, () -> {
+                if (chemical && !set) capture(label + "-hydrogen");
+                if (chemical && set) check(name + "-no-title", titleHint(number(activeWindow, "x") + 8,
+                        number(activeWindow, "y") + 8) == null);
+            }, 5);
             add(name, () -> {
                 var point = slotPoint(0);
                 clickAt(point[0], point[1]);

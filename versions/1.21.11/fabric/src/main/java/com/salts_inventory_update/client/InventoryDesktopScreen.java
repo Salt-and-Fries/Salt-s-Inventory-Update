@@ -7372,7 +7372,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private static String minimumTitleText(String title) {
-        return title.isEmpty() ? "..." : title.substring(0, 1) + "...";
+        return title.isEmpty() ? "..." : title.substring(0, title.offsetByCodePoints(0, 1)) + "...";
     }
 
     private static int controlsWidth(List<WindowControl> controls) {
@@ -10376,8 +10376,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             .filter(control -> this.apiControlAllowed(window, control)).toList() : fullControls;
         int availableTitleWidth = Math.max(0, window.width - window.apiChrome.titleLeftPadding()
             - TITLE_TO_CONTROLS_GAP - window.apiChrome.controlsWidth(controls.size()));
-        String title = this.truncatedTitle(titleBarTitle.getString(), availableTitleWidth);
-        return new TitleBarLayout(title, this.controlRects(window, controls), compact);
+        String fullTitle = titleBarTitle.getString();
+        String title = this.truncatedTitle(fullTitle, availableTitleWidth);
+        return new TitleBarLayout(title, this.controlRects(window, controls), compact,
+                title.equals(fullTitle) ? null : titleBarTitle);
     }
 
     private Component titleBarTitle(InventoryWindow window) {
@@ -10700,12 +10702,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private @Nullable NativeTemplateWindow carriedHintOwner(InventoryWindow hovered) {
-        if (!(hovered.apiDefinition instanceof NativeTemplateWindow host) || hovered.apiDisposed || hovered.apiClosedDelivered
-                || this.apiPointerCaptureWindow != null || this.pendingSlotClick != null || this.dragDistribution != null
+    private boolean tooltipGestureActive() {
+        return this.apiPointerCaptureWindow != null || this.pendingSlotClick != null || this.dragDistribution != null
                 || this.ingredientDrag != null || this.movingWindow != null || this.resizingWindow != null
                 || this.pressedControlWindow != null || this.popupWindow != null || this.scrollingStorageWindow != null
-                || this.scrollingCreativeWindow != null || this.scrollingJeiWindow != null) return null;
+                || this.scrollingCreativeWindow != null || this.scrollingJeiWindow != null;
+    }
+
+    private @Nullable NativeTemplateWindow carriedHintOwner(InventoryWindow hovered) {
+        if (!(hovered.apiDefinition instanceof NativeTemplateWindow host) || hovered.apiDisposed || hovered.apiClosedDelivered
+                || this.tooltipGestureActive()) return null;
         return host.hasCarriedActionHint() ? host : null;
     }
 
@@ -11384,20 +11390,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return title;
         }
 
-        String minimumTitle = minimumTitleText(title);
-        if (this.font.width(minimumTitle) > availableWidth) {
-            return minimumTitle;
-        }
-
         String suffix = "...";
-        for (int length = title.length(); length > 1; length--) {
-            String candidate = title.substring(0, length) + suffix;
-            if (this.font.width(candidate) <= availableWidth) {
-                return candidate;
-            }
-        }
-
-        return minimumTitle;
+        String prefix = this.font.plainSubstrByWidth(title, Math.max(0, availableWidth - this.font.width(suffix)));
+        return prefix.isEmpty() ? minimumTitleText(title) : prefix + suffix;
     }
 
     private void renderInventoryWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
@@ -18154,6 +18149,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return creative == null ? ItemStack.EMPTY : creative.stack();
     }
 
+    private @Nullable Component clippedTitleAt(@Nullable InventoryWindow hovered, int mouseX, int mouseY) {
+        if (hovered == null || !hovered.isTopBar(mouseX, mouseY) || hovered.apiDecoration != null
+                || hovered.apiDisposed || hovered.apiClosedDelivered || !this.sharedCarried.isEmpty()
+                || this.tooltipGestureActive() || this.dragStartSlot != null || this.lastInventoryDragSlot != null
+                || this.isLinkModeActive()) return null;
+        TitleBarLayout layout = this.titleBarLayout(hovered);
+        return layout.clippedTitle() != null && contains(mouseX, mouseY, hovered.x + TITLE_LEFT_PADDING,
+                hovered.y + 5, this.font.width(layout.displayTitle()), this.font.lineHeight) ? layout.clippedTitle() : null;
+    }
+
     private void extractHoveredTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         InventoryWindow hoveredWindow = this.windowAt(mouseX, mouseY);
         boolean tooltipEligible = this.sharedCarried.isEmpty();
@@ -18162,6 +18167,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.extractWindowControlTooltip(graphics, mouseX, mouseY)) {
+            return;
+        }
+        Component clippedTitle = this.clippedTitleAt(hoveredWindow, mouseX, mouseY);
+        if (clippedTitle != null) {
+            graphics.setTooltipForNextFrame(this.font, clippedTitle, mouseX, mouseY);
             return;
         }
 
@@ -19495,7 +19505,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private record TitleBarLayout(String displayTitle, List<ControlRect> controls, boolean compact) {
+    private record TitleBarLayout(String displayTitle, List<ControlRect> controls, boolean compact, @Nullable Component clippedTitle) {
         private @Nullable WindowControl controlAt(double mouseX, double mouseY) {
             ControlRect rect = this.controlRectAt(mouseX, mouseY);
             return rect == null ? null : rect.control();

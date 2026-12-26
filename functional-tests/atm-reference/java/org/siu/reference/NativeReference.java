@@ -8668,7 +8668,9 @@ final class NativeReference {
             steps.add(new Step(name + "-hover", () -> {
                 var slot = mc.player.containerMenu.getSlot(0);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-            }, () -> true, 5, () -> {}));
+            }, () -> true, 5, () -> {
+                if (chemical && !set) capture(label + "-hydrogen", id);
+            }));
             steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> (chemical ? RefinedChemical.filter(mc.player.containerMenu, set)
                             : RefinedFixture.filter(mc.player.containerMenu, set))
