@@ -61,7 +61,14 @@ final class EnergizedPowerActions {
     }
 
     private static boolean available(String action) {
-        return EnergizedPowerActions.class.getResource("/" + PACKETS.replace('.', '/') + action + "C2SPacket.class") != null;
+        // NeoForge can load a publisher class across modules even when
+        // getResource on our own module cannot see its class-file entry.
+        try {
+            Class.forName(PACKETS + action + "C2SPacket", false, EnergizedPowerActions.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
     }
 
     private static Field codecField(Class<?> message) throws NoSuchFieldException {

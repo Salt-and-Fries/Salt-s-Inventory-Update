@@ -9314,7 +9314,7 @@ public final class InWorldGameplayHarness {
             add(label, () -> EnergizedFixture.turn(nativeScreen(), next, (x, y) -> {
                 mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
                 mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
-            }), () -> EnergizedFixture.page(nativeScreen(), next ? 1 : 0), () -> capture(label), 6);
+            }), () -> EnergizedFixture.page(nativeScreen(), next ? 1 : 0), () -> capture(label), 14);
         }
         add("energy-book-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("energy-book-return", sessions().isEmpty() && mc.player.getMainHandItem().is(book)

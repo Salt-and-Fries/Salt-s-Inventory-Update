@@ -1335,7 +1335,9 @@ final class NativeReference {
             String page = next ? "energy-book-next" : "energy-book-back";
             steps.add(new Step(page, () -> EnergizedFixture.turn(Client.screen(mc), next,
                     (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
-                    () -> EnergizedFixture.page(Client.screen(mc), next ? 1 : 0), 6, () -> captureStandalone(page, book)));
+                    // Wait beyond a ten-tick catch-up frame. The page number
+                    // changes on click before the next page reaches the target.
+                    () -> EnergizedFixture.page(Client.screen(mc), next ? 1 : 0), 14, () -> captureStandalone(page, book)));
         }
         steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
