@@ -17,9 +17,19 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(set(expected), {"refinedstorage", "stepcrafter"})
                 self.assertEqual(receipt["files"][-1]["file"], release)
                 blocks = reference.blocks("steps", mc)
-                self.assertEqual(len(blocks), 6)
-                self.assertEqual(blocks, reference.blocks("steps", mc, loader="fabric"))
-                self.assertEqual(blocks["rs-grid"], "refinedstorage:grid")
+                # Open the parent crafting grid before the task monitor so
+                # cancellation observes a real order on the same network.
+                routes = [
+                    ("rs-step_crafter", "stepcrafter:step_crafter"),
+                    ("rs-step_requester", "stepcrafter:step_requester"),
+                    ("rs-step_crafter_manager", "stepcrafter:step_crafter_manager"),
+                    ("rs-step_requester_manager", "stepcrafter:step_requester_manager"),
+                    ("rs-grid", "refinedstorage:grid"),
+                    ("rs-crafting_grid", "refinedstorage:crafting_grid"),
+                    ("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor"),
+                ]
+                self.assertEqual(list(blocks.items()), routes)
+                self.assertEqual(list(reference.blocks("steps", mc, loader="fabric").items()), routes)
 
     def test_sticks_keep_one_network_provider_per_profile(self):
         for mc, release in (("1.21.1", 8588010), ("26.1.2", 8642524)):

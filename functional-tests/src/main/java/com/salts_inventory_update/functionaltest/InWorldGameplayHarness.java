@@ -13359,9 +13359,11 @@ public final class InWorldGameplayHarness {
 
         private void restore(String label) {
             add(label + "-inventory", () -> {
-                // Some FTB screens explicitly return to the world on Escape.
-                record(label + "-destination", "INFO", nativeScreen() == null ? "world" : "desktop");
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                // Quests exits to the world while the suspended desktop still
+                // owns Inventory. Use the ordinary inventory key path to resume.
+                boolean world = nativeScreen() == null;
+                record(label + "-destination", "INFO", world ? "world" : "desktop");
+                if (world || windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () -> {
                 check(label + "-restored", direct().isEmpty() && attached().size() == 1 && original.equals(layout(group())));
                 if (label.equals("ftb-map")) {
