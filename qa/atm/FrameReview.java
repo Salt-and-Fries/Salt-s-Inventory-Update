@@ -238,7 +238,7 @@ class FrameReview {
         if (label.equals("ada-planets") || label.startsWith("ada-page-")) return "native planet navigation";
         if (label.equals("ada-radio") || label.equals("ada-volume")) return "native radio controls";
         if (label.equals("ada-flag")) return "native flag dialog";
-        if (label.equals("gis-can")) return "oxygen and charge HUD=" + differences(a, b, 0, 50, 150, 166, 0, 0) + "/24900";
+        if (label.equals("gis-can")) return "oxygen and charge HUD=" + differences(a, b, 0, 50, 180, 166, 0, 0) + "/29880";
         if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 104, 0, 0) + "/12896";
         record Body(int x, int y, int width, int height) {}
         var body = switch (label) {

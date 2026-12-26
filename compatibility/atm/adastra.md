@@ -42,6 +42,23 @@ The rover radio and trunk hit targets use their parent vehicle's entity type.
 [The first original capture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914983630) failed because the fixture
 counted these parts as additional rovers. It now targets the one actual vehicle.
 
+## Side configuration
+
+[The original Forge pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917046343) reached the coal
+generator's energy controls, changed the upper face and reset it. The first
+close dismissed its drawer and left the machine open. The reference now checks
+that intermediate state explicitly before requiring the ordinary server close.
+
+On [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917042814) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917033413)
+the sensor's UP button visibly lit up, and the server stored PUSH, but the
+live client entry stayed at NONE. The publisher replaces its side entries on
+block updates. Inverting the sensor previously left the buttons bound to
+the old entries. The [desktop projection](../ad-astra/src/main/java/com/salts_inventory_update/compat/adastra/AdAstraScreenAccess.java)
+now binds the native buttons to the current entry when opening or when its
+identity changes. It retains the selected index and calls the native initializer.
+It caches method and drawer-field lookups per type to avoid rescanning them during
+layout. No frame-time measurement is claimed.
+
 ## Gameplay coverage
 
 The [original NeoForge run at 2a2bcbfa0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916007248) covers all 18
