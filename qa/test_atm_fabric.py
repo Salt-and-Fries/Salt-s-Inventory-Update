@@ -143,6 +143,13 @@ class FabricFixtureTests(unittest.TestCase):
                     plan = reference.capture_plan("create", mc, "fabric")
                     self.assertEqual((len(plan["blocks"]), len(plan["items"])), (10, 5))
                     self.assertEqual(plan["blocks"]["fly-post"], "create:red_postbox")
+                elif profile.startswith("flyjei-"):
+                    self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader", "create_dragons_plus",
+                                                     "create_enchantment_industry", "jei", "mezz_config"})
+                    self.assertEqual(reference.blocks("flyjei", mc, loader="fabric"), {})
+                    _, base = fabric.selection(mc, "fly")
+                    _, files = fabric.selection(mc, "flyjei")
+                    self.assertEqual(files[:len(base)], base)
                 elif profile.startswith("fly-"):
                     mods = {"create", "fabric-api", "fabricloader"}
                     if mc in ("1.21.11", "26.1.2"):

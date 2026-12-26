@@ -1,0 +1,5 @@
+{
+  "type": "create_dragons_plus:sanding",
+  "ingredients": ["minecraft:andesite"],
+  "results": [{"id": "minecraft:polished_andesite"}]
+}

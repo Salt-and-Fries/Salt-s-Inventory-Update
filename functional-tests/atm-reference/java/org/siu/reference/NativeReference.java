@@ -54,6 +54,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -508,8 +509,9 @@ final class NativeReference {
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
-        if (plan.scenario.equals("fly") && FlyPonder.supported(plan.minecraft))
+        if ((plan.scenario.equals("fly") || plan.scenario.equals("flyjei")) && FlyPonder.supported(plan.minecraft))
             for (var scene : FlyPonder.values()) ponder(scene);
+        if (plan.scenario.equals("flyjei")) for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),
                     () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.MEAL)), 6, () -> {}));
@@ -640,6 +642,27 @@ final class NativeReference {
         }));
         steps.add(new Step("advancements-return", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
+    }
+
+    private void flyRecipe(FlyRecipe recipe) {
+        String label = recipe.label;
+        var item = Client.item(recipe.source);
+        steps.add(new Step(label + "-seed", () -> server(p -> FlyPonder.seed(p, item)),
+                () -> FlyPonder.retained(mc.player, item), 6, () -> {}));
+        steps.add(new Step(label + "-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
+        steps.add(new Step(label + "-hover", () -> {
+            var slot = playerSource(FlyPonder.SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FlyPonder.SLOT), 5, () -> {}));
+        steps.add(new Step(label + "-lookup", () -> recipe.lookup(mc), () -> NativeJei.open(Client.screen(mc)),
+                7, () -> recipe.selectNative(Client.screen(mc))));
+        steps.add(new Step(label, () -> {}, () -> NativeJei.open(Client.screen(mc)), 10,
+                () -> captureStandalone(label, recipe.source)));
+        steps.add(new Step(label + "-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) instanceof InventoryScreen, 5, () -> server(p ->
+                    require(FlyPonder.retained(p, item), "Lost recipe subject " + recipe.source))));
+        close(label, false);
     }
 
     private void ponder(FlyPonder scene) {
@@ -7293,7 +7316,7 @@ final class NativeReference {
             else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
-                12, () -> {
+                name.equals("fly-stock") ? 18 : 12, () -> {
                     if (crouch) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,

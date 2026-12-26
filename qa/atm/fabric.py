@@ -243,10 +243,14 @@ def selection(mc, scenario):
     elif scenario == "create":
         from . import create
         files = [create.FABRIC]
-    elif scenario == "fly":
+    elif scenario in ("fly", "flyjei"):
         # Enchantment Industry requires an exact Dragons Plus release. Keep them
         # with their published parent on the two releases which have both.
         files = createfly.PINS[mc]
+        if scenario == "flyjei":
+            from . import overlays
+            config, = [pin for pin in overlays.PINS[mc]["fabric"] if pin["project_id"] == "7tEfOcA7"]
+            files = [*files, config, target["integrations"]["jei"]]
         if mc == "26.1.2":
             target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "coven":

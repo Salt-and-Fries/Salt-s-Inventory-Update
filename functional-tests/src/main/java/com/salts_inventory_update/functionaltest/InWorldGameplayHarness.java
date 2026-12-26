@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
@@ -5253,7 +5254,11 @@ public final class InWorldGameplayHarness {
             if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 silentStructureCheck(label);
             if (!label.equals("rs-flow_grid")) capture(label);
-        }, label.equals("toms-inventory_cable_connector")?100:12);
+        }, switch (label) {
+            case "toms-inventory_cable_connector" -> 100;
+            case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
+            default -> 12;
+        });
         if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
@@ -9071,6 +9076,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void flyPonder(FlyPonder scene) {
+        boolean toolbox = SCENARIO.equals("fly");
         String label = scene.label;
         var item = (net.minecraft.world.item.Item) registryValue("ITEM", scene.source);
         add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), item); return null; }),
@@ -9092,12 +9098,55 @@ public final class InWorldGameplayHarness {
             dispatchMovementKey("KEY_W", "RELEASE");
         }, () -> scene.playing(nativeScreen(), item), () -> capture(label), 4);
         add(label + "-back", () -> FlyPonder.back(nativeScreen()),
-            () -> nativeScreen() == screen() && windowSession(activeSession.sessionId()) == activeWindow,
-            () -> check(label + "-resumed", currentSession().menu() == activeSession.menu()
+            () -> nativeScreen() == screen() && windowKind("INVENTORY") != null
+                && (!toolbox || windowSession(activeSession.sessionId()) == activeWindow),
+            () -> check(label + "-resumed", (toolbox ? currentSession().menu() == activeSession.menu() : sessions().isEmpty())
                 && FlyPonder.retained(mc.player, item) && carried() == 0), 6);
         add(label + "-check", () -> server(() -> FlyPonder.retained(player(), item)
-                && serverMenu().getSlot(0).getItem().isEmpty() && player().getInventory().countItem(Items.COPPER_INGOT) == 5),
+                && player().containerMenu == player().inventoryMenu && (!toolbox || serverMenu().getSlot(0).getItem().isEmpty()
+                    && player().getInventory().countItem(Items.COPPER_INGOT) == 5)),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void flyRecipe(FlyRecipe recipe) {
+        String label = recipe.label;
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", recipe.source);
+        add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), item); return null; }),
+                () -> taskDone() && FlyPonder.retained(mc.player, item), () -> {}, 6);
+        add(label + "-hover", () -> {
+            var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {}, 5);
+        add(label + "-lookup", () -> recipe.lookup(mc), () -> windowKind("JEI") != null, () -> {}, 7);
+        add(label + "-tab", () -> {
+            var window = windowKind("JEI");
+            var categories = (List<?>) field(window, "jeiRecipeCategories");
+            int size = number(screen(), "JEI_RECIPE_TAB_SIZE");
+            int perPage = (int) call(screen(), "jeiRecipeTabsPerPage", window);
+            int start = number(window, "jeiCategoryTabPage") * perPage;
+            for (int i = start; i < Math.min(categories.size(), start + perPage); i++) {
+                if (!recipe.category.equals(call(categories.get(i), "uid"))) continue;
+                int x = (int) call(screen(), "jeiRecipeTabsX", window) + (i - start) * (size + number(screen(), "JEI_RECIPE_TAB_GAP"));
+                int y = (int) call(screen(), "jeiRecipeTabsY", window);
+                clickAt(x + size / 2.0, y + size / 2.0);
+                return;
+            }
+            throw new IllegalStateException("Missing visible " + recipe.category + " in " + categories);
+        }, () -> recipe.category.equals(call(call(screen(), "selectedRecipeBrowserCategory", windowKind("JEI")), "uid")), () -> {}, 6);
+        add(label + "-capture", () -> hudPointerAt(12, 12), () -> true, () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+            check(label + "-recipe", recipe.category.equals(call(category, "uid")) && !rows.isEmpty()
+                    && (recipe.recipe == null || rows.stream().anyMatch(row -> recipe.recipe.equals(call(call(row, "recipe"), "recipeId")))));
+            browserClearance(label, windowKind("INVENTORY"));
+            capture(label);
+        }, 8);
+        add(label + "-back", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+            () -> windowKind("JEI") == null && windowKind("INVENTORY") != null && FlyPonder.retained(mc.player, item), () -> {}, 5);
+        add(label + "-check", () -> server(() -> player().containerMenu == player().inventoryMenu
+                && FlyPonder.retained(player(), item)), InWorldGameplayHarness::taskDone,
+            () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0 && sessions().isEmpty()), 4);
     }
 
     private static Object flyScreen() {
@@ -10616,6 +10665,14 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("flyjei")) {
+            add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            for (var scene : FlyPonder.values()) flyPonder(scene);
+            for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
+            add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
             return;
         }
         if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {

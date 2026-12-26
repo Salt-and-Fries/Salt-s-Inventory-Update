@@ -350,6 +350,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if scenario in pack.LOCKS or (scenario == "villagers" and mc in villagers.MOUSE_TWEAKS):
         frames.add("villager-auto_trader-sold-out")
         required.update(villagers.MOUSE_CHECKS)
+    for scene in createfly.addon_scenes(scenario, mc):
+        frames.update((scene, scene + "-hover"))
+        required.update(scene + "-" + step for step in ("hover", "hold", "play", "back", "resumed", "server"))
     if scenario == "mekdevices":
         menus = set(mekanism.DEVICES)
         frames.update(mekanism.DEVICE_PAGES)
@@ -1134,11 +1137,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+    elif scenario == "flyjei":
+        menus = set()
+        frames.update(createfly.JEI)
+        for label in createfly.JEI:
+            required.update(label + "-" + step for step in ("lookup", "tab", "recipe", "clearance", "back", "server"))
     elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
-        for scene in createfly.addon_scenes(scenario, mc):
-            frames.update((scene, scene + "-hover"))
-            required.update(scene + "-" + step for step in ("hover", "hold", "play", "back", "resumed", "server"))
         for label in ("fly-toolbox", "fly-post", "fly-frog"):
             required.update({label + "-present-server", label + "-released-server"})
         required.update({"fly-toolbox-present-lid", "fly-toolbox-released-lid"})
