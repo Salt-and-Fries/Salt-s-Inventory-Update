@@ -13528,6 +13528,24 @@ public final class InWorldGameplayHarness {
         add("tf-assemble", () -> clickSlot(11, left()), () -> carried() == 0
                 && UncraftingFixture.assembled(currentSession().menu(), Items.IRON_PICKAXE), () -> capture("tf-rebuilt"), 8);
         collectUncrafted(cost, false);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            // Twilight Forest 4.3 has the assembly grid but no recipe book.
+            add("tf-planks", () -> pickPlayer(10), () -> carried() == 4, () -> {}, 6);
+            for (int cell : List.of(11, 12, 14, 15)) {
+                add("tf-plank-" + cell, () -> clickSlot(cell, right()),
+                        () -> currentSession().menu().getSlot(cell).getItem().is(Items.OAK_PLANKS)
+                                && currentSession().menu().getSlot(cell).getItem().getCount() == 1, () -> {}, 5);
+            }
+            add("tf-grid-select", () -> {}, () -> carried() == 0
+                    && UncraftingFixture.assembled(currentSession().menu(), Items.CRAFTING_TABLE),
+                    () -> capture("tf-placed"), 8);
+        } else {
+            uncraftRecipeBook();
+        }
+        collectUncrafted(cost, true);
+    }
+
+    private static void uncraftRecipeBook() {
         java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
         Runnable toggle = () -> clickProjected(new DesktopWindowBounds(145, 7, 20, 18), -1);
         add("tf-book-grant", () -> server(() -> {
@@ -13550,7 +13568,6 @@ public final class InWorldGameplayHarness {
         }, () -> UncraftingFixture.assembled(currentSession().menu(), Items.CRAFTING_TABLE),
                 () -> capture("tf-placed"), 8);
         add("tf-book-hide", toggle, () -> book.get() == null, () -> {}, 6);
-        collectUncrafted(cost, true);
     }
 
     private static void collectUncrafted(int[] cost, boolean table) {

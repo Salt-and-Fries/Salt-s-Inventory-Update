@@ -26,14 +26,20 @@ FABRIC = {
 }
 PROFILES = (*PACKS, *PINS)
 BLOCKS = {"tf-uncraft": "twilightforest:uncrafting_table"}
-STATES = {"tf-preview", "tf-rebuilt", "tf-book", "tf-search", "tf-placed"}
+STATES = {"tf-preview", "tf-rebuilt", "tf-placed"}
+BOOK = {"tf-book", "tf-search"}
 FRAMES = set(BLOCKS) | STATES
 CHECKS = {"tf-uncraft-" + suffix for suffix in
           ("menu-type", "api-definition", "captured-session", "session-closed", "slots")}
 CHECKS.update(f"tf-{control}-{direction}-{action}" for control in ("disassemble", "part", "assemble")
               for direction in ("next", "prev") for action in ("authority", "wheel"))
-CHECKS.update({"tf-unfunded", "tf-charge", "tf-pickaxe-server", "tf-book-open", "tf-book-focus",
-               "tf-book-search", "tf-book-select", "tf-book-hide", "tf-table-server"})
+CHECKS.update({"tf-unfunded", "tf-charge", "tf-pickaxe-server", "tf-table-server"})
+BOOK_CHECKS = {"tf-book-open", "tf-book-focus", "tf-book-search", "tf-book-select", "tf-book-hide"}
+GRID_CHECKS = {"tf-planks", "tf-plank-11", "tf-plank-12", "tf-plank-14", "tf-plank-15", "tf-grid-select"}
+
+
+def states(mc):
+    return STATES if mc == "1.20.1" else STATES | BOOK
 
 
 def stage(version, game):

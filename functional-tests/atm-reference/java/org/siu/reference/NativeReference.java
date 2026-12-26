@@ -7624,6 +7624,26 @@ final class NativeReference {
         steps.add(new Step("tf-assemble", first, () -> UncraftingFixture.assembled(mc.player.containerMenu, Items.IRON_PICKAXE),
                 7, () -> capture("tf-rebuilt", id)));
         collectUncrafted(cost, false);
+        if (plan.minecraft.equals("1.20.1")) {
+            steps.add(new Step("tf-planks", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 4, 6, () -> {}));
+            for (int cell : List.of(11, 12, 14, 15)) {
+                steps.add(new Step("tf-plank-" + cell, () -> {
+                    var slot = mc.player.containerMenu.getSlot(cell);
+                    Client.click(containerScreen(), slot.x + 8, slot.y + 8, 1);
+                }, () -> mc.player.containerMenu.getSlot(cell).getItem().is(Items.OAK_PLANKS)
+                        && mc.player.containerMenu.getSlot(cell).getItem().getCount() == 1, 5, () -> {}));
+            }
+            steps.add(new Step("tf-grid-select", () -> {}, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && UncraftingFixture.assembled(mc.player.containerMenu, Items.CRAFTING_TABLE),
+                    8, () -> capture("tf-placed", id)));
+        } else {
+            uncraftRecipeBook(id);
+        }
+        collectUncrafted(cost, true);
+    }
+
+    private void uncraftRecipeBook(String id) {
         java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
         Runnable toggle = () -> Client.click(containerScreen(), 155, 16);
         steps.add(new Step("tf-book-grant", () -> server(p -> {
@@ -7648,7 +7668,6 @@ final class NativeReference {
         }, () -> UncraftingFixture.assembled(mc.player.containerMenu, Items.CRAFTING_TABLE),
                 8, () -> capture("tf-placed", id)));
         steps.add(new Step("tf-book-hide", toggle, () -> !HostRecipeBook.open(book.get()), 6, () -> {}));
-        collectUncrafted(cost, true);
     }
 
     private void collectUncrafted(int[] cost, boolean table) {

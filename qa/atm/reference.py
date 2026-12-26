@@ -576,7 +576,7 @@ def verify(plan, expected, output):
     if plan["scenario"] in ("framing", "framingae"):
         required.update(dict.fromkeys(client.PANELS[plan["scenario"]].STATES, SCREEN_PACKAGES["framedblocks"]))
     if plan["scenario"] == "uncraft":
-        required.update(dict.fromkeys(client.uncraft.STATES, SCREEN_PACKAGES["twilightforest"]))
+        required.update(dict.fromkeys(client.uncraft.states(plan["minecraft"]), SCREEN_PACKAGES["twilightforest"]))
     if plan["scenario"] == "extcraft":
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
@@ -2739,7 +2739,7 @@ def verify(plan, expected, output):
         if plan["scenario"] in ("framing", "framingae", "uncraft") and label.startswith(("fb-", "tf-")):
             route = ("fb-saw" if label in client.framing.STATES else
                      "fb-encoder" if label in client.framingae.STATES else
-                     "tf-uncraft" if label in client.uncraft.STATES else label)
+                     "tf-uncraft" if label in client.uncraft.states(plan["minecraft"]) else label)
             expected_menu, screen, count = {
                 "fb-chest": ("framedblocks:framed_chest", "FramedStorageScreen", 63),
                 "fb-secret": ("framedblocks:framed_chest", "FramedStorageScreen", 63),
