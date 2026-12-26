@@ -5186,12 +5186,14 @@ public final class InWorldGameplayHarness {
             workstation(label);
             if (HostFixture.gift(label)) packGift(label, position);
             if (label.equals(HostFixture.CABINET)) {
-                transferMaterial(label, 0, Items.PUMPKIN_PIE);
+                var pie = HostFixture.cabinetPie(VersionInfo.MINECRAFT_VERSION,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                transferMaterial(label, 0, pie);
                 add("cabinet-hover", () -> {
                     var point = slotPoint(0, HostFixture.TRANSFER_SLOT, windowKind("INVENTORY"));
                     hudPointerAt(point[0], point[1]);
                 }, () -> true, () -> {
-                    check("cabinet-description", HostFixture.pieTooltip(mc));
+                    check("cabinet-description", HostFixture.pieTooltip(mc, pie));
                     capture("cabinet-tooltip");
                 }, 9);
                 add("cabinet-held", () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), true)),

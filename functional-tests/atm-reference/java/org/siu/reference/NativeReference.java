@@ -6476,25 +6476,26 @@ final class NativeReference {
 
     private void cabinet(String id) {
         int source = HostFixture.TRANSFER_SLOT;
+        var pie = HostFixture.cabinetPie(plan.minecraft, Client::item);
         steps.add(new Step("cabinet-stock", () -> server(p -> {
-            p.getInventory().setItem(source, new ItemStack(Items.PUMPKIN_PIE));
+            p.getInventory().setItem(source, new ItemStack(pie));
             p.containerMenu.broadcastChanges();
-        }), () -> playerSource(source).getItem().is(Items.PUMPKIN_PIE), 6, () -> {}));
+        }), () -> playerSource(source).getItem().is(pie), 6, () -> {}));
         steps.add(new Step("cabinet-pick", () -> Client.click(containerScreen(), playerSource(source)),
-                () -> mc.player.containerMenu.getCarried().is(Items.PUMPKIN_PIE), 6, () -> {}));
+                () -> mc.player.containerMenu.getCarried().is(pie), 6, () -> {}));
         steps.add(new Step("cabinet-place", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getSlot(0).getItem().is(Items.PUMPKIN_PIE)
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(pie)
                         && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("host-cabinet-action", id)));
         steps.add(new Step("cabinet-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getCarried().is(Items.PUMPKIN_PIE), 6, () -> {}));
+                () -> mc.player.containerMenu.getCarried().is(pie), 6, () -> {}));
         steps.add(new Step("cabinet-return", () -> Client.click(containerScreen(), playerSource(source)),
-                () -> playerSource(source).getItem().is(Items.PUMPKIN_PIE)
+                () -> playerSource(source).getItem().is(pie)
                         && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
         steps.add(new Step("cabinet-hover", () -> {
             var slot = playerSource(source);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(source), 9, () -> {
-            require(HostFixture.pieTooltip(mc), "Missing Farmer's Delight pie tooltip");
+            require(HostFixture.pieTooltip(mc, pie), "Missing Farmer's Delight pie tooltip");
             capture("cabinet-tooltip", id);
         }));
         steps.add(new Step("cabinet-held", () -> server(p ->

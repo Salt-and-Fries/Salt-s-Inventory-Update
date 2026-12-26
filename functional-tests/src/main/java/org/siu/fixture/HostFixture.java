@@ -133,12 +133,17 @@ public enum HostFixture {
                 && storage.getContainerSize() == 27 && storage.isEmpty();
     }
 
-    public static boolean pieTooltip(net.minecraft.client.Minecraft mc) {
+    public static Item cabinetPie(String version, Function<String, Item> items) {
+        // Refabricated 3.6.16 registers the hint on PlaceableItem but has no vanilla pumpkin pie callback.
+        return version.equals("1.21.11") ? items.apply("farmersdelight:apple_pie") : net.minecraft.world.item.Items.PUMPKIN_PIE;
+    }
+
+    public static boolean pieTooltip(net.minecraft.client.Minecraft mc, Item expected) {
         var pie = mc.player.getInventory().getItem(TRANSFER_SLOT);
         var lines = net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, pie);
         var placeable = net.minecraft.network.chat.Component.translatable("tooltip.farmersdelight.placeable").getString();
         var sneak = net.minecraft.network.chat.Component.translatable("tooltip.farmersdelight.placeable_sneaking").getString();
-        return pie.is(net.minecraft.world.item.Items.PUMPKIN_PIE) && pie.getCount() == 1
+        return pie.is(expected) && pie.getCount() == 1
                 && lines.stream().map(line -> line.getString()).filter(s -> s.equals(placeable) || s.equals(sneak)).count() == 1;
     }
 
