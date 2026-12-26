@@ -16,7 +16,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 abstract class DarkModeButton implements DesktopBuiltinAttachment {
     static final class Bindings {
         private static final String ROOT = "com.buuz135.darkmodeeverywhere.";
-        private static final String CONTROLS = "InventoryDesktopScreen:blitWindowControl";
+        private static final List<String> CONTROLS = List.of("InventoryDesktopScreen:blitWindowControl",
+                "InventoryDesktopScreen:renderJeiDefaultTabButton", "InventoryDesktopScreen:renderJeiIngredientTabs");
         private final Field client, x, y, show, config, values, selected, name;
         private final Method read, select, displayName;
 
@@ -58,9 +59,10 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
         private static void protectControls(Field exclusions) {
             try {
                 var entries = (List<String>) exclusions.get(null);
-                if (!entries.contains(CONTROLS)) {
-                    entries.add(CONTROLS);
-                    DesktopEnvironment.onRegistrationRollback(() -> entries.remove(CONTROLS));
+                for (String control : CONTROLS) {
+                    if (entries.contains(control)) continue;
+                    entries.add(control);
+                    DesktopEnvironment.onRegistrationRollback(() -> entries.remove(control));
                 }
             } catch (IllegalAccessException failure) {
                 throw new IllegalStateException("Cannot register Dark Mode Everywhere control exclusion", failure);

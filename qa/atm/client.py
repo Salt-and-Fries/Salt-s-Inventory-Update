@@ -1340,7 +1340,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 for theme in ("dark", "light"):
                     label = "darkmode-empty-" + theme
                     frames.add(label)
-                    required.update({label + "-favorites", label + "-contrast", label + "-close"})
+                    required.update(label + "-" + role for role in ("favorites", "contrast", "close", "pin", "bookmark", "recent"))
             if mc == "1.20.1":
                 required.add("darkmode-always-visible")
             else:

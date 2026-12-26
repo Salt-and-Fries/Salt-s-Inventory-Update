@@ -25099,9 +25099,29 @@ public final class InWorldGameplayHarness {
             return l;
         }
 
+        private static void iconContrast(java.awt.image.BufferedImage image, double scale, String label,
+                                         int x, int y, int size) {
+            double min = 1, max = 0;
+            for (int row = 0; row < size; row++) for (int col = 0; col < size; col++) {
+                double value = luminance(image.getRGB((int) ((x + col + .5) * scale), (int) ((y + row + .5) * scale)));
+                min = Math.min(min, value);
+                max = Math.max(max, value);
+            }
+            double contrast = (max + .05) / (min + .05);
+            record(label, contrast >= 3 ? "PASS" : "FAIL", String.format(Locale.ROOT, "icon contrast %.2f:1", contrast));
+        }
+
         private static void captureEmptyBrowser(String label) {
             Object browser = OverlayProbe.browser();
-            int slot = (int) field(InventoryDesktopScreen.class, "SLOT_SIZE");
+            Object pin = call(screen(), "jeiDefaultTabButtonRect", browser);
+            int icon = number(InventoryDesktopScreen.class, "JEI_DEFAULT_TAB_BUTTON_ICON_SIZE");
+            int px = number(pin, "x") + (number(pin, "width") - icon) / 2;
+            int py = number(pin, "y") + (number(pin, "height") - icon) / 2;
+            int tx = (int) call(screen(), "jeiRecipeTopTabsX", browser) + 4;
+            int ty = (int) call(screen(), "jeiRecipeTopTabsY", browser) + 4;
+            int tabStep = number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE")
+                    + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
+            int slot = number(InventoryDesktopScreen.class, "SLOT_SIZE");
             int x = (int) call(screen(), "jeiGridX", browser) - 1
                 + slot * (int) field(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS") / 2;
             int y = (int) call(screen(), "jeiGridY", browser) - 1
@@ -25111,6 +25131,9 @@ public final class InWorldGameplayHarness {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
                     double scale = (double) image.getWidth() / width;
+                    iconContrast(image, scale, label + "-pin", px, py, icon);
+                    iconContrast(image, scale, label + "-bookmark", tx, ty, 16);
+                    iconContrast(image, scale, label + "-recent", tx + tabStep, ty, 16);
                     int plate = image.getRGB((int) ((x - 42.5) * scale), (int) ((y + .5) * scale));
                     double base = luminance(plate) + .05;
                     int strokes = 0, other = 0;
@@ -25254,6 +25277,8 @@ public final class InWorldGameplayHarness {
                 check("darkmode-exclusions", (boolean) call(PROXY, "isElementNameBlacklisted", "renderCrosshair")
                     && (boolean) call(PROXY, "isElementNameBlacklisted", "mezz.jei.common.render.FluidTankRenderer:drawTextureWithMasking")
                     && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitWindowControl")
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:renderJeiDefaultTabButton")
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:renderJeiIngredientTabs")
                     && !(boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitRegion"));
             }, 14);
             add("darkmode-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
