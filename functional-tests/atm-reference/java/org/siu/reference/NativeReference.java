@@ -3339,6 +3339,18 @@ final class NativeReference {
                 before[0] = BumblezoneFixture.tier(mc.player.containerMenu);
                 Client.click(containerScreen(), 54, 21);
             }, () -> BumblezoneFixture.tier(mc.player.containerMenu) > before[0], 12, () -> capture("bz-flower-tier", id)));
+            steps.add(new Step("bz-flower-search", () -> {
+                Client.click(containerScreen(), 95, 44);
+                CreativeInput.type(containerScreen(), "aqua", CreativeInput.classic(plan.minecraft));
+            }, () -> BumblezoneFixture.catalog().filtered(), 5, () -> capture("bz-flower-search", id)));
+            steps.add(new Step("bz-flower-clear", () -> Client.click(containerScreen(), 95, 44, 1),
+                    () -> BumblezoneFixture.catalog().query().isEmpty() && BumblezoneFixture.catalog().rows().size() > 3,
+                    5, () -> {}));
+            for (int step = 1; step <= 4; step++) {
+                int order = step % 4;
+                steps.add(new Step("bz-flower-sort-" + step, () -> Client.click(containerScreen(), 166, 44),
+                        () -> BumblezoneFixture.catalog().order().ordinal() == order, 4, () -> {}));
+            }
             steps.add(new Step("bz-flower-selected", () -> Client.click(containerScreen(), 95, 55),
                     () -> mc.player.containerMenu.getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
                     10, () -> capture("bz-flower-selected", id)));

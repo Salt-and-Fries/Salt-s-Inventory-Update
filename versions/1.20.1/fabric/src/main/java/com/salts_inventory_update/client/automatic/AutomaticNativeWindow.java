@@ -34,9 +34,16 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         boolean bodyClip;
         boolean capturing;
         final NativeFrameBuffer buffer = new NativeFrameBuffer();
-        State(AbstractContainerScreen<?> screen, AutomaticContainerLayout layout, int width, int height) {
+        private final DesktopNativeTemplate<AbstractContainerMenu, ?> template;
+
+        State(AbstractContainerScreen<?> screen, AutomaticContainerLayout layout, int width, int height,
+              DesktopNativeTemplate<AbstractContainerMenu, ?> template) {
+            this.template = template;
             this.screen = screen; this.layout = layout; this.baseLayout = layout; screenWidth = width; screenHeight = height;
             refreshRecipeButton();
+        }
+        DesktopNativeTemplate.NativeScope enterNativeScope() {
+            return template == null ? null : template.enterNativeScope(screen.getMenu());
         }
         void refreshRecipeButton() {
             recipeButton = null;
@@ -77,7 +84,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
     public static AutomaticNativeWindow create(Minecraft minecraft, AbstractContainerMenu menu, Component title, DesktopNativeTemplate template) {
         MenuScreens.ScreenConstructor factory = InventoryDesktopScreen.nativeContainerConstructor(menu.getType());
         if (minecraft.player == null) return null;
-        try {
+        try (var binding = template == null ? null : template.enterNativeScope(menu)) {
             Object created = DesktopClientApi.createNativeScreen(menu,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(minecraft.player),title);
             if(created==null&&factory!=null)created=factory.create(menu, com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(minecraft.player), title);
             if (!(created instanceof AbstractContainerScreen<?> screen)) return null;
@@ -98,7 +105,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
             }
             if (layout == null) { screen.removed(); return null; }
             com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.inferStorage(menu, com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(minecraft.player));
-            State state = new State(screen, layout, width, height);
+            State state = new State(screen, layout, width, height, template);
             return template == null ? new AutomaticNativeWindow(state) : new NativeTemplateWindow(state, template);
         } catch (RuntimeException failure) {
             DesktopDebug.warn("automatic native screen declined menu={} reason={}", menu.getType(), failure.toString());
@@ -153,13 +160,15 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         State s = c.state();
         int width = c.minecraft().getWindow().getGuiScaledWidth(), height = c.minecraft().getWindow().getGuiScaledHeight();
         if (width != s.screenWidth || height != s.screenHeight) {
-            RecipeBookMenuScope.initializeDetached(c.minecraft(), () -> s.screen.resize(c.minecraft(), width, height));
-            com.salts_inventory_update.integration.DesktopClientEvents.detachedWidgets(s.screen);
-            s.screenWidth = width;
-            s.screenHeight = height;
-            s.refreshRecipeButton();
-            AutomaticContainerLayout next = layout(c.minecraft(), s.screen, usesAutomaticBars());
-            if (next != null) { s.layout = next; s.baseLayout = next; s.pendingLayout = null; }
+            try (var binding = s.enterNativeScope()) {
+                RecipeBookMenuScope.initializeDetached(c.minecraft(), () -> s.screen.resize(c.minecraft(), width, height));
+                com.salts_inventory_update.integration.DesktopClientEvents.detachedWidgets(s.screen);
+                s.screenWidth = width;
+                s.screenHeight = height;
+                s.refreshRecipeButton();
+                AutomaticContainerLayout next = layout(c.minecraft(), s.screen, usesAutomaticBars());
+                if (next != null) { s.layout = next; s.baseLayout = next; s.pendingLayout = null; }
+            }
         }
         AutomaticNativeScope.call(frame(c, null, null), () -> { s.screen.tick(); return null; });
     }

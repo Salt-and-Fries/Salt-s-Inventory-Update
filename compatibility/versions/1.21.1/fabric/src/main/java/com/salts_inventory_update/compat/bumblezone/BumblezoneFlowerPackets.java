@@ -9,22 +9,23 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Routes the upstream list update to its actual hosted menu, including the
  * constructor's update which can arrive just before the desktop open packet. */
 public final class BumblezoneFlowerPackets {
-    private static final MenuUpdates<AbstractContainerMenu, Object> UPDATES =
+    record View(AbstractContainerMenu menu, FlowerCatalog catalog) { }
+
+    private static final MenuUpdates<View, Object> UPDATES =
         new MenuUpdates<>(MenuUpdates.Mode.LATEST, BumblezoneFlowerPackets::apply);
-    private static final Map<AbstractContainerMenu,Map<ResourceLocation,Object>> LISTS=new WeakHashMap<>();
     private BumblezoneFlowerPackets() { }
     static void tick(Minecraft client) {
         UPDATES.tick(client.player, System.nanoTime());
     }
 
-    static void open(AbstractContainerMenu menu) {
-        UPDATES.open(Minecraft.getInstance().player, menu.containerId, menu, System.nanoTime());
+    static void open(View view) {
+        UPDATES.open(Minecraft.getInstance().player, view.menu().containerId, view, System.nanoTime());
     }
 
-    static void close(AbstractContainerMenu menu) {
-        UPDATES.close(menu.containerId, view -> view == menu);
-        LISTS.remove(menu);
+    static void close(View view) {
+        UPDATES.close(view.menu().containerId, current -> current == view);
     }
+
     /** Called on the client thread by the original packet's scheduled handler. */
     public static boolean receive(Object packet) {
         try {
@@ -35,24 +36,16 @@ public final class BumblezoneFlowerPackets {
             return UPDATES.receive(player, id, packet, System.nanoTime());
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Bumblezone enchantment update",failure);}
     }
-    private static void apply(AbstractContainerMenu menu,Object packet) {
+    private static void apply(View view, Object packet) {
         try {
             var map=new HashMap<ResourceLocation,Object>();
             for(var skeleton:(List<?>)packet.getClass().getMethod("enchantmentSkeletons").invoke(packet)) {
                 var t=skeleton.getClass();map.put(ResourceLocation.fromNamespaceAndPath((String)t.getField("namespace").get(skeleton),(String)t.getField("path").get(skeleton)),skeleton);
             }
-            LISTS.put(menu,map);
             var selected=(ResourceLocation)packet.getClass().getMethod("selectedResourceLocation").invoke(packet);
-            if(selected.equals(ResourceLocation.fromNamespaceAndPath("minecraft","empty"))||!map.containsKey(selected))selected=map.keySet().stream().findFirst().orElse(null);
-            menu.getClass().getField("selectedEnchantment").set(menu,selected);restore(menu);
+            if(selected.equals(ResourceLocation.fromNamespaceAndPath("minecraft","empty"))) selected = null;
+            view.catalog().update(map, selected);
+            view.menu().getClass().getField("selectedEnchantment").set(view.menu(), selected);
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Bumblezone enchantment contents",failure);}
-    }
-    static void restore(AbstractContainerMenu menu) {
-        var list=LISTS.get(menu);if(list==null)return;
-        try {
-            var screen=Class.forName("com.telepathicgrunt.the_bumblezone.client.screens.CrystallineFlowerScreen");
-            screen.getField("enchantmentsAvailable").set(null,list);
-            screen.getMethod("SortAndAssignAvailableEnchants").invoke(null);
-        }catch(ReflectiveOperationException failure){throw new IllegalStateException("Bumblezone enchantment viewport",failure);}
     }
 }

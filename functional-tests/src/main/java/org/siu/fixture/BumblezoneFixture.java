@@ -29,6 +29,22 @@ public final class BumblezoneFixture {
 
     private BumblezoneFixture() {}
 
+    public record Catalog(java.util.List<?> rows, String query, Enum<?> order) {
+        public boolean filtered() {
+            return "aqua".equals(query) && rows.size() == 1 && "minecraft:aqua_affinity".equals(rows.get(0).toString());
+        }
+    }
+
+    public static Catalog catalog() {
+        try {
+            var screen = Class.forName("com.telepathicgrunt.the_bumblezone.client.screens.CrystallineFlowerScreen");
+            return new Catalog((java.util.List<?>) screen.getField("enchantmentsAvailableSortedList").get(null),
+                    (String) screen.getField("searchQuery").get(null), (Enum<?>) screen.getField("sortState").get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Flower catalog", failure);
+        }
+    }
+
     private static EntityType<?> beeType() {
         var types = BuiltInRegistries.ENTITY_TYPE;
         return types.stream().filter(type -> "minecraft:bee".equals(String.valueOf(types.getKey(type))))

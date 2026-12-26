@@ -9285,6 +9285,15 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class BumbleProbe {
+        @SuppressWarnings("unchecked")
+        private static BumblezoneFixture.Catalog catalog() {
+            var template = (DesktopNativeTemplate<AbstractContainerMenu, ?>)
+                    field(field(activeWindow, "apiDefinition"), "template");
+            try (var binding = template.enterNativeScope(currentSession().menu())) {
+                return BumblezoneFixture.catalog();
+            }
+        }
+
         private static net.minecraft.world.item.Item item(String name) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", name);
         }
@@ -9317,14 +9326,35 @@ public final class InWorldGameplayHarness {
                 }, () -> BumblezoneFixture.tier(currentSession().menu()) > before[0],
                         () -> capture("bz-flower-tier"), 12);
                 var catalogs = new java.util.IdentityHashMap<Object, Boolean>();
+                var outside = new BumblezoneFixture.Catalog[1];
                 int[] samples = new int[1];
-                add("bz-flower-idle", () -> {}, () -> {
-                    var owner = ClassFor("com.telepathicgrunt.the_bumblezone.client.screens.CrystallineFlowerScreen");
-                    var ids = (List<?>) field(owner, "enchantmentsAvailableSortedList");
+                add("bz-flower-idle", () -> outside[0] = BumblezoneFixture.catalog(), () -> {
+                    var ids = catalog().rows();
                     if (ids.isEmpty()) return false;
                     catalogs.put(ids, true);
                     return ++samples[0] >= 8;
-                }, () -> record("bz-flower-catalog", "INFO", "samples=" + samples[0] + ", lists=" + catalogs.size()), 1);
+                }, () -> {
+                    record("bz-flower-catalog", "INFO", "samples=" + samples[0] + ", lists=" + catalogs.size());
+                    check("bz-flower-stable", catalogs.size() == 1 && !catalogs.containsKey(outside[0].rows()));
+                }, 1);
+                add("bz-flower-search", () -> {
+                    button(95, 44);
+                    var workspace = DesktopClientApi.currentWorkspace().orElseThrow();
+                    for (char letter : "aqua".toCharArray()) workspace.charTyped(letter, 0);
+                }, () -> catalog().filtered(), () -> {
+                    check("bz-flower-isolated", outside[0].equals(BumblezoneFixture.catalog()));
+                    capture("bz-flower-search");
+                }, 5);
+                add("bz-flower-clear", () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(94, 43, 2, 2), -1);
+                    mouse("mouseClicked", point[0], point[1], right(), 0, 0);
+                    mouse("mouseReleased", point[0], point[1], right(), 0, 0);
+                }, () -> catalog().query().isEmpty() && catalog().rows().size() > 3, () -> {}, 5);
+                for (int step = 1; step <= 4; step++) {
+                    int order = step % 4;
+                    add("bz-flower-sort-" + step, () -> button(166, 44), () -> catalog().order().ordinal() == order,
+                            () -> check("bz-flower-order-" + order, outside[0].equals(BumblezoneFixture.catalog())), 4);
+                }
                 add("bz-flower-selected", () -> button(95, 55),
                         () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
                         () -> capture("bz-flower-selected"), 10);

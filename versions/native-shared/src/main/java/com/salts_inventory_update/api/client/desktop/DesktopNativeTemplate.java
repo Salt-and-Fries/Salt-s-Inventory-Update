@@ -1,12 +1,27 @@
 package com.salts_inventory_update.api.client.desktop;
 
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Explicit opt-in to Core's native host. Register through DesktopClientApi like any other definition.
  * Ordinary definition hooks add controls, artwork, overlays, input and lifecycle behavior to this base.
  */
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
+    @FunctionalInterface
+    interface NativeScope extends AutoCloseable {
+        @Override void close();
+    }
+
+    /**
+     * Temporarily bind publisher state shared between screens. Core enters on the client thread
+     * before native construction and initialization, resize, render, input, tick and removal.
+     * Return null when no binding is needed. Otherwise restore the previous binding on close,
+     * including nested calls. Roll back any partial change before throwing from this method.
+     * The first call precedes creation of this template's desktop state.
+     */
+    default @Nullable NativeScope enterNativeScope(T menu) { return null; }
+
     /** Opt in only when a browser handler accepts samples on this original
      * screen and its actions use the hosted menu's validated transport. */
     default boolean supportsGhostIngredients() { return false; }

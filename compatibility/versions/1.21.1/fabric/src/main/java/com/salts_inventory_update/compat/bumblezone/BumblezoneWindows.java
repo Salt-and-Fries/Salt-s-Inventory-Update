@@ -116,7 +116,7 @@ public final class BumblezoneWindows {
             var id=ResourceLocation.fromNamespaceAndPath("the_bumblezone",e.getKey());
             if(INSTALLED.contains(e.getKey())||!BuiltInRegistries.MENU.containsKey(id))continue;
             DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","bumblezone/"+e.getKey()),100,
-                Set.of(BuiltInRegistries.MENU.get(id)),lookup->true,lookup->new Template(e.getValue()));
+                Set.of(BuiltInRegistries.MENU.get(id)),lookup->true,lookup->new Template(e.getValue(),lookup.menu()));
             INSTALLED.add(e.getKey());
         }
     }
@@ -139,12 +139,19 @@ public final class BumblezoneWindows {
             .keep("enchant",new DesktopWindowBounds(67,13,106,97),dx+64,0)
             .canvas(width,102).build();
     }
-    private record Template(Kind kind) implements DesktopNativeTemplate<AbstractContainerMenu,Void>,DesktopWindowPresentation {
-        @Override public void opened(DesktopWindowContext<AbstractContainerMenu,Void> c){if(kind==Kind.FLOWER)BumblezoneFlowerPackets.open(c.model());}
-        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,Void> c){if(kind==Kind.FLOWER)BumblezoneFlowerPackets.close(c.model());}
-        @Override public void renderBehindFrame(DesktopRenderContext<?,?> c){if(kind==Kind.FLOWER)BumblezoneFlowerPackets.restore((AbstractContainerMenu)c.model());}
-        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,Void> c,com.salts_inventory_update.api.client.input.MouseButtonEvent event,boolean twice){
-            if(kind==Kind.FLOWER)BumblezoneFlowerPackets.restore(c.model());return false;
+    private record Template(Kind kind, BumblezoneFlowerPackets.View flower)
+            implements DesktopNativeTemplate<AbstractContainerMenu,Void>, DesktopWindowPresentation {
+        Template(Kind kind, AbstractContainerMenu menu) {
+            this(kind, kind == Kind.FLOWER ? new BumblezoneFlowerPackets.View(menu, FlowerCatalog.create()) : null);
+        }
+        @Override public NativeScope enterNativeScope(AbstractContainerMenu menu) {
+            return flower == null ? null : flower.catalog().enter();
+        }
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu,Void> c) {
+            if (flower != null) BumblezoneFlowerPackets.open(flower);
+        }
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,Void> c) {
+            if (flower != null) BumblezoneFlowerPackets.close(flower);
         }
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,Void> c) {
             return layout(kind,c.nativeView(),c.fontWidth(title(c)));

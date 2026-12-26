@@ -6,8 +6,10 @@ BLOCKS = {"bz-cocoon": "the_bumblezone:honey_cocoon", "bz-flower": "the_bumblezo
 CASE = "the_bumblezone:buzzing_briefcase"
 ITEMS = {"bz-case": CASE}
 MENUS = {"bz-cocoon": "the_bumblezone:strict_9x2", "bz-flower": BLOCKS["bz-flower"], "bz-case": CASE}
-FRAMES = {"bz-cocoon-loaded", "bz-flower-tier", "bz-flower-selected", "bz-case-ready", "bz-case-reopen", "bz-case-empty"}
+FRAMES = {"bz-cocoon-loaded", "bz-flower-tier", "bz-flower-search", "bz-flower-selected",
+          "bz-case-ready", "bz-case-reopen", "bz-case-empty"}
 CHECKS = {"bz-cocoon-server", "bz-cocoon-return", "bz-flower-server", "bz-case-controlled",
+          "bz-flower-stable", "bz-flower-isolated", *(f"bz-flower-order-{i}" for i in range(4)),
           "bz-case-conserved", "bz-case-released", "bz-case-unlocked", "bz-case-invalidated"}
 
 FABRIC = {

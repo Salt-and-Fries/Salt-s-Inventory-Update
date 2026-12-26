@@ -66,7 +66,9 @@ public final class AutomaticNativeScope {
     }
     public static <T> T call(Frame frame, Supplier<T> action) {
         Frame previous = ACTIVE.get(); ACTIVE.set(frame);
-        try { return action.get(); }
+        try (var binding = frame.owner() == null ? null : frame.owner().enterNativeScope()) {
+            return action.get();
+        }
         finally { if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous); }
     }
     public static void renderSlot(Object screen, GuiGraphics graphics, Slot slot) {
