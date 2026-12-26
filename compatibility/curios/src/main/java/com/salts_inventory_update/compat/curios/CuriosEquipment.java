@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
 
 /** Reserve the exact equipped item. Matching copies in other groups are independent. */
-final class CuriosEquipment {
+public final class CuriosEquipment {
     private CuriosEquipment() {}
 
     /** Native menus may send only a hand or bag kind. Authenticate the exact equipment on the server. */
@@ -34,8 +34,15 @@ final class CuriosEquipment {
     }
 
     static DesktopExternalItemSources.Lease acquire(Player player, ItemStack source) {
+        var lease = acquireIfEquipped(player, source);
+        if (lease == null) throw new IllegalStateException("Source item is no longer equipped");
+        return lease;
+    }
+
+    /** Some menu locators can also address non-Curios inventories. Claim only an exact match. */
+    public static DesktopExternalItemSources.Lease acquireIfEquipped(Player player, ItemStack source) {
         var slot = find(player, source);
-        if (slot == null) throw new IllegalStateException("Source item is no longer equipped");
+        if (slot == null) return null;
         return CurioItemSources.acquire(player, slot.group(), slot.index(),
                 () -> slot.valid().getAsBoolean() && slot.current().get() == source && !source.isEmpty());
     }

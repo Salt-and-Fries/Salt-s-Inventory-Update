@@ -55,8 +55,8 @@ public final class AeNetworkFixture {
     }
 
     public static void breakRadio(MinecraftServer server, BlockPos pos) {
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
-                "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " minecraft:air destroy");
+        // A dropped radio can be picked up into the empty hand needed to unequip the terminal.
+        if (!server.overworld().destroyBlock(pos, false)) throw new IllegalStateException("No access point to remove");
         if (!server.overworld().isEmptyBlock(pos)) throw new IllegalStateException("Access point stayed in the world");
     }
 

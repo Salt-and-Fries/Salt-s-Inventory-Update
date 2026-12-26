@@ -1046,7 +1046,11 @@ gradle.projectsEvaluated {
         if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-wireless/src/main/java'))
         def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/java")
-        if (ae2NativeSource.isDirectory()) extension.sourceSets.main.java.srcDir(ae2NativeSource)
+        if (ae2NativeSource.isDirectory()) {
+            extension.sourceSets.main.java.srcDir(ae2NativeSource)
+            if (extension.name == 'neoforge')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/neoforge/src/main/java'))
+        }
         def ae2VersionSource = root.file("compatibility/ae2/versions/${extension.parent.name}/common/src/main/java")
         if (ae2VersionSource.isDirectory()) extension.sourceSets.main.java.srcDir(ae2VersionSource)
         def ae2VersionResources = root.file("compatibility/ae2/versions/${extension.parent.name}/common/src/main/resources")

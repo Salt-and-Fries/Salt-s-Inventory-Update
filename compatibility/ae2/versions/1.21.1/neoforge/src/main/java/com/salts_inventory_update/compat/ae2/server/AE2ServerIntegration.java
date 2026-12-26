@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
-import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.server.desktop.DesktopCompanionLease;
 import com.salts_inventory_update.api.server.desktop.DesktopCompanionSpec;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -36,14 +35,6 @@ public final class AE2ServerIntegration {
             .parse("ae2:desktop_toolbox_association");
     public static final net.minecraft.resources.ResourceLocation CPU_STATE_CHANNEL = net.minecraft.resources.ResourceLocation
             .parse("ae2:desktop_cpu_status");
-
-    private static DesktopItemSources.Source itemSource(net.minecraft.world.entity.player.Player player,
-                                                       AbstractContainerMenu menu) {
-        if (!(menu instanceof AEBaseMenu ae)
-                || !(ae.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)
-                || host.getPlayer() != player) return null;
-        return PortableItemSource.resolve(player, host.getPlayerInventorySlot(), host.getItemStack());
-    }
 
     private static final class ToolboxState {
         DesktopCompanionLease lease;
@@ -128,7 +119,7 @@ public final class AE2ServerIntegration {
     @SuppressWarnings("unchecked")
     private void registerMenu(MenuType<?> untyped, MenuTypeBuilder<?, ?> builder) {
         var type = (MenuType<AEBaseMenu>) untyped;
-        DesktopItemSources.register(type, AE2ServerIntegration::itemSource);
+        AeItemSources.register(type);
         com.salts_inventory_update.compat.nativewindows.CraftingGridActions.registerTerminal(type, (menu, first) ->
                 menu.desktopSyncId() == null ? null
                         : ((appeng.menu.slot.CraftingMatrixSlot) menu.getSlot(first)).getInventory().toContainer());
