@@ -1,0 +1,142 @@
+{
+  "7354054": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.2-fabric-1.21.11.jar",
+    "project_id": "1091632",
+    "sha512": "a5dce2fe05dafe7660db259a9f7ff5d6354b52ab3394e90e57a7a5edea53516c1b5ff34481f3e1f621d1454a5bd00fb2ae2feca316f3be89b73484b80924fe15",
+    "size": 81163,
+    "version_id": "7354054"
+  },
+  "7522112": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.2 neoforge 1.21.11.jar",
+    "project_id": "1091632",
+    "sha512": "dfe070935a2e50e5f1fa59f0f04925ad5e94bb962e496eddfb237520de7f59ead67362ca357b163cd6746b5b35a780b414da13730bb8a363cfeb9ce7733206f9",
+    "size": 39434,
+    "version_id": "7522112"
+  },
+  "7556684": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0- Fabric 1.21.1.jar",
+    "project_id": "1091632",
+    "sha512": "bfd32d68f4e1ff407daec6cc0c1e0d09b171d686ab584286669db45a47e1bb71a8677647cc875b5e65a892fc96e932d35a2faec87c48252ae6cab12942624dad",
+    "size": 75997,
+    "version_id": "7556684"
+  },
+  "7806321": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 fabric 26.1.jar",
+    "project_id": "1091632",
+    "sha512": "24d3744d3f38b68a7bdc84c9f698cd182d9b11d494a06fb8d152b24d1878789b211943cae3b9c360ff62e93d8c9a8f99a32320a8cfff78ced45714a5f5f407e0",
+    "size": 76993,
+    "version_id": "7806321"
+  },
+  "7931473": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 Neoforge 26.1.2.jar",
+    "project_id": "1091632",
+    "sha512": "7f082b945f8e2367e101e271be1a420dac41cfd63f63e5dd8d37da179bd699328880936dd2a3aa18290ea66925260d8fd407447133eb1b806428db47fd3a7e5d",
+    "size": 71972,
+    "version_id": "7931473"
+  },
+  "8261571": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 fabric 26.2.jar",
+    "project_id": "1091632",
+    "sha512": "9aa18fe06965abc03d9a68cd4057618ee8303dfe346b17d1b2f8ef90d9ca6c4043ba9c530efc5b34f565c7e8456a60cbccfa03c7a9a4f5af364107d74f040772",
+    "size": 77007,
+    "version_id": "8261571"
+  },
+  "8274719": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 Neoforge 26.2.jar",
+    "project_id": "1091632",
+    "sha512": "1630635ba5cabee8533265dfee2288803ba20c0779c4abe22702d602caa45eaba526c2244e7baad85d197f886fbc906da3a6b5ad468a9ce2b7416447d07b790b",
+    "size": 71974,
+    "version_id": "8274719"
+  },
+  "8396883": {
+    "curseforge": true,
+    "filename": "Structory_26.2_v1.3.7.jar",
+    "project_id": "636540",
+    "sha512": "4178a15f32f6ed3d59a7eb2222a8e3f539efd7b54d8ffb790cbf1dfe5c54c6ce6ec33220e148424109c6360c4c6f081b9fbebfe74745fe3c8f05619a06ccb9ec",
+    "size": 1261346,
+    "version_id": "8396883"
+  },
+  "8396885": {
+    "curseforge": true,
+    "filename": "Structory_Towers_26.2_v1.0.17.jar",
+    "project_id": "783522",
+    "sha512": "74b1f29439e2946ef9b3f9d8d7915bc112239d5009587c7817c4f45bee7e7a48906ffcddab67f0078fe82e996093657ab874a5a0498ccc045dda4bd562bc7702",
+    "size": 491515,
+    "version_id": "8396885"
+  },
+  "8890693": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 Fabric 26.3.jar",
+    "project_id": "1091632",
+    "sha512": "e0411e2dc39ca350ffeeda282353d8e7437b55c3b878794c9ac19720bfc62ebb351cb986bcc225d65557573db1ba1b3c82c16568e926f873ab9d40c54e7aa80c",
+    "size": 76592,
+    "version_id": "8890693"
+  },
+  "8898350": {
+    "curseforge": true,
+    "filename": "illagerwarship-1.0.0 Neoforge 26.3.jar",
+    "project_id": "1091632",
+    "sha512": "e4d10678a09dc749c24cb729423cb4b37843ab21b23cfdecc9a4775ecdfd885543c1127c55e820e94be49002a8afc426ad9e660dca13c7c0d73d6893f019a93f",
+    "size": 71873,
+    "version_id": "8898350"
+  },
+  "8968053": {
+    "curseforge": true,
+    "filename": "Structory_26.3_v1.3.18+26.3.jar",
+    "project_id": "636540",
+    "sha512": "a9b7c7ce45a38c4be68563337e413adbf486a8e47fecc450d3ee59dadf807faee39d49a098c2dbfc2a466f0d36c71ca8e051f161efdbfc19b069f0c70e6b4223",
+    "size": 1261901,
+    "version_id": "8968053"
+  },
+  "8968055": {
+    "curseforge": true,
+    "filename": "Structory_Towers_26.3_v1.0.19+26.3.jar",
+    "project_id": "783522",
+    "sha512": "d3e3ddeb9a4f93e1b30ebfe0756ddcc2aa87cea24568104df90fc65274dcc5eba19255a0385b7d90e201191ae4105368d7bd77307a50bfd73cd356f0f8b5e15a",
+    "size": 483525,
+    "version_id": "8968055"
+  },
+  "9509145": {
+    "curseforge": true,
+    "filename": "Explorify-v1.6.6.mod.jar",
+    "project_id": "698309",
+    "sha512": "d4368c83b493c6fcf9b489cd91b4d1e468d695d099d9df3845a6fcee07ef58dc35074557d0108627b98c9941b1e6a6c0bcdbbcd121e8915514a21b91e9d38530",
+    "size": 775401,
+    "version_id": "9509145"
+  },
+  "FkaSuQb0": {
+    "filename": "Structory_1.20.x_v1.3.5.jar",
+    "project_id": "aKCwCJlY",
+    "sha512": "2239b6232b32b1358f56c8095b855b7ad3032cc872e2089359682b31dc16b7cad316ba601bfcfe314ab32a51f26cb5a4eb12d27d62a8c879eeda45a251d5839a",
+    "size": 1286462,
+    "version_id": "FkaSuQb0"
+  },
+  "OS8tIX09": {
+    "filename": "illagerwarship-1.0.0 fabric 1.20.1.jar",
+    "project_id": "tUpIHo95",
+    "sha512": "e6890c6d022dc8f846ace23c8e0bd551c8803812f85a5e04ad33440da19e90d08dd968ad9dc53596ff4058add1e1bc4ff0a38846f2cc1efd78569f14c3e1a5cb",
+    "size": 38206,
+    "version_id": "OS8tIX09"
+  },
+  "fTl6NfPL": {
+    "filename": "Structory_Towers_1.20.x_v1.0.7.jar",
+    "project_id": "j3FONRYr",
+    "sha512": "b3a04babcdac8c66f974d10b9ec0beee2d9ba33c34144adfe9dbf80ee7cdb64e1e598168160aa10778975f6e5c3dc4bba396a2520ee609793714f22bb320ebc6",
+    "size": 526234,
+    "version_id": "fTl6NfPL"
+  },
+  "st9shaM3": {
+    "filename": "illagerwarship-1.0.1-forge-1.20.1.jar",
+    "project_id": "tUpIHo95",
+    "sha512": "e57f87e5b65be9cc50db48863be438c275ad6a539d8a50f4c73d49df85f7aee00f2dc2c1da8c18861098f0446b8f5299c5a68226e91b8dce76eebf019a4833fa",
+    "size": 70657,
+    "version_id": "st9shaM3"
+  }
+}

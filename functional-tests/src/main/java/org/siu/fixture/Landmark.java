@@ -43,7 +43,7 @@ public enum Landmark {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
-    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, Consumer<String> command) {
+    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, boolean legacyShip, Consumer<String> command) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
@@ -57,10 +57,15 @@ public enum Landmark {
             case WARSHIP -> 146;
         };
         var anchor = target.offset(-16, height, -16);
-        if (this != TREASURE) command.accept("place template " + template + " " + coord(anchor));
-        var source = anchor.offset(offset);
+        // Only the 1.20.1 Fabric pool still generates illager-warship. Newer jars
+        // can contain both templates but reference warshipfix in the actual pool.
+        boolean fixedShip = this == WARSHIP && !legacyShip;
+        String structure = fixedShip ? "illagerwarship:warshipfix" : template;
+        var block = fixedShip ? new BlockPos(11, 8, 43) : offset;
+        if (this != TREASURE) command.accept("place template " + structure + " " + coord(anchor));
+        var source = anchor.offset(block);
         if (!matches(level, source)) throw new IllegalStateException("Unexpected template block in "
-                + template + " at " + offset + ": " + level.getBlockState(source));
+                + structure + " at " + block + ": " + level.getBlockState(source));
         command.accept("clone " + coord(source) + " " + coord(source) + " " + coord(target) + " replace");
         if (!matches(level, target)) throw new IllegalStateException("Clone lost " + label);
     }
@@ -82,8 +87,8 @@ public enum Landmark {
     }
 
     public static boolean reader(Object screen, AbstractContainerMenu menu) {
-        return screen instanceof Screen && screen.getClass().getSimpleName().equals("LecternScreen")
-                && menu.getClass().getSimpleName().equals("LecternMenu");
+        return screen instanceof net.minecraft.client.gui.screens.inventory.LecternScreen
+                && menu instanceof net.minecraft.world.inventory.LecternMenu;
     }
 
     public static void take(Screen screen, String version) {

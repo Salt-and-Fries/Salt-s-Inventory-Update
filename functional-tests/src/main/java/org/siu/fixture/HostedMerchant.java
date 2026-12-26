@@ -22,7 +22,7 @@ public final class HostedMerchant {
     }
 
     public static HostedMerchant vagabond() {
-        return new HostedMerchant("vagabond", "minecraft:villager", "net.minecraft.world.inventory.MerchantMenu");
+        return new HostedMerchant("vagabond", "minecraft:villager", net.minecraft.world.inventory.MerchantMenu.class.getName());
     }
 
     public static final int ROW = 4;

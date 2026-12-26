@@ -100,6 +100,10 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
+                    if profile.startswith("landmarks-"):
+                        mod = {"698309": "explorify", "636540": "structory", "aKCwCJlY": "structory",
+                               "783522": "structory_towers", "j3FONRYr": "structory_towers",
+                               "1091632": "illagerwarship", "tUpIHo95": "illagerwarship"}[pin["project_id"]]
                     if profile.startswith("adastra-"):
                         mod = {"635042": "ad_astra", "714958": "ad_astra_giselle_addon",
                                "1028211": "common_storage_lib"}.get(pin["project_id"], mod)
@@ -372,6 +376,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
+                elif profile.startswith("landmarks-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "explorify", "structory",
+                                                     "structory_towers", "illagerwarship"})
                 elif profile.startswith("disenchant-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "disenchanting_table", "monolib"})
                     self.assertEqual(reference.blocks("disenchant", mc, loader="fabric"), client.disenchant.blocks(mc))

@@ -6663,7 +6663,8 @@ final class NativeReference {
 
     private void visitLandmark(Landmark site) {
         String name = site.label;
-        steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin, text -> {
+        steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin,
+                ReferenceLoader.FABRIC && plan.minecraft.equals("1.20.1"), text -> {
             var integrated = mc.getSingleplayerServer();
             integrated.getCommands().performPrefixedCommand(
                     integrated.createCommandSourceStack().withSuppressedOutput(), text);
