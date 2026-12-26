@@ -9235,6 +9235,9 @@ public final class InWorldGameplayHarness {
         }
 
         private static void schedule() {
+            // Picking up the ring also unlocks the Freezer's ice ring recipe.
+            // Keep the same recipe history as the original client.
+            new AetherProbe().cloud();
             for (String key : List.of("altar", "freezer", "incubator"))
                 addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
             add("aether-lore-prepare", () -> server(() -> {
@@ -9278,7 +9281,6 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).is(item(AetherFixture.SAMPLE))
                     && player().inventoryMenu.getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check("aether-lore-conserved", Boolean.TRUE.equals(task.join())), 4);
-            new AetherProbe().cloud();
         }
 
         private int slot;
