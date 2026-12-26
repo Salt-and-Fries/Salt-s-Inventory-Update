@@ -117,3 +117,15 @@ def stage(version, game):
         from . import catalog
         catalog.stage(version, game, mods, receipt)
     return runtime, mods, receipt
+
+
+class Storage:
+    """Same ATM11 pins, without placing the unrelated projector before the tablet."""
+    PROFILES = ("26.1.2",)
+    stage = staticmethod(stage)
+    BLOCKS = {name: source for name, source in BLOCKS.items() if name in GRIDS}
+    ITEMS = {name: source for name, source in ITEMS.items() if name in GRIDS}
+    STATES = {name: owner for name, owner in STATES.items() if owner in GRIDS}
+    READOUTS = {}
+    FRAMES = set(BLOCKS).union(ITEMS, STATES)
+    CHECKS = {name for name in CHECKS if name.startswith(("rf-modular", "rf-storage_scanner", "rf-item-tablet_scanner"))}

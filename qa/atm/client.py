@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "workbenches": workbenches, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
 PANELS["create"] = create
+PANELS["rfstorage"] = rftools.Storage
 PANELS["cataclysm"] = cataclysm
 PANELS["landmarks"] = landmarks
 PANELS["inherited"] = inherited
@@ -1628,7 +1629,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("fa-select")
                 required.update(("fa-select-server", "fa-deselect-server"))
         required.update(fixture.CHECKS)
-        if scenario == "rftools" and loader != "fabric" and mc in rftools.GRID_JEI:
+        if scenario in ("rftools", "rfstorage") and loader != "fabric" and mc in rftools.GRID_JEI:
             for grid in rftools.GRIDS:
                 frames.update((grid + "-jei", grid + "-jei-preview"))
                 required.update(grid + "-jei-" + check for check in ("target", "server", "stale"))
@@ -2219,8 +2220,8 @@ def launch(profile):
     if scenario == "adastra":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={adastra.menu(block)}={adastra.SLOTS[label]}" for label, block in adastra.BLOCKS.items())
-    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "dyson", "infinity", "rftools"):
-        stations = (rftools.BLOCKS | rftools.ITEMS if scenario == "rftools" else
+    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "dyson", "infinity", "rftools", "rfstorage"):
+        stations = (PANELS[scenario].BLOCKS | PANELS[scenario].ITEMS if scenario in ("rftools", "rfstorage") else
                     mekanism.DEVICES if scenario == "mekdevices" else
                     industrial.DYSON if scenario == "dyson" else
                     industrial.blocks(mc) if scenario == "industrial" else
@@ -2232,7 +2233,7 @@ def launch(profile):
         # block can open a differently named menu, especially for multiblocks.
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={mekanism.menu(label)}" if scenario == "mekanism" else
-            f"{label}={block}={rftools.menu(block, label)}" if scenario == "rftools" else f"{label}={block}"
+            f"{label}={block}={rftools.menu(block, label)}" if scenario in ("rftools", "rfstorage") else f"{label}={block}"
             for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
