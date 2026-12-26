@@ -5535,10 +5535,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                 || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
-            machineControls(label, blockId);
-        if (SCENARIO.equals("agritech")) agritechCycle(label, position);
+            MachineProbe.controls(label, blockId);
+        if (SCENARIO.equals("agritech")) EquipmentProbe.agritechCycle(label, position);
         if (label.equals("cov-oven")) witcheryOven();
-        if (SCENARIO.equals("equipment")) equipmentControls(label, blockId, position);
+        if (SCENARIO.equals("equipment")) EquipmentProbe.equipmentControls(label, blockId, position);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
@@ -11435,12 +11435,12 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("security")) {
-            securityBoat();
-            securityLectern();
-            securityGuest(null);
+            SecurityProbe.securityBoat();
+            SecurityProbe.securityLectern();
+            SecurityProbe.securityGuest(null);
         }
         if (SCENARIO.equals("keypads")) {
-            for (var device : KeypadFixture.values()) keypad(device);
+            for (var device : KeypadFixture.values()) SecurityProbe.keypad(device);
             return;
         }
         if (SCENARIO.equals("cloudcurios")) {
@@ -11652,7 +11652,7 @@ public final class InWorldGameplayHarness {
                 if (item.equals("vigor_bow") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
                 addItemIntegration("bhc-" + item, "bhc:" + item);
             }
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) heartOffhand();
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) HeartProbe.heartOffhand();
             if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.bow();
             return;
         }
@@ -15928,460 +15928,581 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void keypad(KeypadFixture device) {
-        String name = device.label;
-        String version = VersionInfo.MINECRAFT_VERSION;
-        add(name + "-prepare", () -> server(() -> {
-            device.prepare(player(), serverLevel(player()), origin,
-                    id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                    id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), version);
-            return null;
-        }), () -> taskDone() && device.ready(mc, origin), () -> {}, 10);
-        add(name + "-setup", () -> device.use(mc, origin),
-                () -> sessions().isEmpty() && device.prompt(nativeScreen(), true), () -> capture(name + "-setup"), 8);
-        add(name + "-confirm", () -> device.confirm(nativeScreen(), version),
-                () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> capture(name + "-confirm"), 10);
-        add(name + "-access", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
-                && windowSession(sessions().get(0).sessionId()) != null, () -> {
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            check(name + "-captured-session", activeWindow != null && currentSession().menu() != null);
-            check(name + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
-            check(name + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            check(name + "-menu", currentSession().menu().getType() == registryValue("MENU", device.menu()));
-            check(name + "-player-menu", mc.player.containerMenu == mc.player.inventoryMenu);
-            RouterProbe.layout(name, "editor");
-            if (device.portable())
-                check(name + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-            capture(name);
-        }, 8);
-        if (device == KeypadFixture.FURNACE) {
-            for (int scale : new int[]{3, 2}) add(name + "-resize-" + scale, () -> {
-                mc.options.guiScale().set(scale);
-                resizeHudGui();
-            }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+    private static final class SecurityProbe {
+        private static void keypad(KeypadFixture device) {
+            String name = device.label;
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add(name + "-prepare", () -> server(() -> {
+                device.prepare(player(), serverLevel(player()), origin,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), version);
+                return null;
+            }), () -> taskDone() && device.ready(mc, origin), () -> {}, 10);
+            add(name + "-setup", () -> device.use(mc, origin),
+                    () -> sessions().isEmpty() && device.prompt(nativeScreen(), true), () -> capture(name + "-setup"), 8);
+            add(name + "-confirm", () -> device.confirm(nativeScreen(), version),
+                    () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> capture(name + "-confirm"), 10);
+            add(name + "-access", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
+                    && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
-                check(name + "-resize-owner-" + scale, mc.player.containerMenu == mc.player.inventoryMenu);
+                check(name + "-captured-session", activeWindow != null && currentSession().menu() != null);
+                check(name + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+                check(name + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                check(name + "-menu", currentSession().menu().getType() == registryValue("MENU", device.menu()));
+                check(name + "-player-menu", mc.player.containerMenu == mc.player.inventoryMenu);
+                RouterProbe.layout(name, "editor");
+                if (device.portable())
+                    check(name + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                capture(name);
             }, 8);
+            if (device == KeypadFixture.FURNACE) {
+                for (int scale : new int[]{3, 2}) add(name + "-resize-" + scale, () -> {
+                    mc.options.guiScale().set(scale);
+                    resizeHudGui();
+                }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(name + "-resize-owner-" + scale, mc.player.containerMenu == mc.player.inventoryMenu);
+                }, 8);
+            }
+            if (!device.portable()) {
+                var toggle = new DesktopWindowBounds(20, 34, 20, 18);
+                add(name + "-book-open", () -> clickProjected(toggle, -1),
+                        () -> call(screen(), "visibleRecipeBook", activeWindow) != null,
+                        () -> capture(name + "-book"), 6);
+                add(name + "-book-close", () -> clickProjected(toggle, -1),
+                        () -> call(screen(), "visibleRecipeBook", activeWindow) == null,
+                        () -> check(name + "-book-owner", mc.player.containerMenu == mc.player.inventoryMenu), 6);
+            }
+            addTankInventory(name);
+            add(name + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add(name + "-insert", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && device.inserted(currentSession().menu(), mc.player), () -> capture(name + "-loaded"), 6);
+            if (device.portable()) {
+                add(name + "-close-first", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+                add(name + "-return", () -> device.use(mc, origin),
+                        () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> {}, 8);
+                add(name + "-reopen", () -> device.confirm(nativeScreen(), version),
+                        () -> sessions().size() == 1 && device.inserted(sessions().get(0).menu(), mc.player), () -> {
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                        }, 8);
+            } else {
+                add(name + "-pick-fuel", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(name + "-ignite", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && device.inserted(currentSession().menu(), mc.player) && !currentSession().menu().getSlot(1).hasItem(),
+                        () -> capture(name + "-lit"), 10);
+                add(name + "-cooked", () -> {}, () -> device.cooked(currentSession().menu(), mc.player),
+                        () -> capture(name + "-cooked"), 6);
+            }
+            add(name + "-verify", () -> server(() -> device.portable()
+                    ? device.inserted(serverMenu(), player())
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    : device.cooked(serverMenu(), player())), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {
+                        check(name + "-session-closed", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                        check(name + "-released",
+                                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                    }, 7);
+            if (!device.portable()) securityGuest(device);
         }
-        if (!device.portable()) {
-            var toggle = new DesktopWindowBounds(20, 34, 20, 18);
-            add(name + "-book-open", () -> clickProjected(toggle, -1),
-                    () -> call(screen(), "visibleRecipeBook", activeWindow) != null,
-                    () -> capture(name + "-book"), 6);
-            add(name + "-book-close", () -> clickProjected(toggle, -1),
-                    () -> call(screen(), "visibleRecipeBook", activeWindow) == null,
-                    () -> check(name + "-book-owner", mc.player.containerMenu == mc.player.inventoryMenu), 6);
+
+        // A second server identity owns the device. All use actions still travel through the connected client.
+        private static void securityGuest(KeypadFixture device) {
+            String name = device == null ? "sc-keycard_reader" : device.label;
+            String id = device == null ? "securitycraft:keycard_reader" : device.id;
+            String menu = device == null ? "securitycraft:keycard_setup" : device.menu();
+            String version = VersionInfo.MINECRAFT_VERSION;
+            Runnable open = () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin));
+            add(name + "-peer", () -> server(() -> {
+                if (device == null) OwnedDeviceFixture.place(player(), serverLevel(), origin, id,
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), version,
+                        key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                return SecurityVisit.transfer(serverLevel(), player(), origin);
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", id)
+                    && mc.player.getMainHandItem().isEmpty(), () -> check(name + "-peer-owner", Boolean.TRUE.equals(task.join())), 9);
+            if (device == null) {
+                add(name + "-unlisted", open, () -> true,
+                        () -> check(name + "-unlisted-blocked", sessions().isEmpty() && nativeScreen() == null
+                                && mc.player.containerMenu == mc.player.inventoryMenu), 10);
+            } else {
+                add(name + "-challenge", open, () -> sessions().isEmpty() && device.prompt(nativeScreen(), false),
+                        () -> capture(name + "-challenge"), 8);
+                add(name + "-passcode", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
+                        && sessions().get(0).menu().getType() == registryValue("MENU", menu)
+                        && device.cooked(sessions().get(0).menu(), mc.player), () -> capture(name + "-passcode"), 8);
+                add(name + "-passcode-close", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            }
+            add(name + "-allow", () -> server(() -> SecurityVisit.list(player(), origin, version,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module"), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-allowlisted", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-allowlisted-open", open, () -> sessions().size() == 1
+                    && sessions().get(0).menu().getType() == registryValue("MENU", menu)
+                    && (device == null || device.cooked(sessions().get(0).menu(), mc.player)), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-peer-open", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
+                capture(name + "-allowed");
+            }, 9);
+            add(name + "-deny", () -> server(() -> {
+                var openMenu = serverMenu();
+                return openMenu.stillValid(player()) && (device == null || device.cooked(openMenu, player()))
+                        && SecurityVisit.list(player(), origin, version,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module"), true)
+                        && !openMenu.stillValid(player());
+            }), () -> taskDone() && sessions().isEmpty(),
+                    () -> check(name + "-peer-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+            add(name + "-denylisted-open", open, () -> true, () -> {}, 10);
+            add(name + "-denied", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                    player(), active -> true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-peer-blocked", Boolean.TRUE.equals(task.join())
+                            && sessions().isEmpty() && (nativeScreen() == null || nativeScreen() == screen())
+                            && mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0), 6);
         }
-        addTankInventory(name);
-        add(name + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
-        add(name + "-insert", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                && device.inserted(currentSession().menu(), mc.player), () -> capture(name + "-loaded"), 6);
-        if (device.portable()) {
-            add(name + "-close-first", InWorldGameplayHarness::closeWindows,
+
+        private static void securityLectern() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var block = (java.util.function.Supplier<net.minecraft.world.level.block.Block>)
+                    () -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", SecurityVisit.LECTERN);
+            Runnable use = () -> Landmark.use(mc, origin);
+            add("security-book-place", () -> server(() -> {
+                SecurityVisit.prepareBook(player(), serverLevel(player()), origin, block.get(), version,
+                        InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && SecurityVisit.loaded(mc.level, origin, block.get(), false)
+                    && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), () -> {}, 8);
+            add("security-book-insert", use, () -> SecurityVisit.loaded(mc.level, origin, block.get(), true)
+                    && mc.player.getMainHandItem().isEmpty(), () -> {}, 8);
+            add("security-book-open", use, () -> SecurityVisit.reading(nativeScreen(), mc.player, 0), () -> {
+                check("security-book-native", sessions().isEmpty()
+                        && mc.player.containerMenu.getType() == registryValue("MENU", SecurityVisit.LECTERN));
+                capture("security-book");
+            }, 9);
+            add("security-book-page", () -> SecurityVisit.nextPage((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                    () -> SecurityVisit.reading(nativeScreen(), mc.player, 1), () -> capture("security-book-next"), 7);
+            add("security-book-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+            add("security-book-reopen", use, () -> sessions().isEmpty() && SecurityVisit.reading(nativeScreen(), mc.player, 1),
+                    () -> capture("security-book-restored"), 9);
+            add("security-book-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                    () -> nativeScreen() == null && SecurityVisit.retrieved(mc.player, mc.level, origin, block.get()), () -> {}, 8);
+            add("security-book-verify", () -> server(() -> SecurityVisit.retrieved(player(), serverLevel(), origin, block.get())),
+                    InWorldGameplayHarness::taskDone, () -> check("security-book-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void securityBoat() {
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("security-boat-spawn", () -> server(() -> {
+                id.set(OwnedDeviceFixture.boat(player(), serverLevel(player()), origin, version,
+                        key -> (net.minecraft.world.item.Item) registryValue("ITEM", key)));
+                return null;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) != null
+                    && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.TOOL)),
+                    () -> {}, 10);
+            add("security-boat-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), () -> {}, 7);
+            add("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), version), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && OwnedDeviceFixture.editingBoat(currentSession().menu(), mc.level.getEntity(id.get()));
+            }, () -> {
+                mc.options.keyShift.setDown(false);
+                check("security-boat-menu-type", currentSession().menu().getType() == registryValue("MENU", "securitycraft:customize_entity")
+                        && field(activeWindow, "apiDefinition") != null);
+                capture("security-boat");
+            }, 8);
+            MachineProbe.controls("security-boat", OwnedDeviceFixture.BOAT);
+            add("security-boat-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
-            add(name + "-return", () -> device.use(mc, origin),
-                    () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> {}, 8);
-            add(name + "-reopen", () -> device.confirm(nativeScreen(), version),
-                    () -> sessions().size() == 1 && device.inserted(sessions().get(0).menu(), mc.player), () -> {
+            add("security-boat-crouch-again", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), () -> {}, 7);
+            add("security-boat-reopen", () -> HostedInput.interact(mc, id.get(), version),
+                    () -> sessions().size() == 1 && OwnedDeviceFixture.editingBoat(sessions().get(0).menu(),
+                            mc.level.getEntity(id.get())) && sessions().get(0).menu().getSlot(36).hasItem(),
+                    () -> mc.options.keyShift.setDown(false), 8);
+            add("security-boat-remove", () -> server(() -> {
+                serverLevel(player()).getEntity(id.get()).discard();
+                return null;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
+            add("security-boat-release", () -> {}, () -> sessions().isEmpty(),
+                    InWorldGameplayHarness::closeWindows, 7);
+        }
+
+        private static void disguisePages() {
+            java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+            addTankInventory("disguise");
+            add("disguise-take", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add("disguise-swap", () -> clickSlot(0, left()), () -> carried() == 1
+                    && SecurityVisit.page(owner.get(), 1) && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("disguise-store", () -> pickPlayer(11), () -> carried() == 0
+                    && mc.player.getInventory().getItem(11).is(Items.OAK_STAIRS), () -> {}, 6);
+            add("disguise-next", () -> clickProjected(new DesktopWindowBounds(-54, 142, 1, 1), -1),
+                    () -> SecurityVisit.page(owner.get(), 2), () -> capture("sc-held-disguise_module-second"), 7);
+            add("disguise-west", () -> clickProjected(new DesktopWindowBounds(-50, 22, 1, 1), -1),
+                    () -> SecurityVisit.edited(owner.get()), () -> capture("sc-held-disguise_module-edited"), 7);
+            add("disguise-previous", () -> clickProjected(new DesktopWindowBounds(-111, 142, 1, 1), -1),
+                    () -> SecurityVisit.page(owner.get(), 1) && SecurityVisit.edited(owner.get()),
+                    () -> capture("sc-held-disguise_module-first"), 7);
+            resizeHostedDevice("disguise", () -> SecurityVisit.edited(owner.get())
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            add("disguise-save", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add("disguise-restore", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && SecurityVisit.restored(sessions().get(0).menu(), mc.player), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("disguise-restored", SecurityVisit.edited(owner.get()));
+                capture("sc-held-disguise_module-restored");
+            }, 9);
+            add("disguise-check", () -> server(() -> SecurityVisit.restored(serverMenu(), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("disguise-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void scannerCrossing() {
+            var visit = new SecurityVisit();
+            var pos = new BlockPos[1];
+            add("scanner-exit", () -> {
+                pos[0] = ((net.minecraft.world.level.block.entity.BlockEntity) field(currentSession().menu(), "be")).getBlockPos();
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add("scanner-enter", () -> server(() -> {
+                visit.enter(player(), pos[0]);
+                return null;
+            }), () -> taskDone() && mc.player.blockPosition().equals(pos[0].east()) && SecurityVisit.scanned(mc.player), () -> {}, 6);
+            add("scanner-leave", () -> server(() -> {
+                visit.leave(player());
+                return null;
+            }), () -> taskDone() && !mc.player.blockPosition().equals(pos[0].east()), () -> {}, 8);
+            add("scanner-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, pos[0])), () -> sessions().size() == 1
+                    && SecurityVisit.confiscated(sessions().get(0).menu(), mc.player), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                capture("sc-storage-confiscated");
+            }, 8);
+            add("scanner-check", () -> server(() -> SecurityVisit.confiscated(serverMenu(), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("scanner-field-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class EquipmentProbe {
+        private static boolean distinctTackleSlots(AbstractContainerMenu menu) {
+            for (int grid = 5; grid < 21; ++grid) {
+                for (int other = 0; other < grid; ++other) {
+                    if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.isSamePhysicalSlot(
+                            menu, menu.getSlot(grid), menu, menu.getSlot(other))) return false;
+                }
+            }
+            return true;
+        }
+
+        private static void tabletTrip(String name) {
+            var trip = new DimNetwork.TabletTrip();
+            var deposit = MachineTransfer.forDevice(EquipmentFixture.TABLET,
+                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+            add(name + "-travel", () -> server(() -> {
+                trip.travel(mc.getSingleplayerServer(), player(), true);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, true)
+                    && DesktopContainerClient.canUseServerSessions(), () -> {}, 20);
+            add(name + "-remote", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                            && trip.balance(mc.player, sessions().get(0).menu(), deposit, false), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-remote-lock", activeSession.menu().getType() == registryValue("MENU", EquipmentFixture.TABLET)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                capture(name + "-nether");
+            }, 9);
+            add(name + "-withdraw", () -> {
+                var point = slotPoint(deposit.slot());
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> trip.balance(mc.player, currentSession().menu(), deposit, true) && carried() == 0,
+                    () -> capture(name + "-withdrawn"), 8);
+            add(name + "-remote-server", () -> server(() -> trip.balance(player(), serverMenu(), deposit, true)
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-remote-balance", Boolean.TRUE.equals(task.join())), 5);
+            // Return with an active window. Dimension cleanup must release the old player's item lease.
+            add(name + "-return", () -> server(() -> {
+                trip.travel(mc.getSingleplayerServer(), player(), false);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, false)
+                    && DesktopContainerClient.canUseServerSessions(), () -> check(name + "-travel-release",
+                            sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()
+                                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 20);
+            add(name + "-settled", () -> server(() -> trip.settled(player(), origin, deposit)
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                            && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                    player(), active -> true)), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-travel-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void equipmentControls(String name, String id, java.util.function.Supplier<BlockPos> position) {
+            if (id.equals(GadgetCharge.STATION)) {
+                var version = VersionInfo.MINECRAFT_VERSION;
+                var laser = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.LASER);
+                add(name + "-uncharged", () -> server(() -> GadgetCharge.empty(player(), laser, version)),
+                        () -> taskDone() && GadgetCharge.empty(mc.player, laser, version),
+                        () -> check(name + "-empty-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-take-laser", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(name + "-install", () -> clickSlot(GadgetCharge.SOCKET, left()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && GadgetCharge.charging(currentSession().menu(), mc.player, laser, version),
+                        () -> capture(name + "-laser"), 10);
+                add(name + "-powered", () -> server(() -> GadgetCharge.charging(serverMenu(), player(), laser, version)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-laser-server", Boolean.TRUE.equals(task.join())), 6);
+                add(name + "-retrieve", () -> {
+                    var point = slotPoint(GadgetCharge.SOCKET);
+                    HostedInput.shiftClick(screen(), version, point[0], point[1]);
+                }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && GadgetCharge.returned(currentSession().menu(), mc.player, laser, version) > 0,
+                        () -> capture(name + "-returned"), 8);
+                add(name + "-delivered", () -> {
+                    int charge = GadgetCharge.returned(currentSession().menu(), mc.player, laser, version);
+                    server(() -> charge > 0 && charge == GadgetCharge.returned(serverMenu(), player(), laser, version));
+                }, InWorldGameplayHarness::taskDone, () -> check(name + "-charge-server", Boolean.TRUE.equals(task.join())), 5);
+                return;
+            }
+            if (id.equals(EquipmentFixture.TACKLE)) {
+                var hook = (net.minecraft.world.item.Item) registryValue("ITEM", EquipmentFixture.HOOK);
+                add(name + "-pick-hook", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(name + "-attach", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && EquipmentFixture.attached(currentSession().menu(), mc.player, hook),
+                        () -> capture(name + "-hook"), 7);
+                add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)
+                                && distinctTackleSlots(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
+                            check(name + "-hook-server", Boolean.TRUE.equals(task.join()));
+                            check(name + "-distinct-storage", distinctTackleSlots(currentSession().menu()));
+                        }, 5);
+                add(name + "-spare", () -> pickPlayer(11), () -> carried() == 1, () -> {}, 6);
+                add(name + "-last-cell", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20),
+                        () -> capture(name + "-last-cell"), 7);
+                add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
+                        () -> EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 5),
+                        () -> capture(name + "-sorted"), 7);
+                add(name + "-sorted-state", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, 5)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-pick-spare", () -> clickSlot(5, left()), () -> carried() == 1, () -> {}, 6);
+                add(name + "-restore", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20), () -> {}, 7);
+                add(name + "-take-last", () -> {
+                    var point = slotPoint(20);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, -1),
+                        () -> capture(name + "-quick-move"), 7);
+                add(name + "-transferred", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, -1)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+                java.util.function.Function<String, net.minecraft.world.item.Item> items =
+                        key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
+                for (var part : EquipmentFixture.Accessory.values()) {
+                    add(name + "-pick-" + part.socket, () -> pickPlayer(part.source), () -> carried() == 1, () -> {}, 6);
+                    add(name + "-attach-" + part.socket, () -> clickSlot(part.socket, left()),
+                            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                    && part.installed(currentSession().menu(), mc.player, items.apply(part.item)), () -> {}, 7);
+                }
+                add(name + "-rig", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            check(name + "-rig-server", Boolean.TRUE.equals(task.join()));
+                            capture(name + "-rigged");
+                        }, 6);
+                add(name + "-lift", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 6);
+                add(name + "-stow", () -> pickPlayer(EquipmentFixture.ROD_SLOT),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && EquipmentFixture.stowed(currentSession().menu(), mc.player, items.apply(EquipmentFixture.ROD)),
+                        () -> capture(name + "-stowed"), 7);
+                add(name + "-hidden", () -> server(() -> EquipmentFixture.stowed(serverMenu(), player(), items.apply(EquipmentFixture.ROD))),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-hidden-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-unpack", () -> pickPlayer(EquipmentFixture.ROD_SLOT), () -> carried() == 1, () -> {}, 6);
+                add(name + "-reinsert", () -> clickSlot(0, left()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && EquipmentFixture.restored(currentSession().menu(), mc.player, items, -1),
+                        () -> capture(name + "-restored"), 8);
+                add(name + "-check-rod", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-rod-server", Boolean.TRUE.equals(task.join())), 6);
+                return;
+            }
+            boolean tank = id.equals(EquipmentFixture.TANK);
+            if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+            boolean network = DimNetwork.applies(VersionInfo.MINECRAFT_VERSION);
+            if (network && !tank) add(name + "-public", () -> server(() ->
+                            DimNetwork.access(serverLevel(), player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-public-server", Boolean.TRUE.equals(task.join())), 5);
+            if (tank) add(name + "-water", () -> server(() -> EquipmentFixture.filled(serverMenu(), player())),
+                    () -> taskDone() && EquipmentFixture.filled(currentSession().menu(), mc.player), () -> {
+                        check(name + "-water-server", Boolean.TRUE.equals(task.join()));
+                        capture(name + "-filled");
+                    }, 8);
+            add(name + "-panel", () -> clickProjected(new DesktopWindowBounds(186, 26, 1, 1), -1), () -> {
+                var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+                return !plan.placements(new DesktopWindowBounds(176, 36, 80, 180)).isEmpty();
+            }, () -> capture(name + "-settings"), 12);
+            if (network) resizeHostedDevice(name, () -> {
+                var drawer = projectedPoint(new DesktopWindowBounds(176, 36, 80, 180), -1);
+                var toggle = projectedPoint(new DesktopWindowBounds(176, 16, 20, 20), -1);
+                var inventory = windowKind("INVENTORY");
+                boolean clear = inventory == null || drawer[0] + 40 <= number(inventory, "x")
+                        || drawer[0] - 40 >= number(inventory, "x") + number(inventory, "width")
+                        || drawer[1] + 90 <= number(inventory, "y")
+                        || drawer[1] - 90 >= number(inventory, "y") + number(inventory, "height");
+                return drawer[0] >= 40 && drawer[0] + 40 <= mc.getWindow().getGuiScaledWidth()
+                        && toggle[1] >= 10 && drawer[1] + 90 <= mc.getWindow().getGuiScaledHeight()
+                        && Math.abs(toggle[0] - drawer[0]) == 30 && toggle[1] == drawer[1] - 100
+                        && clear && (tank || inventory != null && inventoryClearOfActiveWindow())
+                        && currentSession().menu() == activeSession.menu()
+                        && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player));
+            });
+            add(name + "-configure", () -> clickProjected(new DesktopWindowBounds(214, tank ? 195 : 67, 1, 1), -1),
+                    () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu(), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check(name + "-replacement", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", id)
+                                && mc.player.containerMenu == mc.player.inventoryMenu);
+                    }, 9);
+            add(name + "-configured", () -> server(() -> EquipmentFixture.configured(serverMenu(), tank)
+                            && (!tank || EquipmentFixture.filled(serverMenu(), player()))),
+                    () -> taskDone() && EquipmentFixture.configured(currentSession().menu(), tank)
+                            && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player)), () -> {
+                        check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
+                        capture(name + "-changed");
+                    }, 8);
+            if (tank) for (int channel : new int[]{42, 1}) {
+                var step = name + "-channel-" + channel;
+                var version = VersionInfo.MINECRAFT_VERSION;
+                add(step + "-edit", () -> {
+                    clickProjected(new DesktopWindowBounds(214, 105, 1, 1), -1);
+                    var owner = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                    EquipmentFixture.typeChannel(screen(), owner, version, channel);
+                }, () -> true, () -> {}, 5);
+                add(step, () -> clickProjected(new DesktopWindowBounds(214, 127, 1, 1), -1),
+                        () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu()
+                                && EquipmentFixture.channel(sessions().get(0).menu(), mc.player, version, channel), () -> {
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            check(step + "-replacement", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu
+                                    && activeSession.menu().getType() == registryValue("MENU", id));
+                            capture(step);
+                        }, 10);
+                add(step + "-verify", () -> server(() -> EquipmentFixture.channel(serverMenu(), player(), version, channel)),
+                        InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (network && !tank) dimensionalPermissions(name, position);
+            if (network && tank) {
+                add(name + "-pipe", () -> server(() -> {
+                    DimNetwork.connect(serverLevel(), player(), serverMenu(),
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", DimNetwork.PIPE));
+                    return null;
+                }), () -> taskDone() && DimNetwork.empty(currentSession().menu(), mc.player),
+                        () -> capture(name + "-drained"), 10);
+                add(name + "-conserved", () -> server(() -> DimNetwork.transferred(
+                                serverLevel(), player(), serverMenu(), VersionInfo.MINECRAFT_VERSION)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-drained-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (tank) add(name + "-remove", () -> server(() -> EquipmentFixture.removeTank(serverMenu(), player())),
+                    () -> taskDone() && sessions().isEmpty(),
+                    () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void dimensionalPermissions(String name, java.util.function.Supplier<BlockPos> position) {
+            add(name + "-private", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-private-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-transfer-owner", () -> server(() -> DimNetwork.revoke(serverLevel(), player(), serverMenu())),
+                    () -> taskDone() && sessions().isEmpty() && windowSession(activeSession.sessionId()) == null,
+                    () -> check(name + "-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+            add(name + "-denied-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> true, () -> {}, 9);
+            add(name + "-denied-confirm", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                    player(), menu -> true)
+                            && DimNetwork.revoked(serverLevel(), player(), serverLevel().getBlockEntity(position.get()))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-denied-server", Boolean.TRUE.equals(task.join())
+                            && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                            && (nativeScreen() == null || nativeScreen() == screen()) && carried() == 0), 6);
+            add(name + "-restore", () -> server(() -> {
+                DimNetwork.restore(serverLevel().getBlockEntity(position.get()), player());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
+                    && sessions().get(0).sessionId() != activeSession.sessionId() && EquipmentFixture.configured(sessions().get(0).menu(), false),
+                    () -> {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 8);
-        } else {
-            add(name + "-pick-fuel", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
-            add(name + "-ignite", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && device.inserted(currentSession().menu(), mc.player) && !currentSession().menu().getSlot(1).hasItem(),
-                    () -> capture(name + "-lit"), 10);
-            add(name + "-cooked", () -> {}, () -> device.cooked(currentSession().menu(), mc.player),
-                    () -> capture(name + "-cooked"), 6);
+            add(name + "-restored", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-restored-server",
+                            activeWindow != null && Boolean.TRUE.equals(task.join())), 5);
         }
-        add(name + "-verify", () -> server(() -> device.portable()
-                ? device.inserted(serverMenu(), player())
-                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                : device.cooked(serverMenu(), player())), InWorldGameplayHarness::taskDone,
-                () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
-        add(name + "-close", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null, () -> {
-                    check(name + "-session-closed", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
-                    check(name + "-released",
-                            !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-                }, 7);
-        if (!device.portable()) securityGuest(device);
-    }
 
-    // A second server identity owns the device. All use actions still travel through the connected client.
-    private static void securityGuest(KeypadFixture device) {
-        String name = device == null ? "sc-keycard_reader" : device.label;
-        String id = device == null ? "securitycraft:keycard_reader" : device.id;
-        String menu = device == null ? "securitycraft:keycard_setup" : device.menu();
-        String version = VersionInfo.MINECRAFT_VERSION;
-        Runnable open = () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, origin));
-        add(name + "-peer", () -> server(() -> {
-            if (device == null) OwnedDeviceFixture.place(player(), serverLevel(), origin, id,
-                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), version,
-                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-            return SecurityVisit.transfer(serverLevel(), player(), origin);
-        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", id)
-                && mc.player.getMainHandItem().isEmpty(), () -> check(name + "-peer-owner", Boolean.TRUE.equals(task.join())), 9);
-        if (device == null) {
-            add(name + "-unlisted", open, () -> true,
-                    () -> check(name + "-unlisted-blocked", sessions().isEmpty() && nativeScreen() == null
-                            && mc.player.containerMenu == mc.player.inventoryMenu), 10);
-        } else {
-            add(name + "-challenge", open, () -> sessions().isEmpty() && device.prompt(nativeScreen(), false),
-                    () -> capture(name + "-challenge"), 8);
-            add(name + "-passcode", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
-                    && sessions().get(0).menu().getType() == registryValue("MENU", menu)
-                    && device.cooked(sessions().get(0).menu(), mc.player), () -> capture(name + "-passcode"), 8);
-            add(name + "-passcode-close", InWorldGameplayHarness::closeWindows,
-                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        }
-        add(name + "-allow", () -> server(() -> SecurityVisit.list(player(), origin, version,
-                        (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module"), false)),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-allowlisted", Boolean.TRUE.equals(task.join())), 5);
-        add(name + "-allowlisted-open", open, () -> sessions().size() == 1
-                && sessions().get(0).menu().getType() == registryValue("MENU", menu)
-                && (device == null || device.cooked(sessions().get(0).menu(), mc.player)), () -> {
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            check(name + "-peer-open", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
-            capture(name + "-allowed");
-        }, 9);
-        add(name + "-deny", () -> server(() -> {
-            var openMenu = serverMenu();
-            return openMenu.stillValid(player()) && (device == null || device.cooked(openMenu, player()))
-                    && SecurityVisit.list(player(), origin, version,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module"), true)
-                    && !openMenu.stillValid(player());
-        }), () -> taskDone() && sessions().isEmpty(),
-                () -> check(name + "-peer-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
-        add(name + "-denylisted-open", open, () -> true, () -> {}, 10);
-        add(name + "-denied", () -> server(() -> player().containerMenu == player().inventoryMenu
-                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
-                                player(), active -> true)),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-peer-blocked", Boolean.TRUE.equals(task.join())
-                        && sessions().isEmpty() && (nativeScreen() == null || nativeScreen() == screen())
-                        && mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0), 6);
-    }
-
-    private static void securityLectern() {
-        String version = VersionInfo.MINECRAFT_VERSION;
-        var block = (java.util.function.Supplier<net.minecraft.world.level.block.Block>)
-                () -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", SecurityVisit.LECTERN);
-        Runnable use = () -> Landmark.use(mc, origin);
-        add("security-book-place", () -> server(() -> {
-            SecurityVisit.prepareBook(player(), serverLevel(player()), origin, block.get(), version,
-                    InWorldGameplayHarness::command);
-            return null;
-        }), () -> taskDone() && SecurityVisit.loaded(mc.level, origin, block.get(), false)
-                && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), () -> {}, 8);
-        add("security-book-insert", use, () -> SecurityVisit.loaded(mc.level, origin, block.get(), true)
-                && mc.player.getMainHandItem().isEmpty(), () -> {}, 8);
-        add("security-book-open", use, () -> SecurityVisit.reading(nativeScreen(), mc.player, 0), () -> {
-            check("security-book-native", sessions().isEmpty()
-                    && mc.player.containerMenu.getType() == registryValue("MENU", SecurityVisit.LECTERN));
-            capture("security-book");
-        }, 9);
-        add("security-book-page", () -> SecurityVisit.nextPage((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
-                () -> SecurityVisit.reading(nativeScreen(), mc.player, 1), () -> capture("security-book-next"), 7);
-        add("security-book-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
-        add("security-book-reopen", use, () -> sessions().isEmpty() && SecurityVisit.reading(nativeScreen(), mc.player, 1),
-                () -> capture("security-book-restored"), 9);
-        add("security-book-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
-                () -> nativeScreen() == null && SecurityVisit.retrieved(mc.player, mc.level, origin, block.get()), () -> {}, 8);
-        add("security-book-verify", () -> server(() -> SecurityVisit.retrieved(player(), serverLevel(), origin, block.get())),
-                InWorldGameplayHarness::taskDone, () -> check("security-book-server", Boolean.TRUE.equals(task.join())), 5);
-    }
-
-    private static void securityBoat() {
-        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-        String version = VersionInfo.MINECRAFT_VERSION;
-        add("security-boat-spawn", () -> server(() -> {
-            id.set(OwnedDeviceFixture.boat(player(), serverLevel(player()), origin, version,
-                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key)));
-            return null;
-        }), () -> taskDone() && mc.level.getEntity(id.get()) != null
-                && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.TOOL)),
-                () -> {}, 10);
-        add("security-boat-crouch", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isCrouching(), () -> {}, 7);
-        add("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), version), () -> {
-            if (sessions().size() != 1) return false;
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            return activeWindow != null && OwnedDeviceFixture.editingBoat(currentSession().menu(), mc.level.getEntity(id.get()));
-        }, () -> {
-            mc.options.keyShift.setDown(false);
-            check("security-boat-menu-type", currentSession().menu().getType() == registryValue("MENU", "securitycraft:customize_entity")
-                    && field(activeWindow, "apiDefinition") != null);
-            capture("security-boat");
-        }, 8);
-        machineControls("security-boat", OwnedDeviceFixture.BOAT);
-        add("security-boat-close", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
-        add("security-boat-crouch-again", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isCrouching(), () -> {}, 7);
-        add("security-boat-reopen", () -> HostedInput.interact(mc, id.get(), version),
-                () -> sessions().size() == 1 && OwnedDeviceFixture.editingBoat(sessions().get(0).menu(),
-                        mc.level.getEntity(id.get())) && sessions().get(0).menu().getSlot(36).hasItem(),
-                () -> mc.options.keyShift.setDown(false), 8);
-        add("security-boat-remove", () -> server(() -> {
-            serverLevel(player()).getEntity(id.get()).discard();
-            return null;
-        }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
-        add("security-boat-release", () -> {}, () -> sessions().isEmpty(),
-                InWorldGameplayHarness::closeWindows, 7);
-    }
-
-    private static boolean distinctTackleSlots(AbstractContainerMenu menu) {
-        for (int grid = 5; grid < 21; ++grid) {
-            for (int other = 0; other < grid; ++other) {
-                if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.isSamePhysicalSlot(
-                        menu, menu.getSlot(grid), menu, menu.getSlot(other))) return false;
-            }
-        }
-        return true;
-    }
-
-    private static void tabletTrip(String name) {
-        var trip = new DimNetwork.TabletTrip();
-        var deposit = MachineTransfer.forDevice(EquipmentFixture.TABLET,
-                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-        add(name + "-travel", () -> server(() -> {
-            trip.travel(mc.getSingleplayerServer(), player(), true);
-            return null;
-        }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, true)
-                && DesktopContainerClient.canUseServerSessions(), () -> {}, 20);
-        add(name + "-remote", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
-                        && trip.balance(mc.player, sessions().get(0).menu(), deposit, false), () -> {
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            check(name + "-remote-lock", activeSession.menu().getType() == registryValue("MENU", EquipmentFixture.TABLET)
-                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-            capture(name + "-nether");
-        }, 9);
-        add(name + "-withdraw", () -> {
-            var point = slotPoint(deposit.slot());
-            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> trip.balance(mc.player, currentSession().menu(), deposit, true) && carried() == 0,
-                () -> capture(name + "-withdrawn"), 8);
-        add(name + "-remote-server", () -> server(() -> trip.balance(player(), serverMenu(), deposit, true)
-                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-remote-balance", Boolean.TRUE.equals(task.join())), 5);
-        // Return with an active window. Dimension cleanup must release the old player's item lease.
-        add(name + "-return", () -> server(() -> {
-            trip.travel(mc.getSingleplayerServer(), player(), false);
-            return null;
-        }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, false)
-                && DesktopContainerClient.canUseServerSessions(), () -> check(name + "-travel-release",
-                        sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()
-                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 20);
-        add(name + "-settled", () -> server(() -> trip.settled(player(), origin, deposit)
-                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
-                                player(), active -> true)), InWorldGameplayHarness::taskDone,
-                () -> check(name + "-travel-server", Boolean.TRUE.equals(task.join())), 5);
-    }
-
-    private static void equipmentControls(String name, String id, java.util.function.Supplier<BlockPos> position) {
-        if (id.equals(GadgetCharge.STATION)) {
-            var version = VersionInfo.MINECRAFT_VERSION;
-            var laser = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.LASER);
-            add(name + "-uncharged", () -> server(() -> GadgetCharge.empty(player(), laser, version)),
-                    () -> taskDone() && GadgetCharge.empty(mc.player, laser, version),
-                    () -> check(name + "-empty-server", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-take-laser", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
-            add(name + "-install", () -> clickSlot(GadgetCharge.SOCKET, left()),
-                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                            && GadgetCharge.charging(currentSession().menu(), mc.player, laser, version),
-                    () -> capture(name + "-laser"), 10);
-            add(name + "-powered", () -> server(() -> GadgetCharge.charging(serverMenu(), player(), laser, version)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-laser-server", Boolean.TRUE.equals(task.join())), 6);
-            add(name + "-retrieve", () -> {
-                var point = slotPoint(GadgetCharge.SOCKET);
-                HostedInput.shiftClick(screen(), version, point[0], point[1]);
-            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                    && GadgetCharge.returned(currentSession().menu(), mc.player, laser, version) > 0,
-                    () -> capture(name + "-returned"), 8);
-            add(name + "-delivered", () -> {
-                int charge = GadgetCharge.returned(currentSession().menu(), mc.player, laser, version);
-                server(() -> charge > 0 && charge == GadgetCharge.returned(serverMenu(), player(), laser, version));
-            }, InWorldGameplayHarness::taskDone, () -> check(name + "-charge-server", Boolean.TRUE.equals(task.join())), 5);
-            return;
-        }
-        if (id.equals(EquipmentFixture.TACKLE)) {
-            var hook = (net.minecraft.world.item.Item) registryValue("ITEM", EquipmentFixture.HOOK);
-            add(name + "-pick-hook", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
-            add(name + "-attach", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && EquipmentFixture.attached(currentSession().menu(), mc.player, hook),
-                    () -> capture(name + "-hook"), 7);
-            add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)
-                            && distinctTackleSlots(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
-                        check(name + "-hook-server", Boolean.TRUE.equals(task.join()));
-                        check(name + "-distinct-storage", distinctTackleSlots(currentSession().menu()));
-                    }, 5);
-            add(name + "-spare", () -> pickPlayer(11), () -> carried() == 1, () -> {}, 6);
-            add(name + "-last-cell", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20),
-                    () -> capture(name + "-last-cell"), 7);
-            add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
-                    () -> EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 5),
-                    () -> capture(name + "-sorted"), 7);
-            add(name + "-sorted-state", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, 5)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-pick-spare", () -> clickSlot(5, left()), () -> carried() == 1, () -> {}, 6);
-            add(name + "-restore", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20), () -> {}, 7);
-            add(name + "-take-last", () -> {
-                var point = slotPoint(20);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, -1),
-                    () -> capture(name + "-quick-move"), 7);
-            add(name + "-transferred", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, -1)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+        private static void agritechCycle(String name, java.util.function.Supplier<BlockPos> position) {
+            var cycle = AgritechCycle.find(name);
+            if (cycle == null) return;
             java.util.function.Function<String, net.minecraft.world.item.Item> items =
                     key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
-            for (var part : EquipmentFixture.Accessory.values()) {
-                add(name + "-pick-" + part.socket, () -> pickPlayer(part.source), () -> carried() == 1, () -> {}, 6);
-                add(name + "-attach-" + part.socket, () -> clickSlot(part.socket, left()),
-                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                                && part.installed(currentSession().menu(), mc.player, items.apply(part.item)), () -> {}, 7);
+            for (int input : cycle.inputs()) {
+                add(name + "-pick-" + input, () -> pickPlayer(cycle.source(input)), () -> carried() == 1, () -> {}, 5);
+                add(name + "-plant-" + input, () -> clickSlot(input, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(input).getItem().is(items.apply(cycle.input(input))), () -> {}, 6);
             }
-            add(name + "-rig", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
-                    InWorldGameplayHarness::taskDone, () -> {
-                        check(name + "-rig-server", Boolean.TRUE.equals(task.join()));
-                        capture(name + "-rigged");
-                    }, 6);
-            add(name + "-lift", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 6);
-            add(name + "-stow", () -> pickPlayer(EquipmentFixture.ROD_SLOT),
-                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                            && EquipmentFixture.stowed(currentSession().menu(), mc.player, items.apply(EquipmentFixture.ROD)),
-                    () -> capture(name + "-stowed"), 7);
-            add(name + "-hidden", () -> server(() -> EquipmentFixture.stowed(serverMenu(), player(), items.apply(EquipmentFixture.ROD))),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-hidden-server", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-unpack", () -> pickPlayer(EquipmentFixture.ROD_SLOT), () -> carried() == 1, () -> {}, 6);
-            add(name + "-reinsert", () -> clickSlot(0, left()),
-                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                            && EquipmentFixture.restored(currentSession().menu(), mc.player, items, -1),
-                    () -> capture(name + "-restored"), 8);
-            add(name + "-check-rod", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-rod-server", Boolean.TRUE.equals(task.join())), 6);
-            return;
-        }
-        boolean tank = id.equals(EquipmentFixture.TANK);
-        if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
-        boolean network = DimNetwork.applies(VersionInfo.MINECRAFT_VERSION);
-        if (network && !tank) add(name + "-public", () -> server(() ->
-                        DimNetwork.access(serverLevel(), player(), serverMenu(), true)),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-public-server", Boolean.TRUE.equals(task.join())), 5);
-        if (tank) add(name + "-water", () -> server(() -> EquipmentFixture.filled(serverMenu(), player())),
-                () -> taskDone() && EquipmentFixture.filled(currentSession().menu(), mc.player), () -> {
-                    check(name + "-water-server", Boolean.TRUE.equals(task.join()));
-                    capture(name + "-filled");
-                }, 8);
-        add(name + "-panel", () -> clickProjected(new DesktopWindowBounds(186, 26, 1, 1), -1), () -> {
-            var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
-            return !plan.placements(new DesktopWindowBounds(176, 36, 80, 180)).isEmpty();
-        }, () -> capture(name + "-settings"), 12);
-        if (network) resizeHostedDevice(name, () -> {
-            var drawer = projectedPoint(new DesktopWindowBounds(176, 36, 80, 180), -1);
-            var toggle = projectedPoint(new DesktopWindowBounds(176, 16, 20, 20), -1);
-            var inventory = windowKind("INVENTORY");
-            boolean clear = inventory == null || drawer[0] + 40 <= number(inventory, "x")
-                    || drawer[0] - 40 >= number(inventory, "x") + number(inventory, "width")
-                    || drawer[1] + 90 <= number(inventory, "y")
-                    || drawer[1] - 90 >= number(inventory, "y") + number(inventory, "height");
-            return drawer[0] >= 40 && drawer[0] + 40 <= mc.getWindow().getGuiScaledWidth()
-                    && toggle[1] >= 10 && drawer[1] + 90 <= mc.getWindow().getGuiScaledHeight()
-                    && Math.abs(toggle[0] - drawer[0]) == 30 && toggle[1] == drawer[1] - 100
-                    && clear && (tank || inventory != null && inventoryClearOfActiveWindow())
-                    && currentSession().menu() == activeSession.menu()
-                    && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player));
-        });
-        add(name + "-configure", () -> clickProjected(new DesktopWindowBounds(214, tank ? 195 : 67, 1, 1), -1),
-                () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu(), () -> {
-                    activeSession = sessions().get(0);
-                    activeWindow = windowSession(activeSession.sessionId());
-                    check(name + "-replacement", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", id)
-                            && mc.player.containerMenu == mc.player.inventoryMenu);
-                }, 9);
-        add(name + "-configured", () -> server(() -> EquipmentFixture.configured(serverMenu(), tank)
-                        && (!tank || EquipmentFixture.filled(serverMenu(), player()))),
-                () -> taskDone() && EquipmentFixture.configured(currentSession().menu(), tank)
-                        && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player)), () -> {
-                    check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
-                    capture(name + "-changed");
-                }, 8);
-        if (tank) for (int channel : new int[]{42, 1}) {
-            var step = name + "-channel-" + channel;
-            var version = VersionInfo.MINECRAFT_VERSION;
-            add(step + "-edit", () -> {
-                clickProjected(new DesktopWindowBounds(214, 105, 1, 1), -1);
-                var owner = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
-                EquipmentFixture.typeChannel(screen(), owner, version, channel);
-            }, () -> true, () -> {}, 5);
-            add(step, () -> clickProjected(new DesktopWindowBounds(214, 127, 1, 1), -1),
-                    () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu()
-                            && EquipmentFixture.channel(sessions().get(0).menu(), mc.player, version, channel), () -> {
-                        activeSession = sessions().get(0);
-                        activeWindow = windowSession(activeSession.sessionId());
-                        check(step + "-replacement", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu
-                                && activeSession.menu().getType() == registryValue("MENU", id));
-                        capture(step);
-                    }, 10);
-            add(step + "-verify", () -> server(() -> EquipmentFixture.channel(serverMenu(), player(), version, channel)),
-                    InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 6);
-        }
-        if (network && !tank) dimensionalPermissions(name, position);
-        if (network && tank) {
-            add(name + "-pipe", () -> server(() -> {
-                DimNetwork.connect(serverLevel(), player(), serverMenu(),
-                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", DimNetwork.PIPE));
+            add(name + "-power", () -> server(() -> {
+                cycle.start(player(), serverMenu(), key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key), items);
                 return null;
-            }), () -> taskDone() && DimNetwork.empty(currentSession().menu(), mc.player),
-                    () -> capture(name + "-drained"), 10);
-            add(name + "-conserved", () -> server(() -> DimNetwork.transferred(
-                            serverLevel(), player(), serverMenu(), VersionInfo.MINECRAFT_VERSION)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-drained-server", Boolean.TRUE.equals(task.join())), 6);
-        }
-        if (tank) add(name + "-remove", () -> server(() -> EquipmentFixture.removeTank(serverMenu(), player())),
-                () -> taskDone() && sessions().isEmpty(),
-                () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
-    }
-
-    private static void dimensionalPermissions(String name, java.util.function.Supplier<BlockPos> position) {
-        add(name + "-private", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-private-server", Boolean.TRUE.equals(task.join())), 5);
-        add(name + "-transfer-owner", () -> server(() -> DimNetwork.revoke(serverLevel(), player(), serverMenu())),
-                () -> taskDone() && sessions().isEmpty() && windowSession(activeSession.sessionId()) == null,
-                () -> check(name + "-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
-        add(name + "-denied-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, position.get())), () -> true, () -> {}, 9);
-        add(name + "-denied-confirm", () -> server(() -> player().containerMenu == player().inventoryMenu
-                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
-                                player(), menu -> true)
-                        && DimNetwork.revoked(serverLevel(), player(), serverLevel().getBlockEntity(position.get()))),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-denied-server", Boolean.TRUE.equals(task.join())
-                        && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
-                        && (nativeScreen() == null || nativeScreen() == screen()) && carried() == 0), 6);
-        add(name + "-restore", () -> server(() -> {
-            DimNetwork.restore(serverLevel().getBlockEntity(position.get()), player());
-            return null;
-        }), InWorldGameplayHarness::taskDone, () -> {}, 6);
-        add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
-                && sessions().get(0).sessionId() != activeSession.sessionId() && EquipmentFixture.configured(sessions().get(0).menu(), false),
-                () -> {
+            }), () -> taskDone() && cycle.running(currentSession().menu()), () -> capture(name + "-running"), 6);
+            var recipe = cycle.recipe(VersionInfo.MINECRAFT_VERSION);
+            if (recipe != null) {
+                add(name + "-recipe", () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(recipe.x(), recipe.y(), 1, 1), -1);
+                    // The basic planter compares exact doubles, including y == 71.
+                    HostedInput.click(screen(), VersionInfo.MINECRAFT_VERSION, Math.floor(point[0]), Math.floor(point[1]));
+                }, () -> recipe.selected(nativeScreen()), () -> {
+                    check(name + "-jei-category", recipe.selected(nativeScreen()));
+                    capture(name + "-jei");
+                }, 9);
+                add(name + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                        () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
+                        () -> check(name + "-jei-returned", windowSession(activeSession.sessionId()) == activeWindow
+                                && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
+            }
+            int[] amount = new int[1];
+            add(name + "-work", () -> {}, () -> cycle.completed(currentSession().menu(), items), () -> {
+                amount[0] = cycle.output(currentSession().menu(), items);
+                capture(name + "-finished");
+            }, 6);
+            add(name + "-yield", () -> server(() -> cycle.verified(player(), serverMenu(), items, amount[0])),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-cycle-server", Boolean.TRUE.equals(task.join())), 5);
+            if (cycle == AgritechCycle.SPREADER) return;
+            if (cycle == AgritechCycle.SILO) {
+                add(name + "-close-full", () -> clickWindowControl(activeWindow, "CLOSE"),
+                        () -> sessions().isEmpty() && carried() == 0, () -> {}, 7);
+                add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
+                        && sessions().get(0).sessionId() != activeSession.sessionId()
+                        && sessions().get(0).menu().getType() == activeSession.menu().getType()
+                        && cycle.output(sessions().get(0).menu(), items) == amount[0], () -> {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
-                }, 8);
-        add(name + "-restored", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-restored-server",
-                        activeWindow != null && Boolean.TRUE.equals(task.join())), 5);
+                    check(name + "-module-retained", currentSession().menu().getSlot(99).getItem()
+                            .is(items.apply("agritechevolved:rm_mk1")));
+                    capture(name + "-reopened");
+                }, 9);
+            }
+            add(name + "-quick", () -> {
+                var point = slotPoint(cycle.productSlot(currentSession().menu(), items));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && cycle.collected(mc.player, currentSession().menu(), items, amount[0]),
+                    () -> capture(name + "-collected"), 8);
+            add(name + "-quick-authority", () -> server(() -> cycle.collected(player(), serverMenu(), items, amount[0])),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-quick-server", Boolean.TRUE.equals(task.join())), 6);
+        }
     }
 
     private static void witcheryOven() {
@@ -16406,257 +16527,142 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("cov-ash-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
-    private static void agritechCycle(String name, java.util.function.Supplier<BlockPos> position) {
-        var cycle = AgritechCycle.find(name);
-        if (cycle == null) return;
-        java.util.function.Function<String, net.minecraft.world.item.Item> items =
-                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
-        for (int input : cycle.inputs()) {
-            add(name + "-pick-" + input, () -> pickPlayer(cycle.source(input)), () -> carried() == 1, () -> {}, 5);
-            add(name + "-plant-" + input, () -> clickSlot(input, left()), () -> carried() == 0
-                    && currentSession().menu().getSlot(input).getItem().is(items.apply(cycle.input(input))), () -> {}, 6);
-        }
-        add(name + "-power", () -> server(() -> {
-            cycle.start(player(), serverMenu(), key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key), items);
-            return null;
-        }), () -> taskDone() && cycle.running(currentSession().menu()), () -> capture(name + "-running"), 6);
-        var recipe = cycle.recipe(VersionInfo.MINECRAFT_VERSION);
-        if (recipe != null) {
-            add(name + "-recipe", () -> {
-                var point = projectedPoint(new DesktopWindowBounds(recipe.x(), recipe.y(), 1, 1), -1);
-                // The basic planter compares exact doubles, including y == 71.
-                HostedInput.click(screen(), VersionInfo.MINECRAFT_VERSION, Math.floor(point[0]), Math.floor(point[1]));
-            }, () -> recipe.selected(nativeScreen()), () -> {
-                check(name + "-jei-category", recipe.selected(nativeScreen()));
-                capture(name + "-jei");
-            }, 9);
-            add(name + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                    () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
-                    () -> check(name + "-jei-returned", windowSession(activeSession.sessionId()) == activeWindow
-                            && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
-        }
-        int[] amount = new int[1];
-        add(name + "-work", () -> {}, () -> cycle.completed(currentSession().menu(), items), () -> {
-            amount[0] = cycle.output(currentSession().menu(), items);
-            capture(name + "-finished");
-        }, 6);
-        add(name + "-yield", () -> server(() -> cycle.verified(player(), serverMenu(), items, amount[0])),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-cycle-server", Boolean.TRUE.equals(task.join())), 5);
-        if (cycle == AgritechCycle.SPREADER) return;
-        if (cycle == AgritechCycle.SILO) {
-            add(name + "-close-full", () -> clickWindowControl(activeWindow, "CLOSE"),
-                    () -> sessions().isEmpty() && carried() == 0, () -> {}, 7);
-            add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
-                    && sessions().get(0).sessionId() != activeSession.sessionId()
-                    && sessions().get(0).menu().getType() == activeSession.menu().getType()
-                    && cycle.output(sessions().get(0).menu(), items) == amount[0], () -> {
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
-                check(name + "-module-retained", currentSession().menu().getSlot(99).getItem()
-                        .is(items.apply("agritechevolved:rm_mk1")));
-                capture(name + "-reopened");
-            }, 9);
-        }
-        add(name + "-quick", () -> {
-            var point = slotPoint(cycle.productSlot(currentSession().menu(), items));
-            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> carried() == 0 && cycle.collected(mc.player, currentSession().menu(), items, amount[0]),
-                () -> capture(name + "-collected"), 8);
-        add(name + "-quick-authority", () -> server(() -> cycle.collected(player(), serverMenu(), items, amount[0])),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-quick-server", Boolean.TRUE.equals(task.join())), 6);
-    }
-
-    private static void machineControls(String name, String id) {
-        if (name.startsWith("ate-capacitor_tier")) {
-            int tier = Integer.parseInt(name.substring("ate-capacitor_tier".length()));
-            add(name + "-fuel", () -> server(() -> {
-                AgritechCapacitor.fuel(player(), serverMenu(),
-                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", AgritechCapacitor.BURNER),
-                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", AgritechCapacitor.FUEL)));
-                return null;
-            }), () -> taskDone() && AgritechCapacitor.charging(currentSession().menu(), tier),
-                    () -> capture(name + "-active"), 10);
-            add(name + "-verify", () -> server(() -> AgritechCapacitor.charging(serverMenu(), tier)),
-                    InWorldGameplayHarness::taskDone, () -> {
+    private static final class MachineProbe {
+        private static void controls(String name, String id) {
+            if (name.startsWith("ate-capacitor_tier")) {
+                int tier = Integer.parseInt(name.substring("ate-capacitor_tier".length()));
+                add(name + "-fuel", () -> server(() -> {
+                    AgritechCapacitor.fuel(player(), serverMenu(),
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", AgritechCapacitor.BURNER),
+                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", AgritechCapacitor.FUEL)));
+                    return null;
+                }), () -> taskDone() && AgritechCapacitor.charging(currentSession().menu(), tier),
+                        () -> capture(name + "-active"), 10);
+                add(name + "-verify", () -> server(() -> AgritechCapacitor.charging(serverMenu(), tier)),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            check(name + "-server", Boolean.TRUE.equals(task.join()));
+                            check(name + "-client", AgritechCapacitor.charging(currentSession().menu(), tier));
+                        }, 6);
+                return;
+            }
+            if (name.equals("sc-laser_block")) {
+                add(name + "-down", () -> clickProjected(new DesktopWindowBounds(50, 35, 1, 1), -1),
+                        () -> OwnedDeviceFixture.downDisabled(currentSession().menu(), false),
+                        () -> capture(name + "-active"), 8);
+                add(name + "-verify", () -> server(() -> OwnedDeviceFixture.downDisabled(serverMenu(), true)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+                return;
+            }
+            var transfer = MachineTransfer.forMenu(name, id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+            if (transfer == null) return;
+            addTankInventory(name);
+            add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
+            if (name.equals("ate-silo")) {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    add(name + "-handler", () -> server(() -> {
+                        var menu = serverMenu();
+                        var inventory = field(field(menu, "blockEntity"), "inventory");
+                        for (int i = 36; i <= 99; i++) {
+                            var cell = menu.getSlot(i);
+                            if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(menu, cell) != inventory
+                                    || com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalIndex(menu, cell) != i - 36)
+                                return false;
+                        }
+                        return true;
+                    }), InWorldGameplayHarness::taskDone, () -> check(name + "-identity", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-output", () -> clickSlot(98, left()),
+                        () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> check(name + "-output-protected", !currentSession().menu().getSlot(98).hasItem()), 5);
+            }
+            add(name + "-insert", () -> clickSlot(transfer.slot(), left()),
+                    () -> transfer.delivered(currentSession().menu()), () -> {}, 8);
+            if (transfer.sample()) {
+                add(name + "-return", () -> pickPlayer(9), () -> carried() == 0
+                        && transfer.complete(currentSession().menu(), mc.player), () -> {}, 7);
+            }
+            if (name.equals("sc-keycard_reader")) {
+                add(name + "-link", () -> clickProjected(new DesktopWindowBounds(43, 136, 1, 1), -1),
+                        () -> transfer.linked(currentSession().menu()), () -> {}, 9);
+            }
+            if (name.equals(OwnedDeviceFixture.STORAGE)) {
+                var lens = (net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.LENS);
+                add(name + "-take-lens", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(name + "-fit", () -> clickSlot(37, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(37).getItem().is(lens), () -> {}, 7);
+                add(name + "-collect", () -> clickSlot(36, left()), () -> carried() == 2, () -> {}, 6);
+                add(name + "-stash", () -> pickPlayer(11),
+                        () -> OwnedDeviceFixture.collected(currentSession().menu(), mc.player, lens), () -> {}, 6);
+                add(name + "-verify-storage", () -> server(() -> OwnedDeviceFixture.collected(serverMenu(), player(), lens)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-stored", Boolean.TRUE.equals(task.join())), 5);
+            }
+            add(name + "-verify", () -> server(() -> transfer.complete(serverMenu(), player())
+                            && (!name.equals("sc-keycard_reader") || transfer.linked(serverMenu()))
+                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
                         check(name + "-server", Boolean.TRUE.equals(task.join()));
-                        check(name + "-client", AgritechCapacitor.charging(currentSession().menu(), tier));
-                    }, 6);
-            return;
-        }
-        if (name.equals("sc-laser_block")) {
-            add(name + "-down", () -> clickProjected(new DesktopWindowBounds(50, 35, 1, 1), -1),
-                    () -> OwnedDeviceFixture.downDisabled(currentSession().menu(), false),
-                    () -> capture(name + "-active"), 8);
-            add(name + "-verify", () -> server(() -> OwnedDeviceFixture.downDisabled(serverMenu(), true)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
-            return;
-        }
-        var transfer = MachineTransfer.forMenu(name, id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-        if (transfer == null) return;
-        addTankInventory(name);
-        add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
-        if (name.equals("ate-silo")) {
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                add(name + "-handler", () -> server(() -> {
+                        check(name + "-client", transfer.complete(currentSession().menu(), mc.player) && carried() == 0);
+                        capture(name + "-active");
+                    }, 8);
+            if (name.equals("sc-keycard_reader")) {
+                var grant = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module");
+                var deny = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module");
+                add(name + "-guest", () -> server(() -> OwnedDeviceFixture.readerGuest(
+                                player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, grant, false)),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(name + "-guest-allowed", Boolean.TRUE.equals(task.join()) && !sessions().isEmpty()), 6);
+                add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.readerGuest(
+                                player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, deny, true)),
+                        () -> taskDone() && sessions().isEmpty(),
+                        () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
+                add(name + "-return-card", () -> server(() -> player().getInventory().countItem(transfer.item()) == 1
+                                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(name + "-returned", Boolean.TRUE.equals(task.join())
+                                && mc.player.getInventory().countItem(transfer.item()) == 1), 5);
+            }
+            if (name.equals("sc-projector")) {
+                add(name + "-replace", () -> server(() -> OwnedDeviceFixture.replace(player(), serverMenu())),
+                        () -> taskDone() && sessions().isEmpty(),
+                        () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (name.equals(OwnedDeviceFixture.WALLS)) {
+                java.util.function.IntPredicate materials = count -> {
+                    var owner = field(field(activeWindow, "apiState"), "screen");
+                    return ((int[]) field(owner, "materialCounts"))[0] == count
+                            && number(owner, "wallsStillNeeded") == number(owner, "wallsNeededOverall") - count;
+                };
+                add(name + "-deposited-count", () -> {}, () -> materials.test(transfer.count()),
+                        () -> check(name + "-materials-deposited", materials.test(transfer.count())), 5);
+                add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
+                        () -> OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, false),
+                        () -> capture(name + "-sorted"), 7);
+                add(name + "-sorted-state", () -> server(() -> {
                     var menu = serverMenu();
-                    var inventory = field(field(menu, "blockEntity"), "inventory");
-                    for (int i = 36; i <= 99; i++) {
-                        var cell = menu.getSlot(i);
-                        if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(menu, cell) != inventory
-                                || com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalIndex(menu, cell) != i - 36)
-                            return false;
-                    }
-                    return true;
-                }), InWorldGameplayHarness::taskDone, () -> check(name + "-identity", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-output", () -> clickSlot(98, left()),
-                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(),
-                    () -> check(name + "-output-protected", !currentSession().menu().getSlot(98).hasItem()), 5);
+                    return OwnedDeviceFixture.walls(menu, player(), transfer, false)
+                            && com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(
+                                    menu, menu.getSlot(36)) == field(menu, "be");
+                }),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-move", () -> {
+                    var point = slotPoint(36);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, true), () -> {}, 7);
+                add(name + "-moved-state", () -> server(() -> OwnedDeviceFixture.walls(serverMenu(), player(), transfer, true)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-returned-count", () -> {}, () -> materials.test(0),
+                        () -> check(name + "-materials-returned", materials.test(0)), 5);
+            }
+            if (name.equals(OwnedDeviceFixture.STORAGE)) SecurityProbe.scannerCrossing();
+            if (OwnedDeviceFixture.storage(name))
+                add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
+                        () -> taskDone() && sessions().isEmpty(),
+                        () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
+            if (name.equals("sc-inventory_scanner") &&
+                    (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
+                addCatalogSample("scanner-sample", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(1),
+                        menu -> transfer.delivered(menu) && !menu.getSlot(1).hasItem(),
+                        menu -> transfer.delivered(menu) && catalogSample(menu, 1, Items.CRAFTING_TABLE));
+            }
         }
-        add(name + "-insert", () -> clickSlot(transfer.slot(), left()),
-                () -> transfer.delivered(currentSession().menu()), () -> {}, 8);
-        if (transfer.sample()) {
-            add(name + "-return", () -> pickPlayer(9), () -> carried() == 0
-                    && transfer.complete(currentSession().menu(), mc.player), () -> {}, 7);
-        }
-        if (name.equals("sc-keycard_reader")) {
-            add(name + "-link", () -> clickProjected(new DesktopWindowBounds(43, 136, 1, 1), -1),
-                    () -> transfer.linked(currentSession().menu()), () -> {}, 9);
-        }
-        if (name.equals(OwnedDeviceFixture.STORAGE)) {
-            var lens = (net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.LENS);
-            add(name + "-take-lens", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
-            add(name + "-fit", () -> clickSlot(37, left()), () -> carried() == 0
-                    && currentSession().menu().getSlot(37).getItem().is(lens), () -> {}, 7);
-            add(name + "-collect", () -> clickSlot(36, left()), () -> carried() == 2, () -> {}, 6);
-            add(name + "-stash", () -> pickPlayer(11),
-                    () -> OwnedDeviceFixture.collected(currentSession().menu(), mc.player, lens), () -> {}, 6);
-            add(name + "-verify-storage", () -> server(() -> OwnedDeviceFixture.collected(serverMenu(), player(), lens)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-stored", Boolean.TRUE.equals(task.join())), 5);
-        }
-        add(name + "-verify", () -> server(() -> transfer.complete(serverMenu(), player())
-                        && (!name.equals("sc-keycard_reader") || transfer.linked(serverMenu()))
-                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
-                    check(name + "-server", Boolean.TRUE.equals(task.join()));
-                    check(name + "-client", transfer.complete(currentSession().menu(), mc.player) && carried() == 0);
-                    capture(name + "-active");
-                }, 8);
-        if (name.equals("sc-keycard_reader")) {
-            var grant = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:whitelist_module");
-            var deny = (net.minecraft.world.item.Item) registryValue("ITEM", "securitycraft:blacklist_module");
-            add(name + "-guest", () -> server(() -> OwnedDeviceFixture.readerGuest(
-                            player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, grant, false)),
-                    InWorldGameplayHarness::taskDone,
-                    () -> check(name + "-guest-allowed", Boolean.TRUE.equals(task.join()) && !sessions().isEmpty()), 6);
-            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.readerGuest(
-                            player(), serverMenu(), VersionInfo.MINECRAFT_VERSION, deny, true)),
-                    () -> taskDone() && sessions().isEmpty(),
-                    () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
-            add(name + "-return-card", () -> server(() -> player().getInventory().countItem(transfer.item()) == 1
-                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
-                    () -> check(name + "-returned", Boolean.TRUE.equals(task.join())
-                            && mc.player.getInventory().countItem(transfer.item()) == 1), 5);
-        }
-        if (name.equals("sc-projector")) {
-            add(name + "-replace", () -> server(() -> OwnedDeviceFixture.replace(player(), serverMenu())),
-                    () -> taskDone() && sessions().isEmpty(),
-                    () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
-        }
-        if (name.equals(OwnedDeviceFixture.WALLS)) {
-            java.util.function.IntPredicate materials = count -> {
-                var owner = field(field(activeWindow, "apiState"), "screen");
-                return ((int[]) field(owner, "materialCounts"))[0] == count
-                        && number(owner, "wallsStillNeeded") == number(owner, "wallsNeededOverall") - count;
-            };
-            add(name + "-deposited-count", () -> {}, () -> materials.test(transfer.count()),
-                    () -> check(name + "-materials-deposited", materials.test(transfer.count())), 5);
-            add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
-                    () -> OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, false),
-                    () -> capture(name + "-sorted"), 7);
-            add(name + "-sorted-state", () -> server(() -> {
-                var menu = serverMenu();
-                return OwnedDeviceFixture.walls(menu, player(), transfer, false)
-                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(
-                                menu, menu.getSlot(36)) == field(menu, "be");
-            }),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-move", () -> {
-                var point = slotPoint(36);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, true), () -> {}, 7);
-            add(name + "-moved-state", () -> server(() -> OwnedDeviceFixture.walls(serverMenu(), player(), transfer, true)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
-            add(name + "-returned-count", () -> {}, () -> materials.test(0),
-                    () -> check(name + "-materials-returned", materials.test(0)), 5);
-        }
-        if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing();
-        if (OwnedDeviceFixture.storage(name))
-            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
-                    () -> taskDone() && sessions().isEmpty(),
-                    () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
-        if (name.equals("sc-inventory_scanner") &&
-                (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
-            addCatalogSample("scanner-sample", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(1),
-                    menu -> transfer.delivered(menu) && !menu.getSlot(1).hasItem(),
-                    menu -> transfer.delivered(menu) && catalogSample(menu, 1, Items.CRAFTING_TABLE));
-        }
-    }
-
-    private static void disguisePages() {
-        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
-        addTankInventory("disguise");
-        add("disguise-take", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
-        add("disguise-swap", () -> clickSlot(0, left()), () -> carried() == 1
-                && SecurityVisit.page(owner.get(), 1) && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-        add("disguise-store", () -> pickPlayer(11), () -> carried() == 0
-                && mc.player.getInventory().getItem(11).is(Items.OAK_STAIRS), () -> {}, 6);
-        add("disguise-next", () -> clickProjected(new DesktopWindowBounds(-54, 142, 1, 1), -1),
-                () -> SecurityVisit.page(owner.get(), 2), () -> capture("sc-held-disguise_module-second"), 7);
-        add("disguise-west", () -> clickProjected(new DesktopWindowBounds(-50, 22, 1, 1), -1),
-                () -> SecurityVisit.edited(owner.get()), () -> capture("sc-held-disguise_module-edited"), 7);
-        add("disguise-previous", () -> clickProjected(new DesktopWindowBounds(-111, 142, 1, 1), -1),
-                () -> SecurityVisit.page(owner.get(), 1) && SecurityVisit.edited(owner.get()),
-                () -> capture("sc-held-disguise_module-first"), 7);
-        resizeHostedDevice("disguise", () -> SecurityVisit.edited(owner.get())
-                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-        add("disguise-save", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        add("disguise-restore", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                () -> sessions().size() == 1 && SecurityVisit.restored(sessions().get(0).menu(), mc.player), () -> {
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            check("disguise-restored", SecurityVisit.edited(owner.get()));
-            capture("sc-held-disguise_module-restored");
-        }, 9);
-        add("disguise-check", () -> server(() -> SecurityVisit.restored(serverMenu(), player())),
-                InWorldGameplayHarness::taskDone, () -> check("disguise-server", Boolean.TRUE.equals(task.join())), 6);
-    }
-
-    private static void scannerCrossing() {
-        var visit = new SecurityVisit();
-        var pos = new BlockPos[1];
-        add("scanner-exit", () -> {
-            pos[0] = ((net.minecraft.world.level.block.entity.BlockEntity) field(currentSession().menu(), "be")).getBlockPos();
-            closeWindows();
-        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        add("scanner-enter", () -> server(() -> {
-            visit.enter(player(), pos[0]);
-            return null;
-        }), () -> taskDone() && mc.player.blockPosition().equals(pos[0].east()) && SecurityVisit.scanned(mc.player), () -> {}, 6);
-        add("scanner-leave", () -> server(() -> {
-            visit.leave(player());
-            return null;
-        }), () -> taskDone() && !mc.player.blockPosition().equals(pos[0].east()), () -> {}, 8);
-        add("scanner-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, pos[0])), () -> sessions().size() == 1
-                && SecurityVisit.confiscated(sessions().get(0).menu(), mc.player), () -> {
-            activeSession = sessions().get(0);
-            activeWindow = windowSession(activeSession.sessionId());
-            capture("sc-storage-confiscated");
-        }, 8);
-        add("scanner-check", () -> server(() -> SecurityVisit.confiscated(serverMenu(), player())),
-                InWorldGameplayHarness::taskDone, () -> check("scanner-field-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void forceMachine(String label, String id) {
@@ -29332,84 +29338,104 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void heartWear(String name, String id) {
-        String version = VersionInfo.MINECRAFT_VERSION;
-        var wear = new HeartFixture.Wear();
-        add(name + "-accessory", () -> server(() -> {
-            wear.prepare(player(), (net.minecraft.world.item.Item) registryValue("ITEM", id));
-            mtSync();
-            return null;
-        }), () -> taskDone() && wear.ready(mc.player), () -> {}, 7);
-        add(name + "-inventory", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null
-                && windowKind("INVENTORY") != null, () -> {}, 8);
-        add(name + "-curios", () -> equipmentKey("KEY_G"), () -> curiosSession() != null,
-                InWorldGameplayHarness::curiosActivate, 9);
-        for (boolean equip : new boolean[]{true, false}) {
-            String action = name + (equip ? "-wear" : "-remove");
-            Runnable slot = () -> clickSlot(wear.socket(currentSession().menu(), version).index, left());
-            Runnable bag = () -> accessoryPlayerClick(9, left());
-            add(action + "-take", equip ? bag : slot, () -> carried() == 1, () -> {}, 5);
-            add(action + "-put", equip ? slot : bag, () -> carried() == 0
-                    && wear.verified(mc.player, currentSession().menu(), version, equip),
-                    () -> { if (equip) capture("worn-" + name); }, 9);
-            add(action + "-health", () -> server(() -> wear.verified(player(), serverMenu(), version, equip)),
-                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+    private static final class HeartProbe {
+        private static void heartCombat(String label, HeartFixture.Combat weapon, boolean loaded) {
+            String name = "combat-" + label + (loaded ? "-socketed" : "-empty");
+            add(name + "-prepare", () -> server(() -> {
+                weapon.prepare(mc.getSingleplayerServer(), player());
+                return null;
+            }), () -> taskDone() && weapon.ready(mc), () -> {}, 5);
+            // Full bow draw or blade cooldown, with ordinary game ticks.
+            add(name + "-aim", () -> weapon.aim(mc), () -> weapon.aimed(mc), () -> capture(name), 24);
+            add(name + "-attack", () -> weapon.attack(mc), () -> weapon.hit(mc), () -> {}, 5);
+            add(name + "-verify", () -> server(() -> {
+                weapon.verify(player(), loaded);
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> {
+                mc.player.setXRot(-65);
+                check(name + "-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty());
+            }, 6);
         }
-        add(name + "-curios-close", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null && wear.ready(mc.player), () -> {}, 7);
-    }
 
-    private static void heartOffhand() {
-        add("bhc-two-amulets", () -> server(() -> {
-            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:heart_amulet");
-            player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
-            player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(item));
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "bhc:heart_amulet")
-            && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getOffhandItem()), () -> {}, 7);
-        add("bhc-offhand-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND),
-            () -> sessions().size() == 1, () -> check("bhc-offhand-client",
-                sessions().get(0).menu().getType() == registryValue("MENU", "bhc:heart_amulet")
-                && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)
-                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 9);
-        add("bhc-offhand-check", () -> server(() ->
-                com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)
-                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-            InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-server", Boolean.TRUE.equals(task.join())), 4);
-        add("bhc-offhand-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
-        add("bhc-offhand-release", () -> server(() ->
-                !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)),
-            InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-released", Boolean.TRUE.equals(task.join())
-                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)), 6);
-    }
+        private static void heartWear(String name, String id) {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var wear = new HeartFixture.Wear();
+            add(name + "-accessory", () -> server(() -> {
+                wear.prepare(player(), (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                mtSync();
+                return null;
+            }), () -> taskDone() && wear.ready(mc.player), () -> {}, 7);
+            add(name + "-inventory", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null
+                    && windowKind("INVENTORY") != null, () -> {}, 8);
+            add(name + "-curios", () -> equipmentKey("KEY_G"), () -> curiosSession() != null,
+                    InWorldGameplayHarness::curiosActivate, 9);
+            for (boolean equip : new boolean[]{true, false}) {
+                String action = name + (equip ? "-wear" : "-remove");
+                Runnable slot = () -> clickSlot(wear.socket(currentSession().menu(), version).index, left());
+                Runnable bag = () -> accessoryPlayerClick(9, left());
+                add(action + "-take", equip ? bag : slot, () -> carried() == 1, () -> {}, 5);
+                add(action + "-put", equip ? slot : bag, () -> carried() == 0
+                        && wear.verified(mc.player, currentSession().menu(), version, equip),
+                        () -> { if (equip) capture("worn-" + name); }, 9);
+                add(action + "-health", () -> server(() -> wear.verified(player(), serverMenu(), version, equip)),
+                        InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            add(name + "-curios-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null && wear.ready(mc.player), () -> {}, 7);
+        }
 
-    private static void bladeSourceSwitch() {
-        // Legacy BHC serializes the menu into the active hand in removed().
-        // Keep the opening blade in slot zero, select an unrelated stack, then
-        // close and verify that only the blade received the heart NBT.
-        add("bhc-sentinel", () -> server(() -> {
-            if (hudSelected(player().getInventory()) != 0)
-                throw new IllegalStateException("Expected the opening blade in slot zero");
-            player().getInventory().setItem(1, new ItemStack(Items.STONE));
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(1).is(Items.STONE), () -> {}, 6);
-        add("bhc-switch-hand", () -> call(screen(), "selectHotbarSlot", 1),
-            () -> mc.player.getMainHandItem().is(Items.STONE), () -> hudServerSelected("bhc-stone", 1), 6);
-    }
+        private static void heartOffhand() {
+            add("bhc-two-amulets", () -> server(() -> {
+                var item = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:heart_amulet");
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
+                player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(item));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "bhc:heart_amulet")
+                && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getOffhandItem()), () -> {}, 7);
+            add("bhc-offhand-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND),
+                () -> sessions().size() == 1, () -> check("bhc-offhand-client",
+                    sessions().get(0).menu().getType() == registryValue("MENU", "bhc:heart_amulet")
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 9);
+            add("bhc-offhand-check", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-server", Boolean.TRUE.equals(task.join())), 4);
+            add("bhc-offhand-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add("bhc-offhand-release", () -> server(() ->
+                    !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)),
+                InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-released", Boolean.TRUE.equals(task.join())
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)), 6);
+        }
 
-    private static void bladeSourceRestore() {
-        add("bhc-check-sentinel", () -> server(() -> ItemStack.matches(player().getMainHandItem(),
-                new ItemStack(Items.STONE)) && !com.salts_inventory_update.api.desktop.DesktopItemSources
-                    .isInventorySlotLocked(player(), 0)), InWorldGameplayHarness::taskDone, () ->
-                check("bhc-sentinel-clean", Boolean.TRUE.equals(task.join()) && ItemStack.matches(
-                    mc.player.getMainHandItem(), new ItemStack(Items.STONE))), 6);
-        add("bhc-selector", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-            () -> windowKind("INVENTORY") != null, () -> {}, 5);
-        add("bhc-reselect", () -> call(screen(), "selectHotbarSlot", 0),
-            () -> hudSelected(mc.player.getInventory()) == 0, () -> hudServerSelected("bhc-blade", 0), 6);
-        add("bhc-selector-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+        private static void bladeSourceSwitch() {
+            // Legacy BHC serializes the menu into the active hand in removed().
+            // Keep the opening blade in slot zero, select an unrelated stack, then
+            // close and verify that only the blade received the heart NBT.
+            add("bhc-sentinel", () -> server(() -> {
+                if (hudSelected(player().getInventory()) != 0)
+                    throw new IllegalStateException("Expected the opening blade in slot zero");
+                player().getInventory().setItem(1, new ItemStack(Items.STONE));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(1).is(Items.STONE), () -> {}, 6);
+            add("bhc-switch-hand", () -> call(screen(), "selectHotbarSlot", 1),
+                () -> mc.player.getMainHandItem().is(Items.STONE), () -> hudServerSelected("bhc-stone", 1), 6);
+        }
+
+        private static void bladeSourceRestore() {
+            add("bhc-check-sentinel", () -> server(() -> ItemStack.matches(player().getMainHandItem(),
+                    new ItemStack(Items.STONE)) && !com.salts_inventory_update.api.desktop.DesktopItemSources
+                        .isInventorySlotLocked(player(), 0)), InWorldGameplayHarness::taskDone, () ->
+                    check("bhc-sentinel-clean", Boolean.TRUE.equals(task.join()) && ItemStack.matches(
+                        mc.player.getMainHandItem(), new ItemStack(Items.STONE))), 6);
+            add("bhc-selector", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 5);
+            add("bhc-reselect", () -> call(screen(), "selectHotbarSlot", 0),
+                () -> hudSelected(mc.player.getInventory()) == 0, () -> hudServerSelected("bhc-blade", 0), 6);
+            add("bhc-selector-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+        }
     }
 
     private static void insertAndReopen(String label, String menuId, BooleanSupplier ready, String insert,
@@ -29435,10 +29461,10 @@ public final class InWorldGameplayHarness {
     private static void reopenAndCheck(String label, String menuId, String insert, int count, int target, boolean sneak,
                                        Runnable open, BooleanSupplier stored) {
         boolean blade = label.equals("bhc-blade_of_vitality") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-        if (blade) bladeSourceSwitch();
+        if (blade) HeartProbe.bladeSourceSwitch();
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        if (blade) bladeSourceRestore();
+        if (blade) HeartProbe.bladeSourceRestore();
         if (sneak) add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add(label + "-reopen", open,
@@ -31611,6 +31637,8 @@ public final class InWorldGameplayHarness {
                     () -> DynamicsFixture.linked(mc.player.getMainHandItem()),
                     () -> check("idnet-tool-linked", sessions().isEmpty()), 6);
         }
+        var weapon = HeartFixture.Combat.forWeapon(itemId, VersionInfo.MINECRAFT_VERSION);
+        if (weapon != null) HeartProbe.heartCombat(label, weapon, false);
         // A new unowned device claims its user on first use and opens on second use.
         if (device && MekanismDevices.claim(itemId)) add("claim-" + label,
                 () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
@@ -31700,7 +31728,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-attribute")) CreateProbe.attribute();
         if (label.equals("fly-controller")) flyGhost(label);
         if (label.equals("fly-package")) CreateProbe.address(label);
-        if (itemId.equals(EquipmentFixture.TABLET)) machineControls(label, itemId);
+        if (itemId.equals(EquipmentFixture.TABLET)) MachineProbe.controls(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
                         && serverMenu().slots.size() == 52),
@@ -31717,7 +31745,7 @@ public final class InWorldGameplayHarness {
             add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
                             Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
-            disguisePages();
+            SecurityProbe.disguisePages();
         }
         String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
         if (storageSample != null)
@@ -31933,8 +31961,9 @@ public final class InWorldGameplayHarness {
                         && EquipmentFixture.stored(serverLevel(player()).getBlockEntity(origin),
                         MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
-        if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) tabletTrip(label);
-        if (hearts && HeartFixture.amulet(itemId)) heartWear(label, itemId);
+        if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) EquipmentProbe.tabletTrip(label);
+        if (hearts && HeartFixture.amulet(itemId)) HeartProbe.heartWear(label, itemId);
+        if (weapon != null) HeartProbe.heartCombat(label, weapon, true);
         if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),

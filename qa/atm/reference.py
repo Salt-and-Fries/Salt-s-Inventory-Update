@@ -1424,6 +1424,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "bhearts":
         provider = client.wearables.native(plan["minecraft"], expected)["wearables-curios"]
         required.update({"worn-" + name: provider for name in client.bhearts.AMULETS})
+        required.update(dict.fromkeys(client.bhearts.combat(plan["minecraft"]), ""))
         for name, item in client.bhearts.items(plan["minecraft"]).items():
             item_screens[item] = required[name + "-loaded"] = client.bhearts.screen(item)
     if plan["scenario"] == "pocket":

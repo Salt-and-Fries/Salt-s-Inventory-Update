@@ -32,6 +32,13 @@ def items(version):
     return {"bhc-" + name: "bhc:" + name for name in names}
 
 
+def combat(version):
+    if version not in ("1.21.1", "26.1.2"):
+        return ()
+    return tuple(f"combat-{name}-{state}" for name in items(version) if name not in AMULETS
+                 for state in ("empty", "socketed"))
+
+
 def screen(item):
     return "com.traverse.bhc.client.screens." + item.split(":")[1].title().replace("_", "") + "Screen"
 

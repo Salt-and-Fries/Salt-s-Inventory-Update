@@ -1707,6 +1707,16 @@ final class NativeReference {
         }
     }
 
+    private void heartCombat(String label, HeartFixture.Combat weapon, boolean loaded) {
+        String name = "combat-" + label + (loaded ? "-socketed" : "-empty");
+        steps.add(new Step(name + "-prepare", () -> server(p -> weapon.prepare(mc.getSingleplayerServer(), p)),
+                () -> pending.isDone() && weapon.ready(mc), 5, () -> {}));
+        steps.add(new Step(name + "-aim", () -> weapon.aim(mc), () -> weapon.aimed(mc), 24, () -> worldFrame(name)));
+        steps.add(new Step(name + "-attack", () -> weapon.attack(mc), () -> weapon.hit(mc), 5, () -> {}));
+        steps.add(new Step(name + "-verify", () -> server(p -> weapon.verify(p, loaded)),
+                () -> pending.isDone(), 6, () -> mc.player.setXRot(-65)));
+    }
+
     private void heartWear(String name, String id) {
         var wear = new HeartFixture.Wear();
         steps.add(new Step(name + "-accessory", () -> server(p -> wear.prepare(p, Client.item(id))),
@@ -4390,6 +4400,8 @@ final class NativeReference {
             steps.add(new Step("idnet-tool-link", () -> DynamicsFixture.link(mc, origin),
                     () -> DynamicsFixture.linked(mc.player.getMainHandItem()), 6, () -> {}));
         }
+        var weapon = HeartFixture.Combat.forWeapon(id, plan.minecraft);
+        if (weapon != null) heartCombat(name, weapon, false);
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
@@ -4715,6 +4727,7 @@ final class NativeReference {
         if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
         if (HeartFixture.amulet(id)) heartWear(name, id);
+        if (weapon != null) heartCombat(name, weapon, true);
         if (id.equals(AutomationFixture.GLASSES)) peripheralKeyboard();
         if (id.equals("rechiseled:chisel")) {
             chiselKey(id, false);

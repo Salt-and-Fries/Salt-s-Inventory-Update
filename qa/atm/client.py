@@ -480,6 +480,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "bhearts":
         menus = set(bhearts.items(mc))
         frames.update("worn-" + name for name in bhearts.AMULETS)
+        frames.update(bhearts.combat(mc))
+        required.update(name + "-server" for name in bhearts.combat(mc))
         required.update(name + suffix for name in bhearts.AMULETS for suffix in ("-wear-server", "-remove-server"))
         if mc == "26.3":
             required.update(("bhc-air-target", "bhc-real-punch", "bhc-attack-owner"))
