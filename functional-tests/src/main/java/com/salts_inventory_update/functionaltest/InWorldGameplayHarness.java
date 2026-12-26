@@ -13892,6 +13892,7 @@ public final class InWorldGameplayHarness {
             add(name + "-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             new TemplateTransfer(VersionInfo.MINECRAFT_VERSION) {
+                @Override protected net.minecraft.client.gui.screens.Screen inputScreen() { return screen(); }
                 @Override protected Object manager() { return owner.get(); }
                 @Override protected double[] pointerAt(int x, int y) {
                     var p = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);

@@ -5419,6 +5419,7 @@ final class NativeReference {
             steps.add(new Step(name + "-authority", () -> server(p -> require(GadgetFixture.saved(p.containerMenu),
                     "Missing saved template name")), () -> true, 5, () -> {}));
             new TemplateTransfer(plan.minecraft) {
+                @Override protected net.minecraft.client.gui.screens.Screen inputScreen() { return containerScreen(); }
                 @Override protected Object manager() { return containerScreen(); }
                 @Override protected double[] pointerAt(int x, int y) {
                     Client.hover(mc, containerScreen(), x, y);

@@ -21,6 +21,7 @@ public abstract class TemplateTransfer {
 
     protected TemplateTransfer(String version) { this.version = version; }
     protected abstract Object manager();
+    protected abstract Screen inputScreen();
     protected abstract double[] pointerAt(int x, int y);
     protected abstract AbstractContainerMenu menu();
     protected abstract void inventory(int index);
@@ -68,7 +69,7 @@ public abstract class TemplateTransfer {
     private void press(int button, boolean down) {
         var p = down ? pointerAt(55, 36) : move(button);
         try {
-            HostedInput.transition(Minecraft.getInstance().screen, version, p[0], p[1], button, 0, down);
+            HostedInput.transition(inputScreen(), version, p[0], p[1], button, 0, down);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot control template viewport", failure);
         }
@@ -76,7 +77,7 @@ public abstract class TemplateTransfer {
 
     private void zoom() {
         var p = pointerAt(55, 36);
-        var screen = Minecraft.getInstance().screen;
+        var screen = inputScreen();
         try {
             if (version.equals("1.20.1"))
                 Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class).invoke(screen, p[0], p[1], -2D);
