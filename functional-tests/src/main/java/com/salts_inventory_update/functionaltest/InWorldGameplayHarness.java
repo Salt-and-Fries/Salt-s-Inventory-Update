@@ -5566,17 +5566,18 @@ public final class InWorldGameplayHarness {
             if (!STEPS.removeLast().name().equals("close-table-first"))
                 throw new IllegalStateException("Missing close step for first table");
             // addContainer starts with a clean workspace. Use the adjacent
-            // block directly so both same-type sessions remain live.
+            // block directly so both same-type sessions remain live. The
+            // player stands west of origin, so keep both sightlines clear.
             add("table-neighbor", () -> {
                 first = currentSession();
                 server(() -> {
-                    serverLevel().setBlock(origin.east(), serverLevel().getBlockState(origin), 3);
+                    serverLevel().setBlock(origin.south(), serverLevel().getBlockState(origin), 3);
                     return null;
                 });
-            }, () -> taskDone() && mc.level.getBlockState(origin.east()).is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE),
+            }, () -> taskDone() && mc.level.getBlockState(origin.south()).is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE),
                     () -> {}, 6);
             add("table-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, origin.east())), () -> sessions().size() == 2, () -> {
+                    HostedInput.hit(mc, origin.south())), () -> sessions().size() == 2, () -> {
                 activeSession = sessions().stream().filter(s -> s.sessionId() != first.sessionId()).findFirst().orElseThrow();
                 activeWindow = windowSession(activeSession.sessionId());
                 check("table-second-grid", currentSession().menu().getType() == first.menu().getType());

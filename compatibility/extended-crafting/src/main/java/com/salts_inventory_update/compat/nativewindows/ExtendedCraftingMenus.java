@@ -39,7 +39,7 @@ public final class ExtendedCraftingMenus {
             var type = CucumberMenus.bind(MOD + ":" + name, menu -> menu.slots.size());
             if (type == null) continue;
             if (name.endsWith("_table") && tweaks instanceof CraftingGridActions grids)
-                DesktopServerApi.registerPayload(type, ReviewedNativeWindows.CRAFTING_TWEAKS, grids::handleTable);
+                DesktopServerApi.registerNativePayload(type, ReviewedNativeWindows.CRAFTING_TWEAKS, grids::handleTable);
             if (name.equals("compressor") || name.contains("auto_")) registerControls(type, name);
         }
     }
