@@ -187,6 +187,7 @@
     "LibzPageScissorMixin",
     "AdAstraScreenGeometryAccessor",
     "AdAstraMachineScreenMixin",
+    "GiselleReadoutMixin",
     "PigmentPreviewScissorMixin",
     "MineCellsTextInputMixin",
     "AccessoriesLauncherMixin",

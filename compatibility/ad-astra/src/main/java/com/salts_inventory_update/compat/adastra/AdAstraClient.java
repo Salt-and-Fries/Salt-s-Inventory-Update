@@ -93,7 +93,7 @@ public final class AdAstraClient {
                 @Override public void render(DesktopRenderContext<AbstractContainerMenu,State> draw,List<DesktopControlState> controls){
                     frame(draw,spec,draw.windowX(),draw.windowY(),spec.height);
                     int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-6).min().orElse(draw.windowX()+spec.width-7);
-                    draw.text(draw.trimToWidth(title(draw).getString(),Math.max(0,right-draw.windowX()-7)),draw.windowX()+7,draw.windowY()+(spec.plate>0?5:7),spec.titleColor,false);
+                    paintTitle(draw, title(draw), spec, right);
                     paintControls(draw,controls);
                 }
             };
@@ -151,6 +151,25 @@ public final class AdAstraClient {
         for(int edge:new int[]{0,w-6})c.texture(texture,x+edge,y+6,edge,s.plate+16,6,h-12,6,1,w,s.textureHeight);
         if(s.plate>0)c.texture(texture,x,y,0,s.plate,w,16,w,16,w,s.textureHeight);
     }
+    private static void paintTitle(DesktopRenderContext<?, ?> draw, Component title, AdAstraSpec spec, int right) {
+        int x = draw.windowX() + 7, y = draw.windowY() + (spec.plate > 0 ? 5 : 7);
+        int available = right - x, width = draw.fontWidth(title);
+        if (available <= 0 || width == 0) return;
+        if (width <= available) {
+            draw.text(title, x, y, spec.titleColor, false);
+            return;
+        }
+        // Keep identifying suffixes such as the addon's deprecated machine
+        // name. Never reduce a long translation below readable header size.
+        float scale = Math.max(0.8f, (float) available / width);
+        int limit = (int) (available / scale);
+        if (limit < draw.fontWidth("…")) return;
+        Component label = width * 0.8f <= available
+            ? title : Component.literal(draw.trimToWidth(title.getString(), limit - draw.fontWidth("…")) + "…");
+        draw.withTransform(x, y + Math.round(4 * (1 - scale)), scale,
+            () -> draw.text(label, 0, 0, spec.titleColor, false));
+    }
+
     private static void paintControls(DesktopRenderContext<?,?> c,List<DesktopControlState> controls){
         for(var state:controls){
             int col=switch(state.control()){

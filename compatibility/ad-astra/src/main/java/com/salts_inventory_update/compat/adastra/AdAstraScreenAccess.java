@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 
@@ -15,6 +16,12 @@ import net.minecraft.client.gui.components.events.ContainerEventHandler;
 public final class AdAstraScreenAccess {
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private AdAstraScreenAccess() { }
+
+    public static int readoutColor(int original) {
+        // Use the same lettering as the addon header only in an SIU render.
+        return DesktopNativeRenderTarget.current().isPresent() ? 0xffdfdbe3 : original;
+    }
+
     public static void remember(Object screen){
         var nativeScreen=(AbstractContainerScreen<?>)screen;
         SCREENS.put(nativeScreen.getMenu(),new WeakReference<>(nativeScreen));

@@ -149,6 +149,8 @@
     "LibzPageBackgroundMixin",
     "AdAstraScreenGeometryAccessor",
     "AdAstraMachineScreenMixin",
+    "GiselleReadoutMixin",
+    "GiselleCheckboxMixin",
     "MineCellsTextInputMixin",
     "AlexTransmutationScreenMixin",
     "AlexTransmutationChoiceMixin",
