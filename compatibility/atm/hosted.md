@@ -6,7 +6,7 @@
 
 | Project | Game and loader | Publisher version | Surface |
 | --- | --- | --- | --- |
-| Auroral | 1.21.1, 1.21.11, 26.1.2 and 26.3 NeoForge | 1.1.6, 1.0.4, 1.5.12 and 1.5.12 | Cold Brewing Stand |
+| Auroral | 1.21.1, 1.21.11, 26.1.2 and 26.3 NeoForge | 1.1.6, 1.0.4, 1.5.12 and 1.5.12 | Cold Brewing Stand and [GuideME book](guideme.md) |
 | Botany Pots | 1.20.1 Forge and Fabric | 13.0.43 | Both pots use `botanypots:pot_menu` |
 | Botany Pots | 1.21.1 NeoForge and Fabric | 21.1.44 | Separate basic and hopper menus |
 | Mama’s Herbs and Harvest | 1.21.1 NeoForge | 1.21.1-30 | Cheese shelf, jar, spice jar and guide |
@@ -53,9 +53,9 @@ The [1.20.1 Forge pre-adjustment desktop](https://github.com/Salt-and-Fries/Salt
 
 ### Infuser recipe book
 
-[InfuserBook](../../functional-tests/src/main/java/org/siu/fixture/InfuserBook.java) distinguishes two publisher policies. On 26.1.2 an unlocked Mysterious Totem is searchable. Clicking its recipe while missing the ingredients shows three ghost stacks in the original and the desktop. The real server menu stays empty. In 1.21.1 The Undergarden implements `InfusingRecipe.isSpecial()` and excludes this recipe from the list. An earlier [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910790801) timed out waiting for a button that the publisher never offers. Use the empty search result and the actual manual conversion as separate checks on that version.
+[HostRecipeBook](../../functional-tests/src/main/java/org/siu/fixture/HostRecipeBook.java) distinguishes two publisher policies. On 26.1.2 an unlocked Mysterious Totem is searchable. Clicking its recipe while missing the ingredients shows three ghost stacks in the original and the desktop. The real server menu stays empty. In 1.21.1 The Undergarden implements `InfusingRecipe.isSpecial()` and excludes this recipe from the list. An earlier [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910790801) timed out waiting for a button that the publisher never offers. Use the empty search result and the actual manual conversion as separate checks on that version.
 
 ### ATM10 addon
 
-[Botany Pots – Mystical Agriculture Compat 21.1.12](https://www.curseforge.com/minecraft/mc-mods/botany-pots-mystical-agriculture-compat/files/8177218) adds a crop codec, soil tiers, tags and recipes. It provides no separate menu or screen. The ATM10 `host-inferium` case opens a basic terracotta pot through normal use, places Inferium Farmland and Inferium Seeds, checks that both logical sides resolve `MysticalCrop` with a positive growth period, hovers the planted seed, then Shift-clicks the seed out and checks the farmland remains.
+[Botany Pots – Mystical Agriculture Compat 21.1.12](https://www.curseforge.com/minecraft/mc-mods/botany-pots-mystical-agriculture-compat/files/8177218) adds a crop codec, soil tiers, tags and recipes. It provides no separate menu or screen. The ATM10 `host-inferium` case opens a basic terracotta pot through normal use, places Inferium Farmland and Inferium Seeds, checks that the server’s `MysticalCrop` and the client’s decoded `BasicCrop` resolve the same `botanypots:mysticalagriculture/crop/inferium_seeds` recipe with matching, positive growth ticks, hovers the planted seed, then Shift-clicks the seed out and checks the farmland remains.
 

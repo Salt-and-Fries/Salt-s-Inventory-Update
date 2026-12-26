@@ -1013,6 +1013,9 @@ def verify(plan, expected, output):
                 required["mason-variants"] = screen
     if plan["scenario"] == "pantry":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        if "host-supp-safe" in plan["blocks"]:
+            required.update(dict.fromkeys(("red-merchant", "red-merchant-pay"),
+                                          "net.mehvahdjukaar.supplementaries.client.screens.RedMerchantScreen"))
         for label, (block, menu, screen) in client.pantry.routes(plan["minecraft"], platform).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1]) != (block, menu, screen):

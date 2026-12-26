@@ -1,0 +1,94 @@
+package org.siu.fixture;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.Merchant;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+
+/** Select the same real transaction in the seven-row original and four-row desktop. */
+public final class RedMerchant {
+    public static final String ID = "supplementaries:red_merchant";
+    public static final int ROW = 4;
+    private static final String MENU = "net.mehvahdjukaar.supplementaries.common.inventories.RedMerchantMenu";
+    private volatile int id = -1;
+    private int uses;
+    private int rows;
+    private ItemStack price;
+    private ItemStack extra;
+    private ItemStack result;
+
+    public void spawn(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        var server = level.getServer();
+        var command = "summon " + ID + " " + (pos.getX() + .5) + " " + pos.getY() + " " + (pos.getZ() + .5)
+                + " {NoAI:1b,PersistenceRequired:1b}";
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(), command);
+        var traders = level.getEntities((Entity) null, new AABB(pos),
+                mob -> ID.equals(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()))));
+        if (traders.size() != 1) throw new IllegalStateException("Expected one Red Merchant at " + pos);
+        var offers = ((Merchant) traders.get(0)).getOffers();
+        rows = offers.size();
+        if (rows <= ROW) throw new IllegalStateException("Expected a scrollable list, got " + rows + " offers");
+        var offer = offers.get(ROW);
+        price = offer.getCostA().copy();
+        extra = offer.getCostB().copy();
+        result = offer.getResult().copy();
+        uses = offer.getUses();
+        if (price.isEmpty() || result.isEmpty() || offer.isOutOfStock())
+            throw new IllegalStateException("Fresh Red Merchant lacks a payable fifth offer");
+        var inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.setItem(9, price.copy());
+        inventory.setItem(10, extra.copy());
+        player.inventoryMenu.broadcastFullState();
+        id = traders.get(0).getId();
+    }
+
+    public int id() { return id; }
+
+    public boolean funded(Player player) {
+        var inv = player.getInventory();
+        return player.getMainHandItem().isEmpty() && ItemStack.matches(inv.getItem(9), price)
+                && ItemStack.matches(inv.getItem(10), extra);
+    }
+
+    public boolean opened(AbstractContainerMenu menu) {
+        if (menu == null || !menu.getClass().getName().equals(MENU) || menu.slots.size() != 39) return false;
+        try {
+            var offers = (MerchantOffers) menu.getClass().getMethod("getOffers").invoke(menu);
+            if (offers.size() != rows) return false;
+            var offer = offers.get(ROW);
+            return offer.getUses() == uses && ItemStack.matches(offer.getCostA(), price)
+                    && ItemStack.matches(offer.getCostB(), extra) && ItemStack.matches(offer.getResult(), result);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Red Merchant offers", failure);
+        }
+    }
+
+    public boolean prepared(AbstractContainerMenu menu) {
+        return ItemStack.matches(menu.getSlot(0).getItem(), price) && ItemStack.matches(menu.getSlot(1).getItem(), extra)
+                && ItemStack.matches(menu.getSlot(2).getItem(), result) && menu.getCarried().isEmpty();
+    }
+
+    public boolean paid(Player player) {
+        var inv = player.getInventory();
+        return inv.getItem(9).isEmpty() && inv.getItem(10).isEmpty() && ItemStack.matches(inv.getItem(12), result)
+                && inv.countItem(result.getItem()) == result.getCount() && player.containerMenu.getCarried().isEmpty();
+    }
+
+    public void finish(ServerPlayer player, ServerLevel level) {
+        var entity = level.getEntity(id);
+        if (!(entity instanceof Merchant owner) || owner.getTradingPlayer() != null || !paid(player)
+                || player.containerMenu != player.inventoryMenu || owner.getOffers().get(ROW).getUses() != uses + 1)
+            throw new IllegalStateException("Red Merchant payment, uses or ownership changed on close");
+        entity.discard();
+    }
+}
