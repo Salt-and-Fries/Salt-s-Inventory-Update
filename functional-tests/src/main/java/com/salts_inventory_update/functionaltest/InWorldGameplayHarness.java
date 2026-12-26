@@ -97,6 +97,7 @@ import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.CollectorFixture;
 import org.siu.fixture.MagnetFixture;
+import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
@@ -24714,12 +24715,11 @@ public final class InWorldGameplayHarness {
         add(label + "-loaded", () -> machineClick(194, 121), () -> carried() == 0
                 && currentSession().menu().getSlot(0).getItem().getCount() == 13, () -> capture(label + "-loaded"), 10);
         boolean classic = Set.of("1.20.1", "1.21.1").contains(VersionInfo.MINECRAFT_VERSION);
-        String filter = query.isEmpty() ? "stone bricks" : query;
+        String filter = query.isEmpty() ? RechiseledFixture.QUERY : query;
         add(label + "-search", () -> {
             machineClick(38, 25);
             CreativeInput.type(screen(), filter, classic);
-        }, () -> filter.equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
-                "searchText")), () -> capture(label + "-search"), 8);
+        }, () -> filter.equals(RechiseledFixture.search()), () -> capture(label + "-search"), 8);
         if (query.isEmpty()) clearChiselSearch(label, filter, classic);
         String selection = label + (query.isEmpty() ? "-bricks" : "-selected");
         add(selection, () -> {
@@ -24760,14 +24760,8 @@ public final class InWorldGameplayHarness {
     private static void clearChiselSearch(String label, String query, boolean classic) {
         add(label + "-clear", () -> {
             machineClick(38, 25);
-            try {
-                CreativeInput.key(screen(), 269, classic);
-                for (int i = 0; i < query.length(); i++) CreativeInput.key(screen(), 259, classic);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Could not clear chisel search", failure);
-            }
-        }, () -> "".equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
-                "searchText")), () -> capture(label + "-clear"), 5);
+            RechiseledFixture.clear(screen(), query, classic);
+        }, () -> RechiseledFixture.search().isEmpty(), () -> capture(label + "-clear"), 5);
     }
 
     private static void magnetActions(String label, boolean held, boolean filtered) {

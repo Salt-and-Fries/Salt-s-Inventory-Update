@@ -107,6 +107,7 @@ import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.CollectorFixture;
 import org.siu.fixture.MagnetFixture;
+import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
@@ -3072,6 +3073,15 @@ final class NativeReference {
             steps.add(new Step("chisel-loaded", () -> Client.click(containerScreen(), 194, 121),
                     () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 13
                             && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture("chisel-loaded", id)));
+            boolean classic = plan.minecraft.equals("1.20.1") || plan.minecraft.equals("1.21.1");
+            steps.add(new Step("chisel-search", () -> {
+                Client.click(containerScreen(), 38, 25);
+                CreativeInput.type(containerScreen(), RechiseledFixture.QUERY, classic);
+            }, () -> RechiseledFixture.QUERY.equals(RechiseledFixture.search()), 8, () -> capture("chisel-search", id)));
+            steps.add(new Step("chisel-clear", () -> {
+                Client.click(containerScreen(), 38, 25);
+                RechiseledFixture.clear(containerScreen(), RechiseledFixture.QUERY, classic);
+            }, () -> RechiseledFixture.search().isEmpty(), 5, () -> capture("chisel-clear", id)));
             steps.add(new Step("chisel-bricks", () -> Client.click(containerScreen(), 40, 46),
                     () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("minecraft:stone_bricks")),
                     8, () -> capture("chisel-bricks", id)));
