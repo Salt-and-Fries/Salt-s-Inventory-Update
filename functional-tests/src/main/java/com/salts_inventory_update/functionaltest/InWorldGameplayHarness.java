@@ -5488,13 +5488,26 @@ public final class InWorldGameplayHarness {
         }
 
         void targets() {
-            for (int offset = 0; offset < 2; offset++) {
-                String label = offset == 0 ? "table-first" : "table-second";
-                addContainer(label, "minecraft:crafting_table", offset);
-                if (!STEPS.removeLast().name().equals("close-" + label))
-                    throw new IllegalStateException("Missing close step for " + label);
-                if (offset == 0) add("table-remember", () -> first = currentSession(), () -> true, () -> {}, 1);
-            }
+            addContainer("table-first", "minecraft:crafting_table", 0);
+            if (!STEPS.removeLast().name().equals("close-table-first"))
+                throw new IllegalStateException("Missing close step for first table");
+            // addContainer starts with a clean workspace. Use the adjacent
+            // block directly so both same-type sessions remain live.
+            add("table-neighbor", () -> {
+                first = currentSession();
+                server(() -> {
+                    serverLevel().setBlock(origin.east(), serverLevel().getBlockState(origin), 3);
+                    return null;
+                });
+            }, () -> taskDone() && mc.level.getBlockState(origin.east()).is(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE),
+                    () -> {}, 6);
+            add("table-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin.east())), () -> sessions().size() == 2, () -> {
+                activeSession = sessions().stream().filter(s -> s.sessionId() != first.sessionId()).findFirst().orElseThrow();
+                activeWindow = windowSession(activeSession.sessionId());
+                check("table-second-grid", currentSession().menu().getType() == first.menu().getType());
+                capture("table-second");
+            }, 9);
             add("table-pair", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 server(() -> {
