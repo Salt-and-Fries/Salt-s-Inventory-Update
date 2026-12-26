@@ -21,6 +21,8 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Reviewed live compositions. Original menus, renderers and server actions remain authoritative. */
 public final class ReviewedNativeWindows {
+    static final net.minecraft.resources.Identifier CRAFTING_TWEAKS =
+            Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table");
     public static final boolean REBORN_VARIANT_COUNTS = true;
     private static final String CATALOG = "/salts_inventory_compat/native-windows/project-everything.json";
     private static final RegistrationSet<String> REGISTERED = new RegistrationSet<>();
@@ -59,10 +61,9 @@ public final class ReviewedNativeWindows {
             CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () -> {
-            var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table");
             var actions = CraftingGridActions.bind(net.minecraft.server.level.ServerPlayer.class);
-            DesktopServerApi.registerPayload(MenuType.CRAFTING, channel, actions);
-            DesktopServerApi.registerPlayerPayload(channel, actions::player);
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, CRAFTING_TWEAKS, actions);
+            DesktopServerApi.registerPlayerPayload(CRAFTING_TWEAKS, actions::player);
         });
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
@@ -202,7 +203,7 @@ public final class ReviewedNativeWindows {
                 });
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
-            CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
+            CraftingControls.install(CRAFTING_TWEAKS,
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::keycode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {

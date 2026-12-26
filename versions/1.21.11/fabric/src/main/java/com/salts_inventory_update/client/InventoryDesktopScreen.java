@@ -20123,11 +20123,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         @Override
-        public boolean sendCraftingPayload(Identifier channel, byte[] data) {
+        public boolean sendCraftingPayload(Identifier channel, byte[] data,
+                java.util.function.Predicate<AbstractContainerMenu> accepts) {
             if (!this.playerView() || !this.inventoryAvailable() || !this.visible() || this.companion()
                     || !this.carriedStack().isEmpty()) return false;
             var owner = InventoryDesktopScreen.this.focusedWindow();
-            if (owner != null && owner.containerMenu() instanceof CraftingMenu) {
+            if (owner != null && owner.containerMenu() != null && accepts.test(owner.containerMenu())) {
                 return owner.session != null && InventoryDesktopScreen.this.sessions.contains(owner.session)
                         && !owner.apiDisposed && !InventoryDesktopScreen.this.isCompanion(owner)
                         && DesktopContainerClient.sendCustomPayload(owner.session.sessionId(), channel, data);

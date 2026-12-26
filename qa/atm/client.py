@@ -1307,6 +1307,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials":
             required.update(essentials.extra_checks(mc, loader))
+        if scenario == "extcraft":
+            frames.update("ec-" + name + "-rotate" for name in extcraft.TABLES)
         if scenario == "tweaks":
             frames.update(craftingtweaks.DESKTOP_FRAMES)
             if mc != "1.20.1":

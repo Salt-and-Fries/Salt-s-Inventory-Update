@@ -22,6 +22,8 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Reviewed live compositions. Original menus, renderers and server actions remain authoritative. */
 public final class ReviewedNativeWindows {
+    static final net.minecraft.resources.ResourceLocation CRAFTING_TWEAKS =
+            ResourceIds.of("salts_inventory_compat", "craftingtweaks/table");
     public static final boolean REBORN_VARIANT_COUNTS = false;
     private static final String CATALOG = "/salts_inventory_compat/native-windows/project-everything.json";
     private static final RegistrationSet<String> REGISTERED = new RegistrationSet<>();
@@ -56,10 +58,9 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () -> {
-            var channel = ResourceIds.of("salts_inventory_compat", "craftingtweaks/table");
             var actions = CraftingGridActions.bind(null);
-            DesktopServerApi.registerPayload(MenuType.CRAFTING, channel, actions);
-            DesktopServerApi.registerPlayerPayload(channel, actions::player);
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, CRAFTING_TWEAKS, actions);
+            DesktopServerApi.registerPlayerPayload(CRAFTING_TWEAKS, actions::player);
         });
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         if (DesktopEnvironment.isModLoaded("energizedpower"))
@@ -295,7 +296,7 @@ public final class ReviewedNativeWindows {
                 });
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
-            CraftingControls.install(ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"),
+            CraftingControls.install(CRAFTING_TWEAKS,
                 ResourceIds.of("craftingtweaks", "gui.png"), false));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {

@@ -33,6 +33,13 @@ public final class ExtendedCraftingWindows {
             return builder.keep("machine", new DesktopWindowBounds(7, 7, width - 14, bottom - 7), 0, 0)
                     .hide(new DesktopWindowBounds(7, 7, width - 52, 10)).build();
         }
-        return builder.keep("machine", new DesktopWindowBounds(7, 17, width - 14, bottom - 17), 0, 0).build();
+        // The narrow Crafting Tweaks column on the 5x5 table reaches into the
+        // left bevel. Include it only while the publisher has visible controls.
+        int left = 7;
+        for (var widget : view.widgets()) {
+            if (widget.visible() && widget.type().startsWith("net.blay09.mods.craftingtweaks."))
+                left = Math.min(left, widget.bounds().x());
+        }
+        return builder.keep("machine", new DesktopWindowBounds(left, 17, width - left - 7, bottom - 17), 0, 0).build();
     }
 }

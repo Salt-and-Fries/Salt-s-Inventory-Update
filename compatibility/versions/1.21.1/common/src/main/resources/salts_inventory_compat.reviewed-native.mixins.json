@@ -97,6 +97,7 @@
   ],
   "client": [
     "McJtyInputMixin",
+    "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
     "CompactRoomKeyMixin",

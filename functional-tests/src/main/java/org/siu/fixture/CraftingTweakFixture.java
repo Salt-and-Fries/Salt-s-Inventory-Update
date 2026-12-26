@@ -65,6 +65,24 @@ public enum CraftingTweakFixture {
         return menu.getCarried().isEmpty() && player.getInventory().countItem(Items.BRICK) == (first == 0 ? 10 : 0);
     }
 
+    public static void seedExtended(AbstractContainerMenu menu, Player player, int size) {
+        var bag = player.getInventory();
+        for (int i = 0; i < 36; i++) if (bag.getItem(i).is(Items.BRICK)) bag.setItem(i, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastFullState();
+        menu.getSlot(1).set(new ItemStack(Items.BRICK, 7));
+        menu.getSlot(size).set(new ItemStack(Items.BRICK, 3));
+        menu.broadcastFullState();
+    }
+
+    public static boolean extended(AbstractContainerMenu menu, Player player, int size, int first, int last, int turn) {
+        for (int i = 1; i <= size; i++) {
+            var stack = menu.getSlot(i).getItem();
+            int count = i == 1 + turn ? first : i == size - turn ? last : 0;
+            if (count == 0 ? !stack.isEmpty() : !stack.is(Items.BRICK) || stack.getCount() != count) return false;
+        }
+        return menu.getCarried().isEmpty() && player.getInventory().countItem(Items.BRICK) == 10 - first - last;
+    }
+
     public static void seedTargets(Player player) {
         var bag = player.getInventory();
         bag.clearContent();

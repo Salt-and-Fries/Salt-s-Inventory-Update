@@ -10,10 +10,12 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.ResultSlot;
 
 /** A left-hand column of Crafting Tweaks controls beside a built-in 3x3 grid. */
-abstract class CraftingButtons implements DesktopBuiltinAttachment {
+public abstract class CraftingButtons implements DesktopBuiltinAttachment {
     static final class Bindings {
         private final Method config, mode, key, mouse, down;
         private final Field client, rightClickCraftsStack, hideVanillaGuide;
@@ -59,9 +61,9 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
             }
         }
 
-        String mode() {
+        String mode(String mod) {
             try {
-                return ((Enum<?>) mode.invoke(config.invoke(null), "minecraft")).name();
+                return ((Enum<?>) mode.invoke(config.invoke(null), mod)).name();
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Cannot read crafting controls mode", error);
             }
@@ -92,11 +94,28 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     CraftingButtons(Bindings bindings) { this.bindings = bindings; }
 
+    static boolean extended(AbstractContainerMenu menu) { return CraftingGridActions.extendedSize(menu) > 0; }
+    static boolean acceptsTable(AbstractContainerMenu menu) { return menu instanceof CraftingMenu || extended(menu); }
+
+    /** Keep the publisher's own widgets on native tables. Only their network destination changes. */
+    public static boolean nativeButton(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
+                                       Object tweak) {
+        if (screen == null || !extended(screen.getMenu())) return false;
+        for (var action : Action.ALL) {
+            if (action.button() && action.name.equals(((Enum<?>) tweak).name()))
+                return DesktopClientApi.routeNativePayload(screen, ReviewedNativeWindows.CRAFTING_TWEAKS,
+                        new byte[]{(byte) action.ordinal()}) != DesktopNativePayload.UNHOSTED;
+        }
+        return false;
+    }
+
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) {
-        String mode = bindings.mode();
         player = c.model() instanceof InventoryMenu;
-        // VanillaCraftingGridProvider hides every button on the player's 2x2 grid.
-        buttons = !player && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
+        boolean table = c.model() instanceof CraftingMenu;
+        String mode = bindings.mode(player || table ? "minecraft" : "extendedcrafting");
+        // The publisher hides every button on the player's 2x2 grid and
+        // creates the actual controls itself on hosted Extended Crafting screens.
+        buttons = table && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
         shortcuts = mode.equals("DEFAULT") || mode.equals("HOTKEYS");
     }
 
@@ -156,6 +175,7 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     protected final boolean mouseShortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
         if (slot == 0 && button == InputConstants.MOUSE_BUTTON_RIGHT && c.inventoryAvailable()
+                && (player || c.model() instanceof CraftingMenu || c.menuSlot(0) instanceof ResultSlot)
                 && bindings.option(bindings.rightClickCraftsStack))
             return send(c, new byte[]{(byte) Action.CRAFT_STACK.ordinal()});
         return shortcut(c, slot, true, button, 0, 0);

@@ -20,6 +20,10 @@ final class CraftingControls extends CraftingButtons {
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
         DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/character"),
                 DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
+        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("extendedcrafting"))
+            DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/extended"),
+                    DesktopWorkspaceWindow.Kind.OTHER, CraftingButtons::extended,
+                    () -> new CraftingControls(bindings, channel, atlas, nativeCode));
     }
 
     private CraftingControls(Bindings bindings, Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
@@ -42,7 +46,7 @@ final class CraftingControls extends CraftingButtons {
     }
 
     @Override protected boolean sendToGrid(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
-        return c.sendCraftingPayload(channel, data);
+        return c.sendCraftingPayload(channel, data, CraftingButtons::acceptsTable);
     }
 
     @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, KeyEvent e) {

@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import java.lang.reflect.Method;
 import java.util.Optional;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -87,11 +88,30 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
     }
 
     @Override public void handle(DesktopServerPayloadContext<CraftingMenu> c) {
+        handleTable(c);
+    }
+
+    void handleTable(DesktopServerPayloadContext<? extends AbstractContainerMenu> c) {
         if (!c.visible() || !c.menu().stillValid(c.player()) || !apply(c.player(), c.menu(), c.data(), c)) {
             c.reject("Invalid crafting grid command or unavailable grid");
             return;
         }
         c.broadcastChanges();
+    }
+
+    static int extendedSize(AbstractContainerMenu menu) {
+        if (!menu.getClass().getName().startsWith("com.blakebr0.extendedcrafting.container.")) return 0;
+        var id = BuiltInRegistries.MENU.getKey(menu.getType());
+        if (id == null || !id.getNamespace().equals("extendedcrafting")) return 0;
+        int grid = switch (id.getPath()) {
+            case "basic_table", "basic_auto_table" -> 9;
+            case "advanced_table", "advanced_auto_table" -> 25;
+            case "elite_table", "elite_auto_table" -> 49;
+            case "ultimate_table", "ultimate_auto_table" -> 81;
+            default -> 0;
+        };
+        int outputs = id.getPath().contains("_auto_") ? 2 : 1;
+        return menu.slots.size() == grid + outputs + 36 ? grid : 0;
     }
 
     void player(ServerPlayer player, byte[] data) {
@@ -100,7 +120,7 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
     }
 
     private boolean apply(ServerPlayer player, AbstractContainerMenu menu, byte[] data,
-                          DesktopServerPayloadContext<CraftingMenu> table) {
+                          DesktopServerPayloadContext<? extends AbstractContainerMenu> table) {
         var action = Action.decode(data);
         if (action == null || player.isSpectator() || !player.isAlive()
                 || (action != Action.CRAFT_STACK && !player.inventoryMenu.getCarried().isEmpty())) return false;
@@ -112,10 +132,11 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
     }
 
     private boolean execute(ServerPlayer player, AbstractContainerMenu menu, Action action, byte[] data,
-                            DesktopServerPayloadContext<CraftingMenu> table) throws ReflectiveOperationException {
+                            DesktopServerPayloadContext<? extends AbstractContainerMenu> table) throws ReflectiveOperationException {
+        int expected = table == null ? 4 : menu instanceof CraftingMenu ? 9 : extendedSize(menu);
         var grid = ((Optional<?>) lookup.invoke(null, menu)).orElse(null);
-        if (grid == null || (int) first.invoke(grid, player, menu) != 1
-                || (int) size.invoke(grid, player, menu) != (table == null ? 4 : 9)
+        if (grid == null || expected == 0 || (int) first.invoke(grid, player, menu) != 1
+                || (int) size.invoke(grid, player, menu) != expected
                 || (action.button() && !(boolean) active.invoke(grid, tweaks[action.ordinal()]))) return false;
         if (action.transfer() || action.compression())
             return inventory.apply(player, menu, grid, action, data[1]);

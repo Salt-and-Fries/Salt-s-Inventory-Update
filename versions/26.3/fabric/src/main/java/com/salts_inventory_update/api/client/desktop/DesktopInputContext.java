@@ -40,12 +40,13 @@ public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
     boolean setRecipeBookSearch(String search);
 
     /**
-     * Route a player-inventory command to the selected crafting table, or
-     * the visible Character grid when no table is selected. The server
+     * Route a player-inventory command to the selected supported crafting
+     * table, or the visible Character grid when no table is selected. The server
      * authorizes the target session and its registered handler as usual.
      * Returns false if no available crafting window can receive the action.
      */
-    default boolean sendCraftingPayload(Identifier channel, byte[] data) { return false; }
+    default boolean sendCraftingPayload(Identifier channel, byte[] data,
+            java.util.function.Predicate<net.minecraft.world.inventory.AbstractContainerMenu> accepts) { return false; }
 
     boolean sendPayload(Identifier channel, byte[] data);
 

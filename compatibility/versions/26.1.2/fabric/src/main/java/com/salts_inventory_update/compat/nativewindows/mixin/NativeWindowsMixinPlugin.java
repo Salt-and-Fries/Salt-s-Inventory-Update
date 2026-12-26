@@ -6,6 +6,10 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".CraftingTweaksButtonMixin") || mixin.endsWith(".CraftingTweaksDimensionsMixin")) {
+            try { MixinService.getService().getBytecodeProvider().getClassNode("com.blakebr0.extendedcrafting.container.BasicTableContainer"); }
+            catch (ClassNotFoundException | IOException absent) { return false; }
+        }
         try{MixinService.getService().getBytecodeProvider().getClassNode(target);return true;}
         catch(ClassNotFoundException|IOException absent){return false;}
     }

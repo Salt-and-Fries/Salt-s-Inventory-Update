@@ -19,6 +19,7 @@
     "AmendmentsPickupMixin",
     "McJtySourceMixin",
     "CucumberMachineMixin",
+    "CraftingTweaksDimensionsMixin",
     "GadgetTableMixin",
     "GadgetManagerMixin",
     "QuarryPositionMixin",
@@ -83,6 +84,7 @@
   ],
   "client": [
     "McJtyInputMixin",
+    "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
     "EnderPasscodeLabelsMixin",

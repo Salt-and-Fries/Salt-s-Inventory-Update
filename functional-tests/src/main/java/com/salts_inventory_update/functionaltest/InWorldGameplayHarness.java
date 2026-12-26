@@ -5331,7 +5331,9 @@ public final class InWorldGameplayHarness {
     }
     private static AbstractContainerMenu serverMenu(int id){
         Object ps=call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"sessions",player());
-        Object session=((Map<?,?>)field(ps,"sessions")).get(id);
+        var sessions=(Map<?,?>)field(ps,"sessions");
+        Object session=sessions.get(id);
+        if(session==null) throw new IllegalStateException("Missing server session " + id + " among " + sessions.keySet());
         return (AbstractContainerMenu)field(session,"menu");
     }
     private static final class CraftingTweakProbe {
@@ -5375,6 +5377,43 @@ public final class InWorldGameplayHarness {
             add(label + "-authority", () -> server(() -> matches.test(serverMenu(), player())
                     && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+        }
+
+        static void extended(String label) {
+            int side = switch (label.split("_")[0]) {
+                case "ec-basic" -> 3;
+                case "ec-advanced" -> 5;
+                case "ec-elite" -> 7;
+                case "ec-ultimate" -> 9;
+                default -> throw new IllegalArgumentException(label);
+            };
+            int size = side * side;
+            add(label + "-seed", () -> server(() -> {
+                CraftingTweakFixture.seedExtended(serverMenu(), player(), size);
+                return null;
+            }), () -> taskDone() && CraftingTweakFixture.extended(currentSession().menu(), mc.player, size, 7, 3, 0),
+                    () -> {}, 8);
+            verify(label + "-balance", () -> nativeButton(label, side, 1),
+                    (menu, owner) -> CraftingTweakFixture.extended(menu, owner, size, 5, 5, 0), false);
+            verify(label + "-rotate", () -> nativeButton(label, side, 0),
+                    (menu, owner) -> CraftingTweakFixture.extended(menu, owner, size, 5, 5, 1), true);
+            verify(label + "-clear", () -> nativeButton(label, side, 2),
+                    (menu, owner) -> CraftingTweakFixture.extended(menu, owner, size, 0, 0, 0), false);
+        }
+
+        private static void nativeButton(String label, int side, int row) {
+            // Publisher alignment, relative to the native grid's first cell.
+            var first = currentSession().menu().getSlot(1);
+            boolean narrow = label.equals("ec-basic_auto_table") || label.equals("ec-advanced_table");
+            int x = first.x + (narrow ? -12 : side == 3 ? -19 : side * 18 + 1);
+            int y = first.y + (label.equals("ec-advanced_auto_table") ? 36 : 0) + row * 18;
+            var bounds = new DesktopWindowBounds(x, y, narrow ? 10 : 16, 16);
+            var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+            if (plan.placements(bounds).stream().noneMatch(hit -> hit.interactive()
+                    && hit.bounds().width() == bounds.width() && hit.bounds().height() == bounds.height()))
+                throw new IllegalStateException("Clipped Crafting Tweaks control " + bounds);
+            var point = projectedPoint(bounds, -1);
+            clickAt(point[0], point[1]);
         }
 
         static void modifiedActions() {
@@ -10486,6 +10525,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void extendedCrafting(String label) {
+        if (label.endsWith("_table") && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks"))
+            CraftingTweakProbe.extended(label);
         if (label.equals("ec-compressor")) {
             machineSwitch("ec-limit", 95, 80, "isLimitingInput");
             return;
