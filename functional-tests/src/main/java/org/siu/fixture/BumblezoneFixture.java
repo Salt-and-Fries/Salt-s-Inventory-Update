@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +28,12 @@ public final class BumblezoneFixture {
     private static final String PUFF = "the_bumblezone:pollen_puff";
 
     private BumblezoneFixture() {}
+
+    private static EntityType<?> beeType() {
+        var types = BuiltInRegistries.ENTITY_TYPE;
+        return types.stream().filter(type -> "minecraft:bee".equals(String.valueOf(types.getKey(type))))
+                .findFirst().orElseThrow();
+    }
 
     public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String id) {
         player.getInventory().clearContent();
@@ -74,7 +81,7 @@ public final class BumblezoneFixture {
         try {
             String beeClass = "net.minecraft.world.entity.animal." + (version.startsWith("26.") ? "bee.Bee" : "Bee");
             var bee = (AgeableMob) Class.forName(beeClass).getConstructor(EntityType.class, Level.class)
-                    .newInstance(EntityType.BEE, level);
+                    .newInstance(beeType(), level);
             bee.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
             bee.setNoAi(true);
             bee.setNoGravity(true);
@@ -149,7 +156,8 @@ public final class BumblezoneFixture {
     }
 
     public static boolean released(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        var bees = level.getEntitiesOfClass(AgeableMob.class, new AABB(pos).inflate(8), bee -> bee.getType() == EntityType.BEE);
+        var type = beeType();
+        var bees = level.getEntitiesOfClass(AgeableMob.class, new AABB(pos).inflate(8), bee -> bee.getType() == type);
         return count(player.getMainHandItem()) == 0 && bees.size() == 1 && Care.REPEAT.state(bees.get(0));
     }
 }
