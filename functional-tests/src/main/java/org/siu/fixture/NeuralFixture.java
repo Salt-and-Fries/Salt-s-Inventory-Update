@@ -210,7 +210,7 @@ public final class NeuralFixture {
                               Action.RESELECT, Action.REPEAT);
             case CENTER -> List.of(Action.POWER, Action.EDIT, Action.SECOND, Action.BEZOAR, Action.FIXED, Action.RESET, Action.FIRST,
                               Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE,
-                              Action.BACK, Action.REOPEN, Action.ESC);
+                              Action.RESELECT, Action.REPEAT, Action.BACK, Action.REOPEN, Action.ESC);
             default -> throw new IllegalArgumentException("Unexpected neural machine " + id);
         };
     }

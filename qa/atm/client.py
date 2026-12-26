@@ -861,6 +861,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released", "preview", "offhand-preview"))
         if mc != "1.20.1":
             frames.update(("neural-deep_learner-worn", "learner-worn-hud", "directive-tooltip"))
+            frames.update(neural.CYCLE)
+            required.update(label + "-server" for label in neural.CYCLE)
             required.update(("directive-copy-item", "directive-paste-server"))
             required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released", "preview"))
         frames.update(("neural-sim_chamber-energy", "neural-deep_learner-offhand", "learner-held-hud", "learner-offhand-hud"))

@@ -21,6 +21,9 @@ def blocks(version):
             if key != "deep_learner" and (key != "data_center" or version != "1.20.1")}
 
 
+CYCLE = tuple("neural-data_center-" + phase for phase in ("unpowered", "running", "complete"))
+
+
 def actions(version):
     legacy = version == "1.20.1"
     drops = ("second",) + (() if legacy else ("bezoar",)) + ("fixed", "reset", "first", "pick")
@@ -30,7 +33,7 @@ def actions(version):
     if not legacy:
         panels["loot_fabricator"] += ("reselect", "repeat")
         panels["sim_chamber"] = ("redstone", "training")
-        panels["data_center"] = ("power", "edit") + drops + queue + ("back", "reopen", "esc")
+        panels["data_center"] = ("power", "edit") + drops + queue + ("reselect", "repeat", "back", "reopen", "esc")
     for path, names in panels.items():
         for name in names:
             editor = path == "data_center" and name not in ("power", "back", "esc")

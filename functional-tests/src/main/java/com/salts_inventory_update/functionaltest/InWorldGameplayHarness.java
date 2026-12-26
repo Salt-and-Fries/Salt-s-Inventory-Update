@@ -179,6 +179,7 @@ import org.siu.fixture.CookbookNavigation;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
+import org.siu.fixture.NeuralCenter;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -15316,6 +15317,28 @@ public final class InWorldGameplayHarness {
             if (action.changesMenu()) {
                 add(key + "-authority", () -> server(() -> action.accepted(id, serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check(key + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
+        if (id.equals(NeuralFixture.CENTER)) NeuralCenterProbe.cycle(label);
+    }
+
+    private static final class NeuralCenterProbe {
+        private static net.minecraft.world.item.Item item(String name) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", name);
+        }
+
+        static void cycle(String label) {
+            for (var phase : NeuralCenter.values()) {
+                String key = phase.label(label);
+                add(key, () -> server(() -> {
+                    phase.prepare(serverMenu(), NeuralCenterProbe::item, VersionInfo.MINECRAFT_VERSION);
+                    return null;
+                }), () -> taskDone() && sessions().size() == 1 && carried() == 0
+                        && phase.observed(currentSession().menu(), NeuralCenterProbe::item), () -> capture(key), 8);
+                add(key + "-authority", () -> server(() -> {
+                    phase.verify(serverMenu(), NeuralCenterProbe::item);
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> check(key + "-server", Boolean.TRUE.equals(task.join())), 3);
             }
         }
     }

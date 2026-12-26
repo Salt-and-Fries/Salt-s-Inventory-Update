@@ -1626,6 +1626,7 @@ def verify(plan, expected, output):
         required["neural-deep_learner-offhand"] = required["neural-deep_learner"]
         required["learner-held-hud"] = required["learner-offhand-hud"] = ""
         if plan["minecraft"] != "1.20.1":
+            required.update(dict.fromkeys(neural.CYCLE, required["neural-data_center"]))
             required["learner-worn-hud"] = ""
             required["directive-tooltip"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
             required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]

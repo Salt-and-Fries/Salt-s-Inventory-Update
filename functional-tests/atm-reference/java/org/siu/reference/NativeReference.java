@@ -189,6 +189,7 @@ import org.siu.fixture.CookbookNavigation;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
+import org.siu.fixture.NeuralCenter;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -6516,6 +6517,15 @@ final class NativeReference {
             if (action.changesMenu()) {
                 steps.add(new Step(key + "-server", () -> server(p ->
                         require(action.accepted(id, p.containerMenu), "Machine rejected " + key)), () -> true, 2, () -> {}));
+            }
+        }
+        if (id.equals(NeuralFixture.CENTER)) {
+            for (var phase : NeuralCenter.values()) {
+                String key = phase.label(name);
+                steps.add(new Step(key, () -> server(p -> phase.prepare(p.containerMenu, Client::item, plan.minecraft)),
+                        () -> pending.isDone() && phase.observed(mc.player.containerMenu, Client::item), 8, () -> capture(key, id)));
+                steps.add(new Step(key + "-server", () -> server(p -> phase.verify(p.containerMenu, Client::item)),
+                        () -> pending.isDone(), 2, () -> {}));
             }
         }
     }
