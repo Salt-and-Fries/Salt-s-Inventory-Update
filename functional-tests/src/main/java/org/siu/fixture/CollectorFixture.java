@@ -4,13 +4,17 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,6 +31,8 @@ public final class CollectorFixture {
     public final String block;
     private State initial;
     private State expected;
+    private ItemEntity dirt;
+    private ItemEntity stone;
 
     public CollectorFixture(boolean advanced) {
         this.advanced = advanced;
@@ -38,6 +44,7 @@ public final class CollectorFixture {
         player.getInventory().clearContent();
         if (advanced) player.getInventory().setItem(9, new ItemStack(Items.DIRT, 13));
         player.inventoryMenu.broadcastFullState();
+        if (advanced) level.setBlock(pos.below(), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(pos, type.defaultBlockState(), 3);
     }
 
@@ -61,6 +68,30 @@ public final class CollectorFixture {
             } else if (!stack.isEmpty()) return false;
         }
         return true;
+    }
+
+    // The default facing is down. Exercise the publisher's own tick against
+    // a barrel, with two real drops the nearby test player cannot pick up.
+    public void drop(ServerLevel level, BlockPos pos) {
+        if (!expected.whitelist || !matches(level, pos)) throw new IllegalStateException("Expected active whitelist");
+        dirt = drop(level, pos, new ItemStack(Items.DIRT, 3));
+        stone = drop(level, pos, new ItemStack(Items.STONE, 5));
+    }
+
+    private static ItemEntity drop(ServerLevel level, BlockPos pos, ItemStack stack) {
+        var item = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.25, pos.getZ() + 0.5, stack);
+        item.setDeltaMovement(Vec3.ZERO);
+        item.setNoGravity(true);
+        item.setPickUpDelay(2000);
+        if (!level.addFreshEntity(item)) throw new IllegalStateException("Could not place collector sample");
+        return item;
+    }
+
+    public boolean collected(Level level, BlockPos pos, boolean restored) {
+        if (!(level.getBlockEntity(pos.below()) instanceof Container barrel)) return false;
+        return dirt.isRemoved() && barrel.countItem(Items.DIRT) == 3
+                && barrel.countItem(Items.STONE) == (restored ? 5 : 0)
+                && (restored ? stone.isRemoved() : stone.isAlive() && stone.getItem().getCount() == 5);
     }
 
     public enum Button {

@@ -1302,13 +1302,21 @@ final class NativeReference {
                     && CollectorFixture.sample(mc.player.getInventory().getItem(9)), 7, () -> {}));
             close(label + "-dismiss", false);
             openCollector(fixture, true);
+            steps.add(new Step(label + "-drops", () -> server(p -> fixture.drop(Client.level(p), origin)),
+                    () -> true, 15, () -> server(p -> require(fixture.collected(Client.level(p), origin, false),
+                    "Expected only whitelisted dirt in barrel"))));
             steps.add(new Step(label + "-clear", filter, () -> CollectorFixture.filter(mc.player.containerMenu, false),
                     7, () -> server(p -> require(CollectorFixture.filter(p.containerMenu, false)
                     && CollectorFixture.sample(p.getInventory().getItem(9)) && p.containerMenu.getCarried().isEmpty(),
                     "Collector filter did not clear cleanly"))));
         }
         collectorSettings(fixture, true);
-        if (advanced) close(label, true);
+        if (advanced) {
+            steps.add(new Step(label + "-collected", () -> server(p -> require(
+                    fixture.collected(Client.level(p), origin, true) && CollectorFixture.sample(p.getInventory().getItem(9)),
+                    "Restored collector did not accept remaining stone")), () -> true, 5, () -> {}));
+            close(label, true);
+        }
         else steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> {}));
     }

@@ -5531,8 +5531,10 @@ public final class InWorldGameplayHarness {
                 } else {
                     var buttons = (List<?>)field(controls.panel(activeWindow), "area");
                     var target = (DesktopWindowRegion)buttons.get(buttons.size() - 1);
-                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION,
-                        number(activeWindow, "x") + target.x() + 7, number(activeWindow, "y") + target.y() + 8);
+                    int x = number(activeWindow, "x") + target.x() + 7;
+                    int y = number(activeWindow, "y") + target.y() + 8;
+                    hudPointerAt(x, y);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x, y);
                 }
             }, 0, 6);
             add("cc-printer-ink-reclaim", () -> {
@@ -16160,12 +16162,18 @@ public final class InWorldGameplayHarness {
                         () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
                 open(fixture, true);
                 filterState(fixture, true);
+                add(label + "-drops", () -> server(() -> {
+                    fixture.drop(serverLevel(), origin);
+                    return null;
+                }), InWorldGameplayHarness::taskDone, () -> {}, 15);
+                drops(fixture, false);
                 add(label + "-clear", () -> clickSlot(CollectorFixture.FILTER, left()),
                         () -> !DesktopContainerClient.hasPendingSlotMutations()
                                 && CollectorFixture.filter(currentSession().menu(), false), () -> {}, 7);
                 filterState(fixture, false);
             }
             settings(fixture, true);
+            if (advanced) drops(fixture, true);
             add(label + "-close", () -> {
                 if (advanced) closeWindows();
                 else call(nativeScreen(), "onClose");
@@ -16218,6 +16226,13 @@ public final class InWorldGameplayHarness {
                 check(label + "-server", Boolean.TRUE.equals(task.join()));
                 if (fixture.advanced || !restore) capture(label);
             }, 8);
+        }
+
+        private static void drops(CollectorFixture fixture, boolean restored) {
+            String label = fixture.label + (restored ? "-collected" : "-whitelist");
+            add(label + "-check", () -> server(() -> fixture.collected(serverLevel(), origin, restored)
+                    && CollectorFixture.sample(player().getInventory().getItem(9))), InWorldGameplayHarness::taskDone,
+                    () -> check(label, Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static void filterState(CollectorFixture fixture, boolean filled) {
@@ -24403,7 +24418,10 @@ public final class InWorldGameplayHarness {
             return result.getCount() == 13 && result.is(selected[0].getItem()) && !result.is(Items.STONE)
                     && (team || in.isEmpty()) && player().getInventory().getItem(10).getCount() == 5;
         }), InWorldGameplayHarness::taskDone, () -> check(prefix + "server", Boolean.TRUE.equals(task.join())), 5);
-        if (team) new CarvingBulkProbe().schedule();
+        if (team) {
+            new CarvingBulkProbe().schedule();
+            CarvingPreviewProbe.schedule();
+        }
     }
 
     /** Repeat a real variant click with a second, matching source locked, then released. */
@@ -24455,6 +24473,68 @@ public final class InWorldGameplayHarness {
                     () -> capture("carving-bulk"), 8);
             add("carving-bulk-confirm", () -> server(() -> intact(serverMenu(), player(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("carving-bulk-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class CarvingPreviewProbe {
+        private static final String NO_MATCH = "zzzz";
+
+        private static Object view() {
+            return field(field(activeWindow, "apiState"), "screen");
+        }
+
+        private static double[] point(int x, int y) {
+            return projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+        }
+
+        private static void drag(String name, String flag, double[] start, int dx, int dy) {
+            mouse("mouseClicked", start[0], start[1], right(), 0, 0);
+            check(name + "-secondary", !((boolean) field(view(), flag)));
+            mouse("mouseReleased", start[0], start[1], right(), 0, 0);
+            mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+            check(name + "-pressed", (boolean) field(view(), flag));
+            mouse("mouseDragged", start[0] + dx, start[1] + dy, left(), dx, dy);
+            mouse("mouseReleased", start[0] + dx, start[1] + dy, left(), 0, 0);
+            check(name + "-released", !((boolean) field(view(), flag)));
+        }
+
+        private static boolean filtered(net.minecraft.world.inventory.AbstractContainerMenu menu, String query) {
+            var variants = field(menu, "variants");
+            return query.equals(field(variants, "filter"))
+                    && menu.getSlot(0).hasItem() == query.isEmpty()
+                    && menu.getSlot(54).getItem().getCount() == 13 && menu.getCarried().isEmpty();
+        }
+
+        private static void schedule() {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+            add("carving-preview", () -> {
+                int mode = number(view(), "previewModeIndex");
+                clickProjected(new DesktopWindowBounds(43, 16, 1, 1), -1);
+                check("carving-mode", number(view(), "previewModeIndex") != mode);
+                var preview = point(44, 65);
+                float zoom = (float) field(view(), "previewZoom");
+                scroll(preview[0], preview[1], 1);
+                check("carving-zoom", (float) field(view(), "previewZoom") > zoom);
+                float rotation = (float) field(view(), "previewRotX");
+                drag("carving-rotate", "isDraggingPreview", preview, 12, 10);
+                check("carving-rotation", (float) field(view(), "previewRotX") != rotation);
+            }, () -> true, () -> capture("carving-preview"), 6);
+            add("carving-scroll", () -> drag("carving-scroll", "isScrolling", point(264, 16), 0, 110),
+                    () -> (float) field(view(), "scrollOffs") > .95f, () -> capture("carving-scroll"), 8);
+            add("carving-offset", () -> server(() -> (float) field(field(serverMenu(), "variants"), "scrollOffset") > .95f),
+                    InWorldGameplayHarness::taskDone, () -> check("carving-scroll-server", Boolean.TRUE.equals(task.join())), 5);
+            add("carving-filter", () -> {
+                clickProjected(new DesktopWindowBounds(108, 15, 1, 1), -1);
+                CreativeInput.type(screen(), NO_MATCH, legacy);
+            }, () -> filtered(currentSession().menu(), NO_MATCH), () -> capture("carving-filter"), 8);
+            add("carving-filter-sync", () -> server(() -> filtered(serverMenu(), NO_MATCH)),
+                    InWorldGameplayHarness::taskDone, () -> check("carving-filter-server", Boolean.TRUE.equals(task.join())), 5);
+            add("carving-clear", () -> {
+                for (int i = 0; i < NO_MATCH.length(); i++)
+                    CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE, legacy);
+            }, () -> filtered(currentSession().menu(), ""), () -> {}, 8);
+            add("carving-clear-sync", () -> server(() -> filtered(serverMenu(), "")),
+                    InWorldGameplayHarness::taskDone, () -> check("carving-clear-server", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 

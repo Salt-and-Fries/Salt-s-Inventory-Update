@@ -92,6 +92,7 @@
     "DoApiTextInputMixin",
     "FlowRedstoneButtonMixin",
     "AutoChiselButtonMixin",
+    "ChiselDragButtonMixin",
     "GalleryTextInputMixin",
     "ResourcefulScissorMixin",
     "OwoScissorMixin",

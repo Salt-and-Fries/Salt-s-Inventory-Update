@@ -16,7 +16,7 @@ CHECKS = {"collector-" + tier + "-" + step for tier in ("basic", "advanced")
           for step in ("settings-server", "restored-server")}
 CHECKS.update({"collector-basic-return", "collector-advanced-layout", "collector-advanced-captured-session",
                "collector-advanced-session-closed", "collector-advanced-filter-copy", "collector-advanced-persisted",
-               "collector-advanced-filter-clear"})
+               "collector-advanced-filter-clear", "collector-advanced-whitelist", "collector-advanced-collected"})
 
 
 def libraries(mc, loader):

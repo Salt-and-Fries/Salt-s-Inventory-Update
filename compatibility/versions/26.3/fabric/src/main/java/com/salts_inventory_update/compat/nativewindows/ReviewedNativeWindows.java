@@ -35,6 +35,13 @@ public final class ReviewedNativeWindows {
                 ? DesktopMouseButtons.menuButton(button) : -1;
     }
 
+    /** Chisel 3 26.3.0.3 still compares the template, preview and scrollbar buttons
+     * to GLFW left. Other widgets and non-hosted screens keep the SDL event. */
+    public static int chiselButton(AbstractContainerMenu menu, int button) {
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return button;
+        return button == InputConstants.MOUSE_BUTTON_LEFT ? 0 : -1;
+    }
+
     public static void initializeCommon() {
         EnderMenus.initialize();
         FishingMenus.initialize();

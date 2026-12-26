@@ -1172,6 +1172,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(carving.AUTO)
             frames.add("carving-bulk")
             required.update({"carving-bulk-different", "carving-bulk-locked", "carving-bulk-refused", "carving-bulk-server"})
+            frames.update({"carving-preview", "carving-scroll", "carving-filter"})
+            required.update({"carving-mode", "carving-zoom", "carving-rotation", "carving-scroll-server",
+                             "carving-filter-server", "carving-clear-server"})
+            required.update(f"carving-{control}-{step}" for control in ("rotate", "scroll")
+                            for step in ("secondary", "pressed", "released"))
             frames.update({"carving-picker", "carving-template", "carving-narrow-search", "carving-resize-open"})
             required.update({"carving-picker-visible", "carving-secondary-ignored", "carving-template-server", "carving-narrow-visible",
                              "carving-narrow-search", "carving-resize-open", "carving-resize-balance"})
