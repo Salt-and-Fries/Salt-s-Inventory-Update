@@ -27,9 +27,9 @@ The [release profiles](../../qa/atm/biblio.py) use real blocks and items on an i
 
 | Release | Original | Desktop | Scope |
 | --- | --- | --- | --- |
-| 1.21.1 NeoForge 1.6.5, ATM10 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874019823) | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874029752) | 180 passing steps and assertions, 27 captures |
-| 1.21.1 NeoForge 1.6.6 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874023005) | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874033122) | 180 passing steps and assertions, 27 captures |
-| 26.1.2 NeoForge 1.7.1 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874026565) | [d48a699fb](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872595578) | 180 passing steps and assertions, 27 captures |
+| 1.21.1 NeoForge 1.6.5, ATM10 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874019823) | [436ba8868](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875443559) | 211 passing steps and assertions, 34 captures |
+| 1.21.1 NeoForge 1.6.6 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874023005) | [88095c978](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876507402) | 232 passing steps and assertions, 37 captures |
+| 26.1.2 NeoForge 1.7.1 | [6ae3b7ae6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874026565) | [436ba8868](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875446929) | 211 passing steps and assertions, 34 captures |
 
 Each comparison pairs all eleven opening frames and the inventory after resource reload. The [ATM10 release](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875092550) shows complete cookie jar and disc wells and both armor columns. The [1.6.6 release](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875096418) keeps the three label positions, all eight crafter supply cells and the full Bind button. The [1.7.1 release](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874948653) keeps the four shelf and rack positions and the entire book binding. Loaded and toggled states are desktop-only frames.
 

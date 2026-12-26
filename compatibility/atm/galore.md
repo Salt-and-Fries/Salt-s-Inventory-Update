@@ -10,9 +10,9 @@
 
 | Target | Mod | Original | SIU | Passing steps and assertions | Frames |
 | --- | --- | --- | --- | ---: | ---: |
-| 1.20.1 Forge | 1.2.5 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378278473) | [d58f5a07b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870312404) | 141 | 18 |
-| 1.21.1 NeoForge | 1.7.0 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378286294) | [d58f5a07b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870304973) | 157 | 20 |
-| 26.1.2 NeoForge | 1.8.0 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378294428) | [d58f5a07b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870308682) | 157 | 20 |
+| 1.20.1 Forge | 1.2.5 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378278473) | [610013965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880160211) | 160 | 20 |
+| 1.21.1 NeoForge | 1.7.0 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378286294) | [610013965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880163462) | 176 | 22 |
+| 26.1.2 NeoForge | 1.8.0 | [2e3852ba2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378294428) | [610013965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880166541) | 176 | 22 |
 
 The iron generator accepts four coal from the player inventory. The probe waits for combustion, Shift-clicks the remaining three coal and verifies the server balance, live burn and empty cursor. These focused runs use the integrated server. The initial visual checks cover empty liquid tanks and charging wells.
 

@@ -228,3 +228,59 @@ stack conservation, the same live toolbox after Backspace, then
 movement away from the tooltip and release. It keeps the drain at its
 original position and requires survival consumption and a real equipped
 goggles HUD.
+
+At `4a156b437` both addon versions passed the movement checks with
+the toolbox open and no JEI. The separate `flyjei` profiles each passed
+108 checks with 14 captures. They used the grindstone to convert the
+drain, consumed it once, equipped goggles, then turned away. The
+publisher's kinetic stress and 5,000 mB capacity readouts line up with
+the original overlay.
+
+| Fabric | Toolbox and scenes, 394 checks | Both addons with JEI | Original with JEI |
+|---|---|---|---|
+| 1.21.11 | [51935216976](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935216976) | [51935224086](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935224086) | [51934029007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934029007) |
+| 26.1.2 | [51935220745](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935220745) | [51935227541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935227541) | [51934035896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934035896) |
+
+The [standalone 26.1.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935234906)
+passed 77 checks on the same revision. The [1.21.11 job](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935231324)
+failed during JEI client initialization before any gameplay. JEI
+27.53.0.109 rebuilds Minecraft's key map while registering its own keys.
+Fly filters PONDER during that traversal. When Fly's binding class
+initializes there for the first time, it registers the binding into the
+map being iterated. The resulting concurrent modification can happen
+on the render thread alone. The normal production loading order starts
+Create first, while Fabric development launches shuffle the order.
+
+[FlyJeiInitMixin](../create/src/fly/java/com/salts_inventory_update/compat/create/mixin/FlyJeiInitMixin.java)
+resolves the existing Fly key class before JEI client registration.
+It never constructs a second binding. The 1.21.11 desktop `flycolor`
+fixture uses Fabric Loader's `fabric.debug.loadLate` to put Create and
+Dragons Plus after JEI. It checks actual initializer order, repeats
+the key reset and verifies that Options and the key registry share
+one Ponder binding before testing its in-game actions.
+
+The Fly ports without either addon also exercised the mechanical press
+at `4db11cc77`. On 26.2
+([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935837914),
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935834770))
+and 26.3
+([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935844421),
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935841068))
+both desktop runs passed 381 checks with 48 captures. The native
+scene title, press, depot, playback controls and navigation stay in
+the same positions. Different world backdrops remain visible behind
+the guide.
+
+## Addon evidence by target
+
+The desktop also filters the JEI catalog to Mechanical Press, hovers
+the catalog result with an apple in inventory, holds W into its
+authored scene and checks the same filter, apple and position on
+return. W works again over the apple. The active ingredient's tooltip
+includes the Ponder hint and kinetic stress. Bulk Ending retains the
+original apple, fan, dragon's breath and chorus fruit artwork.
+
+| Fabric target | Dragons Plus with Enchantment Industry | Standalone Dragons Plus 1.11.8 |
+|---|---|---|
+| 1.21.11 | [125 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936234043) at `2d7df3f28` | Startup order rerun pending |
+| 26.1.2 | [125 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936237172) at `2d7df3f28` | [94 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936243585) at `2d7df3f28` |

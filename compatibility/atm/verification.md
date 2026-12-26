@@ -891,6 +891,12 @@ Each run records its own tested revision. A passed case applies to that configur
   failures. On `862c85e1` the [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225293626) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225298728)
   checks passed, 39 checks and four captures each. The server keeps strict
   item identity when the client replaces its stack during synchronization.
+  The two pairs use ATM10's 1.36.31 and ATM11's 1.36.38. In all four
+  `mahou-scroll` frames the three socket rims have the same spacing and
+  the third holds the scroll. The three rejected dirt stay in the first
+  player inventory cell, shown below the detached socket row on the desktop.
+  Each desktop run also checks re-opening, off-hand use, release after close
+  and an authoritative replacement by another stack of the same item.
 - Forge 1.20.1 Mahou Tsukai 1.34.81 revealed a separate scroll problem.
   [The first desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903406218)
   failed to pick up dirt while a fresh spell scroll occupied the neighboring cell.

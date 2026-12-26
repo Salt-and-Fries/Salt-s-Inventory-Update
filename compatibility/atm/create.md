@@ -142,3 +142,29 @@ packet directly. Adjacent unsent complete edits may replace each other.
 This removes a synthetic rename channel for that field. The separate
 stock keeper close still saves address and hidden categories together.
 
+## Ponder and movement
+
+[PonderFocus](../shared/src/main/java/com/salts_inventory_update/compat/create/PonderFocus.java)
+uses the standalone Ponder library bundled by these releases. The library
+owns key remaps, loader modifiers, tooltip visibility, scene registration
+and playback. SIU yields a movement binding when the hovered item has
+an active scene. The [Fly versions](create-fly.md) bundle a different
+Ponder implementation with the same default W shortcut.
+
+At `4db11cc77` all three originals opened the mechanical press scene
+and returned to inventory. The Fabric desktop passed 381 checks.
+
+| Version and loader | Original | Desktop |
+|---|---|---|
+| 1.20.1 Fabric | [51935831710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935831710) | [51935828579](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935828579) |
+| 1.20.1 Forge | [51935825336](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935825336) | [51935822039](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935822039) failed walking after Ponder |
+| 1.21.1 NeoForge | [51935818955](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935818955) | [51935815534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935815534) failed walking after Ponder |
+
+Forge and NeoForge both suppress `KeyMapping.isDown()` for in-game
+bindings in a GUI. The movement handlers then apply their own input
+to the player. They also polled the raw keyboard a second time, bypassing
+the tooltip reservation and the hosted fixture's physical key input.
+The handlers now consume the same per-key result as Core. The regression
+check observes the player's actual movement input after the loader callback,
+including press and release with the cursor over and away from a scene.
+
