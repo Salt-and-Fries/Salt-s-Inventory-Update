@@ -32,6 +32,9 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             case "securitycraft:projector" -> new MachineTransfer(0, () -> Items.OAK_STAIRS);
             case "securitycraft:security_camera" -> new MachineTransfer(0, () -> items.apply("securitycraft:lens"));
             case "securitycraft:keycard_reader" -> new MachineTransfer(36, () -> items.apply("securitycraft:keycard_lv1"));
+            case "witchery:copper_witches_oven" -> new MachineTransfer(0, () -> Items.BIRCH_SAPLING);
+            case "witchery:spinning_wheel" -> new MachineTransfer(0, () -> items.apply("witchery:dream_weaver"));
+            case "witchery:distillery" -> new MachineTransfer(2, () -> items.apply("witchery:jar"));
             case EquipmentFixture.CHEST -> new MachineTransfer(53, () -> Items.EMERALD);
             case EquipmentFixture.TABLET -> new MachineTransfer(52, () -> Items.DIAMOND, 2, Effect.INSERT);
             case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply("aquaculture:iron_fishing_rod"));
@@ -85,6 +88,10 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
         level.setBlock(pos, block.defaultBlockState(), 3);
         if (!id.startsWith("agritechevolved:"))
             block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        if (id.equals("witchery:copper_witches_oven")) {
+            player.getInventory().setItem(10, new ItemStack(items.apply("witchery:jar")));
+            player.getInventory().setItem(11, new ItemStack(Items.COAL));
+        }
         if (id.equals(EquipmentFixture.TACKLE)) player.getInventory().setItem(10, new ItemStack(items.apply(EquipmentFixture.HOOK)));
         var transfer = forDevice(id, items);
         if (transfer != null) player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));

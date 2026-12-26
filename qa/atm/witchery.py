@@ -17,6 +17,11 @@ MACHINES = {
 }
 
 
+SLOTS = {"cov-altar": 0, "cov-oven": 41, "cov-wheel": 41, "cov-distillery": 43}
+ACTIVE = {name + "-active": name for name in MACHINES if name != "cov-altar"}
+ACTIVE.update({"cov-oven-burning": "cov-oven", "cov-oven-finished": "cov-oven"})
+
+
 def machines(loader):
     if loader == "fabric":
         return MACHINES

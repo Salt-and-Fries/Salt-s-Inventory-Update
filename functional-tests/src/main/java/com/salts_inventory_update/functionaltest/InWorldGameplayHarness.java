@@ -3880,7 +3880,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
-                if (blockId.startsWith("agritechevolved:") || SCENARIO.equals("equipment")) {
+                if (blockId.startsWith("agritechevolved:") || SCENARIO.equals("equipment") || SCENARIO.equals("coven")) {
                     MachineTransfer.placeStation(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
@@ -3956,7 +3956,7 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
-                if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) return null;
+                if (SCENARIO.equals("miaddons")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
@@ -4593,8 +4593,10 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
-        if (SCENARIO.equals("security") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment"))
+        if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
+                || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
             machineControls(label, blockId);
+        if (label.equals("cov-oven")) witcheryOven();
         if (SCENARIO.equals("equipment")) equipmentControls(label, blockId);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
@@ -11367,6 +11369,28 @@ public final class InWorldGameplayHarness {
                     check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
                     capture(name + "-changed");
                 }, 8);
+    }
+
+    private static void witcheryOven() {
+        var ash = (net.minecraft.world.item.Item) registryValue("ITEM", "witchery:wood_ash");
+        for (int index : new int[]{3, 1}) {
+            boolean jar = index == 3;
+            add("cov-pick-" + index, () -> pickPlayer(jar ? 10 : 11), () -> carried() == 1, () -> {}, 5);
+            add("cov-fill-" + index, () -> clickSlot(WitcheryFixture.oven(currentSession().menu(), index).index, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && (jar ? WitcheryFixture.oven(currentSession().menu(), 3).hasItem()
+                                    : !WitcheryFixture.oven(currentSession().menu(), 1).hasItem()),
+                    () -> { if (!jar) capture("cov-oven-burning"); }, 8);
+        }
+        add("cov-ash", () -> {}, () -> WitcheryFixture.oven(currentSession().menu(), 2).getItem().is(ash),
+                () -> capture("cov-oven-finished"), 5);
+        add("cov-take", () -> {
+            var point = slotPoint(WitcheryFixture.oven(currentSession().menu(), 2).index);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && WitcheryFixture.collected(currentSession().menu(), mc.player, ash), () -> {}, 6);
+        add("cov-confirm", () -> server(() -> WitcheryFixture.collected(serverMenu(), player(), ash)),
+                InWorldGameplayHarness::taskDone, () -> check("cov-ash-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void machineControls(String name, String id) {

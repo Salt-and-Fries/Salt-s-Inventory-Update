@@ -876,10 +876,14 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
     if plan["scenario"] == "coven":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
-        for label, (block, menu, screen) in client.witchery.machines(platform).items():
+        routes = client.witchery.machines(platform)
+        for label in (*routes, *client.witchery.ACTIVE):
+            owner = client.witchery.ACTIVE.get(label, label)
+            block, menu, screen = routes[owner]
             frame = report["frames"][label]
             required[label] = client.witchery.SCREENS + screen
-            if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, required[label]):
+            if (frame["block"], frame["menu"], frame["screen"], frame["slots"]) != (
+                    block, menu, required[label], client.witchery.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected {platform} Witchery route for {label}: {frame}")
     if plan["scenario"] == "miaddons":
         for label, block in client.miaddons.blocks(plan["minecraft"]).items():

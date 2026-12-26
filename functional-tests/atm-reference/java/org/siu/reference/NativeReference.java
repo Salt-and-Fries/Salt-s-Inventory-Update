@@ -2859,6 +2859,31 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    private void witcheryOven(String id) {
+        for (int index : new int[]{3, 1}) {
+            boolean jar = index == 3;
+            steps.add(new Step("cov-pick-" + index, () -> Client.click(containerScreen(), playerSource(jar ? 10 : 11)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+            steps.add(new Step("cov-fill-" + index,
+                    () -> Client.click(containerScreen(), WitcheryFixture.oven(mc.player.containerMenu, index)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && (jar ? WitcheryFixture.oven(mc.player.containerMenu, 3).hasItem()
+                                    : !WitcheryFixture.oven(mc.player.containerMenu, 1).hasItem()), 8,
+                    () -> { if (!jar) capture("cov-oven-burning", id); }));
+        }
+        steps.add(new Step("cov-ash", () -> {},
+                () -> WitcheryFixture.oven(mc.player.containerMenu, 2).getItem().is(Client.item("witchery:wood_ash")),
+                5, () -> capture("cov-oven-finished", id)));
+        steps.add(new Step("cov-take", () -> {
+            var owner = containerScreen();
+            var slot = WitcheryFixture.oven(mc.player.containerMenu, 2);
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> WitcheryFixture.collected(mc.player.containerMenu, mc.player, Client.item("witchery:wood_ash")),
+                6, () -> server(p -> require(WitcheryFixture.collected(p.containerMenu, p, Client.item("witchery:wood_ash")),
+                        "Witchery oven did not transfer its output"))));
+    }
+
     private void machineControls(String name, String id) {
         if (name.equals("sc-laser_block")) {
             steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
@@ -5089,8 +5114,10 @@ final class NativeReference {
                         () -> true, 5, () -> {}));
             }
         }
-        if (plan.scenario.equals("security") || plan.scenario.equals("agritech") || plan.scenario.equals("equipment"))
+        if (plan.scenario.equals("security") || plan.scenario.equals("agritech")
+                || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
             machineControls(name, id);
+        if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
@@ -7057,7 +7084,7 @@ final class NativeReference {
         if (id.equals("immersiveengineering:item_batcher")) EngineeringFixture.supply(player);
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
-        if (id.startsWith("agritechevolved:") || plan.scenario.equals("equipment")) {
+        if (id.startsWith("agritechevolved:") || plan.scenario.equals("equipment") || plan.scenario.equals("coven")) {
             MachineTransfer.placeStation(player, level, origin, id, block, Client::item);
             return;
         }
@@ -7079,7 +7106,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
-        if (plan.scenario.equals("miaddons") || plan.scenario.equals("coven")) return;
+        if (plan.scenario.equals("miaddons")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
             return;

@@ -982,9 +982,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "coven":
         menus = set()
         frames.update(witchery.MACHINES)
-        required.update(("cov-altar-native", "cov-altar-closed"))
+        frames.update(witchery.ACTIVE)
+        required.update(("cov-altar-native", "cov-altar-closed", "cov-ash-server"))
         required.update(name + "-" + suffix for name in witchery.MACHINES if name != "cov-altar"
-                        for suffix in ("menu-type", "api-definition", "layout", "inventory", "session-closed"))
+                        for suffix in ("menu-type", "api-definition", "layout", "inventory", "session-closed", "client", "server"))
     elif scenario == "miaddons":
         menus = set()
         frames.update(miaddons.blocks(mc))

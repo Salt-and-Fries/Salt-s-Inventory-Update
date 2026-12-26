@@ -3,7 +3,10 @@ package org.siu.fixture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -13,6 +16,21 @@ public final class WitcheryFixture {
     public static final String QUERY = "mandrake root";
     private static final String LOCKS = "dev.sterner.witchery.feature.inventory_lock.InventoryLockManager";
     private WitcheryFixture() {}
+
+    // Fabric places the jar before fuel in menu order. The block's own slot
+    // numbers stay the same on both loaders. Never index these by screen order.
+    public static Slot oven(AbstractContainerMenu menu, int index) {
+        for (int i = 0; i < 5; i++) {
+            Slot slot = menu.getSlot(i);
+            if (slot.getContainerSlot() == index) return slot;
+        }
+        throw new IllegalStateException("Missing Witchery oven slot " + index);
+    }
+
+    public static boolean collected(AbstractContainerMenu menu, Player player, Item ash) {
+        return !oven(menu, 0).hasItem() && !oven(menu, 1).hasItem() && !oven(menu, 2).hasItem()
+                && player.getInventory().countItem(ash) == 1 && menu.getCarried().isEmpty();
+    }
 
     public static void lock(ServerPlayer player, boolean lock) {
         try {
