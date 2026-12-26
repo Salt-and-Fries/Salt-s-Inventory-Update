@@ -1,7 +1,11 @@
 """Real block openings for candidate automatic windows from both pack exports."""
+import json
+from pathlib import Path
+
 from . import pack
 
-PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2")
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.3")
 MORE_RED = {
     "1.20.1": ("47.4.0", "4.0.0.4", "morered-1.20.1-4.0.0.4.jar", 4691333, 756905,
                "f7597a4cb98d40bfb9bc344a1389db6a498b339ae10cdc710a3ab83ed993788c"
@@ -39,26 +43,44 @@ SLOTS = {
 }
 
 
-def slots(label):
+def slots(label, mc):
+    if mc == "1.20.1" and label == "host-hopper":
+        return 50  # The older pot has no fertilizer cell.
     return SLOTS[label.removeprefix("host-")]
 
 
-def routes(mc):
-    if mc in MORE_RED:
-        entries = {"solder": COMMON["solder"]}
-        if mc == "1.21.11":
-            entries.update(ATM11)
+def routes(mc, loader):
+    if mc == "1.20.1" or loader == "fabric":
+        entries = {key: ATM10[key] for key in ("pot", "hopper")}
+        if mc == "1.20.1":
+            entries = {key: (block, "botanypots:pot_menu", screen) for key, (block, _, screen) in entries.items()}
+        if loader == "forge":
+            entries["solder"] = COMMON["solder"]
+    elif mc == "1.21.11":
+        entries = {key: COMMON[key] for key in ("cold", "solder")} | ATM11
+    elif mc == "26.3":
+        entries = {"cold": COMMON["cold"]}
     else:
         entries = COMMON | (ATM10 if mc == "1.21.1" else ATM11)
     return {"host-" + key: entry for key, entry in entries.items()}
 
 
 def stage(mc, game):
-    if mc in MORE_RED:
-        runtime, release, name, file, size, digest = MORE_RED[mc]
-        pin = dict(project=387638, file=file, size=size, sha512=digest, path="mods/" + name)
-        pack.download(pin, game)
-        return runtime, {"morered": release}, {"source": "curseforge", "files": [pin]}
+    if mc in MORE_RED or mc == "26.3":
+        files = list(PINS[mc]["forge" if mc == "1.20.1" else "neoforge"])
+        if mc == "26.3":
+            runtime, expected = "26.3.0.119", {"auroral": "26.3-1.5.12"}
+        else:
+            runtime, release, name, file, size, digest = MORE_RED[mc]
+            files.append(dict(project=387638, file=file, size=size, sha512=digest, path="mods/" + name))
+            expected = {"morered": release}
+            if mc == "1.20.1":
+                expected.update(botanypots="13.0.43", bookshelf="20.2.15", undergarden="0.8.14")
+            else:
+                expected.update(auroral="1.21.11-1.0.4")
+        for pin in files:
+            pack.download(pin, game)
+        return runtime, expected, {"source": "curseforge", "files": files}
     old = mc == "1.21.1"
     source = "atm10" if old else "atm11"
     lock = pack.read_lock(source)

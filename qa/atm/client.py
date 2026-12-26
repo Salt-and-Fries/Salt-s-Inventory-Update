@@ -1093,7 +1093,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("decor-cooked")
                 required.add("decor-cooked-server")
         if scenario == "hosted":
-            surfaces = hosted.routes(mc)
+            surfaces = hosted.routes(mc, loader)
             frames.update(surfaces)
             frames.update(label + "-player" for label in surfaces)
             transfers = set(surfaces) - {"host-solder", "host-collect"}
@@ -1103,12 +1103,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "host-infuser" in surfaces:
                 frames.add("infuser-book-open")
                 required.update({"infuser-book-open", "infuser-book-close"})
-            frames.update({"solder-result", "solder-scrolled"})
-            required.update({"solder-wheel", "solder-top"})
-            if mc in ("1.21.11", "26.1.2"):
-                frames.add("solder-empty")
-                required.update({"solder-search", "solder-clear"})
-            required.update({"solder-preview-server", "solder-cost-server", "solder-return"})
+            if "host-solder" in surfaces:
+                frames.update({"solder-result", "solder-scrolled"})
+                required.update({"solder-wheel", "solder-top"})
+                if mc in ("1.21.11", "26.1.2"):
+                    frames.add("solder-empty")
+                    required.update({"solder-search", "solder-clear"})
+                required.update({"solder-preview-server", "solder-cost-server", "solder-return"})
             required.update(label + "-" + action for label in surfaces for action in (
                 "menu-type", "inventory", "targets", "captured-session", "window-size-positive", "session-closed"))
         if scenario == "galore":
@@ -1755,8 +1756,9 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, (source, menu, _, slots) in stellaris.routes(mc).items())
     if scenario == "hosted":
+        platform = "fabric" if profile in fabric.PROFILES else loader_for(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={block}={menu}" for label, (block, menu, _) in hosted.routes(mc).items())
+            f"{label}={block}={menu}" for label, (block, menu, _) in hosted.routes(mc, platform).items())
     if scenario == "galore":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, (source, menu, slots) in galore.routes(mc).items())

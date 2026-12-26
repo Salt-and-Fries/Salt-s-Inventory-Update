@@ -283,7 +283,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "collectors":
         return client.collectors.BLOCKS
     if scenario == "hosted":
-        return {key: entry[0] for key, entry in client.hosted.routes(minecraft).items()}
+        return {key: entry[0] for key, entry in client.hosted.routes(minecraft, loader).items()}
     if scenario == "disenchant":
         return client.disenchant.blocks(minecraft)
     if scenario == "disposal":
@@ -962,12 +962,13 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != expected:
                 raise RuntimeError(f"Unexpected Item Collectors route for {label}: {frame}")
     if plan["scenario"] == "hosted":
-        for label, (block, menu, screen) in client.hosted.routes(plan["minecraft"]).items():
+        platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        for label, (block, menu, screen) in client.hosted.routes(plan["minecraft"], platform).items():
             frame = report["frames"][label]
             if plan["minecraft"] in ("1.20.1", "1.21.1") and block.startswith("morered:"):
                 required[label] = "commoble.morered.client."
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1], frame["slots"]) != (
-                    block, menu, screen, client.hosted.slots(label)):
+                    block, menu, screen, client.hosted.slots(label, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
     if plan["scenario"] == "disenchant":
         table = client.disenchant

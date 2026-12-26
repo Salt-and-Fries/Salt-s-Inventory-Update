@@ -392,6 +392,9 @@ def selection(mc, scenario):
         api = {"1.21.1": "0.116.18+1.21.1", "26.3": "0.166.2+26.3"}
         if mc in api:
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=api[mc])
+    elif scenario == "hosted":
+        from . import hosted
+        files = hosted.PINS[mc]["fabric"]
     elif scenario == "decor":
         from . import decor
         files = decor.PINS[mc]["fabric"]

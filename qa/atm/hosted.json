@@ -1,0 +1,95 @@
+{
+  "1.20.1": {
+    "forge": [
+      {
+        "project": 353928,
+        "file": 7612402,
+        "path": "mods/BotanyPots-Forge-1.20.1-13.0.43.jar",
+        "size": 1050211,
+        "sha512": "fe0fe6f15123fa3cdd9d3a675a1d103abc776fbd1067db3997d98fefbc51188f321f4d2b20115ae6ad56681d40cb518b51b9707269e5d090b4f0ff36d60fe8a8"
+      },
+      {
+        "project": 228525,
+        "file": 7612389,
+        "path": "mods/Bookshelf-Forge-1.20.1-20.2.15.jar",
+        "size": 343925,
+        "sha512": "b5e3d6031ea91aca65b059c84d813d248347a870fac4811cd1e9d649f2a37c857bbd32f2f071b69589c7b3940bf5bb4bdc0b82f62818bb03255be14d23cef170"
+      },
+      {
+        "project": 379849,
+        "file": 5182632,
+        "path": "mods/The_Undergarden-1.20.1-0.8.14.jar",
+        "size": 45084263,
+        "sha512": "1fa7bc50530af3d4f551bb617103c3556b37bb53bb1939203e6d623c0e33404562bb8b772a33d3d0034fd5a29d1fac8cb531a664893e57f2dd3b7d968e71a7a1"
+      }
+    ],
+    "fabric": [
+      {
+        "project_id": "353928",
+        "version_id": "7612403",
+        "filename": "BotanyPots-Fabric-1.20.1-13.0.43.jar",
+        "size": 1035819,
+        "sha512": "79d47152119944a496391dbce39fcbde5bfb398d158c179881e866b23152670b30ab82b1981e5ef74d9816f2f8cacf76defd7fed32155cf22d259b2f145bd04e",
+        "curseforge": true
+      },
+      {
+        "project_id": "228525",
+        "version_id": "7612391",
+        "filename": "Bookshelf-Fabric-1.20.1-20.2.15.jar",
+        "size": 315041,
+        "sha512": "560d3a96857aca8049a485525a73b393d475c7cecb0b6c30808d51192277e3cc18cc1471556e9bdbb11e4013ecc60428dc0040f2b42f43978b15e66701a56db4",
+        "curseforge": true
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "project_id": "353928",
+        "version_id": "8243852",
+        "filename": "botanypots-fabric-1.21.1-21.1.44.jar",
+        "size": 1104324,
+        "sha512": "359231840c88f81758e0fa957bd02661f7347597d79eb0750358ad97c86e2fdca7afd3309a0e4728c9f91a514c17c4ae7823dc380d19ffa3dc72cb779ce7199b",
+        "curseforge": true
+      },
+      {
+        "project_id": "228525",
+        "version_id": "7606241",
+        "filename": "bookshelf-fabric-1.21.1-21.1.81.jar",
+        "size": 330355,
+        "sha512": "bde761951e48ce293dc99290a1e0139dcd10f96c01a0f1ec348e87c416b76f328490e226b5e0eb4fb61224a6f77718bf1c929868f07834f3bdecce8718074f97",
+        "curseforge": true
+      },
+      {
+        "project_id": "1023259",
+        "version_id": "6961454",
+        "filename": "prickle-fabric-1.21.1-21.1.11.jar",
+        "size": 87229,
+        "sha512": "d161b19004c72f87763d7ca12b845482e656535991a779211cad248f2646fe83c985f26bbe910290fa514260c7a6bdb5f1dac59bb4774c93c513409a1c3cab07",
+        "curseforge": true
+      }
+    ]
+  },
+  "1.21.11": {
+    "neoforge": [
+      {
+        "project": 1422678,
+        "file": 7458749,
+        "path": "mods/auroral-1.21.11-1.0.4.jar",
+        "size": 2073950,
+        "sha512": "20d5d07e46ad98d11b59ac779463cf069cdb0d18b02ba2e75904a3d03a57c90d55742069fcc3f8717d5dc802eed6b1f10cb1f2b0e0156e785edfdf3af58f7b88"
+      }
+    ]
+  },
+  "26.3": {
+    "neoforge": [
+      {
+        "project": 1422678,
+        "file": 10256878,
+        "path": "mods/auroral-26.3-1.5.12.jar",
+        "size": 1597940,
+        "sha512": "4a395c6c821f829ff0c538e650a8a4651505ab21ceb07620ca0f288451a3ef487ab524c591e3604b65213df107a8f350f5e52d639d93362d59f4cd504a011d85"
+      }
+    ]
+  }
+}

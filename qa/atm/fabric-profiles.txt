@@ -69,6 +69,8 @@ dank-1.21.1-fabric
 darkmode-1.21.1-fabric
 darkmode-26.1.2-fabric
 dank-26.1.2-fabric
+hosted-1.20.1-fabric
+hosted-1.21.1-fabric
 decor-1.20.1-fabric
 decor-1.21.1-fabric
 decor-1.21.11-fabric

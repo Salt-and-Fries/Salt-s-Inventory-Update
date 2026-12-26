@@ -13,9 +13,19 @@ final class WorkstationWindows {
         NativeWindowPolish.install("undergarden", "undergarden:infuser", view -> DesktopNativeLayout.builder()
                 .keep("machine", new DesktopWindowBounds(5, 16, 166, 57), 0, 0).build());
         NativeWindowPolish.install("trainingdummy", "trainingdummy:dummy", WorkstationWindows::dummy);
+        // 13.x uses one ID for both pot types and draws a recipe icon left of the inputs.
+        NativeWindowPolish.install("botanypots", "botanypots:pot_menu", WorkstationWindows::classicPot);
         cells("botanypots", "basic_pot_menu", "hopper_pot_menu");
         cells("herbsandharvest", "cheese_shelf_menu", "jar_menu", "spice_jar_menu");
         cells("morered", "filter", "multifilter", "loader", "stonemill");
+    }
+
+    private static DesktopNativeLayout classicPot(DesktopNativeView view) {
+        boolean hopper = view.slots().stream().anyMatch(slot -> !slot.player() && slot.menuSlotId() == 2);
+        // Keep the left control and center the basic pot's seed and soil column.
+        var region = hopper ? new DesktopWindowBounds(13, 16, 138, 54)
+                            : new DesktopWindowBounds(25, 21, 126, 44);
+        return DesktopNativeLayout.builder().keep("machine", region, 0, 0).build();
     }
 
     private static DesktopNativeLayout dummy(DesktopNativeView view) {

@@ -104,6 +104,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine",
                              "5IIKsxiL": "extremesoundmuffler",
+                             "353928": "botanypots", "228525": "bookshelf", "1023259": "prickle",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
@@ -258,6 +259,13 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("classicpipes", mc, "fabric")
                     self.assertEqual(len(routes["blocks"]), 11)
                     self.assertEqual(routes["blocks"]["classic-request"], "classicpipes:request_pipe")
+                elif profile.startswith("hosted-"):
+                    required = {"fabric-api", "fabricloader", "botanypots", "bookshelf"}
+                    if mc == "1.21.1":
+                        required.add("prickle")
+                    self.assertEqual(set(expected), required)
+                    self.assertEqual(set(reference.blocks("hosted", mc, loader="fabric")), {"host-pot", "host-hopper"})
+                    self.assertEqual(client.hosted.slots("host-hopper", mc), 50 if mc == "1.20.1" else 51)
                 elif profile.startswith("quarry-"):
                     required = {"quarryplus", "fabric-api", "fabricloader", "kotori_scala", "kotori316_version_checker"}
                     if mc == "1.20.1":
