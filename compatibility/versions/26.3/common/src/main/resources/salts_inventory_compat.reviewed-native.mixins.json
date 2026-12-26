@@ -91,6 +91,7 @@
     "EasyAnvilsRenameMixin",
     "DoApiTextInputMixin",
     "FlowRedstoneButtonMixin",
+    "AutoChiselButtonMixin",
     "GalleryTextInputMixin",
     "ResourcefulScissorMixin",
     "OwoScissorMixin",

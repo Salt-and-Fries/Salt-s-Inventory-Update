@@ -23850,6 +23850,16 @@ public final class InWorldGameplayHarness {
                 () -> state[0].equals(pylonState(currentSession().menu(), "getWorkComponent")), () -> {}, 6);
     }
 
+    private static void selectAutoVariant(int button) {
+        var picker = machineLayout().regions().stream().filter(r -> r.id().equals("picker")).findFirst().orElseThrow();
+        double x = number(activeWindow, "x") + picker.x() + 48;
+        double y = number(activeWindow, "y") + picker.y() + 44;
+        if (button == left()) check("carving-picker-visible",
+                x >= 0 && y >= 0 && x < number(screen(), "width") && y < number(screen(), "height"));
+        mouse("mouseClicked", x, y, button, 0, 0);
+        mouse("mouseReleased", x, y, button, 0, 0);
+    }
+
     private static void autoCarvingActions() {
         add("carving-auto-load", () -> server(() -> {
             var menu = serverMenu();
@@ -23862,13 +23872,13 @@ public final class InWorldGameplayHarness {
         add("carving-auto-picker", () -> machineClick(88, 15),
                 () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("picker")),
                 () -> capture("carving-picker"), 10);
-        add("carving-auto-select", () -> {
-            var picker = machineLayout().regions().stream().filter(r -> r.id().equals("picker")).findFirst().orElseThrow();
-            double x = number(activeWindow, "x") + picker.x() + 48;
-            double y = number(activeWindow, "y") + picker.y() + 44;
-            check("carving-picker-visible", x >= 0 && y >= 0 && x < number(screen(), "width") && y < number(screen(), "height"));
-            clickAt(x, y);
-        }, () -> {
+        add("carving-auto-secondary", () -> selectAutoVariant(right()), () -> true, () -> {}, 8);
+        add("carving-auto-unchanged", () -> server(() -> serverMenu().getSlot(12).getItem().is(Items.STONE)
+                        && serverMenu().getSlot(13).getItem().getDamageValue() == 0),
+                InWorldGameplayHarness::taskDone, () -> check("carving-secondary-ignored", Boolean.TRUE.equals(task.join())
+                        && currentSession().menu().getSlot(12).getItem().is(Items.STONE)
+                        && currentSession().menu().getSlot(13).getItem().getDamageValue() == 0), 5);
+        add("carving-auto-select", () -> selectAutoVariant(left()), () -> {
             var template = currentSession().menu().getSlot(12).getItem();
             return template.getCount() == 1 && !template.is(Items.STONE);
         }, () -> capture("carving-template"), 10);

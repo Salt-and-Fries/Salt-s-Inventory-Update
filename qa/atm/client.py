@@ -1163,7 +1163,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
             frames.update({"carving-picker", "carving-template", "carving-narrow-search", "carving-resize-open"})
-            required.update({"carving-picker-visible", "carving-template-server", "carving-narrow-visible",
+            required.update({"carving-picker-visible", "carving-secondary-ignored", "carving-template-server", "carving-narrow-visible",
                              "carving-narrow-search", "carving-resize-open", "carving-resize-balance"})
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
         if scenario == "stations":
