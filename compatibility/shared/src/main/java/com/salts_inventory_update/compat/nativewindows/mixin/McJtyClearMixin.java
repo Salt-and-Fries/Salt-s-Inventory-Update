@@ -2,8 +2,8 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
+import com.salts_inventory_update.compat.nativewindows.McJtyWindows;
 import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -26,18 +26,18 @@ abstract class McJtyClearMixin extends AbstractContainerScreen<AbstractContainer
     }
 
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
-        if (button != InputConstants.MOUSE_BUTTON_RIGHT || !context.inventoryAvailable()
+        if (button != InputConstants.MOUSE_BUTTON_RIGHT || !(menu instanceof McJtyWindows.StorageList storage)
+                || !context.inventoryAvailable()
                 || context.minecraft().player.isSpectator()) return false;
         var point = context.nativeSourceAt(x, y).orElse(null);
         if (point == null || !point.regionId().equals("pattern")) return false;
-        for (var cell : context.nativeView().slots()) {
-            if (cell.player() || !cell.active() || !DesktopNativeRegion.contains(cell.bounds(), point.x(), point.y()))
-                continue;
-            var slot = menu.getSlot(cell.menuSlotId());
-            if (!slot.getClass().getName().equals("mcjty.lib.container.GhostOutputSlot")) return false;
-            NativePointer.click(this, leftPos + point.x(), topPos + point.y(), button, false);
-            return true;
-        }
-        return false;
+        // The storage unit subclasses GhostOutputSlot. Resolve the live output
+        // by its publisher inventory index rather than relying on the slot class.
+        var output = storage.getSlotByInventoryAndIndex("grid", 0);
+        if (!output.isActive() || menu.getSlot(output.index) != output
+                || point.x() < output.x - 1 || point.x() >= output.x + 17
+                || point.y() < output.y - 1 || point.y() >= output.y + 17) return false;
+        NativePointer.click(this, leftPos + point.x(), topPos + point.y(), button, false);
+        return true;
     }
 }

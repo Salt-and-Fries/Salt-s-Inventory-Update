@@ -5844,9 +5844,11 @@ public final class InWorldGameplayHarness {
         if (label.equals("rf-modular_storage")) {
             var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
             addTankInventory("rf-modular");
-            for (var step : RfStorage.values()) {
+            for (var step : RfStorage.steps(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))) {
                 add(step.label, () -> {
                     if (step.playerSlot >= 0) pickPlayer(step.playerSlot);
+                    else if (step == RfStorage.STAMP || step == RfStorage.CLEAR)
+                        clickSlot(step.ghost(currentSession().menu()).index, step == RfStorage.CLEAR ? right() : left());
                     else {
                         var point = step.target(currentSession().menu());
                         clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), step == RfStorage.INSTALL ? 0 : -1);

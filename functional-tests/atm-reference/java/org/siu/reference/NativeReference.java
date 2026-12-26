@@ -8961,10 +8961,13 @@ final class NativeReference {
                     McJtyFixture.shards(p, p.containerMenu, shard.get(), false), "Shards lost in transfer")), () -> true, 5, () -> {}));
         }
         if (name.equals("rf-modular_storage")) {
-            for (var step : RfStorage.values()) {
+            for (var step : RfStorage.steps(loaded.containsKey("jei"))) {
                 steps.add(new Step(step.label, () -> {
                     if (step.playerSlot >= 0) Client.click(containerScreen(), step.source(mc.player.containerMenu));
-                    else {
+                    else if (step == RfStorage.STAMP || step == RfStorage.CLEAR) {
+                        var cell = step.ghost(mc.player.containerMenu);
+                        Client.click(containerScreen(), cell.x + 8, cell.y + 8, step == RfStorage.CLEAR ? 1 : 0);
+                    } else {
                         var point = step.target(mc.player.containerMenu);
                         Client.click(containerScreen(), point.x, point.y);
                         if (step == RfStorage.FILTER) McJtyFixture.typeReference(containerScreen(), RfStorage.QUERY);

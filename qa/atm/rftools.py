@@ -74,6 +74,7 @@ TOOLS = {
 READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"], "rf-tool-porter-selected": TOOLS["rf-tool-porter"]}
 GRIDS = ("rf-modular_storage", "rf-storage_scanner", "rf-item-tablet_scanner")
 GRID_JEI = {"1.20.1", *IN_PACK}
+MANUAL_GRID = ("rf-modular-sampled", "rf-modular-cleared")
 READOUTS.update({source + suffix: (BLOCKS[source], TOOLS["rf-tool-shape"][1])
                  for source in CARD_MACHINES for suffix in ("-edit", "-toggle")})
 FRAMES = set(BLOCKS).union(STATES, ITEMS, READOUTS)

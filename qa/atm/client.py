@@ -1653,6 +1653,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for grid in rftools.GRIDS:
                 frames.update((grid + "-jei", grid + "-jei-preview", grid + "-jei-cleared"))
                 required.update(grid + "-jei-" + check for check in ("target", "server", "clear-server", "stale"))
+        elif scenario in ("rftools", "rfstorage"):
+            frames.update(rftools.MANUAL_GRID)
+            required.update(name + "-server" for name in rftools.MANUAL_GRID)
         if scenario == "lootr" and mc == "1.21.1":
             required.add("loot-book-components")
         if scenario == "mahou" and mc == "1.20.1":

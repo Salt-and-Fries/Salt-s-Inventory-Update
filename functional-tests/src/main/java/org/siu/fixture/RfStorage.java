@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.awt.Point;
+import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -14,7 +15,13 @@ import net.minecraft.world.level.Level;
 public enum RfStorage {
     TAKE(9), INSTALL("installed"), LOCK("locked"), PICK_APPLES(11), STORE_APPLES(-1),
     PICKUP(10), DEPOSIT("stored"),
-    FILTER("filtered"), WITHDRAW(-1), RETURN(10, "returned");
+    FILTER("filtered"), WITHDRAW(-1), RETURN(10, "returned"),
+    PICK_SAMPLE(10), STAMP(-1), RESTORE_SAMPLE(10, "sampled"), CLEAR("cleared");
+
+    public static EnumSet<RfStorage> steps(boolean withJei) {
+        // The JEI route fills the complete drawer and clears it after transfer.
+        return EnumSet.range(TAKE, withJei ? RETURN : CLEAR);
+    }
 
     public static final String MODULE = "rftoolsstorage:storage_module1";
     public static final String QUERY = "dia";
@@ -58,6 +65,21 @@ public enum RfStorage {
         return slot(menu, "grid", 0);
     }
 
+    public Slot ghost(AbstractContainerMenu menu) {
+        return switch (this) {
+            case CLEAR -> output(menu);
+            case STAMP -> slot(menu, "grid", 1);
+            default -> throw new IllegalStateException("Expected a recipe cell");
+        };
+    }
+
+    private static boolean sampled(AbstractContainerMenu menu) {
+        var sample = slot(menu, "grid", 1).getItem();
+        if (!sample.is(Items.DIAMOND) || sample.getCount() != 1) return false;
+        for (int i = 2; i <= 9; i++) if (slot(menu, "grid", i).hasItem()) return false;
+        return true;
+    }
+
     public static boolean cleared(Player player, AbstractContainerMenu menu) {
         for (int i = 0; i <= 9; i++) {
             if (slot(menu, "grid", i).hasItem()) return false;
@@ -97,7 +119,7 @@ public enum RfStorage {
         try {
             if (tile == null || (boolean) tile.getClass().getMethod("isLocked").invoke(tile) != (this != INSTALL))
                 return false;
-            if ((this == FILTER || this == WITHDRAW || this == RETURN)
+            if (compareTo(FILTER) >= 0
                     && !QUERY.equals(tile.getClass().getMethod("getFilter").invoke(tile))) return false;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Modular Storage state", failure);
@@ -112,7 +134,10 @@ public enum RfStorage {
             case INSTALL, LOCK -> carried == 0 && first.isEmpty() && second.isEmpty() && fruit == 3 && count == 7;
             case PICK_APPLES -> carried == 3 && first.isEmpty() && second.isEmpty() && fruit == 0 && count == 7;
             case STORE_APPLES, RETURN -> carried == 0 && apples(first) && second.isEmpty() && fruit == 0 && count == 7;
-            case PICKUP, WITHDRAW -> carried == 7 && apples(first) && second.isEmpty() && fruit == 0 && count == 0;
+            case PICKUP, WITHDRAW, PICK_SAMPLE -> carried == 7 && apples(first) && second.isEmpty() && fruit == 0 && count == 0;
+            case STAMP -> carried == 7 && apples(first) && second.isEmpty() && fruit == 0 && count == 0 && sampled(menu);
+            case RESTORE_SAMPLE, CLEAR -> carried == 0 && apples(first) && second.isEmpty() && fruit == 0 && count == 7
+                    && (this == CLEAR ? cleared(player, menu) : sampled(menu));
             case DEPOSIT, FILTER -> carried == 0 && apples(first) && diamonds(second) && fruit == 0 && count == 0;
             case TAKE -> false;
         };

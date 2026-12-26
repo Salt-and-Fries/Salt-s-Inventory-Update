@@ -94,6 +94,7 @@ public record McJtyWindows(String name, int tabletSize) implements DesktopNative
     }
 
     public interface StorageList {
+        Slot getSlotByInventoryAndIndex(String inventory, int index);
         @Nullable Rows siu$rows();
         void siu$rows(@Nullable Rows rows);
     }
