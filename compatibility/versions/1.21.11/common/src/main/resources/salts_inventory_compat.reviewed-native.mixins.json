@@ -47,6 +47,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ComputerLecternWheelMixin",
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",

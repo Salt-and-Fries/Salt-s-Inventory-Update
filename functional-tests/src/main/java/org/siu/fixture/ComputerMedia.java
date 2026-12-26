@@ -79,12 +79,14 @@ public enum ComputerMedia {
     }
 
     public void supply(ServerPlayer player, ServerLevel level, BlockPos origin, Item item, String version) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        player.setItemInHand(hand(), printed() ? print(item, version) : new ItemStack(item));
+        player.getInventory().clearContent();
+        var stack = printed() ? print(item, version) : new ItemStack(item);
+        if (stack.isEmpty() || player.containerMenu != player.inventoryMenu)
+            throw new IllegalStateException("Cannot equip " + id + " on " + player.containerMenu);
+        player.setItemInHand(hand(), stack);
         if (lectern()) level.setBlockAndUpdate(origin, Blocks.LECTERN.defaultBlockState()
                 .setValue(LecternBlock.FACING, Direction.WEST));
-        player.inventoryMenu.broadcastChanges();
+        player.inventoryMenu.broadcastFullState();
     }
 
     public boolean supplied(Minecraft mc, BlockPos origin, Item item) {
@@ -102,9 +104,12 @@ public enum ComputerMedia {
     }
 
     public void interact(Minecraft mc, BlockPos origin) {
-        if (lectern()) mc.gameMode.useItemOn(mc.player, hand(),
-                new BlockHitResult(Vec3.atCenterOf(origin), Direction.WEST, origin, false));
-        else mc.gameMode.useItem(mc.player, hand());
+        var held = mc.player.getItemInHand(hand());
+        var action = lectern() ? mc.gameMode.useItemOn(mc.player, hand(),
+                new BlockHitResult(Vec3.atCenterOf(origin), Direction.WEST, origin, false))
+                : mc.gameMode.useItem(mc.player, hand());
+        if (!action.consumesAction())
+            throw new IllegalStateException(label + " rejected " + held + " in " + hand() + " with result " + action);
     }
 
     public boolean inserted(Minecraft mc, BlockPos origin) {

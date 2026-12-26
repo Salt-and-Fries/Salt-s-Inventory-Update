@@ -79,6 +79,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ComputerLecternWheelMixin",
     "MythLecternViewportMixin",
     "MythDragonPortraitMixin",
     "DisguiseSelectionMixin",

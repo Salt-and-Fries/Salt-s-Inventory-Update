@@ -98,6 +98,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ComputerLecternWheelMixin",
     "CompactRoomKeyMixin",
     "CompactRoomPreviewMixin",
     "MythLecternViewportMixin",

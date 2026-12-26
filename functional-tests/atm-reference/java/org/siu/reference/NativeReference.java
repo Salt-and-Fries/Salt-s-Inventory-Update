@@ -2436,15 +2436,18 @@ final class NativeReference {
     }
 
     private void computerMedia(ComputerMedia source) {
-        var item = Client.item(source.id);
+        // The reference plan is assembled before deferred mod items register.
         String name = source.label;
         steps.add(new Step(name + "-supply", () -> server(p ->
-                source.supply(p, Client.level(p), origin, item, plan.minecraft)),
-                () -> source.supplied(mc, origin, item), 7, () -> source.face(mc, origin)));
+                source.supply(p, Client.level(p), origin, Client.item(source.id), plan.minecraft)),
+                () -> source.supplied(mc, origin, Client.item(source.id)), 7, () -> source.face(mc, origin)));
         if (source.lectern()) steps.add(new Step(name + "-insert", () -> source.interact(mc, origin),
                 () -> source.inserted(mc, origin), 8, () -> {}));
-        steps.add(new Step(name + "-open", () -> source.interact(mc, origin),
-                () -> source.opened(mc, Client.screen(mc)), 18, () -> {
+        steps.add(new Step(name + "-use", () -> source.interact(mc, origin),
+                () -> true, 6, () -> server(p -> require(p.containerMenu != p.inventoryMenu,
+                        name + " lost server menu, main " + p.getMainHandItem() + ", off " + p.getOffhandItem()))));
+        steps.add(new Step(name + "-open", () -> {},
+                () -> source.opened(mc, Client.screen(mc)), 12, () -> {
                     // The typing-only views have a real menu without an AbstractContainerScreen.
                     var menu = mc.player.containerMenu;
                     frames.put(name, new Frame(source.id, Client.screen(mc).getClass().getName(),
