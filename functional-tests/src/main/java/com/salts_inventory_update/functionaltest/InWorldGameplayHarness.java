@@ -14276,7 +14276,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addRefinedHint(double[] point) {
-        int[] home = new int[2];
+        var home = new DesktopWindowState[1];
         add("rs-hint-idle", () -> {}, () -> true, () -> {
             check("rs-hint-visible", carried() == 32 && refinedHint(point, activeWindow, true));
             capture("rs-hint-idle");
@@ -14284,15 +14284,23 @@ public final class InWorldGameplayHarness {
         add("rs-hint-cover", () -> {
             focusRefinedInventory();
             var inventory = refinedInventory();
-            home[0] = inventory.state().x();
-            home[1] = inventory.state().y();
-            inventory.moveTo((int) point[0] - 20, (int) point[1] - 25);
+            home[0] = inventory.state();
+            if (home[0].locked()) check("rs-hint-unlock", inventory.request(DesktopWindowAction.UNLOCK));
+            check("rs-hint-move", inventory.moveTo((int) point[0] - 20, (int) point[1] - 25));
         }, () -> true, () -> {
             check("rs-hint-covered", carried() == 32 && refinedHint(point, windowKind("INVENTORY"), false));
             capture("rs-hint-cover");
         }, 5);
-        add("rs-hint-uncover", () -> refinedInventory().moveTo(home[0], home[1]), () -> true,
-                () -> check("rs-hint-restored", refinedHint(point, activeWindow, true)), 5);
+        add("rs-hint-uncover", () -> {
+            var inventory = refinedInventory();
+            check("rs-hint-return", inventory.moveTo(home[0].x(), home[0].y()));
+            if (home[0].locked()) check("rs-hint-relock", inventory.request(DesktopWindowAction.LOCK));
+        }, () -> true, () -> {
+            var restored = refinedInventory().state();
+            check("rs-hint-restored", restored.locked() == home[0].locked()
+                    && restored.x() == home[0].x() && restored.y() == home[0].y()
+                    && refinedHint(point, activeWindow, true));
+        }, 5);
         // Leave the cursor over the grid while two inventory slots are in a real split gesture.
         add("rs-hint-drag", () -> {
             var first = slotPoint(0, 9, windowKind("INVENTORY"));
