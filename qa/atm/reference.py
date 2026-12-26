@@ -1436,6 +1436,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Artifice release")
         item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
         required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
+    if plan["scenario"] == "sticks" and "curios" in expected:
+        required.update(dict.fromkeys(sticks.WORN, sticks.SCREENS[sticks.ITEMS["stick-crafting_table"]]))
     if plan["scenario"] == "bhearts":
         provider = client.wearables.native(plan["minecraft"], expected)["wearables-curios"]
         required.update({"worn-" + name: provider for name in client.bhearts.AMULETS})
@@ -2159,6 +2161,8 @@ def verify(plan, expected, output):
             "energized", "endfilter", "security", "securitydevices") else label)
         if label in requester:
             item = requester[label]
+        if label in sticks.WORN:
+            item = sticks.ITEMS["stick-crafting_table"]
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))

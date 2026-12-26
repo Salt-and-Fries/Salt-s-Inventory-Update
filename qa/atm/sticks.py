@@ -1,7 +1,7 @@
 """Portable workstations, the modern selection wheel and legacy non-persistent grids."""
 import json
 from pathlib import Path
-from . import fabric, pack
+from . import curios, pack
 
 
 PACKS = {"1.21.1": ("atm10", "1.21.0.6"), "26.1.2": ("atm11", "26.1-1.1")}
@@ -24,6 +24,9 @@ SCREENS = {"crafting_on_a_stick:" + path: "net.minecraft.client.gui.screens.inve
            for path, (_, screen) in STATIONS.items()}
 MENUS = {"crafting_on_a_stick:" + path: "minecraft:" + menu for path, (menu, _) in STATIONS.items()}
 FRAMES = set(ITEMS) | {"crafting-output", "stick-offhand-grid"}
+WORN = ("stick-curio-open", "stick-curio-loaded", "stick-curio-reopened")
+WORN_CHECKS = {"stick-curio-lock", "stick-curio-saved", "stick-curio-released", "stick-curio-restored",
+               "stick-curio-swapped", "stick-curio-spill", "stick-curio-session-closed"}
 CHECKS = {"crafting-consumes-four-planks", "stick-lock-only-used-copy", "stick-untouched-twin", "stick-offhand-released"}
 CHECKS.update(name + "-" + suffix for name in ITEMS for suffix in ("item-menu", "captured-session",
                                                                    "window-size-positive", "source-protected", "session-closed"))
@@ -38,10 +41,17 @@ def coverage(version):
 
 
 def stage(version, game):
+    # Forge's V key is exclusively a Curios binding. NeoForge also includes
+    # equipped items in the selection wheel. Fabric stages the standalone port.
+    runtime, provider, receipt = curios.resolve(version)
     if version in RELEASES:
-        return fabric.stage_single_port(version, game, PINS[version], "crafting_on_a_stick", RELEASES[version])
-    source, release = PACKS[version]
-    lock = pack.read_lock(source)
-    pin, = [entry for entry in lock["files"] if entry["project"] == 577850]
-    pack.download(pin, game)
-    return lock["neoforge"], {"crafting_on_a_stick": release}, {"source": source, "files": [pin]}
+        release = RELEASES[version]
+        entry = PINS[version]["forge" if version == "1.20.1" else "neoforge"]
+        pin = curios.pin(577850, entry["filename"], (int(entry["version_id"]), entry["size"], entry["sha512"]))
+    else:
+        source, release = PACKS[version]
+        pin, = [entry for entry in pack.read_lock(source)["files"] if entry["project"] == 577850]
+    receipt["files"].append(pin)
+    for entry in receipt["files"]:
+        pack.download(entry, game)
+    return runtime, {"crafting_on_a_stick": release, "curios": provider}, receipt

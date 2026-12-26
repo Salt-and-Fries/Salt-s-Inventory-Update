@@ -62,6 +62,7 @@ import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
+import org.siu.fixture.PortableCrafting;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
@@ -286,6 +287,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();
+        if (plan.scenario.equals("sticks") && loaded.containsKey("curios")) equippedStation();
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
@@ -1707,6 +1709,31 @@ final class NativeReference {
             wearableScreen("wearables-experimental", "h", "AccessoriesExperimentalScreen");
             steps.add(new Step("wearables-reset", () -> accessoryStyle("NONE"), () -> true, 3, () -> {}));
         }
+    }
+
+    private void equippedStation() {
+        boolean legacy = plan.minecraft.equals("1.20.1");
+        String id = PortableCrafting.ID;
+        steps.add(new Step("stick-curio-equip", () -> server(p -> PortableCrafting.equip(p, Client.item(id))),
+                () -> pending.isDone() && PortableCrafting.ready(mc.player, Client.item(id)), 8, () -> {}));
+        BooleanSupplier open = () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && mc.player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu;
+        steps.add(new Step("stick-curio-open", () -> wearableKey("v"), open, 10,
+                () -> capture("stick-curio-open", id)));
+        steps.add(new Step("stick-curio-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 7, 5, () -> {}));
+        steps.add(new Step("stick-curio-fill", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(5)),
+                () -> PortableCrafting.filled(mc.player.containerMenu), 7, () -> capture("stick-curio-loaded", id)));
+        close("stick-curio", false);
+        steps.add(new Step("stick-curio-saved", () -> server(p -> require(
+                PortableCrafting.saved(p, Client.item(id), legacy), "Wrong equipped crafting grid owner")),
+                () -> pending.isDone() && PortableCrafting.saved(mc.player, Client.item(id), legacy), 6, () -> {}));
+        steps.add(new Step("stick-curio-reopen", () -> wearableKey("v"), () -> open.getAsBoolean()
+                && (legacy ? !mc.player.containerMenu.getSlot(5).hasItem() : PortableCrafting.filled(mc.player.containerMenu)),
+                9, () -> capture("stick-curio-reopened", id)));
+        close("stick-curio-reopened", false);
+        steps.add(new Step("stick-curio-return", () -> server(PortableCrafting.GEAR::exchange),
+                () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
     }
 
     private void heartCombat(String label, HeartFixture.Combat weapon, boolean loaded) {

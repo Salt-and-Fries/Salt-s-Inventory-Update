@@ -51,6 +51,7 @@ import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
+import org.siu.fixture.PortableCrafting;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
@@ -10807,6 +10808,9 @@ public final class InWorldGameplayHarness {
                         () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
             }
             duplicateCraftingSticks();
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios"))
+                equippedStation();
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) replacedStation();
             // The Forge release only has a shortcut for a separately equipped Curios item.
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
             // The wheel needs at least two different choices. Drive the registered
@@ -10836,6 +10840,94 @@ public final class InWorldGameplayHarness {
             add("stick-wheel-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                     () -> check("stick-wheel-closed", carried() == 0 && mc.player.getMainHandItem().is(item("crafting_table"))
                             && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
+        }
+
+        private static boolean curioLocked() {
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                    "locked", player(), PortableCrafting.GEAR.group(), PortableCrafting.GEAR.index());
+        }
+
+        private static void activateStation() {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            if (activeWindow == null || activeSession.menu().getType() != registryValue("MENU", "minecraft:crafting"))
+                throw new IllegalStateException("Missing portable crafting station");
+        }
+
+        private static void equippedStation() {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            var gear = PortableCrafting.GEAR;
+            add("stick-curio-equip", () -> server(() -> {
+                PortableCrafting.equip(player(), item("crafting_table"));
+                return null;
+            }), () -> taskDone() && PortableCrafting.ready(mc.player, item("crafting_table")), () -> {}, 8);
+            add("stick-curio-open", () -> equipmentKey("KEY_V"), () -> sessions().size() == 1, () -> {
+                activateStation();
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                capture("stick-curio-open");
+            }, 10);
+            add("stick-curio-source", () -> server(() -> curioLocked()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("stick-curio-lock", Boolean.TRUE.equals(task.join())), 5);
+            add("stick-curio-pick", () -> accessoryPlayerClick(9, left()), () -> carried() == 7, () -> {}, 5);
+            add("stick-curio-fill", () -> clickSlot(5, left()), () -> PortableCrafting.filled(currentSession().menu()),
+                    () -> capture("stick-curio-loaded"), 7);
+            add("stick-curio-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add("stick-curio-read", () -> server(() -> PortableCrafting.saved(player(), item("crafting_table"), legacy)
+                    && !curioLocked()), InWorldGameplayHarness::taskDone, () -> {
+                check("stick-curio-saved", Boolean.TRUE.equals(task.join()));
+                check("stick-curio-released", PortableCrafting.saved(mc.player, item("crafting_table"), legacy));
+            }, 6);
+            add("stick-curio-reopen", () -> equipmentKey("KEY_V"), () -> sessions().size() == 1, () -> {
+                activateStation();
+                check("stick-curio-restored", legacy ? !currentSession().menu().getSlot(5).hasItem()
+                        : PortableCrafting.filled(currentSession().menu()));
+                capture("stick-curio-reopened");
+            }, 10);
+            add("stick-curio-replace", () -> server(() -> {
+                var owner = player();
+                // A second matching stick would satisfy the publisher's inventory-wide search.
+                owner.getInventory().setItem(10, new ItemStack(item("crafting_table")));
+                return gear.replaceWithCopy(owner);
+            }), InWorldGameplayHarness::taskDone, () -> check("stick-curio-swapped", Boolean.TRUE.equals(task.join())), 12);
+            add("stick-curio-invalid", () -> {}, () -> true, () -> {
+                check("stick-curio-session-closed", sessions().isEmpty());
+                closeWindows();
+            }, 4);
+            add("stick-curio-cleanup", () -> server(() -> {
+                var owner = player();
+                var clean = new ItemStack(item("crafting_table"));
+                boolean safe = !curioLocked() && ItemStack.matches(gear.equipped(owner), clean)
+                        && ItemStack.matches(owner.getInventory().getItem(10), clean)
+                        && owner.getInventory().countItem(Items.COBBLESTONE) == 7;
+                gear.exchange(owner);
+                return safe;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table")),
+                    () -> check("stick-curio-spill", Boolean.TRUE.equals(task.join())), 8);
+        }
+
+        private static void replacedStation() {
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            add("stick-replace-seed", () -> server(() -> {
+                var owner = player();
+                owner.getInventory().clearContent();
+                owner.setItemInHand(hand, new ItemStack(item("crafting_table")));
+                owner.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table")), () -> {}, 7);
+            add("stick-replace-open", () -> mc.gameMode.useItem(mc.player, hand), () -> sessions().size() == 1,
+                    PortableStations::activateStation, 8);
+            add("stick-replace-copy", () -> server(() -> {
+                var owner = player();
+                serverMenu().getSlot(5).set(new ItemStack(Items.COBBLESTONE, 7));
+                owner.setItemInHand(hand, owner.getMainHandItem().copy());
+                return null;
+            }), () -> taskDone() && sessions().isEmpty(), () -> {}, 8);
+            add("stick-replace-read", () -> server(() -> ItemStack.matches(player().getMainHandItem(),
+                    new ItemStack(item("crafting_table"))) && player().getInventory().countItem(Items.COBBLESTONE) == 7
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("stick-swapped-spill", Boolean.TRUE.equals(task.join())), 4);
         }
 
         private static void duplicateCraftingSticks() {

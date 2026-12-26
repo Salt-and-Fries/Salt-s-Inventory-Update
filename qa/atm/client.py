@@ -1541,6 +1541,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             captures, checks = fixture.coverage(mc)
             frames.update(captures)
             required.update(checks)
+        if scenario == "sticks" and loader != "fabric":
+            frames.update(sticks.WORN)
+            required.update(sticks.WORN_CHECKS)
+            if mc != "1.20.1":
+                required.add("stick-swapped-spill")
         if scenario == "spirits":
             screens = spirits.guides(mc)
             frames.update(screens)
