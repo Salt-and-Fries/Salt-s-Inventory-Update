@@ -19852,26 +19852,30 @@ public final class InWorldGameplayHarness {
     private static final class AmendmentsProbe {
         static void run() {
             String version = VersionInfo.MINECRAFT_VERSION;
-            add("amendments-setup", () -> server(() -> {
-                AmendmentsFixture.prepare(player(), serverLevel(), origin);
-                return null;
-            }), () -> taskDone() && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK)
-                    && mc.level.getBlockState(origin).is(net.minecraft.world.level.block.Blocks.LECTERN), () -> {}, 8);
-            add("amendments-place", () -> AmendmentsFixture.use(mc, origin),
-                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 7);
-            for (var edit : AmendmentsFixture.Edit.values()) {
-                add(edit.label, () -> edit.run(mc, origin, page(), version),
-                        () -> sessions().isEmpty() && edit.ready(page(), mc), () -> {
-                    if (edit == AmendmentsFixture.Edit.OPEN)
-                        check("amendments-native", mc.player.containerMenu.getType() == registryValue("MENU", AmendmentsFixture.MENU));
-                    if (edit.capture()) capture(edit.label);
-                }, 9);
-                if (edit.closed()) {
-                    String result = edit == AmendmentsFixture.Edit.SAVE ? "amendments-server"
-                            : edit == AmendmentsFixture.Edit.CLOSE ? "amendments-return" : "amendments-signed";
-                    add(edit.label + "-verify", () -> server(() -> AmendmentsFixture.saved(player(), serverLevel(),
-                            origin, version, edit == AmendmentsFixture.Edit.FINALIZE)),
-                            InWorldGameplayHarness::taskDone, () -> check(result, Boolean.TRUE.equals(task.join())), 5);
+            for (var book : AmendmentsFixture.Book.cases(version)) {
+                String prefix = book.prefix;
+                add(prefix + "setup", () -> server(() -> {
+                    AmendmentsFixture.prepare(player(), serverLevel(), book.position(origin));
+                    return null;
+                }), () -> taskDone() && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK)
+                        && mc.level.getBlockState(book.position(origin)).is(net.minecraft.world.level.block.Blocks.LECTERN), () -> {}, 8);
+                add(prefix + "place", () -> AmendmentsFixture.use(mc, book.position(origin)),
+                        () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 7);
+                for (var edit : book.steps) {
+                    String label = prefix + edit.label;
+                    add(label, () -> edit.run(mc, book.position(origin), page(), version),
+                            () -> sessions().isEmpty() && edit.ready(page(), mc), () -> {
+                        if (edit == AmendmentsFixture.Edit.OPEN)
+                            check(prefix + "native", mc.player.containerMenu.getType() == registryValue("MENU", AmendmentsFixture.MENU));
+                        if (book.capture(edit)) capture(label);
+                    }, 9);
+                    if (edit.closed()) {
+                        String result = edit == AmendmentsFixture.Edit.SAVE ? "server"
+                                : edit == AmendmentsFixture.Edit.CLOSE ? "return" : "signed";
+                        add(label + "-verify", () -> server(() -> AmendmentsFixture.saved(player(), serverLevel(),
+                                book.position(origin), version, edit == AmendmentsFixture.Edit.FINALIZE)),
+                                InWorldGameplayHarness::taskDone, () -> check(prefix + result, Boolean.TRUE.equals(task.join())), 5);
+                    }
                 }
             }
             if (!version.equals("1.20.1")) {

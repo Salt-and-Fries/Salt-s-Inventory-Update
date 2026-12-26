@@ -2342,23 +2342,37 @@ final class NativeReference {
     }
 
     private void amendments() {
-        steps.add(new Step("amendments-setup", () -> server(p -> AmendmentsFixture.prepare(p, Client.level(p), origin)),
-                () -> mc.level.getBlockState(origin).is(Blocks.LECTERN) && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
-        steps.add(new Step("amendments-place", () -> AmendmentsFixture.use(mc, origin),
-                () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 7, () -> {}));
-        for (var edit : AmendmentsFixture.Edit.values()) {
-            steps.add(new Step(edit.label, () -> edit.run(mc, origin, Client.screen(mc), plan.minecraft),
-                    () -> edit.ready(Client.screen(mc), mc), 9, () -> {
-                if (edit.capture()) {
-                    var menu = mc.player.containerMenu;
-                    frames.put(edit.label, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
-                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
-                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                    saveFrame(edit.label);
+        for (var book : AmendmentsFixture.Book.cases(plan.minecraft)) {
+            String prefix = book.prefix;
+            steps.add(new Step(prefix + "setup", () -> server(p ->
+                    AmendmentsFixture.prepare(p, Client.level(p), book.position(origin))),
+                    () -> mc.level.getBlockState(book.position(origin)).is(Blocks.LECTERN)
+                            && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
+            steps.add(new Step(prefix + "place", () -> AmendmentsFixture.use(mc, book.position(origin)),
+                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 7, () -> {}));
+            for (var edit : book.steps) {
+                String label = prefix + edit.label;
+                steps.add(new Step(label, () -> edit.run(mc, book.position(origin), Client.screen(mc), plan.minecraft),
+                        () -> edit.ready(Client.screen(mc), mc), 9, () -> {
+                    if (book.capture(edit)) {
+                        var menu = mc.player.containerMenu;
+                        frames.put(label, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
+                                BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                        saveFrame(label);
+                    }
+                }));
+                if (edit.closed()) {
+                    // The original 3.1.1 signer discards a title-only change. Pin that exact outcome
+                    // separately from the successful fresh signature. SIU must sign both books.
+                    boolean dropped = edit == AmendmentsFixture.Edit.FINALIZE && book == AmendmentsFixture.Book.REOPENED
+                            && plan.minecraft.equals("26.1.2");
+                    boolean signed = edit == AmendmentsFixture.Edit.FINALIZE && !dropped;
+                    steps.add(new Step(label + (dropped ? "-original-unsigned" : "-verify"), () -> server(p ->
+                            require(AmendmentsFixture.saved(p, Client.level(p), book.position(origin), plan.minecraft, signed),
+                                    "Unexpected server book after " + label)), () -> pending.isDone(), 6, () -> {}));
                 }
-                if (edit.closed()) server(p -> require(AmendmentsFixture.saved(p, Client.level(p), origin, plan.minecraft,
-                        edit == AmendmentsFixture.Edit.FINALIZE), "Server lost the lectern book after " + edit.label));
-            }));
+            }
         }
         if (!plan.minecraft.equals("1.20.1")) steps.add(new Step("amendments-pickup", () -> server(p -> {
             AmendmentsFixture.Held.SHULKER.equip(p);

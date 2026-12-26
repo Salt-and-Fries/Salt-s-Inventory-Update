@@ -20,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
+import java.util.List;
 
 public final class AmendmentsFixture {
     public static final String EDITOR = "net.mehvahdjukaar.amendments.client.gui.LecternBookEditScreen";
@@ -49,12 +50,34 @@ public final class AmendmentsFixture {
                 && mc.player.containerMenu.slots.size() == 1;
     }
 
+    public enum Book {
+        REOPENED("amendments-", List.of(Edit.values())),
+        FRESH("amendments-fresh-", List.of(Edit.OPEN, Edit.FIRST, Edit.NEXT, Edit.SECOND_PAGE, Edit.BACK,
+                Edit.SIGN, Edit.TITLE_ENTRY, Edit.FINALIZE));
+
+        public final String prefix;
+        public final List<Edit> steps;
+
+        Book(String prefix, List<Edit> steps) {
+            this.prefix = prefix;
+            this.steps = steps;
+        }
+
+        public static List<Book> cases(String version) {
+            return version.equals("26.1.2") ? List.of(REOPENED, FRESH) : List.of(REOPENED);
+        }
+
+        public BlockPos position(BlockPos origin) { return this == REOPENED ? origin : origin.south(); }
+
+        public boolean capture(Edit step) { return this == REOPENED && step.capture(); }
+    }
+
     public enum Edit {
         OPEN("edit-open"), FIRST("edit"), NEXT("next"), SECOND_PAGE("second"), BACK("back"), SAVE("edit-done"),
         REOPEN("reopen"), CLOSE("reopen-done"), READ("sign-open"), SIGN("sign"), TITLE_ENTRY("title"), FINALIZE("finalize");
 
         public final String label;
-        Edit(String label) { this.label = "amendments-" + label; }
+        Edit(String label) { this.label = label; }
 
         public boolean capture() {
             return this == FIRST || this == SECOND_PAGE || this == REOPEN || this == TITLE_ENTRY;
@@ -113,16 +136,35 @@ public final class AmendmentsFixture {
         return button != null && button.active == entered;
     }
 
+    private static Object component(ItemStack stack, String key) throws ReflectiveOperationException {
+        var type = Class.forName("net.minecraft.core.component.DataComponents").getField(key);
+        return ItemStack.class.getMethod("get", type.getType()).invoke(stack, type.get(null));
+    }
+
+    private static String raw(Object filtered) throws ReflectiveOperationException {
+        var value = filtered.getClass().getMethod("raw").invoke(filtered);
+        return value instanceof Component text ? text.getString() : (String) value;
+    }
+
     public static boolean saved(ServerPlayer player, ServerLevel level, BlockPos origin, String version, boolean signed) {
         var book = ((LecternBlockEntity) level.getBlockEntity(origin)).getBook();
-        if (!book.is(signed ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK) || !player.getMainHandItem().isEmpty()
-                || !player.inventoryMenu.getCarried().isEmpty() || player.containerMenu != player.inventoryMenu) return false;
+        if (!book.is(signed ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK) || book.getCount() != 1
+                || !player.getMainHandItem().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
+                || player.containerMenu != player.inventoryMenu) return false;
         try {
-            var data = ItemStack.class.getMethod(version.equals("1.20.1") ? "getTag" : "getComponents").invoke(book);
-            if (data == null) return false;
-            String content = data.toString();
-            return content.contains(TEXT) && content.indexOf(SECOND) > content.indexOf(TEXT)
-                    && (!signed || content.contains(TITLE));
+            String author = player.getName().getString();
+            if (version.equals("1.20.1")) {
+                String data = String.valueOf(ItemStack.class.getMethod("getTag").invoke(book));
+                return data.contains(TEXT) && data.indexOf(SECOND) > data.indexOf(TEXT)
+                        && (signed ? data.contains(TITLE) && data.contains(author) : !data.contains(TITLE));
+            }
+            var data = component(book, signed ? "WRITTEN_BOOK_CONTENT" : "WRITABLE_BOOK_CONTENT");
+            if (data == null || component(book, signed ? "WRITABLE_BOOK_CONTENT" : "WRITTEN_BOOK_CONTENT") != null)
+                return false;
+            var pages = (List<?>) data.getClass().getMethod("pages").invoke(data);
+            return pages.size() == 2 && TEXT.equals(raw(pages.get(0))) && SECOND.equals(raw(pages.get(1)))
+                    && (!signed || TITLE.equals(raw(data.getClass().getMethod("title").invoke(data)))
+                    && author.equals(data.getClass().getMethod("author").invoke(data)));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read the stored lectern page", failure);
         }
@@ -144,9 +186,7 @@ public final class AmendmentsFixture {
         boolean bundle = held.is(Items.BUNDLE);
         if (!bundle && !held.is(Blocks.SHULKER_BOX.asItem())) return 0;
         try {
-            var type = Class.forName("net.minecraft.core.component.DataComponents")
-                    .getField(bundle ? "BUNDLE_CONTENTS" : "CONTAINER");
-            Object data = ItemStack.class.getMethod("get", type.getType()).invoke(held, type.get(null));
+            Object data = component(held, bundle ? "BUNDLE_CONTENTS" : "CONTAINER");
             if (data == null) return 0;
             String method = bundle ? "itemCopyStream" : version.equals("26.1.2") ? "nonEmptyItemCopyStream" : "nonEmptyStream";
             var stacks = (java.util.stream.Stream<?>) data.getClass().getMethod(method).invoke(data);

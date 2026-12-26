@@ -94,6 +94,7 @@
   "client": [
     "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
+    "AmendmentsBookSigningMixin",
     "McJtyInputMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",

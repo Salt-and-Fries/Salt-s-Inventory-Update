@@ -1517,7 +1517,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "amendments" and mc != "1.20.1":
             required.update(("amendments-protected", "amendments-released"))
             if mc == "26.1.2":
-                required.add("amendments-bundle-released")
+                required.update(("amendments-bundle-released", "amendments-fresh-native", "amendments-fresh-signed"))
             if loader == "neoforge":
                 required.add("amendments-pair-released")
         if scenario == "draconic":
