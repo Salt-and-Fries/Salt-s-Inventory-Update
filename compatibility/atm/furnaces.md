@@ -16,9 +16,21 @@ ReFoxed 1.4.0 places its controls when at least nine non-player slots are active
 
 The first [mixed fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888344246) picked up ore from the outgoing copper furnace. After clearing previous blocks, the [next run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889182199) caught the tile ejecting inputs during an augment change. The reference now waits for active factory slots on both sides before supplying the ore and reopening the menu through block use.
 
-The [first desktop pass](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891314931) showed the gear flipping to the right and pushing the transfer arrows into empty space. Their attachment now fits below the collapsed gear and follows the expanded drawer. The same run sent a normal withdrawal because the synthetic Shift binding only loads in the dedicated ReFoxed scenario. Five ore stayed put and the subsequent twelve produced seventeen. The printer and furnace scenarios now share the hosted display’s Shift-click helper.
+The [first desktop pass](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891314931) showed the gear flipping to the right and pushing the transfer arrows into empty space. Their attachment now fits below the collapsed gear and follows the expanded drawer. The first withdrawal also used a synthetic Shift binding absent from this profile. The printer and furnace scenarios now share the hosted display’s Shift-click helper. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51892241387) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51892245335) reruns on `d3d5eb853` confirmed alignment and the same five uncollected ore. They exposed the underlying restriction in [WrappedInventorySlots](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/WrappedInventorySlots.java), which blocked every targeted withdrawal. The default still denies extraction. The Iron Furnaces binding now opts in only active `SlotIronFurnaceInputFactory` cells at indices 7–12. Tests check the policy for each slot before installing the factory and on both sides throughout the actions.
 
-## Hosted evidence
+## Hosted evidence with ReFoxed
+
+| Minecraft | ReFoxed | Original | Desktop | Passing steps and assertions | Desktop frames |
+| --- | --- | --- | --- | ---: | ---: |
+| 1.20.1 Forge | 1.2.2 | [8fd7961e0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891730525) | [78efb23db](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893254046) | 217 | 38 |
+| 1.21.1 NeoForge | 1.4.0 with ATM10 settings | [bb7601ab6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890115078) | [78efb23db](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893250596) | 217 | 38 |
+| 26.1.2 NeoForge | 1.4.0 optional port | [2b084579b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891055913) | [78efb23db](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893257360) | 211 | 36 |
+
+The [1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893884364) pairs 17 frames and records 21 more desktop states. The stacked frame shows the same five ore in the third input. The desktop adds an ingot to the first output as a safeguard and moves both arrows under the gear. The blue augment switch is clear, the player inventory has its own window and the tooltip fits between the two. The Forge capture shows a single sort control and five in the first input. The 26.1.2 port fits three controls below its separate gear.
+
+In all three desktop runs, the controls disappeared during augment installation. The Forge player Shift-clicked the sorted input. Both NeoForge players used Shift-withdraw. The server confirmed that all five ore returned to the player, the ingot and augment stayed put and both cursors remained empty. The factory then accepted twelve fresh ore with auto-split enabled. These are focused hosted clients with an integrated server. Only the 1.21.1 profile uses ATM10’s exported ReFoxed settings.
+
+## Earlier hosted evidence without ReFoxed
 
 | Release | Original | Desktop | Passing steps and assertions | Captures |
 | --- | --- | --- | ---: | ---: |

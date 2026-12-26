@@ -46,7 +46,7 @@ must survive, and closing must release the lock on both sides.
 
 | NeoForge | SIU-free reference | Desktop | Desktop revision | Checks / captures |
 |---|---|---|---|---|
-| 1.21.1 | [51247256611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) | [51889819887](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889819887) | `93bce2e88` | 66 / 11 |
+| 1.21.1 | [51247256611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) | [51891466317](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891466317) | `c94db4b4e` | 99 / 16 |
 | 26.1.2 | [51235588404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235588404) | [51891469405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891469405) | `c94db4b4e` | 99 / 16 |
 | 26.2 | Same layout | [51891463169](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891463169) | `c94db4b4e` | 99 / 16 |
 | 26.3 | [51886335227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886335227) | [51891460035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891460035) | `c94db4b4e` | 99 / 16 |
