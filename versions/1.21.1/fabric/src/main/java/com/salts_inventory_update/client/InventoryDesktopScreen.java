@@ -12611,8 +12611,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void tintSearchSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
         int color = this.searchOverlay.slotColor(stack);
-        // Legacy item models write depth. Match the native overlay above models and stack counts.
-        if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 300, color);
+        // Match the native overlay at 300 minus vanilla's 100-unit slot translation.
+        if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 200, color);
     }
 
     private void initializeJeiWindow(InventoryWindow window) {

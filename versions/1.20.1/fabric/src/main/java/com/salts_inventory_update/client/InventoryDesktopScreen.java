@@ -915,6 +915,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable InventoryWindow editingAnvilWindow;
     private @Nullable InventoryWindow editingCreativeSearchWindow;
     private @Nullable InventoryWindow editingJeiSearchWindow;
+    // More Overlays draws at 299 on Forge, 300 on Fabric. Vanilla slots
+    // include a 100-unit translation that desktop slots do not have.
+    private final int searchOverlayDepth = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("forge") ? 199 : 200;
     private @Nullable RecipeBrowserAccess searchOverlayOwner;
     private @Nullable RecipeBrowserSearchOverlay searchOverlay;
     private @Nullable InventoryWindow popupWindow;
@@ -12538,8 +12541,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void tintSearchSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
         int color = this.searchOverlay.slotColor(stack);
-        // Legacy item models write depth. Match the native overlay above models and stack counts.
-        if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 300, color);
+        if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, this.searchOverlayDepth, color);
     }
 
     private void initializeJeiWindow(InventoryWindow window) {
