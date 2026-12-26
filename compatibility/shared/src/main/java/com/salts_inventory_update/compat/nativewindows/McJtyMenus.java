@@ -1,12 +1,16 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +103,42 @@ public final class McJtyMenus {
             case "crafting_card", "filter_module" -> item.equals("rftoolsbase:" + editor);
             default -> false;
         };
+    }
+
+    /** The editor is a separate screen while the Builder or Composer stays
+     * detached. Its packets only carry a position, never a session id. */
+    public interface ShapeOwner extends PlayerSlots, DesktopNativeBlockSource {
+        boolean siu$editingShape();
+        void siu$editingShape(boolean active);
+    }
+
+    public enum ShapeStep { ENTER, EDIT, RETURN }
+
+    public static boolean shapeStep(ServerPlayer player, BlockPos position, ShapeStep step, Runnable action) {
+        if (player.containerMenu != player.inventoryMenu) return false;
+        var builder = NativeMenuSupport.type("rftoolsbuilder:builder");
+        var composer = NativeMenuSupport.type("rftoolsbuilder:composer");
+        var match = new AbstractContainerMenu[1];
+        if (!DesktopSessions.hasOpenSessionMatching(player, menu -> {
+            if (!(menu instanceof ShapeOwner owner) || owner.siu$inventory() != player.getInventory()
+                    || (menu.getType() != builder && menu.getType() != composer)
+                    || !position.equals(owner.desktopSourcePosition())
+                    || owner.siu$editingShape() != (step != ShapeStep.ENTER)) return false;
+            match[0] = menu;
+            return true;
+        })) return false;
+
+        // Recheck access and the original block entity (including dimension
+        // and replacement at the same coordinates) before accepting the packet.
+        var menu = match[0];
+        boolean[] accepted = {false};
+        DesktopSessions.withSessionTransition(player, menu.containerId, () -> {
+            if (player.containerMenu != menu) return;
+            ((ShapeOwner) menu).siu$editingShape(step != ShapeStep.RETURN);
+            accepted[0] = true;
+            action.run();
+        });
+        return accepted[0];
     }
 
     /** McJtyLib wraps the player's inventory in the same slot class used by machines. */

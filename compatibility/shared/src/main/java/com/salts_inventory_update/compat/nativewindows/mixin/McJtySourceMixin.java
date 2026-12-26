@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
-import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -21,11 +20,16 @@ import org.spongepowered.asm.mixin.Shadow;
  * replacement at the same position must not inherit the old window. */
 @Pseudo
 @Mixin(targets = "mcjty.lib.container.GenericContainer", remap = false)
-abstract class McJtySourceMixin implements DesktopNativeBlockSource, DesktopNativeItemSource, McJtyMenus.PlayerSlots {
+abstract class McJtySourceMixin implements DesktopNativeItemSource, McJtyMenus.ShapeOwner {
     @Shadow public abstract BlockPos getPos();
     @Shadow public abstract Player getPlayer();
     @Shadow public abstract Slot getSlotByInventoryAndIndex(String owner, int index);
     @Unique private IdentityHashMap<Slot, Integer> siu$playerSlots;
+
+    @Unique private boolean siu$editingShape;
+
+    @Override public boolean siu$editingShape() { return siu$editingShape; }
+    @Override public void siu$editingShape(boolean active) { siu$editingShape = active; }
 
     @Override public Inventory siu$inventory() { return getPlayer().getInventory(); }
 
