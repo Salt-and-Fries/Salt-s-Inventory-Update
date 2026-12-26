@@ -3597,6 +3597,17 @@ final class NativeReference {
             }
         }
         close("aetherii-guidebook", false);
+        // Escape stores the current tab in Aether II. Its own Inventory button is
+        // the way back to vanilla, including after a resource reload.
+        steps.add(new Step("aetherii-resumed", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getClass().getSimpleName().equals("GuidebookEquipmentScreen")
+                        && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                        && AetherIIControls.equipped(mc.player, false), 8, () -> capture("aetherii-resumed", "")));
+        steps.add(new Step("aetherii-back", () -> AetherIIControls.button(Client.screen(mc), plan.minecraft,
+                "GuidebookButton", 0), () -> Client.screen(mc) instanceof InventoryScreen
+                && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> capture("aetherii-back", "")));
+        close("aetherii-back", false);
     }
 
     private void arkeniumForge(String id) {

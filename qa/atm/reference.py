@@ -984,6 +984,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(aetherii.FORGE, SCREEN_PACKAGES["aether_ii"] + "ArkeniumForgeScreen"))
         required.update(aetherii.BOOK)
         required["aetherii-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["aetherii-resumed"] = required["aetherii-guidebook"]
+        required["aetherii-back"] = required["aetherii-inventory"]
     if plan["scenario"] in ("aether", "cloudcurios"):
         required["cloud-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         cloud = "AccessoriesScreen" if plan["minecraft"] == "1.20.1" else "AetherAccessoriesScreen"
@@ -2081,7 +2083,7 @@ def verify(plan, expected, output):
             source = (client.bumblezone.BLOCKS | client.bumblezone.ITEMS)[owner]
             if (frame["menu"], frame["block"]) != (client.bumblezone.MENUS[owner], source):
                 raise RuntimeError("Unexpected Bumblezone source or menu for " + label)
-        if plan["scenario"] == "aetherii" and label in aetherii.BOOK and frame["menu"] != "aether_ii:guidebook":
+        if plan["scenario"] == "aetherii" and (label in aetherii.BOOK or label == "aetherii-resumed") and frame["menu"] != "aether_ii:guidebook":
             raise RuntimeError("Wrong Aether II Guidebook menu " + label)
         if plan["scenario"] == "aetherii" and (label in aetherii.CYCLES or label in aetherii.FORGE):
             source = aetherii.CYCLES.get(label, aetherii.BLOCKS["aetherii-arkenium_forge"])
