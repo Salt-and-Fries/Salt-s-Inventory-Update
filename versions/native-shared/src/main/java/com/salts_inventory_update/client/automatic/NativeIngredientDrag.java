@@ -56,9 +56,23 @@ public final class NativeIngredientDrag<W> implements AutoCloseable {
         }
     }
 
+    /** Placement needs the window's opt-in before an ingredient has been chosen. */
+    public static boolean supportsSamples(RecipeBrowserAccess access, NativeTemplateWindow owner) {
+        return access instanceof RecipeBrowserGhostTargets && optedIn(owner);
+    }
+
+    private static boolean optedIn(NativeTemplateWindow owner) {
+        if (owner.template == null || owner.failed || owner.inspecting) return false;
+        try {
+            return owner.template.supportsGhostIngredients();
+        } catch (RuntimeException | LinkageError failure) {
+            DesktopDebug.warn("catalog sample support query failed: {}", failure.toString());
+            return false;
+        }
+    }
+
     private static boolean live(NativeTemplateWindow owner) {
-        if (owner.template == null || owner.failed || owner.inspecting || !owner.template.supportsGhostIngredients()
-                || NativeModalLayer.bounds(owner.initial.screen) != null) return false;
+        if (!optedIn(owner) || NativeModalLayer.bounds(owner.initial.screen) != null) return false;
         var menu = owner.initial.screen.getMenu();
         return DesktopContainerClient.hostedMenu(menu.containerId) == menu && menu.getCarried().isEmpty();
     }

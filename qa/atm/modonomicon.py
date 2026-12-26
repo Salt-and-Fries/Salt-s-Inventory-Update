@@ -10,7 +10,7 @@ PROFILES = tuple(PINS)
 ROOT = "com.klikli_dev.modonomicon.client.gui.book."
 FRAMES = {"book-overview", "book-entry"}
 MATERIAL_FRAMES = {"sulfur-tooltip", "sulfur-jei"}
-MATERIAL_CHECKS = {"sulfur-material", "sulfur-recipe", "sulfur-server"}
+MATERIAL_CHECKS = {"sulfur-material", "sulfur-recipe", "sulfur-server", "sulfur-clearance"}
 CHECKS = {"book-native", "book-reader", "book-back", "book-escape", "book-conservation"}
 
 

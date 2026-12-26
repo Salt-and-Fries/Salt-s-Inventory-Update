@@ -570,7 +570,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("filter-tab-the_hermetica")
         if mc in theurgy.CATALOG:
             frames.update(label + "-catalog-" + action for label in menus for action in ("drag", "applied"))
-            required.update(label + "-catalog-" + action for label in menus for action in ("cancelled", "server", "click"))
+            required.update(label + "-catalog-" + action for label in menus for action in ("clearance", "cancelled", "server", "click"))
         frames.update(label + "-loaded" for label in menus)
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "server-lock", "client-lock", "released",

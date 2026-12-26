@@ -13158,6 +13158,14 @@ public final class InWorldGameplayHarness {
         return sample.is(sampleItem) && sample.getCount() == 1 && menu.getCarried().isEmpty();
     }
 
+    private static void browserClearance(String label, Object owner) {
+        var target = (DesktopWindowBounds) call(screen(), "recipePlacementBounds", owner);
+        var rail = (DesktopWindowBounds) call(screen(), "recipePlacementBounds", windowKind("JEI"));
+        boolean clear = target.x() + target.width() < rail.x() || rail.x() + rail.width() < target.x()
+                || target.y() + target.height() < rail.y() || rail.y() + rail.height() < target.y();
+        record(label + "-clearance", clear ? "PASS" : "FAIL", "owner=" + target + ", browser=" + rail);
+    }
+
     private static void addCatalogSample() {
         addCatalogSample("catalog-sample", Items.CRAFTING_TABLE, "crafting table", 1);
     }
@@ -13171,12 +13179,15 @@ public final class InWorldGameplayHarness {
             java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
             java.util.function.Predicate<AbstractContainerMenu> accepted) {
         add(label + "-browser", () -> {
-            moveQaWindow(activeWindow, 30, 50);
+            if (!SCENARIO.equals("theurgy")) moveQaWindow(activeWindow, 30, 50);
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
-        }, () -> windowKind("JEI") != null, () -> {}, 10);
+        }, () -> windowKind("JEI") != null, () -> {
+            if (SCENARIO.equals("theurgy")) browserClearance(label, activeWindow);
+        }, 10);
         add(label + "-find", () -> {
             Object browser = windowKind("JEI");
-            moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 16, 45);
+            if (!SCENARIO.equals("theurgy"))
+                moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 16, 45);
             call(screen(), "setJeiSearchText", browser, query);
         }, () -> catalogSampleOrigin(sampleItem) != null, () -> {}, 10);
         for (boolean apply : new boolean[]{false, true}) {
@@ -16124,6 +16135,7 @@ public final class InWorldGameplayHarness {
             var visible = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
             check("sulfur-recipe", TheurgySulfur.CATEGORY.equals(call(category, "uid"))
                 && visible.stream().anyMatch(row -> TheurgySulfur.RECIPE.equals(call(call(row, "recipe"), "recipeId"))));
+            browserClearance("sulfur", windowKind("INVENTORY"));
             capture("sulfur-jei");
         }, 8);
         add("sulfur-return", () -> InventoryDesktopScreen.openOrToggleJei(mc),

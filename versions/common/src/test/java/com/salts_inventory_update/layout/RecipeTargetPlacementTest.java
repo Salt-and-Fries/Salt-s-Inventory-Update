@@ -10,6 +10,21 @@ class RecipeTargetPlacementTest {
     private static final DesktopWindowBounds TERMINAL = new DesktopWindowBounds(196, 8, 232, 197);
     private static final DesktopWindowBounds BROWSER = new DesktopWindowBounds(396, 8, 236, 219);
 
+    @Test void standaloneIngredientLookupLeavesAllNineInventoryColumnsAccessible() {
+        var inventory = new DesktopWindowBounds(231, 182, 178, 86);
+        var rail = new DesktopWindowBounds(396, 8, 236, 254);
+        var shifted = InventoryPlacement.fit(inventory, 640, 450, 8, 8,
+                java.util.List.of(rail), java.util.List.of());
+        assertEquals(new DesktopWindowBounds(210, 182, 178, 86), shifted);
+        assertEquals(shifted, InventoryPlacement.fit(shifted, 640, 450, 8, 8,
+                java.util.List.of(rail), java.util.List.of()));
+    }
+
+    @Test void sampleEditorsKeepTheirConfirmationButtonsAccessible() {
+        var filter = new DesktopWindowBounds(192, 69, 256, 105);
+        assertEquals(-60, RecipeTargetPlacement.offset(filter, BROWSER, 8, 8, Stream.empty()));
+    }
+
     @Test void shiftsOnlyByTheMissingRightEdgeClearance() {
         int offset = RecipeTargetPlacement.offset(TERMINAL, BROWSER, 8, 8, Stream.empty());
         assertEquals(-40, offset);

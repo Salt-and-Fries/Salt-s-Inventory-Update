@@ -8577,8 +8577,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (inventory.pinMode != PinMode.UNPINNED || !inventory.allowRecipePlacement
             || inventory.persistentHidden || this.externallyPresented() || this.movingWindow != null || this.resizingWindow != null
             || this.attachmentOwner(inventory) != null || this.attachedChild(inventory) != null) return;
-        if (pendingContainer == null && this.windows.stream().noneMatch(other -> other.kind == WindowKind.CONTAINER
-            && !other.persistentHidden && !other.companionHidden && !other.apiDisposed)) return;
+        if (pendingContainer == null && this.windows.stream().noneMatch(other ->
+            (other.kind == WindowKind.CONTAINER || other.kind == WindowKind.JEI) && !other.persistentHidden && !other.companionHidden && !other.apiDisposed)) return;
 
         var neighbors = new ArrayList<DesktopWindowBounds>();
         for (var other : List.copyOf(this.windows)) {
@@ -8596,28 +8596,45 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable InventoryWindow recipePlacementTarget() {
-        // A tab can enable crafting after focus was assigned. Follow the same
-        // remembered-target and descending z-order fallback as recipe transfer.
+        // Preserve the remembered transfer target. A filter can also need room
+        // for a dragged sample without supporting recipe transfer.
         var remembered = this.lastFocusedJeiTransferTargetWindow;
-        if (this.windows.contains(remembered) && this.isJeiTransferTargetCandidateWindow(remembered)) return remembered;
+        if (this.windows.contains(remembered) && this.recipePlacementCandidate(remembered)) return remembered;
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             var candidate = this.windows.get(i);
-            if (candidate != remembered && this.isJeiTransferTargetCandidateWindow(candidate)) return candidate;
+            if (candidate != remembered && this.recipePlacementCandidate(candidate)) return candidate;
         }
         return null;
     }
 
+    private boolean recipePlacementCandidate(InventoryWindow window) {
+        return this.isJeiTransferTargetCandidateWindow(window)
+            || sampleOwner(window) && NativeIngredientDrag.supportsSamples(this.jeiAccess(),
+                (NativeTemplateWindow) window.apiDefinition);
+    }
+
     private void fitNewRecipePair(InventoryWindow opened) {
-        InventoryWindow target = opened.kind == WindowKind.JEI ? this.recipePlacementTarget() : opened;
-        if (target == null || target.kind != WindowKind.CONTAINER || !target.allowRecipePlacement
-            || target.pinMode != PinMode.UNPINNED || !this.windows.contains(target) || target.companionHidden || target.apiDisposed
-            || this.externallyPresented() || (target == opened && !this.isJeiTransferTargetCandidateWindow(target))) return;
+        if (opened.kind != WindowKind.JEI && opened.kind != WindowKind.CONTAINER) return;
         InventoryWindow browser = opened.kind == WindowKind.JEI ? opened : this.windowForStateKey("local:jei");
         if (browser == null || browser.persistentHidden || !browser.allowRecipePlacement
             || browser.pinMode != PinMode.UNPINNED || browser.x != this.desktopWidth() - browser.width - WINDOW_PLACEMENT_MARGIN
             || browser.y > jeiRecipeTopTabProtrusion() + WINDOW_PLACEMENT_MARGIN
-            || !this.apiOptions(target).movable() || this.attachmentOwner(target) != null || this.attachedChild(target) != null
-            || this.movingWindow != null || this.resizingWindow != null) return;
+            || this.externallyPresented() || this.movingWindow != null || this.resizingWindow != null) return;
+
+        if (opened == browser) {
+            this.fitRecipeTarget(this.recipePlacementTarget(), browser);
+            // An item lookup can open JEI with only Inventory on the desktop.
+            var inventory = this.windowForStateKey("local:inventory");
+            if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed) this.fitNewInventory(inventory, null);
+        } else if (this.recipePlacementCandidate(opened)) {
+            this.fitRecipeTarget(opened, browser);
+        }
+    }
+
+    private void fitRecipeTarget(@Nullable InventoryWindow target, InventoryWindow browser) {
+        if (target == null || target.kind != WindowKind.CONTAINER || !target.allowRecipePlacement
+            || target.pinMode != PinMode.UNPINNED || !this.windows.contains(target) || target.companionHidden || target.apiDisposed
+            || !this.apiOptions(target).movable() || this.attachmentOwner(target) != null || this.attachedChild(target) != null) return;
 
         target.allowRecipePlacement = false;
         var reserved = this.recipePlacementBounds(browser);
@@ -8631,10 +8648,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.apiMoved(target);
             this.commitApiSurface(target);
             this.notifyApiWindowState(target);
-        }
-        if (opened == browser) {
-            var inventory = this.windowForStateKey("local:inventory");
-            if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed) this.fitNewInventory(inventory, null);
         }
     }
 
