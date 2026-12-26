@@ -4918,6 +4918,28 @@ final class NativeReference {
         steps.add(new Step(name + "-chest", () -> server(p -> require(
                 EquipmentFixture.stored(Client.level(p).getBlockEntity(origin), transfer), "Linked chest missing diamonds")),
                 () -> true, 5, () -> {}));
+        if (!DimNetwork.applies(plan.minecraft)) return;
+        var trip = new DimNetwork.TabletTrip();
+        steps.add(new Step(name + "-travel", () -> server(p -> trip.travel(mc.getSingleplayerServer(), p, true)),
+                () -> pending.isDone() && Client.screen(mc) == null && trip.arrived(mc.player, true), 20, () -> {}));
+        steps.add(new Step(name + "-remote", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && trip.balance(mc.player, mc.player.containerMenu, transfer, false), 9,
+                () -> capture(name + "-nether", id)));
+        steps.add(new Step(name + "-withdraw", () -> {
+            var owner = containerScreen();
+            var slot = mc.player.containerMenu.getSlot(transfer.slot());
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> trip.balance(mc.player, mc.player.containerMenu, transfer, true), 8,
+                () -> capture(name + "-withdrawn", id)));
+        steps.add(new Step(name + "-remote-server", () -> server(p -> require(
+                trip.balance(p, p.containerMenu, transfer, true), "Tablet withdrawal missing on server")),
+                () -> pending.isDone(), 5, () -> {}));
+        close(name + "-remote", false);
+        steps.add(new Step(name + "-return", () -> server(p -> trip.travel(mc.getSingleplayerServer(), p, false)),
+                () -> pending.isDone() && Client.screen(mc) == null && trip.arrived(mc.player, false), 20,
+                () -> server(p -> require(trip.settled(p, origin, transfer), "Remote withdrawal did not reach the chest"))));
     }
 
     private void witcheryOven(String id) {

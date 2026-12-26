@@ -16102,6 +16102,47 @@ public final class InWorldGameplayHarness {
         return true;
     }
 
+    private static void tabletTrip(String name) {
+        var trip = new DimNetwork.TabletTrip();
+        var deposit = MachineTransfer.forDevice(EquipmentFixture.TABLET,
+                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+        add(name + "-travel", () -> server(() -> {
+            trip.travel(mc.getSingleplayerServer(), player(), true);
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, true)
+                && DesktopContainerClient.canUseServerSessions(), () -> {}, 20);
+        add(name + "-remote", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && trip.balance(mc.player, sessions().get(0).menu(), deposit, false), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(name + "-remote-lock", activeSession.menu().getType() == registryValue("MENU", EquipmentFixture.TABLET)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture(name + "-nether");
+        }, 9);
+        add(name + "-withdraw", () -> {
+            var point = slotPoint(deposit.slot());
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> trip.balance(mc.player, currentSession().menu(), deposit, true) && carried() == 0,
+                () -> capture(name + "-withdrawn"), 8);
+        add(name + "-remote-server", () -> server(() -> trip.balance(player(), serverMenu(), deposit, true)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-remote-balance", Boolean.TRUE.equals(task.join())), 5);
+        // Return with an active window. Dimension cleanup must release the old player's item lease.
+        add(name + "-return", () -> server(() -> {
+            trip.travel(mc.getSingleplayerServer(), player(), false);
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && overlay() == null && trip.arrived(mc.player, false)
+                && DesktopContainerClient.canUseServerSessions(), () -> check(name + "-travel-release",
+                        sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()
+                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 20);
+        add(name + "-settled", () -> server(() -> trip.settled(player(), origin, deposit)
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), active -> true)), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-travel-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void equipmentControls(String name, String id, java.util.function.Supplier<BlockPos> position) {
         if (id.equals(GadgetCharge.STATION)) {
             var version = VersionInfo.MINECRAFT_VERSION;
@@ -31774,6 +31815,7 @@ public final class InWorldGameplayHarness {
                         && EquipmentFixture.stored(serverLevel(player()).getBlockEntity(origin),
                         MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
+        if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) tabletTrip(label);
         if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),

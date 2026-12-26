@@ -517,6 +517,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update("eq-dimensional_chest-" + suffix for suffix in
                             ("public-server", "private-server", "revoked", "denied-server", "restored-server"))
             required.add("eq-dimensional_tank-drained-server")
+            required.update("eq-dimensional_tablet-" + suffix for suffix in
+                            ("remote-lock", "remote-balance", "travel-release", "travel-server"))
             for device in ("chest", "tank"):
                 for scale in (3, 2):
                     frame = f"eq-dimensional_{device}-scale-{scale}"

@@ -83,15 +83,18 @@ public final class EquipmentFixture {
         return player.getInventory().countItem(hook) == (spareSlot < 0 ? 1 : 0);
     }
 
-    /** Compare against the physical chest, not the tablet menu's mirrored slots. */
-    public static boolean stored(BlockEntity chest, MachineTransfer transfer) {
+    /** Inspect physical chest storage independently of the tablet menu's mirrored slots. */
+    static net.minecraft.world.Container contents(BlockEntity chest) {
         try {
-            var storage = (net.minecraft.world.Container) chest.getClass().getMethod("getStorage").invoke(chest);
-            var stack = storage.getItem(transfer.slot());
-            return stack.is(transfer.item()) && stack.getCount() == transfer.count();
+            return (net.minecraft.world.Container) chest.getClass().getMethod("getStorage").invoke(chest);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect linked chest", failure);
         }
+    }
+
+    public static boolean stored(BlockEntity chest, MachineTransfer transfer) {
+        var stack = contents(chest).getItem(transfer.slot());
+        return stack.is(transfer.item()) && stack.getCount() == transfer.count();
     }
 
     public static boolean configured(AbstractContainerMenu menu, boolean tank) {

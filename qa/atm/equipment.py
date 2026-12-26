@@ -95,6 +95,9 @@ def frames(version):
             result[label + "-channel-1"] = label
             if version in NETWORK:
                 result[label + "-drained"] = label
+        if version in NETWORK and block.endswith(":dimensional_tablet"):
+            result[label + "-nether"] = label
+            result[label + "-withdrawn"] = label
     return result
 
 

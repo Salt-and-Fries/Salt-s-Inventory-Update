@@ -1,16 +1,20 @@
 package org.siu.fixture;
 
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 
 /** Two pack releases. The additional identity is a server-side NeoForge player, without a network connection. */
 public final class DimNetwork {
@@ -21,6 +25,43 @@ public final class DimNetwork {
 
     public static boolean applies(String version) {
         return version.equals("1.21.1") || version.equals("26.1.2");
+    }
+
+    /** Reopen the linked private channel in another dimension and withdraw its original deposit. */
+    public static final class TabletTrip {
+        private Vec3 home;
+        private ItemStack linked;
+
+        public void travel(MinecraftServer server, ServerPlayer player, boolean outbound) {
+            if (outbound) {
+                home = player.position();
+                linked = player.getMainHandItem().copy();
+            } else if (!ItemStack.matches(linked, player.getMainHandItem())) {
+                throw new IllegalStateException("Tablet changed in the Nether");
+            }
+            String destination = outbound ? "the_nether run tp @a 8.5 128 8.5"
+                    : "overworld run tp @a " + home.x() + " " + home.y() + " " + home.z();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                    "execute in minecraft:" + destination);
+        }
+
+        public boolean arrived(Player player, boolean outbound) {
+            return player != null && player.level().dimension().equals(outbound ? Level.NETHER : Level.OVERWORLD)
+                    && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
+                    && ItemStack.matches(linked, player.getMainHandItem());
+        }
+
+        public boolean balance(Player player, AbstractContainerMenu menu, MachineTransfer deposit, boolean withdrawn) {
+            if (menu.slots.size() != 90 || !menu.getCarried().isEmpty()
+                    || !ItemStack.matches(linked, player.getMainHandItem())) return false;
+            return player.getInventory().countItem(deposit.item()) == (withdrawn ? deposit.count() : 0)
+                    && (withdrawn ? !menu.getSlot(deposit.slot()).hasItem() : deposit.delivered(menu));
+        }
+
+        public boolean settled(ServerPlayer player, BlockPos pos, MachineTransfer deposit) {
+            return arrived(player, false) && player.getInventory().countItem(deposit.item()) == deposit.count()
+                    && EquipmentFixture.contents(player.level().getBlockEntity(pos)).countItem(deposit.item()) == 0;
+        }
     }
 
     private static BlockEntity owner(AbstractContainerMenu menu) throws ReflectiveOperationException {
