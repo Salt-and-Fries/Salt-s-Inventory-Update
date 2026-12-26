@@ -91,9 +91,9 @@ def interactions(mc):
     result["idnet-options"] = "idnet-request"
     result["idnet-delivered"] = "idnet-request"
     result["idnet-listed"] = "idnet-jobs"
-    result.update(dict.fromkeys(("idnet-created", "idnet-edited", "idnet-reopened"), "idnet-disk"))
+    result.update(dict.fromkeys(("idnet-created", "idnet-edited", "idnet-reopened", "idnet-delete"), "idnet-disk"))
     if mc in ("1.21.1", "26.1.2", "26.3"):
-        result.update(dict.fromkeys(("idnet-focus", "idnet-restored"), "idnet-disk"))
+        result.update(dict.fromkeys(("idnet-focus", "idnet-restored", "idnet-rename", "idnet-renamed"), "idnet-disk"))
     return result
 
 

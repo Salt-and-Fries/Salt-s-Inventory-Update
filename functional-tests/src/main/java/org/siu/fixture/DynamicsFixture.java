@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -272,8 +274,32 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     }
 
     public static AbstractWidget editorWidget(Object screen, boolean toolbar) {
+        return editorControl(screen, toolbar ? "buttonFocus" : "textArea");
+    }
+
+    public static AbstractWidget scriptDialog(Object screen) {
+        for (var child : ((Screen) screen).children())
+            if (child instanceof AbstractWidget widget && widget.visible
+                    && widget.getClass().getSimpleName().equals("WidgetDialog")) return widget;
+        return null;
+    }
+
+    public static AbstractWidget dialogButton(Object screen, boolean confirm) {
+        return editorControl(scriptDialog(screen), confirm ? "buttonConfirm" : "buttonCancel");
+    }
+
+    public static void typeFilename(Screen target, Object editor, boolean classic) {
+        var input = (EditBox) editorControl(scriptDialog(editor), "input");
         try {
-            var field = screen.getClass().getDeclaredField(toolbar ? "buttonFocus" : "textArea");
+            CreativeInput.replace(target, input, "salt.js", classic);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot type the new script name", failure);
+        }
+    }
+
+    private static AbstractWidget editorControl(Object screen, String name) {
+        try {
+            var field = screen.getClass().getDeclaredField(name);
             field.setAccessible(true);
             return (AbstractWidget) field.get(screen);
         } catch (ReflectiveOperationException failure) {
@@ -303,10 +329,19 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     }
 
     public static boolean disk(AbstractContainerMenu menu, String text) {
+        return disk(menu, text, null);
+    }
+
+    public static boolean retainedScript(AbstractContainerMenu menu, boolean renamed) {
+        return renamed ? disk(menu, SAVED + "x", "salt.js") : disk(menu, SAVED);
+    }
+
+    private static boolean disk(AbstractContainerMenu menu, String text, String filename) {
         try {
             var entries = (java.util.Map<?, ?>) menu.getClass().getMethod("getLastScripts").invoke(menu);
             return entries.size() == 1 && entries.values().iterator().next() instanceof java.util.Map<?, ?> files
-                    && files.size() == 1 && (text == null || files.containsValue(text));
+                    && files.size() == 1 && (text == null || files.containsValue(text))
+                    && (filename == null || filename.equals(files.keySet().iterator().next().toString()));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect connected drive", failure);
         }

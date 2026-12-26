@@ -58,6 +58,10 @@ final class NetworkLayouts {
             case DynamicsMenus.PORTABLE -> storage(view, "editor");
             case "integratedscripting:part_terminal_scripting" -> {
                 for (var panel : view.widgets()) {
+                    // The confirmation and rename prompts straddle the file
+                    // rail and editor. Project the entire active dialog once.
+                    if (panel.visible() && panel.type().endsWith(".WidgetDialog"))
+                        yield DesktopNativeLayout.builder().keep("dialog", panel.bounds(), 0, 0).build();
                     if (panel.id().equals("script/focus"))
                         yield DesktopNativeLayout.builder().keep("machine", panel.bounds(), 0, 0).build();
                 }

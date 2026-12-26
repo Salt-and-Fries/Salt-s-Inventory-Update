@@ -39,6 +39,7 @@ class FrameReview {
                 if (create != null || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
+                        || label.matches("idnet-(focus|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
@@ -371,7 +372,7 @@ class FrameReview {
     }
 
     private static boolean scriptEditor(String label) {
-        return label.matches("idnet-(disk|created|edited|reopened|restored)");
+        return label.matches("idnet-(disk|created|edited|reopened|restored|renamed)");
     }
 
     static String compareScript(BufferedImage a, BufferedImage b) throws IOException {

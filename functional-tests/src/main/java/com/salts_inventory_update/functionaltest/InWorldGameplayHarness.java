@@ -8971,24 +8971,43 @@ public final class InWorldGameplayHarness {
             add("idnet-reopened", () -> clickProjected(file, -1),
                     () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED),
                     () -> capture("idnet-reopened"), 6);
-            if (DynamicsFixture.hasFocusMode(VersionInfo.MINECRAFT_VERSION)) {
-                java.util.function.Supplier<Object> editor = () -> field(field(activeWindow, "apiState"), "screen");
-                java.util.function.Consumer<Boolean> press = toolbar -> {
-                    var gui = editor.get();
-                    var target = DynamicsFixture.editorWidget(gui, toolbar);
-                    clickProjected(new DesktopWindowBounds(target.getX() - number(gui, "leftPos") + target.getWidth() / 2,
-                            target.getY() - number(gui, "topPos") + 5, 1, 1), -1);
-                };
-                add("idnet-expand", () -> press.accept(true), () -> DynamicsFixture.inFocusMode(editor.get()), () -> {}, 7);
+            boolean extended = DynamicsFixture.hasFocusMode(VersionInfo.MINECRAFT_VERSION);
+            java.util.function.Supplier<Object> editor = () -> field(field(activeWindow, "apiState"), "screen");
+            java.util.function.Consumer<net.minecraft.client.gui.components.AbstractWidget> press = target -> {
+                var gui = editor.get();
+                clickProjected(new DesktopWindowBounds(target.getX() - number(gui, "leftPos") + target.getWidth() / 2,
+                        target.getY() - number(gui, "topPos") + 5, 1, 1), -1);
+            };
+            if (extended) {
+                Runnable toggle = () -> press.accept(DynamicsFixture.editorWidget(editor.get(), true));
+                add("idnet-expand", toggle, () -> DynamicsFixture.inFocusMode(editor.get()), () -> {}, 7);
                 add("idnet-focus", () -> {
-                    press.accept(false);
+                    press.accept(DynamicsFixture.editorWidget(editor.get(), false));
                     CreativeInput.type(screen(), "x", classic);
                 }, () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
                         () -> capture("idnet-focus"), 7);
-                add("idnet-restored", () -> press.accept(true), () -> !DynamicsFixture.inFocusMode(editor.get())
+                add("idnet-restored", toggle, () -> !DynamicsFixture.inFocusMode(editor.get())
                         && DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
                         () -> capture("idnet-restored"), 7);
+                add("idnet-rename", () -> {
+                    var p = projectedPoint(file, -1);
+                    mouse("mouseClicked", p[0], p[1], right(), 0, 0);
+                    mouse("mouseReleased", p[0], p[1], right(), 0, 0);
+                }, () -> DynamicsFixture.scriptDialog(editor.get()) != null, () -> capture("idnet-rename"), 7);
+                add("idnet-renamed", () -> {
+                    DynamicsFixture.typeFilename(screen(), editor.get(), classic);
+                    press.accept(DynamicsFixture.dialogButton(editor.get(), true));
+                }, () -> DynamicsFixture.scriptDialog(editor.get()) == null
+                        && DynamicsFixture.retainedScript(currentSession().menu(), true),
+                        () -> capture("idnet-renamed"), 9);
             }
+            add("idnet-delete", () -> clickProjected(new DesktopWindowBounds(71, 21, 2, 2), -1),
+                    () -> DynamicsFixture.scriptDialog(editor.get()) != null, () -> capture("idnet-delete"), 7);
+            add("idnet-keep", () -> press.accept(DynamicsFixture.dialogButton(editor.get(), false)),
+                    () -> DynamicsFixture.scriptDialog(editor.get()) == null
+                            && DynamicsFixture.retainedScript(currentSession().menu(), extended), () -> {}, 7);
+            add("idnet-verify-file", () -> server(() -> DynamicsFixture.retainedScript(serverMenu(), extended)),
+                    InWorldGameplayHarness::taskDone, () -> check("idnet-file-server", Boolean.TRUE.equals(task.join())), 6);
         }
     }
 

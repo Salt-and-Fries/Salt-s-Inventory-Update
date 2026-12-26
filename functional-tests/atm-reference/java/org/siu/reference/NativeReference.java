@@ -8454,23 +8454,38 @@ final class NativeReference {
                 steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
                         () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
                         6, () -> capture("idnet-reopened", id)));
-                if (DynamicsFixture.hasFocusMode(plan.minecraft)) {
-                    java.util.function.Consumer<Boolean> press = toolbar -> {
-                        var target = DynamicsFixture.editorWidget(containerScreen(), toolbar);
+                boolean extended = DynamicsFixture.hasFocusMode(plan.minecraft);
+                java.util.function.Consumer<net.minecraft.client.gui.components.AbstractWidget> press = target ->
                         Client.clickAbsolute(containerScreen(), target.getX() + target.getWidth() / 2, target.getY() + 5);
-                    };
-                    steps.add(new Step("idnet-expand", () -> press.accept(true),
+                if (extended) {
+                    Runnable toggle = () -> press.accept(DynamicsFixture.editorWidget(containerScreen(), true));
+                    steps.add(new Step("idnet-expand", toggle,
                             () -> DynamicsFixture.inFocusMode(containerScreen()), 7, () -> {}));
                     steps.add(new Step("idnet-focus", () -> {
-                        press.accept(false);
+                        press.accept(DynamicsFixture.editorWidget(containerScreen(), false));
                         CreativeInput.type(containerScreen(), "x", classic);
                     }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
                             7, () -> capture("idnet-focus", id)));
-                    steps.add(new Step("idnet-restored", () -> press.accept(true),
+                    steps.add(new Step("idnet-restored", toggle,
                             () -> !DynamicsFixture.inFocusMode(containerScreen())
                                     && DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
                             7, () -> capture("idnet-restored", id)));
+                    steps.add(new Step("idnet-rename", () -> Client.click(containerScreen(), 40, 22,
+                            com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
+                            () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-rename", id)));
+                    steps.add(new Step("idnet-renamed", () -> {
+                        DynamicsFixture.typeFilename(containerScreen(), containerScreen(), classic);
+                        press.accept(DynamicsFixture.dialogButton(containerScreen(), true));
+                    }, () -> DynamicsFixture.scriptDialog(containerScreen()) == null
+                            && DynamicsFixture.retainedScript(mc.player.containerMenu, true),
+                            9, () -> capture("idnet-renamed", id)));
                 }
+                steps.add(new Step("idnet-delete", () -> Client.click(containerScreen(), 72, 22),
+                        () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-delete", id)));
+                steps.add(new Step("idnet-keep", () -> press.accept(DynamicsFixture.dialogButton(containerScreen(), false)),
+                        () -> DynamicsFixture.scriptDialog(containerScreen()) == null
+                                && DynamicsFixture.retainedScript(mc.player.containerMenu, extended), 7, () ->
+                        server(p -> require(DynamicsFixture.retainedScript(p.containerMenu, extended), "Script lost on disk"))));
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
