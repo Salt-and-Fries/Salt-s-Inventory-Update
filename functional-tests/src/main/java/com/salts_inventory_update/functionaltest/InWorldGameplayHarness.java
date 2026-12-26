@@ -12538,6 +12538,9 @@ public final class InWorldGameplayHarness {
             addContainer(HostFixture.PRESENT, "supplementaries:present", 0, "supplementaries:present");
             addItemIntegration("pack-chipped", "rechiseled:chisel");
             addItemIntegration("pack-create", "rechiseled:chisel");
+        } else if (SCENARIO.equals("atm11")) {
+            addContainer("energy-powered_furnace", "energizedpower:powered_furnace", 0, "energizedpower:powered_furnace");
+            addDank("dank-1", DankFixture.ITEM);
         }
         for (var furniture : FurnitureFixture.values()) {
             if (SCENARIO.equals("atm10") && !furniture.refurbished() || furniture == FurnitureFixture.MACAW)
@@ -13064,7 +13067,7 @@ public final class InWorldGameplayHarness {
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
         if (id.equals(DankFixture.ITEM)) {
-            addDankRestart();
+            if (SCENARIO.equals("dank")) addDankRestart();
             addDankDock();
         }
     }

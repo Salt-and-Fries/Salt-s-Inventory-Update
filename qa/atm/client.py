@@ -459,17 +459,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "dank":
         menus = set(dank.ITEMS)
         frames.update(dank.frames(mc))
-        required.update({"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-player-not-locked", "dank-ghost", "dank-server",
-                         "dank-frequency-toggle", "dank-frequency-restore", "dank-frequency-type",
-                         "dank-frequency-save", "dank-frequency-server",
-                         "dank-live-lock", "dank-disconnected", "dank-reconnected", "dank-reconnected-server",
-                         "dank-dock-type", "dank-dock-contents", "dank-dock-server", "dank-dock-close",
-                         "dank-extract-9", "dank-return-9", "dank-return-10",
-                         "dank-empty-filter", "dank-unlock", "dank-cleared-server"})
-        required.add("dank-remainder-10" if mc == "1.20.1" and loader == "fabric" else "dank-extract-10")
-        if mc != "1.20.1":
-            required.update({"dank-hide", "dank-dock-auto-false", "dank-dock-auto-true",
-                             "dank-relock", "dank-auto-clear", "dank-auto-server"})
+        required.update(dank.checks(mc, loader))
+        required.update({"dank-live-lock", "dank-disconnected", "dank-reconnected", "dank-reconnected-server"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-locked", "-released"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
@@ -1971,6 +1962,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"pack-creative", "creative-tab-search", "pack-creative-filter"})
         required.update({"pack-creative-clear-tabs", "pack-creative-bottom-hit"})
         if scenario == "atm11":
+            if loaded.get("dankstorage") != dank.PACK_RELEASE or loaded.get("energizedpower") != energized.PACK_RELEASE:
+                raise RuntimeError("Unexpected ATM11 Dank Storage or Energized Power release")
+            menus.update({energized.FURNACE, "dank-1"})
+            frames.update(energized.FURNACE_CONTROLS | dank.frames(mc))
+            required.update(name + "-server" for name in energized.FURNACE_CONTROLS)
+            required.update(dank.checks(mc, loader))
+            required.update({energized.FURNACE + "-menu-type", "dank-1-menu-type", "dank-1-locked", "dank-1-released"})
             if loaded.get("irons_artifice") != "26.1.2-1.2.0":
                 raise RuntimeError("Unexpected Artifice release")
             frames.update(artifice.FRAMES | {"artifice-chest", "artifice-stored"})

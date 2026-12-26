@@ -66,6 +66,9 @@ def block_for(key):
 
 
 BLOCKS = {"energy-" + key: "energizedpower:" + block_for(key) for key in STATIONS}
+PACK_RELEASE = "3.0.13+26.1.x-neoforge"
+FURNACE = "energy-powered_furnace"
+FURNACE_CONTROLS = {name for name, owner in CONTROLS.items() if owner == BLOCKS[FURNACE]}
 PATTERNS = {label + "-" + action: owner for label, owner in BLOCKS.items()
             if label.endswith("auto_crafter") for action in ("pattern", "cycle")}
 
@@ -110,7 +113,7 @@ def stage(mc, game):
     if mc == "26.1.2":
         lock = pack.read_lock("atm11")
         pin, = [entry for entry in lock["files"] if entry["project"] == 782147]
-        release, runtime, source = "3.0.13+26.1.x-neoforge", lock["neoforge"], "atm11"
+        release, runtime, source = PACK_RELEASE, lock["neoforge"], "atm11"
     else:
         loader = "forge" if mc == "1.20.1" else "neoforge"
         entry = PINS[mc][loader]

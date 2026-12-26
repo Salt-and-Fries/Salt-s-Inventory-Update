@@ -315,6 +315,15 @@ class CapturePlan(unittest.TestCase):
                 crops = {k: v for k, v in blocks.items() if v.startswith("botanypots:")}
                 self.assertEqual(crops, {"host-inferium": "botanypots:terracotta_botany_pot"} if pack_name == "atm10" else {})
 
+    def test_only_atm11_includes_the_furnace_and_one_dank_bag(self):
+        for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            with self.subTest(scenario=scenario):
+                plan = reference.capture_plan(scenario, version, "neoforge")
+                self.assertEqual({k: v for k, v in plan["items"].items() if k.startswith("dank-")},
+                                 {"dank-1": "dankstorage:dank_1"} if scenario == "atm11" else {})
+                self.assertEqual({k: v for k, v in plan["blocks"].items() if k.startswith("energy-")},
+                                 {"energy-powered_furnace": "energizedpower:powered_furnace"} if scenario == "atm11" else {})
+
     def test_only_atm10_includes_the_cooking_pot_and_gift(self):
         for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
             with self.subTest(scenario=scenario):

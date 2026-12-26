@@ -505,6 +505,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
             "host-inferium": client.hosted.ATM10["pot"][0],
         }
         machines.update({label: block for label, (block, _, _) in client.pantry.atm10().items()})
+    elif scenario == "atm11":
+        machines = machines | {energized.FURNACE: energized.BLOCKS[energized.FURNACE]}
     return {**machines, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
@@ -1655,7 +1657,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(industrial.PLACED, drawers.ADDON))
         for name, block in industrial.reference_transport(plan["minecraft"]).items():
             required[name] = industrial.transport_screen(block)
-    if plan["scenario"] == "dank":
+    if plan["scenario"] in ("dank", "atm11"):
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
         required.update(dict.fromkeys(dank.frames(plan["minecraft"]), item_screens[dank.ITEMS["dank-1"]]))
@@ -1750,6 +1752,10 @@ def verify(plan, expected, output):
         if "ae2" in expected:
             required.update(dict.fromkeys(craftingtweaks.TERMINALS | craftingtweaks.TERMINAL_CONTROLS,
                                           "appeng.client.gui.me.items.CraftingTermScreen"))
+    if plan["scenario"] == "atm11":
+        if mods.get("dankstorage") != dank.PACK_RELEASE or mods.get("energizedpower") != energized.PACK_RELEASE:
+            raise RuntimeError("Unexpected ATM11 Dank Storage or Energized Power release")
+        required.update(dict.fromkeys(energized.FURNACE_CONTROLS, SCREEN_PACKAGES["energizedpower"]))
     if plan["scenario"] == "energized":
         routes = energized.controls(plan["minecraft"]) | energized.carts(plan["minecraft"])
         required.update(dict.fromkeys(routes, SCREEN_PACKAGES["energizedpower"]))
@@ -2458,7 +2464,7 @@ def verify(plan, expected, output):
             expected_item_menu = owner.replace("no_filter_edition", "no_filter_book")
             if (frame["block"], frame["menu"], frame["slots"]) != (owner, expected_item_menu, 57):
                 raise RuntimeError("Wrong cooking or recipe book source " + label)
-        if plan["scenario"] == "dank" and label.startswith("dank-"):
+        if plan["scenario"] in ("dank", "atm11") and label.startswith("dank-"):
             docked = label in dank.DOCK_FRAMES or label == dank.AUTO_CLEAR
             item = "dankstorage:dock" if docked else dank.ITEMS.get(label, dank.ITEMS["dank-1"])
             expected_item_menu = dank.ITEMS["dank-1"] if docked else dank.menu(plan["minecraft"], item)
@@ -2889,6 +2895,8 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.modular.held(mc) if scenario == "modular" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}
+    if scenario == "atm11":
+        plan["items"] = plan["items"] | {"dank-1": dank.ITEMS["dank-1"]}
     plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"
     return plan
 

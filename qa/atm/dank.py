@@ -19,6 +19,22 @@ FABRIC = {
 }
 
 
+PACK_RELEASE = "2"
+
+
+def checks(mc, loader):
+    actions = {"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-player-not-locked", "dank-ghost",
+               "dank-server", "dank-frequency-toggle", "dank-frequency-restore", "dank-frequency-type",
+               "dank-frequency-save", "dank-frequency-server", "dank-dock-type", "dank-dock-contents",
+               "dank-dock-server", "dank-dock-close", "dank-extract-9", "dank-return-9", "dank-return-10",
+               "dank-empty-filter", "dank-unlock", "dank-cleared-server"}
+    actions.add("dank-remainder-10" if mc == "1.20.1" and loader == "fabric" else "dank-extract-10")
+    if mc != "1.20.1":
+        actions.update({"dank-hide", "dank-dock-auto-false", "dank-dock-auto-true",
+                        "dank-relock", "dank-auto-clear", "dank-auto-server"})
+    return actions
+
+
 def frames(version):
     return {"dank-count", "dank-ghost", "dank-frequency-toggle", "dank-frequency-unavailable"} | DOCK_FRAMES | (
         set() if version == "1.20.1" else {"dank-config", "dank-auto", AUTO_CLEAR})
@@ -39,7 +55,7 @@ def stage(version, game):
         pack.download(pin, game)
         return "47.4.0", {"dankstorage": "16"}, {"files": [pin]}
     if version == "26.1.2":
-        source, mod_version = "atm11", "2"
+        source, mod_version = "atm11", PACK_RELEASE
         pin, = [p for p in pack.read_lock(source)["files"] if p["project"] == 335673]
     else:
         source, mod_version = "atm10", "20"
