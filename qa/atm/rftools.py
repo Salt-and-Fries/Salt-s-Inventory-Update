@@ -72,6 +72,7 @@ TOOLS = {
     "rf-tool-probe": ("rftoolsutility:teleport_probe", "mcjty.rftoolsutility.modules.teleporter.client.GuiTeleportProbe"),
 }
 READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"], "rf-tool-porter-selected": TOOLS["rf-tool-porter"]}
+GRIDS = ("rf-modular_storage", "rf-storage_scanner", "rf-item-tablet_scanner")
 READOUTS.update({source + suffix: (BLOCKS[source], TOOLS["rf-tool-shape"][1])
                  for source in CARD_MACHINES for suffix in ("-edit", "-toggle")})
 FRAMES = set(BLOCKS).union(STATES, ITEMS, READOUTS)
@@ -110,4 +111,8 @@ def stage(version, game):
         files, mods, runtime = pins["files"], pins["mods"], EXTRA[version]
     for entry in files:
         pack.download(entry, game)
-    return runtime, mods, {"files": files}
+    receipt = {"files": files}
+    if version in IN_PACK:
+        from . import catalog
+        catalog.stage(version, game, mods, receipt)
+    return runtime, mods, receipt

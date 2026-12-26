@@ -5518,7 +5518,7 @@ public final class InWorldGameplayHarness {
             addCatalogSample("classic-ghost", Items.CRAFTING_TABLE, "crafting table", 0);
         var pipeRecipe = pipeCatalog && label.equals("classic-recipe")
                 ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
-        if (pipeRecipe != null) classicRecipe(pipeRecipe);
+        if (pipeRecipe != null) ironPattern("classic-jei", ClassicPipeFixture::ironPattern, pipeRecipe);
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
         if (label.equals("sushi-roller")) {
@@ -5861,6 +5861,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(step.label + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
+        var rfRecipe = rfGrid(label);
         if (label.equals("rf-controller")) {
             java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");
             for (var step : org.siu.fixture.XNetChannel.values()) {
@@ -6177,6 +6178,7 @@ public final class InWorldGameplayHarness {
         }
         if (assembler != null) stalePattern("ie-jei", assembler);
         if (pipeRecipe != null) stalePattern("classic-jei", pipeRecipe);
+        if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
         if (extreme != null) ReactorProbe.restore(label, extreme);
         if (factory != null) add(label + "-dismantle", () -> server(() -> {
             factory.restore(serverLevel(), position.get());
@@ -13809,16 +13811,26 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("classic-provider-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
-    private static void classicRecipe(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
-        var point = nativeCraftingButton("classic-jei", Items.IRON_BLOCK, true, transfer);
-        add("classic-jei-fill", () -> clickAt(point[0], point[1]),
-                () -> ClassicPipeFixture.ironPattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
-                () -> capture("classic-jei-preview"), 12);
-        add("classic-jei-read", () -> server(() -> ClassicPipeFixture.ironPattern(serverMenu())
+    private static com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] rfGrid(String label) {
+        if (!label.equals("rf-modular_storage") && !label.equals("rf-storage_scanner") && !label.equals("rf-item-tablet_scanner"))
+            return null;
+        if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) return null;
+        var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        ironPattern(label + "-jei", RfStorage::ironPattern, transfer);
+        return transfer;
+    }
+
+    private static void ironPattern(String name, java.util.function.Predicate<net.minecraft.world.inventory.AbstractContainerMenu> matches,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+        var point = nativeCraftingButton(name, Items.IRON_BLOCK, true, transfer);
+        add(name + "-fill", () -> clickAt(point[0], point[1]),
+                () -> matches.test(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture(name + "-preview"), 12);
+        add(name + "-read", () -> server(() -> matches.test(serverMenu())
                         && player().getInventory().countItem(Items.IRON_INGOT) == 0
                         && player().getInventory().countItem(Items.IRON_BLOCK) == 0), InWorldGameplayHarness::taskDone,
-                () -> check("classic-jei-server", Boolean.TRUE.equals(task.join())), 5);
-        add("classic-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                 () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
@@ -31254,6 +31266,7 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        var rfRecipe = rfGrid(label);
         if (label.equals("fly-filter")) flyFilter();
         if (label.equals("fly-schedule")) flySchedule();
         if (label.equals("fly-attribute")) CreateProbe.attribute();
@@ -31466,6 +31479,7 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             if (compact) RebornFixture.compact(false);
         },5);
+        if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
         if (label.equals("fly-controller") || label.equals("fly-package"))
             add(label + "-persisted", () -> server(() -> CreateProbe.heldSaved(label)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);

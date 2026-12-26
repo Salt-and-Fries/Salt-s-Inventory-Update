@@ -96,6 +96,7 @@
     "AetherIIReturnMixin",
     "AmendmentsBookSigningMixin",
     "McJtyInputMixin",
+    "McJtyGridMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",

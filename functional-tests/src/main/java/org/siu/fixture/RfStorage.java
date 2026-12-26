@@ -40,11 +40,23 @@ public enum RfStorage {
     }
 
     public Slot source(AbstractContainerMenu menu) {
+        return slot(menu, "player", playerSlot);
+    }
+
+    public static boolean ironPattern(AbstractContainerMenu menu) {
+        for (int i = 0; i <= 9; i++) {
+            var stack = slot(menu, "grid", i).getItem();
+            if (stack.getCount() != 1 || !stack.is(i == 0 ? Items.IRON_BLOCK : Items.IRON_INGOT)) return false;
+        }
+        return true;
+    }
+
+    private static Slot slot(AbstractContainerMenu menu, String inventory, int index) {
         try {
             return (Slot) menu.getClass().getMethod("getSlotByInventoryAndIndex", String.class, int.class)
-                    .invoke(menu, "player", playerSlot);
+                    .invoke(menu, inventory, index);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing Modular Storage player cell", failure);
+            throw new IllegalStateException("Missing RFTools " + inventory + " cell", failure);
         }
     }
 

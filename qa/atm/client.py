@@ -1602,6 +1602,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("fa-select")
                 required.update(("fa-select-server", "fa-deselect-server"))
         required.update(fixture.CHECKS)
+        if scenario == "rftools" and loader == "neoforge" and mc in rftools.IN_PACK:
+            for grid in rftools.GRIDS:
+                frames.update((grid + "-jei", grid + "-jei-preview"))
+                required.update(grid + "-jei-" + check for check in ("target", "server", "stale"))
         if scenario == "lootr" and mc == "1.21.1":
             required.add("loot-book-components")
         if scenario == "mahou" and mc == "1.20.1":

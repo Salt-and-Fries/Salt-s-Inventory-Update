@@ -69,6 +69,7 @@ public final class McJtyMenus {
             // The native sort widgets know which displayed cells are real.
             // Never permute recipe templates, modules, filters or upgrades.
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+            if (mod.equals("rftoolsstorage") && !McJtyGrid.handler(name).isEmpty()) McJtyGrid.bind(type);
         }));
     }
 

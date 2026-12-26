@@ -63,6 +63,7 @@
   "client": [
     "TrashSlotBackgroundMixin",
     "McJtyInputMixin",
+    "McJtyGridMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",
     "EnderPasscodeLabelsMixin",

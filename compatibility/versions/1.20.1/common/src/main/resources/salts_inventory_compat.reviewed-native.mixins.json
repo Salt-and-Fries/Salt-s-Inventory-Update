@@ -87,6 +87,8 @@
   ],
   "client": [
     "McJtyInputMixin",
+    "McJtyGridMixin",
+    "McJtyGridSendMixin",
     "CraftingTweaksButtonMixin",
     "SmartFilterDraftMixin",
     "ComputerLecternWheelMixin",

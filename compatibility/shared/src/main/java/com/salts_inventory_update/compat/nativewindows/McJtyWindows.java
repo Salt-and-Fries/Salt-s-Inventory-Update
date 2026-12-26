@@ -8,6 +8,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.lang.reflect.Method;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -77,6 +78,15 @@ public record McJtyWindows(String name, int tabletSize) implements DesktopNative
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         return remoteScreen() ? tablet(context.nativeView(), tabletSize) : layout(name, context.nativeView());
+    }
+
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (context.model() instanceof NativeCraftingOwner target && context instanceof DesktopNativeContext<?, ?> owner)
+            target.siu$recipeOwner(owner);
+    }
+
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
