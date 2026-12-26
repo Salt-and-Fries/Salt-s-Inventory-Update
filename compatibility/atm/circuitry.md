@@ -10,7 +10,7 @@ The `circuitry` clients compare real controls in the publisher screens and SIU a
 | 1.21.1 NeoForge | 1.11.42 | 1.9.15 | [51332810323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332810323) | [51335807360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335807360) | 90 / 14 |
 | 26.1.2 NeoForge | — | 1.9.13 | [51332817657](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332817657) | [51332802229](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332802229) | 71 / 10 |
 
-The SIU checks used `87a4d5a7` except 26.1.2, which used `12b22ecd`. Reviewed the [ATM10 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51336799241](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336799241)) and [ATM11 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51336804972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336804972)) assembled at `7075ef7f`. The pairs carry both source hashes and exact loaded versions in `sources.json`. Inspect the full frames for small labels. The thumbnails lose thin horizontal strokes at GUI scale two.
+The SIU checks used `87a4d5a7` except 26.1.2, which used `12b22ecd`. Reviewed the [ATM10 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336799241) and [ATM11 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336804972) assembled at `7075ef7f`. The pairs carry both source hashes and exact loaded versions in `sources.json`. Inspect the full frames for small labels. The thumbnails lose thin horizontal strokes at GUI scale two.
 
 ## Redstone Pen
 

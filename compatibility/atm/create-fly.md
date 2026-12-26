@@ -282,5 +282,19 @@ original apple, fan, dragon's breath and chorus fruit artwork.
 
 | Fabric target | Dragons Plus with Enchantment Industry | Standalone Dragons Plus 1.11.8 |
 |---|---|---|
-| 1.21.11 | [125 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936234043) at `2d7df3f28` | Startup order rerun pending |
+| 1.21.11 | [125 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936234043) at `2d7df3f28` | [97 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936978653) at `dd17f5131` |
 | 26.1.2 | [125 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936237172) at `2d7df3f28` | [94 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936243585) at `2d7df3f28` |
+
+The 1.21.11 rerun verified JEI initialization before Fly and one
+Ponder binding after the two resets. Holding W over a Mechanical
+Press in the catalog and over Dragon's Breath in inventory opened
+both scenes. Walking resumed over the apple and stopped on release.
+Bulk Coloring retains the fan, dye, cycling wool input and red wool
+output seen in [51934467321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934467321). The narrower SIU recipe
+window leaves the separate inventory accessible to its left.
+
+On the same Fabric version at `e70ddfa48`, [51937354501](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937354501)
+passed 407 checks with Fly and no JEI. [51937351107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937351107)
+passed 60 records with JEI and no Fly, including recipe transfer,
+server crafting and a resource reload. These controls do not
+exercise every possible mod initialization order.

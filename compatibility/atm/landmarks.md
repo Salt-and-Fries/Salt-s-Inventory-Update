@@ -28,7 +28,7 @@ a survival world are outside the scenario.
 The narrow merchant window showed the merchant name twice and clipped
 “Apprentice”. When the complete line would overflow, the title bar keeps
 the name and the trade panel keeps the rank. A trader that does not show
-progress gets no invented rank. The [Red Merchant regression](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51931667042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931667042))
+progress gets no invented rank. The [Red Merchant regression](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931667042)
 covers the separate custom seller. The player grid opens on demand below
 the merchant, with four visible trades and scroll access to the other two.
 Loot varies between worlds. Compare the geometry and behavior while
@@ -52,5 +52,19 @@ The other Towers pins are recorded in [landmarks.json](../../qa/atm/landmarks.js
 In the ATM10 pair, overview 1 shows both barrel layouts and the retained
 16 lanterns. Overview 2 shows the reader controls and the paid offer with
 an unobstructed result slot. Overview 3 shows the full rank and scrollbar.
-The [earlier comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51934487696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934487696))
+The [earlier comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934487696)
 used the older ship template. It is supplemental evidence only.
+
+Each additional target below passed the same 61 checks with ten frames.
+They share the reader, merchant and barrel designs compared above.
+
+| Minecraft | NeoForge | Fabric |
+| --- | --- | --- |
+| 1.21.1 | See original pair | [51936497709](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936497709) |
+| 1.21.11 | [51936490917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936490917) | [51937364594](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937364594) |
+| 26.1.2 | [51936494383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936494383) | [51937367837](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937367837) |
+| 26.2 | [51937374350](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937374350) | [51937371205](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937371205) |
+| 26.3 | See original pair | [51936500829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936500829) |
+
+Fabric 1.21.1 and 26.3 and NeoForge 1.21.11 and 26.1.2 used `2ea4b955b`.
+The other four additional targets used `e70ddfa48`.

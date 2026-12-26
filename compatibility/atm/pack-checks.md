@@ -132,8 +132,8 @@ assemblies before drawing release conclusions.
 The first two rows include stationary tank controls. The second pair adds
 the backpack stash exercise. The ATM10 run checks the live source lock,
 contents, release and return to the original inventory. Compare the
-[earlier frame set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51934211573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934211573))
-with the [expanded set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51936246756](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936246756)).
+[earlier frame set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934211573)
+with the [expanded set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936246756).
 Both ATM11 original runs stopped at Theurgy's duplicate Mercurial List
 Filter during Creative initialization. This limits the available baseline.
 
@@ -146,3 +146,11 @@ read the container coordinates for its hint. This caused a class cast in
 background handler to container screens. It leaves the original pending
 hint, user settings and desktop attachment intact. The older event path
 through 1.21.1 already takes a container event and needs no change.
+
+On the same ATM11 installation, [51936471212](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936471212) at `2ea4b955b` completed
+299 desktop checks and saved 45 frames. The contents after stashing
+matched the pre-Creative original at [51934631886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934631886). The backpack held
+eight stone and seven dirt. Reverse transfer, the locked source slot,
+release and recovery all passed. See [TrashSlot](inventory-attachments.md#trashslot)
+for the isolated event checks. The original Creative failure still
+limits comparison later in that run.

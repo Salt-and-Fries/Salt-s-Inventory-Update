@@ -66,6 +66,16 @@ stack on return. The [release pins](../../qa/atm/trashslot.json) use
 the same Balm dependency as other inventory actions. For 1.21.11 the
 audited 21.11.5 files come from CurseForge. Modrinth stops at 21.11.4.
 
+A pending hint also survives a non-container background draw. The modern
+Balm event can reach the desktop between container callbacks. TrashSlot
+requires the native container's coordinates for its hint. Compatibility
+lets the native handler run on its intended screens and leaves the hint
+pending otherwise. See the [full-pack reproduction](pack-checks.md#storage-and-attachment-follow-up).
+At `2ea4b955b`, the background regression, subsequent pickup and other
+slot actions passed 72 checks with eight captures on each of 1.21.11
+NeoForge [51936478058](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936478058) and Fabric [51936481785](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936481785), 26.1.2 NeoForge [51936474323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936474323),
+26.2 NeoForge [51936487972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936487972) and 26.3 Fabric [51936484952](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936484952).
+
 | Minecraft / loader | Desktop | Revision | Checks / captures |
 |---|---|---|---|
 | 1.20.1 Fabric | [51888629578](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888629578) | `b6535f9d3` | 70 / 7 |

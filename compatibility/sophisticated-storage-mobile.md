@@ -733,6 +733,14 @@ a later Theurgy creative-tab error. The [desktop](https://github.com/Salt-and-Fr
 reached the reverse deposit, then crashed on open when TrashSlot's
 world hint tried to cast SIU to a vanilla container screen.
 
+The [ATM11 desktop rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936471212) at `2ea4b955b` passed 299 checks with 45
+frames. In the original and desktop `stash-contents` frames the first
+two cells hold eight stone and seven dirt. The full “Slot: Back” and
+Shift hint remain visible. The desktop keeps the backpack controls
+clear of its title and both side tabs. TrashSlot and Guidebook stay on
+the detached player window. The server confirmed the contents, the
+source lock, release on close and conservation after inventory restore.
+
 ### Curios back slot
 
 The vanilla inventory lock could not protect an equipped backpack in
