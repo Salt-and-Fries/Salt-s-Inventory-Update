@@ -8,21 +8,34 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import com.salts_inventory_update.compat.dire.TemplateProjection;
 import java.util.ArrayList;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Translate both the preview and the final viewport restore into the current capture. */
 @Pseudo
 @Mixin(targets = "com.direwolf20.buildinggadgets2.client.screen.TemplateManagerGUI", remap = false)
 abstract class GadgetViewportMixin {
+    @Shadow @Final private Rect2i panel;
     @Shadow private float panX;
     @Shadow private float panY;
     @Shadow private float zoom;
+
+    // Perspective projects onto the 136 by 80 preview.
+    // Using the window's aspect stretches blocks whenever the player resizes it.
+    @ModifyArg(method = "renderPanel", index = 1, require = 1, at = @At(value = "INVOKE",
+            target = "Lorg/joml/Matrix4f;setPerspective(FFFF)Lorg/joml/Matrix4f;"))
+    private float siu$previewAspect(float aspect) {
+        return DesktopNativeRenderTarget.current().isPresent()
+                ? (float) panel.getWidth() / panel.getHeight() : aspect;
+    }
 
     @WrapOperation(method = "renderPanel", require = 2, at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/systems/RenderSystem;viewport(IIII)V"))
