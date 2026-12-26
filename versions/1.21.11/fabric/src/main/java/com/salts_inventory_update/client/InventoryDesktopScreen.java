@@ -12842,9 +12842,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         List<RecipeBrowserEntry> entries = access.filteredEntries(selectedTab);
         JeiGridLayout layout = this.jeiGridLayout(entries.size());
         window.jeiScrollRow = clamp(window.jeiScrollRow, 0, layout.maxScrollRow());
-        int firstIndex = window.jeiScrollRow * JEI_GRID_COLUMNS;
         int gridX = this.jeiGridX(window);
         int gridY = this.jeiGridY(window);
+        if (entries.isEmpty()) {
+            String message = "No results";
+            graphics.text(this.font, message, gridX - 1 + (JEI_GRID_COLUMNS * SLOT_SIZE - this.font.width(message)) / 2,
+                gridY - 1 + (JEI_GRID_ROWS * SLOT_SIZE - this.font.lineHeight) / 2, this.uiColor(COLOR_WINDOW_TITLE), false);
+            this.renderJeiScrollbar(graphics, window, layout);
+            return;
+        }
+
+        int firstIndex = window.jeiScrollRow * JEI_GRID_COLUMNS;
         for (int row = 0; row < JEI_GRID_ROWS; row++) {
             for (int column = 0; column < JEI_GRID_COLUMNS; column++) {
                 int index = firstIndex + row * JEI_GRID_COLUMNS + column;
@@ -12855,9 +12863,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        if (entries.isEmpty()) {
-            graphics.text(this.font, "No results", gridX + 4, gridY + 4, this.uiColor(COLOR_MUTED_TEXT), false);
-        }
         this.renderJeiScrollbar(graphics, window, layout);
     }
 
