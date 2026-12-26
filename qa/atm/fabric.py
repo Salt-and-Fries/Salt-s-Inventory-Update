@@ -9,6 +9,11 @@ from . import aether, amendments, bumblezone, circuitry, fts, classicpipes, crea
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
+# In 1.21.1 the search and food groups are separate enum values.
+COOKING_ENUMS = {
+    "1.21.1": sorted("FARMERSDELIGHT_COOKING" + suffix for suffix in ("", "_SEARCH", "_MEALS", "_DRINKS", "_MISC")),
+    "1.21.11": ["FARMERSDELIGHT_COOKING"] * 2,
+}
 FEATURES = {
     "backpack": ("sophisticated-core", "sophisticated-backpacks"),
     "decoration": ("sophisticated-core", "sophisticated-storage"),
@@ -576,7 +581,7 @@ def stage(mc, scenario, directory):
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
         # The v2 class tweaker extends both cooking book enums. Let Loom remap
         # this dependency once, while Loader still remaps the distributed SIU JARs.
-        if (mc, scenario, mod) == ("1.21.11", "pantry", "farmersdelight"):
+        if mc in COOKING_ENUMS and (scenario, mod) == ("pantry", "farmersdelight"):
             artifacts[-1]["loomMod"] = mod
     return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
             "scenario": scenario, "artifacts": artifacts}, expected
@@ -618,13 +623,15 @@ def verify(staged, game, report):
             raise RuntimeError("Fabric did not load the expected " + mod)
         if "loomRuntime" in entry:
             runtime = Path(entry["loomRuntime"])
-            if ((entry["family"], report["minecraft"], mod) != ("upstream", "1.21.11", "farmersdelight")
+            if ((entry["family"], mod) != ("upstream", "farmersdelight") or report["minecraft"] not in COOKING_ENUMS
                     or runtime.resolve() == original.resolve() or runtime.is_symlink() or metadata(runtime) != (mod, version)):
                 raise RuntimeError("Unexpected Loom cooking book runtime")
             with ZipFile(runtime) as jar:
                 lines = jar.read("farmersdelight.classtweaker").decode().splitlines()
+                enums = [line.split() for line in lines if line.startswith("transitive-extend-enum")]
                 if (lines[0].split() != ["classTweaker", "v2", "named"] or
-                        sum(line.endswith("FARMERSDELIGHT_COOKING") for line in lines) != 2):
+                        sorted(row[2] for row in enums) != COOKING_ENUMS[report["minecraft"]] or
+                        any(row[1].startswith("net/minecraft/class_") for row in enums)):
                     raise RuntimeError("Missing named cooking book enum extensions")
             sources[mod] = {"original": original.name, "originalSha256": entry["sha256"],
                             "remapped": runtime.name, "remappedSha256": sha256(runtime)}

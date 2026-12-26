@@ -311,7 +311,7 @@ class FabricFixtureTests(unittest.TestCase):
                         required.update({"supplementaries", "moonlight"})
                     self.assertEqual(set(expected), required)
                     mapped = [artifact["loomMod"] for artifact in data["artifacts"] if "loomMod" in artifact]
-                    self.assertEqual(mapped, ["farmersdelight"] if mc == "1.21.11" else [])
+                    self.assertEqual(mapped, ["farmersdelight"] if mc in ("1.21.1", "1.21.11") else [])
                     routes = reference.blocks("pantry", mc, loader="fabric")
                     self.assertEqual(routes["host-rice"], "farmersdelight:cooking_pot")
                     self.assertEqual("host-supp-cannon" in routes, "supplementaries" in required)
@@ -480,7 +480,7 @@ class FabricFixtureTests(unittest.TestCase):
                 fabric.download(pin, target)
             self.assertFalse(target.exists())
 
-    def test_cooking_book_requires_both_mapped_enum_extensions(self):
+    def test_cooking_book_requires_all_mapped_enum_extensions(self):
         with tempfile.TemporaryDirectory() as temp:
             game = Path(temp).resolve()
             (game / "mods").mkdir()
@@ -494,8 +494,10 @@ class FabricFixtureTests(unittest.TestCase):
             with ZipFile(mapped, "a") as archive:
                 archive.writestr("farmersdelight.classtweaker",
                                  "classTweaker v2 named\ntransitive-extend-enum A FARMERSDELIGHT_COOKING\n")
-            with self.assertRaisesRegex(RuntimeError, "Missing named cooking book"):
-                fabric.verify([entry], game, report)
+            for mc in ("1.21.1", "1.21.11"):
+                report["minecraft"] = mc
+                with self.assertRaisesRegex(RuntimeError, "Missing named cooking book"):
+                    fabric.verify([entry], game, report)
             write_jar(game / "mods" / original.name, "farmersdelight")
             with self.assertRaisesRegex(RuntimeError, "unexpected or missing mods"):
                 fabric.verify([entry], game, report)

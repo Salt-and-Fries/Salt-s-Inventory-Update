@@ -465,10 +465,10 @@ subprojects {
         }
     }
 
-    // The Refabricated cooking book extends two enums. Loader's development
+    // The Refabricated cooking book extends Minecraft enums. Loader's development
     // remapper cannot analyze their class tweaker, so use Loom's normal named
     // runtime dependency for the pinned fixture. Published builds never see it.
-    if (coreModule && minecraftVersion == "1.21.11" && name == "fabric") {
+    if (coreModule && minecraftVersion in setOf("1.21.1", "1.21.11") && name == "fabric") {
         compatibilityQaManifest?.takeIf {
             it["minecraft"] == minecraftVersion && it["loader"] == name && it["scenario"] == "pantry"
         }?.let { snapshot ->
