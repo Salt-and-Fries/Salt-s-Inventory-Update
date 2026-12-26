@@ -15659,8 +15659,14 @@ public final class InWorldGameplayHarness {
         return projectedPoint(new DesktopWindowBounds(area.x() + 14, area.y() + 30, 1, 1), -1);
     }
 
-    private static void occultBalance(OccultNetwork fixture, int held) {
-        String label = fixture.label + (held > 0 ? "-extracted" : "-restored");
+    private static void occultSecondaryClick() {
+        var point = occultFirstCell();
+        mouse("mouseClicked", point[0], point[1], right(), 0, 0);
+        mouse("mouseReleased", point[0], point[1], right(), 0, 0);
+    }
+
+    private static void occultBalance(OccultNetwork fixture, int held, String suffix) {
+        String label = fixture.label + suffix;
         add(label + "-server", () -> server(() -> {
             var cursor = player().inventoryMenu.getCarried();
             return cursor.getCount() == held && (held == 0 || cursor.is(Items.DIAMOND))
@@ -15913,19 +15919,32 @@ public final class InWorldGameplayHarness {
             check(label + "-cursor", ((ItemStack) field(screen(), "sharedCarried")).is(Items.DIAMOND));
             capture(label + "-withdrawn");
         }, 10);
-        occultBalance(fixture, 7);
+        occultBalance(fixture, 7, "-extracted");
         if (fixture == OccultNetwork.CONTROLLER) {
-            // Twenty-three emeralds leave room for two diamonds, then none.
+            var capacity = new java.util.concurrent.atomic.AtomicInteger(2);
             add(label + "-limit", () -> server(() -> {
-                call(serverLevel(player()).getBlockEntity(origin), "setStorageLimits", 2, 25L);
+                var controller = serverLevel(player()).getBlockEntity(origin);
+                if (LEGACY) {
+                    // Forge limits each physical slot. Fill the second one to
+                    // two below capacity, keeping the first for the 23 emeralds.
+                    call(controller, "setMaxSlots", 2);
+                    var cells = field(controller, "itemStackHandlerInternal");
+                    int limit = (int) call(cells, "getStackLimit", 1, new ItemStack(Items.DIAMOND));
+                    if (limit <= 2 || (int) call(controller, "insertStack", new ItemStack(Items.DIAMOND, limit - 2), false) != 0)
+                        throw new IllegalStateException("Could not reserve the Forge diamond capacity");
+                    capacity.set(limit);
+                } else {
+                    // The later global limit leaves two spaces after the emeralds.
+                    call(controller, "setStorageLimits", 2, 25L);
+                }
                 return null;
-            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            }), () -> taskDone() && fixture.populated(currentSession().menu(), capacity.get() - 2), () -> {}, 8);
             add(label + "-partial", () -> {
                 var point = occultFirstCell();
                 clickAt(point[0], point[1]);
-            }, () -> carried() == 5 && fixture.populated(currentSession().menu(), 2),
+            }, () -> carried() == 5 && fixture.populated(currentSession().menu(), capacity.get()),
                 () -> capture(label + "-partial"), 10);
-            add(label + "-partial-server", () -> server(() -> fixture.owner(serverLevel(player()), origin, serverMenu(), 2)
+            add(label + "-partial-server", () -> server(() -> fixture.owner(serverLevel(player()), origin, serverMenu(), capacity.get())
                 && player().inventoryMenu.getCarried().is(Items.DIAMOND)
                 && player().inventoryMenu.getCarried().getCount() == 5),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-partial-balance", Boolean.TRUE.equals(task.join())), 6);
@@ -15933,20 +15952,40 @@ public final class InWorldGameplayHarness {
                 var point = occultFirstCell();
                 clickAt(point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
-                () -> check(label + "-full-cursor", carried() == 5 && fixture.populated(currentSession().menu(), 2)), 6);
+                () -> check(label + "-full-cursor", carried() == 5 && fixture.populated(currentSession().menu(), capacity.get())), 6);
             add(label + "-restore-limits", () -> server(() -> {
-                boolean valid = fixture.owner(serverLevel(player()), origin, serverMenu(), 2)
+                var controller = serverLevel(player()).getBlockEntity(origin);
+                boolean valid = fixture.owner(serverLevel(player()), origin, serverMenu(), capacity.get())
                     && player().inventoryMenu.getCarried().is(Items.DIAMOND)
                     && player().inventoryMenu.getCarried().getCount() == 5;
-                call(serverLevel(player()).getBlockEntity(origin), "updateStabilizers");
-                return valid;
-            }), InWorldGameplayHarness::taskDone, () -> check(label + "-full-balance", Boolean.TRUE.equals(task.join())), 6);
+                if (LEGACY) {
+                    int count = capacity.get() - 2;
+                    var extra = (ItemStack) call(field(controller, "itemStackHandlerInternal"), "extractItem", 1, count, false);
+                    valid &= extra.is(Items.DIAMOND) && extra.getCount() == count;
+                }
+                call(controller, "updateStabilizers");
+                return valid && fixture.owner(serverLevel(player()), origin, serverMenu(), 2);
+            }), () -> taskDone() && fixture.populated(currentSession().menu(), 2),
+                    () -> check(label + "-full-balance", Boolean.TRUE.equals(task.join())), 8);
         }
         add(label + "-deposit", () -> {
             var point = occultFirstCell();
             clickAt(point[0], point[1]);
         }, () -> carried() == 0 && fixture.populated(currentSession().menu()), () -> {}, 10);
-        occultBalance(fixture, 0);
+        occultBalance(fixture, 0, "-restored");
+        if (fixture == OccultNetwork.WORMHOLE) {
+            add(label + "-split", InWorldGameplayHarness::occultSecondaryClick,
+                () -> carried() == 3 && fixture.populated(currentSession().menu(), 4), () -> {}, 10);
+            occultBalance(fixture, 3, "-half");
+            add(label + "-single", InWorldGameplayHarness::occultSecondaryClick,
+                () -> carried() == 2 && fixture.populated(currentSession().menu(), 5), () -> {}, 10);
+            occultBalance(fixture, 2, "-one");
+            add(label + "-return", () -> {
+                var point = occultFirstCell();
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 0 && fixture.populated(currentSession().menu()), () -> {}, 10);
+            occultBalance(fixture, 0, "-recombined");
+        }
         var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
         if (fixture == OccultNetwork.REMOTE) occultCrafting(fixture, transfer);
         add(label + "-close", InWorldGameplayHarness::closeWindows,

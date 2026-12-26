@@ -117,13 +117,47 @@ and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/ru
 The desktop filters include the final text deletion in the classic editor
 and a real filter item on the modern transporter.
 
-## Remaining targets
+## Additional releases
 
-The same registration paths include Occultism on Forge 1.20.1 (8194681),
-NeoForge 26.2 (9405797) and 26.3 (10302959). Inspecting those releases
-does not establish gameplay parity. Exercise the same four fixture groups
-on each, especially Forge packet IDs, recipe decoding and older spirit
-filters. Inspect dedicated server and simultaneous-player behavior separately.
+The [release pins](../../qa/atm/occultism.json) extend the four hosted profiles
+to Forge 1.20.1 (1.158.0, 8194681), NeoForge 26.2 (1.256.1, 9405797) and
+NeoForge 26.3 (1.272.1, 10302959). The 26.2 JEI build supplies MezzConfig
+0.6.6 internally. On 26.3 its successor needs the separate 0.7.6 library,
+and Modonomicon 2.26.0 requires at least NeoForge 26.3.0.119.
+
+Forge's station group contains only the Dimensional Mineshaft. Its 117-cell
+storage bag supports the hand and belt routes. This release has no Battlefield,
+Iesnium Anvil, Spirit Grindstone, Ritual Satchel, Ender Satchel or tablet menus.
+The Forge [station run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900765230) at `3f0e160f8` passed
+24 checks and captured four frames. In `occult-miner-loaded` all three output
+rows remain visible, with the seven emeralds in the upper left and space
+between the item input and the progress bar.
+
+Forge [offhand use](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900769087) exposed a wrong source in
+Occultism 1.158.0. Its item use method advertises slot −1 for the offhand,
+but the validity check interprets that value exclusively as a Curios bag.
+The [Forge correction](../versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/OccultOffhandMixin.java)
+supplies the actual offhand inventory index to both the server constructor and
+the native opening bytes on SIU connections. The equipped key retains its
+original sentinel and the native source checks remain enabled.
+
+Forge also uses a six-argument machine reference and an older guide map.
+The original [click location](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900772938) landed on the
+locked second entry. The unlocked introductory node sits two rows higher,
+at (62, 176) at the hosted 1280 × 900 scale 2. The 26.3
+[Escape timeout](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898975063) was a separate input error.
+The observer now sends the platform Escape key and the default inventory
+binding instead of fixed GLFW numbers.
+
+| Desktop probe | Revision | Checks | Captures |
+| --- | --- | ---: | ---: |
+| 26.2 network [51898971003](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898971003) | `b68332f02` | 97 | 13 |
+| 26.3 spirits and guides [51900757674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900757674) | `3f0e160f8` | 96 | 11 |
+
+Keep ports without published receipts open. Dedicated servers and
+simultaneous access need separate evidence.
+
+## Independent Modonomicon targets
 
 Across the twelve Modonomicon releases listed in [targets](targets.csv) the
 book manager owns normal book screens. This does not demonstrate every

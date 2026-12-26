@@ -48,14 +48,17 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context) {
         int rows = ((Target) context.model()).siu$rows();
-        return layout(context.nativeView(), rows);
+        return NativeBatchLayouts.center(layout(context.nativeView(), rows), context.fontWidth(title(context)) + 30);
     }
 
     static DesktopNativeLayout layout(DesktopNativeView view, int rows) {
         var grid = view.slotBounds(1, 9).orElseThrow();
         var order = view.slotBounds(10).orElseThrow();
         boolean modern = order.x() < 0;
-        int top = -(modern ? 24 : 33) - 18 * rows;
+        // Forge's inventory is fixed below the list. Later versions anchor the
+        // crafting grid at zero and extend a variable-height list above it.
+        boolean fixed = !modern && grid.y() > 0;
+        int top = fixed ? 0 : -(modern ? 24 : 33) - 18 * rows;
         int left = grid.x() - (modern ? 63 : 36);
         int height = grid.y() + grid.height() + (modern ? 6 : 5) - top;
         int pad = modern ? 5 : 12;
@@ -67,7 +70,8 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
         var request = new DesktopWindowBounds(order.x() - pad, order.y() - pad, 18 + pad * 2, 18 + pad * 2);
         // On classic screens these tabs used to sit beside the now-detached player inventory.
         int width = modern ? 26 : 24;
-        var tabs = new DesktopWindowBounds(modern ? -2 : 27, modern ? 0 : 72, width, 58);
+        int tabY = fixed ? grid.y() : modern ? 0 : 72;
+        var tabs = new DesktopWindowBounds(modern ? -2 : 27, tabY, width, 58);
         var frame = DesktopNativeLayout.builder().keep("terminal", terminal, modern ? 3 : 0, 0);
         if (modern) {
             frame.keep("search-left", new DesktopWindowBounds(left, top, 3, 21), 0, 0)

@@ -76,6 +76,7 @@
     "MarketHintsMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",
+    "OccultTerminalButtonMixin",
     "OccultAgeBarMixin",
     "OccultReplyMixin",
     "EnergizedPatternMixin",
