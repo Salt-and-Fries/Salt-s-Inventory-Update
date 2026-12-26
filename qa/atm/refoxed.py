@@ -21,6 +21,9 @@ CHECKS = {"refoxed-lease", "refoxed-original", "refoxed-visible", "refoxed-move"
 QUICK_STACK_CHECKS = {"refoxed-deposit-synced", "refoxed-withdraw-synced", "refoxed-withdraw-all-synced",
                       "refoxed-deposit-all-synced", "refoxed-stale-sent", "refoxed-stale-preserved",
                       "refoxed-player-drop-synced", "refoxed-chest-drop-synced"}
+GRIDS = {"refoxed-crafter", "refoxed-workbench"}
+QUICK_STACK_CHECKS.update(grid + suffix for grid in GRIDS for suffix in
+                          ("-captured-session", "-no-sort", "-guarded", "-synced", "-session-closed"))
 
 
 def stage(version, game):

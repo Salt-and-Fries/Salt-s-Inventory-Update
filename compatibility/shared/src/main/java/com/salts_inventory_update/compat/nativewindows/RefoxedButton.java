@@ -92,6 +92,8 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         var owner = c.minecraft().player;
         boolean active = c.visible() && !c.companion() && owner != null && !owner.isCreative() && !owner.isSpectator();
+        // ReFoxed excludes CraftingContainer inputs when placing sort and quick-stack buttons.
+        if (storage && active && RefoxedStorage.grid(c.model())) active = false;
         if (storage && active) {
             try {
                 Object override = bindings.rules.lookup(owner, c.model());
@@ -187,9 +189,13 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
                 || !c.visible() || c.companion() || !c.inventoryAvailable() || !c.carriedStack().isEmpty()
                 || !bindings.enabled(bindings.throwAll) || bindings.enabled(bindings.handledElsewhere)) return false;
         if (!storage && (id < 9 || id > 44)) return false;
-        if (storage && RefoxedStorage.printer(c.model()) && !RefoxedStorage.paperSlot(id)) return false;
         var slot = c.menuSlot(id);
-        return slot != null && slot.hasItem() && slot.isActive() && slot.mayPickup(owner);
+        if (slot == null || !slot.hasItem() || !slot.isActive() || !slot.mayPickup(owner)) return false;
+        try {
+            return !storage || bindings.rules.allowsDrop(owner, c.model(), id);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Inventory Tweaks drop settings", failure);
+        }
     }
 
     protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int id, InputConstants.Key key) {

@@ -1165,6 +1165,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("carving-variant-count")
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
+            frames.add("carving-bulk")
+            required.update({"carving-bulk-different", "carving-bulk-locked", "carving-bulk-refused", "carving-bulk-server"})
             frames.update({"carving-picker", "carving-template", "carving-narrow-search", "carving-resize-open"})
             required.update({"carving-picker-visible", "carving-secondary-ignored", "carving-template-server", "carving-narrow-visible",
                              "carving-narrow-search", "carving-resize-open", "carving-resize-balance"})
@@ -1284,6 +1286,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"))
         if scenario == "refoxed" and mc != "1.20.1":
             frames.add("refoxed-quick-stacked")
+            frames.update(grid + "-ready" for grid in refoxed.GRIDS)
             required.update(refoxed.QUICK_STACK_CHECKS)
     elif scenario == "cosmetic":
         menus = {"cosmetic-armor"}

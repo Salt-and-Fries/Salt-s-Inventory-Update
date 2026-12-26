@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.DispenserMenu;
 import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -43,7 +44,8 @@ final class RefoxedStorage implements DesktopStorageAction {
         Object lookup(Player player, AbstractContainerMenu menu) throws ReflectiveOperationException {
             String name = menu.getClass().getName();
             String vanilla = menu instanceof ChestMenu ? "ContainerScreen" : menu instanceof ShulkerBoxMenu ? "ShulkerBoxScreen"
-                : menu instanceof DispenserMenu ? "DispenserScreen" : menu instanceof HopperMenu ? "HopperScreen" : null;
+                : menu instanceof DispenserMenu ? "DispenserScreen" : menu instanceof HopperMenu ? "HopperScreen"
+                : menu.getClass() == CraftingMenu.class ? "CraftingScreen" : grid(menu) ? "CrafterScreen" : null;
             String screen = printer(menu) ? "dan200.computercraft.client.gui.PrinterScreen"
                 : vanilla == null ? name : "net.minecraft.client.gui.screens.inventory." + vanilla;
             return lookup.invoke(null, player, screen, name);
@@ -51,6 +53,17 @@ final class RefoxedStorage implements DesktopStorageAction {
 
         boolean enabled(Object override) throws ReflectiveOperationException {
             return override == null || !(boolean) disabled.invoke(override);
+        }
+
+        IntList range(Object override) throws ReflectiveOperationException {
+            return override == null ? null : (IntList) range.invoke(override);
+        }
+
+        boolean allowsDrop(Player owner, AbstractContainerMenu menu, int id) throws ReflectiveOperationException {
+            if (printer(menu) && !paperSlot(id) || grid(menu) && !gridSlot(menu, id)) return false;
+            var override = lookup(owner, menu);
+            var ids = range(override);
+            return enabled(override) && (ids == null || ids.contains(id));
         }
 
         boolean explicitPosition(Object override) throws ReflectiveOperationException {
@@ -81,6 +94,20 @@ final class RefoxedStorage implements DesktopStorageAction {
             && menu.slots.size() == 49;
     }
 
+    // Vanilla 3x3 grids have a result and 36 player slots. The preview comes
+    // last in the crafter and first at a workbench. Neither is an input.
+    static boolean grid(AbstractContainerMenu menu) {
+        return menu.slots.size() == 46 && (menu.getClass() == CraftingMenu.class
+            || menu.getClass().getName().equals("net.minecraft.world.inventory.CrafterMenu"));
+    }
+
+    private static boolean gridSlot(AbstractContainerMenu menu, int id) {
+        int first = menu.getClass() == CraftingMenu.class ? 1 : 0;
+        if (id < first || id >= first + 9) return false;
+        var slot = menu.getSlot(id);
+        return slot.mayPlace(slot.getItem());
+    }
+
     static boolean paperSlot(int id) { return id >= 1 && id <= 6; }
 
     @Override public boolean acceptsPlayerInventory() { return !legacy; }
@@ -88,6 +115,7 @@ final class RefoxedStorage implements DesktopStorageAction {
     @Override public IntPredicate machineSlots(AbstractContainerMenu menu) {
         // Reordering the output could feed a printed page back into the input.
         // Ink, completed sheets and the player's slots are outside the paper tray.
+        if (!legacy && grid(menu)) return id -> gridSlot(menu, id);
         return printer(menu) ? RefoxedStorage::paperSlot : null;
     }
 
@@ -114,7 +142,8 @@ final class RefoxedStorage implements DesktopStorageAction {
             }
             Object override = rules.lookup(player, menu);
             if (!rules.enabled(override)) return null;
-            List<Integer> range = override == null ? null : (IntList) rules.range.invoke(override);
+            if (grid(menu) && data[0] != DROP) return null;
+            var range = rules.range(override);
             if (data[0] == DROP) return new DropFromSlot(anchor(data), range, index -> false);
             if (data[0] != SORT) {
                 var locked = playerSort.lockedSlots(player);

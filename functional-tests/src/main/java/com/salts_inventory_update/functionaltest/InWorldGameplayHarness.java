@@ -21612,6 +21612,53 @@ public final class InWorldGameplayHarness {
                     && inChest(chest, Items.DIRT) == 43 && inChest(chest, Items.GRAVEL) == 2;
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
         }
+        private void grid(boolean crafter) {
+            String name = crafter ? "refoxed-crafter" : "refoxed-workbench";
+            int result = crafter ? 45 : 0;
+            addContainer(name, crafter ? "minecraft:crafter" : "minecraft:crafting_table", crafter ? 1 : -1);
+            var close = STEPS.removeLast();
+            add(name + "-supply", () -> server(() -> {
+                var menu = serverMenu();
+                if (crafter) menu.getSlot(0).set(ItemStack.EMPTY);
+                menu.getSlot(1).set(new ItemStack(Items.STONE, 3));
+                menu.getSlot(2).set(new ItemStack(Items.STONE, 5));
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(1).getItem().getCount() == 3
+                && activeSession.menu().getSlot(2).getItem().getCount() == 5 && activeSession.menu().getSlot(result).hasItem(), () -> {
+                var buttons = panel(activeWindow);
+                check(name + "-no-sort", !(boolean) field(buttons, "enabled") && !(boolean) field(buttons, "quick")
+                    && ((List<?>) field(buttons, "area")).isEmpty());
+                if (crafter) clickSlot(0, left());
+            }, 7);
+            add(name + "-focus", () -> {
+                hudPointerAt(number(activeWindow, "x") + 20, number(activeWindow, "y") + 10);
+                key(81, 3);
+                var p = slotPoint(1);
+                hudPointerAt(p[0], p[1]);
+                key(96, 0);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                var menu = activeSession.menu();
+                check(name + "-guarded", menu.getSlot(1).getItem().getCount() == 3
+                    && menu.getSlot(2).getItem().getCount() == 5 && menu.getSlot(result).hasItem()
+                    && (!crafter || (boolean) call(menu, "isSlotDisabled", 0)));
+                capture(name + "-ready");
+            }, 7);
+            add(name + "-drop", () -> {
+                var p = slotPoint(1);
+                hudPointerAt(p[0], p[1]);
+                key(81, 3);
+            }, () -> !activeSession.menu().getSlot(1).hasItem() && !activeSession.menu().getSlot(2).hasItem()
+                && !activeSession.menu().getSlot(result).hasItem(), () -> {}, 5);
+            add(name + "-verify", () -> server(() -> {
+                var menu = serverMenu();
+                return droppedStone() == 8 && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem()
+                    && !menu.getSlot(result).hasItem() && (!crafter || (boolean) call(menu, "isSlotDisabled", 0))
+                    && player().inventoryMenu.getSlot(12).getItem().getCount() == 4
+                    && player().inventoryMenu.getSlot(36).getItem().getCount() == 2;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+            STEPS.addLast(close);
+        }
         private void storage() {
             boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             addContainer("chest", "minecraft:chest", 0);
@@ -21664,6 +21711,8 @@ public final class InWorldGameplayHarness {
                 if (owner() == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> owner() != null, () -> {}, 6);
             drop(true);
+            grid(false);
+            grid(true);
         }
         void schedule() {
             add("refoxed-seed", () -> server(() -> {
@@ -24121,6 +24170,59 @@ public final class InWorldGameplayHarness {
             return result.getCount() == 13 && result.is(selected[0].getItem()) && !result.is(Items.STONE)
                     && (team || in.isEmpty()) && player().getInventory().getItem(10).getCount() == 5;
         }), InWorldGameplayHarness::taskDone, () -> check("carving-server", Boolean.TRUE.equals(task.join())), 5);
+        if (team) new CarvingBulkProbe().schedule();
+    }
+
+    /** Repeat a real variant click with a second, matching source locked, then released. */
+    private static final class CarvingBulkProbe {
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+        private net.minecraft.world.item.Item first, next;
+
+        private boolean intact(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player owner, boolean converted) {
+            var working = menu.getSlot(54).getItem();
+            var extra = owner.getInventory().getItem(10);
+            return working.getCount() == 13 && working.is(converted ? next : first)
+                    && extra.getCount() == 5 && extra.is(converted ? next : Items.STONE)
+                    && menu.getCarried().isEmpty() && owner.inventoryMenu.getCarried().isEmpty();
+        }
+
+        private void choose() {
+            var point = slotPoint(2);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }
+
+        private void schedule() {
+            add("carving-bulk-secondary", () -> {
+                var menu = currentSession().menu();
+                first = menu.getSlot(54).getItem().getItem();
+                next = menu.getSlot(2).getItem().getItem();
+                check("carving-bulk-different", next != first && next != Items.STONE && menu.getSlot(2).hasItem());
+                clickSlot(2, right());
+            }, () -> true, () -> {}, 8);
+            add("carving-bulk-lock", () -> server(() -> {
+                var owner = player();
+                var source = (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
+                        "threeRows", 314, owner.getInventory());
+                com.salts_inventory_update.api.desktop.DesktopItemSources.register(source.getType(), (p, menu) ->
+                        menu.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                                10, "qa-carving", p.getInventory().getItem(10)) : null);
+                lease = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, source);
+                return intact(serverMenu(), owner, false)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 10);
+            }), InWorldGameplayHarness::taskDone, () -> check("carving-bulk-locked", Boolean.TRUE.equals(task.join())
+                    && carried() == 0 && intact(currentSession().menu(), mc.player, false)), 5);
+            add("carving-bulk-protected", this::choose, () -> true, () -> {}, 10);
+            add("carving-bulk-unlock", () -> server(() -> {
+                boolean unchanged = intact(serverMenu(), player(), false);
+                lease.close();
+                return unchanged && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 10);
+            }), InWorldGameplayHarness::taskDone, () -> check("carving-bulk-refused", Boolean.TRUE.equals(task.join())
+                    && carried() == 0 && intact(currentSession().menu(), mc.player, false)), 5);
+            add("carving-bulk-retry", this::choose, () -> carried() == 0 && intact(currentSession().menu(), mc.player, true),
+                    () -> capture("carving-bulk"), 8);
+            add("carving-bulk-confirm", () -> server(() -> intact(serverMenu(), player(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("carving-bulk-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void chiselActions(String label) {

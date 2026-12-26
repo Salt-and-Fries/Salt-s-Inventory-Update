@@ -1,5 +1,5 @@
 """Iron Furnaces normal, endgame and crossover blocks plus the wireless heater."""
-from . import pack
+from . import pack, refoxed
 
 MOD = "ironfurnaces"
 PREFIX = "ironfurnaces.gui."
@@ -35,4 +35,11 @@ def stage(version, game):
         loader = lock["neoforge"]
         pin = next(f for f in lock["files"] if f["project"] == 237664)
     pack.download(pin, game)
+    if version == "1.21.1":
+        runtime, modules, sorter = refoxed.stage(version, game)
+        if loader != runtime:
+            raise ValueError("Iron Furnaces and ReFoxed require different test runtimes")
+        return runtime, {MOD: PROFILES[version], **modules}, {
+            "source": source, "files": [pin, *sorter["files"]], "refoxed": sorter,
+        }
     return loader, {MOD: PROFILES[version]}, {"source": source, "files": [pin]}

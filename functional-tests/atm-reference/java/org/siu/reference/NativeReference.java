@@ -2516,7 +2516,7 @@ final class NativeReference {
         }), () -> (!sort || mc.player.containerMenu.getSlot(6).getItem().getCount() == 3)
                 && mc.player.getInventory().countItem(Items.PAPER) == 2, 6, () -> {}));
         if (sort) {
-            steps.add(new Step("cc-printer-sort", () -> printerControl("InvTweaksButtonSort", false),
+            steps.add(new Step("cc-printer-sort", () -> refoxedControl("InvTweaksButtonSort", false),
                     () -> sortedPaper(mc.player, 4, 2), 6, () -> {}));
             steps.add(new Step("cc-printer-sorted", () -> server(p -> require(sortedPaper(p, 4, 2),
                     "Printer sort did not preserve paper and ink")), () -> true, 5,
@@ -2524,7 +2524,7 @@ final class NativeReference {
         }
         if (plan.minecraft.equals("1.20.1")) return 4;
         int total = sort ? 6 : 3;
-        steps.add(new Step("cc-printer-stack", () -> printerControl("InvTweaksButtonQuickStack", true),
+        steps.add(new Step("cc-printer-stack", () -> refoxedControl("InvTweaksButtonQuickStack", true),
                 () -> sortedPaper(mc.player, total, 0), 6, () -> {}));
         steps.add(new Step("cc-printer-stacked", () -> server(p -> require(sortedPaper(p, total, 0),
                 "Printer quick stack did not preserve paper and ink")), () -> true, 5,
@@ -2541,15 +2541,48 @@ final class NativeReference {
             && owner.getInventory().countItem(Items.PAPER) == held;
     }
 
-    private void printerControl(String type, boolean playerSide) {
+    private void refoxedControl(String type, boolean playerSide) {
         var buttons = containerScreen().children().stream()
             .filter(child -> child.getClass().getName().equals("invtweaks.gui." + type))
             .map(child -> (net.minecraft.client.gui.components.AbstractWidget) child)
             .filter(button -> button.visible && button.active)
             .sorted(java.util.Comparator.comparingInt(button -> button.getY())).toList();
-        require(buttons.size() == 2, "Expected player and printer " + type);
+        require(buttons.size() == 2, "Expected player and external " + type + ", got " + buttons.size());
         var button = buttons.get(playerSide ? 1 : 0);
         Client.clickAbsolute(containerScreen(), button.getX() + 7, button.getY() + 8);
+    }
+
+    private static boolean factoryBalance(net.minecraft.world.entity.player.Player owner, int count) {
+        var menu = owner.containerMenu;
+        return menu.slots.size() == 55 && menu.getCarried().isEmpty()
+            && menu.getSlot(5).getItem().is(Client.item("ironfurnaces:augment_factory"))
+            && menu.slots.subList(7, 13).stream().allMatch(Slot::isActive)
+            && menu.slots.subList(7, 13).stream().map(Slot::getItem).filter(s -> s.is(Items.RAW_IRON))
+                .mapToInt(ItemStack::getCount).sum() == count
+            && menu.slots.subList(13, 19).stream().noneMatch(Slot::hasItem)
+            && owner.getInventory().countItem(Items.RAW_IRON) == 5 - count;
+    }
+
+    private void ironFactory(String id) {
+        steps.add(new Step("if-factory-install", () -> server(p -> {
+            var block = (Container) Client.level(p).getBlockEntity(origin);
+            block.setItem(5, new ItemStack(Client.item("ironfurnaces:augment_factory")));
+            block.setItem(9, new ItemStack(Items.RAW_IRON, 3));
+            block.setChanged();
+            p.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
+            p.inventoryMenu.broadcastChanges();
+        }), () -> mc.player.getInventory().countItem(Items.RAW_IRON) == 2, 20, () -> {}));
+        steps.add(new Step("if-factory-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && factoryBalance(mc.player, 3), 10, () -> capture("if-factory", id)));
+        steps.add(new Step("if-factory-stack", () -> refoxedControl("InvTweaksButtonQuickStack", true),
+            () -> factoryBalance(mc.player, 5), 7, () -> {}));
+        steps.add(new Step("if-factory-stacked", () -> server(p -> require(factoryBalance(p, 5),
+            "Factory transfer did not preserve the augment and inputs")), () -> true, 5,
+            () -> capture("if-factory-stacked", id)));
+        close("if-factory", false);
+        steps.add(new Step("if-factory-clear", () -> server(p ->
+            ((Container) Client.level(p).getBlockEntity(origin)).clearContent()), () -> true, 5, () -> {}));
     }
 
     private void computerMedia(ComputerMedia source) {
@@ -6172,6 +6205,7 @@ final class NativeReference {
                 () -> capture("cc-printer-printing", id)));
         }
         close(name, true);
+        if (name.equals("if-netherite") && plan.minecraft.equals("1.21.1")) ironFactory(id);
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                 () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
