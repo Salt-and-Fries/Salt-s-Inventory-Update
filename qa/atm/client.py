@@ -1422,6 +1422,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"pack-world-timing", "pack-inventory-timing"})
         required.update({"pack-menus", "pack-character-inventory", "pack-jei-provider", "pack-jei-filter", "pack-jei-restore"})
         required.update({"pack-inventory", "pack-close", "ae2-cursor-conserved", "ae2-store-in-player"})
+        frames.add("pack-mouse-split")
+        required.update(f"pack-mouse-{action}-server"
+                        for action in ("wheel-out", "wheel-back", "split", "deposit", "collect"))
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
                 raise RuntimeError("Missing pack mod " + mod)

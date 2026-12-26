@@ -4,7 +4,7 @@ from math import ceil, isfinite
 from statistics import median
 
 
-def summary(directory):
+def summary(directory, *, require_profile=False):
     data = json.loads((directory / "pack-frames.json").read_bytes())
     if set(data) != {"world", "inventory"}:
         raise ValueError("Expected both pack frame samples")
@@ -33,10 +33,20 @@ def summary(directory):
             "heapStartMiB": heap[0] / 2**20, "heapEndMiB": heap[1] / 2**20,
             "gcMs": sample["gcMs"],
         }
+        if require_profile:
+            profile = sample.get("profile", {})
+            cpu, allocated = profile.get("renderCpuNs"), profile.get("renderAllocatedBytes")
+            stacks = profile.get("samples", {})
+            if (sum(intervals) < 20_000_000_000 or type(cpu) is not int or cpu <= 0
+                    or type(allocated) is not int or allocated <= 0
+                    or not any(k.startswith("render/") and v.get("samples", 0) > 0 for k, v in stacks.items())):
+                raise ValueError(f"Incomplete render profile for {phase}")
+            result[phase].update(renderCpuMsPerFrame=cpu / len(intervals) / 1e6,
+                                 renderKiBPerFrame=allocated / len(intervals) / 1024, samples=stacks)
     return result
 
 
-def compare(root, out, *, paired_staging=None):
+def compare(root, out, *, paired_staging=None, require_profile=False):
     paths = (root / "native", root / "desktop")
     if paired_staging is not None:
         first, second = paired_staging
@@ -46,7 +56,7 @@ def compare(root, out, *, paired_staging=None):
         # Retained pairs predating frame sampling can still be reviewed for artwork.
         print("Historical captures without frame samples.", file=out)
         return
-    native, desktop = map(summary, paths)
+    native, desktop = (summary(path, require_profile=require_profile) for path in paths)
     if native["world"]["settings"] != desktop["world"]["settings"]:
         raise ValueError("Mismatched resolution, UI scale or heap limit")
     result = {"native": native, "desktop": desktop}
@@ -61,3 +71,10 @@ def compare(root, out, *, paired_staging=None):
         for scene, row in samples.items():
             print(f"|{label}|{scene}|{row['frames']}|{row['seconds']:.2f}|{row['medianMs']:.2f}|"
                   f"{row['p95Ms']:.2f}|{row['heapStartMiB']:.0f}|{row['heapEndMiB']:.0f}|{row['gcMs']}|", file=out)
+    if require_profile:
+        print("\nRender thread only. JFR sample counts in performance.json.\n", file=out)
+        print("|Client|Scene|CPU ms per frame|Allocated KiB per frame|", file=out)
+        print("|---|---|---:|---:|", file=out)
+        for label, scenes in result.items():
+            for scene, row in scenes.items():
+                print(f"|{label}|{scene}|{row['renderCpuMsPerFrame']:.2f}|{row['renderKiBPerFrame']:.2f}|", file=out)

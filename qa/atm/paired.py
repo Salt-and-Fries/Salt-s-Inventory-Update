@@ -13,6 +13,7 @@ def launch(pack):
     base = os.environ["RUNNER_TEMP"]
     root = client.EVIDENCE
     staging = root / f"{pack}-staging.json"
+    os.environ["SIU_PACK_PROFILE"] = "1"
     records = []
     for role in ("native", "desktop"):
         # The first game, saves, scripts and options must be gone before staging the second.
@@ -34,7 +35,7 @@ def launch(pack):
     (root / "report").mkdir()
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf8") as out:
         print(f"## {pack.upper()} native timing and SIU gameplay", file=out)
-        performance.compare(root, out, paired_staging=records)
+        performance.compare(root, out, paired_staging=records, require_profile=True)
 
 
 if __name__ == "__main__":

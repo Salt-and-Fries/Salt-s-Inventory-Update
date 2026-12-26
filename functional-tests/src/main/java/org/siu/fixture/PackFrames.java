@@ -14,8 +14,10 @@ import net.minecraft.client.Minecraft;
 
 /** Identical sampling in full-pack originals and desktop clients on the two NeoForge targets. */
 public final class PackFrames {
-    private static final long WARMUP_NS = 3_000_000_000L;
-    private static final long SAMPLE_NS = 10_000_000_000L;
+    private static final boolean PROFILE = "1".equals(System.getenv("SIU_PACK_PROFILE"));
+    private static final long WARMUP_NS = PROFILE ? 12_000_000_000L : 3_000_000_000L;
+    private static final long SAMPLE_NS = PROFILE ? 20_000_000_000L : 10_000_000_000L;
+    private PackProfile profile;
     private final Map<String, Object> phases = new LinkedHashMap<>();
     private final long[] intervals = new long[32768];
     private final Consumer<Object> frame = event -> recordFrame();
@@ -48,6 +50,7 @@ public final class PackFrames {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot observe NeoForge rendered frames", failure);
         }
+        if (PROFILE) profile = new PackProfile();
         warmupEnd = System.nanoTime() + WARMUP_NS;
     }
 
@@ -68,6 +71,7 @@ public final class PackFrames {
         if (start == 0) {
             gcStart = collectionTime();
             heapStart = heap();
+            if (PROFILE) profile.start();
             previous = start = System.nanoTime();
             return;
         }
@@ -100,6 +104,7 @@ public final class PackFrames {
         sample.put("heapLimitBytes", Runtime.getRuntime().maxMemory());
         sample.put("gcMs", gcEnd - gcStart);
         sample.put("frameIntervalsNs", Arrays.copyOf(intervals, count));
+        if (PROFILE) sample.put("profile", profile.finish());
         phases.put(phase, sample);
         try {
             Files.writeString(output.resolve("pack-frames.json"), new GsonBuilder().create().toJson(phases));

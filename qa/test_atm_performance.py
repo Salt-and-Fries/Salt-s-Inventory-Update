@@ -47,6 +47,24 @@ class PackFrameTest(unittest.TestCase):
         performance.compare(self.root, out, paired_staging=[stage, stage])
         self.assertIn("Same runner", out.getvalue())
 
+    def test_profile_requires_both_scenes_and_render_samples(self):
+        path = self.sample("native")
+        with self.assertRaisesRegex(ValueError, "Incomplete render profile"):
+            performance.summary(path.parent, require_profile=True)
+        data = json.loads(path.read_bytes())
+        for sample in data.values():
+            sample.update(frameIntervalsNs=sample["frameIntervalsNs"] * 2, elapsedNs=21_200_000_000,
+                          profile=dict(renderCpuNs=400_000_000, renderAllocatedBytes=200 * 1024,
+                                       samples={"render/jdk.ExecutionSample": {"samples": 35}}))
+        path.write_text(json.dumps(data))
+        result = performance.summary(path.parent, require_profile=True)
+        self.assertEqual(result["world"]["renderCpuMsPerFrame"], 2)
+        self.assertEqual(result["inventory"]["renderKiBPerFrame"], 1)
+        data["inventory"]["profile"]["samples"] = {"server/jdk.ExecutionSample": {"samples": 5}}
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "Incomplete render profile for inventory"):
+            performance.summary(path.parent, require_profile=True)
+
     def test_incomplete_or_invalid(self):
         for changes in (dict(width=960), dict(elapsedNs=1), dict(gcMs=-1), dict(heapEndBytes=5000 << 20),
                         dict(frameIntervalsNs=[0, 10_600_000_000]), dict(frameIntervalsNs=[100], elapsedNs=100)):

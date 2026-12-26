@@ -2212,6 +2212,63 @@ public final class InWorldGameplayHarness {
         String method=switch(event){case "mouseClicked"->"onMouseClicked";case "mouseReleased"->"onMouseReleased";default->"onMouseDrag";};
         if(!(Boolean)call(ClassFor("yalter.mousetweaks.Main"),method,screen(),p[0],p[1],mtButton))mouse(event,p[0],p[1],nativeButton,1,0);
     }
+    /** Run the installed Mouse Tweaks on the pack's real AE2 chest. Restore
+     * the original 32 dirt on the shared cursor for the existing store step. */
+    private static final class PackMouseProbe {
+        private int before;
+
+        void wheel() {
+            step("wheel-out", () -> {
+                before = mc.player.getInventory().countItem(Items.DIRT);
+                var point = slotPoint(0);
+                scroll(point[0], point[1], -3);
+            }, 29, 0, 0, 3, 0);
+            step("wheel-back", () -> {
+                var point = slotPoint(0);
+                scroll(point[0], point[1], 3);
+            }, 32, 0, 0, 0, 0);
+        }
+
+        void drag() {
+            step("split", () -> {
+                mtEvent("mouseClicked", 0, right());
+                mtEvent("mouseDragged", 1, right());
+                mtEvent("mouseDragged", 0, right());
+                mtEvent("mouseReleased", 0, right());
+            }, 2, 1, 0, 0, 29);
+            step("deposit", () -> clickSlot(2, left()), 2, 1, 29, 0, 0);
+            step("collect", () -> {
+                mtEvent("mouseClicked", 0, left());
+                mtEvent("mouseDragged", 1, left());
+                mtEvent("mouseDragged", 2, left());
+                mtEvent("mouseReleased", 2, left());
+            }, 0, 0, 0, 0, 32);
+        }
+
+        private static boolean dirt(ItemStack stack, int count) {
+            return count == 0 ? stack.isEmpty() : stack.is(Items.DIRT) && stack.getCount() == count;
+        }
+
+        private void step(String action, Runnable input, int a, int b, int c, int delta, int cursor) {
+            String name = "pack-mouse-" + action;
+            add(name, input, () -> {
+                var menu = currentSession().menu();
+                return !DesktopContainerClient.hasPendingSlotMutations()
+                        && dirt(menu.getSlot(0).getItem(), a) && dirt(menu.getSlot(1).getItem(), b)
+                        && dirt(menu.getSlot(2).getItem(), c) && carried() == cursor
+                        && mc.player.getInventory().countItem(Items.DIRT) == before + delta;
+            }, () -> {
+                if (action.equals("split")) capture(name);
+            }, 6);
+            add(name + "-verify", () -> server(() -> {
+                var menu = serverMenu();
+                return dirt(menu.getSlot(0).getItem(), a) && dirt(menu.getSlot(1).getItem(), b)
+                        && dirt(menu.getSlot(2).getItem(), c) && dirt(player().inventoryMenu.getCarried(), cursor)
+                        && player().getInventory().countItem(Items.DIRT) == before + delta;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+    }
+
     private static void mtRegisterWindow() {
         Class<?> definition=ClassFor("com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition");
         Object instance=Proxy.newProxyInstance(definition.getClassLoader(),new Class<?>[]{definition},(proxy,method,args)->{
@@ -5065,12 +5122,15 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("fly-toolbox")) flyToolbox();
         if(label.equals("ae2-sky_stone_chest")) {
+            var gestures = SCENARIO.equals("atm10") || SCENARIO.equals("atm11") ? new PackMouseProbe() : null;
+            if (gestures != null) gestures.wheel();
             add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
                 var actual=server(()->player().inventoryMenu.getCarried().getCount());
                 addFirst("ae2-shared-cursor-authoritative",()->{},actual::isDone,
                         ()->check("ae2-cursor-conserved",actual.join().equals(32)),3);
                 capture("ae2-sky-chest-pickup");
             },8);
+            if (gestures != null) gestures.drag();
             add("ae2-store-in-player",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},8);
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
