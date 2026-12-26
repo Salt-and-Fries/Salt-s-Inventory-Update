@@ -73,6 +73,19 @@ public final class DesktopClientApi {
         if (frame != null && frame.rendering() != null) return false;
         var target = com.salts_inventory_update.client.NativeContainerView.input();
         if (target == null || !owner.isInstance(target.context().model())) return false;
+        // A native removed() callback can flush its final edits between window disposal and
+        // the local close packet. The ordinary input gate is already closed at that point.
+        if (frame != null && !target.context().windowHandle().isOpen()) {
+            var menu = target.screen().getMenu();
+            if (menu == target.context().model()
+                    && com.salts_inventory_update.client.DesktopContainerClient.hostedMenu(target.sessionId()) == menu
+                    && com.salts_inventory_update.api.server.desktop.DesktopServerApi
+                            .findPayloadHandler(menu.getType(), channel) != null) {
+                com.salts_inventory_update.client.DesktopContainerClient.sendCustomPayload(
+                        target.sessionId(), channel, encoder.get());
+            }
+            return true;
+        }
         target.context().sendPayload(channel, encoder.get());
         return true;
     }
