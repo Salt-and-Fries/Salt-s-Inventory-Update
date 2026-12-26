@@ -117,7 +117,9 @@ final class MoreOverlays implements RecipeBrowserSearchOverlay {
             customNames = (boolean) names.get();
             tooltipText = (boolean) tooltips.get();
             words = query.strip().toLowerCase(Locale.ROOT).split("\\s+");
-            tint = (int) shade.get() & 0xffffff | (int) Math.round((double) alpha.get() * 255) << 24;
+            // Match GuiRenderer's truncation when packing float opacity into ARGB.
+            int opacity = (int) (((Number) alpha.get()).floatValue() * 255F);
+            tint = (int) shade.get() & 0xffffff | opacity << 24;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot refresh the More Overlays search", failure);
         }
