@@ -1361,6 +1361,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc == "1.20.1":
             frames.update({"waystones-plate", "waystones-attuned"})
             required.update({"waystones-plate-place", "waystones-attuned"})
+            required.update(f"waystones-{path}-{step}" for path in ("barrel", "balm")
+                            for step in ("native-cursor", "target", "server-handoff", "client-handoff", "close", "clear-hand"))
         else:
             frames.add("waystones-modifiers")
             required.update({"waystones-native-cursor", "waystones-server-handoff", "waystones-client-handoff",

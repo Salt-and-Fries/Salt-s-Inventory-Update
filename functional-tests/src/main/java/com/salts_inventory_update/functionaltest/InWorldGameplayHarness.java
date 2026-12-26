@@ -5245,8 +5245,13 @@ public final class InWorldGameplayHarness {
                 source.supply(player(), serverLevel(), origin, item, VersionInfo.MINECRAFT_VERSION);
                 return null;
             }), () -> taskDone() && source.supplied(mc, origin, item), () -> source.face(mc, origin), 7);
+            boolean sneak = source.sneakInsert(VersionInfo.MINECRAFT_VERSION);
+            if (sneak) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
             if (source.lectern()) add(label + "-insert", () -> source.interact(mc, origin),
                     () -> source.inserted(mc, origin), () -> {}, 8);
+            if (sneak) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+                    () -> !mc.player.isShiftKeyDown(), () -> source.face(mc, origin), 6);
             add(label + "-open", () -> source.interact(mc, origin),
                     () -> source.opened(mc, nativeScreen()) && (source.printed() || terminalContains(">")), () -> {
                 check(label + "-owner", sessions().isEmpty() && call(nativeScreen(), "getMenu") == mc.player.containerMenu);
@@ -22152,15 +22157,7 @@ public final class InWorldGameplayHarness {
                 add("waystones-plate-place", () -> WaystoneJourney.usePlate(mc, origin, true),
                         () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 4);
             } else {
-                // When a native menu hands off to a desktop session vanilla must return its cursor exactly once.
-                add("waystones-native-cursor", () -> server(() -> {
-                    var previous = player().containerMenu;
-                    if (previous == player().inventoryMenu || !previous.getCarried().isEmpty())
-                        throw new IllegalStateException("Expected a native editor with an empty cursor");
-                    previous.setCarried(new ItemStack(Items.GOLD_INGOT, 3));
-                    previous.broadcastChanges();
-                    return null;
-                }), () -> taskDone() && mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
+                nativeCursor("waystones");
             }
             String label = classic ? "waystones-plate" : "waystones-modifiers";
             String menu = classic ? WaystoneJourney.PLATE : "waystones:waystone_modifiers";
@@ -22181,15 +22178,7 @@ public final class InWorldGameplayHarness {
                         && currentSession().menu().slots.size() == 41);
                 capture(label);
             }, classic ? 6 : 12);
-            if (!classic) add("waystones-handoff", () -> server(() -> {
-                var p = player();
-                return p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
-                        && serverMenu().getCarried().isEmpty() && p.getInventory().countItem(Items.GOLD_INGOT) == 3;
-            }), InWorldGameplayHarness::taskDone, () -> {
-                check("waystones-server-handoff", Boolean.TRUE.equals(task.join()));
-                check("waystones-client-handoff", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0
-                        && mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 3);
-            }, 6);
+            if (!classic) checkHandoff("waystones");
             if (classic) add("waystones-attuned", () -> {},
                     () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", WaystoneJourney.SHARD),
                     () -> capture("waystones-attuned"), 8);
@@ -22214,14 +22203,79 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("waystones-conserved", Boolean.TRUE.equals(task.join())), 5);
             add("waystones-editor-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
-            if (!classic) add("waystones-clear-hand", () -> server(() -> {
+            if (!classic) clearCursorFixture("waystones");
+            rename(name);
+            if (classic) {
+                legacyHandoff(false);
+                legacyHandoff(true);
+            }
+        }
+
+        private void nativeCursor(String label) {
+            // When a native menu hands off to a desktop session vanilla must return its cursor exactly once.
+            add(label + "-native-cursor", () -> server(() -> {
+                var previous = player().containerMenu;
+                if (previous == player().inventoryMenu || !previous.getCarried().isEmpty())
+                    throw new IllegalStateException("Expected a native editor with an empty cursor");
+                previous.setCarried(new ItemStack(Items.GOLD_INGOT, 3));
+                previous.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
+        }
+
+        private void checkHandoff(String label) {
+            add(label + "-handoff", () -> server(() -> {
+                var p = player();
+                return p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
+                        && serverMenu().getCarried().isEmpty() && p.getInventory().countItem(Items.GOLD_INGOT) == 3;
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check(label + "-server-handoff", Boolean.TRUE.equals(task.join()));
+                check(label + "-client-handoff", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0
+                        && mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 3);
+            }, 6);
+        }
+
+        private void clearCursorFixture(String label) {
+            add(label + "-clear-hand", () -> server(() -> {
                 var p = player();
                 if (p.containerMenu != p.inventoryMenu || p.getInventory().countItem(Items.GOLD_INGOT) != 3)
                     throw new IllegalStateException("Native cursor was lost or duplicated on close");
                 command("clear @a minecraft:gold_ingot");
                 return null;
             }), () -> taskDone() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 0, () -> {}, 5);
-            rename(name);
+        }
+
+        // A server may open a new container while the player is still in the native editor.
+        // Exercise both ServerPlayer.openMenu and Balm's loader-specific opening callback.
+        private void legacyHandoff(boolean plate) {
+            String label = plate ? "waystones-balm" : "waystones-barrel";
+            add(label + "-shift", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add(label + "-edit", () -> WaystoneJourney.edit(mc, origin), () -> nativeScreen() != null
+                    && nativeScreen().getClass().getSimpleName().equals("WaystoneSettingsScreen"), () -> {}, 8);
+            nativeCursor(label);
+            add(label + "-replace", () -> server(() -> {
+                var level = serverLevel();
+                if (plate) {
+                    var tile = level.getBlockEntity(destination().north());
+                    var network = call(ClassFor("net.blay09.mods.balm.api.Balm"), "getNetworking");
+                    call(network, "openMenu", player(), call(tile, "getMenuProvider"));
+                } else {
+                    var pos = destination().south();
+                    level.setBlock(pos, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+                    player().openMenu((net.minecraft.world.MenuProvider) level.getBlockEntity(pos));
+                }
+                return null;
+            }), () -> taskDone() && sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(label + "-target", currentSession().menu().getType()
+                        == registryValue("MENU", plate ? WaystoneJourney.PLATE : "minecraft:generic_9x3"));
+            }, 10);
+            checkHandoff(label);
+            add(label + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+            clearCursorFixture(label);
         }
 
         private void rename(String editor) {

@@ -2456,8 +2456,13 @@ final class NativeReference {
         steps.add(new Step(name + "-supply", () -> server(p ->
                 source.supply(p, Client.level(p), origin, Client.item(source.id), plan.minecraft)),
                 () -> source.supplied(mc, origin, Client.item(source.id)), 7, () -> source.face(mc, origin)));
+        boolean sneak = source.sneakInsert(plan.minecraft);
+        if (sneak) steps.add(new Step(name + "-sneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         if (source.lectern()) steps.add(new Step(name + "-insert", () -> source.interact(mc, origin),
                 () -> source.inserted(mc, origin), 8, () -> {}));
+        if (sneak) steps.add(new Step(name + "-release", () -> mc.options.keyShift.setDown(false),
+                () -> !mc.player.isShiftKeyDown(), 6, () -> source.face(mc, origin)));
         steps.add(new Step(name + "-use", () -> source.interact(mc, origin),
                 () -> true, 6, () -> server(p -> require(p.containerMenu != p.inventoryMenu,
                         name + " lost server menu, main " + p.getMainHandItem() + ", off " + p.getOffhandItem()))));

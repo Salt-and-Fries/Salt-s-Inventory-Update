@@ -70,6 +70,17 @@ public enum ComputerMedia {
         return this == LECTERN || this == READER;
     }
 
+    // 1.20.1's vanilla lectern consumes clicks with items outside the
+    // lectern_books tag. CC adds its printouts but not its pocket computers.
+    public boolean sneakInsert(String version) {
+        return this == LECTERN && version.equals("1.20.1");
+    }
+
+    // Replacing the first lectern drops its computer into pickup range.
+    private BlockPos stand(BlockPos origin) {
+        return this == READER ? origin.south() : origin;
+    }
+
     public boolean printed() {
         return id.startsWith("computercraft:printed_");
     }
@@ -84,21 +95,21 @@ public enum ComputerMedia {
         if (stack.isEmpty() || player.containerMenu != player.inventoryMenu)
             throw new IllegalStateException("Cannot equip " + id + " on " + player.containerMenu);
         player.setItemInHand(hand(), stack);
-        if (lectern()) level.setBlockAndUpdate(origin, Blocks.LECTERN.defaultBlockState()
+        if (lectern()) level.setBlockAndUpdate(stand(origin), Blocks.LECTERN.defaultBlockState()
                 .setValue(LecternBlock.FACING, Direction.WEST));
         player.inventoryMenu.broadcastFullState();
     }
 
     public boolean supplied(Minecraft mc, BlockPos origin, Item item) {
         return mc.player.getItemInHand(hand()).is(item)
-                && (!lectern() || mc.level.getBlockState(origin).is(Blocks.LECTERN));
+                && (!lectern() || mc.level.getBlockState(stand(origin)).is(Blocks.LECTERN));
     }
 
     public void face(Minecraft mc, BlockPos origin) {
         if (!lectern()) return;
         // Aim at the center of the west-facing terminal, just above the
         // sloped lectern. CC projects the live player look ray onto its model.
-        var delta = Vec3.atCenterOf(origin).add(-0.11, 0.58, 0).subtract(mc.player.getEyePosition());
+        var delta = Vec3.atCenterOf(stand(origin)).add(-0.11, 0.58, 0).subtract(mc.player.getEyePosition());
         mc.player.setYRot((float)Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
         mc.player.setXRot((float)-Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
     }
@@ -106,7 +117,7 @@ public enum ComputerMedia {
     public void interact(Minecraft mc, BlockPos origin) {
         var held = mc.player.getItemInHand(hand());
         var action = lectern() ? mc.gameMode.useItemOn(mc.player, hand(),
-                new BlockHitResult(Vec3.atCenterOf(origin), Direction.WEST, origin, false))
+                new BlockHitResult(Vec3.atCenterOf(stand(origin)), Direction.WEST, stand(origin), false))
                 : mc.gameMode.useItem(mc.player, hand());
         if (!action.consumesAction())
             throw new IllegalStateException(label + " rejected " + held + " in " + hand() + " with result " + action);
@@ -114,7 +125,7 @@ public enum ComputerMedia {
 
     public boolean inserted(Minecraft mc, BlockPos origin) {
         return mc.player.getMainHandItem().isEmpty()
-                && mc.level.getBlockState(origin).getBlock().getClass().getSimpleName().equals("CustomLecternBlock");
+                && mc.level.getBlockState(stand(origin)).getBlock().getClass().getSimpleName().equals("CustomLecternBlock");
     }
 
     public boolean opened(Minecraft mc, Object current) {
