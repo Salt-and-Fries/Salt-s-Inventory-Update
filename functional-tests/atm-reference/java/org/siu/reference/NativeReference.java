@@ -8499,7 +8499,7 @@ final class NativeReference {
         }
         if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
         if (name.equals("ae2-radio")) radio(id);
-        if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric")) {
+        if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric") || plan.scenario.equals("aeemc")) {
             var panel = AePanelFixture.forMenu(name);
             if (panel != null) poweredPanel(panel, id);
         }

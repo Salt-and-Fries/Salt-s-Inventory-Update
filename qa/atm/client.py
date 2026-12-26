@@ -11,7 +11,7 @@ import time
 
 from . import adastra, biblio, cataclysm, catalog, coils, collectors, create, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 from . import bumblezone, inherited, landmarks, wearables
@@ -32,6 +32,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
+            "aeemc-1.20.1", "aeemc-1.21.1",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
             "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "drawers-1.20.1", "drawers-1.21.1", "drawers-26.1.2",
@@ -190,11 +191,13 @@ def prepare(profile, directory, *, reference=False):
                 (game / "mods").mkdir(parents=True)
                 artifacts = receipt["artifacts"]
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "aenet", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
+    elif scenario in ("aeaddons", "aeemc", "aenet", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         if scenario == "aeaddons":
             runtime, expected, receipt = ae2.stage(version, destination)
+        elif scenario == "aeemc":
+            runtime, expected, receipt = aeemc.stage(version, destination)
         elif scenario == "aenet":
             runtime, expected, receipt = aenet.stage(version, destination)
         elif scenario == "aeflux":
@@ -1702,6 +1705,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "invtweaks" in expected:
             required.update({"cc-turtle-player-buttons", "cc-basic-turtle-player-buttons"})
             frames.update({"cc-turtle-occupied", "cc-basic-turtle-occupied"})
+    elif scenario == "aeemc":
+        menus = set(aeemc.blocks(mc)) | set(aeemc.items(mc))
+        required.update(name + "-item-menu" for name in aeemc.items(mc))
+        required.update(name + suffix for name in menus for suffix in ("-full-title", "-title-clearance"))
+        ae2.require_panels(menus, frames, required)
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
         frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))
@@ -1724,10 +1732,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)
         required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)
         required.update(ae2.FABRIC_CHECKS)
-        frames.update(ae2.powered_panels(menus))
-        required.update(label + "-server" for label in ae2.powered_panels(menus))
-        if "ae2-ex_interface" in menus:
-            required.update(("ae2-ex_interface-loaded-config-rows", "ae2-ex_interface-page-two-config-rows"))
+        ae2.require_panels(menus, frames, required)
         frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc))
@@ -1736,10 +1741,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-item-menu" for name in ae2.items(mc))
         frames.update(ae2.frames(mc))
         required.update(ae2.checks(mc))
-        frames.update(ae2.powered_panels(menus))
-        required.update(label + "-server" for label in ae2.powered_panels(menus))
-        if "ae2-ex_interface" in menus:
-            required.update(("ae2-ex_interface-loaded-config-rows", "ae2-ex_interface-page-two-config-rows"))
+        ae2.require_panels(menus, frames, required)
     elif scenario == "ftb":
         menus = set()
         captures, checks = ftb.evidence(mc, loader)

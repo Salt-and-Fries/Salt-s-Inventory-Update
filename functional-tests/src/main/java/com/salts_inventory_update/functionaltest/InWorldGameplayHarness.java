@@ -251,7 +251,7 @@ public final class InWorldGameplayHarness {
     private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
     private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
-            || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane");
+            || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane") || SCENARIO.equals("aeemc");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
     private static final boolean MT_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ABSENT"));
@@ -5459,7 +5459,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
-        if (AE_FABRIC || SCENARIO.equals("aeaddons")) {
+        if (AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeemc")) {
             var panel = AePanelFixture.forMenu(label);
             if (panel != null) AdvancedAeProbe.poweredPanel(panel);
         }
@@ -8716,6 +8716,8 @@ public final class InWorldGameplayHarness {
                      "ae2-part-essentia_import_bus", "ae2-part-essentia_export_bus", "ae2-part-essentia_storage_bus",
                      "ae2-part-essentia_level_emitter", "ae2-part-essentia_terminal",
                      "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
+                     "ae2-ex_emc_interface", "ae2-mega_emc_interface",
+                     "ae2-part-ex_emc_import_bus_part", "ae2-part-ex_emc_export_bus_part",
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-giga_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
                      "ae2-void_cell", "ae2-quantum_armor_config", "ae2-quantum_armor_style_config",
@@ -10939,6 +10941,15 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("aeflux")) {
             AeFluxProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("aeemc")) {
+            String owner = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "expatternprovider:" : "extendedae:";
+            AdvancedAeProbe.survival();
+            addContainer("ae2-mega_emc_interface", "megacells:mega_emc_interface", 0);
+            addContainer("ae2-ex_emc_interface", owner + "ex_emc_interface", 0);
+            for (String part : List.of("ex_emc_import_bus_part", "ex_emc_export_bus_part"))
+                addItemIntegration("ae2-part-" + part, owner + part);
             return;
         }
         if (SCENARIO.equals("aenet")) {

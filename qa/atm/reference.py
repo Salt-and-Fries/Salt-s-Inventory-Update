@@ -8,10 +8,10 @@ import struct
 
 from . import createfly, fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aeemc-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
@@ -259,6 +259,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return cc.BLOCKS
     if scenario == "aeaddons":
         return ae2.blocks(minecraft)
+    if scenario == "aeemc":
+        return aeemc.blocks(minecraft)
     if scenario == "aenet":
         return aenet.BLOCKS
     if scenario == "aearcane":
@@ -751,6 +753,9 @@ def verify(plan, expected, output):
         required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
+    if plan["scenario"] == "aeemc":
+        required.update(aeemc.SCREENS)
+        item_screens.update(dict.fromkeys(plan["items"].values(), aeemc.BUS))
     requester = ae2.requester_actions(plan["minecraft"]) if "ae2-requester" in plan["blocks"] else {}
     required.update({label: ae2.REQUESTER_SCREENS[item] for label, item in requester.items()})
     if plan["scenario"] == "aefabric":
@@ -1646,7 +1651,7 @@ def verify(plan, expected, output):
                                       + "stepcrafter.stepcraftingmonitor.StepCraftingMonitorScreen"))
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
-    if plan["scenario"] in ("aeaddons", "aefabric"):
+    if plan["scenario"] in ("aeaddons", "aefabric", "aeemc"):
         for phase, panel in ae2.powered_panels(set(plan["blocks"]) | set(plan["items"])).items():
             required[phase] = required[panel]
             snapshot, initial = report["frames"][phase], report["frames"][panel]
@@ -2385,6 +2390,11 @@ def verify(plan, expected, output):
         if plan["scenario"] == "aenet" and label in aenet.remote(plan["minecraft"]):
             item = ae2.BASIC
             expected_item_menu = ae2.BASIC_MENU
+        if plan["scenario"] == "aeemc" and label in (plan["blocks"] | plan["items"]):
+            source = plan["blocks"].get(label, item)
+            expected_item_menu = aeemc.menu(plan["minecraft"], source)
+            if (frame["block"], frame["menu"]) != (source, expected_item_menu):
+                raise RuntimeError("Unexpected EMC owner for " + label)
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
         if label in (stick_links.APPLIED | stick_links.REFINED) and (
@@ -2722,6 +2732,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.circuitry.items(loader) if scenario == "circuitry" else
                      client.engineering.ITEMS if scenario == "engineering" else
                      client.fieldnet.items(mc) if scenario == "fieldnet" else
+                     aeemc.items(mc) if scenario == "aeemc" else
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else
                      aekeys.items(mc) if scenario == "aekeys" else

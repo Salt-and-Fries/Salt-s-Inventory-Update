@@ -22,7 +22,7 @@ public final class AePanelFixture {
 
     public static AePanelFixture forMenu(String label) {
         return switch (label) {
-            case "ae2-ex_interface", "ae2-mega_interface" -> new AePanelFixture(label, true, false);
+            case "ae2-ex_interface", "ae2-mega_interface", "ae2-ex_emc_interface", "ae2-mega_emc_interface" -> new AePanelFixture(label, true, false);
             case "ae2-ex_pattern_provider", "ae2-mega_pattern_provider" -> new AePanelFixture(label, false, false);
             case "ae2-ex_drive", "ae2-part-cell_dock" -> new AePanelFixture(label, false, true);
             default -> null;
@@ -46,7 +46,7 @@ public final class AePanelFixture {
 
     private boolean dock() { return label.equals("ae2-part-cell_dock"); }
 
-    public boolean hasSecondPage() { return label.equals("ae2-ex_interface"); }
+    public boolean hasSecondPage() { return label.equals("ae2-ex_interface") || label.equals("ae2-ex_emc_interface"); }
 
     public boolean onPage(AbstractContainerMenu menu, int page) {
         return ExtendedAeFixture.page(menu) == page

@@ -6,10 +6,34 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, craftingtweaks, fabric, pack, reference, refined
+from qa.atm import ae2, aearcane, aeflux, aekeys, aeemc, aenet, client, craftingtweaks, fabric, pack, reference, refined
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_optional_emc_routes_are_isolated_from_pack_pins(self):
+        for mc in ("1.20.1", "1.21.1"):
+            with self.subTest(mc=mc), patch.object(pack, "download") as download:
+                profile = "aeemc-" + mc
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                _, expected, receipt = aeemc.stage(mc, Path("fixtures"))
+                self.assertEqual({item["project"] for item in receipt["files"]},
+                                 {223794, 1173950, 957920, 622112, 892005, 226410, 1009940})
+                self.assertEqual(download.call_count, 7)
+                self.assertTrue({"appliede", "projecte", "megacells", aeemc.owner(mc)} <= expected.keys())
+                self.assertFalse({"appliede", "projecte"} & ae2.PINS[mc][1].keys())
+                self.assertEqual(set(aeemc.blocks(mc)), set(aeemc.SCREENS))
+                self.assertEqual(len(aeemc.items(mc)), 2)
+                for source in aeemc.items(mc).values():
+                    prefix = "ae2" if mc == "1.20.1" else "extendedae"
+                    self.assertEqual(aeemc.menu(mc, source), prefix + ":" + source.split(":")[1].removesuffix("_part"))
+                frames, required = set(), set()
+                ae2.require_panels(aeemc.blocks(mc), frames, required)
+                self.assertEqual(frames, {"ae2-ex_emc_interface-loaded", "ae2-ex_emc_interface-page-two",
+                                          "ae2-mega_emc_interface-loaded"})
+                self.assertTrue({phase + "-server" for phase in frames} <= required)
+                self.assertIn("ae2-ex_emc_interface-page-two-config-rows", required)
+
     def test_omni_fluid_uses_a_separate_high_capacity_cell(self):
         for mc in ae2.PINS:
             with self.subTest(mc=mc):

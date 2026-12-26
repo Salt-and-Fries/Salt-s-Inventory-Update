@@ -247,13 +247,22 @@ def requester_actions(version):
     return actions
 
 
+def require_panels(menus, frames, required):
+    for phase, panel in powered_panels(menus).items():
+        frames.add(phase)
+        required.add(phase + "-server")
+        if panel in ("ae2-ex_interface", "ae2-ex_emc_interface"):
+            required.add(phase + "-config-rows")
+
+
 def powered_panels(menus):
     owners = {}
     for label in ("ae2-mega_interface", "ae2-mega_pattern_provider", "ae2-ex_interface",
-                  "ae2-ex_pattern_provider", "ae2-ex_drive", "ae2-part-cell_dock"):
+                  "ae2-ex_pattern_provider", "ae2-ex_drive", "ae2-part-cell_dock",
+                  "ae2-ex_emc_interface", "ae2-mega_emc_interface"):
         if label in menus:
             owners[label + "-loaded"] = label
-            if label == "ae2-ex_interface":
+            if label in ("ae2-ex_interface", "ae2-ex_emc_interface"):
                 owners[label + "-page-two"] = label
             elif not label.endswith("_interface"):
                 owners[label + "-returned"] = label

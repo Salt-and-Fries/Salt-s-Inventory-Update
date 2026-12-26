@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = {
         "com.github.glodblock.extendedae.container.ContainerExInterface",
-        "com.glodblock.github.extendedae.container.ContainerExInterface"
+        "com.glodblock.github.extendedae.container.ContainerExInterface",
+        "com.glodblock.github.extendedae.xmod.appliede.containers.ContainerExEMCInterface"
 }, remap = false)
 abstract class InterfacePageMixin {
     // showPage joins a config row and its storage row on every redraw. AE2's

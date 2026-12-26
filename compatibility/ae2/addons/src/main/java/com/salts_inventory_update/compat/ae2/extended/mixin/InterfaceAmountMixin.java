@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Pseudo
 @Mixin(targets = {
         "com.github.glodblock.extendedae.client.gui.GuiExInterface",
-        "com.glodblock.github.extendedae.client.gui.GuiExInterface"
+        "com.glodblock.github.extendedae.client.gui.GuiExInterface",
+        "com.glodblock.github.extendedae.xmod.appliede.guis.GuiExEMCInterface"
 }, remap = false)
 abstract class InterfaceAmountMixin {
     // The amount controls need all four config rows. Joining the live rows
