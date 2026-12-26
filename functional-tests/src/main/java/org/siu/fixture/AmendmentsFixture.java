@@ -150,7 +150,11 @@ public final class AmendmentsFixture {
         var book = ((LecternBlockEntity) level.getBlockEntity(origin)).getBook();
         if (!book.is(signed ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK) || book.getCount() != 1
                 || !player.getMainHandItem().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
-                || player.containerMenu != player.inventoryMenu) return false;
+                || player.containerMenu != player.inventoryMenu) {
+            throw new IllegalStateException("Unexpected lectern result signed=" + signed + " stack=" + book
+                    + " hand=" + player.getMainHandItem() + " cursor=" + player.inventoryMenu.getCarried()
+                    + " menu=" + player.containerMenu.getClass().getSimpleName());
+        }
         try {
             String author = player.getName().getString();
             if (version.equals("1.20.1")) {
@@ -159,12 +163,19 @@ public final class AmendmentsFixture {
                         && (signed ? data.contains(TITLE) && data.contains(author) : !data.contains(TITLE));
             }
             var data = component(book, signed ? "WRITTEN_BOOK_CONTENT" : "WRITABLE_BOOK_CONTENT");
-            if (data == null || component(book, signed ? "WRITABLE_BOOK_CONTENT" : "WRITTEN_BOOK_CONTENT") != null)
-                return false;
+            Object other = component(book, signed ? "WRITABLE_BOOK_CONTENT" : "WRITTEN_BOOK_CONTENT");
+            if (data == null || other != null)
+                throw new IllegalStateException("Unexpected book components signed=" + signed + " data=" + data + " other=" + other);
             var pages = (List<?>) data.getClass().getMethod("pages").invoke(data);
-            return pages.size() == 2 && TEXT.equals(raw(pages.get(0))) && SECOND.equals(raw(pages.get(1)))
-                    && (!signed || TITLE.equals(raw(data.getClass().getMethod("title").invoke(data)))
-                    && author.equals(data.getClass().getMethod("author").invoke(data)));
+            if (pages.size() != 2 || !TEXT.equals(raw(pages.get(0))) || !SECOND.equals(raw(pages.get(1)))) {
+                var lengths = new java.util.ArrayList<Integer>();
+                for (var page : pages) lengths.add(raw(page).length());
+                throw new IllegalStateException("Unexpected lectern pages " + pages + " lengths=" + lengths);
+            }
+            if (signed && (!TITLE.equals(raw(data.getClass().getMethod("title").invoke(data)))
+                    || !author.equals(data.getClass().getMethod("author").invoke(data))))
+                throw new IllegalStateException("Incorrect title or author on the signed book");
+            return true;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read the stored lectern page", failure);
         }
