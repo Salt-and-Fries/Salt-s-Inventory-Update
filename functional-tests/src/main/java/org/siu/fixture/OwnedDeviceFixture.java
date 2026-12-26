@@ -36,12 +36,17 @@ public final class OwnedDeviceFixture {
         try {
             device.getClass().getMethod("insertModule", ItemStack.class, boolean.class).invoke(device,
                     new ItemStack(items.apply("securitycraft:storage_module")), false);
+            if (name.equals(STORAGE)) {
+                // Modern scanners expose the same inventory through a list-backed container.
+                @SuppressWarnings("unchecked")
+                var contents = (java.util.List<ItemStack>) device.getClass().getMethod("getContents").invoke(device);
+                contents.set(36, new ItemStack(Items.GOLD_INGOT, 2));
+                device.setChanged();
+            }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot fit Storage Module for " + name, failure);
         }
         if (name.equals(STORAGE)) {
-            // Seed a real confiscated stack in the final cell, beyond the ten filters.
-            ((net.minecraft.world.Container) device).setItem(36, new ItemStack(Items.GOLD_INGOT, 2));
             var lens = new ItemStack(items.apply(LENS));
             dyeLens(lens, version);
             player.getInventory().setItem(10, lens);

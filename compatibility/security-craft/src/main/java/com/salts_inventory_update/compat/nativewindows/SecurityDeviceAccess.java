@@ -61,10 +61,13 @@ public final class SecurityDeviceAccess {
             return live(player, trade.be) && !trade.be.isDisabled() && !trade.be.isDenied(player)
                     && trade.hasStorageModule == trade.be.isModuleEnabled(ModuleType.STORAGE)
                     && trade.withStorageAccess == (trade.hasStorageModule && trade.be.isOwnedBy(player));
-        if (menu instanceof InventoryScannerMenu scanner)
+        if (menu instanceof InventoryScannerMenu scanner) {
+            // Filters and confiscated stacks share one container. From 1.21.11
+            // it wraps the contents list. Without storage, slot 10 is the lens.
+            boolean expanded = scanner.getSlot(10).container == scanner.getSlot(0).container;
             return live(player, scanner.be) && !scanner.be.isDisabled()
-                    && (scanner.getSlot(10).container == scanner.be)
-                    == (scanner.be.isOwnedBy(player) && scanner.be.isModuleEnabled(ModuleType.STORAGE));
+                    && expanded == (scanner.be.isOwnedBy(player) && scanner.be.isModuleEnabled(ModuleType.STORAGE));
+        }
         if (menu instanceof BlockPocketManagerMenu pocket)
             return live(player, pocket.be) && pocket.isOwner == pocket.be.isOwnedBy(player)
                     && pocket.hasStorageModule == (pocket.isOwner && pocket.be.isModuleEnabled(ModuleType.STORAGE));

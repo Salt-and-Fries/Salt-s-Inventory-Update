@@ -12,20 +12,20 @@
 
 The menu transmits an isolation flag, a room code and an inventory. Keep that data on the publisher’s opening path. The desktop retains the nine upgrade cells. They accept one approved component item per cell and do not participate in bulk storage operations. The original player slots are tinted on this screen. The separate player inventory keeps its usual SIU appearance and does not duplicate those slots.
 
-The original quick move returns the uninserted remainder. In vanilla a nonempty return value can request another transfer of the same item. A rejected or partly accepted stack therefore makes a poor return value. The desktop uses Core’s bounded transfer against the original slots, retaining the room upgrade handler’s insertion and removal callbacks.
+The original quick move returns the uninserted remainder. In vanilla a nonempty return value can request another transfer of the same item. A rejected or partly accepted stack therefore makes a poor return value. [A generic transfer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873815309) correctly rolled back because the server adds an instance UUID to the tool when it enters an upgrade slot. Compatibility uses the native menu’s real slot ranges for a bounded move. The slot handler keeps its insertion and removal callbacks and the transfer returns the original stack only after the source count has decreased.
 
 An in-room opening omits the preview arrow. An opening from the preview keeps it outside the upper left corner. The window scales the original 32-pixel blue texture with the same four-pixel fixed edges, preserves the white caption, and uses SIU’s control positions and sprites. In 7.0.89 the native Back button sends `PlayerRequestedRoomUIPacket` to an empty server handler. The desktop requests a return from the authenticated session. The server records the originating block using the publisher’s player attachment. It checks the current room, dimension, block identity, reach and individual close before asking the same block to send its current preview.
 
 [The original keybinding timed out](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872961174) in the tiny room. The server sets both `CURRENT_ROOM_CODE` and `CURRENT_ROOM_DEBUG_INFO` on entry, but only the latter has a synchronization codec. The publisher's client checks only the former. The Compatibility client reads the synced room code when the direct value is absent, leaving the keybinding's dimension and feature checks intact. The reference fixture verifies the missing direct value and sends the publisher's isolated-menu packet with that same synchronized room identity. The SIU fixture uses the unbound key mapping via a temporary test key.
 
-The publisher bakes the preview asynchronously. Arrow and reset input waits until the camera exists. The client bridge installs the completed scene on the client thread. It releases the scene’s rendering buffers when a menu replaces the screen or the result arrives too late. Escape retains the publisher’s own cleanup.
+The publisher bakes the preview asynchronously. Arrow and reset input waits until the camera exists. The client bridge installs the completed scene on the client thread. A second block-data packet can install another scene directly. Both paths hand the current scene to the preview for cleanup. It releases the scene’s rendering buffers when a menu replaces the screen or the result arrives too late. Escape retains the publisher’s own cleanup.
 
 ## Evidence
 
 | Target | Original | SIU |
 | --- | --- | --- |
 | Forge 1.20.1 | [51872074050](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872074050) at `b94446193` | [51872222235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872222235) at `a2abf4377` |
-| NeoForge 1.21.1 | [51872077318](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872077318) at `b94446193` | Pending |
+| NeoForge 1.21.1 | [51873818970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873818970) at `81bc1add0` | Pending |
 
 The Forge runs predate the addition of the gold marker. At GUI scale 2 both show the same handheld guide, text wrapping, room floor and device button. The desktop run passed 24 checks including opening and closing both views, entry and exit, and post-reload inventory. The initial NeoForge reference shows a live room preview and a tree cutter installed in the first upgrade cell.
 

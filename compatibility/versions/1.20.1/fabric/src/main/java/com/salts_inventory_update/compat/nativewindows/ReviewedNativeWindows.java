@@ -171,6 +171,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         EnderWindows.install();
+        LegacyEnderStorage.installFactory();
         FishingWindows.install();
         MythWindow.install(true);
         GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(
