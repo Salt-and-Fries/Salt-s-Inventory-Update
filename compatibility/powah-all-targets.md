@@ -162,10 +162,8 @@ Each unmodified reference client captured 22 frames.
 | 26.1.2 | [51197817813](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197817813) | [51197804483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197804483) |
 
 For follow-up runs use `powah-` and `reference-powah-` with a Minecraft
-version, adding `-fabric` for Fabric. Still check draining partially filled
-machines, binding a card and rejoining, Shift-moving Ender Cell upgrades
-and dragging an open reactor against screen edges at other GUI scales.
-These focused runs do not establish full-pack or dedicated-server play.
+version, adding `-fabric` for Fabric. The follow-up interaction runs below
+are separate from the full-pack checks.
 
 ## Minecraft 1.20.1 live comparisons
 
@@ -198,6 +196,52 @@ animation samples differed in brightness, and Fabric's empty Thermo Generator
 showed a zero rate in SIU while the reference had a blank panel. The loaded
 rates, tank state and returned buckets were verified. Other scales, resource
 packs and separate remote players remain outside these focused runs.
+
+## Powered interaction and lifecycle checks
+
+The paired runs use the installed mod's menus and controls. The last column
+repeats the desktop actions and adds a complete transmitter close and reopen,
+card extraction, GUI scale changes, a live resource reload and reactor drags.
+
+| Target | Original | Desktop | Frame comparison | Extended desktop |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [51926588794](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926588794) | [51927587954](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927587954) | [51928489561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928489561) | [51929860160](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929860160) |
+| 1.20.1 Fabric | [51926595568](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926595568) | [51927491543](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927491543) | [51928493621](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928493621) | [51930549775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930549775) |
+| 1.21.1 NeoForge | [51926580731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926580731) | [51927487629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927487629) | [51928497639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928497639) | [51929863348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929863348) |
+| 26.1.2 NeoForge | [51927498242](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927498242) | [51927494732](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927494732) | [51928501726](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928501726) | [51930543286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930543286) |
+| 26.2 NeoForge | [51927505622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927505622) | [51927501921](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927501921) | [51928505310](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928505310) | [51930546417](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930546417) |
+| 26.3 NeoForge | [51926573827](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926573827) | [51927483832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927483832) | [51928341881](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928341881) | [51929856856](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929856856) |
+
+Originals ran at `234bf76bd` or `20b64632e`. Paired desktops ran at
+`20b64632e` except Forge at `52776b366`. The extended runs at `98edc701f`
+(Forge, 1.21.1 and 26.3) and `6a75422ca` (the other three) passed 190
+checks with 28 captures per 1.20.1 loader, 198 with 30 on each newer target.
+
+- Bind the card in hand and place it in the transmitter from the separate
+  inventory. The small status indicator changes from red to green above the
+  card in both interfaces. Close all windows, use the same transmitter again
+  and retrieve the card. Powah's owner lookup must resolve to the same player
+  before and after removal, with one card and no carried duplicate.
+- Focus the Ender Cell before Shift-clicking the upgrade. With the player
+  inventory focused, quick move can legitimately route to the hotbar.
+  The consuming slot is hidden. Check the source item, cursor and exact
+  capacity increase on the server. The channel strip and energy panel remain
+  visible, including the new capacity.
+- On 1.21.1 and later, fill a running generator again and right-click the
+  gauge with the empty bucket. Compare the residual fluid, live gauge,
+  empty bucket and filled bucket. The 26.3 Thermo Generator pair shows
+  80% and 48 FE/t with the same blue column. Both Magmator captures retain
+  the short lava column. 1.20.1 uses world fills as described above.
+- At GUI scale 3 drag the powered reactor into the upper left corner.
+  Disable generation mode with its left attachment, reload resources, drag
+  to the lower right corner and enable it again. Both attachment bounds
+  stay inside the viewport, including the 14-pixel left and 22-pixel right
+  extensions. Confirm both mode transitions on the server and return to scale
+  2 with stored energy and the same live reactor.
+
+The transmitter check reopens the block within the same world. Disconnect,
+server restart, alternate artwork and separate remote players still need
+their own evidence.
 
 ## Historical baseline
 

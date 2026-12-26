@@ -209,6 +209,59 @@ pump buttons visible. Compare `tank-bucket-filled` for the whole item.
 The desktop gauge-only captures park the cursor at the top right to avoid
 covering the controls.
 
+### Moving and mounted storage
+
+The `mobile-` profiles use the In Motion minecart and riding menus. The
+`mounted-` profiles assemble real blocks on a Create bearing. Both drivers
+open the publisher's menu, fill and drain via the gauge, then repeat using
+both bucket inputs and outputs. The desktop checks server contents at each
+result, returns the water bucket, and confirms the window closes when the
+cart disappears or the bearing stops. Both ordinary and limited barrel
+settings open via the tab and return to the loaded barrel via Escape. The
+Create cases also check that disassembly returns the storage block and its
+contents. The placed-barrel transfer controls below have separate coverage.
+
+| Target | Original | Desktop | Desktop checks | Desktop frames |
+| --- | --- | --- | ---: | ---: |
+| Create 1.20.1 Forge | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930297778) | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930294568) | 73 | 15 |
+| Create 1.21.1 NeoForge | [0e2ade79a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929550407) | [0e2ade79a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929546736) | 73 | 15 |
+| In Motion 1.20.1 Forge | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930309906) | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930306882) | 126 | 21 |
+| In Motion 1.21.1 NeoForge | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930303859) | [c70345cde](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930300666) | 129 | 21 |
+| In Motion 1.21.11 NeoForge | [86823ea2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155015518) | [47a79654a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882719047) | 87 | 14 |
+| In Motion 26.1.2 NeoForge | [8b08b58ec](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931034621) | [8b08b58ec](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931031501) | 149 | 23 |
+| In Motion 26.2 NeoForge | [8b08b58ec](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931040942) | [8b08b58ec](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931037967) | 149 | 23 |
+| In Motion 26.3 NeoForge | [8b08b58ec](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931025023) | [86118b8e2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930783606) | 149 | 23 |
+
+In the 1.21.1 `mounted-tank-bucket-emptied` comparison both clients show
+1,000 / 8,000 mB and an empty bucket beneath the left guide. The
+`moving-tank-bucket-filled` pair shows an empty tank and a water bucket in
+the opposite well. In 1.20.1 `horse-tank-saddled`, the portrait sits beside
+the bucket cells in SIU and beside the inventory in the original. Both
+retain the lower-left equipment socket. In both Forge `mounted-limited-returned`
+frames the first large cell contains 64 cobblestone at 6%, the second
+reads 0%, and the water bucket is back in the player's inventory.
+The 1.21.11 release has only the barrel families. Compare the
+[Forge riding panels](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931133317), [Create barrel settings](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930947615)
+and [1.21.1 minecart](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930944226) for the original and detached layouts.
+
+The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929543378) completed the cart cases before
+crashing when placing a saddle through the equipment cell. It reproduces the
+[upstream saddle issue](#donkey-comparison-and-in-motion-saddle-defect).
+`reference-mobileslot-` keeps the failing click available on all three
+affected 26.x releases. Use `reference-mobile-` for the alternative world
+interaction on these releases. Dismount, use the saddle on the donkey,
+remount with an empty hand and check the item on both sides after reopening.
+The SIU profiles always exercise the actual equipment slot. Llamas use the
+separate body slot in both clients. Each 26.x original recorded 26
+frames, including three saddled donkeys and the llama in red carpet.
+Compare `horse-barrel-saddled` on 26.1.2 and `llama-barrel-carpeted` on
+26.3. The desktop shows the same equipped item on the animal and in a
+recessed cell. Its location beside the tank inputs or below the barrel
+keeps the animal attached to its own storage. Both 26.2
+`moving-tank-bucket-emptied` frames show the result under the left arrow
+and matching water height. Original cart runs include a hover frame.
+The SIU hover check uses the same tank control on the stationary block.
+
 ## Hosted evidence
 
 These are focused integrated-server checks at GUI scale 2. The paired
@@ -638,6 +691,50 @@ The ATM11 locked frame shows the back slot and visibility control above
 the character panel with a four-pixel gap. The [focused suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190265088)
 at `9fcd5a22` passed 141 cases with no skips.
 
+### Placed barrels and Escape on 26.3
+
+Both drivers right-click the ordinary barrel and the top of a Limited
+Barrel II. Using the front of the limited barrel would deposit contents
+instead of entering settings. Move 64 cobblestone to the first cell,
+enter settings via the right tab, return with Escape, withdraw the stack
+and confirm the server has the same items as the client. In the 1.21.1
+[Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929924731) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929921632), the two large cells read
+6% and 0%, with the stack centered and the two transfer arrows clear of
+the gauges. In the [NeoForge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929938613) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929935508)
+the settings page retains all five right tabs and three template controls.
+
+The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929931886) closed the entire Decoration Table on
+Escape in the color picker. Storage 1.5.147.2288 and Core 1.5.53.2547 use
+GLFW key 256 in `DecorationTableScreen.keyPressed` and
+`SettingsScreen.keyPressed`. Minecraft 26.3 uses SDL scancode 41.
+The old desktop harness supplied the same incorrect constant, so
+[its green result](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929928103) does not demonstrate actual Escape behavior.
+
+The [26.3 NeoForge mixin](versions/26.3/neoforge/src/main/java/com/salts_inventory_update/compat/sophisticated/mixin/SophisticatedEscapeMixin.java)
+replaces only the old key comparisons. The Storage and Backpacks targets
+each require their respective mod. The Core target is available to either
+Storage or Backpacks. If a release uses the actual SDL constant, the injection
+has no matching instruction. The harness now drives the game's key and
+translated keycode through the shared input helper.
+
+At `86118b8e2` the [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930776336) passed 92 checks and captured
+17 frames. Escape dismissed the picker without losing the original barrel.
+Both barrel settings screens returned to the loaded menu. The
+[original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930780075) uses the red Cancel button on this specific
+release and recorded 16 frames. Compare `decoration-picker` to see the
+same gradient, 16 swatches, hex code and three buttons. A transient recipe
+or advancement toast can overlap the separate inventory title, clear
+of the picker. The [In Motion profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930783606) passed 149 checks
+with 23 frames including both settings returns with the actual Escape key.
+
+The first [26.3 backpack check with real Escape](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930786968) exposed
+the same error in three branches of Backpacks 3.26.30.2302
+`BackpackScreen.keyPressed`. The desktop closed instead of returning to the
+parent, leaving the nested session active. The following nested-content
+and close checks then failed. The same mixin now corrects the three
+comparisons. Use B on this original release to return from a child. SIU
+must return with Escape and retain the source lock, child and upgrade.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
@@ -856,6 +953,9 @@ switch in the left rail, clear of the tabs.
   a color, clear it and toggle inheritance off and back on. Supply cobblestone in the top
   material slot. Check the preview and output, then take the barrel and
   confirm that material was consumed and the original barrel is gone.
+  Use the top of a Limited Barrel II to open it. Check ordinary and
+  limited barrel settings, Escape, the two contents and the hotbar
+  using the [placed barrel procedure](#placed-barrels-and-escape-on-263).
 - For the unofficial Fabric ports, append `-fabric` to the 1.20.1 or
   1.21.1 backpack and decoration profiles and their native references.
 - Additional manual checks include independent players on a dedicated server,
