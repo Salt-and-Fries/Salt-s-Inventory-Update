@@ -13887,6 +13887,7 @@ public final class InWorldGameplayHarness {
                     if (hints) check(label + "-hints-cleared", marketHints().isEmpty());
                     capture(label + "-selected");
                 }, 8);
+        addSecondMarket(position);
         add(label + "-buy", () -> clickSlot(1, left()),
                 () -> FarmingFixture.purchase((ItemStack) field(screen(), "sharedCarried")), () -> {}, 7);
         add(label + "-deposit", () -> {
@@ -13897,6 +13898,38 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> FarmingFixture.delivered(player(), serverMenu())
                         && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void addSecondMarket(java.util.function.Supplier<BlockPos> position) {
+        // Leave the first payment in place. A normal block use at a different stall
+        // must not replace that session or take its emerald to pay for a second offer.
+        var second = new DesktopContainerSession[1];
+        add("market-neighbor", () -> server(() -> {
+            var pos = position.get();
+            FarmingFixture.placeBlock(serverLevel(), pos.south(), player(), serverLevel().getBlockState(pos).getBlock());
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(position.get().south()).is(
+                mc.level.getBlockState(position.get()).getBlock()), () -> {}, 5);
+        add("market-open-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, position.get().south())), () -> sessions().size() == 2, () -> {
+            second[0] = sessions().stream().filter(s -> s.sessionId() != activeSession.sessionId()).findFirst().orElseThrow();
+            check("market-independent", currentSession().menu().getType() == second[0].menu().getType()
+                    && !second[0].menu().getSlot(0).hasItem() && FarmingFixture.reserved(mc.player, currentSession().menu(), null));
+        }, 8);
+        add("market-second-catalog", () -> {}, () -> FarmingFixture.seeds(second[0].menu()) >= 0, () -> {}, 4);
+        add("market-second-select", () -> {
+            int id = second[0].sessionId();
+            var point = slotPoint(id, FarmingFixture.seeds(second[0].menu()), windowSession(id));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && FarmingFixture.reserved(mc.player, currentSession().menu(), second[0].menu()),
+                () -> capture("market-both-paid"), 8);
+        add("market-both-check", () -> server(() -> FarmingFixture.reserved(player(), serverMenu(), serverMenu(second[0].sessionId()))),
+                InWorldGameplayHarness::taskDone, () -> check("market-both-server", Boolean.TRUE.equals(task.join())), 4);
+        add("market-cancel-second", () -> clickWindowControl(windowSession(second[0].sessionId()), "CLOSE"),
+                () -> sessions().size() == 1 && windowSession(second[0].sessionId()) == null && carried() == 0
+                        && FarmingFixture.reserved(mc.player, currentSession().menu(), null), () -> capture("market-refund"), 7);
+        add("market-refund-check", () -> server(() -> FarmingFixture.reserved(player(), serverMenu(), null)),
+                InWorldGameplayHarness::taskDone, () -> check("market-refund-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addShippingCarrierChecks(java.util.function.Supplier<BlockPos> position) {

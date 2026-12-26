@@ -83,13 +83,7 @@ public final class FarmingFixture {
 
     public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String label) {
         player.getInventory().clearContent();
-        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-        var state = block.defaultBlockState();
-        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF))
-            state = state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
-        level.setBlock(pos, state, 3);
-        block.setPlacedBy(level, pos, state, player, new ItemStack(block));
+        placeBlock(level, pos, player, block);
         if (label.equals("farm-fishing_barrel")) {
             var facing = level.getBlockState(pos).getValue(BlockStateProperties.HORIZONTAL_FACING);
             level.setBlock(pos.relative(facing).below(), Blocks.WATER.defaultBlockState(), 3);
@@ -101,5 +95,22 @@ public final class FarmingFixture {
             default -> throw new IllegalArgumentException(label);
         });
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void placeBlock(Level level, BlockPos pos, ServerPlayer player, Block block) {
+        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        var state = block.defaultBlockState();
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF))
+            state = state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
+        level.setBlock(pos, state, 3);
+        block.setPlacedBy(level, pos, state, player, new ItemStack(block));
+    }
+
+    public static boolean reserved(Player player, AbstractContainerMenu first, AbstractContainerMenu second) {
+        return selected(first) && first.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty()
+                && (second == null || (first != second && selected(second) && second.getCarried().isEmpty()))
+                && player.getInventory().countItem(Items.EMERALD) == (second == null ? 11 : 10)
+                && player.getInventory().countItem(Items.WHEAT_SEEDS) == 0;
     }
 }

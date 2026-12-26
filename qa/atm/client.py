@@ -742,6 +742,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "farming":
         menus = set(farming.blocks(mc))
         frames.update(frame for name in menus for frame in farming.frames(name))
+        frames.update({"market-both-paid", "market-refund"})
+        required.update({"market-independent", "market-both-server", "market-refund-server"})
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition", "server"))
         required.update(name + "-server-" + suffix for name in menus - {"farm-market"} for suffix in ("output", "delivery"))
         if mc == "1.21.11" or mc.startswith("26."):
