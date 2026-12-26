@@ -44,13 +44,15 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             case EquipmentFixture.TABLET -> new MachineTransfer(52, () -> Items.DIAMOND, 2, Effect.INSERT);
             case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply(EquipmentFixture.ROD));
             case GadgetCharge.STATION -> new MachineTransfer(0, () -> Items.COAL, 1, Effect.CHARGE);
-            case "agritechevolved:basic_planter", "agritechevolved:advanced_planter",
-                 "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
+            case "agritechevolved:basic_planter", "agritechevolved:advanced_planter" ->
+                    new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
+            case "agritechevolved:composter" ->
+                    new MachineTransfer(36, () -> Items.WHEAT_SEEDS, 24, Effect.INSERT);
             case "agritechevolved:biomass_burner" -> new MachineTransfer(36,
                     () -> items.apply("agritechevolved:compacted_biomass"), 1, Effect.GENERATE_ENERGY);
             case "agritechevolved:silo" -> new MachineTransfer(99,
                     () -> items.apply("agritechevolved:rm_mk1"), 1, Effect.RANGE_UPGRADE);
-            case "agritechevolved:fertilizer_spreader" -> new MachineTransfer(36, () -> Items.BONE_MEAL);
+            case "agritechevolved:fertilizer_spreader" -> new MachineTransfer(36, () -> Items.BONE_MEAL, 16, Effect.INSERT);
             default -> null;
         };
     }
@@ -97,6 +99,10 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
         level.setBlock(pos, block.defaultBlockState(), 3);
         if (!id.startsWith("agritechevolved:"))
             block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        if (id.equals("agritechevolved:basic_planter") || id.equals("agritechevolved:advanced_planter")) {
+            player.getInventory().setItem(10, new ItemStack(items.apply(AgritechCycle.SOIL)));
+            player.getInventory().setItem(11, new ItemStack(items.apply(AgritechCapacitor.FUEL)));
+        }
         if (id.equals("witchery:copper_witches_oven")) {
             player.getInventory().setItem(10, new ItemStack(items.apply("witchery:jar")));
             player.getInventory().setItem(11, new ItemStack(Items.COAL));

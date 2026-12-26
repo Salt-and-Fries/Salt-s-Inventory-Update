@@ -540,8 +540,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "agritech":
         menus = set(agritech.BLOCKS)
-        frames.update(agritech.ACTIVE)
-        required.add("ate-silo-output-protected")
+        frames.update(agritech.FRAMES)
+        required.update(("ate-silo-output-protected", "ate-silo-module-retained"))
+        required.update(name + "-cycle-server" for name in agritech.CYCLES)
+        required.update(name + "-quick-server" for name in agritech.HARVESTS)
         if mc in ("1.20.1", "1.21.1"):
             required.add("ate-silo-identity")
         required.update(label + "-" + side for label in agritech.ACTIVE.values() for side in ("server", "client"))

@@ -1416,7 +1416,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "agritech":
         required.update({label: client.agritech.screen(block) for label, block in plan["blocks"].items()})
         required.update({frame: client.agritech.screen(plan["blocks"][label])
-                         for frame, label in client.agritech.ACTIVE.items()})
+                         for frame, label in client.agritech.FRAMES.items()})
     if plan["scenario"] == "sushi":
         required.update(dict.fromkeys(client.sushi.FOOD_FRAMES, drawers.ADDON))
     if plan["scenario"] == "keypads":
@@ -2059,7 +2059,7 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"]) != (source, client.equipment.menu(source)):
                 raise RuntimeError("Unexpected equipment menu for " + label)
         if label.startswith("ate-"):
-            source = plan["blocks"][client.agritech.ACTIVE.get(label, label)]
+            source = plan["blocks"][client.agritech.FRAMES.get(label, label)]
             if (frame["block"], frame["menu"]) != (source, client.agritech.menu(source)):
                 raise RuntimeError("Unexpected AgriTech menu for " + label)
         if label.startswith("sushi-"):

@@ -146,6 +146,7 @@ import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.AgritechCapacitor;
+import org.siu.fixture.AgritechCycle;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
@@ -5532,6 +5533,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                 || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
             machineControls(label, blockId);
+        if (SCENARIO.equals("agritech")) agritechCycle(label, position);
         if (label.equals("cov-oven")) witcheryOven();
         if (SCENARIO.equals("equipment")) equipmentControls(label, blockId, position);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
@@ -16170,6 +16172,52 @@ public final class InWorldGameplayHarness {
                 && WitcheryFixture.collected(currentSession().menu(), mc.player, ash), () -> {}, 6);
         add("cov-confirm", () -> server(() -> WitcheryFixture.collected(serverMenu(), player(), ash)),
                 InWorldGameplayHarness::taskDone, () -> check("cov-ash-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void agritechCycle(String name, java.util.function.Supplier<BlockPos> position) {
+        var cycle = AgritechCycle.find(name);
+        if (cycle == null) return;
+        java.util.function.Function<String, net.minecraft.world.item.Item> items =
+                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
+        if (cycle.planter()) for (int input : new int[]{37, 38}) {
+            add(name + "-pick-" + input, () -> pickPlayer(input - 27), () -> carried() == 1, () -> {}, 5);
+            add(name + "-plant-" + input, () -> clickSlot(input, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(input).getItem().is(items.apply(cycle.input(input))), () -> {}, 6);
+        }
+        add(name + "-power", () -> server(() -> {
+            cycle.start(player(), serverMenu(), key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key), items);
+            return null;
+        }), () -> taskDone() && cycle.running(currentSession().menu()), () -> capture(name + "-running"), 6);
+        int[] amount = new int[1];
+        add(name + "-work", () -> {}, () -> cycle.completed(currentSession().menu(), items), () -> {
+            amount[0] = cycle.output(currentSession().menu(), items);
+            capture(name + "-finished");
+        }, 6);
+        add(name + "-yield", () -> server(() -> cycle.verified(player(), serverMenu(), items, amount[0])),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-cycle-server", Boolean.TRUE.equals(task.join())), 5);
+        if (cycle == AgritechCycle.SPREADER) return;
+        if (cycle == AgritechCycle.SILO) {
+            add(name + "-close-full", () -> clickWindowControl(activeWindow, "CLOSE"),
+                    () -> sessions().isEmpty() && carried() == 0, () -> {}, 7);
+            add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
+                    && sessions().get(0).sessionId() != activeSession.sessionId()
+                    && sessions().get(0).menu().getType() == activeSession.menu().getType()
+                    && cycle.output(sessions().get(0).menu(), items) == amount[0], () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-module-retained", currentSession().menu().getSlot(99).getItem()
+                        .is(items.apply("agritechevolved:rm_mk1")));
+                capture(name + "-reopened");
+            }, 9);
+        }
+        add(name + "-quick", () -> {
+            var point = slotPoint(cycle.productSlot(currentSession().menu(), items));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> carried() == 0 && cycle.collected(mc.player, currentSession().menu(), items, amount[0]),
+                () -> capture(name + "-collected"), 8);
+        add(name + "-quick-authority", () -> server(() -> cycle.collected(player(), serverMenu(), items, amount[0])),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-quick-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void machineControls(String name, String id) {

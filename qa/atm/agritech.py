@@ -33,6 +33,10 @@ MACHINES = {
 }
 BLOCKS = {"ate-" + name: MOD + ":" + name for name in MACHINES}
 ACTIVE = {label + "-active": label for label in BLOCKS}
+CYCLES = ("ate-basic_planter", "ate-advanced_planter", "ate-composter", "ate-silo", "ate-fertilizer_spreader")
+HARVESTS = tuple(name for name in CYCLES if name != "ate-fertilizer_spreader")
+FRAMES = {**ACTIVE, **{name + suffix: name for name in CYCLES for suffix in ("-running", "-finished")},
+          **{name + "-collected": name for name in HARVESTS}, "ate-silo-reopened": "ate-silo"}
 
 
 def menu(block):

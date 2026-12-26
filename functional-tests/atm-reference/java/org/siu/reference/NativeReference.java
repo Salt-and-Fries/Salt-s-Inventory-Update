@@ -156,6 +156,7 @@ import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.AgritechCapacitor;
+import org.siu.fixture.AgritechCycle;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
@@ -4809,6 +4810,50 @@ final class NativeReference {
                         "Witchery oven did not transfer its output"))));
     }
 
+    private void agritechCycle(String name, String id) {
+        var cycle = AgritechCycle.find(name);
+        if (cycle == null) return;
+        if (cycle.planter()) for (int input : new int[]{37, 38}) {
+            steps.add(new Step(name + "-pick-" + input, () -> Client.click(containerScreen(), playerSource(input - 27)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(cycle.input(input))), 5, () -> {}));
+            steps.add(new Step(name + "-plant-" + input, () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(input)), () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.containerMenu.getSlot(input).getItem().is(Client.item(cycle.input(input))), 6, () -> {}));
+        }
+        steps.add(new Step(name + "-power", () -> server(p -> cycle.start(p, p.containerMenu, Client::block, Client::item)),
+                () -> pending.isDone() && cycle.running(mc.player.containerMenu), 6, () -> capture(name + "-running", id)));
+        int[] amount = new int[1];
+        steps.add(new Step(name + "-work", () -> {}, () -> cycle.completed(mc.player.containerMenu, Client::item), 6, () -> {
+            amount[0] = cycle.output(mc.player.containerMenu, Client::item);
+            capture(name + "-finished", id);
+        }));
+        steps.add(new Step(name + "-yield", () -> server(p -> require(cycle.verified(p, p.containerMenu,
+                Client::item, amount[0]), "Unexpected AgriTech result for " + name)), () -> pending.isDone(), 5, () -> {}));
+        if (cycle == AgritechCycle.SPREADER) return;
+        if (cycle == AgritechCycle.SILO) {
+            close(name + "-close-full", false);
+            steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                    && cycle.output(mc.player.containerMenu, Client::item) == amount[0], 9, () -> {
+                var module = mc.player.containerMenu.getSlot(99).getItem();
+                boolean stockRefusal = plan.minecraft.equals("26.2") || plan.minecraft.equals("26.3");
+                require(stockRefusal ? module.isEmpty() : module.is(Client.item("agritechevolved:rm_mk1")),
+                        "Silo changed its range module after reopen");
+                capture(name + "-reopened", id);
+            }));
+        }
+        steps.add(new Step(name + "-quick", () -> {
+            var owner = containerScreen();
+            var slot = mc.player.containerMenu.getSlot(cycle.productSlot(mc.player.containerMenu, Client::item));
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> cycle.collected(mc.player, mc.player.containerMenu, Client::item, amount[0]), 8,
+                () -> capture(name + "-collected", id)));
+        steps.add(new Step(name + "-quick-authority", () -> server(p -> require(cycle.collected(p,
+                p.containerMenu, Client::item, amount[0]), "AgriTech transfer failed for " + name)),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void machineControls(String name, String id) {
         if (name.startsWith("ate-capacitor_tier")) {
             int tier = Integer.parseInt(name.substring("ate-capacitor_tier".length()));
@@ -7978,6 +8023,7 @@ final class NativeReference {
         if (plan.scenario.equals("security") || plan.scenario.equals("agritech")
                 || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
             machineControls(name, id);
+        if (plan.scenario.equals("agritech")) agritechCycle(name, id);
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
