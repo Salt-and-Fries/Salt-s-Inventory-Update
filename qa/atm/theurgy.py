@@ -3,6 +3,8 @@ from . import pack
 from .vitae import LIBRARIES_263
 
 PROFILES = ("1.21.1", "26.1.2", "26.2", "26.3")
+# These are the CodeDefinedGUI builds with both the JEI handler and the server message.
+CATALOG = ("26.1.2", "26.3")
 ROOT = "com.klikli_dev.theurgy.content.item.filter."
 MODERN = "com.klikli_dev.codedefinedgui.premade.filter."
 ITEMS = {"theurgy-list_filter": "theurgy:list_filter", "theurgy-attribute_filter": "theurgy:attribute_filter"}

@@ -1,5 +1,8 @@
 """Add the tested JEI catalog to staged menu and filter profiles."""
 
+import json
+from pathlib import Path
+
 from . import pack
 
 
@@ -15,12 +18,15 @@ def stage(version, game, expected, receipt):
             "filename": path.name, "path": str(path), "sha512": pin["sha512"]}]
         expected["jei"] = "15.20.0.127"
         return
-    source = {"1.21.1": "atm10", "26.1.2": "atm11"}[version]
-    pins = {pin["project"]: pin for pin in pack.read_lock(source)["files"]}
+    if version == "26.3":
+        fixture = json.loads(Path(__file__).with_name("occultism.json").read_bytes())[version]
+        expected.update({name: fixture["mods"][name] for name in ("jei", "mezz_config")})
+    else:
+        source, jei, config = {"1.21.1": ("atm10", "19.76.1.484", "0.7.5"),
+                               "26.1.2": ("atm11", "29.54.0.123", "0.7.6")}[version]
+        fixture = pack.read_lock(source)
+        expected.update(jei=jei, mezz_config=config)
+    pins = {pin["project"]: pin for pin in fixture["files"]}
     for project in (238222, 1689768):
         pack.download(pins[project], game)
         receipt.setdefault("files", []).append(pins[project])
-    if version == "1.21.1":
-        expected.update(jei="19.76.1.484", mezz_config="0.7.5")
-    else:
-        expected.update(jei="29.54.0.123", mezz_config="0.7.6")

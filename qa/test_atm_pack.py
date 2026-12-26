@@ -29,6 +29,20 @@ class ClientPreparation(unittest.TestCase):
                "> Could not GET 'https://maven.fabricmc.net/net/fabricmc/foo.pom'. "
                "Received status code 502 from server: Bad Gateway\n")
 
+    def test_theurgy_catalog_only_on_desktops_with_filter_ghost_handlers(self):
+        releases = {"26.1.2": {9751901, 10459384}, "26.3": {9885462, 10459388}}
+        for mc in client.PANELS["theurgy"].PROFILES:
+            for original in (False, True):
+                with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
+                      patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                      patch.object(client, "EVIDENCE", Path(root))):
+                    _, _, expected = client.prepare(f"theurgy-{mc}", Path(root), reference=original)
+                    catalogs = {call.args[0]["file"] for call in download.call_args_list
+                                if call.args[0]["project"] in (238222, 1689768)}
+                    self.assertEqual(catalogs, set() if original else releases.get(mc, set()))
+                    self.assertEqual("jei" in expected, bool(catalogs))
+                    self.assertEqual("mezz_config" in expected, bool(catalogs))
+
     def test_auto_trader_desktop_exercises_pack_mouse_tweaks(self):
         for mc, mod_version, release in (("1.21.1", "2.26.1", 5637846), ("26.1.2", "2.31", 7840778)):
             for original in (False, True):

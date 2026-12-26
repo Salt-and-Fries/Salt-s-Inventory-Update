@@ -13607,6 +13607,12 @@ public final class InWorldGameplayHarness {
 
     private static void editTheurgy(String label, String menuId) {
         var editor = TheurgyFixture.of(label, VersionInfo.MINECRAFT_VERSION);
+        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) {
+            addCatalogSample(label + "-catalog", Items.CRAFTING_TABLE, "crafting table",
+                () -> slotPoint(TheurgyFixture.reference(currentSession().menu()).index),
+                menu -> !TheurgyFixture.reference(menu).hasItem(),
+                menu -> catalogSample(menu, TheurgyFixture.reference(menu).index, Items.CRAFTING_TABLE));
+        }
         add(label + "-mode", () -> clickProjected(new DesktopWindowBounds(editor.modeX(), editor.modeY(), 1, 1), -1),
                 () -> editor.switched(currentSession().menu()), () -> {}, 7);
         addTankInventory(label);

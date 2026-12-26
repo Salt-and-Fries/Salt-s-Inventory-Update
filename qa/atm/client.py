@@ -144,7 +144,8 @@ def prepare(profile, directory, *, reference=False):
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
         security_catalog = not reference and scenario == "security" and version in ("1.21.1", "26.1.2")
-        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or security_catalog
+        theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
+        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or security_catalog or theurgy_catalog
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
@@ -560,6 +561,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("server-lock", "client-lock", "released"))
     elif scenario == "theurgy":
         menus = set(theurgy.ITEMS)
+        if mc in theurgy.CATALOG:
+            frames.update(label + "-catalog-" + action for label in menus for action in ("drag", "applied"))
+            required.update(label + "-catalog-" + action for label in menus for action in ("cancelled", "server", "click"))
         frames.update(label + "-loaded" for label in menus)
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "server-lock", "client-lock", "released",
