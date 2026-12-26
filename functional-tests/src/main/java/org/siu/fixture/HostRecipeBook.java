@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Both machines place the book at (5, 34), but grant and paint different recipes. */
 public enum HostRecipeBook {
     INFUSER("infuser-book", "undergarden:denizen_totem_infusing", "totem", 4),
+    SOUP("soup-book", "farmersdelight:cooking/beetroot_soup", "beetroot soup", 9),
     POT("pot-book", "farmersdelight:cooking/cooked_rice", "cooked rice", 9);
 
     public final String label;
@@ -90,6 +91,8 @@ public enum HostRecipeBook {
         if (this == POT && CreativeInput.classic(version))
             return ((List<?>) read(read(book, "ghostRecipe"), "ingredients")).size() == 3;
         var ingredients = (Map<?, ?>) read(read(book, "ghostSlots"), "ingredients");
+        if (this == SOUP) return ingredients.size() == 5 && ingredients.keySet().containsAll(List.of(
+                menu.getSlot(0), menu.getSlot(1), menu.getSlot(2), menu.getSlot(6), menu.getSlot(7)));
         // Classic recipes infer the bowl from the meal's crafting remainder. Refabricated
         // RecipeDisplay only ghosts an explicit container, absent in the cooked rice JSON.
         if (this == POT) return ingredients.size() == 2 && ingredients.containsKey(menu.getSlot(0))

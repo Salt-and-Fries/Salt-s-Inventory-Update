@@ -27187,6 +27187,7 @@ public final class InWorldGameplayHarness {
                 }, 8);
         add(target.label + "-focus", () -> {
             var box = HostRecipeBook.search(book.get());
+            if (target == HostRecipeBook.SOUP) box.setValue("");
             clickAt(box.getX() + 5, box.getY() + 5);
         }, () -> HostRecipeBook.search(book.get()).isFocused(), () -> {}, 5);
         add(target.label + "-query", () -> CreativeInput.type(screen(), target.query,
@@ -27198,7 +27199,15 @@ public final class InWorldGameplayHarness {
             var button = HostRecipeBook.recipe(book.get());
             clickAt(button.getX() + 10, button.getY() + 10);
         }, () -> target.preview(book.get(), currentSession().menu(), VersionInfo.MINECRAFT_VERSION),
-            () -> capture(target.label + "-ghost"), 9);
+            () -> {
+                if (target == HostRecipeBook.SOUP || target == HostRecipeBook.POT && CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) {
+                    var state = field(activeWindow, "apiState");
+                    var bowl = currentSession().menu().getSlot(7);
+                    check("pot-bowl-layer", bowl.getNoItemIcon() != null &&
+                            com.salts_inventory_update.client.automatic.NativeSlotDecorations.captured(state, bowl));
+                }
+                capture(target.label + "-ghost");
+            }, 9);
         add(target.label + "-verify", () -> server(() -> target.empty(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(target.label + "-empty", Boolean.TRUE.equals(task.join())), 5);
         add(target.label + "-close", toggle, () -> book.get() == null, () -> {}, 6);
@@ -27452,7 +27461,10 @@ public final class InWorldGameplayHarness {
             case "host-supp-pulley_block" -> transferMaterial(label, 0, () -> (net.minecraft.world.item.Item)
                     Objects.requireNonNullElseGet(registryValue("ITEM", "supplementaries:rope"),
                             () -> registryValue("ITEM", "farmersdelight:rope")));
-            case "host-rice" -> hostRecipeBook(HostRecipeBook.POT);
+            case "host-rice" -> {
+                hostRecipeBook(HostRecipeBook.POT);
+                if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) hostRecipeBook(HostRecipeBook.SOUP);
+            }
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);

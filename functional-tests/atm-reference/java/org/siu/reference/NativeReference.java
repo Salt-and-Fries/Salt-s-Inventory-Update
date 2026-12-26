@@ -6418,6 +6418,7 @@ final class NativeReference {
                 () -> capture(target.label + "-open", id)));
         steps.add(new Step(target.label + "-focus", () -> {
             var box = HostRecipeBook.search(book.get());
+            if (target == HostRecipeBook.SOUP) box.setValue("");
             Client.clickAbsolute(containerScreen(), box.getX() + 5, box.getY() + 5);
         }, () -> HostRecipeBook.search(book.get()).isFocused(), 5, () -> {}));
         steps.add(new Step(target.label + "-query", () -> CreativeInput.type(containerScreen(), target.query,
@@ -7147,7 +7148,10 @@ final class NativeReference {
             if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-power",
                     () -> Client.click(containerScreen(), 23, 37), () -> true, 7, () -> capture("cannon-power", id)));
             if (name.equals(HostFixture.CABINET)) cabinet(id);
-            if (fixture == HostFixture.RICE) hostRecipeBook(HostRecipeBook.POT, id);
+            if (fixture == HostFixture.RICE) {
+                hostRecipeBook(HostRecipeBook.POT, id);
+                if (!CreativeInput.classic(plan.minecraft)) hostRecipeBook(HostRecipeBook.SOUP, id);
+            }
             if (fixture != null) workstationProduct(fixture, id);
         }
         if (name.equals("st-engineering_station")) {

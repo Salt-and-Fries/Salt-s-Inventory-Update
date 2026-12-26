@@ -80,6 +80,7 @@
     "OccultReplyMixin",
     "EnergizedPatternMixin",
     "CoilRangeMixin",
+    "CookingPotScreenMixin",
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",

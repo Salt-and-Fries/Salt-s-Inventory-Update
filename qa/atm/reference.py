@@ -1086,6 +1086,8 @@ def verify(plan, expected, output):
                 required["host-effects-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
                 if report["frames"]["host-effects-hud"]["screen"]:
                     raise RuntimeError("Expected unobstructed Farmer's Delight HUD")
+                if plan["minecraft"] not in ("1.20.1", "1.21.1"):
+                    required.update(dict.fromkeys(("soup-book-open", "soup-book-ghost"), frame["screen"]))
                 for sign, editor in client.pantry.signs(plan["minecraft"]).items():
                     required[sign] = editor
                     actual = report["frames"][sign]

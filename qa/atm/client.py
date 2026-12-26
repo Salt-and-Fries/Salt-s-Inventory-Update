@@ -1206,6 +1206,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(label + "-action" for label in actions)
             required.update(label + "-" + step for label in actions for step in ("placed-server", "conserved-server"))
             if "host-rice" in surfaces:
+                required.add("pot-bowl-layer")
+                if mc not in ("1.20.1", "1.21.1"):
+                    frames.update({"soup-book-open", "soup-book-ghost"})
+                    required.update({"soup-book-query", "soup-book-select", "soup-book-empty", "soup-book-close"})
                 frames.update(pantry.CANVAS)
                 frames.update({"host-effects-hud", "host-effects-inventory"})
                 required.update({"host-effects-equipped", "host-effects-cleared"})

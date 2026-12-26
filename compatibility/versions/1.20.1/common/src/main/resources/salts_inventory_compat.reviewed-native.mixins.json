@@ -136,6 +136,7 @@
     "SolderingButtonMixin",
     "EnergizedPatternMixin",
     "CoilRangeMixin",
+    "CookingPotScreenMixin",
     "RebornChiselScreenMixin",
     "CoreLibTextMixin",
     "ChiselRecipeMixin",
