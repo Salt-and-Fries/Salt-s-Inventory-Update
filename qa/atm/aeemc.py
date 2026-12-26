@@ -52,7 +52,8 @@ def stage(version, game):
     projects = (223794, 1173950, 957920, 622112, 892005)
     if version == "1.20.1":
         runtime = "47.4.0"
-        expected.update(projecte="1.0.1", appliede="0.14.3")
+        expected.update(projecte="1.0.1", appliede="0.14.3", cloth_config=pins["cloth_config"])
+        projects += (348521,)  # MEGA Cells 2.4.6 requires Cloth Config at load time.
         base = [entry for entry in ae2.FORGE_FILES if entry[0] in projects]
         selected = []
     else:

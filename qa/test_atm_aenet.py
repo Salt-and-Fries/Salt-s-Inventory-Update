@@ -17,9 +17,12 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertIn(profile, client.PROFILES)
                 self.assertIn(profile, reference.PROFILES)
                 _, expected, receipt = aeemc.stage(mc, Path("fixtures"))
-                self.assertEqual({item["project"] for item in receipt["files"]},
-                                 {223794, 1173950, 957920, 622112, 892005, 226410, 1009940})
-                self.assertEqual(download.call_count, 7)
+                projects = {223794, 1173950, 957920, 622112, 892005, 226410, 1009940}
+                if mc == "1.20.1":
+                    projects.add(348521)
+                self.assertEqual("cloth_config" in expected, mc == "1.20.1")
+                self.assertEqual({item["project"] for item in receipt["files"]}, projects)
+                self.assertEqual(download.call_count, len(projects))
                 self.assertTrue({"appliede", "projecte", "megacells", aeemc.owner(mc)} <= expected.keys())
                 self.assertFalse({"appliede", "projecte"} & ae2.PINS[mc][1].keys())
                 self.assertEqual(set(aeemc.blocks(mc)), set(aeemc.SCREENS))
