@@ -24,12 +24,14 @@ final class AddonWidgets {
                 && screen.desktopManagementTitle().getString().isBlank()) {
             ((Map<?, ?>) field(screen, "textOverrides")).remove("dialog_title");
         }
-        // The generic AE2 bus styles draw a fixed name. Only the three
-        // Essentia parts need their localized menu title in its place.
+        // These document styles draw a fixed name. Use the scoped menu title
+        // for the Essentia variants and the compact EMC headings.
         if (!(screen.getTitle().getContents() instanceof TranslatableContents key)) return;
         switch (key.getKey()) {
             case "gui.ae2.DesktopWindow.essentia_import_bus", "gui.ae2.DesktopWindow.essentia_export_bus",
-                 "gui.ae2.DesktopWindow.essentia_storage_bus" -> {
+                 "gui.ae2.DesktopWindow.essentia_storage_bus", "gui.ae2.DesktopWindow.mega_emc_interface",
+                 "gui.ae2.DesktopWindow.ex_emc_interface", "gui.ae2.DesktopWindow.ex_emc_import_bus",
+                 "gui.ae2.DesktopWindow.ex_emc_export_bus" -> {
                 @SuppressWarnings("unchecked")
                 var overrides = (Map<String, TextOverride>) field(screen, "textOverrides");
                 var title = overrides.computeIfAbsent("dialog_title", ignored -> new TextOverride());
