@@ -5137,7 +5137,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
+                    || SCENARIO.equals("automation") || SCENARIO.equals("factory") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
                     || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
@@ -7309,6 +7309,7 @@ public final class InWorldGameplayHarness {
             manager("sfm-manager", MANAGER);
             manager("sfm-tunnel", "sfm:tunnelled_manager");
             labelGun();
+            if (SCENARIO.equals("factory")) return;
             if (!VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                 addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
                         "advancedperipherals:memory_card_container");
@@ -7832,6 +7833,14 @@ public final class InWorldGameplayHarness {
                             && AutomationFixture.owner(serverLevel(), origin, version, null)),
                     InWorldGameplayHarness::taskDone, () -> check("ap-clear-server", Boolean.TRUE.equals(task.join())), 4);
             addTransferFocus("ap-transfer");
+            // A rejected stack must never land in another player cell exposed through an item handler.
+            var clay = stack("minecraft:clay_ball").getItem();
+            add("ap-reject", () -> {
+                var point = slotPoint(0, 11, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> carried() == 0 && !activeSession.menu().getSlot(slot).hasItem()
+                    && mc.player.getInventory().getItem(11).is(clay)
+                    && mc.player.getInventory().getItem(11).getCount() == 3, () -> {}, 7);
             add("ap-shift-in", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), version, point[0], point[1]);
@@ -7844,6 +7853,7 @@ public final class InWorldGameplayHarness {
                     && mc.player.getInventory().countItem(card) == 2, () -> {}, 7);
             add("ap-shift-verify", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
                             && player().getInventory().countItem(card) == 2 && player().getInventory().getItem(10).is(card)
+                            && player().getInventory().getItem(11).is(clay) && player().getInventory().getItem(11).getCount() == 3
                             && AutomationFixture.owner(serverLevel(), origin, version, null)),
                     InWorldGameplayHarness::taskDone, () -> check("ap-shift-server", Boolean.TRUE.equals(task.join())), 5);
             // The publisher's menu stays valid unconditionally. Verify SIU also owns the block identity.
@@ -11052,7 +11062,7 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
-        if (SCENARIO.equals("automation")) {
+        if (SCENARIO.equals("automation") || SCENARIO.equals("factory")) {
             FactoryProbe.schedule();
             return;
         }

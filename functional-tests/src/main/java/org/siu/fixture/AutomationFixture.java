@@ -241,6 +241,7 @@ public final class AutomationFixture {
         var storage = level.getBlockEntity(pos);
         if (label.equals("ap-inventory")) {
             player.getInventory().setItem(9, new ItemStack(items.apply(CARD)));
+            player.getInventory().setItem(11, new ItemStack(items.apply("minecraft:clay_ball"), 3));
             // Let the published item bind the second card using the current player's real profile.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(CARD)));
             player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);

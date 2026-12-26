@@ -2862,16 +2862,17 @@ public final class DesktopContainerSessions {
             || !sessions.validForAction(player, targetSession)
             || targetMenuType == null
             || !usesNativeInventoryQuickMove(targetSession.menu)
-            || !isPlayerInventorySlot(player, source.slot)
+            || !DesktopMenuBindings.isPlayerInventorySlot(source.menu, source.slot, player.getInventory())
             || !source.slot.hasItem()) {
             return false;
         }
 
-        int sourceContainerSlot = source.slot.getContainerSlot();
+        int sourceContainerSlot = source.physicalIndex();
         int targetSlotIndex = -1;
         for (int i = 0; i < targetSession.menu.slots.size(); i++) {
             net.minecraft.world.inventory.Slot slot = targetSession.menu.slots.get(i);
-            if (isPlayerInventorySlot(player, slot) && slot.getContainerSlot() == sourceContainerSlot) {
+            if (DesktopMenuBindings.isPlayerInventorySlot(targetSession.menu, slot, player.getInventory())
+                    && DesktopMenuBindings.physicalIndex(targetSession.menu, slot) == sourceContainerSlot) {
                 targetSlotIndex = i;
                 break;
             }
@@ -4400,7 +4401,7 @@ public final class DesktopContainerSessions {
     private static List<net.minecraft.world.inventory.Slot> containerSlots(AbstractContainerMenu menu, ServerPlayer player) {
         List<net.minecraft.world.inventory.Slot> slots = new ArrayList<>();
         for (net.minecraft.world.inventory.Slot slot : DesktopMenuBindings.all(menu)) {
-            if (!isPlayerInventorySlot(player, slot) && !InventoryExpansion.isExtraSlot(slot)) {
+            if (!DesktopMenuBindings.isPlayerInventorySlot(menu, slot, player.getInventory()) && !InventoryExpansion.isExtraSlot(slot)) {
                 slots.add(slot);
             }
         }

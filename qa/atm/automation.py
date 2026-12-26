@@ -15,7 +15,7 @@ INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
 CARD_STATES = ("ap-insert", "ap-bound", "ap-cleared")
 CARD_CHECKS = {"ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored", "ap-owners",
-               "ap-owner-server", "ap-clear-server", "ap-shift-server", "ap-replaced-closed"}
+               "ap-owner-server", "ap-clear-server", "ap-reject", "ap-shift-server", "ap-replaced-closed"}
 PACK_RELEASE = "1.21.1-0.8.2a"
 GLASSES_STATES = ("ap-MODULES", "ap-PERIPHERALS", "ap-module", "ap-speaker", "ap-glasses-reopen")
 KEYBOARD_STATES = ("ap-computer", "ap-keyboard", "ap-echo")
@@ -31,8 +31,21 @@ FORGE = [
 COMPUTER = cc.PINS["1.20.1"]["forge"]
 
 
+class Factory:
+    """Forge pack slice independent of AP 0.7.48r's native stale-owner regression."""
+    PROFILES = ("1.20.1",)
+
+    @staticmethod
+    def blocks(mc):
+        return {"sfm-manager": MANAGER, "sfm-tunnel": "sfm:tunnelled_manager"}
+
+    @staticmethod
+    def stage(mc, game):
+        return _forge(game, peripherals=False)
+
+
 def blocks(mc):
-    result = {"sfm-manager": MANAGER, "sfm-tunnel": "sfm:tunnelled_manager"}
+    result = Factory.blocks(mc)
     if mc != "26.1.2":
         result["ap-inventory"] = "advancedperipherals:inventory_manager"
     return result
@@ -50,15 +63,22 @@ def menu(label):
     return INVENTORY if label == "ap-inventory" or label in CARD_STATES else MANAGER
 
 
-def stage(mc, game):
+def _forge(game, *, peripherals):
+    pins = FORGE if peripherals else [pin for pin in FORGE if pin["project"] == 306935]
     expected = {"sfm": "4.34.0"}
-    if mc == "1.20.1":
-        for pin in FORGE:
-            pack.download(pin, game)
-        artifacts = forge.artifacts(game, FORGE)
+    for pin in pins:
+        pack.download(pin, game)
+    artifacts = forge.artifacts(game, pins)
+    if peripherals:
         artifacts.append(fabric.artifact(COMPUTER, game))
         expected.update(advancedperipherals="0.7.48r", computercraft=COMPUTER["version"])
-        return "47.4.0", expected, {"source": "forge", "artifacts": artifacts}
+    return "47.4.0", expected, {"source": "forge", "artifacts": artifacts}
+
+
+def stage(mc, game):
+    if mc == "1.20.1":
+        return _forge(game, peripherals=True)
+    expected = {"sfm": "4.34.0"}
     source = "atm10" if mc == "1.21.1" else "atm11"
     lock = pack.read_lock(source)
     files = [pin for pin in lock["files"] if pin["project"] in (306935, 431725)]
