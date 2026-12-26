@@ -441,6 +441,9 @@ class FrameReview {
         var rows = align(b, a.getRGB(394, 136, 492, 460, null, 0, 492), 352, 136, 492, 460, -24);
         var bank = align(b, a.getRGB(392, 610, 164, 150, null, 0, 164), 858, 610, 164, 150, -24);
         var drawer = align(b, a.getRGB(258, 140, 110, 398, null, 0, 110), 208, 140, 110, 398, -24);
+        int card = differences(a, b, 394, 612, 32, 32, bank.dx + 466, bank.dy);
+        if (label.equals("rf-modular-locked") && card != 0)
+            missing.add(label + " lock mask differs on " + card + " of 1024 occupied card pixels");
         String count = "";
         if (label.equals("rf-modular-filtered")) {
             // The filtered top row holds exactly seven diamonds regardless of backing slot.
@@ -453,7 +456,7 @@ class FrameReview {
                 + " first row=" + differences(a, b, 398, 138, 452, 32, rows.dx - 42, rows.dy) + "/" + 452 * 32
                 + count
                 + " controls=" + bank.pixels + "/" + 164 * 150 + " shift (" + (bank.dx + 466) + " " + bank.dy + ")"
-                + " card=" + differences(a, b, 394, 612, 32, 32, bank.dx + 466, bank.dy) + "/" + 32 * 32
+                + " card=" + card + "/" + 32 * 32
                 + " crafting=" + drawer.pixels + "/" + 110 * 398 + " shift (" + (drawer.dx - 50) + " " + drawer.dy + ")";
     }
 
