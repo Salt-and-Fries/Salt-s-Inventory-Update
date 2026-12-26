@@ -12024,6 +12024,8 @@ public final class InWorldGameplayHarness {
         new MovingStorageProbe().stash();
         addContainer("powah-furnator", "powah:furnator_basic", 0);
         addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
+        addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0,
+                "simplemagnets:filtered_demagnetization_coil_container", 45);
         ApplianceProbe.schedule(ApplianceFixture.STOVE);
         addContainer(EasyVillagerFixture.AUTO, EasyVillagerFixture.blockId("auto_trader"), 0,
                 EasyVillagerFixture.menu("auto_trader"), 47);

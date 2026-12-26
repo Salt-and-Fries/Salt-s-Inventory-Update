@@ -17,6 +17,15 @@ for panel in ("magnet-held", "magnet-advanced"):
     CHECKS.update(panel + "-filter-" + action for action in ("copy", "server", "clear"))
 CHECKS.update({"magnet-basic-isolated", "magnet-held-client-lock", "magnet-held-server-lock", "magnet-held-released"})
 
+PACK_COIL = "magnet-advanced"
+PACK_FRAMES = {label for label in FRAMES if label.startswith(PACK_COIL)}
+PACK_CHECKS = {label for label in CHECKS if label.startswith(PACK_COIL)}
+
+
+def check_pack(mods):
+    if mods.get("simplemagnets") != "1.1.13" or mods.get("supermartijn642corelib") != "1.1.29":
+        raise RuntimeError("Unexpected Simple Magnets or Core Lib release")
+
 
 def stage(version, game):
     lock = pack.read_lock(PROFILES[version])

@@ -42,6 +42,7 @@ PACK_BLOCKS = {
     "sophisticated-tank": "sophisticatedstorage:tank",
     "powah-furnator": "powah:furnator_basic",
     "quarry-mover": "quarryplus:mover",
+    client.magnets.PACK_COIL: client.magnets.BLOCKS[client.magnets.PACK_COIL],
     "appliance-stove": client.appliances.BLOCKS["appliance-stove"],
     "villager-auto_trader": "easy_villagers:auto_trader",
     "evil-blood_infuser": client.evil.BLOCKS["evil-blood_infuser"],
@@ -766,6 +767,9 @@ def verify(plan, expected, output):
         fixture = client.PANELS["chisel"]
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
         required.update(dict.fromkeys(fixture.FRAMES, item_screens[fixture.ITEM]))
+    if plan["scenario"] in ("atm10", "atm11"):
+        client.magnets.check_pack(mods)
+        required.update(dict.fromkeys(client.magnets.PACK_FRAMES, SCREEN_PACKAGES["simplemagnets"]))
     if plan["scenario"] in ("magnets", "coils", "corelib"):
         fixture = client.coils if plan["scenario"] == "coils" else client.magnets
         item_screens.update(dict.fromkeys(fixture.ITEMS.values(), SCREEN_PACKAGES["simplemagnets"]))
@@ -2337,10 +2341,12 @@ def verify(plan, expected, output):
             expected_item_menu = fixture.MENU
             if (frame["block"], frame["menu"]) != (item, expected_item_menu):
                 raise RuntimeError(f"Wrong chisel menu for {label}")
-        if plan["scenario"] in ("magnets", "coils", "corelib") and label.startswith("magnet-"):
+        if plan["scenario"] in ("magnets", "coils", "corelib", "atm10", "atm11") and label.startswith("magnet-"):
             fixture = client.coils if plan["scenario"] == "coils" else client.magnets
             key = label.removesuffix("-changed").removesuffix("-filter").removesuffix("-reopened").removesuffix("-axis")
             expected_item_menu = fixture.MENUS[key]
+            if plan["scenario"] in ("atm10", "atm11") and frame["slots"] != 45:
+                raise RuntimeError(f"Wrong advanced coil slot count for {label}")
             if (frame["block"], frame["menu"]) != (fixture.BLOCKS.get(key) or fixture.ITEMS[key], expected_item_menu):
                 raise RuntimeError(f"Wrong magnet control for {label}")
         if plan["scenario"] == "mekdevices":

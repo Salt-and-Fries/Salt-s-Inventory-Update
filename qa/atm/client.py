@@ -1823,7 +1823,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})
         required.update({"quarry-mover-menu-type", "quarry-mover-moved-server"})
-        menus.update({"villager-auto_trader", "evil-blood_infuser"})
+        magnets.check_pack(loaded)
+        frames.update(magnets.PACK_FRAMES | {"magnet-advanced-scale-3"})
+        required.update(magnets.PACK_CHECKS | {"magnet-advanced-scale-2-visible", "magnet-advanced-scale-3-visible",
+                                              "magnet-advanced-slot-count", "magnet-advanced-layout"})
+        menus.update({"villager-auto_trader", "evil-blood_infuser", magnets.PACK_COIL})
         frames.update(villagers.frames("villager-auto_trader"))
         frames.update(evil.INFUSION)
         required.update("villager-auto_trader-" + suffix for suffix in (
