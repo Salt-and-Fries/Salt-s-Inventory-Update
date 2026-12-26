@@ -10,12 +10,9 @@ def stage(version, game, expected, receipt):
     """Exercise the original JEI handlers in the hosted windows, alongside the physical samples."""
     if version == "1.20.1":
         from . import fabric, forge
-        pin = forge.JEI
-        path = game / "mods" / pin["filename"]
-        fabric.download(pin, path)
-        receipt["artifacts"] = forge.artifacts(game, receipt["files"]) + [{
-            "coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
-            "filename": path.name, "path": str(path), "sha512": pin["sha512"]}]
+        if "artifacts" not in receipt:
+            receipt["artifacts"] = forge.artifacts(game, receipt["files"])
+        receipt["artifacts"].append(fabric.artifact(forge.JEI, game))
         expected["jei"] = "15.20.0.127"
         return
     if version == "26.3":

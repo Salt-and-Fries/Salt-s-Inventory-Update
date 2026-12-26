@@ -18,6 +18,7 @@ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 /** Let Lootr generate its own player-specific inventory from an unopened world container. */
 public final class LootrFixture {
     public static final String TRAPPED = "loot-trapped_chest";
+    public static final String SHULKER = "loot-shulker";
     private final List<ItemStack> contents = new ArrayList<>();
     private int first = -1;
 
@@ -58,9 +59,17 @@ public final class LootrFixture {
     }
 
     public static int openers(Level level, BlockPos pos) {
-        var result = read(level, pos, "getPhysicalOpenerCount", "openersCounter");
+        var owner = level.getBlockEntity(pos);
+        boolean shulker = owner != null && owner.getClass().getSimpleName().equals("LootrShulkerBlockEntity");
+        var result = read(level, pos, "getPhysicalOpenerCount", shulker ? "openCount" : "openersCounter");
         return result instanceof net.minecraft.world.level.block.entity.ContainerOpenersCounter counter
                 ? counter.getOpenerCount() : (int) result;
+    }
+
+    public static boolean lid(Level level, BlockPos pos, boolean open) {
+        var status = read(level, pos, "getAnimationStatus", "animationStatus");
+        return status == (open ? net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus.OPENED
+                : net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity.AnimationStatus.CLOSED);
     }
 
     public static boolean powered(Level level, BlockPos pos, boolean open) {

@@ -10053,7 +10053,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("lootr")) {
-            for (String kind : List.of("chest", "barrel", "trapped_chest")) new LootrProbe(kind).schedule();
+            for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
             return;
         }
         if (SCENARIO.equals("xycraft")) {
@@ -23139,13 +23139,14 @@ public final class InWorldGameplayHarness {
 
         LootrProbe(String kind) {
             name = "loot-" + kind;
-            block = (VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "lootr:lootr_" : "lootr:") + kind;
+            block = VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "lootr:lootr_" + kind
+                    : name.equals(LootrFixture.SHULKER) ? "lootr:shulker_box" : "lootr:" + kind;
         }
 
         private void openers(String stage, boolean open) {
             String label = name + "-" + stage + (open ? "-open" : "-closed");
             // Count after several native five-tick rechecks, not during the click itself.
-            add(label + "-settle", () -> {}, () -> true, () -> {}, open ? 25 : 10);
+            add(label + "-settle", () -> {}, () -> true, () -> {}, open || name.equals(LootrFixture.SHULKER) ? 25 : 10);
             add(label + "-server", () -> server(() -> {
                     if (player().containerMenu != player().inventoryMenu)
                         throw new IllegalStateException("Lootr recount leaked a hosted server menu at " + label);
@@ -23158,6 +23159,9 @@ public final class InWorldGameplayHarness {
             if (name.equals(LootrFixture.TRAPPED)) add(label + "-signal",
                     () -> server(() -> LootrFixture.powered(serverLevel(), origin, open)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-redstone", Boolean.TRUE.equals(task.join())), 3);
+            if (name.equals(LootrFixture.SHULKER)) add(label + "-animation",
+                    () -> server(() -> LootrFixture.lid(serverLevel(), origin, open)), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-lid", Boolean.TRUE.equals(task.join()) && LootrFixture.lid(mc.level, origin, open)), 3);
         }
 
         void schedule() {
