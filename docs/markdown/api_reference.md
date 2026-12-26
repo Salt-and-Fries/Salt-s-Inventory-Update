@@ -277,6 +277,7 @@ public interface DesktopWindowHandle {
     UUID instanceId();
     boolean isOpen();
     default int playerSlotAt(double x, double y);
+    default boolean showsPointedBlockRegion(String regionId);
     boolean focus();
     boolean close();
     DesktopWindowState state();

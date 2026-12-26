@@ -573,6 +573,25 @@ Run your own mod with Salt absent and present, and on a dedicated server, before
 Core API 7 also provides public detached-HUD layout providers for whole-layout movement, independent slot placement/scaling, visibility and interaction. Rendering and pointer targets use the same resolved geometry. See [HUD interoperability](hud_interoperability.md) for the contract, registration lifecycle, example and optional Raised adapter.
 
 
+### World hints for the pointed block
+
+On the client thread, `DesktopWindowHandle.showsPointedBlockRegion(regionId)`
+lets a HUD provider avoid repeating a notice already shown on a native
+window. Give the notice a distinctive ID with `DesktopNativeLayout.Builder.exterior`
+and ask about that exact ID when the HUD would normally draw it.
+For example, Refurbished Furniture uses `refurbished_furniture:no_power`
+for the unpowered appliance banner. Keep tool actions and unrelated labels
+under their original rules.
+
+A positive result requires the active native desktop, its frontmost visible
+window and an exact match to the single-block session under the crosshair
+in the current dimension. The whole attachment must be on screen, outside
+the owner frame, without cutouts or overlapping visual regions.
+An owner popup, hidden or disposed owner, alternate presentation, stale target
+or uncertain placement returns false. The default implementation returns
+false. Query when drawing the HUD and keep the original hint on false.
+The query does not change input, focus or session ownership.
+
 ### Built-in Character attachments (1.21.1)
 
 The 1.20.1 and 1.21.1 Fabric pairs use these APIs for Trinkets 3.7.2 and 3.10.0 respectively.
