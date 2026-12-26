@@ -5134,7 +5134,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || SCENARIO.equals("automation") || SCENARIO.equals("factory") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
+                    || label.equals("ap-inventory") || label.startsWith("sfm-") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
                     || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
