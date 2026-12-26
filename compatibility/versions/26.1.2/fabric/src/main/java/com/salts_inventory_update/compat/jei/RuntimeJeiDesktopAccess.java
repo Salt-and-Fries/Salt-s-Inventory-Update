@@ -141,11 +141,10 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         tabs.add(new RecipeBrowserTab(FAVORITES_TAB_UID, Component.literal("Favorites"), null, RecipeBrowserTabKind.FAVORITES));
         tabs.add(new RecipeBrowserTab(RECENT_TAB_UID, Component.literal("Recent"), null, RecipeBrowserTabKind.RECENT));
         for (IIngredientType<?> type : types) {
-            if (!this.hasIngredients(type)) {
-                continue;
+            RecipeBrowserEntry icon = this.tabIcon(type);
+            if (icon != null) {
+                tabs.add(new RecipeBrowserTab(type.getUid(), Component.literal(this.titleFor(type)), icon));
             }
-            String uid = type.getUid();
-            tabs.add(new RecipeBrowserTab(uid, Component.literal(this.titleFor(type)), this.tabIcon(type)));
         }
         return tabs;
     }
@@ -717,10 +716,6 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return mapping.isActiveAndMatches(InputConstants.Type.KEYSYM.getOrCreate(key));
     }
 
-    private boolean hasIngredients(IIngredientType<?> type) {
-        return !this.manager().getAllIngredients(type).isEmpty();
-    }
-
     private <T> RecipeBrowserEntry tabIcon(IIngredientType<T> type) {
         return this.manager()
             .getAllIngredients(type)
@@ -738,13 +733,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     private <T> List<RecipeBrowserEntry> filteredEntries(IIngredientType<T> type) {
-        List<T> ingredients = this.filter().getFilteredIngredients(type);
-        List<RecipeBrowserEntry> entries = new ArrayList<>(ingredients.size());
-        String uid = type.getUid();
-        for (T ingredient : ingredients) {
-            entries.add(new RecipeBrowserEntry(uid, type, ingredient));
-        }
-        return entries;
+        return new JeiIngredients(type.getUid(), type, this.filter().getFilteredIngredients(type));
     }
 
     private List<RecipeBrowserEntry> recentEntries() {

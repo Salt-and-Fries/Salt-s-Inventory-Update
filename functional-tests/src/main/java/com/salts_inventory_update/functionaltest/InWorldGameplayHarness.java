@@ -23665,6 +23665,66 @@ public final class InWorldGameplayHarness {
             clickAt(x, y);
         }
         private static void setQuery(String text) { call(screen(), "setJeiSearchText", browser(), text); }
+
+        private static String tab(boolean favorites) {
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            if (!favorites) return access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)).typeUid();
+            return access.tabs().stream()
+                .filter(t -> t.kind() == com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.FAVORITES)
+                .findFirst().orElseThrow().uid();
+        }
+
+        private static boolean selected(boolean favorites) {
+            return tab(favorites).equals(field(browser(), "jeiSelectedTabUid"));
+        }
+
+        private static void select(boolean favorites) {
+            var tabs = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs();
+            String uid = tab(favorites);
+            int index = 0;
+            while (index < tabs.size() && !tabs.get(index).uid().equals(uid)) index++;
+            if (index == tabs.size()) throw new IllegalStateException("Missing JEI tab " + uid);
+            clickBrowserTab(browser(), index);
+        }
+
+        private static void clickDefault() {
+            Object button = call(screen(), "jeiDefaultTabButtonRect", browser());
+            clickAt(number(button, "x") + number(button, "width") / 2,
+                number(button, "y") + number(button, "height") / 2);
+        }
+
+        private static boolean showsTable() {
+            int cells = number(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS")
+                * number(InventoryDesktopScreen.class, "JEI_GRID_ROWS");
+            return selected(false) && number(browser(), "jeiScrollRow") == 0
+                && ((List<?>) call(screen(), "jeiVisibleEntries", browser())).stream().limit(cells)
+                    .anyMatch(entry -> searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entry)
+                        .is(Items.CRAFTING_TABLE));
+        }
+
+        private static void defaults() {
+            add("overlays-default", () -> {}, () -> selected(false)
+                    && !"".equals(field(browser(), "jeiSelectedTabUid"))
+                    && !((List<?>) call(screen(), "jeiVisibleEntries", browser())).isEmpty(),
+                () -> check("overlays-item-default", "".equals(field(browser(), "jeiDefaultTabUid"))), 6);
+            add("overlays-favorites", () -> select(true), () -> selected(true), () -> {}, 4);
+            add("overlays-pin", OverlayProbe::clickDefault, () -> tab(true).equals(field(browser(), "jeiDefaultTabUid")),
+                () -> {}, 4);
+            // Closing from a different tab distinguishes a saved default from retained selection.
+            add("overlays-switch", () -> select(false), () -> selected(false), () -> {}, 4);
+            for (boolean pinned : List.of(true, false)) {
+                String state = pinned ? "overlays-pinned" : "overlays-unpinned";
+                add(state + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> browser() == null && overlay() == null, () -> {}, 5);
+                open(state);
+                add(state + "-restore", () -> {}, () -> selected(pinned), () -> {
+                    check(state + "-saved", (pinned ? tab(true) : "").equals(field(browser(), "jeiDefaultTabUid")));
+                    capture(state);
+                }, 5);
+                if (pinned) add("overlays-unpin", OverlayProbe::clickDefault,
+                    () -> "".equals(field(browser(), "jeiDefaultTabUid")) && selected(true), () -> {}, 4);
+            }
+        }
         private static int color(int index) { return overlay().slotColor(mc.player.getInventory().getItem(index)); }
         private static int brightness(java.awt.image.BufferedImage image, int width, double[] center) {
             double scale = image.getWidth() / (double) width;
@@ -23710,6 +23770,7 @@ public final class InWorldGameplayHarness {
             add("overlays-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 6);
             open("overlays");
+            defaults();
             add("overlays-activate", () -> {
                 searchClick();
                 check("overlays-single", !nativeMode() && field(screen(), "editingJeiSearchWindow") == browser());
@@ -23720,7 +23781,7 @@ public final class InWorldGameplayHarness {
                 capture("overlays-empty");
             }, 10);
             add("overlays-type", () -> CreativeInput.type(screen(), "crafting table",
-                CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> color(9) != 0 && color(10) == 0, () -> {
+                CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> color(9) != 0 && color(10) == 0 && showsTable(), () -> {
                 check("overlays-typed", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
                     .access().filterText()) && color(11) == color(9));
                 captureFiltered();
@@ -28834,6 +28895,14 @@ public final class InWorldGameplayHarness {
         }
         return true;
     }
+    private static void clickBrowserTab(Object window, int index) {
+        int size = number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE");
+        int step = size + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
+        int x = (int) call(screen(), "jeiRecipeTopTabsX", window) + index * step + size / 2;
+        int y = (int) call(screen(), "jeiRecipeTopTabsY", window) + size / 2;
+        clickAt(x, y);
+    }
+
     private static void addRecipeBrowser(){
         addInstructionsChecks();
         add("recipe-browser-open",()->{closeWindows();InventoryDesktopScreen.openOrToggleJei(mc);},
@@ -28847,8 +28916,7 @@ public final class InWorldGameplayHarness {
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();var tabs=access.tabs();Object w=windowKind("JEI");
             int index=-1;for(int i=0;i<tabs.size();i++)if(tabs.get(i).uid().toLowerCase(Locale.ROOT).contains("item")&&tabs.get(i).kind()==com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS){index=i;break;}
             if(index<0)throw new IllegalStateException("Item ingredient tab not found: "+tabs);
-            double x=((Number)call(screen(),"jeiRecipeTopTabsX",w)).doubleValue()+index*(((Number)field(InventoryDesktopScreen.class,"JEI_RECIPE_TAB_SIZE")).intValue()+((Number)field(InventoryDesktopScreen.class,"JEI_RECIPE_TAB_GAP")).intValue())+8;
-            double y=((Number)call(screen(),"jeiRecipeTopTabsY",w)).doubleValue()+8;clickAt(x,y);
+            clickBrowserTab(w, index);
             check("item-tab-selected",field(w,"jeiSelectedTabUid").equals(tabs.get(index).uid()));
         },()->true,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();capture("recipe-browser");

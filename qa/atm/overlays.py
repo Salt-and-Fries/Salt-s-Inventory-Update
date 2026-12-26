@@ -10,9 +10,11 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
 PROFILES = tuple(PINS)
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
-FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage"}
+FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage",
+                          "overlays-pinned", "overlays-unpinned"}
 CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-typed", "overlays-unfiltered",
           "overlays-change", "overlays-clear", "overlays-native-mode", "overlays-pick", "overlays-close", "overlays-model-tint",
+          "overlays-item-default", "overlays-pinned-saved", "overlays-unpinned-saved", "overlays-type",
           "overlays-storage-captured-session", "overlays-storage", "overlays-storage-session-closed"}
 
 
