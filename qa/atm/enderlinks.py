@@ -11,7 +11,9 @@ SCREENS = {
 FRAMES = {"link-code", "link-set", "link-pack", "link-vault"}
 CHECKS = {"link-editor", "link-palette", "link-save", "link-label-22", "link-label-35", "link-label-66", "link-label-100",
           "link-pack-locks", "link-pack-held", "link-pack-released", "link-key-route", "link-key-server",
-          "link-key-take", "link-key-return", "link-key-close", "link-lock-install"}
+          "link-key-take", "link-key-return", "link-key-close", "link-lock-install",
+          "link-private-locks", "link-private-held", "link-private-revoke", "link-private-released",
+          "link-bound-install", "link-bound-uuid", "link-other-install", "link-other-uuid"}
 THINGS = {
     "1.20.1": (244421, 4582536, "Enderthing-1.20-1.4.6.jar", 174391,
         "bb0d34484d8216b8a8c117f6914c567ba4ef2652964dae7d4915de478bd0ce1e"
@@ -46,9 +48,14 @@ def routes(mc):
     menus = {"link-code": ("enderthing:pack", "enderthing:passcode"),
              "link-set": ("enderthing:pack", "enderthing:passcode"),
              "link-pack": ("enderthing:pack", "enderthing:key"),
-             "link-vault": ("enderthing:key_chest", "enderthing:key")}
+             "link-vault": ("enderthing:key_chest", "enderthing:key"),
+             "link-private": ("enderthing:pack", "enderthing:key"),
+             "link-bound": ("enderthing:key_chest", "enderthing:key"),
+             "link-other": ("enderthing:key_chest", "enderthing:key"),
+             "link-global": ("enderthing:pack", "enderthing:key")}
     if mc.startswith("1."):
         menus.update({"link-chest": ("enderstorage:ender_chest", "enderstorage:ender_item_storage"),
+                      "link-retuned": ("enderstorage:ender_chest", "enderstorage:ender_item_storage"),
                       "link-pouch": ("enderstorage:ender_pouch", "enderstorage:ender_item_storage"),
                       "link-owned": ("enderstorage:ender_pouch", "enderstorage:ender_item_storage")})
     return menus
@@ -57,6 +64,17 @@ def routes(mc):
 def _pin(spec):
     project, file, name, size, digest = spec
     return dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
+
+
+def configure(mc, game):
+    # Exercise both alternatives to ATM10's default 3 x 9 without multiplying
+    # launches. Forge remaps the mods from a separate directory, but CCL
+    # always reads its legacy .cfg from the running client's game directory.
+    size = {"1.20.1": 0, "1.21.11": 2}[mc]
+    config = game / "config" / "EnderStorage.cfg"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(f'I:"item_storage_size"={size}\n', encoding="utf-8")
+    return {"item_storage_size": size}
 
 
 def stage(mc, game):

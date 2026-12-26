@@ -240,6 +240,16 @@ class ForgeFixtureTests(unittest.TestCase):
         self.assertEqual(download.call_count, 1)
         self.assertFalse(list((self.directory / "game/mods").iterdir()))
 
+    def test_ender_storage_config_follows_the_game_in_both_clients(self):
+        for reference in (False, True):
+            root = self.directory / ("original" if reference else "desktop")
+            with (self.subTest(reference=reference), patch.object(client.pack, "hosted_paths"),
+                  patch.object(client.pack, "download"), patch.object(client, "EVIDENCE", root)):
+                client.prepare("enderlinks-1.20.1", root, reference=reference)
+                self.assertEqual((root / "game/config/EnderStorage.cfg").read_text(encoding="utf-8"),
+                                 'I:"item_storage_size"=0\n')
+                self.assertFalse((root / "forge-inputs/config/EnderStorage.cfg").exists())
+
     def test_originals_staged_separately_from_named_runtime(self):
         with (patch.object(client.pack, "hosted_paths"), patch.object(client.pack, "download") as download,
               patch.object(client, "EVIDENCE", self.directory)):

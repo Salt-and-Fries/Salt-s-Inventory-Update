@@ -151,6 +151,8 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = fixture.stage(version, destination)
         if scenario == "refoxed" and version != "1.21.1":
             receipt["config"] = refoxed.configure_overrides(game)
+        if scenario == "enderlinks" and version in enderlinks.CHESTS:
+            receipt["config"] = enderlinks.configure(version, game)
         if scenario == "energized":
             energized.stage_catalog(version, destination, expected, receipt)
         if scenario == "galore" and not reference:
@@ -1429,9 +1431,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "enderlinks":
             frames.update(enderlinks.routes(mc))
             required.update(label + suffix for label in enderlinks.routes(mc) if label not in ("link-code", "link-set")
-                            for suffix in ("-route", "-server", "-clear", "-close"))
+                            for suffix in ("-route", "-server", "-size", "-clear", "-close"))
             if mc.startswith("1."):
-                required.update(("link-pouch-caption", "link-owned-caption"))
+                required.update(("link-pouch-caption", "link-owned-caption", "link-chest-caption", "link-retuned-caption",
+                                 "link-chest-retune", "link-chest-stable"))
         if scenario == "epitaphs" and mc == "26.1.2":
             frames.add("ep-preview")
             required.add("ep-preview-native")

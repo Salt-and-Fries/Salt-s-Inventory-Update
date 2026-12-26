@@ -23180,24 +23180,36 @@ public final class InWorldGameplayHarness {
                     route.prepare(player(), serverLevel(), origin, VERSION, EnderLinkProbe::block, EnderLinkProbe::item);
                     return true;
                 }), () -> taskDone() && route.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item), () -> {}, 7);
-                if (route == EnderLink.CHEST) add(name + "-aim",
+                if (route.boundLock()) {
+                    add(name + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+                    add(name + "-install", () -> route.use(mc, origin),
+                            () -> EnderLink.VAULT.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item) && sessions().isEmpty(),
+                            () -> mc.options.keyShift.setDown(false), 8);
+                    add(name + "-stand", () -> server(() -> route.installed(player(), serverLevel(), origin)),
+                            () -> taskDone() && !mc.player.isCrouching(),
+                            () -> check(name + "-uuid", Boolean.TRUE.equals(task.join())), 6);
+                }
+                if (route == EnderLink.CHEST || route == EnderLink.RETUNED) add(name + "-aim",
                         () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)), () -> true, () -> {}, 6);
                 add(name + "-open", () -> route.use(mc, origin), InWorldGameplayHarness::singleNativeWindow,
-                        () -> checkNativeCells(name, route.menu, "native-slots"), 9);
+                        () -> {
+                            checkNativeCells(name, route.menu, "native-slots");
+                            check(name + "-size", currentSession().menu().slots.size() == 36 + route.storageSlots(VERSION));
+                        }, 9);
                 add(name + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 }, () -> windowKind("INVENTORY") != null && singleNativeWindow(), () -> {}, 7);
-                if (route == EnderLink.PACK) {
+                if (route == EnderLink.PACK || route == EnderLink.PRIVATE) {
                     add(name + "-lock", () -> server(() ->
                             com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                            InWorldGameplayHarness::taskDone, () -> check("link-pack-locks", Boolean.TRUE.equals(task.join())
+                            InWorldGameplayHarness::taskDone, () -> check(name + "-locks", Boolean.TRUE.equals(task.join())
                                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
                     add(name + "-refuse", () -> {
                         int selected = hudSelected(mc.player.getInventory());
                         if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + selected);
                         else clickHud(selected);
                     }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
-                            () -> check("link-pack-held", carried() == 0 && mc.player.getMainHandItem().is(item(pack))), 5);
+                            () -> check(name + "-held", carried() == 0 && mc.player.getMainHandItem().is(item(pack))), 5);
                 }
                 if (route.deposits()) {
                     focusTransferTarget(name);
@@ -23207,26 +23219,38 @@ public final class InWorldGameplayHarness {
                     }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                             && route.verified(mc.player, currentSession().menu()), () -> {}, 7);
                 }
-                add(name, () -> server(() -> route.verified(player(), serverMenu())),
+                add(name, () -> server(() -> route.verified(player(), serverMenu())
+                                && serverMenu().slots.size() == 36 + route.storageSlots(VERSION)),
                         () -> taskDone() && carried() == 0 && route.verified(mc.player, currentSession().menu()),
                         () -> {
                             check(name + "-server", Boolean.TRUE.equals(task.join()));
-                            if (route == EnderLink.POUCH || route == EnderLink.OWNED) {
+                            if (route.menu.startsWith("enderstorage:")) {
                                 var title = (net.minecraft.network.chat.Component) call(screen(), "apiTitle", activeWindow);
                                 String owner = " (" + mc.player.getName().getString() + ")";
-                                check(name + "-caption", title.getString().endsWith(owner) == (route == EnderLink.OWNED));
+                                check(name + "-caption", title.getString().endsWith(owner)
+                                        == (route == EnderLink.OWNED || route == EnderLink.RETUNED));
                             }
                             var bounds = call(screen(), "visibleWindowBounds", activeWindow);
                             var inventory = call(screen(), "visibleWindowBounds", windowKind("INVENTORY"));
                             check(name + "-clear", Boolean.FALSE.equals(call(bounds, "intersectsWithGap", inventory, 0)));
                             capture(name);
                         }, 8);
+                if (route == EnderLink.PRIVATE) add(name + "-revoke", () -> server(() -> {
+                    EnderLink.equip(player(), item(pack)); // Same key and slot, different access scope.
+                    return true;
+                }), () -> taskDone() && sessions().isEmpty()
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player), () -> {}, 8);
+                if (route == EnderLink.CHEST) add(name + "-retune", () -> server(() -> {
+                    EnderLink.retune(player(), serverLevel(), origin, VERSION);
+                    return route.verified(player(), serverMenu());
+                }), () -> taskDone() && singleNativeWindow() && route.verified(mc.player, currentSession().menu()),
+                        () -> check(name + "-stable", Boolean.TRUE.equals(task.join())), 8);
                 add(name + "-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                         () -> {}, 8);
-                if (route == EnderLink.PACK) add(name + "-release", () -> server(() -> EnderLink.saved(player())
+                if (route == EnderLink.PACK || route == EnderLink.PRIVATE) add(name + "-release", () -> server(() -> EnderLink.saved(player())
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                        InWorldGameplayHarness::taskDone, () -> check("link-pack-released", Boolean.TRUE.equals(task.join())
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-released", Boolean.TRUE.equals(task.join())
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 5);
             }
         }

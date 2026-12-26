@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,12 +20,18 @@ import net.minecraft.world.level.block.Block;
 public enum EnderLink {
     PACK("pack", "enderthing:pack", "enderthing:key"),
     VAULT("vault", "enderthing:key_chest", "enderthing:key"),
+    PRIVATE("private", "enderthing:pack", "enderthing:key"),
+    BOUND("bound", "enderthing:key_chest", "enderthing:key"),
+    OTHER("other", "enderthing:key_chest", "enderthing:key"),
+    GLOBAL("global", "enderthing:pack", "enderthing:key"),
     CHEST("chest", "enderstorage:ender_chest", "enderstorage:ender_item_storage"),
+    RETUNED("retuned", "enderstorage:ender_chest", "enderstorage:ender_item_storage"),
     POUCH("pouch", "enderstorage:ender_pouch", "enderstorage:ender_item_storage"),
     OWNED("owned", "enderstorage:ender_pouch", "enderstorage:ender_item_storage");
 
     public final String label, source, menu;
     private static final long KEY = 314;
+    private static final UUID OTHER_OWNER = UUID.fromString("32b306d8-f063-44b7-87f1-c6d48f52d7b3");
 
     EnderLink(String name, String source, String menu) {
         this.label = "link-" + name;
@@ -33,7 +40,7 @@ public enum EnderLink {
     }
 
     public static List<EnderLink> routes(String version) {
-        return version.startsWith("26.") ? List.of(PACK, VAULT) : List.of(values());
+        return version.startsWith("26.") ? List.of(PACK, VAULT, PRIVATE, BOUND, OTHER, GLOBAL) : List.of(values());
     }
 
     public static void seed(ServerPlayer player, Item pack) {
@@ -76,10 +83,16 @@ public enum EnderLink {
     }
 
     public static void equip(ServerPlayer player, Item item) {
+        equip(player, item, false, null);
+    }
+
+    private static void equip(ServerPlayer player, Item item, boolean personal, UUID owner) {
         var stack = new ItemStack(item);
         try {
-            Class.forName("dev.gigaherz.enderthing.KeyUtils").getMethod("setKey", ItemStack.class, long.class)
-                    .invoke(null, stack, KEY);
+            var keys = Class.forName("dev.gigaherz.enderthing.KeyUtils");
+            keys.getMethod("setKey", ItemStack.class, long.class).invoke(null, stack, KEY);
+            if (personal) keys.getMethod("setPrivate", ItemStack.class, boolean.class).invoke(null, stack, true);
+            if (owner != null) keys.getMethod("setBound", ItemStack.class, UUID.class).invoke(null, stack, owner);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prime the Ender Key or Lock", failure);
         }
@@ -87,13 +100,62 @@ public enum EnderLink {
         player.inventoryMenu.broadcastFullState();
     }
 
-    public boolean deposits() { return this == PACK || this == CHEST; }
-    private boolean block() { return this == VAULT || this == CHEST; }
+    public boolean deposits() { return this == PACK || this == CHEST || this == PRIVATE; }
+    public int storageSlots(String version) {
+        if (!menu.startsWith("enderstorage:")) return 27;
+        return switch (version) {
+            case "1.20.1" -> 9;
+            case "1.21.11" -> 54;
+            default -> 27;
+        };
+    }
+    public boolean boundLock() { return this == BOUND || this == OTHER; }
+    private boolean block() { return this == VAULT || this == CHEST || this == RETUNED || boundLock(); }
+
+    public boolean installed(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var chest = level.getBlockEntity(pos);
+        if (chest == null) return false;
+        try {
+            var type = chest.getClass();
+            return (boolean) type.getMethod("isPrivate").invoke(chest)
+                    && (long) type.getMethod("getKey").invoke(chest) == KEY
+                    && (this == BOUND ? player.getUUID() : OTHER_OWNER).equals(type.getMethod("getPlayerBound").invoke(chest));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect " + label, failure);
+        }
+    }
+
+    private static Object ownedFrequency(Player player, String version, Class<?> freq) throws ReflectiveOperationException {
+        Object value = version.equals("1.21.11") ? freq.getField("DEFAULT").get(null) : freq.getConstructor().newInstance();
+        return freq.getMethod(version.equals("1.20.1") ? "setOwner" : "withOwner", Player.class).invoke(value, player);
+    }
+
+    /** Change the block's channel without replacing the existing menu's storage. */
+    public static void retune(ServerPlayer player, ServerLevel level, BlockPos pos, String version) {
+        try {
+            var freq = Class.forName("codechicken.enderstorage.api.Frequency");
+            var chest = level.getBlockEntity(pos);
+            chest.getClass().getMethod("setFreq", freq).invoke(chest, ownedFrequency(player, version, freq));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot change the active Ender Chest channel", failure);
+        }
+    }
 
     public void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String version,
                         Function<String, Block> blocks, Function<String, Item> items) {
         if (this == PACK) {
             if (!configured(player)) throw new IllegalStateException("Ender Pack key or palette items changed");
+            return;
+        }
+        if (this == RETUNED) return;
+        if (this == PRIVATE || this == GLOBAL) {
+            if (this == PRIVATE) player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 11));
+            equip(player, items.apply(source), this == PRIVATE, null);
+            return;
+        }
+        if (boundLock()) {
+            level.setBlockAndUpdate(pos, blocks.apply("minecraft:ender_chest").defaultBlockState());
+            equip(player, items.apply("enderthing:lock"), true, this == BOUND ? player.getUUID() : OTHER_OWNER);
             return;
         }
         try {
@@ -112,11 +174,8 @@ public enum EnderLink {
                 var pouch = new ItemStack(items.apply(source));
                 if (this == OWNED) {
                     var freq = Class.forName("codechicken.enderstorage.api.Frequency");
-                    boolean modern = version.equals("1.21.11");
-                    Object value = modern ? freq.getField("DEFAULT").get(null) : freq.getConstructor().newInstance();
-                    Object owned = freq.getMethod(version.equals("1.20.1") ? "setOwner" : "withOwner", Player.class)
-                            .invoke(value, player);
-                    freq.getMethod(modern ? "putComponent" : "writeToStack", ItemStack.class).invoke(owned, pouch);
+                    var owned = ownedFrequency(player, version, freq);
+                    freq.getMethod(version.equals("1.21.11") ? "putComponent" : "writeToStack", ItemStack.class).invoke(owned, pouch);
                 }
                 player.setItemInHand(InteractionHand.MAIN_HAND, pouch);
             }
@@ -128,6 +187,10 @@ public enum EnderLink {
 
     public boolean ready(Minecraft mc, BlockPos pos, Function<String, Block> blocks, Function<String, Item> items) {
         var held = mc.player.getMainHandItem();
+        if (boundLock()) return mc.level.getBlockState(pos).is(blocks.apply("minecraft:ender_chest"))
+                && held.is(items.apply("enderthing:lock")) && saved(mc.player);
+        if (this == PRIVATE) return held.is(items.apply(source)) && saved(mc.player)
+                && mc.player.getInventory().countItem(Items.DIAMOND) == 11;
         return block() ? mc.level.getBlockState(pos).is(blocks.apply(source)) && held.isEmpty()
                 : held.is(items.apply(source));
     }
@@ -138,9 +201,14 @@ public enum EnderLink {
     }
 
     public boolean verified(Player player, AbstractContainerMenu container) {
-        if (!container.getCarried().isEmpty() || container.slots.size() <= 36) return false;
+        if (!container.getCarried().isEmpty() || container.slots.size() <= 36
+                || player.getInventory().countItem(Items.EMERALD) != 0 || player.getInventory().countItem(Items.DIAMOND) != 0)
+            return false;
+        for (int cell = 1; cell < container.slots.size() - 36; cell++)
+            if (container.getSlot(cell).hasItem()) return false;
         var stack = container.getSlot(0).getItem();
-        if (this == OWNED) return stack.isEmpty() && player.getInventory().countItem(Items.EMERALD) == 0;
-        return stack.is(Items.EMERALD) && stack.getCount() == 7 && player.getInventory().countItem(Items.EMERALD) == 0;
+        if (this == OWNED || this == RETUNED || this == OTHER) return stack.isEmpty();
+        if (this == PRIVATE || this == BOUND) return stack.is(Items.DIAMOND) && stack.getCount() == 11;
+        return stack.is(Items.EMERALD) && stack.getCount() == 7;
     }
 }

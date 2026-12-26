@@ -1583,20 +1583,35 @@ final class NativeReference {
             steps.add(new Step(label + "-prepare", () -> server(p ->
                     route.prepare(p, Client.level(p), origin, plan.minecraft, Client::block, Client::item)),
                     () -> pending.isDone() && route.ready(mc, origin, Client::block, Client::item), 7, () -> {}));
+            if (route.boundLock()) {
+                steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+                        () -> mc.player.isCrouching(), 6, () -> {}));
+                steps.add(new Step(label + "-install", () -> route.use(mc, origin),
+                        () -> EnderLink.VAULT.ready(mc, origin, Client::block, Client::item), 8, () -> mc.options.keyShift.setDown(false)));
+                steps.add(new Step(label + "-stand", () -> server(p -> require(route.installed(p, Client.level(p), origin),
+                        label + " bound owner")), () -> pending.isDone() && !mc.player.isCrouching(), 6, () -> {}));
+            }
             // CodeChickenLib retraces the server player's view for sub-hits on the lid.
-            if (route == EnderLink.CHEST) steps.add(new Step(label + "-aim",
+            if (route == EnderLink.CHEST || route == EnderLink.RETUNED) steps.add(new Step(label + "-aim",
                     () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)), () -> true, 6, () -> {}));
             steps.add(new Step(label + "-open", () -> route.use(mc, origin),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 9, () -> {}));
             if (route.deposits()) {
                 steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                        () -> mc.player.containerMenu.getCarried().getCount() == 7, 5, () -> {}));
+                        () -> mc.player.containerMenu.getCarried().getCount() == (route == EnderLink.PRIVATE ? 11 : 7), 5, () -> {}));
                 steps.add(new Step(label + "-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                         () -> route.verified(mc.player, mc.player.containerMenu), 7, () -> {}));
             }
-            steps.add(new Step(label, () -> server(p -> require(route.verified(p, p.containerMenu), label + " server stack")),
-                    () -> pending.isDone() && route.verified(mc.player, mc.player.containerMenu), 8,
+            int expected = 36 + route.storageSlots(plan.minecraft);
+            steps.add(new Step(label, () -> server(p -> require(route.verified(p, p.containerMenu)
+                            && p.containerMenu.slots.size() == expected, label + " server stack and size")),
+                    () -> pending.isDone() && route.verified(mc.player, mc.player.containerMenu)
+                            && mc.player.containerMenu.slots.size() == expected, 8,
                     () -> capture(label, route.source)));
+            if (route == EnderLink.CHEST) steps.add(new Step(label + "-retune", () -> server(p -> {
+                EnderLink.retune(p, Client.level(p), origin, plan.minecraft);
+                require(route.verified(p, p.containerMenu), "Active chest retained the wrong channel");
+            }), () -> pending.isDone() && route.verified(mc.player, mc.player.containerMenu), 8, () -> {}));
             close(label, false);
         }
     }
