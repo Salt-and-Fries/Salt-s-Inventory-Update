@@ -193,6 +193,26 @@ class AtmLedgerTest(unittest.TestCase):
                     if row["route"] == "no factory":
                         self.assertFalse(row["desktop"])
 
+    def test_passive_decisions_require_readable_releases_and_no_owned_pack_menu(self):
+        targets = {key(r): r for r in rows("targets")}
+        releases = {r["upstream"]: r for r in rows("inspection")}
+        owners = {owner for pack in routes.ORIGINAL for menu in rows(pack + "-menus")
+                  for owner in menu["project_candidates"].split()}
+        for decision in rows("progress"):
+            if decision["status"] != "no-surface":
+                continue
+            with self.subTest(target=key(decision)):
+                target = targets[key(decision)]
+                self.assertEqual(target["audit"], "None")
+                self.assertNotIn(target["project"], owners)
+                inspected = releases[target["upstream"]]
+                self.assertEqual(inspected["project"], target["project"])
+                self.assertIn(":".join(key(target)[1:]), inspected["targets"].split())
+                self.assertRegex(inspected["sha512"], r"^[0-9a-f]{128}$")
+                self.assertEqual(inspected["damaged_templates"], "0")
+                self.assertRegex(decision["evidence"],
+                                 r"^https://github\.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/\d+$")
+
     def test_progress_identifies_a_real_target_and_evidence(self):
         targets = set(map(key, rows("targets") + rows("ports")))
         progress = rows("progress")
@@ -200,7 +220,7 @@ class AtmLedgerTest(unittest.TestCase):
         for row in progress:
             with self.subTest(target=key(row)):
                 self.assertIn(key(row), targets)
-                self.assertIn(row["status"], {"implemented", "verified", "unavailable"})
+                self.assertIn(row["status"], {"implemented", "verified", "unavailable", "no-surface"})
                 self.assertTrue(row["notes"].strip())
                 if row["status"] != "unavailable":
                     source = (ROOT / row["source"]).resolve()

@@ -52,7 +52,10 @@ entries expand the worklist without changing the original audit counts. Join
 An absent row is open. Record a source path and a concrete explanation per row.
 Use `implemented` when a route exists but still needs acceptance. Use `verified`
 only with recorded gameplay evidence for the target and a review of the relevant
-visual states. Use `unavailable` only with upstream evidence. A build or source
+visual states. Reserve `no-surface` for [individually reviewed passive releases](passive.md)
+with a matching archive, an identified owner for any apparent UI references and
+no reachable UI of their own. Count these separately from gameplay passes.
+Use `unavailable` only with upstream evidence. A build or source
 reference cannot establish gameplay success. A blocked dependency stays open
 until it is resolved or its absence is established.
 
