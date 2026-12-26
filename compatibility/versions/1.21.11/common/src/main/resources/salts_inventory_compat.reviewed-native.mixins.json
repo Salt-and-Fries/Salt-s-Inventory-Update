@@ -48,6 +48,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "AetherIIReturnMixin",
     "ComputerLecternWheelMixin",
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",

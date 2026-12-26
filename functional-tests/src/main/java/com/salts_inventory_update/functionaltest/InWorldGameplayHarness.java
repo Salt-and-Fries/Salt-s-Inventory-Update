@@ -10235,7 +10235,7 @@ public final class InWorldGameplayHarness {
 
         private static int coord(String method) { return (int)call(button(), method); }
 
-        private static void guidebookReturn() {
+        private void guidebookReturn() {
             add("aetherii-reopen-inventory", () -> {
                 // The remembered window survives Escape from the book, even while the world is in front.
                 if (nativeScreen() != screen() || windowKind("INVENTORY") == null)
@@ -10257,6 +10257,8 @@ public final class InWorldGameplayHarness {
                 call(screen(), "mouseMoved", x, y);
             }, () -> true, () -> {
                 check("aetherii-hovered", (boolean) call(button(), "isHovered"));
+                x = coord("getX");
+                y = coord("getY");
                 capture("aetherii-button-hover");
             }, 8);
             add("aetherii-resumed", open, () -> nativeScreen() != null
@@ -10273,12 +10275,30 @@ public final class InWorldGameplayHarness {
             }, 10);
             add("aetherii-back", () -> AetherIIControls.button(nativeScreen(), VersionInfo.MINECRAFT_VERSION,
                     "GuidebookButton", 0), () -> AetherIIControls.returned(mc.player, false), () -> {
-                check("aetherii-return-screen", nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
+                check("aetherii-return-screen", nativeScreen() instanceof InventoryDesktopScreen
+                        && windowKind("INVENTORY") != null && coord("getX") == x && coord("getY") == y);
                 capture("aetherii-back");
             }, 8);
             add("aetherii-back-check", () -> server(() -> AetherIIControls.returned(player(), false)),
                     InWorldGameplayHarness::taskDone, () -> check("aetherii-back-server", Boolean.TRUE.equals(task.join())), 4);
-            add("aetherii-back-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
+            // When the book itself is carrying an item its own cursor transfer must finish in vanilla.
+            add("aetherii-loaded-reopen", open, () -> nativeScreen() != null
+                    && nativeScreen().getClass().getSimpleName().equals("GuidebookEquipmentScreen")
+                    && mc.player.containerMenu != mc.player.inventoryMenu && AetherIIControls.equipped(mc.player, false),
+                    () -> {}, 7);
+            add("aetherii-loaded-pick", () -> gloveSlot(true),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, () -> {}, 5);
+            add("aetherii-loaded-back", () -> AetherIIControls.button(nativeScreen(), VersionInfo.MINECRAFT_VERSION,
+                    "GuidebookButton", 0), () -> AetherIIControls.returned(mc.player, true), () -> {
+                check("aetherii-loaded-native", nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
+                capture("aetherii-loaded-back");
+            }, 8);
+            add("aetherii-loaded-check", () -> server(() -> AetherIIControls.returned(player(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-loaded-server", Boolean.TRUE.equals(task.join())), 4);
+            add("aetherii-loaded-store", () -> gloveSlot(true), () -> AetherIIControls.returned(mc.player, false), () -> {}, 5);
+            add("aetherii-stored-check", () -> server(() -> AetherIIControls.returned(player(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-stored-server", Boolean.TRUE.equals(task.join())), 4);
+            add("aetherii-back-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 4);
         }
 
         void schedule() {
