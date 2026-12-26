@@ -8449,6 +8449,23 @@ final class NativeReference {
                 steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
                         () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
                         6, () -> capture("idnet-reopened", id)));
+                if (DynamicsFixture.hasFocusMode(plan.minecraft)) {
+                    java.util.function.Consumer<Boolean> press = toolbar -> {
+                        var target = DynamicsFixture.editorWidget(containerScreen(), toolbar);
+                        Client.clickAbsolute(containerScreen(), target.getX() + target.getWidth() / 2, target.getY() + 5);
+                    };
+                    steps.add(new Step("idnet-expand", () -> press.accept(true),
+                            () -> DynamicsFixture.inFocusMode(containerScreen()), 7, () -> {}));
+                    steps.add(new Step("idnet-focus", () -> {
+                        press.accept(false);
+                        CreativeInput.type(containerScreen(), "x", classic);
+                    }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
+                            7, () -> capture("idnet-focus", id)));
+                    steps.add(new Step("idnet-restored", () -> press.accept(true),
+                            () -> !DynamicsFixture.inFocusMode(containerScreen())
+                                    && DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
+                            7, () -> capture("idnet-restored", id)));
+                }
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);

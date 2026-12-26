@@ -267,6 +267,28 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String NOTE = "// salt";
     public static final String SAVED = NOTE + "!";
 
+    public static boolean hasFocusMode(String version) {
+        return version.equals("1.21.1") || version.equals("26.1.2") || version.equals("26.3");
+    }
+
+    public static AbstractWidget editorWidget(Object screen, boolean toolbar) {
+        try {
+            var field = screen.getClass().getDeclaredField(toolbar ? "buttonFocus" : "textArea");
+            field.setAccessible(true);
+            return (AbstractWidget) field.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing editor control", failure);
+        }
+    }
+
+    public static boolean inFocusMode(Object screen) {
+        try {
+            return (boolean) screen.getClass().getMethod("isFocusMode").invoke(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing editor focus state", failure);
+        }
+    }
+
     public static boolean selectedFile(AbstractContainerMenu menu, String text) {
         try {
             return menu.getClass().getMethod("getActiveScriptPath").invoke(menu) != null

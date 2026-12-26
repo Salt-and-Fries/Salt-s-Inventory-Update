@@ -84,7 +84,7 @@ def routes(mc):
     return result
 
 
-def interactions():
+def interactions(mc):
     result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting",
                             "idnet-scaley", "idnet-scalex", "idnet-compact",
                             "idnet-recipe", "idnet-result"), "idnet-stocked")
@@ -92,6 +92,8 @@ def interactions():
     result["idnet-delivered"] = "idnet-request"
     result["idnet-listed"] = "idnet-jobs"
     result.update(dict.fromkeys(("idnet-created", "idnet-edited", "idnet-reopened"), "idnet-disk"))
+    if mc in ("1.21.1", "26.1.2", "26.3"):
+        result.update(dict.fromkeys(("idnet-focus", "idnet-restored"), "idnet-disk"))
     return result
 
 

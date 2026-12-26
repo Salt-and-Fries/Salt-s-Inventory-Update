@@ -56,14 +56,19 @@ final class NetworkLayouts {
                         new DesktopWindowBounds(4, 4, image.width() - 8, bottom - 4), 0, 0).build();
             }
             case DynamicsMenus.PORTABLE -> storage(view, "editor");
-            case "integratedscripting:part_terminal_scripting" ->
-                    // The editor starts at x=80, four units inside the usual
-                    // frame crop. Keep the full line numbers beside the text.
-                    body(80, 4, 172, firstPlayer - 1)
+            case "integratedscripting:part_terminal_scripting" -> {
+                for (var panel : view.widgets()) {
+                    if (panel.id().equals("script/focus"))
+                        yield DesktopNativeLayout.builder().keep("machine", panel.bounds(), 0, 0).build();
+                }
+                // The editor starts at x=80, four units inside the usual
+                // frame crop. Keep the full line numbers beside the text.
+                yield body(80, 4, 172, firstPlayer - 1)
                         .hide(new DesktopWindowBounds(80, 4, 104, 13))
                         .hide(new DesktopWindowBounds(80, 134, 4, 24))
                         .exterior("files", new DesktopWindowBounds(0, 0, 79, 240), -79, 0)
                         .build();
+            }
             case DynamicsMenus.DRIVE -> body(4, 14, 168, 37).build();
             default -> throw new IllegalArgumentException("Unknown network menu " + id);
         };

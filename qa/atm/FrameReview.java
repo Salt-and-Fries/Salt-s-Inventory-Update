@@ -371,7 +371,7 @@ class FrameReview {
     }
 
     private static boolean scriptEditor(String label) {
-        return label.matches("idnet-(disk|created|edited|reopened)");
+        return label.matches("idnet-(disk|created|edited|reopened|restored)");
     }
 
     static String compareScript(BufferedImage a, BufferedImage b) throws IOException {

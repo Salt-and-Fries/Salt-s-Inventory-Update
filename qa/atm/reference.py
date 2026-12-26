@@ -934,7 +934,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong mounted child page for {label}: {frame}")
             required[label] = screen
         routes = client.idnet.routes(plan["minecraft"])
-        for child, parent in client.idnet.interactions().items():
+        for child, parent in client.idnet.interactions(plan["minecraft"]).items():
             routes[child] = routes[parent]
         for label, (block, menu, screen) in routes.items():
             frame = report["frames"][label]

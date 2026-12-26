@@ -1073,7 +1073,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in idnet.items(mc) for suffix in ("-server-lock", "-client-lock"))
         required.add("idnet-tool-linked")
         frames.update(idnet.pages(mc))
-        frames.update(idnet.interactions())
+        frames.update(idnet.interactions(mc))
         required.update({"idnet-extracted-server", "idnet-crafting-server", "idnet-result-server",
                          "idnet-selected-slots", "idnet-crafting-slots", "idnet-scaley-slots",
                          "idnet-scalex-slots", "idnet-compact-slots", "idnet-clear"})

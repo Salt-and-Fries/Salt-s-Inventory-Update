@@ -8971,6 +8971,24 @@ public final class InWorldGameplayHarness {
             add("idnet-reopened", () -> clickProjected(file, -1),
                     () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED),
                     () -> capture("idnet-reopened"), 6);
+            if (DynamicsFixture.hasFocusMode(VersionInfo.MINECRAFT_VERSION)) {
+                java.util.function.Supplier<Object> editor = () -> field(field(activeWindow, "apiState"), "screen");
+                java.util.function.Consumer<Boolean> press = toolbar -> {
+                    var gui = editor.get();
+                    var target = DynamicsFixture.editorWidget(gui, toolbar);
+                    clickProjected(new DesktopWindowBounds(target.getX() - number(gui, "leftPos") + target.getWidth() / 2,
+                            target.getY() - number(gui, "topPos") + 5, 1, 1), -1);
+                };
+                add("idnet-expand", () -> press.accept(true), () -> DynamicsFixture.inFocusMode(editor.get()), () -> {}, 7);
+                add("idnet-focus", () -> {
+                    press.accept(false);
+                    CreativeInput.type(screen(), "x", classic);
+                }, () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
+                        () -> capture("idnet-focus"), 7);
+                add("idnet-restored", () -> press.accept(true), () -> !DynamicsFixture.inFocusMode(editor.get())
+                        && DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
+                        () -> capture("idnet-restored"), 7);
+            }
         }
     }
 
