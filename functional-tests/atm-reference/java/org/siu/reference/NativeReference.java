@@ -4388,6 +4388,25 @@ final class NativeReference {
             steps.add(new Step("ae2-color-return", () -> Client.click(containerScreen(), 84, 75),
                     () -> AeNetworkFixture.nativeScreen(Client.screen(mc), "ae2-color-return"), 5, () -> capture("ae2-color-return", id)));
         }
+        if (id.equals(AeNetworkFixture.PROFILER)) {
+            for (boolean start : List.of(true, false)) {
+                String action = start ? "ae2-profile-start" : "ae2-profile-abort";
+                steps.add(new Step(action, () -> Client.click(containerScreen(), start ? 44 : 160, 106),
+                        () -> AeNetworkFixture.nativeScreen(Client.screen(mc), name), 6, () -> {}));
+                steps.add(new Step(action + "-authority", () -> server(p -> require(
+                        start == AeNetworkFixture.profiling(), "Wrong request state at " + action)),
+                        () -> !AeNetworkFixture.receivedProfile(), 3, () -> {}));
+            }
+            steps.add(new Step("ae2-profile-duration", () -> {
+                Client.click(containerScreen(), 99, 25);
+                AeNetworkFixture.duration(containerScreen(), plan.minecraft);
+            }, () -> AeNetworkFixture.nativeScreen(Client.screen(mc), name), 6, () -> capture("ae2-profile-duration", id)));
+            steps.add(new Step("ae2-profile-finish", () -> Client.click(containerScreen(), 44, 106),
+                    AeNetworkFixture::receivedProfile, 6, () -> {}));
+            steps.add(new Step("ae2-profile-idle", () -> server(p -> require(!AeNetworkFixture.profiling(),
+                    "Profiler job retained after completion")), () -> AeNetworkFixture.nativeScreen(Client.screen(mc), name),
+                    3, () -> {}));
+        }
         if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
         for (var signal : EnderIoFixture.signals(name)) {
             steps.add(new Step(signal.label, () -> {

@@ -124,6 +124,38 @@ public final class AeNetworkFixture {
         }
     }
 
+    // Inspect the publisher's queue on the integrated server after each ordinary button press.
+    public static boolean profiling() {
+        try {
+            var queue = Class.forName("com.glodblock.github.ae2netanalyser.common.me.ticker.RequestBox");
+            return (boolean) queue.getMethod("hasJob").invoke(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect profiler queue", failure);
+        }
+    }
+
+    public static void duration(Object screen, String version) {
+        try {
+            var field = screen.getClass().getDeclaredField("durationInput");
+            field.setAccessible(true);
+            CreativeInput.replace((net.minecraft.client.gui.screens.Screen) screen,
+                    (net.minecraft.client.gui.components.EditBox) field.get(screen), "2", CreativeInput.classic(version));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit profiler duration", failure);
+        }
+    }
+
+    public static boolean receivedProfile() {
+        try {
+            var handler = Class.forName("com.glodblock.github.ae2netanalyser.client.render.ProfileDataHandler");
+            var data = handler.getMethod("pullData").invoke(null);
+            return data != null && !(boolean) data.getClass().getMethod("isCorrupt").invoke(data)
+                    && data.getClass().getField("ticks").get(data) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect completed profile", failure);
+        }
+    }
+
     public static boolean nativeScreen(Object screen, String name) {
         String expected = switch (name) {
             case "ae2-analyser", "ae2-color-return" -> "GuiAnalyser";

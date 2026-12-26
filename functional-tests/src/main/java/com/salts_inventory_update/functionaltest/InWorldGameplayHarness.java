@@ -8028,6 +8028,24 @@ public final class InWorldGameplayHarness {
                 add("ae2-color-return", () -> nativeClick(84, 75),
                         () -> AeNetworkFixture.nativeScreen(nativeScreen(), "ae2-color-return"), () -> capture("ae2-color-return"), 5);
             }
+            if (id.equals(AeNetworkFixture.PROFILER)) {
+                for (boolean start : List.of(true, false)) {
+                    String action = start ? "ae2-profile-start" : "ae2-profile-abort";
+                    add(action, () -> nativeClick(start ? 44 : 160, 106),
+                            () -> AeNetworkFixture.nativeScreen(nativeScreen(), name), () -> {}, 6);
+                    add(action + "-authority", () -> server(AeNetworkFixture::profiling),
+                            InWorldGameplayHarness::taskDone, () -> check(action + "-authority",
+                                    Boolean.valueOf(start).equals(task.join()) && !AeNetworkFixture.receivedProfile()), 3);
+                }
+                add("ae2-profile-duration", () -> {
+                    nativeClick(99, 25);
+                    AeNetworkFixture.duration(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
+                }, () -> AeNetworkFixture.nativeScreen(nativeScreen(), name), () -> capture("ae2-profile-duration"), 6);
+                add("ae2-profile-finish", () -> nativeClick(44, 106), AeNetworkFixture::receivedProfile,
+                        () -> check("ae2-profile-result", sessions().isEmpty() && AeNetworkFixture.nativeScreen(nativeScreen(), name)), 6);
+                add("ae2-profile-idle", () -> server(AeNetworkFixture::profiling), InWorldGameplayHarness::taskDone,
+                        () -> check("ae2-profile-idle", Boolean.FALSE.equals(task.join())), 3);
+            }
             add(name + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
             add(name + "-server", () -> server(() -> player().containerMenu == player().inventoryMenu),

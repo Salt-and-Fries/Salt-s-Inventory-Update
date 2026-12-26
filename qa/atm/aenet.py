@@ -55,6 +55,7 @@ def actions(version):
     if "ae2-analyser" in items(version):
         frames["ae2-scan-world"] = ""
     if version in ANALYSER_VERSIONS:
+        frames["ae2-profile-duration"] = SCREENS[PROFILER]
         frames["ae2-color"] = DIAGNOSTICS + "sub.GuiColorConfig"
         frames["ae2-color-return"] = SCREENS[ANALYSER]
         frames["ae2-stick-linked"] = frames["ae2-radio-infinity_card-install"]
@@ -71,6 +72,8 @@ def checks(version):
     if "ae2-analyser" in items(version):
         required.add("ae2-scan-linked")
     if version in ANALYSER_VERSIONS:
+        required.update({"ae2-profile-start-authority", "ae2-profile-abort-authority",
+                         "ae2-profile-result", "ae2-profile-idle"})
         required.update({"ae2-stick-tooltip", "ae2-stick-authority", "ae2-stick-native", "ae2-stick-persisted"})
     if version == "1.21.1":
         required.add("ae2-stick-fuzzy-search")

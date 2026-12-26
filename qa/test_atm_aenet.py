@@ -176,6 +176,9 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual("ae2-scan-world" in aenet.actions(version), "ae2-analyser" in aenet.items(version))
                 self.assertEqual("ae2-scan-linked" in aenet.checks(version), "ae2-analyser" in aenet.items(version))
                 self.assertEqual("ae2-profiler" in aenet.items(version), version in {"1.21.1", "26.1.2"})
+                self.assertEqual("ae2-profile-duration" in aenet.actions(version), "ae2-profiler" in aenet.items(version))
+                for phase in ("start-authority", "abort-authority", "result", "idle"):
+                    self.assertEqual("ae2-profile-" + phase in aenet.checks(version), "ae2-profiler" in aenet.items(version))
                 self.assertEqual("ae2-color" in aenet.actions(version), version in {"1.21.1", "26.1.2"})
                 self.assertTrue(all(len(item["sha512"]) == 128 for item in receipt["files"]))
 
