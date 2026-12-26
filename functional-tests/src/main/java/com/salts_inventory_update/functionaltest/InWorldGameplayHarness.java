@@ -73,6 +73,7 @@ import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.CreateLogistics;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
@@ -5876,7 +5877,11 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-toolbox")) flyToolbox();
         if (label.equals("fly-cannon")) flyCannon();
         if (label.equals("fly-categories")) flyCategories();
-        if (SCENARIO.equals("create") && label.equals("fly-request")) CreateProbe.requester();
+        if (SCENARIO.equals("create")) {
+            if (label.equals("fly-request")) CreateProbe.requester();
+            if (label.equals("fly-stock")) CreateProbe.stock(position);
+            if (label.equals("fly-frog") || label.equals("fly-post")) CreateProbe.parcels(label);
+        }
         if (label.equals("fly-frog") || label.equals("fly-post")) flyAddress(label);
         if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
         if(label.equals("ae2-sky_stone_chest")) {
@@ -9056,6 +9061,87 @@ public final class InWorldGameplayHarness {
             address("fly-request");
             add("fly-request-policy", () -> flyButton("allowPartial"), () -> true,
                 () -> capture("fly-request-policy"), 5);
+        }
+
+        static void parcels(String label) {
+            var parcel = (net.minecraft.world.item.Item) registryValue("ITEM", "create:cardboard_package_10x12");
+            addTankInventory(label);
+            add(label + "-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 8));
+                player().getInventory().setItem(10, new ItemStack(parcel));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 8
+                    && mc.player.getInventory().getItem(10).is(parcel), () -> {}, 6);
+            add(label + "-ordinary", () -> pickPlayer(9), () -> carried() == 8, () -> {}, 5);
+            add(label + "-reject", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carried() == 8 && !currentSession().menu().getSlot(0).hasItem(), () -> {}, 5);
+            add(label + "-return", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).getCount() == 8, () -> {}, 5);
+            add(label + "-parcel", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            for (boolean inserted : List.of(true, false)) {
+                String action = label + (inserted ? "-insert" : "-withdraw");
+                add(action, () -> clickSlot(0, left()), () -> carried() == (inserted ? 0 : 1)
+                        && currentSession().menu().getSlot(0).getItem().is(parcel) == inserted,
+                    () -> { if (inserted) capture(action); }, 5);
+                if (!inserted) add(label + "-store", () -> pickPlayer(10), () -> carried() == 0, () -> {}, 5);
+                add(action + "-authority", () -> server(() -> {
+                    var menu = serverMenu();
+                    return menu.getSlot(0).getItem().is(parcel) == inserted && menu.getCarried().isEmpty()
+                        && player().getInventory().countItem(parcel) == (inserted ? 0 : 1)
+                        && player().getInventory().getItem(9).is(Items.IRON_INGOT)
+                        && player().getInventory().getItem(9).getCount() == 8;
+                }), InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
+
+        private static int displayedStock() {
+            var groups = (List<?>) field(flyScreen(), "displayedItems");
+            return groups == null ? 0 : groups.stream().mapToInt(group -> ((List<?>) group).size()).sum();
+        }
+
+        private static boolean basket(int requested) {
+            var items = (List<?>) field(flyScreen(), "itemsToOrder");
+            return items.size() == 1 && ((ItemStack) field(items.get(0), "stack")).is(Items.DIAMOND)
+                    && number(items.get(0), "count") == requested;
+        }
+
+        static void stock(java.util.function.Supplier<BlockPos> burner) {
+            add("fly-stock-network", () -> server(() -> {
+                CreateLogistics.attach(serverLevel(), burner.get(), player(),
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                return null;
+            }), () -> taskDone() && displayedStock() == 2, () -> capture("fly-stock-filled"), 10);
+            add("fly-stock-search", () -> {
+                flyButton("searchBox");
+                CreativeInput.type(screen(), "diamond", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> "diamond".equals(call(field(flyScreen(), "searchBox"), "getValue"))
+                    && displayedStock() == 1, () -> capture("fly-stock-search"), 7);
+            var cell = new DesktopWindowBounds(26, 42, 8, 8);
+            add("fly-stock-order", () -> clickProjected(cell, -1), () -> basket(1), () -> {}, 6);
+            add("fly-stock-adjust", () -> {
+                var point = projectedPoint(cell, -1);
+                hudPointerAt(point[0], point[1]);
+                for (int i = 0; i < 4; i++) scroll(point[0], point[1], 1);
+            }, () -> basket(5), () -> {}, 6);
+            address("fly-stock");
+            add("fly-stock-submit", () -> {
+                int footer = number(flyScreen(), "windowHeight") - 39;
+                clickProjected(new DesktopWindowBounds(143, footer, 78, 18), -1);
+            }, () -> ((List<?>) field(flyScreen(), "itemsToOrder")).isEmpty(),
+                () -> capture("fly-stock-sent"), 24);
+            add("fly-stock-authority", () -> server(() -> {
+                var level = serverLevel();
+                var chest = CreateLogistics.source(level, burner.get());
+                var machine = level.getBlockEntity(CreateLogistics.machine(burner.get()));
+                var box = (ItemStack) field(machine, "heldBox");
+                if (box.isEmpty() || chest.countItem(Items.DIAMOND) != 11 || chest.countItem(Items.IRON_INGOT) != 8)
+                    return false;
+                var type = ClassFor("com.simibubi.create.content.logistics.box.PackageItem");
+                var contents = call(type, "getContents", box);
+                var first = (ItemStack) call(contents, "getStackInSlot", 0);
+                return DESTINATION.equals(call(type, "getAddress", box)) && first.is(Items.DIAMOND) && first.getCount() == 5;
+            }), InWorldGameplayHarness::taskDone, () -> check("fly-stock-package", Boolean.TRUE.equals(task.join())), 6);
         }
 
         static boolean requestSaved(Object requester) {

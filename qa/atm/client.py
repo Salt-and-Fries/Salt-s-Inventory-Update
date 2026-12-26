@@ -1110,6 +1110,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
         if scenario == "create":
+            for label in ("fly-post", "fly-frog"):
+                required.update(label + "-" + role for role in ("reject", "insert-server", "withdraw-server"))
+                frames.add(label + "-insert")
+            required.update({"fly-stock-network", "fly-stock-search", "fly-stock-order", "fly-stock-adjust",
+                             "fly-stock-submit", "fly-stock-package"})
+            frames.update({"fly-stock-filled", "fly-stock-search", "fly-stock-address", "fly-stock-sent"})
             required.update({"fly-request-server", "fly-request-amount", "fly-request-saved", "fly-package-saved",
                              "fly-controller-server", "fly-controller-saved", "fly-attribute-server",
                              "fly-attribute-rule-server", "fly-attribute-clear-server"})
