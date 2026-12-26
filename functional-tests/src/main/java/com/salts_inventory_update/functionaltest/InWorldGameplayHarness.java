@@ -9086,6 +9086,20 @@ public final class InWorldGameplayHarness {
         for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
     }
 
+    private static void flyJeiStartup() {
+        Object loader = call(ClassFor("net.fabricmc.loader.api.FabricLoader"), "getInstance");
+        var clients = (List<?>) call(loader, "getEntrypointContainers", "client", ClassFor("net.fabricmc.api.ClientModInitializer"));
+        var order = clients.stream().map(container -> call(call(call(container, "getProvider"), "getMetadata"), "getId")).toList();
+        check("fly-jei-first", order.indexOf("jei") >= 0 && order.indexOf("jei") < order.indexOf("create"));
+        var binding = FlyPonder.DRAGONS.binding();
+        var mapping = ClassFor("net.minecraft.client.KeyMapping");
+        call(mapping, "resetMapping");
+        call(mapping, "resetMapping");
+        var keys = Arrays.asList((Object[]) field(mc.options, "keyMappings"));
+        check("fly-ponder-singleton", Collections.frequency(keys, binding) == 1
+                && ((Map<?, ?>) field(mapping, "ALL")).get(call(binding, "getName")) == binding);
+    }
+
     private static void flyPonder(FlyPonder scene) {
         boolean toolbox = SCENARIO.equals("fly") || SCENARIO.equals("create");
         boolean catalog = !toolbox && scene == FlyPonder.FLY_PRESS;
@@ -10821,6 +10835,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
+            if (SCENARIO.equals("flycolor") && VersionInfo.MINECRAFT_VERSION.equals("1.21.11"))
+                add("fly-startup", InWorldGameplayHarness::flyJeiStartup, () -> true, () -> {}, 1);
             add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 8);
             flyPonder(FlyPonder.FLY_PRESS);

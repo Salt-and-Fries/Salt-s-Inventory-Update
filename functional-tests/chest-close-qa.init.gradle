@@ -240,6 +240,9 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             // Match the original Fabric AE2 fixture and Loader 0.19.5's release
             // order. ExtendedAE 1.0.2 needs WTLib's universal terminal first.
             if (loader == 'fabric' && fullScenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
+            // Reproduce a JEI-first startup without changing any mod entrypoint.
+            if (loader == 'fabric' && fullScenario == 'flycolor' && mc == '1.21.11')
+                systemProperty('fabric.debug.loadLate', 'create,create_dragons_plus')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
             if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             if (loader != 'fabric') {

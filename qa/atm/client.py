@@ -1157,6 +1157,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "aetherii-loaded-server", "aetherii-stored-server"})
     elif scenario in createfly.PAGES:
         menus = set()
+        if scenario == "flycolor" and mc == "1.21.11":
+            required.update(("fly-jei-first", "fly-ponder-singleton"))
         if scenario == "flyjei":
             frames.update(("fly-drain", "fly-goggles"))
             required.update(("fly-drain-apply", "fly-drain-server", "fly-goggles-equip", "fly-goggles-leave", "fly-goggles-server"))
