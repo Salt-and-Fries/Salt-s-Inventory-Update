@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -27,6 +29,48 @@ public final class CataclysmFixture {
     private static Item item(String key) {
         var items = BuiltInRegistries.ITEM;
         return items.stream().filter(i -> key.equals(String.valueOf(items.getKey(i)))).findFirst().orElseThrow();
+    }
+
+    /** Keep the publisher in charge of tracking and removing the boss bar. */
+    public static final class Encounter {
+        private volatile int id = -1;
+
+        public void start(ServerPlayer player, ServerLevel level, java.util.function.Consumer<String> command) {
+            command.accept("difficulty easy");
+            var types = BuiltInRegistries.ENTITY_TYPE;
+            var type = types.stream().filter(t -> "cataclysm:ignis".equals(String.valueOf(types.getKey(t))))
+                    .findFirst().orElseThrow();
+            try {
+                var boss = (Mob) Class.forName("com.github.L_Ender.cataclysm.entity.AnimationMonster.BossMonsters.Ignis_Entity")
+                        .getConstructor(EntityType.class, Level.class).newInstance(type, level);
+                boss.setPos(player.getX() + 6, player.getY(), player.getZ());
+                boss.setNoAi(true);
+                boss.setHealth(boss.getMaxHealth() * 0.75f);
+                player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(item("cataclysm:ignitium_helmet")));
+                if (!level.addFreshEntity(boss)) throw new IllegalStateException("Could not summon Ignis");
+                id = boss.getId();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot prepare Ignis", error);
+            }
+        }
+
+        public boolean visible(Player player, Level level) {
+            return level.getEntity(id) instanceof Mob boss && boss.isAlive() && boss.getHealth() < boss.getMaxHealth()
+                    && "cataclysm:ignitium_helmet".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(
+                            player.getItemBySlot(EquipmentSlot.HEAD).getItem())));
+        }
+
+        public void end(ServerPlayer player, ServerLevel level, java.util.function.Consumer<String> command) {
+            var boss = level.getEntity(id);
+            if (boss == null) throw new IllegalStateException("Lost Ignis before cleanup");
+            boss.discard();
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            command.accept("difficulty peaceful");
+        }
+
+        public boolean gone(Player player, Level level) {
+            return level.getEntity(id) == null && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        }
     }
 
     public static int spawn(ServerPlayer player, ServerLevel level, BlockPos pos) {

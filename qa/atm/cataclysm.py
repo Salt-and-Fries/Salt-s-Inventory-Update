@@ -5,8 +5,8 @@ PROFILES = ("1.20.1", "1.21.1")
 BLOCKS = {"fusion-anvil": "cataclysm:mechanical_fusion_anvil"}
 STATES = {"fusion-invalid", "fusion-ready", "fusion-taken"}
 PET = "ministrosity"
-FRAMES = set(BLOCKS) | STATES | {PET, "fusion-anvil-player"}
-CHECKS = {"fusion-anvil-captured-session", "fusion-anvil-route", "fusion-anvil-session-closed",
+FRAMES = set(BLOCKS) | STATES | {PET, "fusion-anvil-player", "ignis-hud", "ignis-gear", "ignis-clear"}
+CHECKS = {"ignis-summon", "ignis-gear", "ignis-remove", "fusion-anvil-captured-session", "fusion-anvil-route", "fusion-anvil-session-closed",
           "fusion-anvil-inventory", "fusion-paid-server", "ministrosity-route", "ministrosity-transferred", "ministrosity-removed"}
 FORGE = [
     curios.pin(551586, "L_Enders_Cataclysm-3.31.jar", (8246047, 73916104,

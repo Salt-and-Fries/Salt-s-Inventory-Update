@@ -10474,6 +10474,26 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("cataclysm")) {
+            var encounter = new CataclysmFixture.Encounter();
+            add("ignis-summon", () -> {
+                closeWindows();
+                server(() -> {
+                    encounter.start(player(), serverLevel(player()), InWorldGameplayHarness::command);
+                    return null;
+                });
+            }, () -> taskDone() && nativeScreen() == null && encounter.visible(mc.player, mc.level),
+                    () -> capture("ignis-hud"), 20);
+            add("ignis-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && encounter.visible(mc.player, mc.level),
+                    () -> capture("ignis-gear"), 10);
+            add("ignis-remove", () -> {
+                closeWindows();
+                server(() -> {
+                    encounter.end(player(), serverLevel(player()), InWorldGameplayHarness::command);
+                    return null;
+                });
+            }, () -> taskDone() && nativeScreen() == null && encounter.gone(mc.player, mc.level),
+                    () -> capture("ignis-clear"), 12);
             entityInventory(CataclysmFixture.PET, "salts_inventory_compat:ministrosity",
                     () -> CataclysmFixture.spawn(player(), serverLevel(player()), origin),
                     CataclysmFixture::companion, 14, Items.DIAMOND, CataclysmFixture.CARGO, false, "native-gold-slots");

@@ -278,8 +278,22 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
-        if (plan.scenario.equals("cataclysm"))
+        if (plan.scenario.equals("cataclysm")) {
+            var encounter = new CataclysmFixture.Encounter();
+            java.util.function.Consumer<String> command = text -> {
+                var integrated = mc.getSingleplayerServer();
+                integrated.getCommands().performPrefixedCommand(
+                        integrated.createCommandSourceStack().withSuppressedOutput(), text);
+            };
+            steps.add(new Step("ignis-summon", () -> server(p -> encounter.start(p, Client.level(p), command)),
+                    () -> pending.isDone() && Client.screen(mc) == null && encounter.visible(mc.player, mc.level),
+                    20, () -> worldFrame("ignis-hud")));
+            inventory("ignis-gear", 10);
+            steps.add(new Step("ignis-remove", () -> server(p -> encounter.end(p, Client.level(p), command)),
+                    () -> pending.isDone() && Client.screen(mc) == null && encounter.gone(mc.player, mc.level),
+                    12, () -> worldFrame("ignis-clear")));
             mount(CataclysmFixture.PET, p -> CataclysmFixture.spawn(p, Client.level(p), origin), CataclysmFixture::companion, false);
+        }
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
             mount(mount.label, p -> mount.spawn(p, Client.level(p), origin, plan.minecraft), mount::open);
         if (plan.scenario.equals("jewelry")) jewelryGuide();
@@ -6384,6 +6398,12 @@ final class NativeReference {
         }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
     }
 
+    private void worldFrame(String name) {
+        frames.put(name, new Frame("", "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
     private void hostEffects(HostEffects effects) {
         java.util.function.Consumer<String> command = text -> {
             var integrated = mc.getSingleplayerServer();
@@ -6391,11 +6411,7 @@ final class NativeReference {
                     integrated.createCommandSourceStack().withSuppressedOutput(), text);
         };
         steps.add(new Step("host-effects-apply", () -> server(p -> effects.configure(p, command, true)),
-                () -> Client.screen(mc) == null && effects.matches(mc.player, true), 12, () -> {
-                    frames.put("host-effects-hud", new Frame("", "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
-                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                    saveFrame("host-effects-hud");
-                }));
+                () -> Client.screen(mc) == null && effects.matches(mc.player, true), 12, () -> worldFrame("host-effects-hud")));
         inventory("host-effects-inventory", 10);
         steps.add(new Step("host-effects-clear", () -> server(p -> {
             effects.configure(p, command, false);

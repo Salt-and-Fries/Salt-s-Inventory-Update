@@ -1706,6 +1706,11 @@ def verify(plan, expected, output):
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "cataclysm":
+        required["ignis-gear"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        for label in ("ignis-hud", "ignis-clear"):
+            required[label] = ""
+            if report["frames"][label]["screen"]:
+                raise RuntimeError("Expected unobstructed boss HUD for " + label)
         required[client.cataclysm.PET] = "com.github.L_Ender.cataclysm.client.gui.MinistrosityInventoryScreen"
         pet = report["frames"][client.cataclysm.PET]
         if pet["menu"] or pet["slots"] != 51:
