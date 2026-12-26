@@ -1,10 +1,12 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,12 +90,91 @@ public final class SmartFilterFixture {
         }
     }
 
+    private static Object field(Screen screen, String id) {
+        try {
+            var member = screen.getClass().getDeclaredField(id);
+            member.setAccessible(true);
+            return member.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing FTB control " + id, failure);
+        }
+    }
+
+    private static void click(Screen page, String version, AbstractWidget widget) {
+        if (widget == null || !widget.active || !widget.visible) throw new IllegalStateException("FTB control unavailable");
+        HostedInput.click(page, version, widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
+    }
+
+    private static void type(Screen screen, String version, String name, String text) {
+        var box = (EditBox) field(screen, name);
+        click(screen, version, box);
+        try {
+            CreativeInput.replace(screen, box, text, CreativeInput.classic(version));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot type into " + name, failure);
+        }
+    }
+
+    private static AbstractWidget diamond(Screen screen) {
+        try {
+            var stack = field(screen, "selectedWidget").getClass().getMethod("getStack");
+            for (var candidate : (List<?>) field(screen, "itemWidgets")) {
+                var widget = (AbstractWidget) candidate;
+                if (widget.visible && widget.active && ((ItemStack) stack.invoke(candidate)).is(Items.DIAMOND)) return widget;
+            }
+            return null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect FTB search results", failure);
+        }
+    }
+
+    private static final String NAME = "Gems";
+
+    /** Rename and select through FTB's own controls while the other hand keeps its JEI rule. */
+    public enum Main {
+        OPEN("fts-open-primary"), EDIT("fts-edit-name"), NAME_ENTRY("fts-name"), ENTER("fts-enter"),
+        ADD_RULE("fts-add-rule"), MATCH_ITEM("fts-match-item"), QUERY("fts-search"), SELECT("fts-select"),
+        PREVIEW("fts-primary-preview"), SAVE("fts-primary-save"), REOPEN("fts-primary-reopened"), CLOSE("fts-close-primary");
+
+        public final String label;
+        Main(String label) { this.label = label; }
+        public boolean capture() { return this == NAME_ENTRY || this == QUERY || this == REOPEN; }
+
+        public void run(Minecraft mc, Screen page, String version) {
+            switch (this) {
+                case OPEN, REOPEN -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                case EDIT -> click(page, version, (AbstractWidget) field(page, "titleEditBtn"));
+                case NAME_ENTRY -> type(page, version, "titleEditBox", NAME);
+                case ENTER -> CreativeInput.tap(page, InputConstants.KEY_RETURN, CreativeInput.classic(version));
+                case QUERY -> type(page, version, "searchField", "diamond");
+                case SELECT -> click(page, version, diamond(page));
+                case ADD_RULE, MATCH_ITEM, PREVIEW, SAVE, CLOSE -> {
+                    String key = this == ADD_RULE ? ADD : this == MATCH_ITEM ? MATCH : this == CLOSE ? CANCEL : DONE;
+                    click(page, key, (x, y) -> HostedInput.click(page, version, x, y));
+                }
+            }
+        }
+
+        public boolean ready(Screen page, Player player, Item filter) {
+            return switch (this) {
+                case OPEN, PREVIEW -> shown(page, false);
+                case EDIT, NAME_ENTRY -> shown(page, false) && ((EditBox) field(page, "titleEditBox")).visible;
+                case ENTER -> shown(page, false) && !((EditBox) field(page, "titleEditBox")).visible
+                        && field(page, "newTitle") instanceof Component title && NAME.equals(title.getString());
+                case ADD_RULE -> choices(page);
+                case MATCH_ITEM -> shown(page, true);
+                case QUERY -> shown(page, true) && diamond(page) != null;
+                case SELECT -> selected(page, Items.DIAMOND);
+                case SAVE, CLOSE -> page == null && saved(player, filter, true);
+                case REOPEN -> shown(page, false) && NAME.equals(page.getTitle().getString());
+            };
+        }
+    }
+
     public static boolean selected(Screen screen, Item item) {
         if (!shown(screen, true)) return false;
         try {
-            var selected = screen.getClass().getDeclaredField("selectedWidget");
-            selected.setAccessible(true);
-            var widget = selected.get(screen);
+            var widget = field(screen, "selectedWidget");
             return ((ItemStack) widget.getClass().getMethod("getStack").invoke(widget)).is(item);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("FTB has no selected item", failure);
@@ -101,6 +182,10 @@ public final class SmartFilterFixture {
     }
 
     public static boolean saved(Player player, Item filter) {
+        return saved(player, filter, false);
+    }
+
+    public static boolean saved(Player player, Item filter, boolean both) {
         var off = player.getOffhandItem();
         var main = player.getMainHandItem();
         var source = player.getInventory().getItem(9);
@@ -109,8 +194,11 @@ public final class SmartFilterFixture {
         try {
             var getter = filter.getClass().getMethod("getFilterString", ItemStack.class);
             String stored = (String) getter.invoke(null, off);
-            return stored.contains("emerald") && !stored.contains("diamond")
-                    && ItemStack.matches(main, new ItemStack(filter));
+            if (!stored.contains("emerald") || stored.contains("diamond") || NAME.equals(off.getHoverName().getString())) return false;
+            if (!both) return ItemStack.matches(main, new ItemStack(filter));
+            String primary = (String) getter.invoke(null, main);
+            return primary != null && primary.contains("diamond") && !primary.contains("emerald")
+                    && NAME.equals(main.getHoverName().getString());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read saved Smart Filter", failure);
         }

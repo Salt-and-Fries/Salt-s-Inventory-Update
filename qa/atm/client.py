@@ -1823,6 +1823,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})
         required.update({"quarry-mover-menu-type", "quarry-mover-moved-server"})
+        if loaded.get("ftbfiltersystem") != fts.PROFILES[mc][1]["ftbfiltersystem"]:
+            raise RuntimeError("Unexpected FTB Filter System release")
+        frames.update(fts.FRAMES)
+        required.update(fts.CHECKS)
         magnets.check_pack(loaded)
         frames.update(magnets.PACK_FRAMES | {"magnet-advanced-scale-3"})
         required.update(magnets.PACK_CHECKS | {"magnet-advanced-scale-2-visible", "magnet-advanced-scale-3-visible",

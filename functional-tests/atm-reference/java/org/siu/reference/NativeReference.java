@@ -545,6 +545,7 @@ final class NativeReference {
         // The original ATM11 pack can abort Creative population on Theurgy's
         // duplicate stack. Preserve independent block captures and still fail the run.
         if (plan.scenario.equals("atm11")) creativeSearch();
+        if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) filters();
         if (plan.scenario.equals("adastra")) astraFlight();
         if (plan.scenario.equals("theurgy")) {
             theurgyHud();
@@ -2336,6 +2337,14 @@ final class NativeReference {
             steps.add(new Step(label + "-finish", () -> filterClick(action),
                     () -> Client.screen(mc) == null && SmartFilterFixture.saved(mc.player, Client.item(item)), 9,
                     () -> server(p -> require(SmartFilterFixture.saved(p, Client.item(item)), "Original filter lost hand or selection"))));
+        }
+        for (var edit : SmartFilterFixture.Main.values()) {
+            steps.add(new Step(edit.label, () -> edit.run(mc, Client.screen(mc), plan.minecraft),
+                    () -> edit.ready(Client.screen(mc), mc.player, Client.item(item)), 8, () -> {
+                if (edit.capture()) captureStandalone(edit.label, item);
+                if (edit == SmartFilterFixture.Main.CLOSE)
+                    server(p -> require(SmartFilterFixture.saved(p, Client.item(item), true), "Filters crossed hands"));
+            }));
         }
     }
 

@@ -15,10 +15,11 @@ PROFILES = {
 }
 ITEM = "ftbfiltersystem:smart_filter"
 ROOT = "dev.ftb.mods.ftbfiltersystem.client.gui."
-SCREENS = {name: ROOT + ("ItemConfigScreen" if name in ("fts-item", "fts-ghost") else "FilterScreen")
-           for name in ("fts-main", "fts-options", "fts-item", "fts-ghost", "fts-preview", "fts-reopen")}
+SCREENS = {name: ROOT + ("ItemConfigScreen" if name in ("fts-item", "fts-ghost", "fts-search") else "FilterScreen")
+           for name in ("fts-main", "fts-options", "fts-item", "fts-ghost", "fts-preview", "fts-reopen",
+                        "fts-name", "fts-search", "fts-primary-reopened")}
 FRAMES = set(SCREENS)
-CHECKS = {"fts-native", "fts-jei-handler", "fts-committed", "fts-restored", "fts-cancelled", "fts-return"}
+CHECKS = {"fts-native", "fts-jei-handler", "fts-committed", "fts-restored", "fts-cancelled", "fts-return", "fts-both-hands"}
 
 
 def pins(version):

@@ -11946,6 +11946,7 @@ public final class InWorldGameplayHarness {
         addPackCreativeSearch();
         addPackMachines();
         if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
+        SmartFilterProbe.run();
     }
 
     private static void equipmentBrowser(boolean paired) {
@@ -19887,9 +19888,16 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(cancel ? "fts-cancelled" : "fts-committed",
                                 Boolean.TRUE.equals(task.join())), 6);
             }
+            for (var edit : SmartFilterFixture.Main.values()) {
+                add(edit.label, () -> edit.run(mc, page(), VersionInfo.MINECRAFT_VERSION),
+                        () -> sessions().isEmpty() && edit.ready(page(), mc.player, filter()),
+                        () -> { if (edit.capture()) capture(edit.label); }, 8);
+            }
+            add("fts-authority", () -> server(() -> SmartFilterFixture.saved(player(), filter(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("fts-both-hands", Boolean.TRUE.equals(task.join())), 6);
             add("fts-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> check("fts-return",
-                            SmartFilterFixture.saved(mc.player, filter()) && carried() == 0), 8);
+                            SmartFilterFixture.saved(mc.player, filter(), true) && carried() == 0), 8);
             add("fts-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 7);
         }
 
