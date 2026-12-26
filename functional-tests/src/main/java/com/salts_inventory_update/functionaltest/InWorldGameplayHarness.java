@@ -9188,6 +9188,23 @@ public final class InWorldGameplayHarness {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 1
                     && mc.player.getInventory().getItem(10).getCount() == cycle.fuelCount(), () -> {}, 6);
+            java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
+            Runnable toggle = () -> clickProjected(new DesktopWindowBounds(cycle.buttonX(), 34, 20, 18), -1);
+            add(label + "-grant", () -> server(() -> {
+                command(cycle.grant());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+            add(label + "-recipes", toggle, () -> book.get() != null && HostRecipeBook.recipe(book.get()) != null,
+                    () -> capture(label + "-recipes"), 6);
+            add(label + "-placed", () -> {
+                var button = HostRecipeBook.recipe(book.get());
+                clickAt(button.getX() + 10, button.getY() + 10);
+            }, () -> cycle.loaded(currentSession().menu()), () -> capture(label + "-placed"), 6);
+            add(label + "-placed-check", () -> server(() -> cycle.placed(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-recipe-server", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-hide-book", toggle, () -> book.get() == null, () -> {}, 4);
+            add(label + "-unload", () -> clickSlot(0, left()), () -> WearablesProbe.settled(1), () -> {}, 4);
+            add(label + "-return", () -> pickPlayer(9), () -> WearablesProbe.settled(0), () -> {}, 4);
             add(label + "-ingredient", () -> pickPlayer(9), () -> WearablesProbe.settled(1), () -> {}, 4);
             add(label + "-load", () -> clickSlot(0, left()),
                     () -> WearablesProbe.settled(0) && cycle.loaded(currentSession().menu()), () -> {}, 4);

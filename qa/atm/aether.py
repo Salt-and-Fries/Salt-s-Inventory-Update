@@ -4,7 +4,7 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1")
 BLOCKS = {"aether-" + key: "aether:" + key for key in ("altar", "freezer", "incubator")}
 CYCLES = {label + "-" + state: block for label, block in BLOCKS.items()
-          for state in ("burning", "advanced", "finished")}
+          for state in ("recipes", "placed", "burning", "advanced", "finished")}
 BOOK = "aether:book_of_lore"
 ITEMS = {"aether-lore": BOOK}
 PAGES = ("aether-lore-loaded", "aether-lore-next", "aether-lore-back")

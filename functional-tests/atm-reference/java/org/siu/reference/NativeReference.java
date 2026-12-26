@@ -3314,6 +3314,27 @@ final class NativeReference {
 
     private void aetherCycle(String name, String id) {
         var cycle = AetherFixture.Cycle.machine(id);
+        java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
+        Runnable toggle = () -> Client.click(containerScreen(), cycle.buttonX() + 10, 43);
+        steps.add(new Step(name + "-grant", () -> server(p -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(
+                integrated.createCommandSourceStack().withSuppressedOutput(), cycle.grant());
+        }), () -> pending.isDone(), 8, () -> {}));
+        steps.add(new Step(name + "-recipes", toggle,
+                () -> HostRecipeBook.open(book.get()) && HostRecipeBook.recipe(book.get()) != null,
+                6, () -> capture(name + "-recipes", id)));
+        steps.add(new Step(name + "-placed", () -> {
+            var button = HostRecipeBook.recipe(book.get());
+            Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
+        }, () -> cycle.loaded(mc.player.containerMenu), 6, () -> capture(name + "-placed", id)));
+        steps.add(new Step(name + "-recipe-server", () -> server(p -> require(cycle.placed(p, p.containerMenu),
+                "Unexpected Aether recipe placement at " + id)), () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step(name + "-hide-book", toggle, () -> !HostRecipeBook.open(book.get()), 4, () -> {}));
+        steps.add(new Step(name + "-unload", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
         steps.add(new Step(name + "-ingredient", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
         steps.add(new Step(name + "-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),

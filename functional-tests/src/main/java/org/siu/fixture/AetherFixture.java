@@ -21,14 +21,15 @@ public final class AetherFixture {
 
     /** Published recipes run on the server at normal tick speed. */
     public enum Cycle {
-        ALTAR("altar", "aether:blue_berry", "aether:ambrosium_shard", "aether:enchanted_berry"),
-        FREEZER("freezer", "minecraft:ice", "aether:icestone", "minecraft:packed_ice"),
-        INCUBATOR("incubator", "aether:blue_moa_egg", "aether:ambrosium_torch", null);
+        ALTAR("altar", "enchanted_berry_enchanting", "aether:blue_berry", "aether:ambrosium_shard", "aether:enchanted_berry"),
+        FREEZER("freezer", "packed_ice_freezing", "minecraft:ice", "aether:icestone", "minecraft:packed_ice"),
+        INCUBATOR("incubator", "blue_moa_incubation", "aether:blue_moa_egg", "aether:ambrosium_torch", null);
 
-        private final String block, input, fuel, output;
+        private final String block, recipe, input, fuel, output;
 
-        Cycle(String machine, String input, String fuel, String output) {
+        Cycle(String machine, String recipe, String input, String fuel, String output) {
             this.block = "aether:" + machine;
+            this.recipe = "aether:" + recipe;
             this.input = input;
             this.fuel = fuel;
             this.output = output;
@@ -40,6 +41,8 @@ public final class AetherFixture {
         }
 
         public int fuelCount() { return this == INCUBATOR ? 2 : 1; }
+        public String grant() { return "recipe give @a " + recipe; }
+        public int buttonX() { return this == INCUBATOR ? 37 : 20; }
 
         public void seed(ServerPlayer player, Function<String, Item> items) {
             player.getInventory().setItem(9, new ItemStack(items.apply(input)));
@@ -49,6 +52,12 @@ public final class AetherFixture {
 
         public boolean loaded(AbstractContainerMenu menu) {
             return one(menu.getSlot(0).getItem(), input);
+        }
+
+        public boolean placed(ServerPlayer player, AbstractContainerMenu menu) {
+            return loaded(menu) && menu.getSlot(1).getItem().isEmpty() && menu.getCarried().isEmpty()
+                && player.inventoryMenu.getCarried().isEmpty() && player.getInventory().getItem(9).isEmpty()
+                && player.getInventory().getItem(10).getCount() == fuelCount();
         }
 
         // The same public accessors drive the native flame, arrow and incubation meter.
