@@ -55,12 +55,13 @@ All the paired runs below passed. The desktop columns count recorded checks and 
 
 ### Repeat checks after the fixes
 
-At `5b26ff076` the desktop tests verified separate physical tackle slots, sorting, Shift-click, the private chest change, linked tablet write and automatic session release on tank removal. The 1.21.1 charge capture also shows the corrected “Charging Station” title. The Aquaculture-only test at `b9942ba71` exercised the same inventory steps on 26.2.
+The desktop tests verified separate physical tackle slots, sorting, Shift-click, the private chest change, linked tablet write and automatic session release on tank removal. Most runs used `5b26ff076`. The 1.21.1 charge capture also shows the corrected “Charging Station” title. On 1.21.11, `1cc64c347` passed and `eq-tackle_box-sorted` shows the spare hook in the first cell with the fitted hook still in the rod. The Aquaculture-only test at `b9942ba71` exercised the same inventory steps on 26.2.
 
 | Target | Desktop | Passed checks / frames |
 | --- | --- | --- |
 | Forge 1.20.1 | [51872864550](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872864550) | 113 / 19 |
 | NeoForge 1.21.1 | [51872867972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872867972) | 113 / 19 |
+| NeoForge 1.21.11 | [51873879069](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873879069) | 99 / 17 |
 | NeoForge 26.1.2 | [51872856885](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872856885) | 113 / 19 |
 | NeoForge 26.2 | [51872452398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872452398) | 41 / 8 |
 | NeoForge 26.3 | [51872860790](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872860790) | 99 / 17 |

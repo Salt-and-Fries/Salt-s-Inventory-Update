@@ -16,7 +16,9 @@ The original quick move returns the uninserted remainder. In vanilla a nonempty 
 
 An in-room opening omits the preview arrow. An opening from the preview keeps it outside the upper left corner. The window scales the original 32-pixel blue texture with the same four-pixel fixed edges, preserves the white caption, and uses SIU’s control positions and sprites. In 7.0.89 the native Back button sends `PlayerRequestedRoomUIPacket` to an empty server handler. The desktop requests a return from the authenticated session. The server records the originating block using the publisher’s player attachment. It checks the current room, dimension, block identity, reach and individual close before asking the same block to send its current preview.
 
-The publisher bakes the preview asynchronously. The client bridge installs the completed scene on the client thread. It releases the scene’s rendering buffers when a menu replaces the screen or the result arrives too late. Escape retains the publisher’s own cleanup.
+[The original keybinding timed out](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872961174) in the tiny room. The server sets both `CURRENT_ROOM_CODE` and `CURRENT_ROOM_DEBUG_INFO` on entry, but only the latter has a synchronization codec. The publisher's client checks only the former. The Compatibility client reads the synced room code when the direct value is absent, leaving the keybinding's dimension and feature checks intact. The reference fixture verifies the missing direct value and sends the publisher's isolated-menu packet with that same synchronized room identity. The SIU fixture uses the unbound key mapping via a temporary test key.
+
+The publisher bakes the preview asynchronously. Arrow and reset input waits until the camera exists. The client bridge installs the completed scene on the client thread. It releases the scene’s rendering buffers when a menu replaces the screen or the result arrives too late. Escape retains the publisher’s own cleanup.
 
 ## Evidence
 

@@ -8,6 +8,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
+import net.geforcemods.securitycraft.inventory.BlockPocketManagerMenu;
 import net.geforcemods.securitycraft.inventory.InventoryScannerMenu;
 import net.geforcemods.securitycraft.inventory.ItemContainer;
 import net.geforcemods.securitycraft.inventory.KeycardReaderMenu;
@@ -33,7 +34,10 @@ public final class SecurityCraftMenus implements DesktopMenuBindings.SlotAccess 
             for (var device : SecurityCraftDevice.values()) {
                 var type = NativeMenuSupport.type(device.id);
                 if (type == null || !BOUND.add(type)) continue;
-                NativeMenuSupport.bindNative(type, !device.handContainer(), SLOTS, null);
+                if (device == POCKET) {
+                    DesktopMenuBindings.register(type, SLOTS, true, null, null, POCKET_GESTURES);
+                    DesktopMenuBindings.registerStorage(type, SecurityCraftMenus::pocketStorage);
+                } else NativeMenuSupport.bindNative(type, !device.handContainer(), SLOTS, null);
                 if (device == BRIEFCASE) DesktopMenuBindings.registerStorage(type,
                         (menu, slot) -> slot.container instanceof ItemContainer);
                 if (device == READER) DeviceMessages.reader(type);
@@ -47,6 +51,21 @@ public final class SecurityCraftMenus implements DesktopMenuBindings.SlotAccess 
     @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
         return slot instanceof OwnerRestrictedSlot restricted && restricted.isGhostSlot();
     }
+
+    private static boolean pocketStorage(AbstractContainerMenu menu, Slot slot) {
+        return menu instanceof BlockPocketManagerMenu pocket && pocket.hasStorageModule
+                && slot.index >= 36 && slot.index < 92;
+    }
+
+    // Earlier releases wrap the grid in SlotItemHandler. Its placeholder container
+    // is shared across managers, so the block entity identifies the actual grid.
+    private static final DesktopMenuBindings.GesturePolicy POCKET_GESTURES = new DesktopMenuBindings.GesturePolicy() {
+        @Override public Object physicalOwner(AbstractContainerMenu menu, Slot slot) {
+            return pocketStorage(menu, slot) ? ((BlockPocketManagerMenu) menu).be : slot.container;
+        }
+        @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
+        @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot) { return false; }
+    };
 
     static void scanner(DesktopServerPayloadContext<AbstractContainerMenu> context, int index, Runnable action) {
         var player = context.player();

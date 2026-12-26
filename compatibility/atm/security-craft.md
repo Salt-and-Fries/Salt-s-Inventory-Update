@@ -54,7 +54,9 @@ Storage modules add ordinary physical cells to the scanner, trading station and 
 
 The 1.21.1 desktop run [51873137863](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873137863) at `9b63c5101` passed 239 checks and saved 29 frames. It installed a Storage Module on a paired scanner, sampled one diamond without consuming the three on the player, fitted a dyed lens, retrieved two gold ingots from the final confiscation cell and verified the transfer on the server. Changing ownership made the expanded scanner close.
 
-The original selector bevel was a three-sided extension of the old inventory frame. Leaving it inside the new window drew a disconnected outline. The same run's `sc-projector-active` and `sc-held-disguise_module-loaded` now show all three stair properties, both page arrows and the 3D preview inside one continuous frame. The disguise reopened with the changed facing.
+The original 1.21.1 fixture initially looked up the expected lens before item registration and timed out in [51873141364](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873141364). With the lookup deferred to gameplay, [51874016599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874016599) at `6ae3b7ae6` passed and saved 26 frames. The two `sc-storage-active` frames show the same ten sample cells, dyed lens, 27 confiscation cells and final item counts. The desktop keeps the full three-column storage bank beside the controls.
+
+The original selector bevel was a three-sided extension of the old inventory frame. Leaving it inside the new window drew a disconnected outline. The desktop run's `sc-projector-active` and `sc-held-disguise_module-loaded` now show all three stair properties, both page arrows and the 3D preview inside one continuous frame. The disguise reopened with the changed facing.
 
 ## Briefcase and passcode-protected cooking
 

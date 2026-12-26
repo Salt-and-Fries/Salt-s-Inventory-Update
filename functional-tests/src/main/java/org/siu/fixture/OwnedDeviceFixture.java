@@ -72,6 +72,18 @@ public final class OwnedDeviceFixture {
                 && stack.is(Items.GOLD_INGOT) && stack.getCount() == 2 && menu.getCarried().isEmpty();
     }
 
+    /** Sorting packs the walls into the first construction cell. Shift-click returns the same three. */
+    public static boolean walls(AbstractContainerMenu menu, Player player, MachineTransfer transfer, boolean returned) {
+        if (menu.slots.size() != 92 || !menu.getCarried().isEmpty()) return false;
+        var wall = transfer.item();
+        for (int i = 36; i < 92; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (i == 36 && !returned ? !stack.is(wall) || stack.getCount() != transfer.count() : !stack.isEmpty())
+                return false;
+        }
+        return player.getInventory().countItem(wall) == (returned ? transfer.count() : 0);
+    }
+
     public static boolean savedStairs(AbstractContainerMenu menu) {
         try {
             var state = (BlockState) menu.getClass().getMethod("getSavedState").invoke(menu);

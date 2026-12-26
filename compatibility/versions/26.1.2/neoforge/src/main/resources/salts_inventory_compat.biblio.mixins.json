@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "com.salts_inventory_update.compat.biblio.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixinextras": { "minVersion": "0.5.0" },
+  "mixins": ["BiblioTypewriterMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

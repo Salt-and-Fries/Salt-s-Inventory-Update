@@ -13,6 +13,9 @@ authors = "Salt"
 description = "${description}"
 
 [[mixins]]
+config = "${mod_id}.biblio.mixins.json"
+
+[[mixins]]
 config = "${mod_id}.sophisticated.mixins.json"
 
 [[mixins]]

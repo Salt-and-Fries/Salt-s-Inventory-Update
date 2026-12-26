@@ -7,13 +7,15 @@
 | Target | Enderthing | Ender Storage | Original | SIU |
 | --- | --- | --- | --- | --- |
 | Forge 1.20.1 | 1.4.6 | 2.11.0.188 | [51870463785](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870463785) | Pending |
-| NeoForge 1.21.1 | 1.5.3 | 2.13.0.191 | [51870453204](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870453204) | Pending |
-| NeoForge 1.21.11 | 1.9.1 | 2.14.0.194 | [51870467233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870467233) | Pending |
-| NeoForge 26.1.2 | 1.10.3 | — | [51869763934](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51869763934) | Pending |
-| NeoForge 26.2 | 1.11.2 | — | [51870316038](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870316038) | Pending |
+| NeoForge 1.21.1 | 1.5.3 | 2.13.0.191 | [51870453204](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870453204) | [51872954444](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872954444) |
+| NeoForge 1.21.11 | 1.9.1 | 2.14.0.194 | [51870467233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870467233) | [51873587149](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873587149) |
+| NeoForge 26.1.2 | 1.10.3 | — | [51869763934](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51869763934) | [51872950900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872950900) |
+| NeoForge 26.2 | 1.11.2 | — | [51870316038](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870316038) | [51873590843](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873590843) |
 | NeoForge 26.3 | 1.12.0 | — | [51870319410](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870319410) | Pending |
 
 The original captures use `6f6ffd7c1` on the 1.x versions, `1097dd487` on 26.1.2 and `d58f5a07b` on 26.2 and 26.3. These are focused integrated-server profiles with each publisher's real items and opening paths. Forge uses development mappings.
+
+The desktop profiles at `e3dbdd894` passed 88 checks on 1.21.1 and 59 on 26.1.2. At `bda33abab`, 1.21.11 passed 88 and 26.2 passed 59. At GUI scale 2 the 1.21.1 private pouch shows the owner in the caption, clear of its controls. On 1.21.11 the same passcode and sample occupy the original positions, with all four prompts readable. The 26.2 pack retains the first-cell seven-emerald stack and all 27 wells above the separate Inventory.
 
 ## Menus and state
 

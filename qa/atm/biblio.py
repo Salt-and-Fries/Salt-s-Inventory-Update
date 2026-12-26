@@ -77,8 +77,8 @@ class Forms:
                for path in ("big_book", "redstone_book", "typewriter_page", "clipboard", "stockroom_catalog",
                             "oak_fancy_sign", "typewriter")}
     SCREENS.update({"bc-oak_fancy_clock": "ClockScreen", "bc-trigger": "ClockTriggerEditScreen"})
-    FRAMES = set(SCREENS) | {"bc-typed"}
-    CHECKS = {label + "-return" for label in SCREENS} | {"bc-typed-server"}
+    FRAMES = set(SCREENS) | {"bc-typed", "bc-reopen"}
+    CHECKS = {label + "-return" for label in SCREENS} | {"bc-typed-server", "bc-output-server", "bc-balance-server"}
 
 
 EDITORS = Forms()

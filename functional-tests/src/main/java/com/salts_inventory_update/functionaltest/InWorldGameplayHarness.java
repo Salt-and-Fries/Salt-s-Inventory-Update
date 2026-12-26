@@ -11660,6 +11660,25 @@ public final class InWorldGameplayHarness {
                     () -> taskDone() && sessions().isEmpty(),
                     () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
         }
+        if (name.equals(OwnedDeviceFixture.WALLS)) {
+            add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
+                    () -> OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, false),
+                    () -> capture(name + "-sorted"), 7);
+            add(name + "-sorted-state", () -> server(() -> {
+                var menu = serverMenu();
+                return OwnedDeviceFixture.walls(menu, player(), transfer, false)
+                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(
+                                menu, menu.getSlot(36)) == field(menu, "be");
+            }),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-move", () -> {
+                var point = slotPoint(36);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && OwnedDeviceFixture.walls(currentSession().menu(), mc.player, transfer, true), () -> {}, 7);
+            add(name + "-moved-state", () -> server(() -> OwnedDeviceFixture.walls(serverMenu(), player(), transfer, true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (OwnedDeviceFixture.storage(name))
             add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
                     () -> taskDone() && sessions().isEmpty(),
@@ -15167,11 +15186,18 @@ public final class InWorldGameplayHarness {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", editor.id);
             add(label + "-supply", () -> server(() -> {
                 editor.prepare(player(), serverLevel(), origin, item);
+                if (editor == BiblioFixture.Editor.TYPEWRITER) {
+                    player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER, 2));
+                    player().inventoryMenu.broadcastFullState();
+                }
                 return null;
             }), () -> taskDone() && editor.ready(mc, origin, item), () -> {}, 8);
-            if (editor == BiblioFixture.Editor.TYPEWRITER)
+            if (editor == BiblioFixture.Editor.TYPEWRITER) {
+                add(label + "-first-sheet", () -> editor.use(mc, origin),
+                        () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 10);
                 add(label + "-paper", () -> editor.use(mc, origin),
                         () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 10);
+            }
             add(label + "-open", () -> editor.use(mc, origin),
                     () -> standalone() && editor.shown(nativeScreen(), VersionInfo.MINECRAFT_VERSION),
                     () -> capture(label), 10);
@@ -15199,11 +15225,38 @@ public final class InWorldGameplayHarness {
             }
             add(label + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                     () -> check(label + "-return", standalone()), 7);
-            if (editor == BiblioFixture.Editor.TYPEWRITER)
-                add("bc-save", () -> server(() -> {
-                    var page = call(serverLevel().getBlockEntity(origin), "getPage");
-                    return ((List<?>) call(page, "lines")).get(0);
-                }), InWorldGameplayHarness::taskDone, () -> check("bc-typed-server", "Library".equals(task.join())), 6);
+            if (editor == BiblioFixture.Editor.TYPEWRITER) finishPage(editor);
+        }
+
+        static ItemStack tray(Object writer, int slot) { return (ItemStack) call(writer, "getItem", slot); }
+
+        static void finishPage(BiblioFixture.Editor editor) {
+            var pageItem = (net.minecraft.world.item.Item) registryValue("ITEM", "bibliocraft:typewriter_page");
+            add("bc-save", () -> server(() -> {
+                var writer = serverLevel().getBlockEntity(origin);
+                var page = call(writer, "getPage");
+                return List.of(((List<?>) call(page, "lines")).get(0), tray(writer, 0).getCount());
+            }), InWorldGameplayHarness::taskDone, () -> check("bc-typed-server", List.of("Library", 2).equals(task.join())), 6);
+            add("bc-reopen", () -> editor.use(mc, origin),
+                    () -> standalone() && editor.shown(nativeScreen(), VersionInfo.MINECRAFT_VERSION)
+                            && "Library".equals(field(nativeScreen(), "currentLine")), () -> capture("bc-reopen"), 8);
+            add("bc-finish", () -> {
+                for (int i = 0; i < 14; i++) {
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(nativeScreen(), "keyPressed", 257, 0, 0);
+                    else call(nativeScreen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 257, 0, 0));
+                }
+            }, () -> nativeScreen() == null && tray(mc.level.getBlockEntity(origin), 1).is(pageItem), () -> {}, 8);
+            add("bc-output", () -> server(() -> {
+                var writer = serverLevel().getBlockEntity(origin);
+                return tray(writer, 0).getCount() == 1 && tray(writer, 1).is(pageItem);
+            }), InWorldGameplayHarness::taskDone, () -> check("bc-output-server", Boolean.TRUE.equals(task.join())), 6);
+            add("bc-collect", () -> editor.use(mc, origin), () -> standalone() && nativeScreen() == null
+                    && mc.player.getInventory().countItem(pageItem) == 1, () -> {}, 9);
+            add("bc-balance", () -> server(() -> {
+                var writer = serverLevel().getBlockEntity(origin);
+                return tray(writer, 0).is(Items.PAPER) && tray(writer, 0).getCount() == 1 && tray(writer, 1).isEmpty()
+                        && player().getInventory().countItem(pageItem) == 1 && player().getInventory().countItem(Items.PAPER) == 0;
+            }), InWorldGameplayHarness::taskDone, () -> check("bc-balance-server", Boolean.TRUE.equals(task.join())), 6);
         }
 
         static void layout(String label, String type, int expectedSlots) {
@@ -15920,7 +15973,7 @@ public final class InWorldGameplayHarness {
                         () -> checkNativeCells(name, route.menu, "native-slots"), 9);
                 add(name + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                }, () -> windowKind("INVENTORY") != null && opened(), () -> {}, 7);
+                }, () -> windowKind("INVENTORY") != null && singleNativeWindow(), () -> {}, 7);
                 if (route == EnderLink.PACK) {
                     add(name + "-lock", () -> server(() ->
                             com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
