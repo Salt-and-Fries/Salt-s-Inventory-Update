@@ -25045,6 +25045,51 @@ public final class InWorldGameplayHarness {
             return l;
         }
 
+        private static void captureEmptyBrowser(String label) {
+            Object browser = OverlayProbe.browser();
+            int slot = (int) field(InventoryDesktopScreen.class, "SLOT_SIZE");
+            int x = (int) call(screen(), "jeiGridX", browser) - 1
+                + slot * (int) field(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS") / 2;
+            int y = (int) call(screen(), "jeiGridY", browser) - 1
+                + slot * (int) field(InventoryDesktopScreen.class, "JEI_GRID_ROWS") / 2;
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = (double) image.getWidth() / width;
+                    int plate = image.getRGB((int) ((x - 42.5) * scale), (int) ((y + .5) * scale));
+                    double base = luminance(plate) + .05;
+                    int strokes = 0, other = 0;
+                    // A legible centered line needs foreground strokes and an unobstructed plate.
+                    for (int dy = -9; dy < 9; dy++) for (int dx = -40; dx < 40; dx++) {
+                        int pixel = image.getRGB((int) ((x + dx + .5) * scale), (int) ((y + dy + .5) * scale));
+                        if (pixel == plate) continue;
+                        double ink = luminance(pixel) + .05;
+                        if (Math.abs(dy) <= 5 && Math.max(base, ink) / Math.min(base, ink) >= 4.5) strokes++;
+                        else other++;
+                    }
+                    record(label + "-contrast", strokes >= 40 && other < 12 ? "PASS" : "FAIL",
+                        strokes + " high-contrast glyph pixels, " + other + " remaining non-background pixels");
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot inspect empty recipe browser", failure);
+                }
+            });
+            capture(label);
+        }
+
+        private void emptyBrowser(String theme, int shader) {
+            if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) return;
+            String label = "darkmode-empty-" + theme;
+            add(label + "-open", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> OverlayProbe.browser() != null, () -> {}, 8);
+            add(label + "-favorites", () -> OverlayProbe.select(true), () -> active(shader)
+                    && OverlayProbe.selected(true)
+                    && ((List<?>) call(screen(), "jeiVisibleEntries", OverlayProbe.browser())).isEmpty(),
+                () -> captureEmptyBrowser(label), 8);
+            add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> OverlayProbe.browser() == null && active(shader) && aligned(), () -> {}, 6);
+        }
+
         private void captureTheme(String label) {
             var layout = call(screen(), "titleBarLayout", inventory());
             var close = ((List<?>) call(layout, "controls")).stream()
@@ -25126,6 +25171,7 @@ public final class InWorldGameplayHarness {
                 check("darkmode-hover", (boolean) call(widget(), "isHoveredOrFocused"));
                 captureTheme("darkmode-dark");
             }, 8);
+            emptyBrowser("dark", 1);
             add("darkmode-secondary", () -> {
                 mouse("mouseClicked", x(), y(), right(), 0, 0);
                 mouse("mouseReleased", x(), y(), right(), 0, 0);
@@ -25142,6 +25188,7 @@ public final class InWorldGameplayHarness {
                 check("darkmode-reset", active(0) && saved(0));
                 captureTheme("darkmode-light");
             }, 14);
+            emptyBrowser("light", 0);
             add("darkmode-drag", () -> {
                 oldX = x();
                 oldY = y();

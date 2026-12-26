@@ -148,7 +148,10 @@ def prepare(profile, directory, *, reference=False):
             expected.update(modules)
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
-        desktop_catalog = not reference and scenario in ("security", "wearables") and version in ("1.21.1", "26.1.2")
+        desktop_catalog = not reference and (
+            (scenario in ("security", "wearables") and version in ("1.21.1", "26.1.2"))
+            or (scenario == "darkmode" and version == "1.21.1")
+        )
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
         if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (not reference and scenario in ("dire", "railfilters"))):
@@ -1322,6 +1325,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "carving-narrow-search", "carving-resize-open", "carving-resize-balance"})
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
         if scenario == "darkmode":
+            if mc == "1.21.1" and loader == "neoforge":
+                for theme in ("dark", "light"):
+                    label = "darkmode-empty-" + theme
+                    frames.add(label)
+                    required.update({label + "-favorites", label + "-contrast", label + "-close"})
             if mc == "1.20.1":
                 required.add("darkmode-always-visible")
             else:

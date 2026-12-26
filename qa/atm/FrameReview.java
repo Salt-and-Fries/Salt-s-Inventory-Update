@@ -282,13 +282,22 @@ class FrameReview {
     }
 
     static String readout(BufferedImage a, BufferedImage b, int x, int y, int width, Shift shift) {
-        int nativeInk = 0, lightInk = 0;
+        int changed = 0, lightened = 0, before = 0, after = 0;
         for (int r = y; r < y + 16; r++) for (int c = x; c < x + width; c++) {
-            if ((a.getRGB(c, r) & 0xffffff) != 0x303030) continue;
-            nativeInk++;
-            if ((b.getRGB(c + shift.dx, r + shift.dy) & 0xffffff) == 0xdfdbe3) lightInk++;
+            int from = a.getRGB(c, r) & 0xffffff;
+            int to = b.getRGB(c + shift.dx, r + shift.dy) & 0xffffff;
+            if (from == to) continue;
+            changed++;
+            // Count the observed contrast change. Font rendering can round a channel
+            // away from the requested color before the framebuffer is captured.
+            if ((from >> 16) <= 64 && (from >> 8 & 255) <= 64 && (from & 255) <= 64
+                    && (to >> 16) >= 192 && (to >> 8 & 255) >= 192 && (to & 255) >= 192) {
+                if (lightened++ == 0) { before = from; after = to; }
+            }
         }
-        return nativeInk == 0 ? " unchanged palette" : " lightened=" + lightInk + "/" + nativeInk;
+        if (changed == 0) return " unchanged";
+        return " lightened=" + lightened + "/" + changed
+            + (lightened == 0 ? "" : " sampled #%06x to #%06x".formatted(before, after));
     }
 
     static String compareOverlay(BufferedImage a, BufferedImage b) throws IOException {
