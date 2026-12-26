@@ -5855,7 +5855,7 @@ final class NativeReference {
         if (name.startsWith("loot-")) {
             steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
                 new LootrFixture().remember(mc.player.containerMenu);
-                require(LootrFixture.marked(mc.level, origin), "Missing client open marker " + name);
+                require(LootrFixture.marked(mc.level, origin, mc.player.getUUID()), "Missing client open marker " + name);
                 server(p -> require(LootrFixture.real(p.containerMenu) && LootrFixture.openers(Client.level(p), origin) == 1,
                     "Wrong active Lootr inventory or physical opener count " + name));
             }));

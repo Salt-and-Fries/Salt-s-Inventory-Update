@@ -20945,7 +20945,7 @@ public final class InWorldGameplayHarness {
             openers("first", true);
             add(name + "-authority", () -> server(() -> LootrFixture.real(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
                 check(name + "-menu", Boolean.TRUE.equals(task.join()));
-                check(name + "-client-marker", LootrFixture.marked(mc.level, origin));
+                check(name + "-client-marker", LootrFixture.marked(mc.level, origin, mc.player.getUUID()));
                 snapshot.remember(currentSession().menu());
                 playerSlot = 9;
                 while (playerSlot < 36 && mc.player.inventoryMenu.getSlot(playerSlot).hasItem()) playerSlot++;
@@ -20963,14 +20963,22 @@ public final class InWorldGameplayHarness {
                 activeSession = sessions().get(sessions().size() - 1);
                 activeWindow = windowSession(activeSession.sessionId());
                 check(name + "-reopen", activeWindow != null && snapshot.persisted(currentSession().menu())
-                    && LootrFixture.marked(mc.level, origin));
+                    && LootrFixture.marked(mc.level, origin, mc.player.getUUID()));
                 capture(name + "-reopened");
             }, 12);
             openers("reopen", true);
-            add(name + "-persist", () -> server(() -> LootrFixture.real(serverMenu()) && snapshot.persisted(serverMenu())
-                    && player().inventoryMenu.getCarried().isEmpty()
-                    && snapshot.matches(player().inventoryMenu.getSlot(playerSlot).getItem())),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-persisted", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-persist", () -> server(() -> {
+                var menu = serverMenu();
+                if (!LootrFixture.real(menu)) return "Not a player-specific container";
+                if (!player().inventoryMenu.getCarried().isEmpty()) return "Server cursor still occupied";
+                var stored = player().inventoryMenu.getSlot(playerSlot).getItem();
+                if (!snapshot.matches(stored)) return "Player slot " + playerSlot + " has " + stored;
+                return snapshot.mismatch(menu);
+            }), InWorldGameplayHarness::taskDone, () -> {
+                var mismatch = (String) task.join();
+                record(name + "-persisted", mismatch.isEmpty() ? "PASS" : "FAIL",
+                        mismatch.isEmpty() ? "Player and all 27 slots agree" : mismatch);
+            }, 6);
             add(name + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                 () -> check(name + "-session-closed", nativeScreen() == null && carried() == 0), 6);
             openers("reopen", false);

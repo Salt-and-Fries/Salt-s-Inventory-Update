@@ -404,8 +404,8 @@ def selection(mc, scenario):
     elif scenario == "lootr":
         from . import lootr
         files = [lootr.PINS[mc]["fabric"]]
-        if mc in ("1.21.1", "1.21.11"):
-            cloth = REFINED_ADDONS[mc][0] if mc == "1.21.1" else (
+        if mc in ("1.20.1", "1.21.1", "1.21.11"):
+            cloth = CLOTH_CONFIG if mc == "1.20.1" else REFINED_ADDONS[mc][0] if mc == "1.21.1" else (
                 "9s6osm5g", "H5PKdRcX", "cloth-config-21.11.169-fabric.jar",
                 "c3be6c1c8a94c69a888b5694e88dfece1e4512944bc32b7ca03f9ff0dbff056c"
                 "52794598348b661064e68443e973647db76536431c11322a9d66875105ae4d0d")

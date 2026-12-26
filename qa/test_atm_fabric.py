@@ -316,7 +316,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
                 elif profile.startswith("lootr-"):
                     mods = {"fabric-api", "fabricloader", "lootr"}
-                    if mc in ("1.21.1", "1.21.11"):
+                    if mc in ("1.20.1", "1.21.1", "1.21.11"):
                         mods.add("cloth-config")
                     self.assertEqual(set(expected), mods)
                     prefix = "lootr:lootr_" if mc.startswith("1.") else "lootr:"

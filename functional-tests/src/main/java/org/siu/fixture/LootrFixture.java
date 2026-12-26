@@ -56,8 +56,15 @@ public final class LootrFixture {
                 ? counter.getOpenerCount() : (int) result;
     }
 
-    public static boolean marked(Level level, BlockPos pos) {
-        return (boolean) read(level, pos, "isClientOpened", "opened");
+    public static boolean marked(Level level, BlockPos pos, java.util.UUID player) {
+        if ((boolean) read(level, pos, "isClientOpened", "opened")) return true;
+        // Legacy Lootr also selects the opened texture when this client
+        // is in the synced opener set. Other players' UUIDs do not count.
+        var owner = level.getBlockEntity(pos);
+        if (!legacy(owner)) return false;
+        try {
+            return ((java.util.Set<?>) owner.getClass().getMethod("getOpeners").invoke(owner)).contains(player);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
     public static boolean real(AbstractContainerMenu menu) {
@@ -82,8 +89,16 @@ public final class LootrFixture {
     public int first() { return first; }
     public boolean matches(ItemStack stack) { return ItemStack.matches(stack, contents.get(first)); }
     public boolean persisted(AbstractContainerMenu menu) {
-        for (int i = 0; i < 27; i++)
-            if (!ItemStack.matches(menu.getSlot(i).getItem(), i == first ? ItemStack.EMPTY : contents.get(i))) return false;
-        return true;
+        return mismatch(menu).isEmpty();
+    }
+
+    public String mismatch(AbstractContainerMenu menu) {
+        for (int i = 0; i < 27; i++) {
+            var expected = i == first ? ItemStack.EMPTY : contents.get(i);
+            var actual = menu.getSlot(i).getItem();
+            if (!ItemStack.matches(actual, expected))
+                return "Container slot " + i + " expected " + expected + ", got " + actual;
+        }
+        return "";
     }
 }
