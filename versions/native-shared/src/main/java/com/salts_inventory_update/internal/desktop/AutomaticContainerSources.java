@@ -3,6 +3,7 @@ package com.salts_inventory_update.internal.desktop;
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
+import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +22,38 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Session-owned sources inferred from native containers or explicitly supplied by an item opener. */
 public final class AutomaticContainerSources {
     private static final Map<AbstractContainerMenu, Source> SOURCES = Collections.synchronizedMap(new WeakHashMap<>());
-    private record Equipment(String key, Supplier<ItemStack> current, DesktopExternalItemSources.Lease lease) { }
+    private static final class Equipment implements AutoCloseable {
+        final String key;
+        final Supplier<ItemStack> current;
+        final DesktopExternalItemSources.Lease lease;
+        boolean invalid;
+        boolean closed;
+
+        Equipment(String key, Supplier<ItemStack> current, DesktopExternalItemSources.Lease lease) {
+            this.key = key;
+            this.current = current;
+            this.lease = lease;
+        }
+
+        ItemStack live(ItemStack expected) {
+            if (closed || invalid) return ItemStack.EMPTY;
+            try {
+                if (lease.isValid() && current.get() == expected) return expected;
+            } catch (RuntimeException failure) {
+                DesktopDiagnostics.report(DesktopDiagnostics.Level.ERROR, "desktop", "external-item-source",
+                        "Equipment source validation failed. Closing the menu.", failure);
+            }
+            // The publisher may search inventory again in removed(). Never revive a stale owner.
+            invalid = true;
+            return ItemStack.EMPTY;
+        }
+
+        @Override public void close() {
+            if (closed) return;
+            closed = true;
+            lease.close();
+        }
+    }
     private record Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing, Equipment equipment) {
         Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing) {
             this(owner, block, inventorySlot, backing, null);
@@ -31,11 +63,22 @@ public final class AutomaticContainerSources {
 
     private AutomaticContainerSources() { }
 
-    private static final class Opening {
+    private static final class Opening implements AutoCloseable {
+        final Opening previous = OPENING.get();
         final Source source;
         AbstractContainerMenu menu;
+        boolean transferred;
 
-        Opening(Source source) { this.source = source; }
+        Opening(Source source) {
+            this.source = source;
+            OPENING.set(this);
+        }
+
+        @Override public void close() {
+            if (previous == null) OPENING.remove();
+            else OPENING.set(previous);
+            if (!transferred && source.equipment() != null) source.equipment().close();
+        }
     }
 
     public static <T> T openFromItem(Player owner, ItemStack stack, T locked, java.util.function.Supplier<T> open) {
@@ -65,21 +108,15 @@ public final class AutomaticContainerSources {
     }
 
     private static <T> T open(Source source, Supplier<T> opener) {
-        Opening previous = OPENING.get();
-        Opening opening = new Opening(source);
-        OPENING.set(opening);
-        try {
+        try (var opening = new Opening(source)) {
             T result = opener.get();
             // Some use handlers return a transformed stack which the caller installs after openMenu.
             if (opening.menu != null && result instanceof ItemStack replacement && replacement != source.backing()) {
                 SOURCES.replace(opening.menu, source, new Source(source.owner(), null, source.inventorySlot(),
                         replacement, source.equipment()));
             }
+            opening.transferred = opening.menu != null;
             return result;
-        } finally {
-            if (previous == null) OPENING.remove();
-            else OPENING.set(previous);
-            if (opening.menu == null && source.equipment() != null) source.equipment().lease().close();
         }
     }
 
@@ -90,7 +127,7 @@ public final class AutomaticContainerSources {
         SOURCES.put(menu, opening.source);
         Equipment equipment = opening.source.equipment();
         return "automatic-item:" + owner.getUUID() + ":" + (equipment == null
-                ? opening.source.inventorySlot() : "equipment:" + equipment.key());
+                ? opening.source.inventorySlot() : "equipment:" + equipment.key);
     }
 
     public static int itemSlot(AbstractContainerMenu menu) {
@@ -178,10 +215,7 @@ public final class AutomaticContainerSources {
 
     private static ItemStack liveItem(Source source) {
         Equipment equipment = source.equipment();
-        if (equipment != null) {
-            return equipment.lease().isValid() && equipment.current().get() == source.backing()
-                    ? source.backing() : ItemStack.EMPTY;
-        }
+        if (equipment != null) return equipment.live(source.backing());
         if (source.inventorySlot() < 0) return ItemStack.EMPTY;
         ItemStack current = PhysicalPlayerInventory.get(source.owner()).getItem(source.inventorySlot());
         boolean matches = source.owner() instanceof ServerPlayer
@@ -227,7 +261,7 @@ public final class AutomaticContainerSources {
     public static void release(AbstractContainerMenu menu) {
         Source source = SOURCES.remove(menu);
         try {
-            if (source != null && source.equipment() != null) source.equipment().lease().close();
+            if (source != null && source.equipment() != null) source.equipment().close();
         } finally {
             AutomaticContainerSupport.release(menu);
         }

@@ -79,6 +79,8 @@ final class DesktopItemSourceLocksTest {
             assertFalse(AutomaticContainerSources.valid(station));
             assertFalse(filter.test(current[0]));
             assertFalse(filter.test(replacement));
+            current[0] = replacement;
+            assertFalse(filter.test(replacement), "A stale slot cannot be resurrected during native removal");
             assertEquals(0, releases.get());
         } finally {
             AutomaticContainerSources.release(nested);
@@ -107,6 +109,20 @@ final class DesktopItemSourceLocksTest {
                 DesktopExternalItemSources.open(owner, "station", () -> { throw failure; }, lease, () -> stack)));
         assertEquals(3, releases.get());
         assertNull(AutomaticContainerSources.bindOpeningItem(owner, menu(MenuType.CRAFTING)));
+        var failed = menu(MenuType.CRAFTING);
+        try {
+            assertSame(failure, assertThrows(IllegalArgumentException.class, () ->
+                    DesktopExternalItemSources.open(owner, "station", () -> stack, lease, () -> {
+                        assertNotNull(AutomaticContainerSources.bindOpeningItem(owner, failed));
+                        throw failure;
+                    })));
+            assertFalse(AutomaticContainerSources.valid(failed));
+            assertFalse(DesktopMenuBindings.itemSourceFilter(failed, s -> true).test(stack));
+            assertEquals(4, releases.get());
+        } finally {
+            AutomaticContainerSources.release(failed);
+        }
+        assertEquals(4, releases.get());
     }
 
     @Test
