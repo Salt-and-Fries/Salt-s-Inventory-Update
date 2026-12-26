@@ -8,7 +8,7 @@ ITEMS = {"bz-case": CASE}
 MENUS = {"bz-cocoon": "the_bumblezone:strict_9x2", "bz-flower": BLOCKS["bz-flower"], "bz-case": CASE}
 FRAMES = {"bz-cocoon-loaded", "bz-flower-tier", "bz-flower-selected", "bz-case-ready", "bz-case-reopen", "bz-case-empty"}
 CHECKS = {"bz-cocoon-server", "bz-cocoon-return", "bz-flower-server", "bz-case-controlled",
-          "bz-case-conserved", "bz-case-released"}
+          "bz-case-conserved", "bz-case-released", "bz-case-unlocked", "bz-case-invalidated"}
 
 FABRIC = {
     "1.20.1": [

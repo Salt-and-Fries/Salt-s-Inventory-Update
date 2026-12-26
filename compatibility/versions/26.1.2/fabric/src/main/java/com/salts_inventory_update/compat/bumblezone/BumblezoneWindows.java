@@ -62,6 +62,9 @@ public final class BumblezoneWindows {
                 },BumblezoneWindows::prepareBriefcaseSnapshot);
                 if(DesktopServerApi.findWindowHandler(type)==null)
                     DesktopServerApi.registerWindow(type,new com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler<AbstractContainerMenu,Void>(){
+                        // The native provider holds the live case stack. Let Core
+                        // bind that exact item and invalidate a detached copy.
+                        @Override public boolean usesNativeOpening(){return true;}
                         @Override public boolean supports(net.minecraft.server.level.ServerPlayer player,AbstractContainerMenu menu){
                             return menu.getClass().getName().equals("com.telepathicgrunt.the_bumblezone.menus.BuzzingBriefcaseMenu");
                         }

@@ -9309,6 +9309,15 @@ public final class InWorldGameplayHarness {
                     button(54, 21);
                 }, () -> BumblezoneFixture.tier(currentSession().menu()) > before[0],
                         () -> capture("bz-flower-tier"), 12);
+                var catalogs = new java.util.IdentityHashMap<Object, Boolean>();
+                int[] samples = new int[1];
+                add("bz-flower-idle", () -> {}, () -> {
+                    var owner = ClassFor("com.telepathicgrunt.the_bumblezone.client.screens.CrystallineFlowerScreen");
+                    var ids = (List<?>) field(owner, "enchantmentsAvailableSortedList");
+                    if (ids.isEmpty()) return false;
+                    catalogs.put(ids, true);
+                    return ++samples[0] >= 8;
+                }, () -> record("bz-flower-catalog", "INFO", "samples=" + samples[0] + ", lists=" + catalogs.size()), 1);
                 add("bz-flower-selected", () -> button(95, 55),
                         () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
                         () -> capture("bz-flower-selected"), 10);
@@ -9369,14 +9378,27 @@ public final class InWorldGameplayHarness {
             }
             add("bz-case-guard", () -> server(() ->
                     com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                    InWorldGameplayHarness::taskDone, () -> check("bz-case-controlled", Boolean.TRUE.equals(task.join())), 5);
+                    InWorldGameplayHarness::taskDone, () -> check("bz-case-controlled", Boolean.TRUE.equals(task.join())
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 5);
             add("bz-case-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 10);
+            add("bz-case-unlock", () -> server(() ->
+                    !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("bz-case-unlocked", Boolean.TRUE.equals(task.join())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 5);
             open("bz-case-reopen");
             add("bz-case-verify", () -> server(() -> BumblezoneFixture.Care.REPEAT.matches(player(), BumbleProbe::item)),
                     InWorldGameplayHarness::taskDone, () -> check("bz-case-conserved", Boolean.TRUE.equals(task.join())), 5);
             add("bz-case-empty", () -> button(16, 51), () -> caseHeld(0), () -> capture("bz-case-empty"), 10);
             add("bz-world", () -> server(() -> BumblezoneFixture.released(player(), serverLevel(player()), origin)),
                     InWorldGameplayHarness::taskDone, () -> check("bz-case-released", Boolean.TRUE.equals(task.join())), 5);
+            add("bz-case-swap", () -> server(() -> {
+                var p = player();
+                var old = p.getMainHandItem();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, old.copy());
+                return old != p.getMainHandItem() && ItemStack.matches(old, p.getMainHandItem());
+            }), () -> taskDone() && sessions().isEmpty(), () -> check("bz-case-invalidated",
+                    Boolean.TRUE.equals(task.join()) && caseHeld(0)
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 8);
             add("bz-case-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
         }
     }

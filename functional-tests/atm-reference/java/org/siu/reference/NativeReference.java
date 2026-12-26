@@ -3396,11 +3396,15 @@ final class NativeReference {
         bumbleOpen("bz-case-reopen");
         steps.add(new Step("bz-case-verify", () -> server(p -> require(BumblezoneFixture.Care.REPEAT.matches(p, Client::item),
                 "Care lost on reopen")), () -> pending.isDone(), 5, () -> {}));
-        steps.add(new Step("bz-case-release", () -> Client.click(containerScreen(), 16, 51), () -> bumbleHeld(0),
+        // The ordinary menu only syncs its hidden case slot. The hotbar copy
+        // refreshes when control returns to the player's own inventory.
+        steps.add(new Step("bz-case-release", () -> Client.click(containerScreen(), 16, 51),
+                () -> BumblezoneFixture.count(mc.player.containerMenu.getSlot(0).getItem()) == 0,
                 10, () -> capture("bz-case-empty", BumblezoneFixture.CASE)));
         steps.add(new Step("bz-world", () -> server(p -> require(BumblezoneFixture.released(p, Client.level(p), origin),
                 "Bee was not released intact")), () -> pending.isDone(), 5, () -> {}));
         close("bz-case-reopen", false);
+        steps.add(new Step("bz-case-hand", () -> {}, () -> bumbleHeld(0), 5, () -> {}));
     }
 
     private void aetherCloud() {
