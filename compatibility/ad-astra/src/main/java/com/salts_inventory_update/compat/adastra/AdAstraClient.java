@@ -36,14 +36,17 @@ public final class AdAstraClient {
             manager.registerReloadListener((ResourceManagerReloadListener)resources->COLORS.clear());
     }
     static final class State {
-        boolean configuring,virtualConfiguration;
+        boolean virtualConfiguration;
+        Object selectedPort;
         DesktopWindowBounds configuration;
         int drawerHeight;
         List<DesktopWindowBounds> drawerCells=List.of();
     }
     private record Template(AdAstraSpec spec) implements DesktopNativeTemplate<AbstractContainerMenu,State>,DesktopWindowPresentation {
         @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> c){return new State();}
-        @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){AdAstraScreenAccess.prepare(c.model(),spec);}
+        @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){
+            if (!spec.vehicle) c.state().selectedPort = AdAstraScreenAccess.prepare(c.model(), spec, c.state().selectedPort);
+        }
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu,State> c){
             return c.originalTitle().getString().isBlank()?Component.literal(spec.title):c.originalTitle();
         }
@@ -54,20 +57,19 @@ public final class AdAstraClient {
             var view=c.nativeView();var body=spec.body();
             var players=view.slots().stream().filter(DesktopNativeView.Slot::player).toList();
             var state=c.state();state.virtualConfiguration=players.isEmpty();
-            state.configuring=!spec.vehicle&&AdAstraScreenAccess.configuring(c.model());
             var nativeBody=new DesktopNativeRegion("native-working-apparatus",body,0,0);
             // Restore the atlas underneath former labels, including the first
             // few pixels of an old title/Inventory label crossing an extraction.
             if(spec.plate==0)nativeBody=nativeBody.cut(new DesktopWindowBounds(-3,spec.titleY,11+c.fontWidth(c.originalTitle()),9));
             if(spec.labelY>=0)nativeBody=nativeBody.cut(new DesktopWindowBounds(-3,spec.labelY,
-                state.configuring?spec.width-4:11+c.fontWidth(Component.translatable("container.inventory")),9));
+                state.selectedPort!=null?spec.width-4:11+c.fontWidth(Component.translatable("container.inventory")),9));
             var plan=DesktopNativeLayout.builder().canvas(spec.width,spec.height-spec.header-6).scrollable(false).region(nativeBody);
             for(var f:spec.fragments){
                 var r=new DesktopNativeRegion(f.id,AdAstraSpec.box(f.source),f.at[0],f.at[1],true,List.of(),true);
                 for(var hole:f.cutouts)r=r.cut(AdAstraSpec.box(hole));
                 plan.region(r);
             }
-            if(state.configuring){
+            if(state.selectedPort!=null){
                 var grid=state.virtualConfiguration?new DesktopWindowBounds(7,spec.textureHeight+20,162,76):
                     DesktopNativeView.union(players.stream().map(DesktopNativeView.Slot::bounds).toList()).orElseThrow();
                 state.configuration=new DesktopWindowBounds(grid.x(),grid.y()-11,grid.width(),grid.height()+12);
@@ -102,7 +104,7 @@ public final class AdAstraClient {
         }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,
                 com.salts_inventory_update.api.client.input.MouseButtonEvent event,boolean twice){
-            if(!c.state().configuring)return false;
+            if(c.state().selectedPort==null)return false;
             var context=(DesktopNativeContext<AbstractContainerMenu,State>)c;var layout=nativeLayout(context);
             for(var w:context.nativeView().widgets())if(w.active()&&w.visible()
                     &&(w.type().endsWith(".SlotWidget")||w.type().endsWith(".EnergyBarWidget")||w.type().endsWith(".FluidBarWidget")))
@@ -115,10 +117,10 @@ public final class AdAstraClient {
             return false;
         }
         @Override public List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?,?> c){
-            return c.state() instanceof State s&&s.configuring?List.of(DesktopWindowRegion.visual(0,spec.height+2,spec.width,s.drawerHeight)):List.of();
+            return c.state() instanceof State s&&s.selectedPort!=null?List.of(DesktopWindowRegion.visual(0,spec.height+2,spec.width,s.drawerHeight)):List.of();
         }
         @Override public void renderBehindFrame(DesktopRenderContext<?,?> c){
-            if(!(c.state() instanceof State s)||!s.configuring)return;
+            if(!(c.state() instanceof State s)||s.selectedPort==null)return;
             int x=c.windowX(),y=c.windowY()+spec.height+2,h=s.drawerHeight;
             // Native exterior content has already painted. Finish only its
             // seven-pixel perimeter, without painting over any native control.

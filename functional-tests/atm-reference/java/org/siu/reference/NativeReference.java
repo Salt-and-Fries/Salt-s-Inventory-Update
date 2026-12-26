@@ -6787,17 +6787,22 @@ final class NativeReference {
                     () -> AstraDrawer.selected(containerScreen(), 0), 9, () -> capture(drawer.gear, id)));
                 // Upstream positions the inventory-free sensor controls on top of one
                 // another. Desktop-only tests exercise its expanded seven-button drawer.
-                if (drawer == AstraDrawer.SENSOR) continue;
-                steps.add(new Step("ada-select-energy", () -> Client.click(containerScreen(), 152, 55),
-                    () -> AstraDrawer.selected(containerScreen(), 1), 7, () -> {}));
-                for (boolean edit : List.of(true, false)) {
-                    String state = edit ? drawer.face : drawer.reset;
-                    steps.add(new Step(state, () -> Client.click(containerScreen(), edit ? 88 : 16, drawer.top + (edit ? 19 : 9)),
-                        () -> drawer.energy(mc.player.containerMenu, edit), 10, () -> capture(state, id)));
-                    steps.add(new Step(state + "-confirm", () -> server(p ->
-                        require(drawer.energy(p.containerMenu, edit), "Wrong side configuration " + state)),
-                        () -> pending.isDone(), 5, () -> {}));
+                if (drawer == AstraDrawer.COAL) {
+                    steps.add(new Step("ada-select-energy", () -> Client.click(containerScreen(), 152, 55),
+                        () -> AstraDrawer.selected(containerScreen(), 1), 7, () -> {}));
+                    for (boolean edit : List.of(true, false)) {
+                        String state = edit ? drawer.face : drawer.reset;
+                        steps.add(new Step(state, () -> Client.click(containerScreen(), edit ? 88 : 16, drawer.top + (edit ? 19 : 9)),
+                            () -> drawer.energy(mc.player.containerMenu, edit), 10, () -> capture(state, id)));
+                        steps.add(new Step(state + "-confirm", () -> server(p ->
+                            require(drawer.energy(p.containerMenu, edit), "Wrong side configuration " + state)),
+                            () -> pending.isDone(), 5, () -> {}));
+                    }
                 }
+                // The publisher's first close dismisses the active drawer, keeping the menu open.
+                steps.add(new Step(drawer.gear + "-close", () -> containerScreen().onClose(),
+                    () -> !AstraDrawer.active(containerScreen()) && mc.player.containerMenu != mc.player.inventoryMenu,
+                    6, () -> {}));
             }
         }
         if (name.equals(Workbenches.SAW)) sawmill(id);

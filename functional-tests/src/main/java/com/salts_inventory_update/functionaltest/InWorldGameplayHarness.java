@@ -4887,6 +4887,10 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("host-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                if (expectedMenu.startsWith("botanypots:")) {
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition")
+                            instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow);
+                }
                 // Probe the desktop's real mouse hit map, including automatic windows
                 // with no registered DesktopNativeTemplate.
                 int cells = 0;

@@ -42,13 +42,21 @@ public enum AstraDrawer {
         }
     }
 
-    public static boolean selected(Object screen, int port) {
+    public static boolean active(Object screen) {
         try {
             var widget = screen.getClass().getMethod("getSideConfigWidget").invoke(screen);
             var active = widget.getClass().getSuperclass().getDeclaredField("active");
             active.setAccessible(true);
-            return active.getBoolean(widget)
-                    && (int) widget.getClass().getMethod("getIndex").invoke(widget) == port;
+            return active.getBoolean(widget);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing side configuration state", failure);
+        }
+    }
+
+    public static boolean selected(Object screen, int port) {
+        try {
+            var widget = screen.getClass().getMethod("getSideConfigWidget").invoke(screen);
+            return active(screen) && (int) widget.getClass().getMethod("getIndex").invoke(widget) == port;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing side configuration drawer", failure);
         }
