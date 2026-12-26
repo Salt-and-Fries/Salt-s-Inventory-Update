@@ -16,21 +16,42 @@ The publisher still selects recipes, authorizes changes and applies wear.
 On 26.3 the [first hosted attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884910156)
 reached the picker but selecting a new template did nothing. Chisel 3
 26.3.0.3 still compares the raw mouse button to GLFW left (0). Minecraft
-sends SDL left (1). Compatibility converts just that comparison in the
-hosted picker. Native screens, search and other widgets see the original
-event. The test checks an unchanged stone and unworn tool after a
+sends SDL left (1). The handheld screen makes the same comparison when
+starting a preview drag, starting a scrollbar drag and releasing either
+one. Compatibility converts those four comparisons on hosted screens.
+Native screens, search and other widgets see the original event.
+The test checks an unchanged stone and unworn tool after a
 secondary click, followed by the chosen template and exactly one use
 of the tool after a primary click, including the server's view.
 
+The [rapid search probe](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889989886)
+showed `zzzz` in the field while the grid retained three matches for
+`z`. The server could receive only the first keystroke before Core waited
+for acknowledgement. Each search packet supplies the complete text and
+scroll position, so the handler now identifies that packet as a
+`LatestValue`. Core keeps the last pending value on the same window.
+Selection and template changes remain separate actions. The probe types
+and clears all four characters without inserting delays and checks the
+server after each edit. It also switches preview mode, zooms, rotates
+the model and drags the scrollbar to the last page.
+
+The original menu constructor reads a hand flag. The publisher passes
+it to the server constructor but opens through a provider that sends no
+matching bytes to the client. Without the flag the client assumes the
+main hand. SIU sends the hand from the server's active chisel container
+to the publisher's client factory. The offhand probe transfers the used
+tool to the other hand, equips a stick in the selected slot and reopens
+the chisel. Only the offhand should be locked. The converted stack
+must survive, and closing must release the lock on both sides.
+
 | NeoForge | SIU-free reference | Desktop | Desktop revision | Checks / captures |
 |---|---|---|---|---|
-| 1.21.1 | [51247256611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) | [51250703705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250703705) | `99a739d3f` | 53 / 10 |
+| 1.21.1 | [51247256611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) | [51889819887](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889819887) | `93bce2e88` | 66 / 11 |
 | 26.1.2 | [51235588404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235588404) | [51888350938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888350938) | `370b59e09` | 66 / 11 |
 | 26.2 | Same layout | [51888354358](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888354358) | `370b59e09` | 66 / 11 |
 | 26.3 | [51886335227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886335227) | [51888347368](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888347368) | `370b59e09` | 66 / 11 |
 
-The 1.21.1 run predates the secondary-click and bulk assertions.
-In the 26.x runs the probe also right-clicks a second handheld variant,
+The probe also right-clicks a second handheld variant,
 then tries Shift-click while five matching blocks are locked in another
 server session. Neither action changes the 13 in the well or the five
 in Inventory. Releasing the lock and repeating Shift-click changes
@@ -38,8 +59,7 @@ both stacks to the new variant without changing their counts. The
 `carving-bulk` capture shows the chosen block in both places and the
 rotating preview.
 
-The 26.3 pair
-shows matching grid geometry, item counts and block preview. In
+The 26.3 pair shows matching grid geometry, item counts and block preview. In
 `carving-narrow-search` the whole picker, the typed search and its page
 buttons fit beside the machine at GUI scale 3 in a 1080 by 780 window.
 The selected choice is highlighted and the HUD stays clear. The dirt
@@ -65,15 +85,44 @@ to the older releases. On 26.x, Core can render the original stack without
 creating a count-one copy for each occupied variant. The hosted probe
 checks the count glyphs in the captured dark stone cell.
 
-| Minecraft / loader | Desktop | Revision | White glyph pixels | Checks / captures |
-|---|---|---|---|---|
-| 1.21.1 NeoForge | [51887613249](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887613249) | `56e64c2bb` | 0 | 32 / 5 |
-| 26.3 NeoForge | [51887609289](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887609289) | `56e64c2bb` | 26 | 32 / 5 |
+The compact test sets `compact_chisel_gui` through Cryonic Config before
+constructing the second menu and restores the default after closing.
+Compare the [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889787987)
+and [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889784176).
+The upstream compact well sits at (8, 145), beside the player rows.
+SIU centers the well to the left of the 10 by 6 grid so detaching
+Inventory leaves the input with the tool. Both compact captures retain
+the grid, variant order and the corresponding label behavior.
 
-The two desktop captures match their original layouts. The input
-shows 13 in both. Only 26.3 repeats the quantity over the variants.
-The pixel counts are specific to the default font, scale and sample
-cell in these runs.
+The [26.3 visual comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890486036)
+pairs the empty, loaded and selected states for both layouts. In the
+selected state 13 converted blocks appear on the cursor. Final inventory
+totals differ by fixture. The reference closes with the result on the
+cursor, so Minecraft combines both conversions in the hotbar. SIU's probe
+stores the result, seeds the same input for each layout and tracks the
+five spare stone separately.
+
+| Minecraft / loader | Desktop | Revision | White pixels, expanded / compact | Checks / captures |
+|---|---|---|---|---|
+| 1.20.1 Fabric | [51889795153](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889795153) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 1.20.1 Forge | [51889791723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889791723) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 1.21.1 Fabric | [51889802214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889802214) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 1.21.1 NeoForge | [51889798728](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889798728) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 1.21.11 Fabric | [51889809069](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889809069) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 1.21.11 NeoForge | [51889805302](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889805302) | `93bce2e88` | 0 / 0 | 53 / 8 |
+| 26.1.2 Fabric | [51889816557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889816557) | `93bce2e88` | 26 / 26 | 53 / 8 |
+| 26.1.2 NeoForge | [51889812950](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889812950) | `93bce2e88` | 26 / 26 | 53 / 8 |
+| 26.2 NeoForge | [51890295586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890295586) | `8d925582e` | 26 / 26 | 59 / 9 |
+| 26.3 Fabric | [51890298911](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890298911) | `8d925582e` | 26 / 26 | 59 / 9 |
+| 26.3 NeoForge | [51889780896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889780896) | `93bce2e88` | 26 / 26 | 53 / 8 |
+
+The input shows 13 in both layouts. Only the 26.x releases repeat the
+quantity over the variants. The pixel counts are specific to the default
+font, scale and sample cell in these runs.
+
+Runs with nine captures interrupt the compact mode with the full stack
+in the well. They reopen the same tool, check the restored stack and
+source lock on both sides and finish the conversion.
 
 These runs use isolated clients and integrated servers. Each result
 applies to the listed mod family, target and revision only.

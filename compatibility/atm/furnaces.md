@@ -6,6 +6,14 @@ The [three release profiles](../../qa/atm/furnaces.py) open iron, copper, silver
 
 The [window](../iron-furnaces/src/main/java/com/salts_inventory_update/compat/nativewindows/IronFurnaceWindow.java) keeps the publisher's positions and textures for every mode. The native title band is removed except in factory mode, where it holds the top input row. The desktop title uses the ordinary SIU text style, including for the Million furnace whose upstream heading changes color. The heater retains the full link well and energy bar. The gear follows the upstream player preference when switching furnaces. It opens on the right when there is too little room on the left. Height is constrained to the viewport independently of the machine.
 
+## Mixed factory actions
+
+The [original ATM10 releases](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890115078) on `bb7601ab6` show an external ReFoxed arrow beside the factory’s last input. It overlaps the top-right augment control. The player-side arrow moved two raw iron into the existing stack of three. The [26.1.2 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891055913) on `2b084579b` also placed a sort glyph above the external arrow and produced the same stack of five. The server confirmed five in the active inputs, an empty cursor and outputs, no raw iron left on the player and the blue augment still fitted.
+
+ReFoxed places its controls when at least nine non-player slots are active or a position is configured. ATM10 selects the furnace family by its original screen class and sets a broad range of `0-45`. The [desktop binding](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/RefoxedStorage.java) intersects this range with the six possible factory inputs at menu indices 7–12. Core checks live slot activation, placement, pickup and item locks. The [attachment](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/RefoxedButton.java) checks activation again each tick so opening the augment panel immediately retires those controls. Fuel, generated energy, outputs, player slots and installed upgrades stay outside the action. The furnace remains excluded from generic storage and crafting sources.
+
+The first [mixed fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888344246) picked up ore from the outgoing copper furnace. After clearing previous blocks, the [next run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889182199) caught the tile ejecting inputs during an augment change. The reference now waits for active factory slots on both sides before supplying the ore and reopening the menu through block use.
+
 ## Hosted evidence
 
 | Release | Original | Desktop | Passing steps and assertions | Captures |
