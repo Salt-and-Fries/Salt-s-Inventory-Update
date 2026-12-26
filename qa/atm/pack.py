@@ -134,6 +134,29 @@ def validate_manifest(manifest, lock):
         raise StageError("Manifest file selection differs from lock")
 
 
+def stage_client_config(export, game, name):
+    """Share the pinned pack download across the clients in one focused fixture."""
+    if len(parts(name)) != 1 or not name.endswith(".toml"):
+        raise StageError("Unexpected client config name")
+    root = game.parent / "config-inputs"
+    archive = root / export["path"]
+    if not archive.exists():
+        download(export, root)
+    else:
+        with archive.open("rb") as source:
+            if hashlib.file_digest(source, "sha512").hexdigest() != export["sha512"]:
+                raise StageError("Existing client export has changed")
+    target = game / "config" / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(archive) as contents:
+        member = contents.getinfo("overrides/config/" + name)
+        if member.file_size > MIB:
+            raise StageError("Oversized client config")
+        with target.open("xb") as output:
+            output.write(contents.read(member))
+    return "config/" + name
+
+
 def unpack(export, game, lock):
     """Keep the entire overrides tree, including its own mods, byte for byte."""
     with ZipFile(export) as archive:

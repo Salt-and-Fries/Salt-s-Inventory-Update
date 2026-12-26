@@ -29,6 +29,31 @@ class ClientPreparation(unittest.TestCase):
                "> Could not GET 'https://maven.fabricmc.net/net/fabricmc/foo.pom'. "
                "Received status code 502 from server: Bad Gateway\n")
 
+    def test_ftb_combines_both_atm10_player_configs_from_one_download(self):
+        configs = {"darkmodeeverywhere-client.toml": b"offset=4", "invtweaks-client.toml": b"button=true"}
+        data = BytesIO()
+        with ZipFile(data, "w") as archive:
+            for name, payload in configs.items():
+                archive.writestr("overrides/config/" + name, payload)
+        lock = pack.read_lock("atm10")
+        lock["export"] = pin(99, "settings.zip", data.getvalue())
+        downloads = []
+
+        def download(record, root):
+            if record == lock["export"]:
+                downloads.append(record)
+                root.mkdir(parents=True, exist_ok=True)
+                (root / record["path"]).write_bytes(data.getvalue())
+
+        with (tempfile.TemporaryDirectory() as root, patch.object(pack, "hosted_paths"),
+              patch.object(pack, "read_lock", return_value=lock), patch.object(pack, "download", download),
+              patch.object(client, "EVIDENCE", Path(root))):
+            _, _, expected = client.prepare("ftb-1.21.1", Path(root))
+            self.assertEqual(downloads, [lock["export"]])
+            self.assertTrue({"darkmodeeverywhere", "invtweaks", "ftblibrary", "fastbench"} <= expected.keys())
+            for name, payload in configs.items():
+                self.assertEqual((Path(root) / "game" / "config" / name).read_bytes(), payload)
+
     def test_theurgy_catalog_only_on_desktops_with_filter_ghost_handlers(self):
         releases = {"26.1.2": {9751901, 10459384}, "26.3": {9885462, 10459388}}
         for mc in client.PANELS["theurgy"].PROFILES:

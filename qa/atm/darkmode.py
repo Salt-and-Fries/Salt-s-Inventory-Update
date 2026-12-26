@@ -1,8 +1,6 @@
 """Exercise ATM10 offsets and the publisher defaults on other Dark Mode Everywhere ports."""
 import json
-import tempfile
 from pathlib import Path
-from zipfile import ZipFile
 
 from . import fabric, pack
 
@@ -27,13 +25,8 @@ def stage(version, game):
     lock = pack.read_lock("atm10")
     pin, = [e for e in lock["files"] if e["path"] == f"mods/darkmodeeverywhere-neoforge-{release}.jar"]
     pack.download(pin, game)
-    config = Path("config/darkmodeeverywhere-client.toml")
-    with tempfile.TemporaryDirectory() as temp:
-        export = lock["export"]
-        pack.download(export, Path(temp))
-        with ZipFile(Path(temp) / export["path"]) as archive:
-            (game / config).parent.mkdir()
-            (game / config).write_bytes(archive.read("overrides/" + config.as_posix()))
+    export = lock["export"]
+    config = pack.stage_client_config(export, game, "darkmodeeverywhere-client.toml")
     return lock["neoforge"], {"darkmodeeverywhere": release}, {
-        "source": "atm10", "files": [pin], "export": export, "config": config.as_posix(),
+        "source": "atm10", "files": [pin], "export": export, "config": config,
     }

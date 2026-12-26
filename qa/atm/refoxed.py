@@ -1,7 +1,5 @@
 """Verify ReFoxed with ATM10 settings and the published Forge and 26.1.2 NeoForge builds."""
 from pathlib import Path
-import tempfile
-from zipfile import ZipFile
 
 from . import pack
 
@@ -60,14 +58,9 @@ def stage(version, game):
     release = f"{version}-1.4.0"
     if version == "1.21.1":
         pin, = [f for f in lock["files"] if f["path"] == f"mods/invtweaks-{release}.jar"]
-        config = Path("config/invtweaks-client.toml")
-        with tempfile.TemporaryDirectory() as temp:
-            export = lock["export"]
-            pack.download(export, Path(temp))
-            with ZipFile(Path(temp) / export["path"]) as archive:
-                (game / config).parent.mkdir(parents=True)
-                (game / config).write_bytes(archive.read("overrides/" + config.as_posix()))
-        receipt = {"source": "atm10", "export": export, "config": config.as_posix()}
+        export = lock["export"]
+        config = pack.stage_client_config(export, game, "invtweaks-client.toml")
+        receipt = {"source": "atm10", "export": export, "config": config}
     else:
         pin = PORT
         receipt = {"source": "curseforge-standalone", "config": "default"}
