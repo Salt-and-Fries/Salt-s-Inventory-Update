@@ -41,6 +41,8 @@ PACK_BLOCKS = {
     "evil-blood_infuser": client.evil.BLOCKS["evil-blood_infuser"],
 }
 SCREEN_PACKAGES = {
+    "sawmill": "net.mehvahdjukaar.sawmill.",
+    "chipped": "earth.terrarium.chipped.client.screens.",
     "auroral": "com.breakinblocks.auroral.",
     "farmersdelight": "vectorwing.farmersdelight.",
     "supplementaries": "net.mehvahdjukaar.supplementaries.",

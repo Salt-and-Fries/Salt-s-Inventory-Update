@@ -26471,9 +26471,9 @@ public final class InWorldGameplayHarness {
             capture(name + "-preview");
         }, 10);
         add(name + "-collect", () -> {
-            setNativeViewShift(true);
-            try { clickSlot(fixture.output(currentSession().menu()), left()); }
-            finally { setNativeViewShift(false); }
+            // Full packs do not install the synthetic key mixin. Use the same hosted Shift as the original.
+            var point = slotPoint(fixture.output(currentSession().menu()));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                 && fixture.claimed(mc.player, currentSession().menu(), items, count[0]), () -> {}, 8);
         add(name + "-collected", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()

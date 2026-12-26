@@ -22,6 +22,16 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_workbench_screens_cover_both_loaders(self):
+        for mc in client.workbenches.PROFILES:
+            for loader in ("fabric", client.loader_for(mc)):
+                with self.subTest(mc=mc, loader=loader):
+                    sources = client.workbenches.routes(mc, loader)
+                    self.assertEqual(reference.blocks("workbenches", mc, loader=loader),
+                                     {name: route[0] for name, route in sources.items()})
+                    for block, _, screen in sources.values():
+                        self.assertTrue(screen.startswith(reference.SCREEN_PACKAGES[block.split(":")[0]]))
+
     def test_every_hosted_profile_reaches_its_gradle_fixture(self):
         workflow = (ROOT / ".github/workflows/remote.yml").read_text(encoding="utf8")
         # All packaged runs reach exactly one job. Only the small shared-ci
