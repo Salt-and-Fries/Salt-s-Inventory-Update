@@ -1161,6 +1161,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update({name, name + "-disabled"})
                 required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed",
                                                                    "tray", "disable", "authority", "enable"))
+        if scenario == "reborn":
+            required.add("carving-variant-count")
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
             frames.update({"carving-picker", "carving-template", "carving-narrow-search", "carving-resize-open"})

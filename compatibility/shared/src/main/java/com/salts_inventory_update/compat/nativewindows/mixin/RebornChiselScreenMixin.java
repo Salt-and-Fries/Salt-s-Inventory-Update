@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -14,9 +15,9 @@ public abstract class RebornChiselScreenMixin implements DesktopNativeSlotDecora
 
     @Override public boolean desktopRenderOccupiedSlot(DesktopRenderContext<?, ?> context, int id, int x, int y) {
         if (!(context.model() instanceof AbstractContainerMenu menu)) return false;
-        if (id > 0 && id <= 60) {
-            // All 60 choices represent the same input quantity. The original
-            // labels only the input, never each preview.
+        // Through 2.2.0 ChiselScreen omits the labels for slots 1–60.
+        // 2.2.1 delegates those slots to vanilla, including each stack count.
+        if (!ReviewedNativeWindows.REBORN_VARIANT_COUNTS && id > 0 && id <= 60) {
             var preview = menu.getSlot(id).getItem();
             context.item(preview.getCount() == 1 ? preview : preview.copyWithCount(1), x, y);
             return true;

@@ -24071,6 +24071,30 @@ public final class InWorldGameplayHarness {
                         && currentSession().menu().getSlot(12).getItem().is(result[0].getItem()) && carried() == 0), 6);
     }
 
+    private static void checkCarvingCount(int variant) {
+        var center = slotPoint(variant);
+        int width = mc.getWindow().getGuiScaledWidth();
+        boolean labelled = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+        CAPTURE_CHECKS.put("carving-loaded", path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = (double) image.getWidth() / width;
+                int white = 0;
+                // The two white digits of "13" land over dark stone. Stay
+                // inside the cell so its bright bevel cannot pass this check.
+                for (int dy = 1; dy <= 7; dy++) for (int dx = -3; dx <= 7; dx++) {
+                    int rgb = image.getRGB((int) ((center[0] + dx + .5) * scale),
+                            (int) ((center[1] + dy + .5) * scale));
+                    if ((rgb & 0xffffff) == 0xffffff) white++;
+                }
+                record("carving-variant-count", (labelled ? white >= 10 : white == 0) ? "PASS" : "FAIL",
+                        white + " white glyph pixels on the chosen stone variant, expected label=" + labelled);
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot inspect Chisel Reborn preview", failure);
+            }
+        });
+    }
+
     private static void carvingActions(boolean team) {
         int input = team ? 54 : 0, variant = team ? 1 : 2;
         add("carving-inventory", () -> {
@@ -24082,7 +24106,10 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 13, () -> {}, 6);
         add("carving-loaded", () -> clickSlot(input, left()), () -> carried() == 0
                 && currentSession().menu().getSlot(input).getItem().getCount() == 13
-                && currentSession().menu().getSlot(variant).hasItem(), () -> capture("carving-loaded"), 12);
+                && currentSession().menu().getSlot(variant).hasItem(), () -> {
+                    if (!team) checkCarvingCount(variant);
+                    capture("carving-loaded");
+                }, 12);
         var selected = new ItemStack[1];
         add("carving-select", () -> {
             selected[0] = currentSession().menu().getSlot(variant).getItem().copy();

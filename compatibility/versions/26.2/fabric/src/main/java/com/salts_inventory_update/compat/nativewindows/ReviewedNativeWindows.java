@@ -20,6 +20,7 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Reviewed live compositions. Original menus, renderers and server actions remain authoritative. */
 public final class ReviewedNativeWindows {
+    public static final boolean REBORN_VARIANT_COUNTS = true;
     private static final String CATALOG = "/salts_inventory_compat/native-windows/project-everything.json";
     private static final RegistrationSet<String> REGISTERED = new RegistrationSet<>();
     private static final Set<String> NATIVE_ONLY = NativeOnlyMenus.IDS;
