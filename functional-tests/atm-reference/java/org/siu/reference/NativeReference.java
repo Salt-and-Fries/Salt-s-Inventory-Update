@@ -414,8 +414,8 @@ final class NativeReference {
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
-            steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.POTATO))),
-                    () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.POTATO)), 6, () -> {}));
+            steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),
+                    () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.MEAL)), 6, () -> {}));
             steps.add(new Step("gems-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                     () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
             steps.add(new Step("gems-flavor", () -> {

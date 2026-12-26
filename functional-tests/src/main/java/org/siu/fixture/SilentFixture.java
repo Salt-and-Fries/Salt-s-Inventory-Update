@@ -29,7 +29,9 @@ public final class SilentFixture {
         };
     }
 
-    public static final String POTATO = "silentgems:iron_potato";
+    // Iron Potato has a .desc translation but is a plain Item. SparklingBoneMealItem
+    // actually extends the publisher's ItemWithFlavorText in all the 5.x releases.
+    public static final String MEAL = "silentgems:sparkling_bone_meal";
 
     public static void seedFlavor(ServerPlayer player, Item sample) {
         player.getInventory().clearContent();
@@ -42,8 +44,8 @@ public final class SilentFixture {
             if (BuiltInRegistries.MENU.getKey(menu).toString().startsWith("silentgems:"))
                 throw new IllegalStateException("Review new Silent's Gems menu " + BuiltInRegistries.MENU.getKey(menu));
         var stack = client.player.getInventory().getItem(9);
-        var description = Component.translatable("item.silentgems.iron_potato.desc").getString();
-        return description.equals("The potato that does not compromise")
+        var description = Component.translatable("item.silentgems.sparkling_bone_meal.desc").getString();
+        return description.equals("Grows glowroses when used on grass")
                 && Screen.getTooltipFromItem(client, stack).stream()
                     .filter(line -> line.getStyle().isItalic() && line.getString().equals(description)).count() == 1;
     }

@@ -11443,9 +11443,9 @@ public final class InWorldGameplayHarness {
 
     private static void silentFlavor() {
         add("gems-seed", () -> server(() -> {
-            SilentFixture.seedFlavor(player(), (net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.POTATO));
+            SilentFixture.seedFlavor(player(), (net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.MEAL));
             return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", SilentFixture.POTATO),
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", SilentFixture.MEAL),
             () -> {}, 6);
         add("gems-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null, () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
