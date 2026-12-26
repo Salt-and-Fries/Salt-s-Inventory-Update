@@ -46,6 +46,7 @@ import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
+import org.siu.fixture.Landmark;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -279,6 +280,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
+        if (plan.scenario.equals("landmarks")) for (var site : Landmark.values()) visitLandmark(site);
         if (plan.scenario.equals("cataclysm")) {
             var encounter = new CataclysmFixture.Encounter();
             java.util.function.Consumer<String> command = text -> {
@@ -6433,6 +6435,33 @@ final class NativeReference {
             Client.screen(mc).onClose();
             server(p -> require(HerbsGuide.retained(p, book), "Server lost the guide"));
         }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
+    }
+
+    private void visitLandmark(Landmark site) {
+        String name = site.label;
+        steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin, text -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(
+                    integrated.createCommandSourceStack().withSuppressedOutput(), text);
+        })), () -> pending.isDone() && site.matches(mc.level, origin), 10, () -> {}));
+        if (site.lectern()) {
+            steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
+                    () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10, () -> {
+                var menu = mc.player.containerMenu;
+                frames.put(name, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
+                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(name);
+            }));
+            steps.add(new Step(name + "-take", () -> Landmark.take(Client.screen(mc), plan.minecraft),
+                    () -> Client.screen(mc) == null && Landmark.taken(mc.player, mc.level, origin), 6,
+                    () -> server(p -> require(Landmark.taken(p, Client.level(p), origin), "Missing " + name + " book"))));
+            return;
+        }
+        steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && Landmark.lootSlot(mc.player.containerMenu) >= 0,
+                10, () -> capture(name, "minecraft:barrel")));
+        close(name, false);
     }
 
     private void worldFrame(String name) {

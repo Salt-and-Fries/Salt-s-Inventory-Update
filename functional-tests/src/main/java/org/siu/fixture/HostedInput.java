@@ -55,8 +55,16 @@ public final class HostedInput {
         shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
-    public static void shiftButton(Screen screen, String version, double x, double y, int mouseButton) {
-        Action click = () -> {
+    public static void click(Screen screen, String version, double x, double y) {
+        try {
+            button(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT, 0).run();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot click a native control", failure);
+        }
+    }
+
+    private static Action button(Screen screen, String version, double x, double y, int mouseButton, int modifiers) {
+        return () -> {
             screen.mouseMoved(x, y);
             if (version.equals("1.20.1") || version.equals("1.21.1")) {
                 for (String action : new String[]{"mouseClicked", "mouseReleased"})
@@ -67,11 +75,15 @@ public final class HostedInput {
             // native mod controls can still query the physical Shift key.
             var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
             var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-            var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, 1);
+            var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, modifiers);
             var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
             Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
             Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
         };
+    }
+
+    public static void shiftButton(Screen screen, String version, double x, double y, int mouseButton) {
+        Action click = button(screen, version, x, y, mouseButton, 1);
         if (!version.equals("26.3")) {
             modified("SHIFT", click);
             return;

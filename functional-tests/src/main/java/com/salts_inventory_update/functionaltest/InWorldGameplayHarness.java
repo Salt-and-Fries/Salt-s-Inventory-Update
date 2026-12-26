@@ -35,6 +35,7 @@ import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
+import org.siu.fixture.Landmark;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -10584,6 +10585,10 @@ public final class InWorldGameplayHarness {
             addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
             if (!swapped) addItemIntegration("magnet-held", MagnetFixture.ITEM);
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
+            return;
+        }
+        if (SCENARIO.equals("landmarks")) {
+            for (var site : Landmark.values()) visitLandmark(site);
             return;
         }
         if (SCENARIO.equals("cataclysm")) {
@@ -27516,6 +27521,46 @@ public final class InWorldGameplayHarness {
                     && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
             capture(label + "-player");
         }, 7);
+    }
+
+    private static void visitLandmark(Landmark site) {
+        String name = site.label;
+        add(name + "-place", () -> server(() -> {
+            site.prepare(player(), serverLevel(), origin, InWorldGameplayHarness::command);
+            return null;
+        }), () -> taskDone() && site.matches(mc.level, origin), () -> {}, 10);
+        if (site.lectern()) {
+            add(name + "-open", () -> Landmark.use(mc, origin),
+                    () -> sessions().isEmpty() && Landmark.reader(nativeScreen(), mc.player.containerMenu),
+                    () -> capture(name), 10);
+            add(name + "-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                    VersionInfo.MINECRAFT_VERSION), () -> nativeScreen() == null
+                    && Landmark.taken(mc.player, mc.level, origin), () -> {}, 6);
+            add(name + "-verify", () -> server(() -> Landmark.taken(player(), serverLevel(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+            return;
+        }
+        int[] slot = {-1};
+        ItemStack[] original = {ItemStack.EMPTY};
+        add(name + "-open", () -> Landmark.use(mc, origin), () -> singleNativeWindow()
+                && currentSession().menu().getType() == registryValue("MENU", "minecraft:generic_9x3")
+                && Landmark.lootSlot(currentSession().menu()) >= 0, () -> {
+            slot[0] = Landmark.lootSlot(currentSession().menu());
+            original[0] = currentSession().menu().getSlot(slot[0]).getItem().copy();
+            capture(name);
+        }, 10);
+        add(name + "-pick", () -> clickSlot(slot[0], left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && ItemStack.matches(original[0], (ItemStack) field(screen(), "sharedCarried"))
+                && !currentSession().menu().getSlot(slot[0]).hasItem(), () -> {}, 5);
+        add(name + "-return", () -> clickSlot(slot[0], left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && carried() == 0 && ItemStack.matches(original[0], currentSession().menu().getSlot(slot[0]).getItem()),
+                () -> {}, 6);
+        add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                () -> {}, 8);
+        add(name + "-verify", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                && serverLevel().getBlockEntity(origin) instanceof Container barrel
+                && ItemStack.matches(original[0], barrel.getItem(slot[0]))), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
     }
 
     private static void fusionAnvil() {
