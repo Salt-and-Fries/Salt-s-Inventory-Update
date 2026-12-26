@@ -10740,13 +10740,13 @@ public final class InWorldGameplayHarness {
                     () -> capture("ep-restored"), 8);
             return;
         }
-        if (SCENARIO.equals("flyjei")) {
+        if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
             add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 8);
-            for (var scene : FlyPonder.values()) flyPonder(scene);
-            for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
+            for (var scene : FlyPonder.scenes(SCENARIO)) flyPonder(scene);
+            for (var recipe : FlyRecipe.pages(SCENARIO)) flyRecipe(recipe);
             add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            flyGoggles();
+            if (SCENARIO.equals("flyjei")) flyGoggles();
             return;
         }
         if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {

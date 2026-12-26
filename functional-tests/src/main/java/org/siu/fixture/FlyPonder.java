@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import java.util.List;
 
 /** Create Fly addon scenes. Ponder polls its own hotkey in the hovered item's tooltip. */
 public enum FlyPonder {
@@ -29,6 +30,10 @@ public enum FlyPonder {
 
     public static boolean supported(String version) {
         return version.equals("1.21.11") || version.equals("26.1.2");
+    }
+
+    public static List<FlyPonder> scenes(String scenario) {
+        return scenario.equals("flycolor") ? List.of(DRAGONS) : List.of(DRAGONS, ENCHANTMENT);
     }
 
     public static void seed(Player player, Item item) {

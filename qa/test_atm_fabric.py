@@ -143,6 +143,15 @@ class FabricFixtureTests(unittest.TestCase):
                     plan = reference.capture_plan("create", mc, "fabric")
                     self.assertEqual((len(plan["blocks"]), len(plan["items"])), (10, 5))
                     self.assertEqual(plan["blocks"]["fly-post"], "create:red_postbox")
+                elif profile.startswith("flycolor-"):
+                    self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader", "create_dragons_plus",
+                                                     "jei", "mezz_config"})
+                    release = {"1.21.11": "8799614", "26.1.2": "8799605"}[mc]
+                    self.assertEqual(data["artifacts"][1]["coordinate"], "curseforge:1216624:" + release)
+                    self.assertEqual(reference.blocks("flycolor", mc, loader="fabric"), {})
+                    self.assertEqual(set(fabric.createfly.addon_scenes("flycolor", mc)), {"fly-breath"})
+                    self.assertEqual(set(fabric.createfly.PAGES["flycolor"]) - set(fabric.createfly.PAGES["flyjei"]),
+                                     {"fly-jei-automated"})
                 elif profile.startswith("flyjei-"):
                     self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader", "create_dragons_plus",
                                                      "create_enchantment_industry", "jei", "mezz_config"})

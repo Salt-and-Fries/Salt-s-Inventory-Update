@@ -4,15 +4,20 @@ import json
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 ROOT = "com.zurrtum.create.client.content."
-ADDONS = ("1.21.11", "26.1.2")
-JEI = {"fly-jei-ending": "minecraft:chorus_fruit", "fly-jei-freezing": "minecraft:blue_ice",
-       "fly-jei-sanding": "minecraft:polished_andesite", "fly-jei-coloring": "minecraft:red_wool",
-       "fly-jei-grinding": "create:experience_nugget", "fly-jei-printing": "minecraft:written_book"}
+STANDALONE = json.loads(Path(__file__).with_name("flycolor.json").read_bytes())
+FAN = {"fly-jei-ending": "minecraft:chorus_fruit", "fly-jei-freezing": "minecraft:blue_ice",
+       "fly-jei-sanding": "minecraft:polished_andesite", "fly-jei-coloring": "minecraft:red_wool"}
+PAGES = {
+    "flycolor": {**FAN, "fly-jei-automated": "minecraft:red_wool"},
+    "flyjei": {**FAN, "fly-jei-grinding": "create:experience_nugget", "fly-jei-printing": "minecraft:written_book"},
+}
 PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantment_industry:mechanical_grindstone"}
 
 
 def addon_scenes(scenario, mc):
-    return PONDER if scenario in ("fly", "flyjei") and mc in ADDONS else {}
+    if scenario == "flycolor":
+        return {"fly-breath": PONDER["fly-breath"]}
+    return PONDER if scenario in ("fly", "flyjei") and mc in STANDALONE else {}
 
 
 BLOCKS = {

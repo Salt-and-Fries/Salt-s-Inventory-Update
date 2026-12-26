@@ -1,0 +1,18 @@
+{
+  "1.21.11": {
+    "project_id": "1216624",
+    "version_id": "8799614",
+    "filename": "create-dragons-plus-fly-1.21.11-1.11.8.jar",
+    "curseforge": true,
+    "size": 553547,
+    "sha512": "60ffbb1ab4f046d8e55b6a37f21e71d9ad8264475e16d3301ee3765d4d202786d15dca28f6821786e0716e7debe681b997fc188765185f72b6d3f6087f6fafbe"
+  },
+  "26.1.2": {
+    "project_id": "1216624",
+    "version_id": "8799605",
+    "filename": "create-dragons-plus-fly-26.1.2-1.11.8.jar",
+    "curseforge": true,
+    "size": 558068,
+    "sha512": "1de400be053fbfe348ab760d75813c44176b7a93f6b450fff0d916567ef4757068a631dbd207246426c29b080e742f25d1737073f1bc3bdf4c3354a5992f60c4"
+  }
+}

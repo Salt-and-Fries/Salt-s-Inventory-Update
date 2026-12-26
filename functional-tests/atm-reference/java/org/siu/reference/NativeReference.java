@@ -511,11 +511,12 @@ final class NativeReference {
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
-        if ((plan.scenario.equals("fly") || plan.scenario.equals("flyjei")) && FlyPonder.supported(plan.minecraft))
-            for (var scene : FlyPonder.values()) ponder(scene);
-        if (plan.scenario.equals("flyjei")) {
-            for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
-            flyGoggles();
+        boolean flyRecipes = plan.scenario.equals("flyjei") || plan.scenario.equals("flycolor");
+        if ((plan.scenario.equals("fly") || flyRecipes) && FlyPonder.supported(plan.minecraft))
+            for (var scene : FlyPonder.scenes(plan.scenario)) ponder(scene);
+        if (flyRecipes) {
+            for (var recipe : FlyRecipe.pages(plan.scenario)) flyRecipe(recipe);
+            if (plan.scenario.equals("flyjei")) flyGoggles();
         }
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),

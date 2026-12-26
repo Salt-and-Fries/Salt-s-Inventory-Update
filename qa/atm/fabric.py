@@ -243,11 +243,15 @@ def selection(mc, scenario):
     elif scenario == "create":
         from . import create
         files = [create.FABRIC]
-    elif scenario in ("fly", "flyjei"):
+    elif scenario in ("fly", "flyjei", "flycolor"):
         # Enchantment Industry requires an exact Dragons Plus release. Keep them
         # with their published parent on the two releases which have both.
         files = createfly.PINS[mc]
-        if scenario == "flyjei":
+        if scenario == "flycolor":
+            # The latest Dragons Plus adds an Automated Coloring page. Enchantment
+            # Industry requires the older release and cannot share this classpath.
+            files = [files[0], createfly.STANDALONE[mc]]
+        if scenario != "fly":
             from . import overlays
             config, = [pin for pin in overlays.PINS[mc]["fabric"] if pin["project_id"] == "7tEfOcA7"]
             files = [*files, config, target["integrations"]["jei"]]

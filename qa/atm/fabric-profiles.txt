@@ -138,6 +138,8 @@ fly-26.2-fabric
 fly-26.3-fabric
 flyjei-1.21.11-fabric
 flyjei-26.1.2-fabric
+flycolor-1.21.11-fabric
+flycolor-26.1.2-fabric
 ftb-1.20.1-fabric
 ftb-1.21.1-fabric
 ftb-1.21.11-fabric

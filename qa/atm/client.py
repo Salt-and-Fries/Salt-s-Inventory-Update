@@ -1145,12 +1145,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"aetherii-block-carry", "aetherii-button-hover", "aetherii-resumed", "aetherii-info", "aetherii-back"})
         required.update({"aetherii-disabled", "aetherii-no-drop", "aetherii-hovered", "aetherii-info-hovered",
                          "aetherii-return-screen", "aetherii-back-server"})
-    elif scenario == "flyjei":
+    elif scenario in createfly.PAGES:
         menus = set()
-        frames.update(("fly-drain", "fly-goggles"))
-        required.update(("fly-drain-apply", "fly-drain-server", "fly-goggles-equip", "fly-goggles-leave", "fly-goggles-server"))
-        frames.update(createfly.JEI)
-        for label in createfly.JEI:
+        if scenario == "flyjei":
+            frames.update(("fly-drain", "fly-goggles"))
+            required.update(("fly-drain-apply", "fly-drain-server", "fly-goggles-equip", "fly-goggles-leave", "fly-goggles-server"))
+        frames.update(createfly.PAGES[scenario])
+        for label in createfly.PAGES[scenario]:
             required.update(label + "-" + step for step in ("lookup", "tab", "recipe", "clearance", "back", "server"))
     elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
