@@ -306,6 +306,8 @@ public final class ReviewedNativeWindows {
                     @Override public boolean manualCreativeSearchFocus() { return true; }
                 }));
         }
+        if (DesktopEnvironment.isModLoaded("modonomicon")) CompatibilityRegistrations.register("modonomicon",
+            () -> DesktopClientApi.onClientStarted(client -> ModonomiconFocus.install()));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindCarving());

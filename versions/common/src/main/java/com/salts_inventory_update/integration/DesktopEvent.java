@@ -23,6 +23,10 @@ public final class DesktopEvent<T> {
         return subscription;
     }
 
+    public boolean hasListeners() {
+        return !listeners.isEmpty();
+    }
+
     public void fire(T value) {
         for (var listener : listeners) listener.invoke(operation, value, false);
     }

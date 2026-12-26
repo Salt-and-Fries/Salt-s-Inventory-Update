@@ -205,6 +205,8 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(CRAFTING_TWEAKS,
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::keycode));
+        if (DesktopEnvironment.isModLoaded("modonomicon")) CompatibilityRegistrations.register("modonomicon",
+            () -> DesktopClientApi.onClientStarted(client -> ModonomiconFocus.install()));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindCarving());

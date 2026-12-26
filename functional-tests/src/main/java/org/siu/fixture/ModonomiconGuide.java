@@ -54,6 +54,7 @@ public final class ModonomiconGuide {
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, create());
         player.getInventory().setItem(9, new ItemStack(Items.CRAFTING_TABLE));
+        if (version.equals("26.1.2") || version.equals("26.3")) player.getInventory().setItem(10, new ItemStack(Items.DIRT));
         player.inventoryMenu.broadcastFullState();
     }
 
@@ -85,7 +86,19 @@ public final class ModonomiconGuide {
     }
 
     public boolean overview(Minecraft mc, Object screen) {
-        return OccultGuide.DICTIONARY.isOpen(mc, visible(screen), version) && retained(mc.player);
+        var current = visible(screen);
+        if (!OccultGuide.DICTIONARY.isOpen(mc, current, version) || !retained(mc.player)) return false;
+        if (!version.equals("1.20.1")) return true;
+        // Fabric can paint the map before its unlock packet arrives. Clicking
+        // the dark node at that point is correctly rejected by the publisher.
+        try {
+            var view = read(current, "getCurrentCategoryScreen");
+            var target = find(read(read(view, "getCategory"), "getEntries"), entry).getValue();
+            var state = target.getClass().getMethod("getEntryDisplayState", Player.class).invoke(target, mc.player);
+            return (boolean) read(state, "isUnlocked");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read entry availability " + entry, failure);
+        }
     }
 
     public boolean reader(Minecraft mc, Object screen) {

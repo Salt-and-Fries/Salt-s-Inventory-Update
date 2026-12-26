@@ -10,6 +10,23 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class DesktopEventTest {
+    @Test void inactiveInputListenersDoNotRequireSampling() {
+        var event = new DesktopEvent<Integer>("mouse-focus");
+        assertFalse(event.hasListeners());
+        var left = event.subscribe(ignored -> {});
+        try (var other = event.subscribe(ignored -> {})) {
+            assertTrue(event.hasListeners());
+            left.close();
+            assertTrue(event.hasListeners());
+        }
+        assertFalse(event.hasListeners());
+        assertThrows(IllegalStateException.class, () -> DesktopRegistrationScope.run("focus-test", () -> {
+            event.subscribe(ignored -> {});
+            throw new IllegalStateException("rollback");
+        }));
+        assertFalse(event.hasListeners());
+    }
+
     @Test void nestedDiagnosticsAndObserverFailuresStayInHistoryWithoutReenteringListeners() {
         var calls = new ArrayList<String>();
         var failure = new AssertionError("observer");

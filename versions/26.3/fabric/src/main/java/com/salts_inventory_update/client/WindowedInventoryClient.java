@@ -17,6 +17,7 @@ import org.lwjgl.sdl.SDLMouse;
 import com.salts_inventory_update.SaltsInventoryUpdate;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.mixin.client.MouseHandlerAccessor;
 
 public final class WindowedInventoryClient {
@@ -178,6 +179,15 @@ public final class WindowedInventoryClient {
             || InputConstants.isKeyDown(InputConstants.KEY_RALT);
     }
 
+    private static boolean reserved(Minecraft minecraft, int code, boolean mouse) {
+        return DesktopClientEvents.hasFocusListeners() && minecraft.gui.screen() instanceof InventoryDesktopScreen desktop
+            && DesktopClientEvents.reserveMouseFocus(code, mouse, desktop.mouseFocusItem());
+    }
+
+    private static boolean focusKeyDown(Minecraft minecraft, int code) {
+        return InputConstants.isKeyDown(code) && !reserved(minecraft, code, false);
+    }
+
     public static boolean isMouseFocusKeyDown(Minecraft minecraft) {
         if (mouseFocusKey == null) {
             return false;
@@ -185,18 +195,19 @@ public final class WindowedInventoryClient {
         if (!KeyMappingHelper.isKeyModifierActive(mouseFocusKey)) {
             return false;
         }
-        if (mouseFocusKey.isDefault() && isAltDown(minecraft)) {
-            return true;
+        if (mouseFocusKey.isDefault()) {
+            return focusKeyDown(minecraft, InputConstants.KEY_LALT) || focusKeyDown(minecraft, InputConstants.KEY_RALT);
         }
         InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(mouseFocusKey);
         if (key.getValue() == InputConstants.UNKNOWN.getValue()) {
             return false;
         }
         if (key.getType() == InputConstants.Type.KEYBOARD) {
-            return InputConstants.isKeyDown(key.getValue());
+            return focusKeyDown(minecraft, key.getValue());
         }
         if (key.getType() == InputConstants.Type.MOUSE) {
-            return (SDLMouse.SDL_GetMouseState(null, null) & (1 << (key.getValue() - 1))) != 0;
+            return (SDLMouse.SDL_GetMouseState(null, null) & (1 << (key.getValue() - 1))) != 0
+                && !reserved(minecraft, key.getValue(), true);
         }
         return false;
     }
@@ -217,6 +228,7 @@ public final class WindowedInventoryClient {
         if (mouseFocusKey == null || action != InputConstants.PRESS || !canControlWindows(minecraft)
             || !KeyMappingHelper.isKeyModifierActive(mouseFocusKey)) return;
         if (mouseFocusKey.matches(event) || mouseFocusKey.isDefault() && (event.key() == InputConstants.KEY_LALT || event.key() == InputConstants.KEY_RALT)) {
+            if (reserved(minecraft, event.key(), false)) return;
             movementControl.press(SaltsInventoryConfig.get().toggleMovementControl);
         }
     }
@@ -226,7 +238,7 @@ public final class WindowedInventoryClient {
             || !KeyMappingHelper.isKeyModifierActive(mouseFocusKey)) return false;
         InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(mouseFocusKey);
         if (bound.getType() != InputConstants.Type.MOUSE || bound.getValue() != button) return false;
-        if (action == InputConstants.PRESS) movementControl.press(SaltsInventoryConfig.get().toggleMovementControl);
+        if (action == InputConstants.PRESS && !reserved(minecraft, button, true)) movementControl.press(SaltsInventoryConfig.get().toggleMovementControl);
         return true;
     }
 

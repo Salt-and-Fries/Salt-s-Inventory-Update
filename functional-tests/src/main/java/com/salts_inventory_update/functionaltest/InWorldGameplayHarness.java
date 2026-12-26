@@ -15863,6 +15863,47 @@ public final class InWorldGameplayHarness {
         add("derivative-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
+    private static void bookMovement(Runnable hover, Class<?> tracker) {
+        // Quick taps exercise the toggle event even when the key is up by the next poll.
+        add("book-toggle", () -> {
+            SaltsInventoryConfig.update(config -> config.toggleMovementControl = true);
+            hover.run();
+            spatialAlt();
+        }, () -> true, () -> check("book-toggle-reserved", !screen().isCameraControlActive()), 5);
+        add("book-other-binding", () -> {
+            setMovementBinding("KEY_P");
+            hover.run();
+            dispatchMovementKey("KEY_P", "PRESS");
+            dispatchMovementKey("KEY_P", "RELEASE");
+        }, () -> screen().isCameraControlActive(), () -> check("book-remapped", carried() == 0), 4);
+        add("book-stop-toggle", () -> {
+            dispatchMovementKey("KEY_P", "PRESS");
+            dispatchMovementKey("KEY_P", "RELEASE");
+        }, () -> !screen().isCameraControlActive(), () -> {
+            setMovementBinding("KEY_LALT");
+            SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
+        }, 4);
+        add("book-linked-focus", hover,
+            () -> field(tracker, "hoveredStack") instanceof ItemStack stack && stack.is(Items.CRAFTING_TABLE),
+            () -> {}, 6);
+        add("book-interrupt", () -> {
+            simulatedHeldKey = com.mojang.blaze3d.platform.InputConstants.KEY_LALT;
+            dispatchMovementKey("KEY_LALT", "PRESS");
+        }, () -> ((Number) field(tracker, "holdStartMs")).longValue() > 0L, () -> {
+            check("book-hold-reserved", !screen().isCameraControlActive());
+            // Stop hovering while the key is still down. Ordinary movement must
+            // resume and the interrupted request must never open an entry.
+            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, 1);
+        add("book-camera", () -> {}, () -> screen().isCameraControlActive(),
+            () -> check("book-cancelled", !Boolean.TRUE.equals(field(tracker, "openedForCurrentHold"))), 6);
+        add("book-camera-release", () -> {
+            simulatedHeldKey = -1;
+            dispatchMovementKey("KEY_LALT", "RELEASE");
+        }, () -> !screen().isCameraControlActive(), () -> check("book-alt-restored", carried() == 0), 6);
+    }
+
     private static void modonomicon() {
         var version = VersionInfo.MINECRAFT_VERSION;
         var book = new ModonomiconGuide(version, version.equals("1.20.1")
@@ -15896,11 +15937,13 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 hudPointerAt(point[0], point[1]);
             };
+            bookMovement(hover, tracker);
             add("book-hover", hover, () -> field(tracker, "hoveredStack") instanceof ItemStack stack && stack.is(Items.CRAFTING_TABLE),
                 () -> capture("book-tooltip"), 10);
             add("book-hold", () -> {
                 var keys = ClassFor("com.klikli_dev.modonomicon.client.ModonomiconKeys");
                 simulatedHeldKey = ((net.minecraft.client.KeyMapping) field(keys, "OPEN_ASSOCIATED_ENTRY")).getDefaultKey().getValue();
+                dispatchMovementKey("KEY_LALT", "PRESS");
                 check("book-hold-key", (boolean) call(keys, "isOpenAssociatedEntryDown"));
             }, () -> {
                 // The tracker expires after 250 ms without a tooltip. Keep the pointer
@@ -15909,6 +15952,7 @@ public final class InWorldGameplayHarness {
                 return book.reader(mc, nativeScreen());
             }, () -> {
                 simulatedHeldKey = -1;
+                dispatchMovementKey("KEY_LALT", "RELEASE");
                 check("book-associated", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
                     && Boolean.TRUE.equals(field(tracker, "openedForCurrentHold")));
                 capture("book-linked");

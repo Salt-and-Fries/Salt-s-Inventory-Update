@@ -18102,6 +18102,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     }
 
+    ItemStack mouseFocusItem() {
+        if (this.isCameraControlActive() || !this.hasWindows() || this.isTextInputActive()
+                || this.apiGestureId != 0 || this.apiModalWindow() != null) return ItemStack.EMPTY;
+        var x = (int) this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow());
+        var y = (int) this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow());
+        return this.popupControlAt(x, y) == null ? this.tooltipItemAt(x, y) : ItemStack.EMPTY;
+    }
+
+    private ItemStack tooltipItemAt(int mouseX, int mouseY) {
+        if (!this.sharedCarried.isEmpty()) return ItemStack.EMPTY;
+        SlotHit hit = this.slotAt(mouseX, mouseY);
+        if (hit != null && hit.slot().hasItem()) return hit.slot().getItem();
+        MerchantOfferItemHit offer = this.merchantOfferItemAt(mouseX, mouseY);
+        if (offer != null && !offer.stack().isEmpty()) return offer.stack();
+        CreativeItemHit creative = this.creativeItemAt(mouseX, mouseY);
+        return creative == null ? ItemStack.EMPTY : creative.stack();
+    }
+
     private void extractHoveredTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         InventoryWindow hoveredWindow = this.windowAt(mouseX, mouseY);
         boolean tooltipEligible = this.sharedCarried.isEmpty();
@@ -18174,21 +18192,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        SlotHit hit = this.slotAt(mouseX, mouseY);
-        if (hit != null && hit.slot().hasItem() && this.sharedCarried.isEmpty()) {
-            graphics.setTooltipForNextFrame(this.font, hit.slot().getItem(), mouseX, mouseY);
-            return;
-        }
-
-        MerchantOfferItemHit offerHit = this.merchantOfferItemAt(mouseX, mouseY);
-        if (offerHit != null && !offerHit.stack().isEmpty() && this.sharedCarried.isEmpty()) {
-            graphics.setTooltipForNextFrame(this.font, offerHit.stack(), mouseX, mouseY);
-            return;
-        }
-
-        CreativeItemHit creativeItemHit = this.creativeItemAt(mouseX, mouseY);
-        if (creativeItemHit != null && !creativeItemHit.stack().isEmpty() && this.sharedCarried.isEmpty()) {
-            graphics.setTooltipForNextFrame(this.font, creativeItemHit.stack(), mouseX, mouseY);
+        ItemStack item = this.tooltipItemAt(mouseX, mouseY);
+        if (!item.isEmpty()) {
+            graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
             return;
         }
 

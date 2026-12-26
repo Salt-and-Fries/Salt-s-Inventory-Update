@@ -26,7 +26,10 @@ def screens(version, fabric=False):
 
 def coverage(version):
     if version in ("26.1.2", "26.3"):
-        return {"book-tooltip", "book-linked"}, {"book-hold-key", "book-associated", "book-release"}
+        return {"book-tooltip", "book-linked"}, {
+            "book-hold-key", "book-associated", "book-release", "book-toggle-reserved", "book-remapped",
+            "book-hold-reserved", "book-cancelled", "book-alt-restored",
+        }
     return set(), set()
 
 
