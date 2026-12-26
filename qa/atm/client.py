@@ -951,6 +951,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)
+        required.add("rs-grid-plain-wheel-restored")
+        required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-server" for name in refined.FRAMES)
         required.add("rs-pattern-grid-authority")

@@ -2349,6 +2349,7 @@ public final class InWorldGameplayHarness {
                     var hotbar=server(() -> java.util.stream.IntStream.range(0,9).map(i -> player().getInventory().getItem(i).getCount()).sum());
                     addFirst("standalone-core-hotbar-target",()->{},hotbar::isDone,()->check("standalone-shift-keeps-core-hotbar-destination",hotbar.join()==32),3);
                 },5);
+            addInventoryWheel();
             add("standalone-cleanup", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 3);
             return;
         }
@@ -2417,6 +2418,7 @@ public final class InWorldGameplayHarness {
             try { field(ClassFor("yalter.mousetweaks.Main"),"config").getClass().getField("wheelTweak").setBoolean(field(ClassFor("yalter.mousetweaks.Main"),"config"),true); }
             catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
         }, 5);
+        addInventoryWheel();
         if (VersionInfo.MINECRAFT_VERSION.startsWith("26.") || VersionInfo.MINECRAFT_VERSION.equals("1.21.11")) {
             add("mt-open-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -2501,6 +2503,24 @@ public final class InWorldGameplayHarness {
         try {var field=screen().getClass().getDeclaredField(name);field.setAccessible(true);field.set(screen(),value);}
         catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
     }
+    private static void addInventoryWheel() {
+        mtSeed("inventory-wheel", 32, 0, 4, 0);
+        int[] selected = new int[1];
+        add("mt-inventory-hover", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 4, () -> {}, 6);
+        add("mt-inventory-wheel", () -> {
+            selected[0] = hudSelected(mc.player.getInventory());
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+            scroll(point[0], point[1], -1);
+        }, () -> hudSelected(mc.player.getInventory()) == (selected[0] + (MT_ABSENT ? 1 : 0)) % 9
+                && currentSession().menu().getSlot(0).getItem().getCount() == (MT_ABSENT ? 32 : 33)
+                && mc.player.getInventory().getItem(9).getCount() == (MT_ABSENT ? 4 : 3) && carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> mtAuthoritative("mt-inventory-wheel", MT_ABSENT ? 32 : 33, 0, MT_ABSENT ? 4 : 3, 0), 6);
+    }
+
     private static void mtSync() {
         // Fixture writes happen outside Core's packet handlers; flush the final player revision too.
         Object sessions=call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"sessions",player());
@@ -16052,6 +16072,8 @@ public final class InWorldGameplayHarness {
     private static final class GridGestures {
         static void addAll() {
             for (var gesture : RefinedGrid.values()) {
+                if (gesture == RefinedGrid.SEND) plainWheel();
+                if (gesture == RefinedGrid.DEPOSIT) hotbar();
                 double[] point = new double[2];
                 add(gesture.label + "-hover", () -> {
                     if (gesture.playerSlot()) {
@@ -16075,6 +16097,37 @@ public final class InWorldGameplayHarness {
                 add(gesture.label + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()),
                         origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
                         () -> check(gesture.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
+
+        static void plainWheel() {
+            int[] selected = new int[1];
+            add("rs-grid-plain-wheel", () -> {
+                selected[0] = hudSelected(mc.player.getInventory());
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                scroll(p[0], p[1], -1);
+            }, () -> hudSelected(mc.player.getInventory()) == (selected[0] + 1) % 9
+                    && mc.player.getInventory().getItem(9).getCount() == 15 && carried() == 0, () -> {
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                scroll(p[0], p[1], 1);
+                check("rs-grid-plain-wheel-restored", hudSelected(mc.player.getInventory()) == selected[0]);
+            }, 5);
+        }
+
+        static void hotbar() {
+            for (var gesture : List.of(RefinedGrid.STOW, RefinedGrid.SEND, RefinedGrid.TAKE, RefinedGrid.PICKUP)) {
+                String label = gesture.label + "-hotbar";
+                add(label, () -> {
+                    var p = hudPoint(6);
+                    hudPointerAt(p[0], p[1]);
+                    gesture.perform(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && gesture.client(
+                        (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                                field(field(activeWindow, "apiState"), "screen"),
+                        (ItemStack) field(screen(), "sharedCarried"), mc.player.getInventory().getItem(6)), () -> {}, 6);
+                add(label + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()), origin,
+                        player().inventoryMenu.getCarried(), 6) && player().getInventory().getItem(9).isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
             }
         }
     }

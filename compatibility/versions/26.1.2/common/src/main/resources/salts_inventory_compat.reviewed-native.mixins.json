@@ -160,6 +160,7 @@
     "RefinedTransmitterMixin",
     "RefinedRecipeMixin",
     "RefinedRecipeParentMixin",
+    "RefinedGridScrollMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",

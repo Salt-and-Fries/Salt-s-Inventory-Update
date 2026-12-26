@@ -8,6 +8,29 @@ import org.junit.jupiter.api.BeforeAll;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NativeTemplateContextsTest {
+    @Test void playerScrollTargetsTheSelectedMenuOrTheOnlyVisibleMenu() {
+        var one = List.of("grid", "inventory", "hidden", "companion");
+        var two = List.of("grid", "inventory", "chest");
+        var live = Set.of("grid", "chest");
+        assertEquals("grid", NativeInventoryScroll.target(one, "inventory", "inventory"::equals, live::contains));
+        assertEquals("grid", NativeInventoryScroll.target(two, "grid", "inventory"::equals, live::contains));
+        assertEquals("chest", NativeInventoryScroll.target(two, "chest", "inventory"::equals, live::contains));
+        assertNull(NativeInventoryScroll.target(two, "inventory", "inventory"::equals, live::contains));
+        assertNull(NativeInventoryScroll.target(two, null, "inventory"::equals, live::contains));
+        assertNull(NativeInventoryScroll.target(one, "other", "inventory"::equals, live::contains));
+        assertNull(NativeInventoryScroll.target(List.of("inventory"), null, "inventory"::equals, live::contains));
+    }
+
+    @Test void playerScrollRequiresOccupiedUnlockedStorageOrHotbar() {
+        for (int slot : new int[]{0, 8, 9, 35}) {
+            assertTrue(NativeInventoryScroll.eligible(slot, true, true, false));
+            assertFalse(NativeInventoryScroll.eligible(slot, true, true, true));
+            assertFalse(NativeInventoryScroll.eligible(slot, false, true, false));
+            assertFalse(NativeInventoryScroll.eligible(slot, true, false, false));
+        }
+        for (int slot : new int[]{-1, 36, 40}) assertFalse(NativeInventoryScroll.eligible(slot, true, true, false));
+    }
+
     @Test void nativeActionsRejectStaleHiddenAndReentrantTargetsAndReleaseFailedCallbacks() {
         var owner = new Object();
         assertTrue(NativeTemplateContexts.canOpenDialog(owner, owner, true, true));

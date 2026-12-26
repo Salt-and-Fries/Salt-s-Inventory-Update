@@ -169,6 +169,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOv
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.client.automatic.NativeIngredientDrag;
+import com.salts_inventory_update.client.automatic.NativeInventoryScroll;
 import com.salts_inventory_update.client.automatic.NativeTemplateWindow;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
@@ -5234,8 +5235,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        if (ItemSelections.active() && this.scrollItemEntry(this.slotAt(x, y), 0.0, scrollY)) return true;
-        // Mouse Tweaks claims every real slot. Let the item select its contents first.
+        SlotHit hoveredSlot = ItemSelections.active() || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
+        if (ItemSelections.active() && this.scrollItemEntry(hoveredSlot, 0.0, scrollY)) return true;
+        // Let item selection and native inventory gestures run before Mouse Tweaks claims real slots.
+        if (hoveredSlot != null && hoveredSlot.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                && hoveredSlot.menu() == this.playerMenu() && !this.sessions.isEmpty()
+                && !this.tooltipGestureActive() && this.apiModalWindow() == null && !this.externallyPresented()) {
+            var owner = NativeInventoryScroll.target(this.windows, this.focusedWindow(),
+                    w -> w.kind == WindowKind.INVENTORY, w -> w.session != null && !w.session.isCompanion()
+                            && !w.persistentHidden && !w.companionHidden && !w.apiDisposed && !w.apiClosedDelivered);
+            if (owner != null && owner.apiDefinition instanceof NativeTemplateWindow
+                    && NativeInventoryScroll.offer(this.apiContext(owner, null, (int) x, (int) y),
+                            hoveredSlot.slot(), 0.0, scrollY)) return true;
+        }
         if ((Object) this instanceof DesktopMouseTweaksHooks hooks && hooks.salts_inventory_update$mouseTweaksScroll(x, y, scrollY)) return true;
         InventoryWindow window = this.windowAt(x, y);
         if (window != null && window.kind == WindowKind.INSTRUCTIONS) {

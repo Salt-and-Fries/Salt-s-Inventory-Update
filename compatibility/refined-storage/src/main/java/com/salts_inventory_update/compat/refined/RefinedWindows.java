@@ -2,7 +2,9 @@ package com.salts_inventory_update.compat.refined;
 
 import com.refinedmods.refinedstorage.common.support.packet.PacketHandler;
 import com.refinedmods.refinedstorage.common.support.packet.c2s.*;
+import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -17,6 +19,7 @@ import java.util.Set;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -153,13 +156,27 @@ public final class RefinedWindows {
         DesktopServerApi.registerNativePayload(type, channel.id(), ordered);
     }
 
+    // The packet addresses a player inventory index, not a menu slot.
+    // -1 is the publisher's untargeted wheel gesture over a network resource.
+    private static boolean validScroll(ServerPlayer player, AbstractContainerMenu menu, GridScrollPacket scroll) {
+        int index = scroll.slotIndex();
+        if (index == -1) return true;
+        if (index < 0 || index >= 36 || DesktopItemSources.isInventorySlotLocked(player, index)) return false;
+        for (var slot : menu.slots) {
+            if (slot.container == player.getInventory() && slot.getContainerSlot() == index)
+                return slot.isActive() && slot.mayPickup(player) && slot.hasItem()
+                        && ItemResource.ofItemStack(slot.getItem()).equals(scroll.resource());
+        }
+        return false;
+    }
+
     private static <P extends CustomPacketPayload> DesktopServerPayloadHandler<AbstractContainerMenu> receiver(
             StreamCodec<? super RegistryFriendlyByteBuf, P> codec, PacketHandler<P> handler) {
         return context -> {
             P packet = DesktopPayloadCodecs.decode(context.player().registryAccess(), codec, context.data());
             var menu = context.menu();
-            if (packet instanceof GridScrollPacket scroll && (scroll.slotIndex() < -1 || scroll.slotIndex() >= menu.slots.size())) {
-                context.reject("Invalid Refined Storage grid scroll index");
+            if (packet instanceof GridScrollPacket scroll && !validScroll(context.player(), menu, scroll)) {
+                context.reject("Unavailable Refined Storage inventory slot");
                 return;
             }
             DesktopSessions.withSessionTransition(context.player(), context.sessionId(), () -> {

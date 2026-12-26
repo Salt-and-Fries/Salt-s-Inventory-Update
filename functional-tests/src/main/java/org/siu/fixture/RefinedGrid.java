@@ -77,7 +77,11 @@ public enum RefinedGrid {
     }
 
     public boolean server(ServerPlayer player, ServerLevel level, BlockPos origin, ItemStack cursor) {
-        return inventory(cursor, player.getInventory().getItem(9)) && RefinedFixture.stored(level, origin, stored);
+        return server(player, level, origin, cursor, 9);
+    }
+
+    public boolean server(ServerPlayer player, ServerLevel level, BlockPos origin, ItemStack cursor, int index) {
+        return inventory(cursor, player.getInventory().getItem(index)) && RefinedFixture.stored(level, origin, stored);
     }
 
     private boolean inventory(ItemStack cursor, ItemStack slot) {
