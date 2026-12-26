@@ -205,7 +205,7 @@ def prepare(profile, directory, *, reference=False):
             # Exercise the sidebar on a detached machine, including the pack's
             # recipe-button policy and the ATM10 viewport shader button.
             expected = expected.copy()
-            for module in [appliances, fastbench] + ([darkmode] if version == "1.21.1" else []):
+            for module in [appliances, fastbench] + ([darkmode, refoxed] if version == "1.21.1" else []):
                 target, mods, staged = module.stage(version, destination)
                 if target != runtime or mods.keys() & expected.keys():
                     raise ValueError("Inconsistent player-control fixture")

@@ -6220,6 +6220,11 @@ public final class InWorldGameplayHarness {
                 }
                 clickSlot(slot, left());
             }, () -> carried() == 1 && !activeSession.menu().getSlot(slot).hasItem(), () -> {}, 5);
+            // The disk returns to the exact same cell. Separate the two gestures
+            // from pickup-all even when the hosted client runs faster than 20 TPS.
+            if (!printer) add("cc-disk-separate-clicks", () -> {},
+                    () -> System.currentTimeMillis() - stepStarted >= 250L,
+                    () -> check("cc-disk-held", carried() == 1 && !activeSession.menu().getSlot(slot).hasItem()), 0);
             if (printer) add("cc-printer-output", () -> clickSlot(7, left()), () -> true,
                     () -> check("cc-printer-reject-output", carried() == 1 && !activeSession.menu().getSlot(7).hasItem()), 8);
             add(label + "-return-item", () -> clickSlot(slot, left()),
@@ -21595,6 +21600,7 @@ public final class InWorldGameplayHarness {
                     FastBenchFixture.assertNativeButton(view, false);
                     check(name + "-player-controls", view.children().stream().noneMatch(w ->
                             w.getClass().getName().equals("dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")
+                            || w.getClass().getName().startsWith("invtweaks.gui.InvTweaksButton")
                             || w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().equals(
                             net.minecraft.network.chat.Component.translatable("gui.darkmodeeverywhere.dark_mode"))));
                     click(fixture.buttonX(), 43);

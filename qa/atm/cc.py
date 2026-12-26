@@ -40,7 +40,7 @@ FRAMES = {*BLOCKS, *ITEMS, *PRINTER_FRAMES, *TURTLE_FRAMES, "cc-basic-turtle-equ
           *(label + "-typed" for label in POCKETS),
           *(label + "-second" for label in MULTIPAGE)}
 PACK_CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-produced", "cc-printer-collected",
-               "cc-printer-reject-output", "cc-disk-media", "cc-printer-restored", "cc-disk-restored",
+               "cc-printer-reject-output", "cc-disk-media", "cc-disk-held", "cc-printer-restored", "cc-disk-restored",
                "cc-turtle-echo", "cc-turtle-return", "cc-turtle-storage", "cc-turtle-pointer-server",
                "cc-turtle-quick-transfer", "cc-turtle-upgrades"}
 CHECKS = {*PACK_CHECKS, "cc-pointer-server", "cc-upload-server", "cc-lectern-same-cell",

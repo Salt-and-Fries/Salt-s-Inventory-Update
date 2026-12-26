@@ -47,6 +47,11 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
             either = (KeyMapping) keys.getField("SORT_EITHER").get(null);
             // Respect the configured Forge/NeoForge modifier and GUI conflict context.
             matches = KeyMapping.class.getMethod("isActiveAndMatches", InputConstants.Key.class);
+            // ReFoxed injects its player row even on machines. SIU owns these controls on
+            // Inventory and on eligible storage through the same published settings.
+            DesktopNativeView.claimPlayerWidget((type, label) ->
+                    type.equals("invtweaks.gui.InvTweaksButtonSort")
+                    || type.equals("invtweaks.gui.InvTweaksButtonQuickStack"));
         }
 
         boolean enabled(Method option, Object... args) {
