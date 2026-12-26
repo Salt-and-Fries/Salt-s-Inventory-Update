@@ -12,6 +12,7 @@
   ],
   "client": [
     "PatternModifierLabelsMixin",
+    "InterfaceAmountMixin",
     "InterfacePageMixin",
     "PatternRowsMixin",
     "NativePacketsMixin",

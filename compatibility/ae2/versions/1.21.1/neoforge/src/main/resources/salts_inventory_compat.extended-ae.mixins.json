@@ -13,6 +13,7 @@
   "client": [
     "ArsSourceNameMixin",
     "PatternModifierLabelsMixin",
+    "InterfaceAmountMixin",
     "InterfacePageMixin",
     "PatternRowsMixin",
     "NativePacketsMixin",
