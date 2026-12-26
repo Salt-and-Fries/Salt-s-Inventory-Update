@@ -8,7 +8,7 @@ ITEMS = {"magnet-held": "simplemagnets:advancedmagnet"}
 MENUS = {"magnet-basic": "simplemagnets:demagnetization_coil_container",
          "magnet-advanced": "simplemagnets:filtered_demagnetization_coil_container",
          "magnet-held": "simplemagnets:container"}
-FRAMES = set(MENUS) | {name + "-changed" for name in MENUS}
+FRAMES = set(MENUS) | {name + "-changed" for name in MENUS} | {name + "-axis" for name in BLOCKS}
 CHECKS = {name + "-" + action for name in MENUS for action in
           ("captured-session", "menu-type", "title", "server-change", "server-restore")}
 for panel in ("magnet-held", "magnet-advanced"):

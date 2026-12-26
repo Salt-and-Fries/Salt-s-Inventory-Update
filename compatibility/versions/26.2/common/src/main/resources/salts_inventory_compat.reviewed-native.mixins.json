@@ -74,6 +74,7 @@
     "OccultAgeBarMixin",
     "OccultReplyMixin",
     "EnergizedPatternMixin",
+    "CoilRangeMixin",
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",

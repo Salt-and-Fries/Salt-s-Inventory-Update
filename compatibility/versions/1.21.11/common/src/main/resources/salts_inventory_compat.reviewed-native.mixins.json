@@ -64,6 +64,7 @@
     "MarketHintsMixin",
     "SolderingButtonMixin",
     "EnergizedPatternMixin",
+    "CoilRangeMixin",
     "RebornChiselScreenMixin",
     "CoreLibTextMixin",
     "CoreLibPictureMixin",

@@ -2180,7 +2180,9 @@ final class NativeReference {
                 steps.add(new Step(action + "-" + button.name(), () -> {
                     panel.expect(button, restore);
                     Client.click(containerScreen(), button.x(restore), button.y(restore));
-                }, () -> panel.matches(mc.level, origin, mc.player), 4, () -> {}));
+                }, () -> panel.matches(mc.level, origin, mc.player), 4, () -> {
+                    if (button == MagnetFixture.Button.X && !restore) capture(label + "-axis", id);
+                }));
             }
             steps.add(new Step(action, () -> server(p -> require(panel.confirmed(Client.level(p), origin, p, restore), action)),
                     () -> panel.confirmed(mc.level, origin, mc.player, restore), 6, () -> {

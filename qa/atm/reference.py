@@ -1937,7 +1937,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong chisel menu for {label}")
         if plan["scenario"] in ("magnets", "coils", "corelib") and label.startswith("magnet-"):
             fixture = client.coils if plan["scenario"] == "coils" else client.magnets
-            key = label.removesuffix("-changed").removesuffix("-filter").removesuffix("-reopened")
+            key = label.removesuffix("-changed").removesuffix("-filter").removesuffix("-reopened").removesuffix("-axis")
             expected_item_menu = fixture.MENUS[key]
             if (frame["block"], frame["menu"]) != (fixture.BLOCKS.get(key) or fixture.ITEMS[key], expected_item_menu):
                 raise RuntimeError(f"Wrong magnet control for {label}")

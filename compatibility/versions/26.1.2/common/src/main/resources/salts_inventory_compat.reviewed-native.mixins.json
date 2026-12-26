@@ -114,6 +114,7 @@
     "OccultReplyMixin",
     "SolderingButtonMixin",
     "EnergizedPatternMixin",
+    "CoilRangeMixin",
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",

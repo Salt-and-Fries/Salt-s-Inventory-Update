@@ -6,7 +6,8 @@ BLOCKS = magnets.BLOCKS
 ITEMS = {}
 MENUS = {"magnet-basic": magnets.MENUS["magnet-advanced"],
          "magnet-advanced": magnets.MENUS["magnet-basic"]}
-FRAMES = set(BLOCKS) | {name + "-changed" for name in BLOCKS} | {"magnet-basic-filter", "magnet-basic-reopened"}
+FRAMES = {name + suffix for name in BLOCKS for suffix in ("", "-changed", "-axis")}
+FRAMES.update({"magnet-basic-filter", "magnet-basic-reopened"})
 CHECKS = {name + "-" + action for name in BLOCKS for action in
           ("captured-session", "menu-type", "title", "server-change", "server-restore", "session-closed")}
 CHECKS.update({"magnet-basic-filter-copy", "magnet-basic-filter-server",

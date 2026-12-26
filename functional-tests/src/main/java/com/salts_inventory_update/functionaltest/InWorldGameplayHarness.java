@@ -24834,7 +24834,9 @@ public final class InWorldGameplayHarness {
                 add(label + "-" + action + "-" + button.name(), () -> {
                     panel.expect(button, restore);
                     machineClick(button.x(restore), button.y(restore));
-                }, () -> panel.matches(mc.level, origin, mc.player), () -> {}, 4);
+                }, () -> panel.matches(mc.level, origin, mc.player), () -> {
+                    if (button == MagnetFixture.Button.X && !restore) capture(label + "-axis");
+                }, 4);
             }
             add(label + "-sync-" + action, () -> server(() -> panel.confirmed(serverLevel(), origin, player(), restore)),
                     InWorldGameplayHarness::taskDone, () -> {
