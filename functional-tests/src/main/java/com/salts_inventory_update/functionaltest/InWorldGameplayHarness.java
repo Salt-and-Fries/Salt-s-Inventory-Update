@@ -4660,15 +4660,10 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && currentSession().menu().getSlot(1).getItem().getCount() == 7,
                     () -> capture("table-seed"), 8);
             for (var action : CraftingTweakFixture.values()) {
-                add(action.label, () -> {
-                    int x = number(activeWindow, "x") - 10;
-                    int y = number(activeWindow, "y") + number(activeWindow, "height") - 51;
-                    clickAt(x, y + action.row * 18);
-                }, () -> action.matches(currentSession().menu(), mc.player), () -> capture(action.label), 8);
-                add(action.label + "-authority", () -> server(() -> action.matches(serverMenu(), player())),
-                        InWorldGameplayHarness::taskDone,
-                        () -> check(action.label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+                CraftingTweakProbe.verify(action.label, () -> CraftingTweakProbe.button(action.row, false),
+                        action::matches, true);
             }
+            CraftingTweakProbe.modifiedActions();
             addCraftStack();
         }
         if(label.equals("sophisticated-decoration")) addDecorationTable();
@@ -5284,6 +5279,91 @@ public final class InWorldGameplayHarness {
         Object session=((Map<?,?>)field(ps,"sessions")).get(activeSession.sessionId());
         return (AbstractContainerMenu)field(session,"menu");
     }
+    private static final class CraftingTweakProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+        private static final Class<?> KEYS = ClassFor("net.blay09.mods.craftingtweaks.client.ModKeyMappings");
+
+        private static void button(int row, boolean shift) {
+            int x = number(activeWindow, "x") + (bookOpen() ? number(activeWindow, "width") + 10 : -10);
+            int y = number(activeWindow, "y") + number(activeWindow, "height") - 51 + row * 18;
+            if (shift) HostedInput.shiftClick(screen(), VERSION, x, y);
+            else clickAt(x, y);
+        }
+
+        private static boolean bookOpen() { return call(screen(), "visibleRecipeBook", activeWindow) != null; }
+        private static void toggleBook() {
+            var rect = call(screen(), "recipeBookButtonRect", activeWindow);
+            clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
+        }
+
+        private static void shortcut(String name, boolean mouseButton) {
+            var pos = slotPoint(2);
+            hudPointerAt(pos[0], pos[1]);
+            int code = mouseButton ? 5 : InputConstants.KEY_P;
+            withKumaBinding(field(KEYS, "key" + name), mouseButton, code, () -> {
+                if (mouseButton) {
+                    mouse("mouseClicked", pos[0], pos[1], code, 0, 0);
+                    mouse("mouseReleased", pos[0], pos[1], code, 0, 0);
+                } else CreativeInput.tap(screen(), code, VERSION.equals("1.20.1") || VERSION.equals("1.21.1"));
+            });
+        }
+
+        private static void verify(String label, Runnable input,
+                java.util.function.BiPredicate<AbstractContainerMenu, net.minecraft.world.entity.player.Player> matches,
+                boolean frame) {
+            add(label, input, () -> matches.test(currentSession().menu(), mc.player) && carried() == 0,
+                    () -> { if (frame) capture(label); }, 8);
+            add(label + "-authority", () -> server(() -> matches.test(serverMenu(), player())
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+        }
+
+        private static boolean spread(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player owner) {
+            for (int i = 1; i <= 9; i++) {
+                var stack = menu.getSlot(i).getItem();
+                if (!stack.is(Items.BRICK) || stack.getCount() != (i == 1 ? 2 : 1)) return false;
+            }
+            return owner.getInventory().countItem(Items.BRICK) == 0 && menu.getCarried().isEmpty();
+        }
+
+        static void modifiedActions() {
+            // Full player storage distinguishes normal clear (keep all inputs)
+            // from force clear (drop all inputs without losing or copying any).
+            var saved = new ItemStack[36];
+            add("table-pack", () -> server(() -> {
+                var bag = player().getInventory();
+                for (int i = 0; i < saved.length; i++) {
+                    saved[i] = bag.getItem(i).copy();
+                    bag.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+                }
+                player().inventoryMenu.broadcastFullState();
+                CraftingTweakFixture.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(1).getItem().getCount() == 7
+                    && mc.player.getInventory().countItem(Items.BRICK) == 0, () -> {}, 8);
+            verify("table-mouse-balance", () -> shortcut("Balance", true), CraftingTweakFixture.BALANCE::matches, false);
+            verify("table-key-rotate", () -> shortcut("Rotate", false), CraftingTweakFixture.ROTATE::matches, false);
+            add("table-book", CraftingTweakProbe::toggleBook, CraftingTweakProbe::bookOpen,
+                    () -> capture("table-book"), 8);
+            verify("table-reverse", () -> button(0, true), CraftingTweakFixture.BALANCE::matches, false);
+            add("table-book-close", CraftingTweakProbe::toggleBook, () -> !bookOpen(), () -> {}, 8);
+            verify("table-spread", () -> button(1, true), CraftingTweakProbe::spread, true);
+            verify("table-clear-full", () -> button(2, false), CraftingTweakProbe::spread, false);
+            verify("table-force", () -> button(2, true), (menu, owner) -> {
+                for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return false;
+                return menu.getCarried().isEmpty() && owner.getInventory().countItem(Items.BRICK) == 0;
+            }, false);
+            add("table-unpack", () -> server(() -> {
+                int drops = collectDrops(Items.BRICK);
+                var bag = player().getInventory();
+                for (int i = 0; i < saved.length; i++) bag.setItem(i, saved[i]);
+                player().inventoryMenu.broadcastFullState();
+                return drops;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.BRICK) == 10,
+                    () -> check("table-force-drops", task.join().equals(10)), 8);
+        }
+    }
+
     private static void addCraftStack() {
         // A complete stack takes sixteen operations. An extra log must stay in the grid.
         add("table-stack-seed", () -> server(() -> {
@@ -5313,7 +5393,11 @@ public final class InWorldGameplayHarness {
             var cursor = player().inventoryMenu.getCarried();
             var menu = serverMenu();
             var input = menu.getSlot(1).getItem();
-            return cursor.is(item) && cursor.getCount() == count && menu.getCarried().isEmpty()
+            // 1.20.1 mirrors the player's cursor into every session. Later
+            // sessions relinquish their temporary cursor after each mutation.
+            boolean synced = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                    ? ItemStack.matches(cursor, menu.getCarried()) : menu.getCarried().isEmpty();
+            return cursor.is(item) && cursor.getCount() == count && synced
                     && input.is(Items.OAK_LOG) && input.getCount() == logs
                     && menu.getSlot(0).getItem().is(Items.OAK_PLANKS);
         }), InWorldGameplayHarness::taskDone,
@@ -14296,21 +14380,47 @@ public final class InWorldGameplayHarness {
     }
 
     private static int droppedStone() {
+        return collectDrops(Items.STONE);
+    }
+
+    private static int collectDrops(net.minecraft.world.item.Item item) {
         int count = 0;
         for (var object : (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
                 player().getBoundingBox().inflate(16.0D))) {
             var entity = (net.minecraft.world.entity.item.ItemEntity) object;
-            if (!entity.getItem().is(Items.STONE)) continue;
+            if (!entity.getItem().is(item)) continue;
             count += entity.getItem().getCount();
             entity.discard();
         }
         return count;
     }
 
+    // Both Balm mods expose unbound controls. Exercise their actual Kuma
+    // mappings, restoring the player's binding even if the input fails.
+    private static void withKumaBinding(Object mapping, boolean button, int code, Runnable input) {
+        var before = call(mapping, "getBinding");
+        var rebound = call(ClassFor("net.blay09.mods.kuma.api.InputBinding"), button ? "mouse" : "key", code);
+        // Old Kuma wraps vanilla Controls read-only. Only Forge and
+        // NeoForge store a modifier on the underlying mapping.
+        var vanilla = mapping.getClass().getName().equals("net.blay09.mods.kuma.VanillaManagedKeyMapping")
+            ? field(mapping, "mapping") : null;
+        boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+        var modifier = vanilla == null || fabric ? null : call(vanilla, "getKeyModifier");
+        try {
+            if (vanilla == null) call(mapping, "setBinding", rebound);
+            else if (fabric) call(vanilla, "setKey", call(rebound, "key"));
+            else call(vanilla, "setKeyModifierAndCode", field(modifier.getClass(), "NONE"), call(rebound, "key"));
+            input.run();
+        } finally {
+            if (vanilla == null) call(mapping, "setBinding", before);
+            else if (fabric) call(vanilla, "setKey", call(before, "key"));
+            else call(vanilla, "setKeyModifierAndCode", modifier, call(before, "key"));
+        }
+    }
+
     private static final class EssentialsProbe {
         private static final boolean FABRIC = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
         private static final Class<?> KEYS = ClassFor("net.blay09.mods.inventoryessentials.client.ModKeyMappings");
-        private static final Class<?> BINDING = ClassFor("net.blay09.mods.kuma.api.InputBinding");
         private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
         private Object context, channel;
 
@@ -14322,26 +14432,10 @@ public final class InWorldGameplayHarness {
                 mouse("mouseReleased", pos[0], pos[1], 2, 0, 0);
                 return;
             }
-            // Use Kuma's binding, including the normally unbound restock controls.
-            var mapping = field(KEYS, "key" + name);
-            var before = call(mapping, "getBinding");
-            var rebound = call(BINDING, "mouse", 5);
-            // Old Kuma exposes a read-only wrapper around the Controls mapping.
-            // Only Forge and NeoForge store a modifier on that mapping.
-            var vanilla = mapping.getClass().getName().equals("net.blay09.mods.kuma.VanillaManagedKeyMapping")
-                ? field(mapping, "mapping") : null;
-            var modifier = vanilla == null || FABRIC ? null : call(vanilla, "getKeyModifier");
-            try {
-                if (vanilla == null) call(mapping, "setBinding", rebound);
-                else if (FABRIC) call(vanilla, "setKey", call(rebound, "key"));
-                else call(vanilla, "setKeyModifierAndCode", field(modifier.getClass(), "NONE"), call(rebound, "key"));
+            withKumaBinding(field(KEYS, "key" + name), true, 5, () -> {
                 mouse("mouseClicked", pos[0], pos[1], 5, 0, 0);
                 mouse("mouseReleased", pos[0], pos[1], 5, 0, 0);
-            } finally {
-                if (vanilla == null) call(mapping, "setBinding", before);
-                else if (FABRIC) call(vanilla, "setKey", call(before, "key"));
-                else call(vanilla, "setKeyModifierAndCode", modifier, call(before, "key"));
-            }
+            });
         }
 
         private static boolean matches(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player owner,

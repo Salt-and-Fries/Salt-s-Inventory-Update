@@ -9,7 +9,11 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 ACTIONS = {"table-balance", "table-rotate", "table-clear"}
 FRAMES = ACTIONS | {"table-workbench", "table-seed"}
-CHECKS = {label + "-server" for label in ACTIONS} | {
+DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack"}
+DESKTOP_ACTIONS = {"table-mouse-balance", "table-key-rotate", "table-reverse", "table-spread",
+                   "table-clear-full", "table-force"}
+CHECKS = {label + "-server" for label in ACTIONS | DESKTOP_ACTIONS} | {
+    "table-force-drops",
     "table-incompatible-server", "table-craft-stack-server", "table-full-server",
     "table-workbench-captured-session", "table-workbench-session-closed", "table-workbench-window-size-positive"}
 

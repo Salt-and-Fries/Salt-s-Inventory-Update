@@ -1291,6 +1291,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials":
             required.update(essentials.extra_checks(mc, loader))
+        if scenario == "tweaks":
+            frames.update(craftingtweaks.DESKTOP_FRAMES)
         if scenario == "magica":
             for label in magica.items(mc):
                 frames.update((label, label + "-loaded"))
