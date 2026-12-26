@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from qa.atm import client, forge, ftb, tanks
+from qa.atm import client, forge, ftb, tanks, waystones
 
 
 class ForgeFixtureTests(unittest.TestCase):
@@ -18,6 +18,16 @@ class ForgeFixtureTests(unittest.TestCase):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
+
+    def test_waystone_launcher_follows_balms_registered_config_type(self):
+        for version, loader, kind in (("26.2", "neoforge", "common"), ("26.3", "neoforge", "local"),
+                                      ("26.3", "fabric", "common")):
+            with self.subTest(version=version, loader=loader):
+                game = self.directory / version / loader
+                waystones.configure(version, loader, game)
+                file = game / f"config/waystones-{kind}.toml"
+                self.assertEqual(list((game / "config").iterdir()), [file])
+                self.assertIn('inventoryButton = "any"', file.read_text())
 
     def test_window_fallback_is_not_a_successful_capture(self):
         self.assertRegex("[desktop] native template layout declined: Region pattern partially clips real slot 1",

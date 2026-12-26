@@ -87,14 +87,14 @@ def loader_for(version):
 def prepare(profile, directory, *, reference=False):
     scenario, version = profile.removesuffix("-fabric").split("-")
     game = directory / "game"
-    loader = loader_for(version)
+    loader = "fabric" if profile in fabric.PROFILES else loader_for(version)
     artifacts = []
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
     if scenario == "waystones":
-        mode = waystones.configure(version, game)
-    if profile in fabric.PROFILES:
+        mode = waystones.configure(version, loader, game)
+    if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
         fixture = directory / "fixture.json"
         write(fixture, data)

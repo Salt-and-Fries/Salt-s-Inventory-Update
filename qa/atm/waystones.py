@@ -29,14 +29,16 @@ def journey_cost(mc):
             '"[source_is_inventory_button] add_cooldown(inventory_button, 10)"]\n')
 
 
-def configure(mc, game):
+def configure(mc, loader, game):
     # Full packs deliberately leave this off. Only change the disposable fixture.
     legacy = mc == "1.20.1"
     normal = "warpButton" if legacy else "inventoryButton"
     creative = "creativeWarpButton" if legacy else "creativeInventoryButton"
     # 21.1.48 and older treat lowercase "any" as a named destination.
     mode = "ANY" if mc in ("1.20.1", "1.21.1") else "any"
-    config = game / "config/waystones-common.toml"
+    # FML 12 registers Balm's common schema as LOCAL and uses that type in the filename.
+    kind = "local" if (mc, loader) == ("26.3", "neoforge") else "common"
+    config = game / f"config/waystones-{kind}.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(f'[inventoryButton]\ninventoryButton = "{mode}"\n{normal}X = 58\n{normal}Y = 60\n'
                       f'{creative}X = 82\n{creative}Y = 27\n' + journey_cost(mc), encoding="utf-8")
