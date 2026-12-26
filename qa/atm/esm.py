@@ -10,7 +10,8 @@ PACKS = {
 }
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
-RUNTIMES = {"1.20.1": "47.4.0", "1.21.11": "21.11.44", "26.2": "26.2.0.90", "26.3": "26.3.0.119"}
+# ESM 4.05 declares NeoForge [21.11.45,) on 1.21.11.
+RUNTIMES = {"1.20.1": "47.4.0", "1.21.11": "21.11.45", "26.2": "26.2.0.90", "26.3": "26.3.0.119"}
 FRAMES = {"esm-native", "esm-character", "esm-moved", "esm-muffler", "esm-creative"}
 CHECKS = {"esm-original-widget", "esm-native-hover", "esm-launcher-position", "esm-launcher-hover",
           "esm-dragging", "esm-drag-saved", "esm-reopened", "esm-persisted", "esm-open-muffler", "esm-dismiss",

@@ -97,6 +97,10 @@ profile. The checks use a running integrated server with the named release.
 | 26.3 Fabric | [51884906796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884906796) | `00f9e74d6` | 111 / 9 |
 | 26.3 NeoForge | [51884903252](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884903252) | `00f9e74d6` | 111 / 9 |
 
+An additional [1.21.1 NeoForge run with ReFoxed](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887478453)
+at `f994f6389` passed 99 checks with 9 captures. It exercises drop
+priority and the server result of a bulk drop with both shortcuts present.
+
 The 26.1.2 desktop mixed-state capture shows the same nine-column storage
 grid as the reference, a clear gap above Inventory and one Dirt tooltip
 over the active stack. The 26.3 equipment captures show all four iron
