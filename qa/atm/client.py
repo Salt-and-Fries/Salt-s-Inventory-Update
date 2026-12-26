@@ -443,6 +443,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "equipment":
         menus = set(equipment.blocks(mc))
+        frames.update(equipment.frames(mc))
+        required.add("eq-tackle_box-hook-server")
+        required.update(label + "-" + suffix for label in menus if label != "eq-dimensional_tank"
+                        for suffix in ("client", "server"))
+        required.update(label + "-" + suffix for label in menus if label.startswith("eq-dimensional_")
+                        for suffix in ("replacement", "settings-server"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "agritech":

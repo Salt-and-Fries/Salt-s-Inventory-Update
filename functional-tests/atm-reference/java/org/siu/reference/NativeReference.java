@@ -120,6 +120,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
+import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -2769,6 +2770,34 @@ final class NativeReference {
                 () -> mc.level.getEntity(id.get()) == null, 5, () -> {}));
     }
 
+    private void equipmentControls(String name, String id) {
+        if (id.equals(EquipmentFixture.TACKLE)) {
+            steps.add(new Step(name + "-pick-hook", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.HOOK)), 7, () -> {}));
+            steps.add(new Step(name + "-attach", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> EquipmentFixture.attached(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK)),
+                    7, () -> capture(name + "-hook", id)));
+            steps.add(new Step(name + "-attached", () -> server(p -> require(
+                    EquipmentFixture.attached(p.containerMenu, p, Client.item(EquipmentFixture.HOOK)), "Missing iron hook")),
+                    () -> true, 5, () -> {}));
+            return;
+        }
+        boolean tank = id.equals(EquipmentFixture.TANK);
+        if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+        var previous = new java.util.concurrent.atomic.AtomicInteger();
+        steps.add(new Step(name + "-panel", () -> {
+            previous.set(mc.player.containerMenu.containerId);
+            Client.click(containerScreen(), 186, 26);
+        }, () -> containerScreen().children().stream().anyMatch(w -> w instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                && widget.visible && w.getClass().getSimpleName().equals("OwnerButton")), 12, () -> capture(name + "-settings", id)));
+        steps.add(new Step(name + "-configure", () -> Client.click(containerScreen(), 214, tank ? 195 : 67),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu && mc.player.containerMenu.containerId != previous.get()
+                        && EquipmentFixture.configured(mc.player.containerMenu, tank), 9, () -> capture(name + "-changed", id)));
+        steps.add(new Step(name + "-configured", () -> server(p -> require(
+                EquipmentFixture.configured(p.containerMenu, tank), "Storage settings not applied")),
+                () -> true, 5, () -> {}));
+    }
+
     private void machineControls(String name, String id) {
         if (name.equals("sc-laser_block")) {
             steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
@@ -4994,7 +5023,9 @@ final class NativeReference {
                         () -> true, 5, () -> {}));
             }
         }
-        if (plan.scenario.equals("security") || plan.scenario.equals("agritech")) machineControls(name, id);
+        if (plan.scenario.equals("security") || plan.scenario.equals("agritech") || plan.scenario.equals("equipment"))
+            machineControls(name, id);
+        if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -6959,8 +6990,8 @@ final class NativeReference {
         if (id.equals("immersiveengineering:item_batcher")) EngineeringFixture.supply(player);
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
-        if (id.startsWith("agritechevolved:")) {
-            MachineTransfer.placeAgritech(player, level, origin, id, block, Client::item);
+        if (id.startsWith("agritechevolved:") || plan.scenario.equals("equipment")) {
+            MachineTransfer.placeStation(player, level, origin, id, block, Client::item);
             return;
         }
         if (id.startsWith("securitycraft:")) {

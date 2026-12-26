@@ -1028,6 +1028,8 @@ def verify(plan, expected, output):
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "equipment":
         required.update({label: client.equipment.SCREENS[block] for label, block in plan["blocks"].items()})
+        required.update({frame: client.equipment.SCREENS[plan["blocks"][owner]]
+                         for frame, owner in client.equipment.frames(plan["minecraft"]).items()})
     if plan["scenario"] == "agritech":
         required.update({label: client.agritech.screen(block) for label, block in plan["blocks"].items()})
         required.update({frame: client.agritech.screen(plan["blocks"][label])
@@ -1443,7 +1445,7 @@ def verify(plan, expected, output):
             if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("eq-"):
-            source = plan["blocks"][label]
+            source = plan["blocks"][client.equipment.frames(plan["minecraft"]).get(label, label)]
             if (frame["block"], frame["menu"]) != (source, client.equipment.menu(source)):
                 raise RuntimeError("Unexpected equipment menu for " + label)
         if label.startswith("ate-"):

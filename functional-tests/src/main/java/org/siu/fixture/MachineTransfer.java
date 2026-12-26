@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /** What a real click in a device's menu must do on each side of the connection. */
 public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect effect) {
-    public enum Effect { INSERT, SAMPLE_ONE, SAMPLE_STACK, GENERATE_ENERGY, RANGE_UPGRADE }
+    public enum Effect { INSERT, SAMPLE_ONE, SAMPLE_STACK, GENERATE_ENERGY, RANGE_UPGRADE, CHARGE }
 
     // NativeReference schedules its steps in the mod constructor, before
     // optional items are registered. Only resolve them during play.
@@ -32,6 +32,9 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             case "securitycraft:projector" -> new MachineTransfer(0, () -> Items.OAK_STAIRS);
             case "securitycraft:security_camera" -> new MachineTransfer(0, () -> items.apply("securitycraft:lens"));
             case "securitycraft:keycard_reader" -> new MachineTransfer(36, () -> items.apply("securitycraft:keycard_lv1"));
+            case EquipmentFixture.CHEST -> new MachineTransfer(53, () -> Items.EMERALD);
+            case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply("aquaculture:iron_fishing_rod"));
+            case "charginggadgets:charging_station" -> new MachineTransfer(0, () -> Items.COAL, 1, Effect.CHARGE);
             case "agritechevolved:basic_planter", "agritechevolved:advanced_planter",
                  "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
             case "agritechevolved:biomass_burner" -> new MachineTransfer(36,
@@ -47,9 +50,10 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
     public boolean sample() { return effect == Effect.SAMPLE_ONE || effect == Effect.SAMPLE_STACK; }
 
     public boolean delivered(AbstractContainerMenu menu) {
-        if (effect == Effect.GENERATE_ENERGY) {
+        if (effect == Effect.GENERATE_ENERGY || effect == Effect.CHARGE) {
             try {
-                return (int) menu.getClass().getMethod("getEnergyStored").invoke(menu) > 0;
+                var method = effect == Effect.CHARGE ? "getEnergy" : "getEnergyStored";
+                return (int) menu.getClass().getMethod(method).invoke(menu) > 0;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read the burner's energy", failure);
             }
@@ -69,7 +73,7 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                 && (sample() ? stack.is(item()) && stack.getCount() == count : stack.isEmpty());
     }
 
-    public static void placeAgritech(ServerPlayer player, Level level, BlockPos pos, String id,
+    public static void placeStation(ServerPlayer player, Level level, BlockPos pos, String id,
                                      Block block, Function<String, Item> items) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -78,6 +82,9 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                 new net.minecraft.world.phys.AABB(pos).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
         level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
+        if (!id.startsWith("agritechevolved:"))
+            block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        if (id.equals(EquipmentFixture.TACKLE)) player.getInventory().setItem(10, new ItemStack(items.apply(EquipmentFixture.HOOK)));
         var transfer = forDevice(id, items);
         if (transfer != null) player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
         player.inventoryMenu.broadcastFullState();

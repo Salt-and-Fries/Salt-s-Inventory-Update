@@ -69,6 +69,19 @@ def blocks(version):
             if block.split(":")[0] in VERSIONS[version] and not block.endswith("_tablet")}
 
 
+def frames(version):
+    result = {}
+    for label, block in blocks(version).items():
+        if not block.endswith("_tank"):
+            result[label + "-active"] = label
+        if block.startswith("dimstorage:"):
+            result[label + "-settings"] = label
+            result[label + "-changed"] = label
+        if block.endswith(":tackle_box"):
+            result[label + "-hook"] = label
+    return result
+
+
 def menu(block):
     return block + "_container" if block == "charginggadgets:charging_station" else block
 

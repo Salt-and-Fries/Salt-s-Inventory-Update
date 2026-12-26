@@ -109,6 +109,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
+import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -3879,8 +3880,8 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
-                if (blockId.startsWith("agritechevolved:")) {
-                    MachineTransfer.placeAgritech(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                if (blockId.startsWith("agritechevolved:") || SCENARIO.equals("equipment")) {
+                    MachineTransfer.placeStation(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
                 }
@@ -4591,7 +4592,9 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
-        if (SCENARIO.equals("security") || SCENARIO.equals("agritech")) machineControls(label, blockId);
+        if (SCENARIO.equals("security") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment"))
+            machineControls(label, blockId);
+        if (SCENARIO.equals("equipment")) equipmentControls(label, blockId);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
@@ -11315,6 +11318,37 @@ public final class InWorldGameplayHarness {
             serverLevel(player()).getEntity(id.get()).discard();
             return null;
         }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
+    }
+
+    private static void equipmentControls(String name, String id) {
+        if (id.equals(EquipmentFixture.TACKLE)) {
+            var hook = (net.minecraft.world.item.Item) registryValue("ITEM", EquipmentFixture.HOOK);
+            add(name + "-pick-hook", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-attach", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && EquipmentFixture.attached(currentSession().menu(), mc.player, hook),
+                    () -> capture(name + "-hook"), 7);
+            add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-hook-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
+        boolean tank = id.equals(EquipmentFixture.TANK);
+        if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+        add(name + "-panel", () -> clickProjected(new DesktopWindowBounds(186, 26, 1, 1), -1), () -> {
+            var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+            return !plan.placements(new DesktopWindowBounds(176, 36, 80, 180)).isEmpty();
+        }, () -> capture(name + "-settings"), 12);
+        add(name + "-configure", () -> clickProjected(new DesktopWindowBounds(214, tank ? 195 : 67, 1, 1), -1),
+                () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu(), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(name + "-replacement", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", id)
+                            && mc.player.containerMenu == mc.player.inventoryMenu);
+                }, 9);
+        add(name + "-configured", () -> server(() -> EquipmentFixture.configured(serverMenu(), tank)),
+                () -> taskDone() && EquipmentFixture.configured(currentSession().menu(), tank), () -> {
+                    check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
+                    capture(name + "-changed");
+                }, 8);
     }
 
     private static void machineControls(String name, String id) {
