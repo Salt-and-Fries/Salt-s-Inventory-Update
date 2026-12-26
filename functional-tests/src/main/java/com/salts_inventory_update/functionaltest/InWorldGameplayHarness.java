@@ -15672,8 +15672,9 @@ public final class InWorldGameplayHarness {
         if (book == OccultGuide.DICTIONARY) {
             add("occult-intro-click", () -> {
                 var map = nativeScreen();
-                mouseOn(map, "mouseClicked", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
-                mouseOn(map, "mouseReleased", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
+                int y = OccultGuide.introY(VersionInfo.MINECRAFT_VERSION);
+                mouseOn(map, "mouseClicked", OccultGuide.INTRO_X, y, left(), 0, 0);
+                mouseOn(map, "mouseReleased", OccultGuide.INTRO_X, y, left(), 0, 0);
             }, () -> OccultGuide.displayed(mc, nativeScreen(), OccultGuide.intro(VersionInfo.MINECRAFT_VERSION)), () -> {
                 check("occult-intro-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
                 capture("occult-intro");

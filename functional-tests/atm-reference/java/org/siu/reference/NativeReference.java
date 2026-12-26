@@ -1193,7 +1193,7 @@ final class NativeReference {
             }));
         if (book == OccultGuide.DICTIONARY) {
             steps.add(new Step("occult-intro-click", () -> Client.clickAbsolute(Client.screen(mc), OccultGuide.INTRO_X,
-                OccultGuide.INTRO_Y), () -> OccultGuide.displayed(mc, Client.screen(mc), OccultGuide.intro(plan.minecraft)),
+                OccultGuide.introY(plan.minecraft)), () -> OccultGuide.displayed(mc, Client.screen(mc), OccultGuide.intro(plan.minecraft)),
                 10, () -> {
                     frames.put("occult-intro", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
                         mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));

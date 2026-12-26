@@ -20,9 +20,11 @@ public enum OccultGuide {
     FAMILIAR("familiar", "familiar_tablet", "occultism.client.gui.tablet.FamiliarTabletScreen"),
     DICTIONARY("dictionary", "dictionary_of_spirits", "modonomicon.client.gui.book.node.BookParentNodeScreen");
 
-    // Center of the unlocked "getting_started/intro" node in both originals
-    // at the pinned 1280 x 900, GUI scale 2. Do not bypass BookCategoryNodeScreen's hit test.
-    public static final int INTRO_X = 62, INTRO_Y = 218;
+    // Real node hit test at 1280 x 900 and GUI scale 2. The Forge book
+    // places its unlocked introduction two rows above the pack editions.
+    public static final int INTRO_X = 62;
+    public static int introY(String version) { return version.equals("1.20.1") ? 176 : 218; }
+
     private static final String BOOK = "com.klikli_dev.modonomicon.client.gui.book.";
 
     public static String intro(String version) {
