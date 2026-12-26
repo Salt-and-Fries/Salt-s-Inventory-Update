@@ -23345,6 +23345,48 @@ public final class InWorldGameplayHarness {
             }, 10);
         }
 
+        private void replaceContents() {
+            // Empty both cells through the menu before reopening. On 26.3
+            // this removes the entire CONTAINER component from the held belt.
+            for (int i = 0; i < 2; i++) {
+                int cell = i;
+                add("toolbelt-remove-" + i, () -> clickSlot(cell, left()),
+                    () -> carried() == 1 && !activeSession.menu().getSlot(cell).hasItem(), () -> {}, 6);
+                add("toolbelt-restore-" + i, () -> pickPlayer(9 + cell), () -> carried() == 0, () -> {}, 6);
+            }
+            add("toolbelt-empty-server", () -> server(() -> locked(player(), source)
+                && !serverMenu().getSlot(0).hasItem() && !serverMenu().getSlot(1).hasItem()
+                && player().getInventory().getItem(9).is(Items.IRON_PICKAXE)
+                && player().getInventory().getItem(10).is(Items.IRON_AXE)
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("toolbelt-removed", Boolean.TRUE.equals(task.join())), 6);
+            add("toolbelt-empty-close", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            add("toolbelt-empty-open", ToolBeltProbe::openStorage, () -> !sessions().isEmpty(), () -> {
+                activate(STORAGE);
+                check("toolbelt-empty-reopen", locked(mc.player, source) && !activeSession.menu().getSlot(0).hasItem()
+                    && !activeSession.menu().getSlot(1).hasItem());
+                capture("toolbelt-empty");
+            }, 10);
+            inventory("toolbelt-empty");
+            // Insert into the second cell first, swap its item directly and
+            // return the displaced tool to the previously empty first cell.
+            add("toolbelt-gap-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("toolbelt-gap", () -> clickSlot(1, left()), () -> carried() == 0
+                && activeSession.menu().getSlot(1).getItem().is(Items.IRON_PICKAXE), () -> {}, 6);
+            add("toolbelt-swap-pick", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add("toolbelt-replace", () -> clickSlot(1, left()), () -> carried() == 1
+                && activeSession.menu().getSlot(1).getItem().is(Items.IRON_AXE), () -> {}, 6);
+            add("toolbelt-refill", () -> clickSlot(0, left()), () -> carried() == 0
+                && activeSession.menu().getSlot(0).getItem().is(Items.IRON_PICKAXE), () -> {}, 6);
+            add("toolbelt-replace-server", () -> server(() -> locked(player(), source)
+                && serverMenu().getSlot(0).getItem().is(Items.IRON_PICKAXE)
+                && serverMenu().getSlot(1).getItem().is(Items.IRON_AXE)
+                && player().getInventory().getItem(9).isEmpty() && player().getInventory().getItem(10).isEmpty()
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("toolbelt-replaced", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         private void curiosRoute() {
             add("toolbelt-use", ToolBeltProbe::openStorage, () -> !sessions().isEmpty(), () -> {
                 activate(STORAGE);
@@ -23367,6 +23409,7 @@ public final class InWorldGameplayHarness {
                         && activeSession.menu().getSlot(1).getItem().is(Items.IRON_AXE));
                     capture("toolbelt-storage");
                 }, 8);
+            replaceContents();
             add("toolbelt-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
             add("toolbelt-hand-to-inventory", () -> server(() -> {
                 var p = player();

@@ -151,3 +151,5 @@ config="salts_inventory_compat.flow.mixins.json"
 config="salts_inventory_compat.machine-data.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.crafting-card.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.toolbelt.mixins.json"

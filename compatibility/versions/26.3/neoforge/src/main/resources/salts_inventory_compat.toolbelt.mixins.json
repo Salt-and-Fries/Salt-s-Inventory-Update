@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.toolbelt.mixin",
+  "plugin": "com.salts_inventory_update.compat.toolbelt.mixin.ToolBeltMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BeltContentsMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
+
