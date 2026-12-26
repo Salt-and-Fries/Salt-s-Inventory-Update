@@ -12,11 +12,13 @@ PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
 RELEASES = {"1.20.1": "0.7.36.95", "1.21.1": "1.21.1-1.11.38.128",
             "1.21.11": "1.21.11-1.20.34.104", "26.1.2": "1.23.38.123",
             "26.2": "1.24.41.124", "26.3": "1.25.42.124"}
-KINDS = ("chest", "barrel")
+KINDS = ("chest", "barrel", "trapped_chest")
 FRAMES = {"loot-" + kind + suffix for kind in KINDS for suffix in ("", "-reopened")}
 CHECKS = {"loot-" + kind + "-" + suffix for kind in KINDS for suffix in (
     "captured-session", "menu", "first-open", "first-closed", "reopen", "reopen-open", "reopen-closed",
     "cursor", "persisted", "client-marker", "session-closed")}
+CHECKS.update(f"loot-trapped_chest-{stage}-{state}-redstone"
+              for stage in ("first", "reopen") for state in ("open", "closed"))
 
 
 def blocks(version):

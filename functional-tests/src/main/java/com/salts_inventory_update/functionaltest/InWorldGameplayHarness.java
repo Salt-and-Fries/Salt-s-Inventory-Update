@@ -5891,7 +5891,9 @@ public final class InWorldGameplayHarness {
             if (gestures != null) gestures.drag();
             add("ae2-store-in-player",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},8);
         }
-        if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
+        if (!label.equals("chest") && !label.startsWith("loot-") &&
+                !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
+            add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
         if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
                 () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
@@ -9845,7 +9847,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("lootr")) {
-            for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
+            for (String kind : List.of("chest", "barrel", "trapped_chest")) new LootrProbe(kind).schedule();
             return;
         }
         if (SCENARIO.equals("xycraft")) {
@@ -22900,11 +22902,13 @@ public final class InWorldGameplayHarness {
                     int count = (int) task.join();
                     record(label, count == (open ? 1 : 0) ? "PASS" : "FAIL", "Server physical openers " + count);
                 }, 4);
+            if (name.equals(LootrFixture.TRAPPED)) add(label + "-signal",
+                    () -> server(() -> LootrFixture.powered(serverLevel(), origin, open)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-redstone", Boolean.TRUE.equals(task.join())), 3);
         }
 
         void schedule() {
             addContainer(name, block, 0);
-            STEPS.removeLast(); // Retain the actual window for pickup before the normal close.
             openers("first", true);
             add(name + "-authority", () -> server(() -> LootrFixture.real(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
                 check(name + "-menu", Boolean.TRUE.equals(task.join()));

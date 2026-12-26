@@ -438,7 +438,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), mods)
                     prefix = "lootr:lootr_" if mc.startswith("1.") else "lootr:"
                     self.assertEqual(reference.blocks("lootr", mc, loader="fabric"),
-                                     {"loot-chest": prefix + "chest", "loot-barrel": prefix + "barrel"})
+                                     {"loot-chest": prefix + "chest", "loot-barrel": prefix + "barrel",
+                                      "loot-trapped_chest": prefix + "trapped_chest"})
                 elif profile.startswith("advancements-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "betteradvancements"})
                     self.assertEqual(json.loads((root / "game/config/betteradvancements.json").read_bytes()),

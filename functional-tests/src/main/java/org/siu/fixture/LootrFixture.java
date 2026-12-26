@@ -3,6 +3,7 @@ package org.siu.fixture;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 
 /** Let Lootr generate its own player-specific inventory from an unopened world container. */
 public final class LootrFixture {
+    public static final String TRAPPED = "loot-trapped_chest";
     private final List<ItemStack> contents = new ArrayList<>();
     private int first = -1;
 
@@ -44,7 +46,10 @@ public final class LootrFixture {
         if (owner == null) throw new IllegalStateException("Lost Lootr container at " + pos);
         try {
             if (!legacy(owner)) return owner.getClass().getMethod(name).invoke(owner);
-            var value = owner.getClass().getDeclaredField(field);
+            // In 1.20 the trapped chest inherits both opener fields from LootrChestBlockEntity.
+            var source = owner.getClass();
+            var declaring = source.getSimpleName().equals("LootrTrappedChestBlockEntity") ? source.getSuperclass() : source;
+            var value = declaring.getDeclaredField(field);
             value.setAccessible(true);
             return value.get(owner);
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
@@ -54,6 +59,16 @@ public final class LootrFixture {
         var result = read(level, pos, "getPhysicalOpenerCount", "openersCounter");
         return result instanceof net.minecraft.world.level.block.entity.ContainerOpenersCounter counter
                 ? counter.getOpenerCount() : (int) result;
+    }
+
+    public static boolean powered(Level level, BlockPos pos, boolean open) {
+        var state = level.getBlockState(pos);
+        int strength = open ? 1 : 0;
+        for (var side : Direction.values()) {
+            if (state.getSignal(level, pos, side) != strength) return false;
+            if (state.getDirectSignal(level, pos, side) != (side == Direction.UP ? strength : 0)) return false;
+        }
+        return true;
     }
 
     public static boolean marked(Level level, BlockPos pos, java.util.UUID player) {

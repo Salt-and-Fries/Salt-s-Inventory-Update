@@ -7067,8 +7067,13 @@ final class NativeReference {
             steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
                 new LootrFixture().remember(mc.player.containerMenu);
                 require(LootrFixture.marked(mc.level, origin, mc.player.getUUID()), "Missing client open marker " + name);
-                server(p -> require(LootrFixture.real(p.containerMenu) && LootrFixture.openers(Client.level(p), origin) == 1,
-                    "Wrong active Lootr inventory or physical opener count " + name));
+                server(p -> {
+                    var level = Client.level(p);
+                    require(LootrFixture.real(p.containerMenu) && LootrFixture.openers(level, origin) == 1,
+                            "Wrong active Lootr inventory or physical opener count " + name);
+                    if (name.equals(LootrFixture.TRAPPED))
+                        require(LootrFixture.powered(level, origin, true), "Missing Lootr trapped chest signal");
+                });
             }));
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
@@ -7854,6 +7859,11 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
+            var level = Client.level(p);
+            require(LootrFixture.openers(level, origin) == 0 && LootrFixture.powered(level, origin, false),
+                    "Lootr trapped chest remained open or powered");
+        }), () -> pending.isDone(), 5, () -> {}));
         if (name.equals(HostFixture.CABINET)) steps.add(new Step("cabinet-verify", () -> server(p ->
                 require(HostFixture.cabinet(Client.level(p), origin, false), "Cabinet did not close")),
                 () -> pending.isDone(), 5, () -> {}));
