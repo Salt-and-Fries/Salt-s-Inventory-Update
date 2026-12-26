@@ -9334,11 +9334,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("workshop")) return;
         }
         if (SCENARIO.equals("appliances") || SCENARIO.equals("refurbished")) {
-            for (var fixture : ApplianceFixture.values()) {
-                addContainer(fixture.label, fixture.block, 0);
-                add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(), origin)),
-                    InWorldGameplayHarness::taskDone, () -> check(fixture.label + "-released", task.join().equals(0)), 8);
-            }
+            for (var fixture : ApplianceFixture.values()) ApplianceProbe.schedule(fixture);
             if (SCENARIO.equals("refurbished")) WorkshopProbe.storage();
             return;
         }
@@ -9734,6 +9730,7 @@ public final class InWorldGameplayHarness {
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
         addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
+        ApplianceProbe.schedule(ApplianceFixture.STOVE);
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
             addItemIntegration("pack-chipped", "rechiseled:chisel");
@@ -20710,6 +20707,12 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ApplianceProbe {
+        static void schedule(ApplianceFixture fixture) {
+            addContainer(fixture.label, fixture.block, 0);
+            add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.release(serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check(fixture.label + "-released", Boolean.TRUE.equals(task.join())), 8);
+        }
+
         private static DesktopNativeLayout plan() {
             return (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
         }

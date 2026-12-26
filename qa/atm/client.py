@@ -1472,6 +1472,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})
         required.update({"quarry-mover-menu-type", "quarry-mover-moved-server"})
+        frames.update(name for name in appliances.FRAMES if name.startswith("appliance-stove"))
+        required.update(name for name in appliances.CHECKS if name.startswith("appliance-stove"))
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
             menus.update({"cc-printer", "cc-disk"})

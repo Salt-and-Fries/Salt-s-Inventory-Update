@@ -28,6 +28,7 @@ public final class FurnitureHud {
     private final boolean classic;
     private final BlockPos board, source, sink;
     private final Object controller;
+    private boolean previousHelper;
 
     public FurnitureHud(BlockPos origin, String version) {
         board = origin;
@@ -68,10 +69,32 @@ public final class FurnitureHud {
 
     public void start(Minecraft mc, View view) {
         switch (view) {
-            case BOARD -> HostedInput.aim(mc, Vec3.atCenterOf(board).add(0, -0.47, 0));
+            case BOARD -> {
+                if (classic) previousHelper = setHelper(true);
+                HostedInput.aim(mc, Vec3.atCenterOf(board).add(0, -0.47, 0));
+            }
             case LOADED -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, (BlockHitResult) mc.hitResult);
-            case SOURCE -> aim(mc, source);
+            case SOURCE -> {
+                if (classic) setHelper(previousHelper);
+                aim(mc, source);
+            }
             case TARGET, WIRE -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        }
+    }
+
+    // Both classic releases default to hiding the recipe helper. Later releases
+    // retain a draw method with an empty body, so use their normal settings.
+    private static boolean setHelper(boolean value) {
+        try {
+            var config = Class.forName("com.mrcrayfish.furniture.refurbished.Config").getField("CLIENT").get(null);
+            var property = config.getClass().getField("showCuttingBoardHelper").get(config);
+            boolean previous = (boolean) WorkshopFixture.read(property, "get");
+            if (previous != value) property.getClass().getMethod("set", Object.class).invoke(property, value);
+            if ((boolean) WorkshopFixture.read(property, "get") != value)
+                throw new IllegalStateException("Cannot switch the board helper");
+            return previous;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing board helper property", failure);
         }
     }
 

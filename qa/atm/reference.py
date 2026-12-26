@@ -36,6 +36,7 @@ PACK_BLOCKS = {
     "sophisticated-barrel": "sophisticatedstorage:barrel",
     "powah-furnator": "powah:furnator_basic",
     "quarry-mover": "quarryplus:mover",
+    "appliance-stove": client.appliances.BLOCKS["appliance-stove"],
 }
 SCREEN_PACKAGES = {
     "auroral": "com.breakinblocks.auroral.",
@@ -1555,6 +1556,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         for suffix in ("", "-ready", "-moved"):
             required["quarry-mover" + suffix] = quarry.PACKAGE + quarry.SCREENS["mover"]
+        for frame in client.appliances.FRAMES:
+            if frame.startswith("appliance-stove"):
+                required[frame] = SCREEN_PACKAGES["refurbished_furniture"] + "StoveScreen"
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)

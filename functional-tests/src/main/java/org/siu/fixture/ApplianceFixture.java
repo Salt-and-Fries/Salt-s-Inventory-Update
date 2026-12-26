@@ -90,6 +90,14 @@ public enum ApplianceFixture {
         entity.setChanged();
     }
 
+    /** Clear the fixture only after the last viewer closes it. Otherwise the next
+     * block replacement can drop the sample into a pack probe's selected hotbar slot. */
+    public static boolean release(Level level, BlockPos pos) {
+        if (openers(level, pos) != 0) return false;
+        ((Container) level.getBlockEntity(pos)).clearContent();
+        return true;
+    }
+
     public static int openers(Level level, BlockPos pos) {
         var entity = level.getBlockEntity(pos);
         try {

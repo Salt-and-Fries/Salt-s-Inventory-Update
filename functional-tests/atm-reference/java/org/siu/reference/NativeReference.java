@@ -6681,6 +6681,9 @@ final class NativeReference {
                 close(terminal.label, false);
             }
         }
+        if (name.startsWith("appliance-")) steps.add(new Step(name + "-released",
+            () -> server(p -> require(ApplianceFixture.release(Client.level(p), origin), "Still open " + id)),
+            () -> true, 4, () -> {}));
         if (id.equals(FurnitureFixture.MAILBOX.block)) {
             steps.add(new Step("workshop-unpack", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> !FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()), 8, () -> server(p ->
