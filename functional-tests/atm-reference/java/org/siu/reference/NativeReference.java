@@ -759,7 +759,32 @@ final class NativeReference {
             }, () -> TransmogFixture.equipped(mc.player, true), 11, () -> capture(name, "")));
         }
         steps.add(new Step("transmog-restore", () -> TransmogFixture.mode("IN_WORLD"), () -> true, 2, () -> {}));
+        steps.add(new Step("transmog-unequip", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(5)),
+            () -> TransmogFixture.transformed(mc.player.inventoryMenu.getCarried()), 5, () -> {}));
+        steps.add(new Step("transmog-store", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
+            () -> TransmogFixture.equipped(mc.player, false), 5, () -> {}));
         close("transmog-inventory", false);
+        String table = "transmog:transmogrification_table";
+        steps.add(new Step("transmog-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                    && TransmogFixture.state(mc.player.containerMenu, mc.player, true, true),
+            9, () -> capture("transmog-reopen", table)));
+        steps.add(new Step("transmog-take", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> TransmogFixture.transformed(mc.player.containerMenu.getCarried()), 5, () -> {}));
+        steps.add(new Step("transmog-strip", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+            () -> TransmogFixture.removal(mc.player.containerMenu, mc.player, false), 8, () -> capture("transmog-strip", table)));
+        steps.add(new Step("transmog-strip-sync", () -> server(p ->
+            require(TransmogFixture.removal(p.containerMenu, p, false), "Missing removal preview")), () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step("transmog-shift", () -> {
+            var screen = containerScreen();
+            var slot = screen.getMenu().getSlot(3);
+            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                (int) screenField(screen, "topPos") + slot.y + 8);
+        }, () -> TransmogFixture.removal(mc.player.containerMenu, mc.player, true), 9, () -> capture("transmog-shift", table)));
+        steps.add(new Step("transmog-shift-sync", () -> server(p ->
+            require(TransmogFixture.removal(p.containerMenu, p, true), "Invalid payment or duplicate helmet")),
+            () -> pending.isDone(), 4, () -> {}));
+        close("transmog-reopen", false);
     }
 
     private void tooltips() {

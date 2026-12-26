@@ -1637,7 +1637,7 @@ def verify(plan, expected, output):
         subpackage = "" if plan["minecraft"] == "1.20.1" else "relic."
         required["relics-research"] = "it.hurts.sskirillss.relics.client.screen.description." + subpackage + "RelicDescriptionScreen"
     elif plan["scenario"] == "transmog":
-        required.update(dict.fromkeys(("transmog-preview", "transmog-used"), SCREEN_PACKAGES["transmog"]))
+        required.update(dict.fromkeys(client.PANELS["transmog"].TABLE_STATES, SCREEN_PACKAGES["transmog"]))
         required.update(dict.fromkeys(client.PANELS["transmog"].MODES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "tooltips":
         for name in client.PANELS["tooltips"].FRAMES:
@@ -1812,7 +1812,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Expected the unregistered dual inventory screen including equipment")
         if label == "ep-preview" and (frame["menu"] != "epitaphs:preview" or frame["slots"] < 36):
             raise RuntimeError(f"Unexpected backup preview {frame}")
-        if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
+        if (label == "transmog-table" or label in client.PANELS["transmog"].TABLE_STATES) and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
         if label in client.inherited.SIGNS or label == "copper-jei":

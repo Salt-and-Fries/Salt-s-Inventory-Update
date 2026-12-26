@@ -23322,6 +23322,32 @@ public final class InWorldGameplayHarness {
                 TransmogFixture.mode("IN_WORLD");
                 closeWindows();
             }, () -> nativeScreen() == null && carried() == 0 && sessions().isEmpty(), () -> {}, 6);
+            // Reuse the block and its remaining charges. A new fixture would mask persistence errors.
+            add("transmog-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && TransmogFixture.state(currentSession().menu(), mc.player, true, true);
+            }, () -> capture("transmog-reopen"), 10);
+            verify("persist", true, true);
+            addTankInventory("transmog-strip");
+            add("transmog-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("transmog-strip", () -> clickSlot(0, left()),
+                () -> carried() == 0 && TransmogFixture.removal(currentSession().menu(), mc.player, false),
+                () -> capture("transmog-strip"), 8);
+            add("transmog-strip-sync", () -> server(() -> TransmogFixture.removal(serverMenu(), player(), false)),
+                InWorldGameplayHarness::taskDone, () -> check("transmog-strip-server", Boolean.TRUE.equals(task.join())), 4);
+            add("transmog-shift", () -> {
+                var point = slotPoint(3);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && TransmogFixture.removal(currentSession().menu(), mc.player, true),
+                () -> capture("transmog-shift"), 9);
+            add("transmog-shift-sync", () -> server(() -> TransmogFixture.removal(serverMenu(), player(), true)),
+                InWorldGameplayHarness::taskDone, () -> check("transmog-shift-server", Boolean.TRUE.equals(task.join())), 5);
+            add("transmog-finish", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && carried() == 0 && sessions().isEmpty(), () -> {}, 6);
         }
     }
 

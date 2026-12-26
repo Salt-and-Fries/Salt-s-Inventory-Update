@@ -11,10 +11,12 @@ PROFILES = {"1.20.1": "1.3.0+1.20", "1.21.1": "1.6.0", "1.21.11": "1.7.2",
             "26.1.2": "1.8.0", "26.2": "1.8.1", "26.3": "1.8.1"}
 BLOCKS = {"transmog-table": "transmog:transmogrification_table"}
 MODES = {"transmog-off", "transmog-world", "transmog-everywhere"}
-FRAMES = MODES | set(BLOCKS) | {"transmog-preview", "transmog-used"}
+TABLE_STATES = {"transmog-preview", "transmog-used", "transmog-reopen", "transmog-strip", "transmog-shift"}
+FRAMES = MODES | set(BLOCKS) | TABLE_STATES
 CHECKS = {"transmog-table-captured-session", "transmog-table-session-closed", "transmog-registered",
           "transmog-owner", "transmog-output-slot", "transmog-preview-server", "transmog-output-server", "transmog-return-server",
-          "transmog-equipped-server", "transmog-recovered", "transmog-closed", "transmog-model-change"}
+          "transmog-equipped-server", "transmog-recovered", "transmog-closed", "transmog-model-change",
+          "transmog-persist-server", "transmog-strip-server", "transmog-shift-server", "transmog-finish"}
 
 
 def stage(version, game):
