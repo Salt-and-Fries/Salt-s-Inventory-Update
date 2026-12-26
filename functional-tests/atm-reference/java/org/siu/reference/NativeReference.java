@@ -157,6 +157,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.AgritechCapacitor;
 import org.siu.fixture.EquipmentFixture;
+import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
@@ -4706,6 +4707,15 @@ final class NativeReference {
                     10, () -> capture(step, id)));
             steps.add(new Step(step + "-verify", () -> server(p -> require(
                     EquipmentFixture.channel(p.containerMenu, p, plan.minecraft, channel), "Wrong retained water on " + channel)),
+                    () -> pending.isDone(), 6, () -> {}));
+        }
+        if (tank && DimNetwork.applies(plan.minecraft)) {
+            steps.add(new Step(name + "-pipe", () -> server(p ->
+                    DimNetwork.connect(Client.level(p), p, p.containerMenu, Client.block(DimNetwork.PIPE))),
+                    () -> pending.isDone() && DimNetwork.empty(mc.player.containerMenu, mc.player),
+                    10, () -> capture(name + "-drained", id)));
+            steps.add(new Step(name + "-conserved", () -> server(p -> require(
+                    DimNetwork.transferred(Client.level(p), p, p.containerMenu, plan.minecraft), "Missing transfer through Pipez")),
                     () -> pending.isDone(), 6, () -> {}));
         }
     }

@@ -1,5 +1,7 @@
 """Fishing equipment, power and dimensional storage using matching publisher releases."""
-from . import gadgets, pack
+from . import gadgets, pack, pipez
+
+NETWORK = ("1.21.1", "26.1.2")
 
 PROJECTS = {"aquaculture": 60028, "dimstorage": 353882, "edivadlib": 638508, "charginggadgets": 399757}
 RUNTIME = {"1.20.1": "47.4.0", "1.21.11": "21.11.42", "26.2": "26.2.0.95", "26.3": "26.3.0.119"}
@@ -91,6 +93,8 @@ def frames(version):
             result[label + "-filled"] = label
             result[label + "-channel-42"] = label
             result[label + "-channel-1"] = label
+            if version in NETWORK:
+                result[label + "-drained"] = label
     return result
 
 
@@ -115,4 +119,8 @@ def stage(version, game):
         expected[gadgets.MINE] = gadgets.MINE_VERSIONS[version]
     for pin in files:
         pack.download(pin, game)
+    if version in NETWORK:
+        _, pipe_version, pipe = pipez.stage(version, game)
+        expected.update(pipe_version)
+        files.extend(pipe["files"])
     return runtime, expected, {"files": files}

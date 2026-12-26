@@ -509,6 +509,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "equipment":
         menus = set(equipment.routes(mc))
         frames.update(equipment.frames(mc))
+        if mc in equipment.NETWORK:
+            required.update("eq-dimensional_chest-" + suffix for suffix in
+                            ("public-server", "private-server", "revoked", "restored-server"))
+            required.add("eq-dimensional_tank-drained-server")
         if "eq-dimensional_tablet" in menus:
             frames.add("eq-dimensional_tablet")
             required.add("eq-dimensional_tank-detached")

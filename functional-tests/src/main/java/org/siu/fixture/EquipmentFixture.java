@@ -143,7 +143,7 @@ public final class EquipmentFixture {
         }
     }
 
-    private static boolean liquid(AbstractContainerMenu menu, Player player, boolean fullBucket) {
+    static boolean liquid(AbstractContainerMenu menu, Player player, boolean fullBucket) {
         if (!player.getInventory().getItem(10).is(Items.BUCKET)
                 || player.getInventory().countItem(Items.WATER_BUCKET) != 0) return false;
         try {

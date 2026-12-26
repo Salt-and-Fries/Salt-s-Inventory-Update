@@ -32,16 +32,23 @@ public final class PipeFixture {
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos.south(), Blocks.BARREL.defaultBlockState(), 3);
-            var connected = (BooleanProperty) pipe.getClass().getMethod("getProperty", Direction.class).invoke(pipe, SIDE);
-            level.setBlock(pos, pipe.defaultBlockState().setValue(connected, true), 3);
-            pipe.getClass().getMethod("setExtracting", Level.class, BlockPos.class, Direction.class, boolean.class)
-                    .invoke(pipe, level, pos, SIDE, true);
+            connect(level, pos, pipe, SIDE);
             var tile = level.getBlockEntity(pos);
             tile.getClass().getMethod("setUpgradeItem", Direction.class, ItemStack.class)
                     .invoke(tile, SIDE, new ItemStack(upgrade));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot prepare the extracting arm", e);
         }
+    }
+
+    static void connect(Level level, BlockPos pos, Block pipe, Direction input, Direction... outputs)
+            throws ReflectiveOperationException {
+        var property = pipe.getClass().getMethod("getProperty", Direction.class);
+        var state = pipe.defaultBlockState().setValue((BooleanProperty) property.invoke(pipe, input), true);
+        for (var output : outputs) state = state.setValue((BooleanProperty) property.invoke(pipe, output), true);
+        level.setBlock(pos, state, 3);
+        pipe.getClass().getMethod("setExtracting", Level.class, BlockPos.class, Direction.class, boolean.class)
+                .invoke(pipe, level, pos, input, true);
     }
 
     public static String attachment(String label) {

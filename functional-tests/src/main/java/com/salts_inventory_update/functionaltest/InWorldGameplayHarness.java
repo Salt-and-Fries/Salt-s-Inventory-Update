@@ -147,6 +147,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.AgritechCapacitor;
 import org.siu.fixture.EquipmentFixture;
+import org.siu.fixture.DimNetwork;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
@@ -5512,7 +5513,7 @@ public final class InWorldGameplayHarness {
                 || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
             machineControls(label, blockId);
         if (label.equals("cov-oven")) witcheryOven();
-        if (SCENARIO.equals("equipment")) equipmentControls(label, blockId);
+        if (SCENARIO.equals("equipment")) equipmentControls(label, blockId, position);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
@@ -15893,7 +15894,7 @@ public final class InWorldGameplayHarness {
         return true;
     }
 
-    private static void equipmentControls(String name, String id) {
+    private static void equipmentControls(String name, String id, java.util.function.Supplier<BlockPos> position) {
         if (id.equals(GadgetCharge.STATION)) {
             var version = VersionInfo.MINECRAFT_VERSION;
             var laser = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.LASER);
@@ -15981,6 +15982,10 @@ public final class InWorldGameplayHarness {
         }
         boolean tank = id.equals(EquipmentFixture.TANK);
         if (!tank && !id.equals(EquipmentFixture.CHEST)) return;
+        boolean network = DimNetwork.applies(VersionInfo.MINECRAFT_VERSION);
+        if (network && !tank) add(name + "-public", () -> server(() ->
+                        DimNetwork.access(serverLevel(), player(), serverMenu(), true)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-public-server", Boolean.TRUE.equals(task.join())), 5);
         if (tank) add(name + "-water", () -> server(() -> EquipmentFixture.filled(serverMenu(), player())),
                 () -> taskDone() && EquipmentFixture.filled(currentSession().menu(), mc.player), () -> {
                     check(name + "-water-server", Boolean.TRUE.equals(task.join()));
@@ -16024,9 +16029,43 @@ public final class InWorldGameplayHarness {
             add(step + "-verify", () -> server(() -> EquipmentFixture.channel(serverMenu(), player(), version, channel)),
                     InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 6);
         }
+        if (network && !tank) dimensionalPermissions(name, position);
+        if (network && tank) {
+            add(name + "-pipe", () -> server(() -> {
+                DimNetwork.connect(serverLevel(), player(), serverMenu(),
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", DimNetwork.PIPE));
+                return null;
+            }), () -> taskDone() && DimNetwork.empty(currentSession().menu(), mc.player),
+                    () -> capture(name + "-drained"), 10);
+            add(name + "-conserved", () -> server(() -> DimNetwork.transferred(
+                            serverLevel(), player(), serverMenu(), VersionInfo.MINECRAFT_VERSION)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-drained-server", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (tank) add(name + "-remove", () -> server(() -> EquipmentFixture.removeTank(serverMenu(), player())),
                 () -> taskDone() && sessions().isEmpty(),
                 () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void dimensionalPermissions(String name, java.util.function.Supplier<BlockPos> position) {
+        add(name + "-private", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-private-server", Boolean.TRUE.equals(task.join())), 5);
+        add(name + "-transfer-owner", () -> server(() -> DimNetwork.revoke(serverLevel(), player(), serverMenu())),
+                () -> taskDone() && sessions().isEmpty() && windowSession(activeSession.sessionId()) == null,
+                () -> check(name + "-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+        add(name + "-restore", () -> server(() -> {
+            DimNetwork.restore(serverLevel().getBlockEntity(position.get()), player());
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+        add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, position.get())), () -> sessions().size() == 1
+                && sessions().get(0).sessionId() != activeSession.sessionId() && EquipmentFixture.configured(sessions().get(0).menu(), false),
+                () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                }, 8);
+        add(name + "-restored", () -> server(() -> DimNetwork.access(serverLevel(), player(), serverMenu(), false)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-restored-server",
+                        activeWindow != null && Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void witcheryOven() {
