@@ -20,10 +20,11 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
-    def flyPonder = scenario in ['fly', 'flyjei', 'flycolor'] && mc in ['1.21.11', '26.1.2']
+    def flyPonder = scenario in ['create', 'fly', 'flyjei', 'flycolor']
     observer.java.srcDir(new File(sources, 'java'))
     if (flyPonder) {
-        observer.java.srcDir(new File(sources, 'java-fly'))
+        def input = mc in ['1.20.1', '1.21.1'] ? 'fly-classic' : mc == '26.3' ? 'fly-sdl' : 'fly'
+        observer.java.srcDir(new File(sources, "java-${input}"))
         observer.resources.srcDir(new File(sources, 'resources-fly'))
         // Loom loads the observer's class and resource directories directly.
         target.tasks.named(observer.processResourcesTaskName) {
@@ -55,11 +56,12 @@ gradle.projectsEvaluated {
     observer.compileClasspath += target.sourceSets.main.compileClasspath
     def artifact = target.tasks.register('atmReferenceJar', Jar) {
         from(observer.output)
-        if (scenario == 'relics') {
-            from(new File(sources, 'resources-relics'))
-            if (forge) manifest.attributes('MixinConfigs': 'atm-research.mixins.json')
+        if (scenario == 'relics' || flyPonder) {
+            if (scenario == 'relics') from(new File(sources, 'resources-relics'))
+            def config = flyPonder ? 'atm-ponder.mixins.json' : 'atm-research.mixins.json'
+            if (forge) manifest.attributes('MixinConfigs': config)
             if (neo) filesMatching('META-INF/neoforge.mods.toml') {
-                filter { line -> line.startsWith('displayName=') ? line + '\n[[mixins]]\nconfig="atm-research.mixins.json"' : line }
+                filter { line -> line.startsWith('displayName=') ? line + "\n[[mixins]]\nconfig=\"${config}\"" : line }
             }
         }
         if (forge) {

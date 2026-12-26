@@ -512,10 +512,8 @@ final class NativeReference {
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
-        boolean flyRecipes = plan.scenario.equals("flyjei") || plan.scenario.equals("flycolor");
-        if ((plan.scenario.equals("fly") || flyRecipes) && FlyPonder.supported(plan.minecraft))
-            for (var scene : FlyPonder.scenes(plan.scenario)) ponder(scene);
-        if (flyRecipes) {
+        for (var scene : FlyPonder.scenes(plan.scenario, plan.minecraft)) ponder(scene);
+        if (plan.scenario.equals("flyjei") || plan.scenario.equals("flycolor")) {
             for (var recipe : FlyRecipe.pages(plan.scenario)) flyRecipe(recipe);
             if (plan.scenario.equals("flyjei")) flyGoggles();
         }
@@ -706,17 +704,17 @@ final class NativeReference {
         steps.add(new Step(label + "-hover", () -> {
             var slot = playerSource(FlyPonder.SLOT);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-        }, () -> FlyPonder.tracking(item), 7, () -> capture(label + "-hover", scene.source)));
+        }, () -> scene.tracking(item), 7, () -> capture(label + "-hover", scene.source)));
         steps.add(new Step(label + "-hold", () -> {
-            FlyPonder.referenceHeldKey = FlyPonder.key();
-            FlyPonder.requireHeld(mc, true);
-        }, () -> FlyPonder.open(Client.screen(mc)), 0, () -> {
+            FlyPonder.referenceHeldKey = scene.key();
+            scene.requireHeld(mc, plan.minecraft, true);
+        }, () -> scene.open(Client.screen(mc)), 0, () -> {
             FlyPonder.referenceHeldKey = -1;
-            FlyPonder.requireHeld(mc, false);
+            scene.requireHeld(mc, plan.minecraft, false);
         }));
         steps.add(new Step(label, () -> {}, () -> scene.playing(Client.screen(mc), item),
                 4, () -> captureStandalone(label, scene.source)));
-        steps.add(new Step(label + "-back", () -> FlyPonder.back(Client.screen(mc)),
+        steps.add(new Step(label + "-back", () -> scene.back(Client.screen(mc)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {
                     require(FlyPonder.retained(mc.player, item), "Lost Ponder subject " + scene.source);
                     server(p -> require(FlyPonder.retained(p, item), "Server lost " + scene.source));

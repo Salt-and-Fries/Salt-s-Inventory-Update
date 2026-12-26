@@ -9083,12 +9083,11 @@ public final class InWorldGameplayHarness {
                         && player().inventoryMenu.getCarried().isEmpty();
             }), InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
-        if (SCENARIO.equals("fly") && FlyPonder.supported(VersionInfo.MINECRAFT_VERSION))
-            for (var scene : FlyPonder.values()) flyPonder(scene);
+        for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
     }
 
     private static void flyPonder(FlyPonder scene) {
-        boolean toolbox = SCENARIO.equals("fly");
+        boolean toolbox = SCENARIO.equals("fly") || SCENARIO.equals("create");
         String label = scene.label;
         boolean remap = scene == FlyPonder.ENCHANTMENT;
         String key = remap ? "KEY_A" : "KEY_W";
@@ -9100,31 +9099,31 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
             hudPointerAt(point[0], point[1]);
         };
-        add(label + "-hover", hover, () -> FlyPonder.tracking(item), () -> capture(label + "-hover"), 7);
+        add(label + "-hover", hover, () -> scene.tracking(item), () -> capture(label + "-hover"), 7);
         add(label + "-hold", () -> {
             if (remap) {
-                FlyPonder.binding().setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.a"));
+                scene.binding().setKey(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.a"));
                 call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
             }
             atRest.set(mc.player.getEyePosition());
-            simulatedHeldKey = FlyPonder.key();
+            simulatedHeldKey = scene.key();
             dispatchMovementKey(key, "PRESS");
-            FlyPonder.requireHeld(mc, true);
+            scene.requireHeld(mc, VersionInfo.MINECRAFT_VERSION, true);
             check(label + "-press", !(remap ? mc.options.keyLeft : mc.options.keyUp).isDown());
         }, () -> {
             if (nativeScreen() == screen()) hover.run();
-            return FlyPonder.open(nativeScreen());
+            return scene.open(nativeScreen());
         }, () -> {}, 0);
         add(label + "-play", () -> {
             simulatedHeldKey = -1;
             dispatchMovementKey(key, "RELEASE");
-            FlyPonder.requireHeld(mc, false);
+            scene.requireHeld(mc, VersionInfo.MINECRAFT_VERSION, false);
             if (remap) {
-                FlyPonder.binding().setKey(FlyPonder.binding().getDefaultKey());
+                scene.binding().setKey(scene.binding().getDefaultKey());
                 call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
             }
         }, () -> scene.playing(nativeScreen(), item), () -> capture(label), 4);
-        add(label + "-back", () -> FlyPonder.back(nativeScreen()),
+        add(label + "-back", () -> scene.back(nativeScreen()),
             () -> nativeScreen() == screen() && windowKind("INVENTORY") != null
                 && (!toolbox || windowSession(activeSession.sessionId()) == activeWindow),
             () -> {
@@ -9139,7 +9138,7 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().countItem(Items.COPPER_INGOT) == 5)),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         add(label + "-leave", () -> hudPointerAt(12, 12), () -> true, () -> {
-            simulatedHeldKey = FlyPonder.key();
+            simulatedHeldKey = scene.key();
             try {
                 dispatchMovementKey("KEY_W", "PRESS");
                 com.salts_inventory_update.client.WindowedInventoryClient.syncMovementKeys(mc, true);
@@ -10804,7 +10803,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
             add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 8);
-            for (var scene : FlyPonder.scenes(SCENARIO)) flyPonder(scene);
+            for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
             for (var recipe : FlyRecipe.pages(SCENARIO)) flyRecipe(recipe);
             add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
             if (SCENARIO.equals("flyjei")) flyGoggles();

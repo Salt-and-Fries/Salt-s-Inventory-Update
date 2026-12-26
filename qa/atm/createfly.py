@@ -14,10 +14,13 @@ PAGES = {
 PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantment_industry:mechanical_grindstone"}
 
 
-def addon_scenes(scenario, mc):
+def ponder_scenes(scenario, mc):
     if scenario == "flycolor":
         return {"fly-breath": PONDER["fly-breath"]}
-    return PONDER if scenario in ("fly", "flyjei") and mc in STANDALONE else {}
+    scenes = {"fly-press": "create:mechanical_press"} if scenario in ("create", "fly") else {}
+    if scenario in ("fly", "flyjei") and mc in STANDALONE:
+        scenes.update(PONDER)
+    return scenes
 
 
 BLOCKS = {

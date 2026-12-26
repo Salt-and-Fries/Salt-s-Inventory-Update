@@ -41,7 +41,7 @@ gradle.projectsEvaluated {
     def mc = selected.minecraft
     def loader = selected.loader
     // Slot gestures and held tooltip shortcuts poll InputConstants directly.
-    def flyPonder = fullScenario in ['fly', 'flyjei', 'flycolor'] && mc in ['1.21.11', '26.1.2']
+    def flyPonder = fullScenario in ['create', 'fly', 'flyjei', 'flycolor']
     def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && (flyPonder || fullScenario in ['cosmetic','darkmode','refoxed','fuel','hosted','pantry','workbenches','cataclysm','patchouli','modonomicon','derivatives','relics','essentials','sections','categories','refurbished','toolbelt','trashslot','occultism']))
     def runId = root.providers.gradleProperty('qaRunId').getOrElse('window-cleanup')
     if (!(runId ==~ /[a-z0-9-]+/)) throw new GradleException('Invalid chest QA run ID')

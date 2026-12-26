@@ -9,13 +9,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
-/** Create Fly addon scenes. Ponder polls its own hotkey in the hovered item's tooltip. */
+/** Ponder polls its own hotkey in the hovered item's tooltip. */
 public enum FlyPonder {
+    PRESS("fly-press", "create:mechanical_press", "create"),
+    FLY_PRESS("fly-press", "create:mechanical_press", "create"),
     DRAGONS("fly-breath", "minecraft:dragon_breath", "create_dragons_plus"),
     ENCHANTMENT("fly-grind", "create_enchantment_industry:mechanical_grindstone", "create_enchantment_industry");
 
     public static final int SLOT = 10;
-    private static final String ROOT = "com.zurrtum.create.client.ponder.";
     public static int referenceHeldKey = -1;
 
     public final String label;
@@ -28,12 +29,19 @@ public enum FlyPonder {
         this.namespace = namespace;
     }
 
-    public static boolean supported(String version) {
-        return version.equals("1.21.11") || version.equals("26.1.2");
+    private String root() {
+        return this == PRESS ? "net.createmod.ponder." : "com.zurrtum.create.client.ponder.";
     }
 
-    public static List<FlyPonder> scenes(String scenario) {
-        return scenario.equals("flycolor") ? List.of(DRAGONS) : List.of(DRAGONS, ENCHANTMENT);
+    public static List<FlyPonder> scenes(String scenario, String version) {
+        return switch (scenario) {
+            case "create" -> List.of(PRESS);
+            case "fly" -> version.equals("1.21.11") || version.equals("26.1.2")
+                    ? List.of(FLY_PRESS, DRAGONS, ENCHANTMENT) : List.of(FLY_PRESS);
+            case "flycolor" -> List.of(DRAGONS);
+            case "flyjei" -> List.of(DRAGONS, ENCHANTMENT);
+            default -> List.of();
+        };
     }
 
     public static void seed(Player player, Item item) {
@@ -46,21 +54,29 @@ public enum FlyPonder {
         return stack.is(item) && stack.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
     }
 
-    public static KeyMapping binding() {
+    private Object shortcut() throws ReflectiveOperationException {
+        return Class.forName(root() + "enums.PonderKeybinds").getField("PONDER").get(null);
+    }
+
+    public KeyMapping binding() {
         try {
-            return (KeyMapping) Class.forName(ROOT + "enums.PonderKeybinds").getField("PONDER").get(null);
+            Object shortcut = shortcut();
+            if (shortcut instanceof KeyMapping key) return key;
+            var mapping = shortcut.getClass().getDeclaredField("mapping");
+            mapping.setAccessible(true);
+            return (KeyMapping) mapping.get(shortcut);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Ponder key", failure);
         }
     }
 
-    public static int key() {
+    public int key() {
         return InputConstants.getKey(binding().saveString()).getValue();
     }
 
-    public static boolean tracking(Item item) {
+    public boolean tracking(Item item) {
         try {
-            var field = Class.forName(ROOT + "foundation.PonderTooltipHandler").getDeclaredField("trackingStack");
+            var field = Class.forName(root() + "foundation.PonderTooltipHandler").getDeclaredField("trackingStack");
             field.setAccessible(true);
             return ((ItemStack) field.get(null)).is(item);
         } catch (ReflectiveOperationException failure) {
@@ -68,19 +84,28 @@ public enum FlyPonder {
         }
     }
 
-    public static void requireHeld(Minecraft mc, boolean held) {
+    public void requireHeld(Minecraft mc, String version, boolean held) {
         try {
-            var window = mc.getWindow();
-            var method = InputConstants.class.getMethod("isKeyDown", window.getClass(), int.class);
-            if ((boolean) method.invoke(null, window, key()) != held)
+            boolean down;
+            if (this == PRESS) {
+                var key = shortcut();
+                down = (boolean) key.getClass().getMethod("isDown").invoke(key);
+            } else if (version.equals("26.3")) {
+                down = (boolean) InputConstants.class.getMethod("isKeyDown", int.class).invoke(null, key());
+            } else {
+                var window = mc.getWindow();
+                var method = InputConstants.class.getMethod("isKeyDown", window.getClass(), int.class);
+                down = (boolean) method.invoke(null, window, key());
+            }
+            if (down != held)
                 throw new IllegalStateException("Ponder key state did not reach the publisher's input polling path");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Ponder keyboard input path", failure);
         }
     }
 
-    public static boolean open(Object screen) {
-        return screen != null && screen.getClass().getName().equals(ROOT + "foundation.ui.PonderUI");
+    public boolean open(Object screen) {
+        return screen != null && screen.getClass().getName().equals(root() + "foundation.ui.PonderUI");
     }
 
     public boolean playing(Object screen, Item item) {
@@ -96,8 +121,8 @@ public enum FlyPonder {
         }
     }
 
-    public static void back(Object screen) {
+    public void back(Object screen) {
         // Backspace returns to the previous screen. Closing the guide clears its history.
-        CreativeInput.tap((Screen) screen, InputConstants.KEY_BACKSPACE, false);
+        CreativeInput.tap((Screen) screen, InputConstants.KEY_BACKSPACE, this == PRESS);
     }
 }

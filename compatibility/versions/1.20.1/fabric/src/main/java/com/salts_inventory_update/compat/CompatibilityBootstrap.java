@@ -156,6 +156,7 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeClient");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeClient");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeClient");
+        initialize("ponder", "com.salts_inventory_update.compat.create.PonderFocus", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge"))
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenView", "initializeClient");

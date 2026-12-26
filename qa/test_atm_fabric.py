@@ -144,6 +144,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
                 elif profile.startswith("create-"):
                     self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader"})
+                    self.assertEqual(fabric.createfly.ponder_scenes("create", mc), {"fly-press": "create:mechanical_press"})
                     plan = reference.capture_plan("create", mc, "fabric")
                     self.assertEqual((len(plan["blocks"]), len(plan["items"])), (10, 5))
                     self.assertEqual(plan["blocks"]["fly-post"], "create:red_postbox")
@@ -153,7 +154,7 @@ class FabricFixtureTests(unittest.TestCase):
                     release = {"1.21.11": "8799614", "26.1.2": "8799605"}[mc]
                     self.assertEqual(data["artifacts"][1]["coordinate"], "curseforge:1216624:" + release)
                     self.assertEqual(reference.blocks("flycolor", mc, loader="fabric"), {})
-                    self.assertEqual(set(fabric.createfly.addon_scenes("flycolor", mc)), {"fly-breath"})
+                    self.assertEqual(set(fabric.createfly.ponder_scenes("flycolor", mc)), {"fly-breath"})
                     self.assertEqual(set(fabric.createfly.PAGES["flycolor"]) - set(fabric.createfly.PAGES["flyjei"]),
                                      {"fly-jei-automated"})
                 elif profile.startswith("flyjei-"):
@@ -165,10 +166,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(files[:len(base)], base)
                 elif profile.startswith("fly-"):
                     mods = {"create", "fabric-api", "fabricloader"}
+                    scenes = {"fly-press"}
                     if mc in ("1.21.11", "26.1.2"):
                         mods.update(("create_dragons_plus", "create_enchantment_industry"))
+                        scenes.update(("fly-breath", "fly-grind"))
                         self.assertEqual(fabric.createfly.PINS[mc][1]["version_id"],
                                          {"1.21.11": "8580405", "26.1.2": "8673541"}[mc])
+                    self.assertEqual(set(fabric.createfly.ponder_scenes("fly", mc)), scenes)
                     self.assertEqual(set(expected), mods)
                     plan = reference.capture_plan("fly", mc, "fabric")
                     self.assertEqual(plan["items"]["fly-controller"], "create:linked_controller")
