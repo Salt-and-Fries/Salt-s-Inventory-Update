@@ -15,7 +15,8 @@ INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
 CARD_STATES = ("ap-insert", "ap-bound", "ap-cleared")
 CARD_CHECKS = {"ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored", "ap-owners",
-               "ap-owner-server", "ap-clear-server", "ap-reject", "ap-shift-server", "ap-replaced-closed"}
+               "ap-owner-server", "ap-clear-server", "ap-reject", "ap-shift-in-server", "ap-shift-out-server",
+               "ap-bound-shift-in-server", "ap-bound-shift-out-server", "ap-replaced-closed"}
 PACK_RELEASE = "1.21.1-0.8.2a"
 GLASSES_STATES = ("ap-MODULES", "ap-PERIPHERALS", "ap-module", "ap-speaker", "ap-glasses-reopen")
 KEYBOARD_STATES = ("ap-computer", "ap-keyboard", "ap-echo")

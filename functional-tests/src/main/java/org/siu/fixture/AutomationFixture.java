@@ -167,6 +167,15 @@ public final class AutomationFixture {
         }
     }
 
+    public static boolean transferredCard(Player player, AbstractContainerMenu menu, Level level, BlockPos pos,
+                                          String version, Item card, boolean bound, boolean insert) {
+        var inventory = player.getInventory();
+        var slot = menu.getSlot(36);
+        return (insert ? slot.getItem().is(card) && inventory.getItem(bound ? 12 : 9).isEmpty() : !slot.hasItem())
+                && inventory.countItem(card) == (insert ? 2 : 3) && inventory.getItem(10).is(card)
+                && owner(level, pos, version, bound && insert ? player.getUUID() : null);
+    }
+
     public static boolean owner(Level level, BlockPos pos, String version, UUID expected) {
         var manager = level.getBlockEntity(pos);
         if (manager == null) return false;
@@ -242,11 +251,13 @@ public final class AutomationFixture {
         if (label.equals("ap-inventory")) {
             player.getInventory().setItem(9, new ItemStack(items.apply(CARD)));
             player.getInventory().setItem(11, new ItemStack(items.apply("minecraft:clay_ball"), 3));
-            // Let the published item bind the second card using the current player's real profile.
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(CARD)));
-            player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
-            player.getInventory().setItem(10, player.getMainHandItem());
-            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            // Insertion consumes the owner UUID. Bind fresh cards for manual and quick transfer.
+            for (int index : new int[]{10, 12}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(CARD)));
+                player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+                player.getInventory().setItem(index, player.getMainHandItem());
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
         }
         if (label.equals("sfm-manager")) {
             var disk = items.apply("sfm:disk");

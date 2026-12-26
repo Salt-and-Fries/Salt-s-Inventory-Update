@@ -28,7 +28,7 @@ public final class SaltsInventoryCompatibilityForge {
         }));
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS);
-            ITEM_SLOTS.bind("advancedperipherals", "memory_card_container");
+            com.salts_inventory_update.compat.nativewindows.InventoryManagerMenus.install(ITEM_SLOTS);
         }));
         // Mod presence is reliable after Forge completes mod construction.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->

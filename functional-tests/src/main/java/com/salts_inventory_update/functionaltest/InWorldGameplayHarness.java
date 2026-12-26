@@ -7842,21 +7842,21 @@ public final class InWorldGameplayHarness {
             }, () -> carried() == 0 && !activeSession.menu().getSlot(slot).hasItem()
                     && mc.player.getInventory().getItem(11).is(clay)
                     && mc.player.getInventory().getItem(11).getCount() == 3, () -> {}, 7);
-            add("ap-shift-in", () -> {
-                var point = slotPoint(0, 9, windowKind("INVENTORY"));
-                HostedInput.shiftClick(screen(), version, point[0], point[1]);
-            }, () -> carried() == 0 && activeSession.menu().getSlot(slot).getItem().is(card)
-                    && mc.player.getInventory().countItem(card) == 1, () -> {}, 7);
-            add("ap-shift-out", () -> {
-                var point = slotPoint(slot);
-                HostedInput.shiftClick(screen(), version, point[0], point[1]);
-            }, () -> carried() == 0 && !activeSession.menu().getSlot(slot).hasItem()
-                    && mc.player.getInventory().countItem(card) == 2, () -> {}, 7);
-            add("ap-shift-verify", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
-                            && player().getInventory().countItem(card) == 2 && player().getInventory().getItem(10).is(card)
-                            && player().getInventory().getItem(11).is(clay) && player().getInventory().getItem(11).getCount() == 3
-                            && AutomationFixture.owner(serverLevel(), origin, version, null)),
-                    InWorldGameplayHarness::taskDone, () -> check("ap-shift-server", Boolean.TRUE.equals(task.join())), 5);
+            for (boolean bound : new boolean[]{false, true}) {
+                String prefix = bound ? "ap-bound-shift" : "ap-shift";
+                for (boolean insert : new boolean[]{true, false}) {
+                    String label = prefix + (insert ? "-in" : "-out");
+                    add(label, () -> {
+                        var point = insert ? slotPoint(0, bound ? 12 : 9, windowKind("INVENTORY")) : slotPoint(slot);
+                        HostedInput.shiftClick(screen(), version, point[0], point[1]);
+                    }, () -> carried() == 0 && AutomationFixture.transferredCard(mc.player, activeSession.menu(),
+                            mc.level, origin, version, card, bound, insert), () -> {}, 8);
+                    add(label + "-verify", () -> server(() -> AutomationFixture.transferredCard(player(), serverMenu(),
+                                    serverLevel(), origin, version, card, bound, insert)
+                                    && player().getInventory().getItem(11).is(clay) && player().getInventory().getItem(11).getCount() == 3),
+                            InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
             // The publisher's menu stays valid unconditionally. Verify SIU also owns the block identity.
             add("ap-replace", () -> server(() -> {
                 var level = serverLevel();
