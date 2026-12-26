@@ -55,6 +55,7 @@ For a state or lifecycle change, choose a profile below in the same workflow. Ea
 | packaged | `26.3:fabric:controller-handoff` | Two simulated Controlify devices, disconnect during a pending action and fresh input after switching |
 | packaged | `multiplayer` | Two real clients and a dedicated 26.3 Fabric server, competing clicks, delayed input, reconnect, death, travel and shared recipe access |
 | packaged | `multiplayer-fly` | Two clients sharing a Create Fly toolbox on a dedicated 26.3 Fabric server. Verifies competing withdrawals and targeted settings on two schematicannons |
+| packaged | `multiplayer-lootr` | Two clients loot one trapped chest on a dedicated 26.3 Fabric server. Checks per-player items, opener signals and both inventories after reopening |
 | packaged | `multiplayer-client-only` | Modded client and server without SIU retain native menu behavior |
 | packaged | `multiplayer-server-only` | Modded server and client without SIU retain native menu behavior |
 

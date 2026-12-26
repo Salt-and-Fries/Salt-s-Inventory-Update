@@ -177,6 +177,79 @@ class Campaign:
         for name in ['SIUPlayerA','SIUPlayerB']:
             self.command(f'gamemode survival {name}');self.command(f'tp {name} 9.5 65 10.5 180 0');self.command(f'clear {name}')
         for client in self.clients.values():client.send(ticks=16)
+    def lootr(self):
+        """Two independent owners of the same physical trapped chest."""
+        a, b = self.clients['a'], self.clients['b']
+        self.command('setblock 8 65 8 lootr:trapped_chest{LootTable:"minecraft:chests/simple_dungeon",LootTableSeed:456123L}')
+        self.command('setblock 7 65 8 minecraft:redstone_wire')
+        a.send(ticks=16)
+        b.send(ticks=16)
+
+        def signal(name, strength):
+            result = self.command('execute if block 8 65 8 lootr:trapped_chest '
+                                  f'if block 7 65 8 minecraft:redstone_wire[power={strength}] run list')
+            self.expect('lootr-' + name, '2 of a max' in result, strength=strength, result=result)
+
+        def contents(client, window):
+            slots = client.source(window['session'])['slots']
+            cells = {s['menuSlot']: s['stack'] for s in slots}
+            if len(slots) != 27 or cells.keys() != set(range(27)):
+                raise AssertionError('Incomplete Lootr storage grid ' + str(sorted(cells)))
+            return {i: item for i, item in cells.items() if item['count']}
+
+        def withdraw(client, window, before):
+            index = min(before)
+            item = before.pop(index)
+            client.slot(window, index)
+            self.expect('lootr-' + client.name + '-cursor', client.latest['cursor'] == item)
+            client.player(9)
+            client.send(ticks=15)
+            self.expect('lootr-' + client.name + '-saved',
+                        not client.latest['cursor']['count'] and contents(client, window) == before)
+            return item
+
+        signal('idle', 0)
+        wa = self.open(a)
+        signal('first-opener', 1)
+        wb = self.open(b)
+        signal('second-opener', 2)
+        first, peer = contents(a, wa), contents(b, wb)
+        self.expect('lootr-two-real-personal-menus',
+                    wa['menu'] == wb['menu'] == 'minecraft:generic_9x3' and first and peer
+                    and wa['sessionToken'] != wb['sessionToken'])
+
+        saved_a = withdraw(a, wa, first)
+        b.send(ticks=15)
+        self.expect('lootr-first-withdrawal-preserves-peer', contents(b, wb) == peer)
+        saved_b = withdraw(b, wb, peer)
+        a.send(ticks=15)
+        self.expect('lootr-peer-withdrawal-preserves-first', contents(a, wa) == first)
+        a.send('close-all', ticks=22)
+        signal('peer-still-viewing', 1)
+        b.send('close-all', ticks=22)
+        signal('zero-openers-after-both-close', 0)
+
+        # Reopen in the opposite order so the last viewer cannot become the shared owner.
+        wb = self.open(b)
+        wa = self.open(a)
+        signal('both-reopened', 2)
+        self.expect('lootr-both-personal-inventories-persist',
+                    contents(a, wa) == first and contents(b, wb) == peer)
+        b.send('close-all', ticks=22)
+        signal('first-still-viewing', 1)
+        a.send('close-all', ticks=22)
+        signal('closed-after-reopening', 0)
+
+        def retained(client, player, item):
+            stored = client.latest['inventory'][9]
+            return (not client.latest['cursor']['count'] and not client.latest['windows']
+                    and all(stored[key] == value for key, value in item.items())
+                    and self.counts(self.inventory(player)) == {item['item']: item['count']})
+
+        self.expect('lootr-two-authoritative-player-stacks',
+                    retained(a, 'SIUPlayerA', saved_a) and retained(b, 'SIUPlayerB', saved_b)
+                    and '2 of a max' in self.command('execute unless entity @e[type=minecraft:item] run list'))
+
     def fly(self):
         """Two production clients, one shared toolbox and two independent cannon owners."""
         a, b = self.clients['a'], self.clients['b']
@@ -480,6 +553,8 @@ def main():
             campaign.start()
             if campaign.manifest.get('mode') == 'fly':
                 campaign.fly()
+            elif campaign.manifest.get('mode') == 'lootr':
+                campaign.lootr()
             else:
                 campaign.execute()
             campaign.close()

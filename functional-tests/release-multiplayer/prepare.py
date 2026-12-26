@@ -61,7 +61,7 @@ def module(name,path):
 def sha(path,algorithm='sha256'):return hashlib.new(algorithm,Path(path).read_bytes()).hexdigest()
 def argument(value):return '"'+str(value).replace('\\','/').replace('"','\\"')+'"'
 
-def prepare(run,java_path=None,vm_arguments=(), *, fly=False):
+def prepare(run,java_path=None,vm_arguments=(), *, mode=None):
     mc='26.3';output=ROOT/'output/release-readiness'/run
     output.mkdir(parents=True,exist_ok=False)
     cache = BUILD / 'remote-production-cache'
@@ -107,13 +107,20 @@ def prepare(run,java_path=None,vm_arguments=(), *, fly=False):
     core = ROOT / f'versions/{mc}/fabric/build/libs' / filename('core', mc, 'fabric')
     compat = ROOT / f'compatibility/versions/{mc}/fabric/build/libs' / filename('compatibility', mc, 'fabric')
     subjects = [('core', core), ('compatibility', compat), ('runtime-api', api)]
-    if fly:
+    if mode is not None:
         sys.path.insert(0, str(ROOT))
-        from qa.atm import createfly, fabric
-        pin, = createfly.PINS[mc]
+        from qa.atm import createfly, fabric, lootr
+        if mode == 'fly':
+            pin, = createfly.PINS[mc]
+            family = 'create-fly'
+        elif mode == 'lootr':
+            pin = lootr.PINS[mc]['fabric']
+            family = 'lootr'
+        else:
+            raise ValueError('Unknown multiplayer mode ' + mode)
         release = output / pin['filename']
         fabric.download(pin, release)
-        subjects.append(('create-fly', release))
+        subjects.append((family, release))
     classes = output / 'qa-classes'
     classes.mkdir()
     source = Path(__file__).with_name('RemoteClient.java')
@@ -164,14 +171,16 @@ def prepare(run,java_path=None,vm_arguments=(), *, fly=False):
     manifest=dict(status='prepared-not-run',minecraft=mc,loader='fabric',launches=launches,subjects=staged,vm_arguments=list(vm_arguments),
         official_server=dict(bundle_sha1=sha(bundle,'sha1'),dedicated_sha256=sha(server),no_client_main=True),
         source_sha256=sha(source),observer_sha256=sha(observer),scope='Real dedicated server and separate JVM clients; no server QA mod; vanilla RCON setup and authoritative reads.')
-    if fly:
-        manifest['mode'] = 'fly'
+    if mode is not None:
+        manifest['mode'] = mode
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');print(output)
     return output
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run',required=True);parser.add_argument('--java',help='Explicit installed supported Java runtime; compiler still targets Java 25');parser.add_argument('--vm-argument',action='append',default=[],help='Explicit diagnostic VM setting, retained in the evidence manifest')
-    parser.add_argument('--fly', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--fly', dest='mode', action='store_const', const='fly')
+    modes.add_argument('--lootr', dest='mode', action='store_const', const='lootr')
     args=parser.parse_args()
     assert all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.run)
-    prepare(args.run,args.java,args.vm_argument, fly=args.fly)
+    prepare(args.run,args.java,args.vm_argument, mode=args.mode)

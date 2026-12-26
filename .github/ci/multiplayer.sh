@@ -5,6 +5,7 @@ mode=${1:-multiplayer}
 case "$mode" in
     multiplayer)          prepare=prepare.py; run=run.py; args=() ;;
     fly)                  prepare=prepare.py; run=run.py; args=(--fly) ;;
+    lootr)                prepare=prepare.py; run=run.py; args=(--lootr) ;;
     client-only|server-only) prepare=prepare_installation.py; run=run_installation.py; args=(--mode "$mode") ;;
     *) echo "Unsupported multiplayer fixture" >&2; exit 2 ;;
 esac
@@ -52,6 +53,14 @@ jq -e --arg mode "$mode" '
     and has_case("repeated-preview-borrows-only-once")
     and has_case("lost-barrel-access-interrupts-preview-and-settles-borrowed-items-once")
     and has_case("remaining-viewer-can-withdraw-after-peer-access-loss")
+  elif $mode == "lootr" then
+    has_case("two-real-separate-clients-share-one-dedicated-server")
+    and has_case("lootr-two-real-personal-menus")
+    and has_case("lootr-first-withdrawal-preserves-peer")
+    and has_case("lootr-peer-withdrawal-preserves-first")
+    and has_case("lootr-both-personal-inventories-persist")
+    and has_case("lootr-zero-openers-after-both-close")
+    and has_case("lootr-two-authoritative-player-stacks")
   elif $mode == "fly" then
     has_case("two-real-separate-clients-share-one-dedicated-server")
     and has_case("fly-both-clients-open-the-publisher-toolbox")
