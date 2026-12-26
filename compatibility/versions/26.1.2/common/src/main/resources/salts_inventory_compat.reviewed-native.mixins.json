@@ -83,6 +83,7 @@
   ],
   "client": [
     "ComputerLecternWheelMixin",
+    "TurtleSortButtonsMixin",
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",

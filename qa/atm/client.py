@@ -147,6 +147,14 @@ def prepare(profile, directory, *, reference=False):
         else:
             destination = directory / "forge-inputs" if loader == "forge" else game
             runtime, expected, receipt = cc.release(mc, loader, destination)
+            if profile in ("cc-1.20.1", "ccnext-1.21.1", "cc-26.1.2"):
+                sort_runtime, modules, sorter = refoxed.stage(mc, destination)
+                if sort_runtime != runtime:
+                    raise ValueError("CC and ReFoxed require different test runtimes")
+                expected.update(modules)
+                receipt["refoxed"] = sorter
+                if loader == "forge":
+                    receipt["artifacts"].extend(forge.artifacts(destination, sorter["files"]))
             if loader == "forge":
                 (game / "mods").mkdir(parents=True)
                 artifacts = receipt["artifacts"]
@@ -1268,6 +1276,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"cc-printer", "cc-disk"}
         frames.update(cc.FRAMES)
         required.update(cc.CHECKS)
+        if "invtweaks" in expected:
+            required.update({"cc-turtle-player-buttons", "cc-basic-turtle-player-buttons"})
+            frames.update({"cc-turtle-occupied", "cc-basic-turtle-occupied"})
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
         frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))
@@ -1368,6 +1379,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"waystones-plate-place", "waystones-attuned"})
             required.update(f"waystones-{path}-{step}" for path in ("barrel", "balm")
                             for step in ("native-cursor", "target", "server-handoff", "client-handoff", "close", "clear-hand"))
+            if loader == "forge":
+                required.update(f"waystones-shared-{step}" for step in ("open", "server", "client", "clear", "close"))
         else:
             frames.add("waystones-modifiers")
             required.update({"waystones-native-cursor", "waystones-server-handoff", "waystones-client-handoff",
@@ -1385,6 +1398,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             menus.update({"cc-printer", "cc-disk"})
             frames.update(cc.PACK_BLOCKS.keys() | cc.TURTLE_FRAMES | cc.PRINTER_FRAMES)
             required.update(cc.PACK_CHECKS)
+            required.add("cc-turtle-player-buttons")
+            frames.add("cc-turtle-occupied")
             for tool in ("pack-chipped", "pack-create"):
                 frames.add(tool)
                 frames.update(tool + "-" + action for action in ("loaded", "search", "selected", "all", "clear"))

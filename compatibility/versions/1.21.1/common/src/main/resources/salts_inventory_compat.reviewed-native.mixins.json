@@ -97,6 +97,7 @@
   ],
   "client": [
     "ComputerLecternWheelMixin",
+    "TurtleSortButtonsMixin",
     "CompactRoomKeyMixin",
     "CompactRoomPreviewMixin",
     "MythLecternViewportMixin",

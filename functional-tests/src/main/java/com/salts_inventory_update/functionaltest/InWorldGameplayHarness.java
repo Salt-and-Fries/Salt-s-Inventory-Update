@@ -5415,10 +5415,17 @@ public final class InWorldGameplayHarness {
             if (advanced) pointer(label);
             if (blockId.startsWith("turtle")) {
                 add(label + "-slots", () -> server(() -> {
-                    player().containerMenu.getSlot(0).set(new ItemStack(stack("paper").getItem(), 3));
+                    player().containerMenu.getSlot(0).set(new ItemStack(Items.PAPER, 3));
+                    player().containerMenu.getSlot(4).set(new ItemStack(Items.DIAMOND_PICKAXE));
                     player().containerMenu.broadcastChanges();
                     return null;
-                }), () -> taskDone() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3, () -> {}, 6);
+                }), () -> taskDone() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3
+                        && mc.player.containerMenu.getSlot(4).getItem().is(Items.DIAMOND_PICKAXE), () -> {
+                    if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("invtweaks")) {
+                        check(label + "-player-buttons", turtlePlayerButtons());
+                        capture(label + "-occupied");
+                    }
+                }, 6);
                 add(label + "-take", () -> click(0),
                         () -> mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
                 add(label + "-put", () -> click(15),
@@ -5434,6 +5441,27 @@ public final class InWorldGameplayHarness {
             add(label + "-dismiss", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> check(label + "-return", sessions().isEmpty()), 6);
+        }
+
+        static boolean turtlePlayerButtons() {
+            var view = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) nativeScreen();
+            var menu = view.getMenu();
+            int left = number(view, "leftPos"), top = number(view, "topPos");
+            int playerControls = 0;
+            for (var child : view.children()) {
+                if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget widget)
+                        || !child.getClass().getName().startsWith("invtweaks.gui.InvTweaksButton")) continue;
+                int x = widget.getX(), y = widget.getY();
+                int right = x + widget.getWidth(), bottom = y + widget.getHeight();
+                if (!widget.visible || !widget.active || x < 0 || y < 0 || right > view.width || bottom > view.height)
+                    return false;
+                if (right <= left + menu.getSlot(16).x && y >= top + menu.getSlot(16).y) playerControls++;
+                for (var slot : menu.slots) {
+                    int sx = left + slot.x, sy = top + slot.y;
+                    if (x < sx + 16 && right > sx && y < sy + 16 && bottom > sy) return false;
+                }
+            }
+            return playerControls == (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 1 : 2);
         }
 
         static void turtleTransfers(String label) {
@@ -5452,23 +5480,22 @@ public final class InWorldGameplayHarness {
                 if (p.getInventory().countItem(Items.PAPER) != previous[0] + 3
                         || menu.getSlot(15).hasItem() || !menu.getCarried().isEmpty()) return false;
                 menu.getSlot(0).set(new ItemStack(Items.CRAFTING_TABLE));
-                menu.getSlot(1).set(new ItemStack(Items.DIAMOND_PICKAXE));
                 menu.broadcastChanges();
                 return true;
             }), () -> taskDone() && mc.player.containerMenu.getSlot(0).getItem().is(Items.CRAFTING_TABLE)
-                    && mc.player.containerMenu.getSlot(1).getItem().is(Items.DIAMOND_PICKAXE),
+                    && mc.player.containerMenu.getSlot(4).getItem().is(Items.DIAMOND_PICKAXE),
                     () -> check(label + "-quick-transfer", Boolean.TRUE.equals(task.join())), 5);
             for (int side : List.of(0, 1)) {
                 add(label + "-mount-" + side, () -> {
-                    click(side);
+                    click(side * 4);
                     click(52 + side);
                 }, () -> mc.player.containerMenu.getCarried().isEmpty()
-                        && !mc.player.containerMenu.getSlot(side).hasItem()
+                        && !mc.player.containerMenu.getSlot(side * 4).hasItem()
                         && mc.player.containerMenu.getSlot(52 + side).hasItem(), () -> {}, 5);
             }
             add(label + "-mounted", () -> server(() -> {
                 var menu = player().containerMenu;
-                return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem() && menu.getCarried().isEmpty()
+                return !menu.getSlot(0).hasItem() && !menu.getSlot(4).hasItem() && menu.getCarried().isEmpty()
                         && menu.getSlot(52).getItem().is(Items.CRAFTING_TABLE)
                         && menu.getSlot(53).getItem().is(Items.DIAMOND_PICKAXE);
             }), InWorldGameplayHarness::taskDone, () -> {
@@ -5563,7 +5590,8 @@ public final class InWorldGameplayHarness {
         static void click(int slotId) {
             var menuSlot = mc.player.containerMenu.getSlot(slotId);
             var screen = nativeScreen();
-            double x = number(screen, "leftPos") + menuSlot.x + 8;
+            // Exercise the part of the two occupied cells under the original player buttons.
+            double x = number(screen, "leftPos") + menuSlot.x + (slotId == 0 || slotId == 4 ? 3 : 8);
             double y = number(screen, "topPos") + menuSlot.y + 8;
             mouseOn(screen, "mouseClicked", x, y, left(), 0, 0);
             mouseOn(screen, "mouseReleased", x, y, left(), 0, 0);
@@ -22307,6 +22335,7 @@ public final class InWorldGameplayHarness {
             if (classic) {
                 legacyHandoff(false);
                 legacyHandoff(true);
+                if ("forge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) forgeInventory();
             }
         }
 
@@ -22344,6 +22373,42 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 0, () -> {}, 5);
         }
 
+        private void openBalmPlate() {
+            var tile = serverLevel().getBlockEntity(destination().north());
+            var network = call(ClassFor("net.blay09.mods.balm.api.Balm"), "getNetworking");
+            call(network, "openMenu", player(), call(tile, "getMenuProvider"));
+        }
+
+        private void forgeInventory() {
+            // Forge's normal opener also removes inventoryMenu. On an SIU desktop the player's
+            // cursor and 2x2 crafting inputs remain live when another window opens.
+            add("waystones-shared-open", () -> server(() -> {
+                var player = player();
+                var inventory = player.inventoryMenu;
+                if (player.containerMenu != inventory || !inventory.getCarried().isEmpty() || inventory.getSlot(1).hasItem())
+                    throw new IllegalStateException("Expected a clean shared inventory");
+                inventory.setCarried(new ItemStack(Items.IRON_INGOT, 2));
+                inventory.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+                inventory.broadcastFullState();
+                openBalmPlate();
+                return player.containerMenu == inventory && inventory.getSlot(1).getItem().is(Items.OAK_LOG)
+                        && inventory.getCarried().is(Items.IRON_INGOT) && inventory.getCarried().getCount() == 2;
+            }), () -> taskDone() && sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                check("waystones-shared-server", Boolean.TRUE.equals(task.join()));
+                check("waystones-shared-client", carried() == 2 && mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG)
+                        && sessions().get(0).menu().getType() == registryValue("MENU", WaystoneJourney.PLATE));
+            }, 10);
+            add("waystones-shared-clear", () -> server(() -> {
+                var inventory = player().inventoryMenu;
+                inventory.setCarried(ItemStack.EMPTY);
+                inventory.getSlot(1).set(ItemStack.EMPTY);
+                inventory.broadcastFullState();
+                return null;
+            }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(1).hasItem(), () -> {}, 5);
+            add("waystones-shared-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+        }
+
         // A server may open a new container while the player is still in the native editor.
         // Exercise both ServerPlayer.openMenu and Balm's loader-specific opening callback.
         private void legacyHandoff(boolean plate) {
@@ -22356,9 +22421,7 @@ public final class InWorldGameplayHarness {
             add(label + "-replace", () -> server(() -> {
                 var level = serverLevel();
                 if (plate) {
-                    var tile = level.getBlockEntity(destination().north());
-                    var network = call(ClassFor("net.blay09.mods.balm.api.Balm"), "getNetworking");
-                    call(network, "openMenu", player(), call(tile, "getMenuProvider"));
+                    openBalmPlate();
                 } else {
                     var pos = destination().south();
                     level.setBlock(pos, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);

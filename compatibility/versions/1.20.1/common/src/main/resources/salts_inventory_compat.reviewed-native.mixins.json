@@ -78,6 +78,7 @@
   ],
   "client": [
     "ComputerLecternWheelMixin",
+    "TurtleSortButtonsMixin",
     "MythLecternViewportMixin",
     "MythDragonPortraitMixin",
     "DisguiseSelectionMixin",
