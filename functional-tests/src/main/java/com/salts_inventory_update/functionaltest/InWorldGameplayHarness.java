@@ -4379,7 +4379,6 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("host-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                check(label + "-inventory", windowKind("INVENTORY") != null);
                 // Probe the desktop's real mouse hit map, including automatic windows
                 // with no registered DesktopNativeTemplate.
                 int cells = 0;
@@ -4603,6 +4602,16 @@ public final class InWorldGameplayHarness {
         }, label.equals("toms-inventory_cable_connector")?100:12);
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (label.startsWith("host-")) {
+            if (label.equals("host-solder")) solderingRecipe();
+            add(label + "-show-player", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                check(label + "-inventory", inventoryClearOfActiveWindow()
+                        && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                capture(label + "-player");
+            }, 7);
+        }
         if (label.startsWith("pipe-md-")) {
             // Opening the player inventory with containers is off by default.
             add(label + "-show-player", () -> {
@@ -23649,6 +23658,32 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(edit.label() + "-authority", Boolean.TRUE.equals(task.join())), 4);
         }
         if (transmission) machinePage("mek-mm-return", () -> machineClick(10, 11), MoreMachineFixture.STATION);
+    }
+
+    private static void solderingRecipe() {
+        var plate = (net.minecraft.world.item.Item) registryValue("ITEM", "morered:stone_plate");
+        add("solder-materials", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(plate, 4));
+            player().getInventory().setItem(10, new ItemStack(Items.REDSTONE, 20));
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).is(plate)
+                && mc.player.getInventory().getItem(10).getCount() == 20, () -> {}, 8);
+        add("solder-select", () -> {
+            var list = machineLayout().regions().stream().filter(r -> r.id().equals("recipes")).findFirst().orElseThrow();
+            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            int x = (int) call(context, "contentX") + list.x() + 24;
+            int y = (int) call(context, "contentY") + list.y() + (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 10 : 22);
+            clickAt(x, y);
+        }, () -> currentSession().menu().getSlot(0).hasItem(), () -> capture("solder-result"), 10);
+        add("solder-preview", () -> server(() -> serverMenu().getSlot(0).hasItem()
+                && player().getInventory().getItem(9).getCount() == 4 && player().getInventory().getItem(10).getCount() == 20),
+                InWorldGameplayHarness::taskDone, () -> check("solder-preview-server", Boolean.TRUE.equals(task.join())), 5);
+        add("solder-pickup", () -> clickSlot(0, left()), () -> carried() > 0
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+        add("solder-applied", () -> server(() -> !player().inventoryMenu.getCarried().isEmpty()
+                && player().getInventory().getItem(9).getCount() == 3 && player().getInventory().getItem(10).getCount() == 15),
+                InWorldGameplayHarness::taskDone, () -> check("solder-cost-server", Boolean.TRUE.equals(task.join())), 5);
+        add("solder-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 7);
     }
 
     private static void machineClick(int x, int y) {

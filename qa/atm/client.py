@@ -1075,6 +1075,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "hosted":
             surfaces = hosted.routes(mc)
             frames.update(surfaces)
+            frames.update(label + "-player" for label in surfaces)
+            frames.add("solder-result")
+            required.update({"solder-preview-server", "solder-cost-server", "solder-return"})
             required.update(label + "-" + action for label in surfaces for action in (
                 "menu-type", "inventory", "targets", "captured-session", "window-size-positive", "session-closed"))
         if scenario == "galore":

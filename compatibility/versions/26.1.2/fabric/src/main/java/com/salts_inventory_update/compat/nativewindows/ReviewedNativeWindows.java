@@ -40,6 +40,7 @@ public final class ReviewedNativeWindows {
         WitcheryMachines.initialize();
         AgritechMenus.initialize();
         EquipmentMenus.initialize();
+        SolderingActions.initialize(ReviewedNativeWindows::solderingKey);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         StellarMenus.initialize(true);
@@ -66,6 +67,8 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindCollectors());
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
@@ -158,6 +161,11 @@ public final class ReviewedNativeWindows {
             (bytes, player) -> NativePayloads.buffer(bytes, player.registryAccess())));
     }
 
+    private static void bindCollectors() {
+        CompatibilityRegistrations.register(CollectorControls.MOD, () -> CollectorControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(CollectorControls.MOD, "main"), action)));
+    }
+
     private static void bindMagnets() {
         CompatibilityRegistrations.register(MagnetControls.MOD, () -> MagnetControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
@@ -167,6 +175,12 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(UncraftingControls.MOD, () -> UncraftingControls.bind(false, (type, action) ->
                 DesktopServerApi.registerNativePayload(type,
                         Identifier.fromNamespaceAndPath(UncraftingControls.MOD, "switch_uncrafting_operation"), action)));
+    }
+
+    private static Object solderingKey(String name) {
+        var id = net.minecraft.resources.Identifier.tryParse(name);
+        return id == null ? null : net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.RECIPE, id);
     }
 
     public static void initializeClient() {
@@ -323,6 +337,10 @@ public final class ReviewedNativeWindows {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();
         }
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindCollectors());
+            CollectorWindow.install();
+        }
         if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 MysticCodeSources.MOD, MysticCodeSources::install));
@@ -332,6 +350,8 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("energizedpower"))
             DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
                     "energizedpower", EnergizedPowerActions::install));
+        SolderingWindow.install(ReviewedNativeWindows::solderingKey,
+                recipe -> ForeignMenuAccess.invoke(recipe, "id"));
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "energizedpower/machines"),
                 0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));

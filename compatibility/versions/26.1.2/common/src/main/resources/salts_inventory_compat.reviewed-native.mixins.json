@@ -112,6 +112,7 @@
     "OccultScreenMixin",
     "OccultAgeBarMixin",
     "OccultReplyMixin",
+    "SolderingButtonMixin",
     "EnergizedPatternMixin",
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",

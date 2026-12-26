@@ -62,6 +62,7 @@
     "QuarryDebugListMixin",
     "MarketScreenMixin",
     "MarketHintsMixin",
+    "SolderingButtonMixin",
     "EnergizedPatternMixin",
     "RebornChiselScreenMixin",
     "CoreLibTextMixin",

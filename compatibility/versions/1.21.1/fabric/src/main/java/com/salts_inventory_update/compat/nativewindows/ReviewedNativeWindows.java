@@ -43,6 +43,7 @@ public final class ReviewedNativeWindows {
         WitcheryMachines.initialize();
         AgritechMenus.initialize();
         EquipmentMenus.initialize();
+        SolderingActions.initialize(net.minecraft.resources.ResourceLocation::tryParse);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.LEGACY);
         StellarMenus.initialize(false);
@@ -76,6 +77,8 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindCollectors());
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
@@ -171,6 +174,11 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(TrashCanMenus.MOD, () -> TrashCanMenus.bind(
             (type, action) -> DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath(TrashCanMenus.MOD, "main"), action),
             (bytes, player) -> NativePayloads.buffer(bytes, player.registryAccess())));
+    }
+
+    private static void bindCollectors() {
+        CompatibilityRegistrations.register(CollectorControls.MOD, () -> CollectorControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath(CollectorControls.MOD, "main"), action)));
     }
 
     private static void bindMagnets() {
@@ -360,6 +368,10 @@ public final class ReviewedNativeWindows {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();
         }
+        if (DesktopEnvironment.isModLoaded(CollectorControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindCollectors());
+            CollectorWindow.install();
+        }
         if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 MysticCodeSources.MOD, MysticCodeSources::install));
@@ -369,6 +381,8 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("energizedpower"))
             DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
                     "energizedpower", EnergizedPowerActions::install));
+        SolderingWindow.install(net.minecraft.resources.ResourceLocation::tryParse,
+                recipe -> ((net.minecraft.world.item.crafting.RecipeHolder<?>) recipe).id());
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "energizedpower/machines"),
                 0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));
