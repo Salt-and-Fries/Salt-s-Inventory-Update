@@ -84,7 +84,9 @@ class ClientPreparation(unittest.TestCase):
                   patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
                   patch.object(client.fabric, "download") as modrinth, patch.object(client, "EVIDENCE", Path(root))):
                 _, _, expected = client.prepare(f"wearables-{mc}", Path(root))
-                self.assertEqual([call.args[0]["file"] for call in download.call_args_list], [release])
+                browser = {"1.21.1": [9882346, 10413293], "26.1.2": [9751901, 10459384]}.get(mc, [])
+                self.assertEqual([call.args[0]["file"] for call in download.call_args_list], [release, *browser])
+                self.assertEqual("jei" in expected, bool(browser))
                 self.assertIn("curios", expected)
                 paired = mc in ("1.20.1", "1.21.1")
                 self.assertEqual("accessories" in expected, paired)

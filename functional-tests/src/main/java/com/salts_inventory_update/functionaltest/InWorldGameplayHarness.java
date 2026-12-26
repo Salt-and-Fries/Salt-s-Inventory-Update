@@ -10071,6 +10071,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("wearables")) {
             var mods = loadedMods();
+            if (mods.containsKey("jei")) {
+                add("tabs-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 12);
+                equipmentBrowser(mods.containsKey("accessories"));
+            }
             if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
             if (mods.containsKey("curios")) addCuriosRegression();
             if (mods.containsKey("accessories")) retainedEquipment("accessories", "h", "AccessoriesDesktopMenu");
@@ -10664,6 +10669,12 @@ public final class InWorldGameplayHarness {
         add("pack-inventory-timing", packFrames::begin,
                 () -> windowKind("INVENTORY") != null && packFrames.done(),
                 () -> packFrames.finish(output, "inventory", mc), 0);
+        equipmentBrowser(SCENARIO.equals("atm10"));
+        addPackCreativeSearch();
+        addPackMachines();
+    }
+
+    private static void equipmentBrowser(boolean paired) {
         add("pack-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                 () -> windowKind("CHARACTER") != null, () -> {
                     check("pack-character-inventory", windowKind("INVENTORY") != null);
@@ -10684,10 +10695,44 @@ public final class InWorldGameplayHarness {
                             var stack = searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entry);
                             return stack != null && stack.is(Items.CRAFTING_TABLE);
                         }), () -> capture("pack-jei-filter"), 15);
+        var panels = new WearablesProbe();
+        browserPanel(panels, "tabs-curios", "CuriosDesktopMenu", () -> equipmentKey("KEY_G"));
+        if (paired) {
+            browserPanel(panels, "tabs-accessories", "AccessoriesDesktopMenu", () -> panels.button(false));
+            browserPanel(panels, "tabs-back", "CuriosDesktopMenu", () -> panels.button(true));
+        }
+        add("tabs-button-close", () -> panels.button(true), () -> sessions().isEmpty(),
+                () -> check("tabs-independent", windowKind("JEI") != null && windowKind("INVENTORY") != null
+                        && windowKind("CHARACTER") != null && carried() == 0), 8);
+        add("tabs-hide", () -> equipmentKey("KEY_H"), () -> windowKind("JEI") == null,
+                () -> check("tabs-hide-only", windowKind("CHARACTER") != null && windowKind("INVENTORY") != null
+                        && sessions().isEmpty()), 6);
+        add("tabs-show", () -> equipmentKey("KEY_H"), () -> windowKind("JEI") != null,
+                () -> check("tabs-show-only", windowKind("CHARACTER") != null && windowKind("INVENTORY") != null
+                        && sessions().isEmpty()), 8);
         add("pack-jei-restore", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
                 () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 6);
         add("pack-close", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null, () -> {}, 5);
-        addPackCreativeSearch();
+    }
+
+    private static void equipmentKey(String code) {
+        dispatchMovementKey(code, "PRESS");
+        dispatchMovementKey(code, "RELEASE");
+    }
+
+    private static void browserPanel(WearablesProbe panels, String label, String menu, Runnable action) {
+        add(label, action, () -> panels.single(menu), () -> {
+            panels.activate();
+            check(label + "-joined", panels.joined() && carried() == 0 && windowKind("INVENTORY") != null
+                    && windowKind("JEI") != null && searchItemTab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid"))
+                    && "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
+                            .access().filterText()));
+            browserClearance(label, activeWindow);
+            capture(label);
+        }, 12);
+    }
+
+    private static void addPackMachines() {
         addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);

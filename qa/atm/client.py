@@ -148,9 +148,9 @@ def prepare(profile, directory, *, reference=False):
             expected.update(modules)
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
-        security_catalog = not reference and scenario == "security" and version in ("1.21.1", "26.1.2")
+        desktop_catalog = not reference and scenario in ("security", "wearables") and version in ("1.21.1", "26.1.2")
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
-        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or security_catalog or theurgy_catalog
+        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
@@ -1682,6 +1682,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
                 raise RuntimeError("Missing pack mod " + mod)
+    if scenario in ("atm10", "atm11") or (scenario == "wearables" and "jei" in expected):
+        panels = {"tabs-curios"}
+        if scenario == "atm10" or "accessories" in expected:
+            panels.update({"tabs-accessories", "tabs-back"})
+        frames.update(panels | {"pack-character", "pack-jei", "pack-jei-filter"})
+        required.update(label + suffix for label in panels for suffix in ("-joined", "-clearance"))
+        required.update({"pack-jei-provider", "pack-jei-default-tab", "pack-jei-filter", "pack-jei-restore",
+                         "tabs-button-close", "tabs-independent", "tabs-hide-only", "tabs-show-only"})
     if hosted.guide_book(scenario, mc, expected):
         frames.update(hosted.GUIDEME)
         required.update(label + "-reader" for label in hosted.GUIDEME)
