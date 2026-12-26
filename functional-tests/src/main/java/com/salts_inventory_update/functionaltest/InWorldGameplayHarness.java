@@ -16860,6 +16860,57 @@ public final class InWorldGameplayHarness {
             collect("if-link", 0, item);
         }
 
+        static boolean factoryBalance(boolean authoritative, int ore, int stacks) {
+            var owner = authoritative ? player() : mc.player;
+            var menu = authoritative ? serverMenu() : currentSession().menu();
+            var inputs = menu.slots.subList(7, 13);
+            return !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isSource(menu)
+                && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty()
+                && owner.getInventory().countItem(Items.RAW_IRON) == 5 - ore
+                && menu.getSlot(5).getItem().is((net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:augment_factory"))
+                && inputs.stream().filter(Slot::hasItem).count() == stacks
+                && inputs.stream().map(Slot::getItem).filter(s -> s.is(Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum() == ore
+                && menu.getSlot(13).getItem().is(Items.IRON_INGOT) && menu.getSlot(13).getItem().getCount() == 1
+                && menu.slots.subList(14, 19).stream().noneMatch(Slot::hasItem);
+        }
+
+        static void factoryAction(String label, Runnable action, int ore) {
+            add(label, action, () -> factoryBalance(false, ore, ore == 0 ? 0 : 1), () -> capture(label), 8);
+            add(label + "-verify", () -> server(() -> factoryBalance(true, ore, ore == 0 ? 0 : 1)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static void factoryControls() {
+            var controls = new RefoxedProbe();
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            add("if-factory-seed", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(9).set(new ItemStack(Items.RAW_IRON, 3));
+                if (legacy) menu.getSlot(10).set(new ItemStack(Items.RAW_IRON, 2));
+                else player().getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
+                // Shift-withdraw must not collect a ready output or the installed augment.
+                menu.getSlot(13).set(new ItemStack(Items.IRON_INGOT));
+                menu.broadcastFullState();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && factoryBalance(false, legacy ? 5 : 3, legacy ? 2 : 1), () -> {
+                var panel = controls.panel(activeWindow);
+                boolean sort = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                check("if-factory-controls", (boolean) field(panel, "enabled")
+                    && (boolean) field(panel, "visible") == sort && (boolean) field(panel, "quick") == !legacy
+                    && ((List<?>) field(panel, "area")).size() == (legacy ? 1 : sort ? 3 : 2));
+            }, 8);
+            if (legacy) factoryAction("if-factory-sorted", () -> controls.chestAction(0, false), 5);
+            else factoryAction("if-factory-stacked", () -> controls.chestAction(1, false), 5);
+            factoryAction("if-factory-emptied", () -> {
+                if (legacy) {
+                    var input = currentSession().menu().slots.subList(7, 13).stream().filter(Slot::hasItem).findFirst().orElseThrow();
+                    var point = slotPoint(input.index);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                } else controls.chestAction(2, true);
+            }, 0);
+        }
+
         static void upgrade(String mode, int active) {
             String label = "if-" + mode;
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:augment_" + mode);
@@ -16867,7 +16918,12 @@ public final class InWorldGameplayHarness {
             addTankInventory(label);
             insert(label, 5, item, 1);
             add(label + "-install", () -> {}, () -> currentSession().menu().getSlot(5).getItem().is(item),
-                    () -> capture(label + "-installed"), 8);
+                    () -> {
+                        var tab = new RefoxedProbe().panel(activeWindow);
+                        check(label + "-hidden", !(boolean) field(tab, "enabled") && !(boolean) field(tab, "quick")
+                            && ((List<?>) field(tab, "area")).isEmpty());
+                        capture(label + "-installed");
+                    }, 8);
             add(label, () -> click(165, 8), () -> !flag("getAugmentGUI")
                     && currentSession().menu().getSlot(active).isActive(), () -> {
                 var slot = currentSession().menu().getSlot(active);
@@ -16878,6 +16934,7 @@ public final class InWorldGameplayHarness {
                     && serverMenu().getSlot(5).getItem().is(item) && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
             if (mode.equals("factory")) {
+                factoryControls();
                 change("if-split", 15, 62, "isAutoSplit");
                 insert("if-ore", active, Items.RAW_IRON, 12);
                 verify("if-ore", m -> m.slots.subList(7, 13).stream().mapToInt(s ->

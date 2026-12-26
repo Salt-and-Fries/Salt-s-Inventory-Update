@@ -97,8 +97,10 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
         if (storage && active) {
             try {
                 Object override = bindings.rules.lookup(owner, c.model());
-                active = bindings.rules.enabled(override)
-                    && (bindings.rules.explicitPosition(override) || c.containerSlots().size() >= 9);
+                boolean positioned = bindings.rules.explicitPosition(override);
+                active = bindings.rules.enabled(override) && (RefoxedStorage.furnace(c.model())
+                    ? RefoxedStorage.factoryControls(c.model(), positioned)
+                    : positioned || c.containerSlots().size() >= 9);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect Inventory Tweaks storage settings", failure);
             }

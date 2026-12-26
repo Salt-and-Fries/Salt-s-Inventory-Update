@@ -1199,9 +1199,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             screens = spirits.guides(mc)
             frames.update(screens)
             required.update(label + "-" + action for label in screens for action in ("native", "return"))
-        if scenario == "furnaces" and mc.startswith("1."):
-            frames.update(furnaces.LEGACY)
-            required.update(label + "-server" for label in furnaces.LEGACY)
+        if scenario == "furnaces":
+            extra = {"if-factory-emptied", "if-factory-sorted" if mc == "1.20.1" else "if-factory-stacked"}
+            if mc.startswith("1."):
+                extra.update(furnaces.LEGACY)
+            frames.update(extra)
+            required.update(label + "-server" for label in extra)
+            required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
         if scenario == "disenchant":
             if mc.startswith("1."):
                 frames.add("det-auto")

@@ -47,6 +47,7 @@ final class RefoxedStorage implements DesktopStorageAction {
                 : menu instanceof DispenserMenu ? "DispenserScreen" : menu instanceof HopperMenu ? "HopperScreen"
                 : menu.getClass() == CraftingMenu.class ? "CraftingScreen" : grid(menu) ? "CrafterScreen" : null;
             String screen = printer(menu) ? "dan200.computercraft.client.gui.PrinterScreen"
+                : furnace(menu) ? name.replace("ironfurnaces.container.", "ironfurnaces.gui.").replace("Container", "Screen")
                 : vanilla == null ? name : "net.minecraft.client.gui.screens.inventory." + vanilla;
             return lookup.invoke(null, player, screen, name);
         }
@@ -60,7 +61,8 @@ final class RefoxedStorage implements DesktopStorageAction {
         }
 
         boolean allowsDrop(Player owner, AbstractContainerMenu menu, int id) throws ReflectiveOperationException {
-            if (printer(menu) && !paperSlot(id) || grid(menu) && !gridSlot(menu, id)) return false;
+            if (printer(menu) && !paperSlot(id) || grid(menu) && !gridSlot(menu, id)
+                    || furnace(menu) && !factoryInput(menu, id)) return false;
             var override = lookup(owner, menu);
             var ids = range(override);
             return enabled(override) && (ids == null || ids.contains(id));
@@ -108,6 +110,26 @@ final class RefoxedStorage implements DesktopStorageAction {
         return slot.mayPlace(slot.getItem());
     }
 
+    static boolean furnace(AbstractContainerMenu menu) {
+        return menu.slots.size() == 55 && menu.getClass().getName().startsWith("ironfurnaces.container.furnaces.")
+            && factoryInput(menu, 9);
+    }
+
+    private static boolean factoryInput(AbstractContainerMenu menu, int id) {
+        return id >= 7 && id < 13 && menu.getSlot(id).getClass().getName()
+            .equals("ironfurnaces.container.slots.SlotIronFurnaceInputFactory");
+    }
+
+    // ReFoxed counts active exterior slots, including results, for its nine-slot
+    // button threshold. Only the active inputs are eligible for inventory actions.
+    static boolean factoryControls(AbstractContainerMenu menu, boolean positioned) {
+        if (!menu.getSlot(9).isActive()) return false;
+        if (positioned) return true;
+        int active = 0;
+        for (int id = 0; id < 19; id++) if (menu.getSlot(id).isActive() && ++active >= 9) return true;
+        return false;
+    }
+
     static boolean paperSlot(int id) { return id >= 1 && id <= 6; }
 
     @Override public boolean acceptsPlayerInventory() { return !legacy; }
@@ -116,6 +138,7 @@ final class RefoxedStorage implements DesktopStorageAction {
         // Reordering the output could feed a printed page back into the input.
         // Ink, completed sheets and the player's slots are outside the paper tray.
         if (!legacy && grid(menu)) return id -> gridSlot(menu, id);
+        if (furnace(menu)) return id -> factoryInput(menu, id);
         return printer(menu) ? RefoxedStorage::paperSlot : null;
     }
 
@@ -142,7 +165,8 @@ final class RefoxedStorage implements DesktopStorageAction {
             }
             Object override = rules.lookup(player, menu);
             if (!rules.enabled(override)) return null;
-            if (grid(menu) && data[0] != DROP) return null;
+            if (data[0] != DROP && (grid(menu)
+                    || furnace(menu) && !factoryControls(menu, rules.explicitPosition(override)))) return null;
             var range = rules.range(override);
             if (data[0] == DROP) return new DropFromSlot(anchor(data), range, index -> false);
             if (data[0] != SORT) {
