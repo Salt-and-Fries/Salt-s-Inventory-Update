@@ -3,6 +3,7 @@ set -euo pipefail
 profile=$(jq -er '.inputs.profile' "$GITHUB_EVENT_PATH")
 case "$profile" in
   atm10-stage|atm11-stage) exec bash .github/ci/atm-stage.sh "${profile%-stage}" ;;
+  multiplayer-fly)         exec bash .github/ci/multiplayer.sh fly ;;
   multiplayer)             exec bash .github/ci/multiplayer.sh multiplayer ;;
   multiplayer-client-only) exec bash .github/ci/multiplayer.sh client-only ;;
   multiplayer-server-only) exec bash .github/ci/multiplayer.sh server-only ;;

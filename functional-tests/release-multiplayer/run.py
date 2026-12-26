@@ -177,6 +177,77 @@ class Campaign:
         for name in ['SIUPlayerA','SIUPlayerB']:
             self.command(f'gamemode survival {name}');self.command(f'tp {name} 9.5 65 10.5 180 0');self.command(f'clear {name}')
         for client in self.clients.values():client.send(ticks=16)
+    def fly(self):
+        """Two production clients, one shared toolbox and two independent cannon owners."""
+        a, b = self.clients['a'], self.clients['b']
+        copper = 'minecraft:copper_ingot'
+        self.command('setblock 8 65 8 create:red_toolbox')
+        self.command('item replace entity SIUPlayerA inventory.0 with ' + copper + ' 5')
+        a.send(ticks=20)
+        b.send(ticks=20)
+        wa, wb = self.open(a), self.open(b)
+        self.expect('fly-both-clients-open-the-publisher-toolbox',
+                    wa['menu'] == wb['menu'] == 'salts_inventory_compat:create_fly/toolbox'
+                    and wa['sessionToken'] != wb['sessionToken'])
+        a.player(9)
+        a.slot(wa, 0)
+        self.expect('fly-deposit-leaves-owner-inventory-and-cursor',
+                    not a.latest['cursor']['count'] and not self.counts(self.inventory('SIUPlayerA'))[copper])
+        b.send('close-all', ticks=20)
+        wb = self.open(b)
+        def drawer(client, window):
+            return next(slot['stack'] for slot in client.source(window['session'])['slots']
+                        if slot['menuSlot'] == 0)
+        self.expect('fly-peer-sees-deposit-after-reopen',
+                    drawer(b, wb)['count'] == 5 and drawer(b, wb)['item'] == copper)
+        delayed = b.latest['delayedWrites']
+        for client, window in ((a, wa), (b, wb)):
+            client.publish('tap', **client.slot_command(window, 0), ticks=24)
+        a.await_reply()
+        b.await_reply()
+        amounts = [c.latest['cursor']['count'] for c in (a, b)]
+        self.expect('fly-single-winner-under-delayed-delivery',
+                    sorted(amounts) == [0, 5] and b.latest['delayedWrites'] > delayed)
+        winner = (a, b)[amounts.index(5)]
+        winner.player(10)
+        for client in (a, b):
+            client.send('close-all', ticks=20)
+        reopened = self.open(a)
+        stock = self.counts(self.inventory('SIUPlayerA')) + self.counts(self.inventory('SIUPlayerB'))
+        self.expect('fly-competing-pickup-returns-five-ingots-once',
+                    stock[copper] == 5 and not drawer(a, reopened)['count']
+                    and not self.dropped_stack(copper) and all(not c.latest['cursor']['count'] for c in (a, b)))
+        a.send('close-all')
+        for x in (8, 10):
+            self.command(f'setblock {x} 65 8 create:schematicannon')
+        a.send(ticks=16)
+        b.send(ticks=16)
+        wa, wb = self.open(a), self.open(b, 10)
+        self.expect('fly-both-cannons-open', wa['menu'] == wb['menu'] == 'salts_inventory_compat:create_fly/schematicannon')
+
+        def options(x):
+            reply = self.command(f'data get block {x} 65 8 Options')
+            _, separator, value = reply.partition(': ')
+            if not separator:
+                raise AssertionError(reply)
+            return nbtlib.parse_nbt(value).unpack()
+
+        first, second = options(8), options(10)
+        # The cannon's title begins two pixels above its native body coordinates.
+        for x in (17, 120):
+            state = b.source(wb['session'])['state']
+            b.send('tap', window=wb['id'], x=state['x'] + x, y=state['y'] + 122, ticks=20)
+        updated = options(10)
+        self.expect('fly-dedicated-cannon-updates-only-the-addressed-block',
+                    options(8) == first and bool(updated.get('skip_missing')) != bool(second.get('skip_missing'))
+                    and {k: v for k, v in updated.items() if k != 'skip_missing'}
+                    == {k: v for k, v in second.items() if k != 'skip_missing'})
+        for client in (a, b):
+            client.send('close-all')
+        self.expect('fly-closing-does-not-undo-the-server-action',
+                    options(10) == updated and options(8) == first and
+                    all(not any(w.get('session') for w in c.latest['windows']) for c in (a, b)))
+
     def execute(self):
         a,b=self.clients['a'],self.clients['b']
         marker='minecraft:diamond[minecraft:custom_data={siu_remote:42,nested:{text:"all components",values:[I;1,2,3]}}]'
@@ -406,7 +477,12 @@ def main():
     campaign=Campaign(ROOT/'output/release-readiness'/args.run)
     with runtime_lock(ROOT):
         try:
-            campaign.start();campaign.execute();campaign.close()
+            campaign.start()
+            if campaign.manifest.get('mode') == 'fly':
+                campaign.fly()
+            else:
+                campaign.execute()
+            campaign.close()
             server_log=(campaign.folder/'server/launch.log').read_text(errors='replace')
             campaign.expect('production-server-stops-without-caught-SIU-integration-or-client-class-failures',
                 'Unable to initialize optional integration' not in server_log and 'Attempted to load class' not in server_log

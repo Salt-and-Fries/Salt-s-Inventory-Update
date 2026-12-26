@@ -4,6 +4,7 @@ set -euo pipefail
 mode=${1:-multiplayer}
 case "$mode" in
     multiplayer)          prepare=prepare.py; run=run.py; args=() ;;
+    fly)                  prepare=prepare.py; run=run.py; args=(--fly) ;;
     client-only|server-only) prepare=prepare_installation.py; run=run_installation.py; args=(--mode "$mode") ;;
     *) echo "Unsupported multiplayer fixture" >&2; exit 2 ;;
 esac
@@ -51,6 +52,12 @@ jq -e --arg mode "$mode" '
     and has_case("repeated-preview-borrows-only-once")
     and has_case("lost-barrel-access-interrupts-preview-and-settles-borrowed-items-once")
     and has_case("remaining-viewer-can-withdraw-after-peer-access-loss")
+  elif $mode == "fly" then
+    has_case("two-real-separate-clients-share-one-dedicated-server")
+    and has_case("fly-both-clients-open-the-publisher-toolbox")
+    and has_case("fly-peer-sees-deposit-after-reopen")
+    and has_case("fly-competing-pickup-returns-five-ingots-once")
+    and has_case("fly-dedicated-cannon-updates-only-the-addressed-block")
   else
     has_case("missing-peer-module-preserves-the-native-container-and-input")
     and has_case("native-close-and-reopen-keep-fallback-without-loss")

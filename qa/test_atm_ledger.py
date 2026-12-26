@@ -26,7 +26,7 @@ class AtmLedgerTest(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/remote.yml").read_text(encoding="utf8")
         # All packaged runs reach exactly one job. Only the small shared-ci
         # exceptions are enumerated. Capture choices live in the two launchers.
-        stages = {"atm10-stage", "atm11-stage", "multiplayer", "multiplayer-client-only", "multiplayer-server-only"}
+        stages = {"atm10-stage", "atm11-stage", "multiplayer", "multiplayer-fly", "multiplayer-client-only", "multiplayer-server-only"}
         script = (ROOT / ".github/ci/packaged.sh").read_text(encoding="utf8")
         cases = re.findall(r"^  ([a-z0-9|-]+)\)", script, re.MULTILINE)
         self.assertEqual({p for case in cases for p in case.split("|")}, stages)

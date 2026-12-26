@@ -54,6 +54,7 @@ For a state or lifecycle change, choose a profile below in the same workflow. Ea
 | packaged | `1.21.1:neoforge:mouse-tweaks-absent` | Packaged Core alone, no optional screen adapter, native pickup, return and Shift transfer to the hotbar |
 | packaged | `26.3:fabric:controller-handoff` | Two simulated Controlify devices, disconnect during a pending action and fresh input after switching |
 | packaged | `multiplayer` | Two real clients and a dedicated 26.3 Fabric server, competing clicks, delayed input, reconnect, death, travel and shared recipe access |
+| packaged | `multiplayer-fly` | Two clients sharing a Create Fly toolbox on a dedicated 26.3 Fabric server. Verifies competing withdrawals and targeted settings on two schematicannons |
 | packaged | `multiplayer-client-only` | Modded client and server without SIU retain native menu behavior |
 | packaged | `multiplayer-server-only` | Modded server and client without SIU retain native menu behavior |
 

@@ -24,7 +24,7 @@ concurrency:
 jobs:
   checks:
     # Version:loader:case, pack staging and multiplayer use shared-ci.
-    if: ${{ inputs.suite != 'packaged' || (!startsWith(inputs.profile, 'review-') && (contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile))) }}
+    if: ${{ inputs.suite != 'packaged' || (!startsWith(inputs.profile, 'review-') && (contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-fly","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile))) }}
     name: Hosted CI
     uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
     with:
@@ -64,7 +64,7 @@ jobs:
   client:
     # The launchers enforce exact choices from their profile catalogs. Keeping
     # those catalogs out of expressions also avoids GitHub's 21k parser limit.
-    if: ${{ inputs.suite == 'packaged' && !startsWith(inputs.profile, 'review-') && !(contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile)) }}
+    if: ${{ inputs.suite == 'packaged' && !startsWith(inputs.profile, 'review-') && !(contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-fly","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile)) }}
     name: Packaged client and captures
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 75 || 40 }}

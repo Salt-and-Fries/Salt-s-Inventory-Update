@@ -128,7 +128,11 @@ public final class RemoteClient implements ClientModInitializer {
             }
             for(Object nativeWindow:(List<?>)field(desktop(),"windows"))if(value.handle().instanceId().equals(field(nativeWindow,"apiInstanceId"))){
                 var session=(com.salts_inventory_update.client.DesktopContainerSession)field(nativeWindow,"session");
-                if(session!=null){row.put("session",session.sessionId());row.put("sessionToken",session.sessionToken());}
+                if (session != null) {
+                    row.put("session", session.sessionId());
+                    row.put("sessionToken", session.sessionToken());
+                    row.put("menu", BuiltInRegistries.MENU.getKey(session.menu().getType()).toString());
+                }
                 var controls=new ArrayList<Object>();
                 var rectangles=new ArrayList<Object>((List<?>)call(call(desktop(),"titleBarLayout",nativeWindow),"controls"));
                 if(field(desktop(),"popupWindow")==nativeWindow)rectangles.addAll((List<?>)call(desktop(),"popupControlRects",nativeWindow,call(desktop(),"popupRect",nativeWindow)));
