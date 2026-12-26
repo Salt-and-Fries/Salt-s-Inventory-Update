@@ -8565,8 +8565,11 @@ final class NativeReference {
             int count = set ? (chemical ? 1 : 32) : 0;
             steps.add(new Step(name + "-cursor", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == count, 5, () -> {}));
-            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), chemical ? 88 : 124, chemical ? 89 : 55),
-                    () -> true, 5, () -> {}));
+            // AbstractBaseScreen routes resource clicks by the last rendered hoveredSlot.
+            steps.add(new Step(name + "-hover", () -> {
+                var slot = mc.player.containerMenu.getSlot(0);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 5, () -> {}));
             steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> (chemical ? RefinedChemical.filter(mc.player.containerMenu, set)
                             : RefinedFixture.filter(mc.player.containerMenu, set))

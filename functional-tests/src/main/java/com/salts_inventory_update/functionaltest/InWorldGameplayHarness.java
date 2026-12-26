@@ -14311,6 +14311,11 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> carried() == count && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(name + "-hover", () -> {
+                var point = slotPoint(0);
+                hudPointerAt(point[0], point[1]);
+                call(screen(), "mouseMoved", point[0], point[1]);
+            }, () -> true, () -> {}, 5);
             add(name, () -> {
                 var point = slotPoint(0);
                 clickAt(point[0], point[1]);
