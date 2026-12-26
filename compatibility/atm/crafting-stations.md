@@ -117,3 +117,39 @@ At both points the test checks every slot in both barrels, the matrix,
 the player inventory and the cursor. The Crafting Tweaks scenario
 then balances seven and three bricks, rotates the five-brick stacks
 and clears all ten while retaining the selected storage.
+
+### Paired runs on `3863002a4`
+
+| Minecraft | Original | Desktop | Passed checks | Desktop frames |
+| --- | --- | --- | ---: | ---: |
+| Forge 1.20.1 | [51907903101](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907903101) | [51907898777](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907898777) | 134 | 16 |
+| NeoForge 1.21.1 | [51907912408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907912408) | [51907907654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907907654) | 144 | 19 |
+| NeoForge 26.1.2 | [51907921212](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907921212) | [51907916978](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907916978) | 144 | 19 |
+| NeoForge 26.3 | [51907931725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907931725) | [51907927680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907927680) | 134 | 16 |
+
+Each pair confirms a different visible state. On Forge the west
+barrel now shows seven cobblestone at first open. On 1.21.1 the
+connected-first chest and green repeat arrow appear below Store,
+with the five ingots and four-plank preview still visible. On 26.1.2
+Rotate puts the two five-brick stacks in the second and third cells
+of the top row. The three buttons fit between the barrel panel and
+the grid. On 26.3 the selected east barrel again shows five ingots
+after Store. Both Store and Clear turn gray with the matrix empty.
+
+The Fabric runs at `ffc8e6685` each passed 134 checks and captured
+16 frames. [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909632178)
+keeps all six barrel tabs and raises the selected sixth tab above
+the five ingots, matching the Forge original. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909636323)
+shows the green Repeat arrow with four planks ready.
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909640065)
+shows the five ingots in the grid and nine nuggets in the result
+before Store. Both use the station's own Clear icon with Crafting
+Tweaks absent. [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909644168)
+matches the earlier transfer view, with one ingot left in storage,
+four in the grid and the trapdoor ready. The right-hand JEI rail
+leaves the station controls clear.
+
+The tests use barrel inventories and the default left-hand panel.
+They confirm the Repeat setting reaches the server. They do not
+exercise a long continuous crafting job, unusually large inventories,
+custom panel placement or all combinations of add-ons.

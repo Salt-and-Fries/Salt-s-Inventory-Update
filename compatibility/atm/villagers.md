@@ -13,6 +13,41 @@ The instructions in ATM10’s `kubejs/client_scripts/tooltips.js` and ATM11’s 
 * The Breeder, Converter and Incubator keep the publisher’s input and output panel. The Inventory Viewer keeps equipment slots and is absent from the 1.20.1 release. The Farmer and Iron Farm share an output menu. The production checks pay the selected Auto Trader offer and pass an adult through the Incubator. They seed the final output cell on the Farmer and Iron Farm so the player can collect crops and iron immediately. Each check attempts to put the product back in the output and verifies the final server count.
 * The [Barterer](../easy-villagers/src/main/java/com/salts_inventory_update/compat/nativewindows/PiglinBarterer.java) reuses the same 162 by 61 input and output artwork. Its menu remains independent, with no generic storage cells. In the 1.20.1, 1.21.1 and 1.21.11 pairs, one gold ingot turns into enchanted iron boots in the first output and stone stays in the player inventory. Both 1.20.1 and 1.21.1 retrieval pairs show all eight machine slots empty and the boots beside that same stone. Both four-cell rows keep their centered labels above the detached inventory. The checks accept the actual randomized reward and verify its item and count after collection.
 
+## Mouse Tweaks and the trade lock
+
+In [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906692772)
+and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906697606)
+at `21d936e14`, pressing Next failed before the menu could send the
+request. During a Mouse Tweaks preview, Core snapshots item stacks,
+the cursor, experience and menu data so it can undo the simulated
+click before sending the real server action. Auto Trader's data
+getter reads the offer from a server block entity. The client menu
+has no such entity. It receives a single synchronized value and
+stores it as the trade lock.
+
+The [menu binding](../easy-villagers/src/main/java/com/salts_inventory_update/compat/nativewindows/VillagerMenus.java)
+now returns that synchronized client value for index zero. A sold-out
+offer is 0 and an available offer is 1. Other data slots still use
+their normal getters. The preview restores each value through its
+original setter, including the lock. Offer selection, payment and
+output still run on the server.
+
+The two focused desktop profiles include their pack's Mouse Tweaks
+release, 2.26.1 for ATM10 and 2.31 for ATM11. The test marks the
+unused first offer sold out on the server and waits for the client
+lock. It then flips the lock inside a local preview and verifies
+rollback. After restocking on the server it checks the reverse
+transition before clicking Next and Previous and completing a sale.
+The SIU-free originals retain the earlier dependency set.
+
+At `1005939c0` both [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909116722)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909120176)
+passed 206 checks and captured 27 frames each. Both sold-out frames
+show the red cross over the trade arrow. On 26.1.2 Next switches
+from potatoes to wheat, with the arrow clear. Both runs show the
+restored lock and completed sale in the server and client checks.
+These are the focused profiles with the two pack Mouse Tweaks files.
+
 ## Hosted evidence
 
 Links use the tested revision. Counts include setup, assertions and captures in the desktop run. Blank cells have no corresponding run recorded here.

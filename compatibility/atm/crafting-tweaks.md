@@ -325,3 +325,11 @@ The Forge and NeoForge endpoints exercised the earlier terminal title
 code. The stricter title and control bounds checks ran on the two pack
 releases. These focused runs predate [station integration](crafting-stations.md).
 That provider uses the publisher's own widgets and has separate evidence.
+
+After the station routing change at `3863002a4`,
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907935793)
+and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907940992)
+Extended Crafting each passed 267 checks with 25 frames.
+The [NeoForge 26.3 workbench and AE2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51907945530)
+repeat passed 316 checks with 29 frames, including the stricter title
+checks and both provider settings.
