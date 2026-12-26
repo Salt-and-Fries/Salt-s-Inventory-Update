@@ -8936,7 +8936,7 @@ public final class InWorldGameplayHarness {
                 () -> capture("fly-schedule-editor"), 8);
         add("fly-schedule-station", () -> {
             clickProjected(new DesktopWindowBounds(120, 89, 16, 10), -1);
-            CreativeInput.type(screen(), "Depot", false);
+            CreativeInput.type(screen(), "Depot", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
         }, () -> ((net.minecraft.client.gui.screens.Screen) flyScreen()).children().stream()
                 .anyMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox box
                         && box.getValue().equals("Depot")), () -> capture("fly-schedule-named"), 5);
@@ -8963,7 +8963,7 @@ public final class InWorldGameplayHarness {
             flyButton("editorEditBox");
             var box = (net.minecraft.client.gui.components.EditBox) field(flyScreen(), "editorEditBox");
             try {
-                CreativeInput.replace(screen(), box, "Supplies", false);
+                CreativeInput.replace(screen(), box, "Supplies", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot type the category name", failure);
             }
@@ -8993,7 +8993,7 @@ public final class InWorldGameplayHarness {
             clickAt(context.windowX() + 130, context.contentY() - 7);
         }, () -> ((net.minecraft.client.gui.components.EditBox) field(flyScreen(), "addressBox")).isFocused(),
                 () -> {}, 6);
-        add(label + "-address", () -> CreativeInput.type(screen(), "Harbor", false),
+        add(label + "-address", () -> CreativeInput.type(screen(), "Harbor", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
                 () -> ((net.minecraft.client.gui.components.EditBox) field(flyScreen(), "addressBox")).getValue().equals("Harbor"),
                 () -> capture(label + "-address"), 6);
     }
