@@ -11,11 +11,11 @@ gradle.projectsEvaluated {
     def extension = root.project(":compatibility:${mc}:fabric")
     def productionJar = { module -> module.tasks.named(module.tasks.findByName('remapJar') == null ? 'jar' : 'remapJar') }
     def qa = core.sourceSets.create('gameplayQa')
-    def nativeView = System.getenv('SIU_QA_NATIVE_VIEW') == 'true'
+    def heldKeys = root.ext.qaHeldKeys
     qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(root.file('functional-tests/packaged-java'))
     qa.java.include('**/InWorldGameplayHarness*.java', '**/GameplayQaInitializer.java', '**/ConfigMenuQa.java')
-    if (nativeView) qa.java.include('**/mixin/functionaltest/*ShiftInputMixin.java')
+    if (heldKeys) qa.java.include('**/mixin/functionaltest/*ShiftInputMixin.java')
     if (mc == '26.3') {
         qa.java.include('**/SpatialServerClientQa*.java')
     }
@@ -33,9 +33,9 @@ gradle.projectsEvaluated {
     core.tasks.named(qa.processResourcesTaskName).configure {
         inputs.property('minecraft', mc)
         inputs.property('coreVersion', core.version.toString())
-        inputs.property('nativeView', nativeView)
+        inputs.property('heldKeys', heldKeys)
         def mixins = ['salts_spatial_qa.mixins.json']
-        if (nativeView) {
+        if (heldKeys) {
             mixins.add('salts_input_qa.mixins.json')
             def binding = root.ext.qaShiftConfig(mc)
             inputs.property('qaShiftInput', binding)

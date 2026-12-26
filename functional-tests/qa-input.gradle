@@ -21,8 +21,12 @@ ext.qaShiftConfig = { String mc ->
         client: [shiftMixin(mc)], injectors: [defaultRequire: 1]])
 }
 
-if (providers.gradleProperty('includeFunctionalTests').getOrElse('false').toBoolean()
-        && System.getenv('SIU_QA_NATIVE_VIEW') == 'true') {
+// Source and packaged profiles can request the movement probes through the
+// environment without using the dedicated window-controls launcher.
+ext.qaHeldKeys = ['SIU_QA_NATIVE_VIEW', 'SIU_QA_WINDOW_CONTROLS_ONLY', 'SIU_QA_FULL_CORE']
+        .any { System.getenv(it)?.toBoolean() }
+
+if (providers.gradleProperty('includeFunctionalTests').getOrElse('false').toBoolean() && ext.qaHeldKeys) {
     // The mixin config is a common resource. Some loaders copy it into their own
     // processed resources, others use the common output directly.
     subprojects { target ->
