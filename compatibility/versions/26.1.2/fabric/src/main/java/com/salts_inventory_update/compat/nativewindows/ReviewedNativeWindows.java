@@ -184,6 +184,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        WorkstationWindows.install();
         EnderWindows.install();
         FishingWindows.install();
         MythWindow.install(false);

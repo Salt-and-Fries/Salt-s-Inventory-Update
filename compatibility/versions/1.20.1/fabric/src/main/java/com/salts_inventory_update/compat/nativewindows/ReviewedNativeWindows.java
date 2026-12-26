@@ -182,6 +182,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        WorkstationWindows.install();
         EnderWindows.install();
         LegacyEnderStorage.installFactory();
         FishingWindows.install();
