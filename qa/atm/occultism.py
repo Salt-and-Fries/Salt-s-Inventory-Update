@@ -1,8 +1,12 @@
-"""Exact pack builds of Occultism and its required libraries."""
+"""Exact pack builds of Occultism and matching releases for other SIU targets."""
+import json
+from pathlib import Path
 
 from . import pack
 
-PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+IN_PACK = {"1.21.1": "atm10", "26.1.2": "atm11"}
+EXTRA = {"26.2": "26.2.0.95", "26.3": "26.3.0.119"}
+PROFILES = (*IN_PACK, *EXTRA)
 BLOCKS = {"occult-miner": "occultism:dimensional_mineshaft", "occult-battle": "occultism:dimensional_battlefield",
           "occult-anvil": "occultism:iesnium_anvil", "occult-grind": "occultism:spirit_grindstone"}
 MENUS = {"occult-miner": ("occultism:otherworld_miner", 46), "occult-battle": ("occultism:otherworld_butcher", 64),
@@ -17,7 +21,12 @@ CHECKS = {name + "-" + action for name in BLOCKS for action in
 
 
 def stage(version, game):
-    lock = pack.read_lock(PROFILES[version])
+    if version in EXTRA:
+        pins = json.loads(Path(__file__).with_suffix(".json").read_bytes())[version]
+        for entry in pins["files"]:
+            pack.download(entry, game)
+        return EXTRA[version], pins["mods"], {"files": pins["files"]}
+    lock = pack.read_lock(IN_PACK[version])
     classic = version == "1.21.1"
     expected = ({"occultism": "1.228.0", "geckolib": "4.9.6", "curios": "9.6.1+1.21.1",
                  "modonomicon": "1.123.4", "smartbrainlib": "1.16.11"} if classic else
@@ -35,4 +44,4 @@ def stage(version, game):
         pin, = [entry for entry in lock["files"] if entry["project"] == project]
         pack.download(pin, game)
         files.append(pin)
-    return lock["neoforge"], expected, {"source": PROFILES[version], "files": files}
+    return lock["neoforge"], expected, {"source": IN_PACK[version], "files": files}

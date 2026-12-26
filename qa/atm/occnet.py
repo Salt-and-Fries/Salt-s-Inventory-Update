@@ -19,7 +19,7 @@ CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occn
 def stage(version, game):
     loader, expected, evidence = occultism.stage(version, game)
     if version == "1.21.1":
-        lock = pack.read_lock(PROFILES[version])
+        lock = pack.read_lock(occultism.IN_PACK[version])
         for project in (238222, 1689768):
             entry, = [pin for pin in lock["files"] if pin["project"] == project]
             pack.download(entry, game)

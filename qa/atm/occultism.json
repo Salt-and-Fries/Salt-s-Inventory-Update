@@ -1,0 +1,169 @@
+{
+  "1.20.1": {
+    "mods": {
+      "curios": "5.14.1+1.20.1",
+      "geckolib": "4.8.6",
+      "jei": "15.75.0.244",
+      "mezz_config": "0.7.6",
+      "modonomicon": "1.79.3",
+      "occultism": "1.158.0",
+      "smartbrainlib": "1.15"
+    },
+    "files": [
+      {
+        "project": 309927,
+        "file": 6418456,
+        "path": "mods/curios-forge-5.14.1+1.20.1.jar",
+        "size": 398066,
+        "sha512": "1373f95fd111c977db2f6adcef8e4eb486a2d926a3e17374692dee4ac3d65857de6446c16922b531aa5ace2c23c666a7fcc28c720b2917c1e04808d15648ba87"
+      },
+      {
+        "project": 388172,
+        "file": 9842853,
+        "path": "mods/geckolib-forge-1.20.1-4.8.6.jar",
+        "size": 1045192,
+        "sha512": "48492c749e3ef4ed12ee4211430e51b67c4aa05ac022fe18b498686769b430b2de925966b6739d6f277fa8c25dc92028892e4e4259d90f1816ce1415cd37113e"
+      },
+      {
+        "project": 238222,
+        "file": 9882487,
+        "path": "mods/jei-1.20.1-forge-15.75.0.244.jar",
+        "size": 6629966,
+        "sha512": "dcb04b804b8bda623708f7740714ddec55d5e6bc5a657f79268c2880216f4cf2911141f61d998bb78ca5d121646a9fb5c122c686f64f2a1084ed751c3bf33910"
+      },
+      {
+        "project": 1689768,
+        "file": 10459375,
+        "path": "mods/mezz_config-1.20.1-forge-0.7.6.jar",
+        "size": 386918,
+        "sha512": "332d2fc549a7a67bfa7a358f755e815fe9e4e7bfa52c905ba3f174c2a1f551d7854ce4222f0f47e7c1cf373915b859f6a78bf9e7c5295b1cbba458230db03769"
+      },
+      {
+        "project": 538392,
+        "file": 7446143,
+        "path": "mods/modonomicon-1.20.1-forge-1.79.3.jar",
+        "size": 2239688,
+        "sha512": "c316dc1e00943f6916410fe43756d7198f87d699ec5c859f35f4f5b1755d7b62b1877a36a30be15c09fe9c00173fa1b396ac4124e1d47e3e0088d1838464e03e"
+      },
+      {
+        "project": 361026,
+        "file": 8194681,
+        "path": "mods/occultism-1.20.1-1.158.0.jar",
+        "size": 3960907,
+        "sha512": "cd67823def83291dd4163a78d0bb97183fbe8e17a8f38077433b7978630160b96319e9769b4b9dbce7126da8dc412c7919e3e62f97df5f3f32e6982005560bc9"
+      },
+      {
+        "project": 661293,
+        "file": 5654964,
+        "path": "mods/SmartBrainLib-forge-1.20.1-1.15.jar",
+        "size": 362338,
+        "sha512": "d54142e8c8b28fe3ce5399e416df7d4a1fa1d6bb18aff66c6029bc6201dd64028539b72d0a42081a7e248b798f64ffac35f79641053249f31c0d4dac1cd28eff"
+      }
+    ]
+  },
+  "26.2": {
+    "mods": {
+      "curios": "16.0.1+26.2",
+      "geckolib": "5.5.8",
+      "jei": "30.42.0.236",
+      "modonomicon": "2.5.0",
+      "occultism": "1.256.1",
+      "codedefinedgui": "1.13.0",
+      "magicparticleslib": "1.6.0",
+      "mezz_config": "0.6.6"
+    },
+    "files": [
+      {
+        "project": 309927,
+        "file": 10294098,
+        "path": "mods/curios-neoforge-16.0.1-26.2.jar",
+        "size": 441888,
+        "sha512": "6f654a900f629ffff339bd53dc1d71971b7aa73e5d7f22b5654c102a3fe7925467e41886d7ecf35e7e34ef3a3542903b4d6fd705a16b3c3af58b27284606bf40"
+      },
+      {
+        "project": 388172,
+        "file": 9772352,
+        "path": "mods/geckolib-neoforge-26.2-5.5.8.jar",
+        "size": 1152910,
+        "sha512": "36d2f90a74f68ace6f31a289fcdb6f07bcf70c890e9dc20c293c1f2dce59c597c00b5c2b75f0807d9bb66b9809248ea4c71724cf051898a880424fc7b02a5bca"
+      },
+      {
+        "project": 238222,
+        "file": 9144019,
+        "path": "mods/jei-26.2-neoforge-30.42.0.236.jar",
+        "size": 2388069,
+        "sha512": "c7c19a00147473996f4a2197c6b38774e759f492b414f70c80f81b46ba3650e5853cc4b11d5f702a2fb4746941f8ce3b3a9d0faf3fcf6e52fdfe3a595685e380"
+      },
+      {
+        "project": 538392,
+        "file": 8806201,
+        "path": "mods/modonomicon-26.2-neoforge-2.5.0.jar",
+        "size": 2966788,
+        "sha512": "07eac25a0fdc22187bb7108572ab9af094659cf3bd051d7855f4c351a25f38667331d582d4b66269d54da26bac2c234ca7702e5f5eb3d9b1409fca3c9ed7f56f"
+      },
+      {
+        "project": 361026,
+        "file": 9405797,
+        "path": "mods/occultism-26.2-neoforge-1.256.1.jar",
+        "size": 9459882,
+        "sha512": "51b256d2da570f49e939d82d8c28a69bab71311fe478f0ca0af190dec60b778d446793858a90e16c8a9e77a8000a68978d9d2deaa5ad2c0a3121b28e5969ce25"
+      }
+    ]
+  },
+  "26.3": {
+    "mods": {
+      "curios": "17.0.2+26.3",
+      "geckolib": "5.5.7",
+      "jei": "31.24.0.132",
+      "mezz_config": "0.7.6",
+      "modonomicon": "2.26.0",
+      "occultism": "1.272.1",
+      "codedefinedgui": "1.15.0",
+      "magicparticleslib": "1.9.1"
+    },
+    "files": [
+      {
+        "project": 309927,
+        "file": 9822276,
+        "path": "mods/curios-neoforge-17.0.2-26.3.jar",
+        "size": 431794,
+        "sha512": "c643b99e9e1600d0de5a04bd35fb1def89b04254ddb3564d78ffbea13a29cb1932e6c299880afc20af97f38601bf96806165f2c6066ee70cbe8c3d36528ae1d1"
+      },
+      {
+        "project": 388172,
+        "file": 8945638,
+        "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
+        "size": 1159026,
+        "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e81cb8a7db8933112d9349dd05765333d54c90c9dde8feae3d2590f417201a3220"
+      },
+      {
+        "project": 238222,
+        "file": 9885462,
+        "path": "mods/jei-26.3-neoforge-31.24.0.132.jar",
+        "size": 7118801,
+        "sha512": "031f55212baffaec405781927436836a4eb35576adbabc972b5f3f586a3820ca20f07a1121ba22e64cd104401d18fca5a73e3dba1adcd80e10af9c00529f4a8e"
+      },
+      {
+        "project": 1689768,
+        "file": 10459388,
+        "path": "mods/mezz_config-26.3-neoforge-0.7.6-standalone.jar",
+        "size": 347855,
+        "sha512": "afafecae67aa50d6cebdbe4c40928734365f327626f5bab8b41c79de257f3b83c0c589a50b44c10d6e8288a0fe452da8e2621fc9da08b951001d1060216d6fe6"
+      },
+      {
+        "project": 538392,
+        "file": 10120974,
+        "path": "mods/modonomicon-26.3-neoforge-2.26.0.jar",
+        "size": 3546696,
+        "sha512": "d42a71ec67562e4708b71e2493efe343c51b6eeeca990fdbbb2281a656ccd9f2c2fdb47a9f4f113ceb27f00adfaf07e0e8e794084d73ff50e1f74b13a993db80"
+      },
+      {
+        "project": 361026,
+        "file": 10302959,
+        "path": "mods/occultism-26.3-neoforge-1.272.1.jar",
+        "size": 10430401,
+        "sha512": "e21d6a58ec31141dbadb3c010636c838f7e635886740dddb790a70640a88f3121e53b5eb20f395638174bf6512c14c18bb4523ab7df99830d7221c0555aea4af"
+      }
+    ]
+  }
+}
