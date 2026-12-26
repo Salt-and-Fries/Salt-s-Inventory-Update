@@ -16,6 +16,8 @@ The publisher used the 4 × 4 storage size for the first player index in three p
 
 The [1.21.1 sort](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871270844) initially failed because the older loaders give several slot handlers the same placeholder container. Core rejected a sort containing what appeared to be duplicate physical slots. The loader bindings now identify the real handler for each slot. The test checks that all sixteen tackle cells are distinct from one another and from every attachment.
 
+NeoForge 1.21.11 has a different failure. Its `ResourceHandlerSlot` hides the handler index and supplies index zero to the vanilla slot. [51872853141](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872853141) detected the collision on the client and server. The loader binding now identifies the actual handler, maps the rod to 0 and maps menu cells 5 through 20 to physical cells 1 through 16. The four accessories keep their own container and indices.
+
 ## Charging Gadgets
 
 The power column extends beyond both slots. Keep all 162 × 72 pixels of the machine face, hiding just the original caption. The desktop title uses the block's localized name, as the original client does. The block entity supplies a different title ending in “Tile” in English.

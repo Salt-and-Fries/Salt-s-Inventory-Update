@@ -1,0 +1,26 @@
+# Furniture storage
+
+## Menu ownership
+
+The [focused profiles](../../qa/atm/decor.py) use normal right-click on placed furniture. The native driver verifies the opened screen, menu, size and return to gameplay. The desktop driver checks the detached inventory, takes 32 items, returns them, and compares the authoritative cursor and block contents on both sides of the transfer. The Macaw drawer counter also checks the centers of the first and last cells, combines two 32-item stacks with the SIU sort control and Shift-transfers the resulting stack. These checks cover both menu implementations.
+
+- **Macaw's Furniture** uses a vanilla three-row chest on Forge and NeoForge. A registered example chest in older sources is not the route opened by the block. Fabric's `FurniturekEntity` instead creates `mcwfurnitures:furnitures`, with `net.kikoz.mcwfurnitures.storage.FurnitureScreen`. It still has the standard homogeneous grid of 27 cells followed by 36 player slots. The native title and grid are sufficient for SIU automatic hosting. The [Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872874949) and [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872878408) show distinct title framing, the same nine-by-three storage and no second player grid. The Macaw drawer, drawer counter and cupboard counter all accept the same gestures.
+- **Handcrafted** uses a vanilla three-row chest for the drawer and a vanilla smoker for the oven. The oven test supplies raw beef and moves coal from the player inventory, waits for the cooked result, then collects it with Shift. The output, flame, recipe book and detached inventory stay in their respective windows.
+- **Storage Delight** has separate drawer, glass cabinet, ordinary cabinet variant, small drawers, bookshelf, countertop, drawer with books and drawer with door block entities. The newer releases add a cabinet class used by pale oak. Their menu factories all select the three-row chest. The extended profiles exercise representatives of each class, plus glass-door, single-door and pantry variants, and repeat the sort and Shift balance check on a Storage Delight drawer.
+
+## Hosted comparisons
+
+These four early pairs cover Macaw's Furniture 3.4.1 and Handcrafted 3.0.6 on 1.20.1 or 4.0.3 on 1.21.1. Each desktop run reported 102 passing steps and assertions and nine frames.
+
+| Target | Original | Desktop |
+| --- | --- | --- |
+| 1.20.1 Forge | [21933ba87](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871782224) | [875bdb040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871857801) |
+| 1.20.1 Fabric | [e3dbdd894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872968313) | [e3dbdd894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872964809) |
+| 1.21.1 NeoForge | [e3dbdd894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872975302) | [e3dbdd894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872971680) |
+| 1.21.1 Fabric | [21933ba87](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871775050) | [875bdb040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871854207) |
+
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205339285) previously exercised the Macaw drawer counter, Handcrafted drawer and oven, Storage Delight glass cabinet and drawer together. [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205345651) exercised the Macaw drawer counter. These are earlier full-pack smoke checks. The focused evidence covers real menus on an integrated server, without asserting every wood finish or multiplayer permissions.
+
+### Extended profiles
+
+Validation of the Storage Delight profiles is pending.

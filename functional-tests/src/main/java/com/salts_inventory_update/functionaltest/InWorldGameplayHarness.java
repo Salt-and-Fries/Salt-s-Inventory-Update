@@ -83,6 +83,7 @@ import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WitchTrade;
+import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -7712,6 +7713,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("witchmagic")) {
+            for (var route : WitchMagic.values()) witchMagic(route);
             return;
         }
         if (SCENARIO.equals("witchtrades")) {
@@ -15640,6 +15645,30 @@ public final class InWorldGameplayHarness {
         activeSession = sessions().get(0);
         activeWindow = windowSession(activeSession.sessionId());
         return activeWindow != null;
+    }
+
+    private static void witchMagic(WitchMagic route) {
+        var name = route.label;
+        var expected = new java.util.concurrent.atomic.AtomicReference<String>();
+        java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> page = () ->
+                (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        java.util.function.Function<String, net.minecraft.world.item.Item> items = id ->
+                (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        add(name + "-prepare", () -> server(() -> {
+            route.prepare(player(), items);
+            return true;
+        }), () -> taskDone() && route.ready(mc.player, items), () -> {}, 8);
+        add(name + "-open", () -> route.open(mc), () -> sessions().isEmpty() && route.shown(page.get())
+                && mc.player.containerMenu == mc.player.inventoryMenu, () -> capture(name), 16);
+        if (route == WitchMagic.TAROT) add("magic-drawn", () -> WitchMagic.draw(page.get(), (x, y) -> {
+            mouseOn(page.get(), "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(page.get(), "mouseReleased", x, y, left(), 0, 0);
+        }), () -> WitchMagic.drawn(page.get()), () -> capture("magic-drawn"), 9);
+        add(name + "-close", () -> expected.set(route.close(page.get())),
+                () -> sessions().isEmpty() && route.view(page.get()) == null && route.saved(mc.player, expected.get()),
+                () -> {}, 7);
+        add(name + "-server", () -> server(() -> route.saved(player(), expected.get())),
+                () -> taskDone() && Boolean.TRUE.equals(task.join()), () -> {}, 5);
     }
 
     private static void witchTrade(WitchTrade trade) {

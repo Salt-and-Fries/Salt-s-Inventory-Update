@@ -48,6 +48,14 @@ The original validity checks generally test block type and reach. A block of the
 
 At `2b703b11d`, the test transferred a reader to a different owner while a linked card was in the editor. The old menu became invalid and exactly one card returned to the original player. Replacing a projector with another of the same type also invalidated its session. Boat reopening and automatic closure after removal passed on these targets too. See [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872137911) with 205 checks, [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872134555) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872141298) with 216 checks each. Changing the owner during the test does not simulate two simultaneous network connections.
 
+### Owner-only storage and selector artwork
+
+Storage modules add ordinary physical cells to the scanner, trading station and block pocket manager. Their constructors choose the slot list based on the current owner and enabled modules. Compatibility closes any menu whose owner access or storage state no longer matches that list.
+
+The 1.21.1 desktop run [51873137863](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873137863) at `9b63c5101` passed 239 checks and saved 29 frames. It installed a Storage Module on a paired scanner, sampled one diamond without consuming the three on the player, fitted a dyed lens, retrieved two gold ingots from the final confiscation cell and verified the transfer on the server. Changing ownership made the expanded scanner close.
+
+The original selector bevel was a three-sided extension of the old inventory frame. Leaving it inside the new window drew a disconnected outline. The same run's `sc-projector-active` and `sc-held-disguise_module-loaded` now show all three stair properties, both page arrows and the 3D preview inside one continuous frame. The disguise reopened with the changed facing.
+
 ## Briefcase and passcode-protected cooking
 
 `keypads` is a separate profile so the original sea boat failure cannot prevent comparison of the four protected menus. It uses a freshly owned device, sets up the code through the original controls, confirms it and waits for actual authorization. Both prompts stay native. Only the authorized menu enters the desktop. The briefcase check deposits an emerald, closes the menu, uses the code again and confirms the stored item after reopening. The desktop also checks the exact source lock and release.
@@ -60,6 +68,8 @@ The 1.21.1 `lock-briefcase-loaded` frames retain all twelve cells and one emeral
 
 The same cooking, resize, menu ownership and briefcase sequence passed at `d48a699f` on NeoForge 1.21.11 ([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872609959), [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872599123)) and 26.2 ([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872613632), [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872602779)). Each desktop recorded 110 passed checks and 27 frames.
 
+On 26.3 the old fixture used numeric key codes from earlier releases and stalled at confirmation in [51872617289](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872617289). It now uses Minecraft's symbolic Space and Return codes. At `bda33abab`, the original [51873573351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873573351) produced 23 frames and desktop [51873569862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873569862) passed 110 checks with 27 frames. Compare `lock-keypad_blast_furnace-lit`. The desktop fits the complete long title, leaves space for the window controls and keeps the recipe button, flame, progress arrow and result slot visible together.
+
 ## Further checks
 
-Exercise the three keypad cooking devices and keycard reader with a second player, both before and after granting legitimate access. Verify denylist changes while editing. Recheck the scanner storage variant with confiscated items, its lens and a second scanner active. Check switched property pages and a resize with the disguise editor open. Captures of owned machines alone do not demonstrate those cases or full-pack acceptance.
+Exercise the three keypad cooking devices and keycard reader with a second player, both before and after granting legitimate access. Pass a player through the paired scanners and verify confiscation during play. Check switched property pages and a resize with the disguise editor open. The integrated-server runs do not demonstrate those cases or full-pack acceptance.

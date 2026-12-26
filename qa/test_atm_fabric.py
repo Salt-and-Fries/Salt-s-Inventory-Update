@@ -227,13 +227,15 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "disenchanting_table", "monolib"})
                     self.assertEqual(reference.blocks("disenchant", mc, loader="fabric"), client.disenchant.blocks(mc))
                 elif profile.startswith("decor-"):
-                    mods = {"fabric-api", "fabricloader", "mcwfurnitures"}
+                    mods = {"fabric-api", "fabricloader", "mcwfurnitures", "storagedelight"}
                     if mc in ("1.20.1", "1.21.1"):
                         mods.update({"handcrafted", "resourcefullib"})
                     self.assertEqual(set(expected), mods)
                     blocks = reference.blocks("decor", mc, loader="fabric")
                     self.assertEqual(blocks["furniture-macaw"], "mcwfurnitures:oak_drawer_counter")
                     self.assertEqual("furniture-oven" in blocks, "handcrafted" in mods)
+                    self.assertEqual(blocks["furniture-delight"], "storagedelight:oak_drawer")
+                    self.assertEqual("furniture-delight-pale" in blocks, mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("disposal-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})

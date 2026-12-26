@@ -94,6 +94,7 @@ import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WitchTrade;
+import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -346,6 +347,7 @@ final class NativeReference {
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
         if (plan.scenario.equals("witchtrades")) witchTrades();
+        if (plan.scenario.equals("witchmagic")) witchMagic();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
@@ -766,6 +768,29 @@ final class NativeReference {
         close(label, false);
         steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
+    }
+
+    private void witchMagic() {
+        for (var route : WitchMagic.values()) {
+            String name = route.label;
+            var expected = new java.util.concurrent.atomic.AtomicReference<String>();
+            steps.add(new Step(name + "-prepare", () -> server(p -> route.prepare(p, Client::item)),
+                    () -> pending.isDone() && route.ready(mc.player, Client::item), 8, () -> {}));
+            steps.add(new Step(name + "-open", () -> route.open(mc), () -> route.shown(Client.screen(mc))
+                    && mc.player.containerMenu == mc.player.inventoryMenu, 16, () -> {
+                var view = route.view(Client.screen(mc));
+                frames.put(name, new Frame(route.item, view.getClass().getName(), "", 0,
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(name);
+            }));
+            if (route == WitchMagic.TAROT) steps.add(new Step("magic-drawn",
+                    () -> WitchMagic.draw(Client.screen(mc), (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                    () -> WitchMagic.drawn(Client.screen(mc)), 9, () -> captureStandalone("magic-drawn", route.item)));
+            steps.add(new Step(name + "-close", () -> expected.set(route.close(Client.screen(mc))),
+                    () -> route.view(Client.screen(mc)) == null && route.saved(mc.player, expected.get()), 7, () -> {}));
+            steps.add(new Step(name + "-server", () -> server(p -> require(route.saved(p, expected.get()),
+                    "Server did not retain " + name)), () -> pending.isDone(), 5, () -> {}));
+        }
     }
 
     private void witchTrades() {
