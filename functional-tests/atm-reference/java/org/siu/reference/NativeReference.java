@@ -4157,8 +4157,7 @@ final class NativeReference {
             if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, plan.minecraft, Client::item);
             if (id.equals(OwnedDeviceFixture.DISGUISE)) {
                 p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
-                if (SecurityVisit.applies(plan.minecraft))
-                    p.getInventory().setItem(10, new ItemStack(Client.item(SecurityVisit.SAMPLE)));
+                p.getInventory().setItem(10, new ItemStack(Client.item(SecurityVisit.SAMPLE)));
             }
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
@@ -4505,7 +4504,7 @@ final class NativeReference {
                     && (!filter || QuarryFixture.filterMatches(p.containerMenu, name, true))
                     && (!disguise || OwnedDeviceFixture.savedStairs(p.containerMenu)), "Lost item or state " + item)),
                     () -> !disguise || OwnedDeviceFixture.savedStairs(mc.player.containerMenu), 5, () -> {}));
-            if (disguise && SecurityVisit.applies(plan.minecraft)) disguisePages(name, id);
+            if (disguise) disguisePages(name, id);
         }
         if (id.equals(AeKeyFixture.ARCANE_WT)) {
             steps.add(new Step("ae2-arcane-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
@@ -8238,7 +8237,7 @@ final class NativeReference {
                 || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
             machineControls(name, id);
         if (plan.scenario.equals("agritech")) agritechCycle(name, id);
-        if (name.equals(OwnedDeviceFixture.STORAGE) && SecurityVisit.applies(plan.minecraft)) scannerCrossing(name, id);
+        if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
         if (name.equals("cov-oven")) witcheryOven(id);
         if (plan.scenario.equals("equipment")) equipmentControls(name, id);
         if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);

@@ -29,10 +29,6 @@ public final class SecurityVisit {
     public static final String LECTERN = "securitycraft:reinforced_lectern";
     private static final UUID OWNER = UUID.fromString("bc601b67-86f0-4d03-8d3b-4f88307a07bb");
 
-    public static boolean applies(String version) {
-        return version.equals("1.21.1") || version.equals("26.1.2");
-    }
-
     public static void prepareBook(ServerPlayer player, ServerLevel level, BlockPos pos, Block block,
                                    String version, Consumer<String> command) {
         MachineTransfer.clearStation(player, level, pos);

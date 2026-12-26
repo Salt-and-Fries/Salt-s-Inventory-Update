@@ -11394,7 +11394,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("security")) {
             securityBoat();
             securityLectern();
-            if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) securityGuest(null);
+            securityGuest(null);
         }
         if (SCENARIO.equals("keypads")) {
             for (var device : KeypadFixture.values()) keypad(device);
@@ -15963,7 +15963,7 @@ public final class InWorldGameplayHarness {
                     check(name + "-released",
                             !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                 }, 7);
-        if (!device.portable() && SecurityVisit.applies(version)) securityGuest(device);
+        if (!device.portable()) securityGuest(device);
     }
 
     // A second server identity owns the device. All use actions still travel through the connected client.
@@ -16547,8 +16547,7 @@ public final class InWorldGameplayHarness {
             add(name + "-returned-count", () -> {}, () -> materials.test(0),
                     () -> check(name + "-materials-returned", materials.test(0)), 5);
         }
-        if (name.equals(OwnedDeviceFixture.STORAGE) && SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION))
-            scannerCrossing();
+        if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing();
         if (OwnedDeviceFixture.storage(name))
             add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
                     () -> taskDone() && sessions().isEmpty(),
@@ -31427,7 +31426,7 @@ public final class InWorldGameplayHarness {
                     ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
                     p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
-                    if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) p.getInventory().setItem(10,
+                    p.getInventory().setItem(10,
                             new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SecurityVisit.SAMPLE)));
                 }
                 if (itemId.equals(EquipmentFixture.TABLET)) {
@@ -31599,7 +31598,7 @@ public final class InWorldGameplayHarness {
             add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
                             Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
-            if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) disguisePages();
+            disguisePages();
         }
         String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
         if (storageSample != null)

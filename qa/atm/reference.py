@@ -1443,10 +1443,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required["sc-held-disguise_module-loaded"] = client.security.screen("securitycraft:disguise_module")
-        if plan["minecraft"] in client.security.VISITS:
-            owners = {**plan["items"], **plan["blocks"]}
-            required.update({label: client.security.screen(owners[owner])
-                             for label, owner in client.security.VISIT_FRAMES.items()})
+        owners = {**plan["items"], **plan["blocks"]}
+        required.update({label: client.security.screen(owners[owner])
+                         for label, owner in client.security.VISIT_FRAMES.items()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
         required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
         required.update(dict.fromkeys(client.security.BOOK, client.security.ROOT + "ReinforcedLecternScreen"))

@@ -29,7 +29,7 @@ TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", 
 ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
-VISITS = ("1.21.1", "26.1.2")
+JEI = ("1.21.1", "26.1.2")
 BOOK = ("security-book", "security-book-next", "security-book-restored")
 PEER_CHECKS = ("peer-owner", "allowlisted", "peer-open", "peer-revoked", "peer-blocked")
 DISGUISE = "sc-held-disguise_module"

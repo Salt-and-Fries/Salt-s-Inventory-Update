@@ -157,7 +157,8 @@ def prepare(profile, directory, *, reference=False):
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
         desktop_catalog = not reference and (
-            (scenario in ("security", "wearables") and version in ("1.21.1", "26.1.2"))
+            (scenario == "security" and version in security.JEI)
+            or (scenario == "wearables" and version in ("1.21.1", "26.1.2"))
             or scenario == "darkmode"
         )
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
@@ -568,9 +569,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for label in menus - {"lock-briefcase"}:
             required.update(label + "-" + step for step in ("book-open", "book-close", "book-owner", "cooked"))
             frames.add(label + "-book")
-            if mc in security.VISITS:
-                frames.update(label + "-" + step for step in ("challenge", "passcode", "allowed"))
-                required.update(label + "-" + step for step in security.PEER_CHECKS)
+            frames.update(label + "-" + step for step in ("challenge", "passcode", "allowed"))
+            required.update(label + "-" + step for step in security.PEER_CHECKS)
     elif scenario == "security":
         menus = set(security.BLOCKS) | set(security.ITEMS)
         frames.update(security.BOOK)
@@ -588,14 +588,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("sc-walls-materials-deposited", "sc-walls-materials-returned"))
         frames.add("sc-walls-sorted")
         frames.update(label + "-active" for label in security.ACTIVE)
-        if mc in security.VISITS:
-            frames.update(security.VISIT_FRAMES)
-            frames.add("sc-keycard_reader-allowed")
-            required.add("sc-keycard_reader-unlisted-blocked")
-            required.update("sc-keycard_reader-" + step for step in security.PEER_CHECKS)
-            frames.update(("disguise-scale-3", "disguise-scale-2"))
-            required.update(("disguise-scale-3-retained", "disguise-scale-2-retained",
-                             "disguise-restored", "disguise-server", "scanner-field-server"))
+        frames.update(security.VISIT_FRAMES)
+        frames.add("sc-keycard_reader-allowed")
+        required.add("sc-keycard_reader-unlisted-blocked")
+        required.update("sc-keycard_reader-" + step for step in security.PEER_CHECKS)
+        frames.update(("disguise-scale-3", "disguise-scale-2"))
+        required.update(("disguise-scale-3-retained", "disguise-scale-2-retained",
+                         "disguise-restored", "disguise-server", "scanner-field-server"))
+        if mc in security.JEI:
             frames.update(("scanner-sample-drag", "scanner-sample-applied"))
             required.update(("scanner-sample-cancelled", "scanner-sample-server", "scanner-sample-click"))
         required.update(label + "-server" for label in security.ACTIVE)
