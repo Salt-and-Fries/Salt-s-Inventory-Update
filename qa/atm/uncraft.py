@@ -35,7 +35,7 @@ CHECKS.update(f"tf-{control}-{direction}-{action}" for control in ("disassemble"
               for direction in ("next", "prev") for action in ("authority", "wheel"))
 CHECKS.update({"tf-unfunded", "tf-charge", "tf-pickaxe-server", "tf-table-server"})
 BOOK_CHECKS = {"tf-book-open", "tf-book-focus", "tf-book-search", "tf-book-select", "tf-book-hide"}
-GRID_CHECKS = {"tf-planks", "tf-plank-11", "tf-plank-12", "tf-plank-14", "tf-plank-15", "tf-grid-select"}
+GRID_CHECKS = {"tf-grid-compact", "tf-planks", "tf-plank-11", "tf-plank-12", "tf-plank-14", "tf-plank-15", "tf-grid-select"}
 
 
 def states(mc):

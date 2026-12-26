@@ -18,6 +18,12 @@ final class UncraftingWindow implements DesktopNativeTemplate<AbstractContainerM
 
     @Override
     public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        // Forge 4.3 has no recipe button above the output well.
+        if (DesktopEnvironment.isModLoaded("forge")) {
+            return DesktopNativeLayout.builder()
+                    .keep("assembly", new DesktopWindowBounds(7, 16, 162, 54), 0, 0)
+                    .build();
+        }
         // Retain the raised book and the ghost parts over the assembly grid.
         return DesktopNativeLayout.builder()
                 .keep("assembly", new DesktopWindowBounds(7, 16, 135, 54), 0, 9)

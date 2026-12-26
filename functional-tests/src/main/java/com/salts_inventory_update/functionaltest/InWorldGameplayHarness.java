@@ -13645,7 +13645,12 @@ public final class InWorldGameplayHarness {
         collectUncrafted(cost, false);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
             // Twilight Forest 4.3 has the assembly grid but no recipe book.
-            add("tf-planks", () -> pickPlayer(10), () -> carried() == 4, () -> {}, 6);
+            add("tf-planks", () -> {
+                var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+                check("tf-grid-compact", layout.width() == 162 && layout.height() == 54
+                        && layout.sourceAt(0, 0).orElseThrow().y() == 16);
+                pickPlayer(10);
+            }, () -> carried() == 4, () -> {}, 6);
             for (int cell : List.of(11, 12, 14, 15)) {
                 add("tf-plank-" + cell, () -> clickSlot(cell, right()),
                         () -> currentSession().menu().getSlot(cell).getItem().is(Items.OAK_PLANKS)
