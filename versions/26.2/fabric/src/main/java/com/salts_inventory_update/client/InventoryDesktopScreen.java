@@ -150,6 +150,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowAction;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowState;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowTasks;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.layout.CharacterEffectsPlacement;
 import com.salts_inventory_update.api.client.desktop.DesktopControllerTarget;
 import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDecoration;
@@ -356,9 +357,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int CHARACTER_CRAFT_RESULT_Y = 28;
     private static final int CHARACTER_RECIPE_BUTTON_X = 104;
     private static final int CHARACTER_RECIPE_BUTTON_Y = 61;
-    private static final int CHARACTER_EFFECT_GAP = 4;
-    private static final int CHARACTER_EFFECT_WIDTH = 120;
-    private static final int CHARACTER_EFFECT_HEIGHT = 32;
+    private static final int CHARACTER_EFFECT_WIDTH = CharacterEffectsPlacement.WIDTH;
+    private static final int CHARACTER_EFFECT_HEIGHT = CharacterEffectsPlacement.ROW_HEIGHT;
     private static final int CHARACTER_EFFECT_ICON_SIZE = 18;
     private static final int CHARACTER_EFFECT_ICON_X = 7;
     private static final int CHARACTER_EFFECT_ICON_Y = 7;
@@ -17998,11 +17998,26 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        int x = Math.min(window.x + window.width + CHARACTER_EFFECT_GAP, Math.max(0, this.desktopWidth() - CHARACTER_EFFECT_WIDTH - 2));
-        int y = Math.max(2, window.y + TOP_BAR_HEIGHT);
-        int maxRows = Math.max(1, (this.desktopHeight() - y - 2) / CHARACTER_EFFECT_HEIGHT);
         var effects = com.salts_inventory_update.platform.InventoryEffects.sorted(player.getActiveEffects());
-        int visibleEffectRows = effects.size() > maxRows ? Math.max(0, maxRows - 1) : maxRows;
+        if (effects.isEmpty()) return;
+        var owner = this.visibleWindowBounds(window);
+        var neighbors = new ArrayList<DesktopWindowBounds>();
+        for (var other : this.windows) {
+            if (other.apiDisposed || other.companionHidden || other.persistentHidden) continue;
+            if (other != window) neighbors.add(new DesktopWindowBounds(other.x, other.y, other.width, other.height));
+            if (this.visibleRecipeBook(other) != null) neighbors.add(new DesktopWindowBounds(
+                    other.recipeBookX - RECIPE_BOOK_TAB_LEFT_OVERHANG, other.recipeBookY,
+                    recipeBookBoundsWidth(), RECIPE_BOOK_HEIGHT));
+        }
+        boolean hud = !this.minecraft.gui.hud.isHidden() && !WindowedInventoryClient.shouldHideHotbar() && !this.externallyPresented();
+        var panel = CharacterEffectsPlacement.fit(
+                new DesktopWindowBounds(owner.x(), owner.y(), owner.width(), owner.height()),
+                window.y + TOP_BAR_HEIGHT, effects.size(), this.desktopWidth(), this.desktopHeight(),
+                CharacterEffectsPlacement.hudHeight(hud, !player.isCreative() && !player.isSpectator(),
+                        player.getMaxHealth() + player.getAbsorptionAmount()), neighbors);
+        int x = panel.x();
+        int y = panel.y();
+        int visibleEffectRows = panel.rows() < effects.size() ? panel.rows() - 1 : panel.rows();
         int rendered = 0;
         for (MobEffectInstance effect : effects) {
             if (rendered >= visibleEffectRows) {
