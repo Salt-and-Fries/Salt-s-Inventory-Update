@@ -26,15 +26,37 @@ public enum AstraDrawer {
         this.changed = changed;
     }
 
-    public boolean energy(AbstractContainerMenu menu, boolean edited) {
+    public Object entry(AbstractContainerMenu menu) {
         try {
             var machine = menu.getClass().getMethod("getEntity").invoke(menu);
             var entries = (List<?>) machine.getClass().getMethod("getSideConfig").invoke(machine);
-            var entry = entries.get(port);
+            return entries.get(port);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing energy port " + owner, failure);
+        }
+    }
+
+    public static void refresh(AbstractContainerMenu menu) {
+        try {
+            var machine = (net.minecraft.world.level.block.entity.BlockEntity) menu.getClass().getMethod("getEntity").invoke(menu);
+            var state = machine.getBlockState();
+            machine.getLevel().sendBlockUpdated(machine.getBlockPos(), state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not refresh the open machine", failure);
+        }
+    }
+
+    public boolean energy(AbstractContainerMenu menu, boolean edited) {
+        return energy(menu, edited ? changed : initial);
+    }
+
+    public boolean energy(AbstractContainerMenu menu, String topMode) {
+        try {
+            var entry = entry(menu);
             var get = entry.getClass().getMethod("get", Direction.class);
             for (var side : Direction.values()) {
                 var setting = (Enum<?>) get.invoke(entry, side);
-                if (!setting.name().equals(edited && side == Direction.UP ? changed : initial)) return false;
+                if (!setting.name().equals(side == Direction.UP ? topMode : initial)) return false;
             }
             return true;
         } catch (ReflectiveOperationException failure) {

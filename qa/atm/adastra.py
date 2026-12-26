@@ -35,7 +35,7 @@ CHECKS.update(label + "-server" for label in STATES)
 CHECKS.update(name + "-" + suffix for name in VEHICLES
               for suffix in ("route", "cargo", "collected", "server", "invalidated"))
 CHECKS.update(prefix + suffix for prefix in ("ada", "gis") for suffix in ("-gear-closed", "-face-server", "-reset-server"))
-CHECKS.update({"ada-flag-native", "gis-can-idle", "gis-can-server"})
+CHECKS.update({"ada-flag-native", "gis-can-idle", "gis-can-server", "gis-refresh-server"})
 CHECKS.update({"ada-planets-native", "ada-return-1", "ada-return-0", "ada-closed", "ada-radio-native", "ada-suit-resumed"})
 
 

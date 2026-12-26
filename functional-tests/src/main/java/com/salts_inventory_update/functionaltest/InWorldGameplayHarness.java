@@ -4079,6 +4079,23 @@ public final class InWorldGameplayHarness {
                     () -> capture(state), 10);
                 add(state + "-confirm", () -> server(() -> drawer.energy(serverMenu(), edit)),
                     InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 5);
+                if (edit && drawer == AstraDrawer.SENSOR) {
+                    var before = new java.util.concurrent.atomic.AtomicReference<Object>();
+                    add("gis-refresh", () -> {
+                        before.set(drawer.entry(currentSession().menu()));
+                        server(() -> {
+                            AstraDrawer.refresh(serverMenu());
+                            return null;
+                        });
+                    }, () -> taskDone() && drawer.entry(currentSession().menu()) != before.get()
+                            && drawer.energy(currentSession().menu(), true) && regions.getAsInt() == 7,
+                        () -> {}, 8);
+                    add("gis-refresh-click", () -> clickProjected(target, -1),
+                        () -> drawer.energy(currentSession().menu(), "PULL"), () -> {}, 8);
+                    add("gis-refresh-confirm", () -> server(() -> drawer.energy(serverMenu(), "PULL")),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check("gis-refresh-server", Boolean.TRUE.equals(task.join())), 5);
+                }
             }
             add(drawer.gear + "-close", gear, () -> regions.getAsInt() == 0, () -> check(drawer.gear + "-closed", true), 7);
         }
