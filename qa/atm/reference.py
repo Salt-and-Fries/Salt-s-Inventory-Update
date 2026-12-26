@@ -498,7 +498,10 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return selected
     machines = PACK_BLOCKS
     if scenario == "atm10":
-        machines = machines | cc.PACK_BLOCKS | {"host-inferium": client.hosted.ATM10["pot"][0]}
+        machines = machines | cc.PACK_BLOCKS | {
+            "ap-inventory": client.automation.blocks(minecraft)["ap-inventory"],
+            "host-inferium": client.hosted.ATM10["pot"][0],
+        }
         machines.update({label: block for label, (block, _, _) in client.pantry.atm10().items()})
     return {**machines, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
@@ -940,6 +943,15 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (source, client.fieldnet.menu(source)):
                 raise RuntimeError(f"Unexpected controller menu for {label}: {frame}")
+    if "ap-inventory" in plan["blocks"]:
+        if plan["scenario"] == "atm10" and mods.get("advancedperipherals") != client.automation.PACK_RELEASE:
+            raise RuntimeError("Unexpected Advanced Peripherals release")
+        for label in ("ap-inventory", *client.automation.CARD_STATES):
+            frame = report["frames"][label]
+            required[label] = client.automation.AP
+            if (frame["block"], frame["menu"], frame["slots"]) != (
+                    plan["blocks"]["ap-inventory"], client.automation.INVENTORY, 37):
+                raise RuntimeError(f"Unexpected Inventory Manager source or slots for {label}: {frame}")
     if plan["scenario"] == "automation":
         automation = client.automation
         mc = plan["minecraft"]
@@ -951,9 +963,7 @@ def verify(plan, expected, output):
         pages = {**automation.PAGES, **automation.PROGRAM, "sfm-take": automation.SFM}
         required.update(pages)
         sources = automation.blocks(mc) | automation.items(mc) | dict.fromkeys(pages, automation.MANAGER)
-        if "ap-inventory" in sources:
-            required.update(dict.fromkeys(automation.CARD_STATES, automation.AP))
-            sources.update(dict.fromkeys(automation.CARD_STATES, sources["ap-inventory"]))
+        sources.pop("ap-inventory", None)
         if "ap-glasses" in sources:
             required.update(dict.fromkeys(automation.GLASSES_STATES, item_screens[sources["ap-glasses"]]))
             sources.update(dict.fromkeys(automation.GLASSES_STATES, sources["ap-glasses"]))

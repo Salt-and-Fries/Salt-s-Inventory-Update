@@ -7834,7 +7834,7 @@ final class NativeReference {
                         Client.block(id), Client::block, Client::item);
                 return;
             }
-            if (plan.scenario.equals("automation")) {
+            if (plan.scenario.equals("automation") || name.equals("ap-inventory")) {
                 AutomationFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
                 return;
             }

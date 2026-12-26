@@ -14,6 +14,9 @@ PROGRAM = {"sfm-program": PAGES["sfm-edit"], "sfm-running": SFM, "sfm-review": P
 INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
 CARD_STATES = ("ap-insert", "ap-bound", "ap-cleared")
+CARD_CHECKS = {"ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored", "ap-owners",
+               "ap-owner-server", "ap-clear-server", "ap-shift-server", "ap-replaced-closed"}
+PACK_RELEASE = "1.21.1-0.8.2a"
 GLASSES_STATES = ("ap-MODULES", "ap-PERIPHERALS", "ap-module", "ap-speaker", "ap-glasses-reopen")
 KEYBOARD_STATES = ("ap-computer", "ap-keyboard", "ap-echo")
 
@@ -64,5 +67,5 @@ def stage(mc, game):
     receipt = {"source": source, "files": files}
     if source == "atm10":
         _, modules, receipt["computercraft"] = cc.stage(game)
-        expected.update(modules, advancedperipherals="1.21.1-0.8.2a")
+        expected.update(modules, advancedperipherals=PACK_RELEASE)
     return lock["neoforge"], expected, receipt

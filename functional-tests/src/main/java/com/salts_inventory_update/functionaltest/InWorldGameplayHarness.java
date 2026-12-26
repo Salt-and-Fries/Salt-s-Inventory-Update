@@ -4425,7 +4425,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (SCENARIO.equals("automation")) {
+                if (SCENARIO.equals("automation") || label.equals("ap-inventory")) {
                     AutomationFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
@@ -12233,6 +12233,8 @@ public final class InWorldGameplayHarness {
         addContainer(EvilFixture.INFUSER, "evilcraft:blood_infuser", 0, "evilcraft:blood_infuser", 43);
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
+            addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
+                    "advancedperipherals:memory_card_container");
             addContainer(HostFixture.INFERIUM.label, "botanypots:terracotta_botany_pot", 0, "botanypots:basic_pot_menu");
             addContainer(HostFixture.RICE.label, "farmersdelight:cooking_pot", 0, "farmersdelight:cooking_pot");
             addContainer(HostFixture.PRESENT, "supplementaries:present", 0, "supplementaries:present");

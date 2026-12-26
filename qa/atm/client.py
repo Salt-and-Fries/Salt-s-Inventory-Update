@@ -1116,8 +1116,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("sfm-subscribed", "sfm-unsubscribed", "sfm-restored", "sfm-labelled"))
         if "ap-inventory" in menus:
             frames.update(automation.CARD_STATES)
-            required.update(("ap-owner-server", "ap-clear-server", "ap-shift-server", "ap-replaced-closed"))
-            required.update(("ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored", "ap-owners"))
+            required.update(automation.CARD_CHECKS)
         if automation.items(mc):
             frames.update(("ap-glasses", *automation.GLASSES_STATES, *automation.KEYBOARD_STATES))
             required.update(("ap-module-server", "ap-speaker-server", "ap-glasses-saved", "ap-glasses-released"))
@@ -1920,7 +1919,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update({"host-inferium-player", "host-inferium-product", "host-inferium-preview"})
             required.update("host-inferium-" + step for step in (
                 "menu-type", "inventory", "targets", "accepted", "recipe-server", "claimed-server"))
-            menus.update({"cc-printer", "cc-disk"})
+            if loaded.get("advancedperipherals") != automation.PACK_RELEASE:
+                raise RuntimeError("Unexpected Advanced Peripherals release")
+            menus.update({"cc-printer", "cc-disk", "ap-inventory"})
+            frames.update(automation.CARD_STATES)
+            required.update(automation.CARD_CHECKS)
             frames.update(cc.PACK_BLOCKS.keys() | cc.TURTLE_FRAMES | cc.PRINTER_FRAMES)
             required.update(cc.PACK_CHECKS)
             required.add("cc-turtle-player-buttons")
