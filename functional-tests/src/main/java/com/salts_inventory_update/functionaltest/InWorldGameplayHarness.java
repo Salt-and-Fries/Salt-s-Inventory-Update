@@ -16813,6 +16813,8 @@ public final class InWorldGameplayHarness {
                 var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
                 if (player != (slot.index >= cells) || (player && !plan.placements(bounds).isEmpty()))
                     throw new IllegalStateException("Wrong Iron Furnaces slot owner " + slot.index);
+                if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot))
+                    throw new IllegalStateException("Unexpected targeted source before installing the factory " + slot.index);
                 if (!player && slot.isActive()) projectedPoint(bounds, slot.index);
             }
             var definition = field(activeWindow, "apiDefinition");
@@ -16913,6 +16915,11 @@ public final class InWorldGameplayHarness {
             var owner = authoritative ? player() : mc.player;
             var menu = authoritative ? serverMenu() : currentSession().menu();
             var inputs = menu.slots.subList(7, 13);
+            for (var slot : menu.slots) {
+                boolean input = slot.index >= 7 && slot.index < 13 && slot.isActive();
+                if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot) != input)
+                    return false;
+            }
             return !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isSource(menu)
                 && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty()
                 && owner.getInventory().countItem(Items.RAW_IRON) == 5 - ore

@@ -18,14 +18,14 @@ public final class HeadlessItemDefaults {
                 .filter(m -> m.getName().equals("set") && m.getParameterCount() == 2).findFirst().orElseThrow();
             set.invoke(builder, key, 64);
             Object components = builder.getClass().getMethod("build").invoke(builder);
-            for (var item : List.of(Items.DIRT, Items.SAND, Items.OAK_LOG, Items.COAL, Items.BUNDLE)) {
+            for (var item : List.of(Items.DIRT, Items.SAND, Items.OAK_LOG, Items.COAL, Items.BUNDLE, Items.WATER_BUCKET, Items.BUCKET)) {
                 Object holder = item.builtInRegistryHolder();
                 try {
                     Method bind = holder.getClass().getMethod("bindComponents", mapType);
-                    if (item == Items.BUNDLE) {
-                        Object single = mapType.getMethod("builder").invoke(null);
-                        set.invoke(single, key, 1);
-                        bind.invoke(holder, single.getClass().getMethod("build").invoke(single));
+                    if (item == Items.BUNDLE || item == Items.WATER_BUCKET || item == Items.BUCKET) {
+                        Object limited = mapType.getMethod("builder").invoke(null);
+                        set.invoke(limited, key, item == Items.BUCKET ? 16 : 1);
+                        bind.invoke(holder, limited.getClass().getMethod("build").invoke(limited));
                     } else {
                         bind.invoke(holder, components);
                     }
