@@ -1040,7 +1040,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Unexpected route for {label}: {frame}")
     if plan["scenario"] == "furnaces" and "invtweaks" in expected:
-        for label in ("if-factory", "if-factory-stacked"):
+        action = "if-factory-sorted" if plan["minecraft"] == "1.20.1" else "if-factory-stacked"
+        for label in ("if-factory", action):
             required[label] = required["if-netherite"]
             frame = report["frames"][label]
             if frame["menu"] != "ironfurnaces:netherite_furnace" or frame["slots"] != 55:

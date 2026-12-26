@@ -2632,11 +2632,12 @@ final class NativeReference {
         Client.clickAbsolute(containerScreen(), button.getX() + 7, button.getY() + 8);
     }
 
-    private static boolean factoryBalance(net.minecraft.world.entity.player.Player owner, int count) {
+    private static boolean factoryBalance(net.minecraft.world.entity.player.Player owner, int count, int stacks) {
         var menu = owner.containerMenu;
         return menu.slots.size() == 55 && menu.getCarried().isEmpty()
             && menu.getSlot(5).getItem().is(Client.item("ironfurnaces:augment_factory"))
             && menu.slots.subList(7, 13).stream().allMatch(Slot::isActive)
+            && menu.slots.subList(7, 13).stream().filter(Slot::hasItem).count() == stacks
             && menu.slots.subList(7, 13).stream().map(Slot::getItem).filter(s -> s.is(Items.RAW_IRON))
                 .mapToInt(ItemStack::getCount).sum() == count
             && menu.slots.subList(13, 19).stream().noneMatch(Slot::hasItem)
@@ -2644,6 +2645,11 @@ final class NativeReference {
     }
 
     private void ironFactory(String id) {
+        // Forge predates quick stack. Exercise its external sort on two ore stacks.
+        boolean sort = plan.minecraft.equals("1.20.1");
+        int initial = sort ? 5 : 3;
+        int stacks = sort ? 2 : 1;
+        String result = sort ? "if-factory-sorted" : "if-factory-stacked";
         steps.add(new Step("if-factory-install", () -> server(p -> {
             // The tile's first tick after a blue augment change ejects the previous
             // inputs. Let both sides complete that transition before supplying ore.
@@ -2653,18 +2659,18 @@ final class NativeReference {
         steps.add(new Step("if-factory-supply", () -> server(p -> {
             require(p.containerMenu.slots.subList(7, 13).stream().allMatch(Slot::isActive), "Inactive factory inputs");
             p.containerMenu.getSlot(9).set(new ItemStack(Items.RAW_IRON, 3));
-            p.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
+            if (sort) p.containerMenu.getSlot(10).set(new ItemStack(Items.RAW_IRON, 2));
+            else p.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
             p.containerMenu.broadcastFullState();
-        }), () -> factoryBalance(mc.player, 3), 10, () -> {}));
+        }), () -> factoryBalance(mc.player, initial, stacks), 10, () -> {}));
         close("if-netherite", true);
         steps.add(new Step("if-factory-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                 HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
-                && factoryBalance(mc.player, 3), 10, () -> capture("if-factory", id)));
-        steps.add(new Step("if-factory-stack", () -> refoxedControl("InvTweaksButtonQuickStack", true),
-            () -> factoryBalance(mc.player, 5), 7, () -> {}));
-        steps.add(new Step("if-factory-stacked", () -> server(p -> require(factoryBalance(p, 5),
-            "Factory transfer did not preserve the augment and inputs")), () -> true, 5,
-            () -> capture("if-factory-stacked", id)));
+                && factoryBalance(mc.player, initial, stacks), 10, () -> capture("if-factory", id)));
+        steps.add(new Step("if-factory-action", () -> refoxedControl(sort ? "InvTweaksButtonSort" : "InvTweaksButtonQuickStack", !sort),
+            () -> factoryBalance(mc.player, 5, 1), 7, () -> {}));
+        steps.add(new Step(result, () -> server(p -> require(factoryBalance(p, 5, 1),
+            "Factory action did not preserve the augment and inputs")), () -> true, 5, () -> capture(result, id)));
         close("if-factory", false);
     }
 
@@ -6299,7 +6305,7 @@ final class NativeReference {
                 () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
                 () -> capture("cc-printer-printing", id)));
         }
-        if (name.equals("if-netherite") && plan.minecraft.equals("1.21.1")) ironFactory(id);
+        if (name.equals("if-netherite")) ironFactory(id);
         else close(name, true);
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
