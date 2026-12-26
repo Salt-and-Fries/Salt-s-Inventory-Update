@@ -1,4 +1,4 @@
-"""Witchery's own character and inventory locks and creative tab, on both NeoForge releases."""
+"""Witchery workstations, NeoForge inventory locks and creative groups."""
 
 from . import pack
 
@@ -8,13 +8,23 @@ PORT = {"project": 1125946, "file": 10229313, "path": "mods/witchery-0.5.43-mc1.
         "sha512": "fc6cfb31e18e59096e30afacd1e173eb004e60f5f033813c7c549d06556fb489"
                   "d8b684b2f3e3769cb42f51f28ce2e1447141bcc16ef0ac93525ce603ec4fa0a0"}
 # The older Fabric mod has four screens and no NeoForge curses or banner UI.
-FABRIC_SCREENS = "dev.sterner.witchery.client.screen."
-FABRIC = {
+SCREENS = "dev.sterner.witchery.client.screen."
+MACHINES = {
     "cov-oven": ("witchery:copper_witches_oven", "witchery:oven_menu", "OvenScreen"),
     "cov-wheel": ("witchery:spinning_wheel", "witchery:spinning_wheel_menu", "SpinningWheelScreen"),
     "cov-distillery": ("witchery:distillery", "witchery:distillery_menu", "DistilleryScreen"),
     "cov-altar": ("witchery:altar", "witchery:altar_menu", "AltarScreen"),
 }
+
+
+def machines(loader):
+    if loader == "fabric":
+        return MACHINES
+    # Both NeoForge generations dropped the _menu suffix on the wheel.
+    block, _, screen = MACHINES["cov-wheel"]
+    return {**MACHINES, "cov-wheel": (block, block, screen)}
+
+
 INVENTORY = {"witchery-locked", "witchery-unlocked"}
 CREATIVE = {"witchery-category", "witchery-search"}
 FRAMES = INVENTORY | CREATIVE | {"witchery-scrolled"}

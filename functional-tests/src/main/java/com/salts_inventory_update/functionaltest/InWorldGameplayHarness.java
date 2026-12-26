@@ -5550,13 +5550,17 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ColonyFixture.BUILDER),
                     () -> check("colony-voices", ColonyFixture.voices(mc)), 6);
-            add("colony-picker", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            add("colony-build-tool", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> ColonyFixture.builder(view()) && sessions().isEmpty(), () -> capture("colony-build-tool"), 10);
+            add("colony-picker", () -> ColonyFixture.click(view(), "switch"),
                     () -> ColonyFixture.picker(view()) && sessions().isEmpty(), () -> {}, 10);
             for (String style : ColonyFixture.STYLES) {
                 add("colony-" + style, () -> ColonyFixture.searchStyle(view(), style),
                         () -> ColonyFixture.styleShown(view(), style) && sessions().isEmpty(),
                         () -> capture("colony-" + style), 9);
             }
+            add("colony-picker-return", () -> ColonyFixture.click(view(), "cancel"),
+                    () -> ColonyFixture.builder(view()) && sessions().isEmpty(), () -> {}, 8);
             add("colony-cancel", () -> ColonyFixture.click(view(), "cancel"),
                     () -> view() == null && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty(),
                     () -> {}, 8);

@@ -52,8 +52,9 @@ BLOCK_UI = {
     "colony-piston": "multipiston:multipistonblock",
     "colony-range": "multipiston:multipistonblock",
     "colony-shape": "structurize:shapetool",
-    "colony-nile": "structurize:buildtoolplusplus",
-    "colony-hive": "structurize:buildtoolplusplus",
+    "colony-build-tool": "structurize:sceptergold",
+    "colony-nile": "structurize:sceptergold",
+    "colony-hive": "structurize:sceptergold",
 }
 SCREENS = {
     "minecolonies": "com.minecolonies.core.client.gui.containers.",

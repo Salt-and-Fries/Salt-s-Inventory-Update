@@ -52,7 +52,7 @@ SCREEN_PACKAGES = {
     "iceandfire": client.myths.PREFIX,
     client.galore.MOD: client.galore.PREFIX,
     client.furnaces.MOD: client.furnaces.PREFIX,
-    "witchery": client.witchery.FABRIC_SCREENS,
+    "witchery": client.witchery.SCREENS,
     "modern_industrialization": client.miaddons.ROOT,
     "industrialization_overdrive": client.miaddons.ROOT,
     "extended_industrialization": client.miaddons.ROOT,
@@ -316,7 +316,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario in ("tombstone",):
         return client.PANELS[scenario].BLOCKS
     if scenario == "coven":
-        return {key: route[0] for key, route in client.witchery.FABRIC.items()}
+        return {key: route[0] for key, route in client.witchery.machines(loader).items()}
     if scenario == "miaddons":
         return client.miaddons.blocks(minecraft)
     if scenario == "flow":
@@ -873,11 +873,12 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
     if plan["scenario"] == "coven":
-        for label, (block, menu, screen) in client.witchery.FABRIC.items():
+        platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        for label, (block, menu, screen) in client.witchery.machines(platform).items():
             frame = report["frames"][label]
-            required[label] = client.witchery.FABRIC_SCREENS + screen
+            required[label] = client.witchery.SCREENS + screen
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, required[label]):
-                raise RuntimeError(f"Unexpected Fabric Witchery route for {label}: {frame}")
+                raise RuntimeError(f"Unexpected {platform} Witchery route for {label}: {frame}")
     if plan["scenario"] == "miaddons":
         for label, block in client.miaddons.blocks(plan["minecraft"]).items():
             required[label] = client.miaddons.screen(label, plan["minecraft"])

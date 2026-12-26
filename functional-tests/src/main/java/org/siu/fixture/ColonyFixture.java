@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 public final class ColonyFixture {
     public static final String PISTON = "multipiston:multipistonblock";
     public static final String TOOL = "structurize:shapetool";
-    public static final String BUILDER = "structurize:buildtoolplusplus";
+    public static final String BUILDER = "structurize:sceptergold";
     public static final java.util.List<String> STYLES = java.util.List.of("nile", "hive");
     public static final int FIRST_ICON = 66, SECOND_ICON = 82, FAMILY_Y = 25, VARIANT_Y = 48;
 
@@ -42,6 +42,13 @@ public final class ColonyFixture {
         var window = read(screen, "getWindow");
         return window.getClass().getName().equals(piston ? "com.ldtteam.multipiston.WindowMultiPiston"
                 : "com.ldtteam.structurize.client.gui.WindowShapeTool");
+    }
+
+    public static boolean builder(Screen screen) {
+        if (screen == null || !screen.getClass().getName().equals("com.ldtteam.blockui.BOScreen")) return false;
+        var window = read(screen, "getWindow");
+        return window.getClass().getName().equals("com.ldtteam.structurize.client.gui.WindowExtendedBuildTool")
+                && Boolean.TRUE.equals(read(pane(window, "switch"), "isVisible"));
     }
 
     public static boolean picker(Screen screen) {
