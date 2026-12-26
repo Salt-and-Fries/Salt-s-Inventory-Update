@@ -4665,7 +4665,10 @@ public final class InWorldGameplayHarness {
             }
             CraftingTweakProbe.modifiedActions();
             addCraftStack();
+            CraftingTweakProbe.refill();
         }
+        if (label.equals("table-hotkeys") || label.equals("table-buttons") || label.equals("table-disabled"))
+            CraftingTweakProbe.mode(label);
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
@@ -5318,14 +5321,6 @@ public final class InWorldGameplayHarness {
                     () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
         }
 
-        private static boolean spread(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player owner) {
-            for (int i = 1; i <= 9; i++) {
-                var stack = menu.getSlot(i).getItem();
-                if (!stack.is(Items.BRICK) || stack.getCount() != (i == 1 ? 2 : 1)) return false;
-            }
-            return owner.getInventory().countItem(Items.BRICK) == 0 && menu.getCarried().isEmpty();
-        }
-
         static void modifiedActions() {
             // Full player storage distinguishes normal clear (keep all inputs)
             // from force clear (drop all inputs without losing or copying any).
@@ -5347,8 +5342,8 @@ public final class InWorldGameplayHarness {
                     () -> capture("table-book"), 8);
             verify("table-reverse", () -> button(0, true), CraftingTweakFixture.BALANCE::matches, false);
             add("table-book-close", CraftingTweakProbe::toggleBook, () -> !bookOpen(), () -> {}, 8);
-            verify("table-spread", () -> button(1, true), CraftingTweakProbe::spread, true);
-            verify("table-clear-full", () -> button(2, false), CraftingTweakProbe::spread, false);
+            verify("table-spread", () -> button(1, true), CraftingTweakFixture::spread, true);
+            verify("table-clear-full", () -> button(2, false), CraftingTweakFixture::spread, false);
             verify("table-force", () -> button(2, true), (menu, owner) -> {
                 for (int i = 1; i <= 9; i++) if (menu.getSlot(i).hasItem()) return false;
                 return menu.getCarried().isEmpty() && owner.getInventory().countItem(Items.BRICK) == 0;
@@ -5361,6 +5356,57 @@ public final class InWorldGameplayHarness {
                 return drops;
             }), () -> taskDone() && mc.player.getInventory().countItem(Items.BRICK) == 10,
                     () -> check("table-force-drops", task.join().equals(10)), 8);
+        }
+
+        static void refill() {
+            add("table-logs", () -> server(() -> {
+                serverMenu().getSlot(1).set(new ItemStack(Items.OAK_LOG, 6));
+                serverMenu().broadcastFullState();
+                return null;
+            }), () -> taskDone() && CraftingTweakFixture.logs(currentSession().menu(), mc.player, 6), () -> {}, 6);
+            // 18.x offers no server-side recipe refill handler.
+            if (!VERSION.equals("1.20.1")) {
+                verify("table-empty", () -> button(2, false), (menu, player) -> CraftingTweakFixture.logs(menu, player, 0), false);
+                verify("table-refill", () -> shortcut("RefillLast", false),
+                        (menu, player) -> CraftingTweakFixture.logs(menu, player, 1), false);
+                verify("table-refill-stack", () -> shortcut("RefillLastStack", true),
+                        (menu, player) -> CraftingTweakFixture.logs(menu, player, 6), true);
+            }
+            add("table-single", () -> clickSlot(0, left()), () -> carried() == 4, () -> {}, 8);
+            checkCraftStack("table-single", Items.OAK_PLANKS, 4, 5);
+            add("table-store-single", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+            add("table-option", () -> {
+                CraftingTweakFixture.configure("DEFAULT", true, false);
+                clickSlot(0, right());
+            }, () -> carried() == 4, () -> check("table-guide-hidden",
+                    call(screen(), "recipeBookButtonRect", activeWindow) == null && !bookOpen()), 8);
+            checkCraftStack("table-option", Items.OAK_PLANKS, 4, 4);
+            add("table-store-option", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        }
+
+        static void mode(String label) {
+            add(label + "-seed", () -> server(() -> {
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                CraftingTweakFixture.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && CraftingTweakFixture.seeded(currentSession().menu(), mc.player),
+                    () -> check(label + "-guide", call(screen(), "recipeBookButtonRect", activeWindow) != null), 8);
+            Runnable key = () -> shortcut("Balance", false);
+            Runnable click = () -> button(1, false);
+            if (!label.equals("table-hotkeys")) verify(label + "-no-key", key, CraftingTweakFixture::seeded, false);
+            if (!label.equals("table-buttons")) verify(label + "-no-button", click, CraftingTweakFixture::seeded, false);
+            if (!label.equals("table-disabled"))
+                verify(label + "-active", label.equals("table-buttons") ? click : key, CraftingTweakFixture.BALANCE::matches, false);
+        }
+
+        static void modes() {
+            for (String mode : List.of("HOTKEYS", "BUTTONS", "DISABLED", "DEFAULT")) {
+                String label = "table-" + mode.toLowerCase(java.util.Locale.ROOT);
+                add(label + "-configure", () -> CraftingTweakFixture.configure(mode, false, true),
+                        () -> true, () -> {}, 2);
+                if (!mode.equals("DEFAULT")) addContainer(label, "minecraft:crafting_table", 0);
+            }
         }
     }
 
@@ -8222,6 +8268,7 @@ public final class InWorldGameplayHarness {
     private static void addStagedClientInteractions() {
         if (SCENARIO.equals("tweaks")) {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
+            CraftingTweakProbe.modes();
             return;
         }
         if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")

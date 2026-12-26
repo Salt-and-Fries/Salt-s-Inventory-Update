@@ -15,12 +15,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 abstract class CraftingButtons implements DesktopBuiltinAttachment {
     static final class Bindings {
         private final Method config, mode, key, mouse;
-        private final Field client, rightClickCraftsStack;
+        private final Field client, rightClickCraftsStack, hideVanillaGuide;
         private final Field[] mappings = new Field[Action.ALL.length];
 
         static Bindings bind(boolean serverRefill) {
             try {
-                return new Bindings(serverRefill);
+                var bindings = new Bindings(serverRefill);
+                // The publisher hides the standard image button on container
+                // screens. The desktop draws its own table, character and furnace toggles.
+                DesktopRecipeBookButtons.suppressWhile(() -> bindings.option(bindings.hideVanillaGuide));
+                return bindings;
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Unsupported Crafting Tweaks bindings", error);
             }
@@ -32,6 +36,7 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
             mode = config.getReturnType().getMethod("getCraftingTweaksMode", String.class);
             client = config.getReturnType().getField("client");
             rightClickCraftsStack = client.getType().getField("rightClickCraftsStack");
+            hideVanillaGuide = client.getType().getField("hideVanillaCraftingGuide");
             var keys = Class.forName(CraftingGridActions.ROOT + "client.ModKeyMappings");
             for (var action : Action.ALL) {
                 if (action.button() || (serverRefill && action.refill()))
@@ -42,11 +47,11 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
             mouse = mapping.getMethod("isActiveAndMatchesMouse", int.class);
         }
 
-        boolean craftStack() {
+        private boolean option(Field setting) {
             try {
-                return rightClickCraftsStack.getBoolean(client.get(config.invoke(null)));
+                return setting.getBoolean(client.get(config.invoke(null)));
             } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot read crafting result click mode", error);
+                throw new IllegalStateException("Cannot read Crafting Tweaks option " + setting.getName(), error);
             }
         }
 
@@ -139,7 +144,8 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
     }
 
     protected final boolean mouseShortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
-        if (slot == 0 && button == InputConstants.MOUSE_BUTTON_RIGHT && c.inventoryAvailable() && bindings.craftStack())
+        if (slot == 0 && button == InputConstants.MOUSE_BUTTON_RIGHT && c.inventoryAvailable()
+                && bindings.option(bindings.rightClickCraftsStack))
             return send(c, new byte[]{(byte) Action.CRAFT_STACK.ordinal()});
         return shortcut(c, true, button, 0, 0);
     }

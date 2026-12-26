@@ -9,13 +9,17 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 ACTIONS = {"table-balance", "table-rotate", "table-clear"}
 FRAMES = ACTIONS | {"table-workbench", "table-seed"}
-DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack"}
+MODES = {"table-hotkeys", "table-buttons", "table-disabled"}
+DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack"} | MODES
 DESKTOP_ACTIONS = {"table-mouse-balance", "table-key-rotate", "table-reverse", "table-spread",
-                   "table-clear-full", "table-force"}
+                   "table-clear-full", "table-force", "table-single", "table-option",
+                   "table-hotkeys-active", "table-hotkeys-no-button", "table-buttons-active",
+                   "table-buttons-no-key", "table-disabled-no-key", "table-disabled-no-button"}
 CHECKS = {label + "-server" for label in ACTIONS | DESKTOP_ACTIONS} | {
-    "table-force-drops",
+    "table-force-drops", "table-guide-hidden",
     "table-incompatible-server", "table-craft-stack-server", "table-full-server",
     "table-workbench-captured-session", "table-workbench-session-closed", "table-workbench-window-size-positive"}
+CHECKS.update(label + suffix for label in MODES for suffix in ("-guide", "-captured-session", "-session-closed"))
 
 
 def pins(mc, loader):
