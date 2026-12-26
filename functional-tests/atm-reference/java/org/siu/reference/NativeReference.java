@@ -2346,24 +2346,19 @@ final class NativeReference {
                 () -> mc.level.getBlockState(origin).is(Blocks.LECTERN) && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
         steps.add(new Step("amendments-place", () -> AmendmentsFixture.use(mc, origin),
                 () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 7, () -> {}));
-        for (boolean reopen : List.of(false, true)) {
-            String label = reopen ? "amendments-reopen" : "amendments-edit";
-            steps.add(new Step(label + "-open", () -> AmendmentsFixture.use(mc, origin),
-                    () -> AmendmentsFixture.editor(Client.screen(mc), mc), 9, () -> {}));
-            steps.add(new Step(label, () -> {
-                if (!reopen) AmendmentsFixture.type(Client.screen(mc), plan.minecraft);
-            }, () -> AmendmentsFixture.editor(Client.screen(mc), mc), 7, () -> {
-                var menu = mc.player.containerMenu;
-                frames.put(label, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
-                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
-                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                saveFrame(label);
+        for (var edit : AmendmentsFixture.Edit.values()) {
+            steps.add(new Step(edit.label, () -> edit.run(mc, origin, Client.screen(mc), plan.minecraft),
+                    () -> edit.ready(Client.screen(mc), mc), 9, () -> {
+                if (edit.capture()) {
+                    var menu = mc.player.containerMenu;
+                    frames.put(edit.label, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
+                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(edit.label);
+                }
+                if (edit.closed()) server(p -> require(AmendmentsFixture.saved(p, Client.level(p), origin, plan.minecraft,
+                        edit == AmendmentsFixture.Edit.FINALIZE), "Server lost the lectern book after " + edit.label));
             }));
-            steps.add(new Step(label + "-done", () -> AmendmentsFixture.save(Client.screen(mc),
-                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) == null
-                    && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> server(p ->
-                    require(AmendmentsFixture.saved(p, Client.level(p), origin, plan.minecraft),
-                            "Server lost edited lectern page"))));
         }
         if (!plan.minecraft.equals("1.20.1")) steps.add(new Step("amendments-pickup", () -> server(p -> {
             AmendmentsFixture.hold(p);

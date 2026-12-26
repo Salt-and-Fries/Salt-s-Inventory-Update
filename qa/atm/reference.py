@@ -1042,7 +1042,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "amendments":
         for label in client.amendments.FRAMES:
             frame = report["frames"][label]
-            required[label] = client.amendments.BOOK
+            required[label] = (client.amendments.SIGNER if label == "amendments-title"
+                               and plan["minecraft"] == "26.1.2" else client.amendments.BOOK)
             if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:lectern", "amendments:lectern_edit", 1):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
     if plan["scenario"] in ("trainingdummy", "dummysolo"):

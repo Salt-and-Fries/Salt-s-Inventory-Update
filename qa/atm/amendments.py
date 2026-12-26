@@ -9,8 +9,9 @@ PROFILES = {
     "26.1.2": ("26.1.2.130", "26.1.2-3.1.1", "26.1.2-4.4.5"),
 }
 BOOK = "net.mehvahdjukaar.amendments.client.gui.LecternBookEditScreen"
-FRAMES = {"amendments-edit", "amendments-reopen"}
-CHECKS = {"amendments-native", "amendments-server", "amendments-return"}
+SIGNER = "net.mehvahdjukaar.amendments.client.gui.LecternBookSignScreen"
+FRAMES = {"amendments-edit", "amendments-second", "amendments-reopen", "amendments-title"}
+CHECKS = {"amendments-native", "amendments-server", "amendments-return", "amendments-signed"}
 
 
 def pins(version):

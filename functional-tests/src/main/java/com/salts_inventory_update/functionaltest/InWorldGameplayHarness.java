@@ -19688,27 +19688,20 @@ public final class InWorldGameplayHarness {
                     && mc.level.getBlockState(origin).is(net.minecraft.world.level.block.Blocks.LECTERN), () -> {}, 8);
             add("amendments-place", () -> AmendmentsFixture.use(mc, origin),
                     () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 7);
-            for (boolean reopen : List.of(false, true)) {
-                String label = reopen ? "amendments-reopen" : "amendments-edit";
-                add(label + "-open", () -> AmendmentsFixture.use(mc, origin),
-                        () -> sessions().isEmpty() && AmendmentsFixture.editor(nativeScreen(), mc), () -> {
-                            if (!reopen) check("amendments-native", mc.player.containerMenu.getType()
-                                    == registryValue("MENU", AmendmentsFixture.MENU));
-                        }, 9);
-                add(label, () -> {
-                    if (!reopen) AmendmentsFixture.type((net.minecraft.client.gui.screens.Screen) nativeScreen(), version);
-                }, () -> AmendmentsFixture.editor(nativeScreen(), mc), () -> capture(label), 7);
-                add(label + "-done", () -> {
-                    var page = (net.minecraft.client.gui.screens.Screen) nativeScreen();
-                    AmendmentsFixture.save(page, (x, y) -> {
-                        mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
-                        mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
-                    });
-                }, () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
-                        () -> {}, 8);
-                add(label + "-verify", () -> server(() -> AmendmentsFixture.saved(player(), serverLevel(), origin, version)),
-                        InWorldGameplayHarness::taskDone, () -> check(reopen ? "amendments-return" : "amendments-server",
-                                Boolean.TRUE.equals(task.join())), 5);
+            for (var edit : AmendmentsFixture.Edit.values()) {
+                add(edit.label, () -> edit.run(mc, origin, page(), version),
+                        () -> sessions().isEmpty() && edit.ready(page(), mc), () -> {
+                    if (edit == AmendmentsFixture.Edit.OPEN)
+                        check("amendments-native", mc.player.containerMenu.getType() == registryValue("MENU", AmendmentsFixture.MENU));
+                    if (edit.capture()) capture(edit.label);
+                }, 9);
+                if (edit.closed()) {
+                    String result = edit == AmendmentsFixture.Edit.SAVE ? "amendments-server"
+                            : edit == AmendmentsFixture.Edit.CLOSE ? "amendments-return" : "amendments-signed";
+                    add(edit.label + "-verify", () -> server(() -> AmendmentsFixture.saved(player(), serverLevel(),
+                            origin, version, edit == AmendmentsFixture.Edit.FINALIZE)),
+                            InWorldGameplayHarness::taskDone, () -> check(result, Boolean.TRUE.equals(task.join())), 5);
+                }
             }
             if (!version.equals("1.20.1")) {
                 add("amendments-lock", () -> server(AmendmentsProbe::locked), InWorldGameplayHarness::taskDone,
