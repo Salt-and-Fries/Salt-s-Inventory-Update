@@ -1511,6 +1511,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(extra)
             required.update(label + "-server" for label in extra)
             required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
+        if scenario in ("corelib", "magnets", "coils"):
+            for panel in (("magnet-basic",) if scenario == "coils" else ("magnet-held", "magnet-advanced")):
+                frames.add(panel + "-scale-3")
+                required.update(panel + "-scale-" + scale + "-visible" for scale in ("2", "3"))
         if scenario == "disenchant":
             if mc.startswith("1."):
                 frames.add("det-auto")

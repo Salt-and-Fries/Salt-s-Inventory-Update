@@ -30593,9 +30593,32 @@ public final class InWorldGameplayHarness {
                         && panel.confirmed(mc.level, origin, mc.player, restore));
                 if (!restore) capture(label + "-changed");
             }, 6);
+            if (filtered) {
+                if (!restore) magnetFilter(label, held, panel);
+                magnetScale(label, panel, restore);
+            }
         }
-        if (filtered) magnetFilter(label, held);
-        else if (!SCENARIO.equals("coils")) adjacentCoil(panel);
+        if (!filtered && !SCENARIO.equals("coils")) adjacentCoil(panel);
+    }
+
+    // Reopen with all six controls changed. Clear the sample, then exercise the
+    // restored toggles and range buttons at the smaller logical viewport.
+    private static void magnetScale(String label, MagnetFixture panel, boolean restored) {
+        int scale = restored ? 2 : 3;
+        String name = label + "-scale-" + scale;
+        add(name, () -> {
+            mc.options.guiScale().set(scale);
+            resizeHudGui();
+        }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+            activeWindow = windowSession(activeSession.sessionId());
+            int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+            check(name + "-visible", x >= 0 && y >= 0 && x + number(activeWindow, "width") <= screen().width
+                    && y + number(activeWindow, "height") <= screen().height && carried() == 0
+                    && panel.confirmed(mc.level, origin, mc.player, restored)
+                    && !currentSession().menu().getSlot(0).hasItem()
+                    && mc.player.getInventory().getItem(9).getCount() == 13);
+            if (!restored) capture(name);
+        }, 8);
     }
 
     private static void adjacentCoil(MagnetFixture first) {
@@ -30622,7 +30645,7 @@ public final class InWorldGameplayHarness {
                         && first.confirmed(mc.level, origin, mc.player, true) && sessions().size() == 2), 5);
     }
 
-    private static void magnetFilter(String label, boolean held) {
+    private static void magnetFilter(String label, boolean held, MagnetFixture panel) {
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             server(() -> {
@@ -30661,11 +30684,13 @@ public final class InWorldGameplayHarness {
             activeWindow = windowSession(activeSession.sessionId());
             capture(label + "-reopened");
         }, 10);
-        add(label + "-sync-filter", () -> server(() -> serverMenu().getSlot(0).getItem().is(Items.DIRT)
+        add(label + "-sync-filter", () -> server(() -> panel.confirmed(serverLevel(), origin, player(), false)
+                && serverMenu().getSlot(0).getItem().is(Items.DIRT)
                 && serverMenu().getSlot(0).getItem().getCount() == 1 && serverMenu().getCarried().isEmpty()
                 && (!held || com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()))
                 && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-persisted", Boolean.TRUE.equals(task.join()) && carried() == 0
+                        && panel.confirmed(mc.level, origin, mc.player, false)
                         && (!held || com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player))
                         && mc.player.getInventory().getItem(9).getCount() == 13), 5);
         add(label + "-clear", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()

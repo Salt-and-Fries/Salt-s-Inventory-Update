@@ -3052,11 +3052,11 @@ final class NativeReference {
                     () -> panel.confirmed(mc.level, origin, mc.player, restore), 6, () -> {
                 if (!restore) capture(action, id);
             }));
+            if (filtered && !restore) magnetFilter(label, id, held, panel);
         }
-        if (filtered) magnetFilter(label, id, held);
     }
 
-    private void magnetFilter(String name, String id, boolean held) {
+    private void magnetFilter(String name, String id, boolean held, MagnetFixture panel) {
         steps.add(new Step(name + "-sample", () -> server(p -> {
             p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:dirt"), 13));
             p.containerMenu.broadcastFullState();
@@ -3079,8 +3079,10 @@ final class NativeReference {
                 && view.getMenu() == mc.player.containerMenu && view.getMenu().getSlot(0).getItem().is(Items.DIRT)
                 && view.getMenu().getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 13, 10, () -> {
             if (held) mc.options.keyShift.setDown(false);
+            require(panel.confirmed(mc.level, origin, mc.player, false), "Magnet settings lost on reopen");
             capture(name + "-reopened", id);
-            server(p -> require(p.containerMenu.getSlot(0).getItem().is(Items.DIRT)
+            server(p -> require(panel.confirmed(Client.level(p), origin, p, false)
+                    && p.containerMenu.getSlot(0).getItem().is(Items.DIRT)
                     && p.containerMenu.getSlot(0).getItem().getCount() == 1
                     && p.getInventory().getItem(9).getCount() == 13, "Filter lost after reopen"));
         }));
