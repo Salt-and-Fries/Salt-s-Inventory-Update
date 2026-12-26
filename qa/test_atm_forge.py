@@ -276,6 +276,12 @@ class ForgeFixtureTests(unittest.TestCase):
             with self.subTest(version=version), patch.object(client.pack, "download"):
                 self.assertIn("mobile-" + version, client.PROFILES)
                 self.assertIn("mobile-" + version, reference.PROFILES)
+                self.assertEqual("mobileslot-" + version in reference.PROFILES, version.startswith("26."))
+                self.assertNotIn("mobileslot-" + version, client.PROFILES)
+                if version.startswith("26."):
+                    self.assertEqual(reference.blocks("mobile", version), reference.blocks("mobileslot", version))
+                    self.assertEqual("sophisticatedstorageinmotion:moving_storage",
+                                     reference.MOBILE_MENUS["llama-barrel-carpeted"])
                 _, mods, _ = tanks.stage(version, self.directory, mobile=True)
                 self.assertEqual(set(mods), {"sophisticatedcore", "sophisticatedstorage", "sophisticatedstorageinmotion"})
                 frames, checks = tanks.mobile_evidence(version)

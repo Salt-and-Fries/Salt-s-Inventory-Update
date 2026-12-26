@@ -363,10 +363,10 @@ final class NativeReference {
         if (plan.scenario.equals("derivatives")) derivatives();
         if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
-        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
+        if (plan.scenario.equals("tanks") || plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
-                if (plan.scenario.equals("mobile") && plan.blocks.containsKey("sophisticated-netherite-tank"))
+                if (plan.scenario.startsWith("mobile") && plan.blocks.containsKey("sophisticated-netherite-tank"))
                     p.getInventory().setItem(10, new ItemStack(Client.item("sophisticatedstorage:advanced_pump_upgrade")));
                 p.inventoryMenu.broadcastChanges();
             }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
@@ -502,7 +502,7 @@ final class NativeReference {
         if (plan.scenario.equals("aeflux")) for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
-        if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
+        if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
@@ -9112,6 +9112,7 @@ final class NativeReference {
     private final class MobileReference {
         private static final String CART = "sophisticatedstorageinmotion:storage_minecart";
         private static final String DONKEY = "minecraft:donkey";
+        private static final String LLAMA = "minecraft:llama";
         private static final String PUMP = "sophisticatedstorage:advanced_pump_upgrade";
         private final boolean mounted = plan.scenario.startsWith("mounted");
         private int vehicleId;
@@ -9138,6 +9139,7 @@ final class NativeReference {
             if (hasTank) horse("horse-tank", "tank", "MovingTankEntityContainerMenu");
             horse("horse-barrel", "barrel", "MovingStorageContainerMenu");
             horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu");
+            if (plan.minecraft.startsWith("26.")) horse("llama-barrel", "barrel", "MovingStorageContainerMenu");
         }
 
         private void vehicle(String name, String storage, String menuName) {
@@ -9163,27 +9165,58 @@ final class NativeReference {
             steps.add(new Step("interact-" + name, () -> {
                 if (riding) mc.player.sendOpenInventory();
                 else Client.interact(mc, mc.level.getEntity(vehicleId));
-            }, () -> showing(menuName), 12, () -> capture(name, riding ? DONKEY : CART)));
+            }, () -> showing(menuName), 12, () -> capture(name, !riding ? CART :
+                    kind == MovingStorageFixture.Vehicle.LLAMA ? LLAMA : DONKEY)));
         }
 
         private void horse(String name, String item, String menuName) {
             vehicle(name, item, menuName);
-            steps.add(new Step(name + "-pickup", () -> {
-                var source = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.SADDLE))
-                        .findFirst().orElseThrow();
-                Client.click(containerScreen(), source);
-            }, () -> mc.player.containerMenu.getCarried().is(Items.SADDLE), 5, () -> {}));
-            steps.add(new Step(name + "-saddle", () -> Client.click(containerScreen(),
-                    MovingStorageFixture.equipmentSlot(mc.player.containerMenu)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty()
-                            && MovingStorageFixture.equipmentSlot(mc.player.containerMenu).getItem().is(Items.SADDLE),
-                    8, () -> capture(name + "-saddled", DONKEY)));
+            var kind = MovingStorageFixture.Vehicle.forProbe(name);
+            boolean llama = kind == MovingStorageFixture.Vehicle.LLAMA;
+            if (!llama && plan.minecraft.startsWith("26.") && plan.scenario.equals("mobile")) {
+                saddleInWorld(name, menuName);
+            } else {
+                steps.add(new Step(name + "-pickup", () -> {
+                    var source = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(kind.equipment(Client::item)))
+                            .findFirst().orElseThrow();
+                    Client.click(containerScreen(), source);
+                }, () -> mc.player.containerMenu.getCarried().is(kind.equipment(Client::item)), 5, () -> {}));
+                steps.add(new Step(name + (llama ? "-carpet" : "-saddle"), () -> Client.click(containerScreen(),
+                        MovingStorageFixture.equipmentSlot(mc.player.containerMenu)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && MovingStorageFixture.equipmentSlot(mc.player.containerMenu).getItem().is(kind.equipment(Client::item)),
+                        8, () -> capture(name + (llama ? "-carpeted" : "-saddled"), llama ? LLAMA : DONKEY)));
+            }
             steps.add(new Step(name + "-verify", () -> server(p ->
-                    require(MovingStorageFixture.equipmentSlot(p.containerMenu).getItem().is(Items.SADDLE)
-                            && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(10).isEmpty(),
-                            "Missing server equipment for " + name)), () -> true, 3, () -> {}));
+                    require(MovingStorageFixture.equipmentSlot(p.containerMenu).getItem().is(kind.equipment(Client::item))
+                            && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(10).isEmpty()
+                            && p.getMainHandItem().isEmpty(), "Missing server equipment for " + name)), () -> true, 3, () -> {}));
             close(name, false);
             remove(name);
+        }
+
+        // On the published 26.x jars, slot.mayPlace casts the slot to the horse and crashes.
+        // Keep that exact click in mobileslot. Here, use the same saddle on the animal and ride again.
+        private void saddleInWorld(String name, String menuName) {
+            close(name + "-before-saddle", false);
+            steps.add(new Step(name + "-dismount", () -> server(p -> {
+                var saddle = p.getInventory().getItem(10);
+                require(saddle.is(Items.SADDLE) && saddle.getCount() == 1 && p.getMainHandItem().isEmpty(),
+                        "Unexpected saddle stock at " + name);
+                p.stopRiding();
+                p.getInventory().setItem(10, ItemStack.EMPTY);
+                p.setItemInHand(InteractionHand.MAIN_HAND, saddle);
+                p.inventoryMenu.broadcastChanges();
+            }), () -> mc.player.getVehicle() == null && mc.player.getMainHandItem().is(Items.SADDLE)
+                    && mc.player.getInventory().getItem(10).isEmpty(), 8, () -> {}));
+            steps.add(new Step(name + "-world-saddle", () -> Client.interact(mc, mc.level.getEntity(vehicleId)),
+                    () -> mc.player.getVehicle() == null && mc.player.getMainHandItem().isEmpty()
+                            && Boolean.TRUE.equals(read(mc.level.getEntity(vehicleId), "isSaddled")), 8, () -> {}));
+            steps.add(new Step(name + "-remount", () -> Client.interact(mc, mc.level.getEntity(vehicleId)),
+                    () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == vehicleId, 8, () -> {}));
+            steps.add(new Step(name + "-reopen", () -> mc.player.sendOpenInventory(),
+                    () -> showing(menuName) && MovingStorageFixture.equipmentSlot(mc.player.containerMenu).getItem().is(Items.SADDLE),
+                    8, () -> capture(name + "-saddled", DONKEY)));
         }
 
         private boolean showing(String name) {

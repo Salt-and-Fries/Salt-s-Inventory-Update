@@ -15,6 +15,8 @@ PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
+# Explicit reproduction of the upstream 26.x saddle-slot crash, separate from the in-world equip route.
+PROFILES += ("mobileslot-26.1.2", "mobileslot-26.2", "mobileslot-26.3")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
@@ -26,6 +28,7 @@ MOBILE_MENUS = {
        for suffix in ("", "-loaded", "-settings", "-returned")},
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}"
        for label, menu in tanks.RIDING.items() for suffix in ("", "-saddled")},
+    **dict.fromkeys(("llama-barrel", "llama-barrel-carpeted"), "sophisticatedstorageinmotion:moving_storage"),
 }
 MOUNTED_MENUS = {
     label.replace("moving-", "mounted-"): menu.replace("sophisticatedstorageinmotion:moving_",
@@ -284,7 +287,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "decoration":
         return {"sophisticated-decoration": "sophisticatedstorage:decoration_table",
                 **{name: data[0] for name, data in tanks.BARRELS.items()}}
-    if scenario == "mobile":
+    if scenario in ("mobile", "mobileslot"):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
@@ -1652,8 +1655,10 @@ def verify(plan, expected, output):
         # Both tank tiers also work on targets without In Motion.
         for name in tanks.FRAMES:
             required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
-    elif plan["scenario"] == "mobile":
+    elif plan["scenario"] in ("mobile", "mobileslot"):
         for name, menu in MOBILE_MENUS.items():
+            if name.startswith("llama-") and not plan["minecraft"].startswith("26."):
+                continue
             if plan["minecraft"] == "1.21.11" and menu in ("sophisticatedstorage:tank", "sophisticatedstorageinmotion:moving_tank"):
                 continue
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
@@ -2506,8 +2511,9 @@ def verify(plan, expected, output):
             source = "sophisticatedstorage:netherite_tank" if label in tanks.PUMP_FRAMES else "sophisticatedstorage:tank"
             if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != source:
                 raise RuntimeError("Wrong stationary tank menu for " + label)
-        if plan["scenario"] == "mobile" and label in MOBILE_MENUS:
+        if plan["scenario"] in ("mobile", "mobileslot") and label in MOBILE_MENUS:
             source = ("minecraft:donkey" if label.startswith("horse-")
+                      else "minecraft:llama" if label.startswith("llama-")
                       else "sophisticatedstorageinmotion:storage_minecart" if label.startswith("moving-")
                       else "sophisticatedstorage:netherite_tank")
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
@@ -2686,7 +2692,7 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
                "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    mc, fixture, expected = client.prepare(profile, directory, reference=True)
+    mc, fixture, expected = client.prepare(profile.replace("mobileslot-", "mobile-"), directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)
