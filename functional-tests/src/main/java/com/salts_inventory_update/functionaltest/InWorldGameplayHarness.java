@@ -5691,8 +5691,21 @@ public final class InWorldGameplayHarness {
             for (int left = (int) call(AdvancedAeProbe.content(), "getGuiLeft") + 15; left < x + width; left += 3) {
                 if (surface.hitRole(x, y, width, height, left, top)
                         != com.salts_inventory_update.api.client.desktop.DesktopHitRole.MOVE) continue;
+                if (call(screen(), "windowAt", (double) left, (double) top) != activeWindow
+                        || call(screen(), "slotAt", (double) left, (double) top) != null
+                        || call(screen(), "surfaceControlAt", activeWindow, (double) left, (double) top) != null) continue;
+                hudPointerAt(left, top);
                 mouse("mouseClicked", left, top, left(), 0, 0);
-                check(label + "-title", field(screen(), "movingWindow") == activeWindow);
+                boolean moving = field(screen(), "movingWindow") == activeWindow;
+                check(label + "-title", moving);
+                if (!moving) {
+                    mouse("mouseReleased", left, top, left(), 0, 0);
+                    throw new IllegalStateException("Title press ignored at " + left + "," + top + " on " + x + "," + y
+                            + " locked=" + field(activeWindow, "locked") + " external=" + call(screen(), "externallyPresented")
+                            + " camera=" + field(screen(), "cameraControl") + " capture=" + field(screen(), "apiPointerCaptureWindow")
+                            + " control=" + field(screen(), "pressedControl"));
+                }
+                hudPointerAt(left + 42, top + 14);
                 mouse("mouseDragged", left + 42, top + 14, left(), 42, 14);
                 mouse("mouseReleased", left + 42, top + 14, left(), 0, 0);
                 return;
@@ -5702,8 +5715,37 @@ public final class InWorldGameplayHarness {
 
         static void terminals() {
             if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2")) return;
+            terminalRound(false);
+            add("table-ae-enable", () -> CraftingTerminalFixture.providers(VERSION, true), () -> true, () -> {}, 3);
+            terminalRound(true);
+            add("table-ae-restore", () -> CraftingTerminalFixture.providers(VERSION, false), () -> true, () -> {}, 3);
+        }
+
+        private static void terminalTweaks(CraftingTerminalFixture terminal, String label) {
+            add(label + "-seed", () -> server(() -> {
+                var menu = serverMenu();
+                CraftingTweakFixture.seed(menu, terminal.grid(menu));
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(terminal.grid(currentSession().menu())).getItem().getCount() == 7,
+                    () -> {}, 8);
+            for (var action : CraftingTweakFixture.values()) {
+                String name = label + "-" + action.name().toLowerCase(java.util.Locale.ROOT);
+                verify(name, () -> {
+                    var menu = currentSession().menu();
+                    var slot = menu.getSlot(terminal.grid(menu));
+                    var content = AdvancedAeProbe.content();
+                    int x = (int) call(content, "getGuiLeft") + slot.x - 11;
+                    int y = (int) call(content, "getGuiTop") + slot.y + 8 + action.row * 18;
+                    check(name + "-hit", call(screen(), "slotAt", (double) x, (double) y) == null);
+                    hudPointerAt(x, y);
+                    clickAt(x, y);
+                }, (menu, owner) -> action.matches(menu, owner, terminal.grid(menu)), true);
+            }
+        }
+
+        private static void terminalRound(boolean enabled) {
             for (var terminal : CraftingTerminalFixture.values()) {
-                String label = terminal.label;
+                String label = terminal.label + (enabled ? "-enabled" : "");
                 int[] start = new int[1];
                 add(label + "-prepare", () -> server(() -> {
                     terminal.prepare(mc.getSingleplayerServer(), player(), origin, VERSION, AeNetworkProbe::item);
@@ -5717,7 +5759,7 @@ public final class InWorldGameplayHarness {
                     var widgets = content.children().stream()
                             .filter(child -> child.getClass().getName().startsWith("net.blay09.mods.craftingtweaks.")).toList();
                     record(label + "-provider", "INFO", "grid=" + slot + " widgets=" + widgets.size());
-                    check(label + "-default", widgets.isEmpty());
+                    if (!enabled) check(label + "-default", widgets.isEmpty());
                     check(label + "-grid", slot == (terminal == CraftingTerminalFixture.WIRED ? 41 : 2)
                             && content.getClass().getName().equals("appeng.client.gui.me.items.CraftingTermScreen"));
                     start[0] = number(activeWindow, "x");
@@ -5727,8 +5769,11 @@ public final class InWorldGameplayHarness {
                             check(label + "-moved", Math.abs(number(activeWindow, "x") - start[0]) >= 20);
                             capture(label);
                         }, 8);
-                terminalArrow(terminal, false);
-                if (terminal == CraftingTerminalFixture.WIRELESS) terminalArrow(terminal, true);
+                if (enabled) terminalTweaks(terminal, label);
+                else {
+                    terminalArrow(terminal, false);
+                    if (terminal == CraftingTerminalFixture.WIRELESS) terminalArrow(terminal, true);
+                }
                 add(label + "-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty(), () -> check(label + "-closed", carried() == 0
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);

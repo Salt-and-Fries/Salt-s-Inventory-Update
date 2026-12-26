@@ -181,3 +181,25 @@ at `ee58345ec`. The 26.1.2 log no longer reported invalid grid sizes.
 The rotated Advanced frame still exposed a thin strip of the original
 white bevel below the third icon. The revised layout separates the
 three widget rectangles from the adjacent machine body.
+
+The follow-ups passed the same 267 checks and 25 captures on
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898324500)
+at `04f760fc5` and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898154725)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898151573)
+at `df03ab561`. All three `ec-advanced_table-rotate` frames now show the
+buttons fully inside the desktop frame, with a continuous gray area
+below the column. The Advanced Auto frame keeps its vertical offset
+and the Ultimate Auto frame leaves the gauge, memory selectors and
+two outputs clear of the new column.
+
+## Applied Energistics 2
+
+Crafting Tweaks ships two disabled provider definitions for AE2.
+`craftingtweaks/grids/ae2.json` and `ae2_wireless.json` each set
+`enabled` to false. The [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898548179)
+and [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898551797)
+therefore retain the two small native arrows and no extra column.
+The mounted terminal has nine crafting slots starting at index 41,
+the charged wireless item at index 2. Both match the provider files.
+The separate Wireless Terminals add-on opens its own WCTMenu, outside
+the publisher's exact class-name matches.
