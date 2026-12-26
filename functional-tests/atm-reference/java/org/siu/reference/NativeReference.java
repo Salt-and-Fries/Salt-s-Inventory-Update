@@ -6783,7 +6783,15 @@ final class NativeReference {
         }
     }
 
+    private void energySelect(String name, int index) {
+        steps.add(new Step(name + "-select-" + index, () -> Client.click(containerScreen(), 102, 22),
+                () -> EnergizedFixture.Crafter.selected(mc.player.containerMenu, index)
+                        && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+    }
+
     private void energyTransfer(String machine, String id) {
+        int patterns = EnergizedFixture.Crafter.patterns(machine);
+        if (patterns > 1) energySelect(machine, 1);
         String name = machine + "-jei";
         steps.add(new Step(name + "-open", () -> NativeJei.show(new ItemStack(Items.EMERALD_BLOCK)),
                 () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
@@ -6793,9 +6801,10 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                         && screen.getMenu() == mc.player.containerMenu && EnergizedFixture.Crafter.emeraldPattern(screen.getMenu()),
                 12, () -> capture(name + "-preview", id)));
-        steps.add(new Step(name + "-server", () -> server(p -> require(EnergizedFixture.Crafter.emeraldPattern(p.containerMenu)
+        steps.add(new Step(name + "-server", () -> server(p -> require(EnergizedFixture.Crafter.transferred(p.containerMenu, patterns)
                 && EnergizedFixture.Crafter.log(p.getInventory().getItem(9)) && p.containerMenu.getCarried().isEmpty(),
-                "JEI changed the player's inventory")), () -> true, 6, () -> {}));
+                "JEI changed the wrong pattern or inventory")), () -> true, 6, () -> {}));
+        for (int i = 2; i <= patterns; i++) energySelect(machine, i % patterns);
     }
 
     private void energyPattern(String name, String id) {

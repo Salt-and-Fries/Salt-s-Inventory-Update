@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -102,6 +103,49 @@ public final class EnergizedFixture {
             return stack.is(Items.OAK_LOG) && stack.getCount() == 1;
         }
 
+        public static int patterns(String machine) {
+            return switch (machine) {
+                case "energy-advanced_auto_crafter" -> 3;
+                case "energy-elite_auto_crafter" -> 7;
+                case "energy-auto_crafter" -> 1;
+                default -> throw new IllegalArgumentException(machine);
+            };
+        }
+
+        public static boolean selected(AbstractContainerMenu menu, int index) {
+            try {
+                if (!menu.getClass().getMethod("getRecipeIndex").invoke(menu).equals(index)) return false;
+                var result = slot(menu, "PatternResultSlot").getItem();
+                if (index != 0) return input(menu).getItem().isEmpty() && result.isEmpty();
+                return log(input(menu).getItem()) && planks(result);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read active EP pattern", error);
+            }
+        }
+
+        // Server screen getters keep their initial value. Read the selected
+        // worker on the actual block, and both sets of backing containers.
+        public static boolean transferred(AbstractContainerMenu menu, int patterns) {
+            if (patterns == 1) return emeraldPattern(menu);
+            try {
+                var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+                if (!block.getClass().getMethod("getCurrentRecipeIndex").invoke(block).equals(1)) return false;
+                var grids = (Container[]) field(menu, "patternSlots");
+                var results = (Container[]) field(menu, "patternResultSlots");
+                if (grids.length != patterns || results.length != patterns || !log(grids[0].getItem(0))
+                        || !planks(results[0].getItem(0)) || !results[1].getItem(0).is(Items.EMERALD_BLOCK)
+                        || results[1].getItem(0).getCount() != 1) return false;
+                for (int i = 0; i < 9; i++) {
+                    if (i != 0 && !grids[0].getItem(i).isEmpty()) return false;
+                    var ghost = grids[1].getItem(i);
+                    if (!ghost.is(Items.EMERALD) || ghost.getCount() != 1) return false;
+                }
+                return true;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read EP server patterns", error);
+            }
+        }
+
         public static boolean emeraldPattern(AbstractContainerMenu menu) {
             var result = slot(menu, "PatternResultSlot").getItem();
             if (!result.is(Items.EMERALD_BLOCK) || result.getCount() != 1) return false;
@@ -114,10 +158,14 @@ public final class EnergizedFixture {
             return cells == 9;
         }
 
+        private static boolean planks(ItemStack stack) {
+            return stack.getCount() == 4 && (stack.is(Items.OAK_PLANKS) || stack.is(Items.SPRUCE_PLANKS));
+        }
+
         public boolean matches(AbstractContainerMenu menu, boolean cycled) {
             if (!log(input(menu).getItem())) return false;
             var result = slot(menu, "PatternResultSlot").getItem();
-            if (result.getCount() != 4 || !(result.is(Items.OAK_PLANKS) || result.is(Items.SPRUCE_PLANKS))) return false;
+            if (!planks(result)) return false;
             if (initial == null && !cycled) initial = result.getItem();
             return (result.getItem() != initial) == cycled;
         }

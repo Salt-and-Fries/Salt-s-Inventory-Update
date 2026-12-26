@@ -9321,7 +9321,16 @@ public final class InWorldGameplayHarness {
                         && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
     }
 
+    private static void addEnergySelect(String name, int index) {
+        add(name + "-select-" + index, () -> clickAt(number(activeWindow, "x")
+                        + (number(activeWindow, "width") - 176) / 2 + 102, number(activeWindow, "y") + 26),
+                () -> EnergizedFixture.Crafter.selected(currentSession().menu(), index) && carried() == 0,
+                () -> {}, 6);
+    }
+
     private static void addEnergyTransfer(String machine) {
+        int patterns = EnergizedFixture.Crafter.patterns(machine);
+        if (patterns > 1) addEnergySelect(machine, 1);
         String name = machine + "-jei";
         var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
         var point = nativeCraftingButton(name, Items.EMERALD_BLOCK, true, action);
@@ -9329,11 +9338,12 @@ public final class InWorldGameplayHarness {
                 () -> !DesktopContainerClient.hasPendingSlotMutations()
                         && EnergizedFixture.Crafter.emeraldPattern(currentSession().menu()),
                 () -> capture(name + "-preview"), 12);
-        add(name + "-authority", () -> server(() -> EnergizedFixture.Crafter.emeraldPattern(serverMenu())
+        add(name + "-authority", () -> server(() -> EnergizedFixture.Crafter.transferred(serverMenu(), patterns)
                 && EnergizedFixture.Crafter.log(player().getInventory().getItem(9))
                 && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
         add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 6);
+        for (int i = 2; i <= patterns; i++) addEnergySelect(machine, i % patterns);
     }
 
     private static void addEnergyPattern(String label) {
