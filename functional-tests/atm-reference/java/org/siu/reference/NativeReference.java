@@ -6279,11 +6279,15 @@ final class NativeReference {
                 var tile = Workbenches.firstTile(mc.player.containerMenu, view);
                 double x = (int) screenField(view, "leftPos") + tile[0];
                 double y = (int) screenField(view, "topPos") + tile[1];
-                if (plan.minecraft.equals("1.20.1"))
-                    Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
-                            .invoke(view, x, y, (double) wheel);
-                else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
-                        .invoke(view, x, y, 0D, (double) wheel);
+                try {
+                    if (plan.minecraft.equals("1.20.1"))
+                        Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
+                                .invoke(view, x, y, (double) wheel);
+                    else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                            .invoke(view, x, y, 0D, (double) wheel);
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException("Cannot scroll the native Sawmill recipes", error);
+                }
             }, () -> wheel < 0 ? Workbenches.firstVisible(containerScreen()) > 0 : Workbenches.firstVisible(containerScreen()) == 0,
                     6, () -> {
                         require(Workbenches.loaded(mc.player.containerMenu), "Scroll changed sawmill input");

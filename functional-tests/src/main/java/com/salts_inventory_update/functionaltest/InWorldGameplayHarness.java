@@ -26580,12 +26580,12 @@ public final class InWorldGameplayHarness {
         add("saw-load", () -> clickSlot(0, left()), () -> carried() == 0 && Workbenches.loaded(currentSession().menu())
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("host-sawmill-recipes"), 10);
         java.util.function.Supplier<Object> view = () -> field(field(activeWindow, "apiState"), "screen");
-        java.util.function.Supplier<int[]> tile = () -> {
+        java.util.function.Supplier<double[]> tile = () -> {
             var menu = currentSession().menu();
             var first = Workbenches.firstTile(menu, view.get());
             var origin = slotPoint(0);
             var input = menu.getSlot(0);
-            return new int[]{origin[0] - input.x - 8 + first[0], origin[1] - input.y - 8 + first[1]};
+            return new double[]{origin[0] - input.x - 8 + first[0], origin[1] - input.y - 8 + first[1]};
         };
         for (int wheel : new int[]{-1, 1}) {
             add(wheel < 0 ? "saw-down" : "saw-up", () -> {
