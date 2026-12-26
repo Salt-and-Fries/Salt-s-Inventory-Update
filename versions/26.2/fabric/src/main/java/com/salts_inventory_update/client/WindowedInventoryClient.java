@@ -180,7 +180,7 @@ public final class WindowedInventoryClient {
     }
 
     private static boolean reserved(Minecraft minecraft, int code, boolean mouse) {
-        return DesktopClientEvents.hasFocusListeners() && minecraft.screen instanceof InventoryDesktopScreen desktop
+        return DesktopClientEvents.hasFocusListeners() && minecraft.gui.screen() instanceof InventoryDesktopScreen desktop
             && DesktopClientEvents.reserveMouseFocus(code, mouse, desktop.mouseFocusItem());
     }
 
