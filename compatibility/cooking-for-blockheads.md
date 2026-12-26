@@ -204,14 +204,143 @@ remains connected to the left side of the oven. In both electrical
 variants the pointer revealed the publisher's energy count. These runs
 used an empty electrical store and normal fuel for the cooking cycle.
 
+## Connected oven transfer
+
+| Minecraft | Original | SIU | Desktop evidence at `65b00b896` |
+| --- | --- | --- | --- |
+| 1.21.1 | [51934182153](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934182153) | [51934179005](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934179005) | 129 checks and 23 frames |
+| 26.1.2 | [51934188548](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934188548) | [51934185479](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934185479) | 121 checks and 23 frames |
+
+The player first crafted two loaves at a table between a counter and
+a coal oven. The baked potato listing then showed the raw potato from
+the counter. Clicking the recipe again produced the publisher's yellow
+**Moved to Oven** message on both clients. The original message appeared
+over the player rows. SIU kept it inside the lower part of the recipe
+pane. These cases had empty cells behind the text.
+
+The server saw the counter empty and exactly one raw potato in the
+neighboring oven. Replacing the table ended its session. Interacting
+with the oven showed the active flame, ingredient and eventual result in
+the same wells as the original. Shift-click delivered a single baked
+potato. Two loaves and two of the three coal remained, with no raw
+potato or carried stack left over.
+
+## Heating unit and charge display
+
+The first cycles at `9a4046f9c` on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934989712)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934996942)
+finished cooking despite a timeout waiting for the gauge. The original
+screen had the same delay. The oven synchronizes burn and cooking times
+through its menu. A change to stored energy marks the block for saving,
+but the client can wait until a slot changes for the next block update.
+
+Compatibility now samples only an open, visible upgraded oven every
+four ticks and sends a four-byte reading when it changes. The receiving
+window checks the session, block and capacity. The mod still owns all
+charging, fuel, recipes, timing and inventory transfers.
+
+| Minecraft | Original | SIU | Desktop evidence at `dbba4a08f` |
+| --- | --- | --- | --- |
+| 1.21.1 | [51936667826](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936667826) | [51936664182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936664182) | 132 checks and 24 frames |
+| 26.1.2 | [51936673993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936673993) | [51936670928](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936670928) | 160 checks and 28 frames |
+
+After the player recovered all three coal, one potato sat idle without
+power. The server then supplied 5,000 units through Balm. In both
+original `kitchen-electric_oven-powered` captures the flame was burning
+but the tooltip still read **0/10000**. The matching SIU captures showed
+the partial red bar and **4760/10000** and **4763/10000**, respectively.
+The test accepts a timely update on the original too. It checks actual
+power consumption on the server and requires a live display on SIU.
+Both clients finished at **4601/10000** on both releases. Shift-click
+returned one baked potato with all three coal, no raw potato and an
+empty cursor. The final client and server charge agreed.
+
+The same revision passed [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936677114)
+with 125 checks and 21 frames and [Fabric 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936680310)
+with 153 checks and 25 frames. Both show the installed unit and empty
+gauge, the active coal oven after reopening and the three carrots
+retained in the last fridge well. The powered cycle is specific to the
+two NeoForge pack releases.
+
+## Sorting and favorites
+
+| Minecraft | Original | SIU | Desktop evidence at `dd17f5131` |
+| --- | --- | --- | --- |
+| 1.21.1 | [51936985221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936985221) | [51936981905](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936981905) | 141 checks and 26 frames |
+| 26.1.2 | [51936991569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936991569) | [51936988395](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936988395) | 133 checks and 26 frames |
+
+Clicking Hunger and then Alt-clicking bread at the table adds a yellow
+star above the loaf. Both the original and SIU show it again when
+opening the Crafting Book. The 1.21.1 book defaults to Name. The 26.1.2
+book remembers Hunger through its server preference. Selecting Name and
+Alt-clicking bread again clears the star and the stored favorite. Each
+change was checked against player data on the server. Neither Alt-click
+selected a recipe, consumed any of the six wheat or placed a stack on
+the cursor. The normal craft and oven transfer still succeeded.
+
+## Release comparisons
+
+The appliance captures from both loaders on all six releases show
+the same bottom-right carrot stack in the double fridge, the utensil
+tray to the left of the active oven and a separate **0/10000** energy
+tooltip to the right of the electric oven. The newer Chicken Sink
+keeps its one-cell gap beside the feed slot. In the Cookie Jar the
+loaded cookie stack sits in the last of the five wells.
+
+The matching-book captures from Forge 1.20.1, Fabric 1.21.1,
+both 1.21.11 loaders, Fabric 26.1.2, both 26.2 loaders and NeoForge
+26.3 show **Crafting Book** with the two held editions visible.
+The adjacent **#NoFilter Edition** captures keep all three sort
+buttons beside the full listing. The cutting board has a right-hand
+recipe button on 1.21.1 and a left-hand button from 1.21.11 onward.
+
+At `aed9194da`, [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935396045)
+passed 93 checks and captured 17 frames. [Fabric 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935399050)
+passed 108 checks and captured 19 frames. Both show the same translated
+**Cooking Table**, **Crafting Book** and **#NoFilter Edition** titles.
+These runs include the two held copies and offhand lock, replacing the
+earlier 26.3 Fabric screenshot that showed a raw translation key.
+The [Forge 1.20.1 refresh](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936683359)
+at `dbba4a08f` passed the same 93 checks with 17 frames.
+
+## Ingredient navigation and recipe history
+
+The 1.21.1 original followed the baked potato in Rabbit Stew to a
+smelting recipe and returned on Backspace. SIU initially stayed on
+the smelting recipe because the desktop sent keys only to focused
+controls. The publisher handles recipe history on the screen itself.
+Kitchen and book templates now pass Backspace through the active
+native screen, which gives the search field first refusal.
+
+At `795626581` the 1.21.1 original [51939636430](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939636430)
+and desktop [51939633363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939633363) (157 checks, 31 frames)
+matched the 26.1.2 pair [51939643301](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939643301)
+and [51939639893](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939639893) (153 checks, 33 frames)
+on the following sequence.
+
+1. Scroll the unfiltered listing one three-item row at a time.
+   Choose Rabbit Stew, advance to the other mushroom and go back.
+2. Click the baked potato and inspect the smelting preview. Type
+   `breadx` in search. Backspace reveals bread without leaving the
+   preview. Clear and defocus search, then press Backspace again.
+3. The captures show the original mushroom and baked potato restored
+   in the stew grid. The server retains the wheat and the cursor is empty.
+
+On 26.1.2 the wheel over the cake recipe's egg also changed and locked
+its variant. The tooltip switched from **Right-Click to unlock item**
+to **Right-Click to lock item** after a right-click in both clients.
+Hover precedes each recipe or arrow click because the publisher reads
+the hovered slot from the last rendered frame. The legacy Forge smoke
+run [51939630239](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939630239) passed 93 checks with 17 frames.
+The extended navigation sequence applies only to the two pack releases.
+
 ## Acceptance limits
 
-This is isolated coverage. Keep the two pack sessions,
-simultaneous kitchens, ingredient variants, favorite and
-sort persistence, recipe history, custom recipes and unusually long lists
-open until exercised. For manual review, open a book next to a connected
+This is isolated coverage. The two full pack sessions, simultaneous
+kitchens, custom recipes and unusually long lists need separate review.
+For manual review, open a book next to a connected
 kitchen, change search and sort, select a recipe with alternatives and
 right-click an ingredient to lock it. Resize and scroll while it stays
-selected. Queue smelting, check the oven and verify output and feedback
-after closing and reopening. Repeat at a higher GUI scale and with
-another player taking ingredients during the selection.
+selected. Queue smelting while the list is full and check that feedback
+remains readable. Repeat at a higher GUI scale and with another player
+taking ingredients during the selection.
