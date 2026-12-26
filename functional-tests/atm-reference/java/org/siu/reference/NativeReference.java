@@ -3977,6 +3977,104 @@ final class NativeReference {
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server did not close " + name))));
     }
 
+    private void glasses(String id) {
+        steps.add(new Step("ap-shell", () -> {}, () -> AutomationFixture.echoed(mc.player, ">"), 7, () -> {}));
+        steps.add(new Step("ap-type", () -> CreativeInput.type(containerScreen(), "siuglasses", true),
+                () -> AutomationFixture.echoed(mc.player, "siuglasses"), 6, () -> {}));
+        for (var part : AutomationFixture.Glasses.values()) {
+            String page = "ap-" + part.name();
+            var item = Client.item(part.item);
+            steps.add(new Step(page, () -> part.select(containerScreen()), () -> part.visible(mc.player.containerMenu),
+                    6, () -> capture(page, id)));
+            steps.add(new Step(part.label + "-pick", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(part.from)),
+                    () -> mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+            steps.add(new Step(part.label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(part.to)),
+                    () -> mc.player.containerMenu.getSlot(part.to).getItem().is(item)
+                            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture(part.label, id)));
+            steps.add(new Step(part.label + "-verify", () -> server(p -> require(
+                    p.containerMenu.getSlot(part.to).getItem().is(item) && p.getInventory().getItem(part.from).isEmpty()
+                            && p.containerMenu.getCarried().isEmpty(), "Unconfirmed " + part.label)), () -> true, 5, () -> {}));
+        }
+        close("ap-glasses-save", false);
+        steps.add(new Step("ap-glasses-sneak-again", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 7, () -> {}));
+        steps.add(new Step("ap-glasses-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && AutomationFixture.Glasses.retained(mc.player, Client::item), 8, () -> {
+            mc.options.keyShift.setDown(false);
+            capture("ap-glasses-reopen", id);
+        }));
+        steps.add(new Step("ap-glasses-saved", () -> server(p -> require(AutomationFixture.Glasses.retained(p, Client::item),
+                "Missing glasses upgrades after reopening")), () -> true, 5, () -> {}));
+    }
+
+    private void peripheralKeyboard() {
+        String computer = "computercraft:computer_normal";
+        Runnable use = () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+        steps.add(new Step("ap-computer-place", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            place(p, computer);
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).is(Client.block(computer)), 8, () -> {}));
+        steps.add(new Step("ap-computer-open", use, () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && AutomationFixture.echoed(mc.player, ">"), 8, () -> {}));
+        steps.add(new Step("ap-computer-type", () -> CreativeInput.type(containerScreen(), "siuqa42", true),
+                () -> AutomationFixture.echoed(mc.player, "siuqa42"), 6, () -> capture("ap-computer", computer)));
+        close("ap-computer", false);
+        var keyboard = Client.item(AutomationFixture.KEYBOARD);
+        steps.add(new Step("ap-keyboard-equip", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(keyboard));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(keyboard), 8, () -> {}));
+        steps.add(new Step("ap-sneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step("ap-bind", use, () -> Client.screen(mc) == null, 7, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step("ap-release", () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
+        steps.add(new Step("ap-keyboard-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("KeyboardScreen")
+                        && mc.player.containerMenu != mc.player.inventoryMenu, 8, () -> {}));
+        steps.add(new Step("ap-keyboard-type", () -> CreativeInput.type(Client.screen(mc), "keys", true), () -> true, 8, () -> {
+            // KeyboardScreen implements MenuAccess directly, outside the container-screen hierarchy.
+            var menu = mc.player.containerMenu;
+            frames.put("ap-keyboard", new Frame(AutomationFixture.KEYBOARD, Client.screen(mc).getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("ap-keyboard");
+        }));
+        close("ap-keyboard", false, () -> CreativeInput.tap(Client.screen(mc), 256, true));
+        steps.add(new Step("ap-review", use, () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && AutomationFixture.echoed(mc.player, "siuqa42keys"), 8, () -> capture("ap-echo", computer)));
+        close("ap-echo", false);
+    }
+
+    private void cardReader(String id) {
+        var card = Client.item(AutomationFixture.CARD);
+        for (int slot : new int[]{0, 1}) {
+            String label = slot == 0 ? "ap-insert" : "ap-bound";
+            steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().is(card), 6, () -> {}));
+            steps.add(new Step(label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(36).getItem().is(card)
+                            && AutomationFixture.owner(mc.level, origin, plan.minecraft, slot == 0 ? null : mc.player.getUUID()),
+                    14, () -> capture(label, id)));
+            steps.add(new Step(label + "-verify", () -> server(p -> require(
+                    AutomationFixture.owner(Client.level(p), origin, plan.minecraft, slot == 0 ? null : p.getUUID())
+                            && p.containerMenu.getSlot(36).getItem().is(card) && p.getInventory().getItem(9 + slot).isEmpty(),
+                    "Wrong manager owner or card at " + label)), () -> true, 5, () -> {}));
+            steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> mc.player.containerMenu.getCarried().is(card), 6, () -> {}));
+            steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && !mc.player.containerMenu.getSlot(36).hasItem()
+                            && AutomationFixture.owner(mc.level, origin, plan.minecraft, null), 7, () -> {
+                if (slot == 1) capture("ap-cleared", id);
+            }));
+        }
+        steps.add(new Step("ap-cleared-server", () -> server(p -> require(
+                AutomationFixture.owner(Client.level(p), origin, plan.minecraft, null)
+                        && p.getInventory().getItem(9).is(card) && p.getInventory().getItem(10).is(card)
+                        && !p.containerMenu.getSlot(36).hasItem(), "Manager retained a card or owner")), () -> true, 5, () -> {}));
+    }
+
     private void chiselScale(int scale) {
         steps.add(new Step("chisel-scale-" + scale, () -> {
             mc.options.guiScale().set(scale);
@@ -4184,6 +4282,7 @@ final class NativeReference {
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
             if (id.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
             if (id.equals(AetherFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.SAMPLE)));
+            if (id.equals(AutomationFixture.GLASSES)) AutomationFixture.Glasses.stock(p, Client::item);
             if (id.equals(RouterFixture.PULLER) || id.equals(RouterFixture.MOD_FILTER))
                 p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
             if (name.equals("carving-tool") || compact) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -4262,6 +4361,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(AutomationFixture.GLASSES)) glasses(id);
         if (name.equals("iaf-bestiary")) {
             for (var turn : MythMachine.Turn.values()) {
                 steps.add(new Step(turn.label, () -> turn.click(containerScreen(), plan.minecraft),
@@ -4553,6 +4653,7 @@ final class NativeReference {
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
+        if (id.equals(AutomationFixture.GLASSES)) peripheralKeyboard();
         if (id.equals("rechiseled:chisel")) {
             chiselKey(id, false);
             if (plan.scenario.equals("chisel") || loaded.containsKey("trinkets")
@@ -8954,6 +9055,7 @@ final class NativeReference {
         if (name.equals("pen-box")) controlBox(id);
         if (name.equals("logic-table")) logicGate(name, id, true);
         if (name.equals("sfm-manager")) managerPages(id);
+        if (name.equals("ap-inventory")) cardReader(id);
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);

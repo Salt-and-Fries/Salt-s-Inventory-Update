@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -8,8 +9,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /** Compare an installed program disk with the empty tunnelled manager. */
@@ -21,6 +25,79 @@ public final class AutomationFixture {
     public static final String NAME = "intake";
 
     private AutomationFixture() {}
+
+    /** The module and peripheral pages reuse the same screen coordinates for different slots. */
+    public enum Glasses {
+        MODULES("ap-module", "advancedperipherals:nightvision_module", 11, 41),
+        PERIPHERALS("ap-speaker", "computercraft:speaker", 12, 36);
+
+        public final String label, item;
+        public final int from, to;
+
+        Glasses(String label, String item, int from, int to) {
+            this.label = label;
+            this.item = item;
+            this.from = from;
+            this.to = to;
+        }
+
+        public void select(Screen screen) {
+            var controls = screen.children().stream()
+                    .filter(child -> child.getClass().getSimpleName().equals("SmartGlassesSettingsSwitch"))
+                    .map(AbstractWidget.class::cast)
+                    .sorted(java.util.Comparator.comparingInt(AbstractWidget::getY)).toList();
+            if (controls.size() != 2) throw new IllegalStateException("Expected both smart glasses tabs");
+            var button = controls.get(this == MODULES ? 1 : 0);
+            HostedInput.click(screen, "1.21.1", button.getX() + button.getWidth() / 2.0,
+                    button.getY() + button.getHeight() / 2.0);
+        }
+
+        public boolean visible(AbstractContainerMenu menu) {
+            return menu.slots.size() == 83 && menu.getSlot(to).isActive()
+                    && !menu.getSlot(this == MODULES ? PERIPHERALS.to : MODULES.to).isActive();
+        }
+
+        public static void stock(ServerPlayer player, Function<String, Item> items) {
+            for (var accessory : values()) player.getInventory().setItem(accessory.from, new ItemStack(items.apply(accessory.item)));
+        }
+
+        public static boolean retained(Player player, Function<String, Item> items) {
+            var menu = player.containerMenu;
+            if (menu.slots.size() != 83 || !menu.getCarried().isEmpty() || !player.getMainHandItem().is(items.apply(GLASSES)))
+                return false;
+            for (var accessory : values()) {
+                var moved = menu.getSlot(accessory.to).getItem();
+                if (!moved.is(items.apply(accessory.item)) || moved.getCount() != 1
+                        || !player.getInventory().getItem(accessory.from).isEmpty()) return false;
+            }
+            return true;
+        }
+    }
+
+    public static boolean echoed(Player player, String text) {
+        var menu = player.containerMenu;
+        if (menu == player.inventoryMenu) return false;
+        try {
+            var terminal = menu.getClass().getMethod("getTerminal").invoke(menu);
+            var read = terminal.getClass().getMethod("getLine", int.class);
+            int height = (int) terminal.getClass().getMethod("getHeight").invoke(terminal);
+            for (int y = 0; y < height; y++) if (read.invoke(terminal, y).toString().contains(text)) return true;
+            return false;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect CC keyboard echo", error);
+        }
+    }
+
+    public static boolean owner(Level level, BlockPos pos, String version, UUID expected) {
+        var manager = level.getBlockEntity(pos);
+        if (manager == null) return false;
+        try {
+            String accessor = version.equals("1.20.1") ? "getOwner" : "getOwnerUUID";
+            return java.util.Objects.equals(manager.getClass().getMethod(accessor).invoke(manager), expected);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read Inventory Manager ownership", error);
+        }
+    }
 
     public enum Page {
         LOGS("logs", "LogsScreen"), EXAMPLES("examples", "ExamplesScreen"), EDIT("edit", "SFMTextEditScreenV");
@@ -83,7 +160,14 @@ public final class AutomationFixture {
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
         var storage = level.getBlockEntity(pos);
-        if (label.equals("ap-inventory")) player.getInventory().setItem(9, new ItemStack(items.apply(CARD)));
+        if (label.equals("ap-inventory")) {
+            player.getInventory().setItem(9, new ItemStack(items.apply(CARD)));
+            // Let the published item bind the second card using the current player's real profile.
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(CARD)));
+            player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+            player.getInventory().setItem(10, player.getMainHandItem());
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
         if (label.equals("sfm-manager")) {
             var disk = items.apply("sfm:disk");
             var manager = (Container) storage;

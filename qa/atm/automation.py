@@ -12,6 +12,9 @@ PAGES = {
 }
 INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
+CARD_STATES = ("ap-insert", "ap-bound", "ap-cleared")
+GLASSES_STATES = ("ap-MODULES", "ap-PERIPHERALS", "ap-module", "ap-speaker", "ap-glasses-reopen")
+KEYBOARD_STATES = ("ap-computer", "ap-keyboard", "ap-echo")
 
 FORGE = [
     {"project": 306935, "file": 8370236, "path": "mods/Super Factory Manager (SFM)-MC1.20.1-4.34.0.jar",
@@ -36,7 +39,11 @@ def items(mc):
 
 
 def menu(label):
-    return GLASSES if label == "ap-glasses" else INVENTORY if label == "ap-inventory" else MANAGER
+    if label == "ap-glasses" or label in GLASSES_STATES:
+        return GLASSES
+    if label in KEYBOARD_STATES:
+        return "advancedperipherals:keyboard_container" if label == "ap-keyboard" else "computercraft:computer"
+    return INVENTORY if label == "ap-inventory" or label in CARD_STATES else MANAGER
 
 
 def stage(mc, game):

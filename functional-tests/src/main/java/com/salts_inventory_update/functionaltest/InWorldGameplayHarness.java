@@ -7785,11 +7785,35 @@ public final class InWorldGameplayHarness {
             add("ap-return", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
                             && player().getInventory().getItem(9).is(stack(AutomationFixture.CARD).getItem())),
                     InWorldGameplayHarness::taskDone, () -> check("ap-restored", Boolean.TRUE.equals(task.join())), 4);
+            var card = stack(AutomationFixture.CARD).getItem();
+            String version = VersionInfo.MINECRAFT_VERSION;
+            Runnable boundCard = () -> {
+                var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            add("ap-bound-pick", boundCard, () -> carried() == 1, () -> {}, 6);
+            add("ap-bound", () -> clickSlot(slot, left()), () -> carried() == 0
+                    && activeSession.menu().getSlot(slot).getItem().is(card)
+                    && AutomationFixture.owner(mc.level, origin, version, mc.player.getUUID()),
+                    () -> capture("ap-bound"), 14);
+            add("ap-owner", () -> server(() -> serverMenu().getSlot(slot).getItem().is(card)
+                            && player().getInventory().getItem(10).isEmpty()
+                            && AutomationFixture.owner(serverLevel(), origin, version, player().getUUID())),
+                    InWorldGameplayHarness::taskDone, () -> check("ap-owner-server", Boolean.TRUE.equals(task.join())), 4);
+            add("ap-bound-take", () -> clickSlot(slot, left()), () -> carried() == 1, () -> {}, 6);
+            add("ap-cleared", boundCard, () -> carried() == 0 && !activeSession.menu().getSlot(slot).hasItem()
+                    && AutomationFixture.owner(mc.level, origin, version, null), () -> capture("ap-cleared"), 7);
+            add("ap-clear", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
+                            && player().getInventory().getItem(9).is(card) && player().getInventory().getItem(10).is(card)
+                            && AutomationFixture.owner(serverLevel(), origin, version, null)),
+                    InWorldGameplayHarness::taskDone, () -> check("ap-clear-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
         static void equip(String label, String item) {
             add(label + "-equip", () -> server(() -> {
                 player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack(item));
+                if (item.equals(AutomationFixture.GLASSES))
+                    AutomationFixture.Glasses.stock(player(), id -> stack(id).getItem());
                 player().inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().is(stack(item).getItem()), () -> {}, 6);
@@ -7799,22 +7823,6 @@ public final class InWorldGameplayHarness {
 
         static void use() {
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-        }
-
-        static void tab(String type) {
-            var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
-            var controls = screen.children().stream().filter(child ->
-                    child.getClass().getSimpleName().equals("SmartGlassesSettingsSwitch"))
-                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
-                    .sorted(java.util.Comparator.comparingInt(net.minecraft.client.gui.components.AbstractWidget::getY))
-                    .toList();
-            if (controls.size() != 2) throw new IllegalStateException("Expected both smart glasses tabs");
-            var button = controls.get(type.equals("MODULES") ? 1 : 0);
-            double x = button.getX() + button.getWidth() / 2.0;
-            double y = button.getY() + button.getHeight() / 2.0;
-            call(screen, "mouseMoved", x, y);
-            call(screen, "mouseClicked", x, y, 0);
-            call(screen, "mouseReleased", x, y, 0);
         }
 
         static void glasses() {
@@ -7829,12 +7837,39 @@ public final class InWorldGameplayHarness {
                 check("ap-glasses-echo", sessions().isEmpty() && (boolean)call(mc.player.containerMenu, "isOn"));
                 capture("ap-glasses");
             }, 6);
-            for (String type : List.of("MODULES", "PERIPHERALS")) add("ap-" + type, () -> tab(type),
-                    () -> ((Enum<?>) field(nativeScreen(), "currentType")).name().equals(type),
-                    () -> capture("ap-" + type), 6);
+            for (var part : AutomationFixture.Glasses.values()) {
+                String page = "ap-" + part.name();
+                var item = stack(part.item).getItem();
+                add(page, () -> part.select((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> ((Enum<?>) field(nativeScreen(), "currentType")).name().equals(part.name())
+                                && part.visible(mc.player.containerMenu), () -> capture(page), 6);
+                add(part.label + "-pick", () -> ComputerCraftProbe.click(part.from),
+                        () -> mc.player.containerMenu.getCarried().is(item), () -> {}, 6);
+                add(part.label, () -> ComputerCraftProbe.click(part.to),
+                        () -> mc.player.containerMenu.getSlot(part.to).getItem().is(item)
+                                && mc.player.containerMenu.getCarried().isEmpty(), () -> capture(part.label), 8);
+                add(part.label + "-verify", () -> server(() -> player().containerMenu.getSlot(part.to).getItem().is(item)
+                                && player().getInventory().getItem(part.from).isEmpty()
+                                && player().containerMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(part.label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
             add("ap-glasses-close", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> check("ap-glasses-return", sessions().isEmpty()), 6);
+            add("ap-glasses-sneak-again", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(),
+                    () -> {}, 6);
+            add("ap-glasses-reopen", PeripheralProbe::use,
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("SmartGlassesScreen")
+                            && AutomationFixture.Glasses.retained(mc.player, id -> stack(id).getItem()), () -> {
+                mc.options.keyShift.setDown(false);
+                capture("ap-glasses-reopen");
+            }, 8);
+            add("ap-glasses-persist", () -> server(() -> AutomationFixture.Glasses.retained(player(),
+                            id -> stack(id).getItem())), InWorldGameplayHarness::taskDone,
+                    () -> check("ap-glasses-saved", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+            add("ap-glasses-finish", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ap-glasses-released", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
         }
 
         static void keyboard() {

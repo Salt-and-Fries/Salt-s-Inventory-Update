@@ -941,11 +941,23 @@ def verify(plan, expected, output):
         pages = {**automation.PAGES, "sfm-take": automation.SFM}
         required.update(pages)
         sources = automation.blocks(mc) | automation.items(mc) | dict.fromkeys(pages, automation.MANAGER)
+        if "ap-inventory" in sources:
+            required.update(dict.fromkeys(automation.CARD_STATES, automation.AP))
+            sources.update(dict.fromkeys(automation.CARD_STATES, sources["ap-inventory"]))
+        if "ap-glasses" in sources:
+            required.update(dict.fromkeys(automation.GLASSES_STATES, item_screens[sources["ap-glasses"]]))
+            sources.update(dict.fromkeys(automation.GLASSES_STATES, sources["ap-glasses"]))
+            for label in automation.KEYBOARD_STATES:
+                keyboard = label == "ap-keyboard"
+                required[label] = (automation.AP + "client.screens.KeyboardScreen" if keyboard
+                                   else SCREEN_PACKAGES["computercraft"] + "ComputerScreen")
+                sources[label] = "advancedperipherals:keyboard" if keyboard else "computercraft:computer_normal"
         for label, source in sources.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (source, automation.menu(label)):
                 raise RuntimeError(f"Unexpected automation source or menu for {label}: {frame}")
-            if frame["slots"] != (83 if label == "ap-glasses" else 37):
+            slots = {automation.GLASSES: 83, "advancedperipherals:keyboard_container": 0, "computercraft:computer": 9}
+            if frame["slots"] != slots.get(frame["menu"], 37):
                 raise RuntimeError(f"Unexpected automation slot count for {label}: {frame}")
     if plan["scenario"] == "idnet":
         item_screens.update({item: screen for item, (_, screen) in client.idnet.TOOLS.items()})
