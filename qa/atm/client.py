@@ -1296,11 +1296,6 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "invtweaks" in expected:
             required.update({"cc-turtle-player-buttons", "cc-basic-turtle-player-buttons"})
             frames.update({"cc-turtle-occupied", "cc-basic-turtle-occupied"})
-            tray = {"cc-printer-sorted", "cc-printer-emptied"}
-            if mc != "1.20.1":
-                tray.add("cc-printer-stacked")
-            frames.update(tray)
-            required.update(label + "-server" for label in tray)
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
         frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))
@@ -1445,6 +1440,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
                 raise RuntimeError("Missing pack mod " + mod)
+    if scenario == "atm10" or (scenario in ("cc", "ccnext") and "invtweaks" in expected):
+        tray = {"cc-printer-sorted", "cc-printer-emptied"}
+        if mc != "1.20.1":
+            tray.add("cc-printer-stacked")
+        frames.update(tray)
+        required.update(label + "-server" for label in tray)
     if scenario in ("laserio", "dire"):
         required.update(("catalog-sample-cancelled", "catalog-sample-server", "catalog-sample-click"))
         frames.update(("catalog-sample-drag", "catalog-sample-applied"))

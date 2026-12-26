@@ -5548,9 +5548,7 @@ public final class InWorldGameplayHarness {
                         check("cc-printer-produced", Boolean.TRUE.equals(task.join()));
                         capture("cc-printer-complete");
                     }, 7);
-            if (List.of("cc", "ccnext").contains(SCENARIO)
-                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("invtweaks"))
-                paperTray();
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("invtweaks")) paperTray();
             add("cc-printer-take", () -> {
                 var point = slotPoint(7);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
