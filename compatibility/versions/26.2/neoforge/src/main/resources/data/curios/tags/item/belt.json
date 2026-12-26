@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "toolbelt" },
+    { "type": "neoforge:mod_loaded", "modid": "curios" }
+  ],
+  "values": [
+    { "id": "toolbelt:belt", "required": false }
+  ]
+}
+

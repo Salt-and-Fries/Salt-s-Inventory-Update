@@ -293,6 +293,7 @@ final class NativeReference {
             if (CreativeInput.classic(plan.minecraft)) spirits(SpiritFixture.TIMED_TRANSPORTER);
             for (var book : OccultGuide.values()) if (book.present(plan.minecraft)) occultGuide(book);
         }
+        if (plan.scenario.equals("toolbelt")) toolBelt();
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
@@ -1247,6 +1248,43 @@ final class NativeReference {
         steps.add(new Step(label + "-snapshot", () -> {}, () -> fixture.populated(mc.player.containerMenu),
             10, () -> capture(label, "")));
         close(label, false);
+    }
+
+    private void toolBelt() {
+        var belt = Client.item("toolbelt:belt");
+        var tools = List.of(Items.IRON_PICKAXE, Items.IRON_AXE);
+        steps.add(new Step("toolbelt-seed", () -> server(p -> {
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(belt));
+            for (int i = 0; i < tools.size(); i++) p.getInventory().setItem(9 + i, new ItemStack(tools.get(i)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(belt) && mc.player.getInventory().getItem(10).is(Items.IRON_AXE),
+            8, () -> {}));
+        steps.add(new Step("toolbelt-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                && view.getMenu().slots.size() == 38, 10, () -> {}));
+        for (int i = 0; i < tools.size(); i++) {
+            int cell = i;
+            steps.add(new Step("toolbelt-pick-" + i, () -> Client.click(containerScreen(), playerSource(9 + cell)),
+                () -> mc.player.containerMenu.getCarried().is(tools.get(cell)), 6, () -> {}));
+            steps.add(new Step("toolbelt-place-" + i, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cell)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.containerMenu.getSlot(cell).getItem().is(tools.get(cell)), 6, () -> {}));
+        }
+        steps.add(new Step("toolbelt-owner", () -> server(p -> {
+            for (int i = 0; i < tools.size(); i++) require(p.containerMenu.getSlot(i).getItem().is(tools.get(i))
+                && p.getInventory().getItem(9 + i).isEmpty(), "Missing native tool " + i);
+        }), () -> true, 5, () -> capture("toolbelt-storage", "")));
+        close("toolbelt-storage", false);
+        steps.add(new Step("toolbelt-v", () -> net.minecraft.client.KeyMapping.click(
+                com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.v")),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                && view.getMenu().slots.size() == 47, 10, () -> {
+                require(mc.player.getMainHandItem().is(belt) && !mc.player.containerMenu.getSlot(46).hasItem(),
+                    "The independent V slot should be empty");
+                capture("toolbelt-slot", "");
+            }));
+        close("toolbelt-slot", false);
     }
 
     private void satchels(SatchelFixture fixture) {

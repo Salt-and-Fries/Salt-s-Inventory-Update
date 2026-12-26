@@ -11,7 +11,7 @@ from . import createfly, fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
@@ -374,7 +374,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "occnet", "spirits", "boats", "stellarcraft", "tamed", "sticks", "chisel"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "occnet", "toolbelt", "spirits", "boats", "stellarcraft", "tamed", "sticks", "chisel"):
         return {}
     if scenario == "mekdevices":
         return {}
@@ -1538,6 +1538,10 @@ def verify(plan, expected, output):
         required.update(client.PANELS["spirits"].guides(plan["minecraft"]))
         if not plan["minecraft"].startswith("26."):
             required["spirits-timed"] = required["spirits-transporter"]
+    elif plan["scenario"] == "toolbelt":
+        root = "dev.gigaherz.toolbelt."
+        required["toolbelt-storage"] = root + "common.BeltScreen"
+        required["toolbelt-slot"] = root + ("common." if plan["minecraft"] == "1.20.1" else "slot.") + "BeltSlotScreen"
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
@@ -1665,6 +1669,10 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected container for standalone Occultism screen " + label)
         if label.startswith("spirits-") and (frame["menu"], frame["slots"]) != client.PANELS["spirits"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism spirit menu " + label)
+        if label == "toolbelt-storage" and (frame["menu"], frame["slots"]) != ("toolbelt:belt_container", 38):
+            raise RuntimeError("Unexpected Tool Belt storage " + label)
+        if label == "toolbelt-slot" and (frame["menu"], frame["slots"]) != ("toolbelt:belt_slot_container", 47):
+            raise RuntimeError("Unexpected Tool Belt equipment " + label)
         if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):
             raise RuntimeError("Unexpected Occultism terminal " + label)
         if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):

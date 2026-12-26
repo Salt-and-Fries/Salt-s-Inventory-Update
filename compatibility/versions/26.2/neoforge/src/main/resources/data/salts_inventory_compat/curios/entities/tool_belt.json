@@ -1,0 +1,9 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "toolbelt" },
+    { "type": "neoforge:mod_loaded", "modid": "curios" }
+  ],
+  "entities": ["#curios:player_like"],
+  "slots": ["belt"]
+}
+

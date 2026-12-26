@@ -20,7 +20,7 @@ BELTS = {
     "26.3": (10253456, 237168, "52fd0c88269e9e70ecd18c2f31cbe1b94869116d5b0d72069d1569d9ecdcfe47"
                               "c26d4cb914bd3de8af0e9d4901f6358e051b42a74a68f14656c929e9e32758b9"),
 }
-FRAMES = {"toolbelt-native", "toolbelt-storage", "toolbelt-equipped", "toolbelt-radial", "toolbelt-reopened"}
+FRAMES = {"toolbelt-native", "toolbelt-storage", "toolbelt-slot", "toolbelt-equipped", "toolbelt-radial", "toolbelt-reopened"}
 CHECKS = {"toolbelt-curios-coexist", "toolbelt-independent-slot", "toolbelt-two-cells", "toolbelt-lock-both-sides",
           "toolbelt-stored", "toolbelt-source-released", "toolbelt-single-equipment-slot",
           "toolbelt-equipment-owner", "toolbelt-selection", "toolbelt-swap-authority",

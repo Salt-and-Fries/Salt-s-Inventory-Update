@@ -23358,6 +23358,7 @@ public final class InWorldGameplayHarness {
                 activate(SLOT);
                 var slot = (Slot) field(activeSession.menu(), "slotBelt");
                 check("toolbelt-independent-slot", slot.index == 46 && !slot.hasItem() && equipped(mc.player).is(belt()));
+                capture("toolbelt-slot");
             }, 12);
             add("toolbelt-native-slot-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
