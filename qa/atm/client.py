@@ -460,6 +460,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-player-not-locked", "dank-ghost", "dank-server",
                          "dank-frequency-toggle", "dank-frequency-restore", "dank-frequency-type",
                          "dank-frequency-save", "dank-frequency-server",
+                         "dank-live-lock", "dank-disconnected", "dank-reconnected", "dank-reconnected-server",
                          "dank-dock-type", "dank-dock-contents", "dank-dock-server", "dank-dock-close",
                          "dank-extract-9", "dank-return-9", "dank-return-10",
                          "dank-empty-filter", "dank-unlock", "dank-cleared-server"})

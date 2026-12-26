@@ -12872,7 +12872,66 @@ public final class InWorldGameplayHarness {
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
-        if (id.equals(DankFixture.ITEM)) addDankDock();
+        if (id.equals(DankFixture.ITEM)) {
+            addDankRestart();
+            addDankDock();
+        }
+    }
+
+    private static void addDankRestart() {
+        // Keep the ordinary close/release test above. Quit the same save with a live
+        // portable session, then use its only surviving bag for the dock transfers.
+        var folder = new String[1];
+        var owner = new UUID[1];
+        add("dank-before-restart", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && DankFixture.contains(sessions().get(0).menu(), 97) && DankFixture.locked(sessions().get(0).menu())
+                        && PENDING_CAPTURES.get() == 0, () -> {
+                    owner[0] = mc.player.getUUID();
+                    folder[0] = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                            .normalize().getFileName().toString();
+                    activeSession = sessions().get(0);
+                }, 12);
+        add("dank-restart-lock", () -> server(() -> DankFixture.persisted(player(), serverMenu())
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("dank-live-lock", Boolean.TRUE.equals(task.join())), 5);
+        add("dank-disconnect", () -> {
+            if (mc.player == null || mc.getSingleplayerServer() == null || sessions().size() != 1)
+                throw new IllegalStateException("Dank world disconnected early");
+            activeWindow = null;
+            activeSession = null;
+            worldConnected = false;
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+                call(mc.level, "disconnect");
+                call(mc, VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "clearLevel" : "disconnect");
+            } else {
+                call(mc, "disconnectFromWorld", net.minecraft.network.chat.Component.literal("Dank Storage restart"));
+            }
+        }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
+                () -> check("dank-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
+        add("dank-load-save", () -> {
+            Object flows = call(mc, "createWorldOpenFlows");
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                call(flows, "loadLevel", new net.minecraft.client.gui.screens.TitleScreen(), folder[0]);
+            } else {
+                call(flows, "openWorld", folder[0], (Runnable) () -> {
+                    throw new IllegalStateException("Failed to rejoin " + folder[0]);
+                });
+            }
+        }, () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
+                () -> worldConnected = true, 40);
+        add("dank-rejoin", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions, () ->
+                check("dank-reconnected", owner[0].equals(mc.player.getUUID()) && sessions().isEmpty()
+                        && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 15);
+        add("dank-rejoin-verify", () -> server(() -> {
+            var player = player();
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", DankFixture.ITEM);
+            var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player);
+            return ((Map<?, ?>) field(state, "sessions")).isEmpty() && owner[0].equals(player.getUUID())
+                    && player.getMainHandItem().is(item) && player.getInventory().countItem(item) == 1
+                    && player.getInventory().countItem(Items.STONE) == 0 && player.inventoryMenu.getCarried().isEmpty()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player);
+        }), InWorldGameplayHarness::taskDone, () -> check("dank-reconnected-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addDankControls() {
