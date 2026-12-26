@@ -128,31 +128,9 @@ REFINED_TIERS = {
          "b37247bbe3103dea7a8bc5337aa8a2936a52535f15fb0f7babf478de9667d6db9"),
     ),
 }
-PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
-PROFILES += ("lantern-1.21.1-fabric",)
-PROFILES += tuple(f"waystones-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
-PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
-PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming", "cookbook", "kitchen")
-                  for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
-PROFILES += tuple(f"fts-{mc}-fabric" for mc in fts.PROFILES)
-PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
-PROFILES += ("flow-1.20.1-fabric", "tempad-1.20.1-fabric")
-PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
-PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("myths", "tamed")
-                  for mc in ("1.20.1", "1.21.1"))
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("stellaris", "stellarcraft")
-                  for mc in ("1.21.1", "26.1.2"))
-PROFILES += tuple(f"disenchant-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"))
-PROFILES += tuple(f"{profile}-{mc}-fabric" for profile in ("corelib", "disposal", "decor", "cc") for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
-PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
-PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
-PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
-PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
-PROFILES += tuple(f"fly-{mc}-fabric" for mc in createfly.PINS)
-PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric", "miaddons-1.20.1-fabric", "coven-1.21.1-fabric")
+# Both native and desktop Gradle launchers consume these exact choices as well.
+PROFILES = tuple(Path(__file__).with_name("fabric-profiles.txt").read_text(encoding="utf8").splitlines())
+
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",

@@ -66,11 +66,37 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertIsNotNone(scenarios, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])),
                              {p.split("-")[0] for p in profiles}, script)
-            fabric = re.search(
-                rf"loader == 'fabric' && \({variable} \+ '-' \+ mc \+ '-fabric'\) in \[([^\]]+)\]", config)
-            self.assertIsNotNone(fabric, script)
-            self.assertCountEqual(re.findall(r"'([^']+)'", fabric[1]),
-                                  [p for p in profiles if p.endswith("-fabric")], script)
+            catalog = "qa/atm/fabric-profiles.txt"
+            self.assertIn(f"loader == 'fabric' && ({variable} + '-' + mc + '-fabric') in "
+                          f"root.file('{catalog}').readLines('UTF-8')", config, script)
+            profiles_on_disk = (ROOT / catalog).read_text(encoding="utf8").splitlines()
+            self.assertCountEqual(profiles_on_disk, [p for p in profiles if p.endswith("-fabric")], script)
+
+    def test_fabric_catalog_covers_the_publisher_targets(self):
+        from qa.atm import fabric
+        all_versions = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
+        groups = [
+            (fabric.FEATURES, fabric.CONFIG_PORT),
+            (("quarry", "farming", "cookbook", "kitchen", "corelib", "disposal", "decor", "cc",
+              "waystones", "reborn"), all_versions),
+            (("dank",), fabric.dank.FABRIC),
+            (("refined", "rsroutes", "rsaddons", "rstiers", "steps"), fabric.REFINED),
+            (("fts",), fabric.fts.PROFILES),
+            (("amendments",), fabric.amendments.PROFILES),
+            (("uncraft",), fabric.uncraft.FABRIC),
+            (("classicpipes",), fabric.classicpipes.FABRIC),
+            (("myths", "tamed"), ("1.20.1", "1.21.1")),
+            (("stellaris", "stellarcraft"), ("1.21.1", "26.1.2")),
+            (("disenchant",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
+            (("flow", "tempad", "aefabric", "aenet", "powah", "miaddons"), ("1.20.1",)),
+            (("lantern", "oritech", "oriparts", "coven"), ("1.21.1",)),
+            (("rftools",), fabric.MCJTY_API),
+            (("aether",), fabric.aether.FABRIC),
+            (("circuitry",), fabric.circuitry.FABRIC),
+            (("fly",), fabric.createfly.PINS),
+        ]
+        self.assertCountEqual(fabric.PROFILES, [f"{panel}-{mc}-fabric"
+                              for panels, versions in groups for panel in panels for mc in versions])
 
     def test_legacy_mixin_configs_declare_refmaps(self):
         # Legacy Forge is configured even for a packaged client on another
