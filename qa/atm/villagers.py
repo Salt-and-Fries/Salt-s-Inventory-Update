@@ -23,7 +23,7 @@ def blocks(version):
 
 
 def frames(label):
-    states = {"barterer": ("bartered", "retrieved"), "auto_trader": ("next", "previous"), "trader": ("cycle",),
+    states = {"barterer": ("bartered", "retrieved"), "auto_trader": ("next", "previous"), "trader": ("cycle", "ready", "bought"),
               "breeder": ("loaded",), "converter": ("loaded",), "inventory_viewer": ("loaded",)}
     return [label + "-" + state for state in states.get(label.split("-")[1], ())]
 

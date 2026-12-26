@@ -446,7 +446,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             elif villagers.frames(name):
                 required.add(name + "-server")
         required.update(villagers.TRADER + "-" + suffix for suffix in
-                        ("cycle-server", "key-held", "key-server", "text-focus"))
+                        ("cycle-server", "key-held", "key-server", "text-focus", "active-lock", "trade-server"))
         required.add("villager-barterer-rejected")
         required.update(name + "-menu-type" for name in villagers.blocks(mc))
         required.update(villagers.TRADER + "-" + suffix for suffix in

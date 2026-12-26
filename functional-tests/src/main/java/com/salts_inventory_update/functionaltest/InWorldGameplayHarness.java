@@ -11729,6 +11729,37 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> !authority.rerolled(serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-text-focus",
                         Boolean.TRUE.equals(task.join()) && !fixture.rerolled(currentSession().menu())), 5);
+        add(label + "-close-editor", () -> clickWindowControl(anvil[0], "CLOSE"),
+            () -> sessions().size() == 1 && currentSession().menu() instanceof net.minecraft.world.inventory.MerchantMenu,
+            () -> {}, 7);
+        addTankInventory(label);
+        var purchase = new EasyVillagerFixture.Purchase();
+        add(label + "-supply", () -> server(() -> {
+            purchase.supply(player(), serverMenu());
+            return true;
+        }), () -> taskDone() && purchase.stocked(mc.player), () -> {}, 6);
+        add(label + "-first-offer", () -> clickAt(number(activeWindow, "x") + 43, number(activeWindow, "y") + 36),
+            () -> purchase.prepared(currentSession().menu()) && mc.player.getInventory().getItem(9).isEmpty(),
+            () -> capture(label + "-ready"), 8);
+        add(label + "-locked", () -> {
+            fixture.rememberOffers(currentSession().menu());
+            dispatchMovementKey("KEY_C", "PRESS");
+            dispatchMovementKey("KEY_C", "RELEASE");
+        }, () -> purchase.prepared(currentSession().menu()),
+            () -> check(label + "-active-lock", !fixture.rerolled(currentSession().menu())), 6);
+        add(label + "-collect", () -> clickSlot(2, left()),
+            () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-store", () -> pickPlayer(12),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && purchase.stored(mc.player, currentSession().menu()),
+            () -> capture(label + "-bought"), 7);
+        add(label + "-experienced", () -> {
+            dispatchMovementKey("KEY_C", "PRESS");
+            dispatchMovementKey("KEY_C", "RELEASE");
+        }, () -> true, () -> {}, 6);
+        add(label + "-transaction", () -> server(() -> purchase.completed(player(), serverMenu())
+                && player().containerMenu == player().inventoryMenu),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-trade-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void addFarmControls(String label, java.util.function.Supplier<BlockPos> position) {

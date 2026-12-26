@@ -4379,6 +4379,20 @@ final class NativeReference {
                 fixture.rememberOffers(mc.player.containerMenu);
                 Client.click(containerScreen(), 116, 15);
             }, () -> fixture.rerolled(mc.player.containerMenu), 8, () -> capture(name + "-cycle", id)));
+            var purchase = new EasyVillagerFixture.Purchase();
+            steps.add(new Step(name + "-supply", () -> server(p -> purchase.supply(p, p.containerMenu)),
+                () -> purchase.stocked(mc.player), 6, () -> {}));
+            steps.add(new Step(name + "-first-offer", () -> Client.click(containerScreen(), 43, 28),
+                () -> purchase.prepared(mc.player.containerMenu) && mc.player.getInventory().getItem(9).isEmpty(),
+                8, () -> capture(name + "-ready", id)));
+            steps.add(new Step(name + "-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+                () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(6)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && purchase.stored(mc.player, mc.player.containerMenu),
+                7, () -> capture(name + "-bought", id)));
+            steps.add(new Step(name + "-transaction", () -> server(p ->
+                require(purchase.completed(p, p.containerMenu), "Farmer did not record exactly one trade")),
+                () -> true, 6, () -> {}));
         } else if (EasyVillagerFixture.target(name) >= 0) {
             steps.add(new Step(name + "-take", () -> Client.click(containerScreen(),
                     mc.player.containerMenu.getSlot(mc.player.containerMenu.slots.size() - 36)),

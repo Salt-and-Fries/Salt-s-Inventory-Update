@@ -3,6 +3,7 @@ package org.siu.fixture;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Item;
@@ -89,6 +90,52 @@ public final class EasyVillagerFixture {
         var merchant = (MerchantMenu) menu;
         // Rerolls can legitimately select the same offers. Require a fresh list on the wire.
         return !merchant.getOffers().isEmpty() && merchant.getOffers() != offers;
+    }
+
+    /** First offers are randomized. Pay the price the actual novice farmer rolled. */
+    public static final class Purchase {
+        private ItemStack price;
+        private ItemStack reward;
+
+        public void supply(ServerPlayer player, AbstractContainerMenu menu) {
+            var merchant = (MerchantMenu) menu;
+            var offer = merchant.getOffers().get(0);
+            price = offer.getCostA().copy();
+            reward = offer.getResult().copy();
+            if (price.isEmpty() || reward.isEmpty() || !offer.getCostB().isEmpty() || offer.getUses() != 0
+                    || merchant.getTraderXp() != 0 || !player.getInventory().getItem(12).isEmpty())
+                throw new IllegalStateException("Unexpected starting offer or occupied reward slot");
+            player.getInventory().setItem(9, price.copy());
+            player.inventoryMenu.broadcastFullState();
+            menu.broadcastChanges();
+        }
+
+        private static boolean matches(ItemStack actual, ItemStack expected) {
+            return actual.is(expected.getItem()) && actual.getCount() == expected.getCount();
+        }
+
+        public boolean stocked(Player player) {
+            return price != null && matches(player.getInventory().getItem(9), price);
+        }
+
+        public boolean prepared(AbstractContainerMenu menu) {
+            return matches(menu.getSlot(0).getItem(), price) && !menu.getSlot(1).hasItem()
+                && matches(menu.getSlot(2).getItem(), reward);
+        }
+
+        public boolean stored(Player player, AbstractContainerMenu menu) {
+            var inventory = player.getInventory();
+            return matches(inventory.getItem(12), reward) && inventory.countItem(reward.getItem()) == reward.getCount()
+                && inventory.countItem(price.getItem()) == 0 && !menu.getSlot(0).hasItem()
+                && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem();
+        }
+
+        public boolean completed(ServerPlayer player, AbstractContainerMenu menu) {
+            var merchant = (MerchantMenu) menu;
+            return stored(player, menu) && merchant.getTraderXp() > 0
+                && merchant.getOffers().get(0).getUses() == 1 && menu.getCarried().isEmpty()
+                && player.inventoryMenu.getCarried().isEmpty();
+        }
     }
 
     private ItemStack loot;
