@@ -8629,6 +8629,7 @@ final class NativeReference {
         for (int i = 0; i < panel.count(); i++) {
             int index = i;
             String stage = label + "-sample-" + (index + 1);
+            if (i == 18 && panel.hasSecondPage()) interfacePage(panel, 1);
             Runnable inventory = () -> Client.click(containerScreen(), playerSource(9 + index));
             steps.add(new Step(stage + "-pick", inventory,
                     () -> panel.held(mc.player.containerMenu.getCarried(), index), 5, () -> {}));
@@ -8638,7 +8639,11 @@ final class NativeReference {
             if (panel.ghost) steps.add(new Step(stage + "-return", inventory, () ->
                     mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, index), 5, () -> {}));
         }
-        checkPoweredPanel(panel, source, true);
+        if (panel.hasSecondPage()) {
+            checkPoweredPanel(panel, source, true, 1);
+            interfacePage(panel, 0);
+        }
+        checkPoweredPanel(panel, source, true, 0);
         if (!panel.ghost) {
             for (int i = 0; i < panel.count(); i++) {
                 int index = i;
@@ -8648,14 +8653,21 @@ final class NativeReference {
                 steps.add(new Step(stage + "-replace", () -> Client.click(containerScreen(), playerSource(9 + index)),
                         () -> mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, index), 5, () -> {}));
             }
-            checkPoweredPanel(panel, source, false);
+            checkPoweredPanel(panel, source, false, 0);
         }
     }
 
-    private void checkPoweredPanel(AePanelFixture panel, String source, boolean installed) {
-        String phase = panel.label + (installed ? "-loaded" : "-returned");
+    private void interfacePage(AePanelFixture panel, int page) {
+        steps.add(new Step(panel.label + "-select-" + page,
+                () -> ExtendedAeFixture.interfacePage(containerScreen(), page,
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                () -> panel.onPage(mc.player.containerMenu, page), 6, () -> {}));
+    }
+
+    private void checkPoweredPanel(AePanelFixture panel, String source, boolean installed, int page) {
+        String phase = panel.label + (page == 1 ? "-page-two" : installed ? "-loaded" : "-returned");
         steps.add(new Step(phase, () -> server(p -> require(panel.verify(Client.level(p), origin, p,
-                p.containerMenu, p.containerMenu.getCarried(), installed), "Mismatched panel " + phase)),
+                p.containerMenu, p.containerMenu.getCarried(), installed, page), "Mismatched panel " + phase)),
                 () -> pending.isDone(), 6, () -> capture(phase, source)));
     }
 

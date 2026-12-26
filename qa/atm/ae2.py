@@ -253,7 +253,9 @@ def powered_panels(menus):
                   "ae2-ex_pattern_provider", "ae2-ex_drive"):
         if label in menus:
             owners[label + "-loaded"] = label
-            if not label.endswith("_interface"):
+            if label == "ae2-ex_interface":
+                owners[label + "-page-two"] = label
+            elif not label.endswith("_interface"):
                 owners[label + "-returned"] = label
     return owners
 

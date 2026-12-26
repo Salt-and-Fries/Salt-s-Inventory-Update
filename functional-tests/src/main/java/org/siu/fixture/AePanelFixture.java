@@ -18,7 +18,7 @@ public final class AePanelFixture {
     private static final List<Item> SAMPLES = List.of(Items.IRON_INGOT, Items.COPPER_INGOT, Items.DIAMOND,
             Items.REDSTONE, Items.EMERALD, Items.COAL, Items.GOLD_INGOT, Items.IRON_BLOCK, Items.DIRT,
             Items.COBBLESTONE, Items.OAK_LOG, Items.BOOK, Items.WHEAT, Items.GLASS, Items.STICK, Items.BONE,
-            Items.STRING, Items.CLAY_BALL);
+            Items.STRING, Items.CLAY_BALL, Items.LAPIS_LAZULI);
 
     public static AePanelFixture forMenu(String label) {
         return switch (label) {
@@ -41,7 +41,15 @@ public final class AePanelFixture {
         this.label = label;
         this.ghost = ghost;
         this.drive = drive;
-        samples = new ItemStack[ghost ? SAMPLES.size() : drive ? 2 : 1];
+        samples = new ItemStack[ghost ? (hasSecondPage() ? 19 : 18) : drive ? 2 : 1];
+    }
+
+    public boolean hasSecondPage() { return label.equals("ae2-ex_interface"); }
+
+    public boolean onPage(AbstractContainerMenu menu, int page) {
+        return ExtendedAeFixture.page(menu) == page
+                && slot(menu, 17).isActive() == (page == 0)
+                && slot(menu, 18).isActive() == (page == 1);
     }
 
     public int count() { return samples.length; }
@@ -99,7 +107,9 @@ public final class AePanelFixture {
         // pages have different AE semantics, and the player slots can move between releases.
         var type = ghost ? "FakeSlot" : "RestrictedInputSlot";
         var cells = menu.slots.stream().filter(s -> s.getClass().getSimpleName().equals(type)).toList();
-        int target = ghost ? i : drive ? (i == 0 ? 0 : 19) : 17;
+        // Edit the final slot on the second page. It shares screen coordinates
+        // with the clay ball on the first page, so a stale hit target loses data.
+        int target = ghost ? (i == 18 ? 35 : i) : drive ? (i == 0 ? 0 : 19) : 17;
         if (cells.size() <= target) throw new IllegalStateException(label + " only exposed " + cells.size() + " " + type);
         return cells.get(target);
     }
@@ -127,8 +137,9 @@ public final class AePanelFixture {
     }
 
     public boolean verify(ServerLevel level, BlockPos pos, ServerPlayer player, AbstractContainerMenu menu,
-                          ItemStack cursor, boolean installed) {
+                          ItemStack cursor, boolean installed, int page) {
         if (!powered(level, pos) || !cursor.isEmpty()) return false;
+        if (hasSecondPage() && ExtendedAeFixture.page(menu) != page) return false;
         for (int i = 0; i < count(); i++) {
             if (installed) {
                 if (!inserted(menu, i)) return false;

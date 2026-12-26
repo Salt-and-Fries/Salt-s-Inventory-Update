@@ -8316,6 +8316,7 @@ public final class InWorldGameplayHarness {
             for (int i = 0; i < panel.count(); i++) {
                 int index = i;
                 String step = label + "-sample-" + (i + 1);
+                if (i == 18 && panel.hasSecondPage()) interfacePage(panel, 1);
                 add(step + "-pick", () -> pickPlayer(9 + index),
                         () -> !DesktopContainerClient.hasPendingSlotMutations()
                                 && panel.held((ItemStack) field(screen(), "sharedCarried"), index), () -> {}, 4);
@@ -8327,7 +8328,11 @@ public final class InWorldGameplayHarness {
                         () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
                                 && panel.inPack(mc.player, index), () -> {}, 4);
             }
-            checkPoweredPanel(panel, true);
+            if (panel.hasSecondPage()) {
+                checkPoweredPanel(panel, true, 1);
+                interfacePage(panel, 0);
+            }
+            checkPoweredPanel(panel, true, 0);
             if (!panel.ghost) {
                 for (int i = 0; i < panel.count(); i++) {
                     int index = i;
@@ -8338,14 +8343,20 @@ public final class InWorldGameplayHarness {
                     add(step + "-replace", () -> pickPlayer(9 + index), () -> !DesktopContainerClient.hasPendingSlotMutations()
                             && carried() == 0 && panel.inPack(mc.player, index), () -> {}, 4);
                 }
-                checkPoweredPanel(panel, false);
+                checkPoweredPanel(panel, false, 0);
             }
         }
 
-        private static void checkPoweredPanel(AePanelFixture panel, boolean installed) {
-            String phase = panel.label + (installed ? "-loaded" : "-returned");
+        private static void interfacePage(AePanelFixture panel, int page) {
+            add(panel.label + "-select-" + page,
+                    () -> ExtendedAeFixture.interfacePage(content(), page, (x, y) -> clickAt(x, y)),
+                    () -> panel.onPage(currentSession().menu(), page), () -> {}, 6);
+        }
+
+        private static void checkPoweredPanel(AePanelFixture panel, boolean installed, int page) {
+            String phase = panel.label + (page == 1 ? "-page-two" : installed ? "-loaded" : "-returned");
             add(phase, () -> server(() -> panel.verify(serverLevel(), origin, player(), serverMenu(),
-                    player().inventoryMenu.getCarried(), installed)), InWorldGameplayHarness::taskDone, () -> {
+                    player().inventoryMenu.getCarried(), installed, page)), InWorldGameplayHarness::taskDone, () -> {
                 check(phase + "-server", Boolean.TRUE.equals(task.join()));
                 capture(phase);
             }, 6);

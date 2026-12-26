@@ -60,11 +60,21 @@ public final class ExtendedAeFixture {
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
+    public static void interfacePage(Screen screen, int page, BiConsumer<Integer, Integer> click) {
+        try {
+            var arrow = screen.getClass().getDeclaredField(page == 1 ? "nextPage" : "prePage");
+            arrow.setAccessible(true);
+            press((AbstractWidget) arrow.get(screen), click);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Extended Interface page button", failure);
+        }
+    }
+
     public static int page(Object menu) {
         try {
             return (int) menu.getClass().getMethod("getPage").invoke(menu);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing modifier page", failure);
+            throw new IllegalStateException("Missing ExtendedAE page", failure);
         }
     }
 
