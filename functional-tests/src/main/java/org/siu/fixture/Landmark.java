@@ -18,12 +18,14 @@ import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 
 /** Read the actual publisher template through Minecraft, including data fixing.
- * Clone just the block under study so the same player reach works for all three buildings. */
+ * Clone just the block under study so the same player reach works for each building. */
 public enum Landmark {
     HUT("mangrove-hut", "explorify:mangrove_hut/main/01", 3, 28, 9),
     MANOR("old-manor", "structory:harvest/old_manor/old_manor", 28, 12, 25),
     TREASURE("manor-treasure", "structory:harvest/old_manor/old_manor", 11, 3, 23),
-    MANSION("old-mansion", "structory:harvest/old_mansion", 28, 11, 25);
+    MANSION("old-mansion", "structory:harvest/old_mansion", 28, 11, 25),
+    TOWER("nomad-barrel", "structory_towers:nomad_outpost", 1, 1, 1),
+    WARSHIP("ship-lectern", "illagerwarship:illager-warship", 4, 8, 11);
 
     public final String label;
     private final String template;
@@ -35,7 +37,7 @@ public enum Landmark {
         offset = new BlockPos(x, y, z);
     }
 
-    public boolean lectern() { return this != TREASURE; }
+    public boolean lectern() { return this != TREASURE && this != TOWER; }
 
     private static String coord(BlockPos pos) {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
@@ -47,7 +49,14 @@ public enum Landmark {
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
         // MANOR and TREASURE come from the same building. Keep it intact between visits.
-        var anchor = target.offset(-16, this == HUT ? 20 : this == MANSION ? 82 : 58, -16);
+        int height = switch (this) {
+            case HUT -> 20;
+            case MANOR, TREASURE -> 58;
+            case MANSION -> 82;
+            case TOWER -> 112;
+            case WARSHIP -> 146;
+        };
+        var anchor = target.offset(-16, height, -16);
         if (this != TREASURE) command.accept("place template " + template + " " + coord(anchor));
         var source = anchor.offset(offset);
         if (!matches(level, source)) throw new IllegalStateException("Unexpected template block in "

@@ -1762,10 +1762,11 @@ def verify(plan, expected, output):
             cell = report["frames"][label]
             if (cell["block"], cell["menu"]) != ("minecraft:lectern", "minecraft:lectern"):
                 raise RuntimeError("Publisher lectern changed owner " + label)
-        required[client.landmarks.BARREL] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
-        cell = report["frames"][client.landmarks.BARREL]
-        if (cell["block"], cell["menu"], cell["slots"]) != ("minecraft:barrel", "minecraft:generic_9x3", 63):
-            raise RuntimeError("Unexpected Structory treasure barrel")
+        for label in client.landmarks.BARRELS:
+            required[label] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
+            cell = report["frames"][label]
+            if (cell["block"], cell["menu"], cell["slots"]) != ("minecraft:barrel", "minecraft:generic_9x3", 63):
+                raise RuntimeError("Unexpected Structory barrel " + label)
     elif plan["scenario"] == "cataclysm":
         required["ignis-gear"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for label in ("ignis-hud", "ignis-clear"):
