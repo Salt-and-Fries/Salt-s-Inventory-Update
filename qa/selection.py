@@ -63,6 +63,9 @@ def catalog():
                 if focus == "ScaleOnly":
                     args.append("-VisualReport")
                 cases[key] = dict(row, key=key, name=key.split(":")[-1], args=args)
+        elif name == "mouse-tweaks":
+            key = f"{mc}:{loader}:mouse-tweaks-absent"
+            cases[key] = dict(row, key=key, name="mouse-tweaks-absent", args=[*row["args"], "-Absent"])
         elif name == "raised-with-mouse-tweaks":
             for focus in ("Visibility", "Movement"):
                 key = f"{mc}:{loader}:hud-{focus.lower()}"

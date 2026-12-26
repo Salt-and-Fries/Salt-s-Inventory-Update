@@ -37,7 +37,7 @@ PARENT_SCENARIOS = {
     "core": "complete-core", "ae2-drive": "ae2-atlas",
     "spatial-controls": "complete-spatial", "spatial-transitions": "complete-spatial",
     "spatial-scale": "complete-spatial", "hud-visibility": "raised-with-mouse-tweaks",
-    "hud-movement": "raised-with-mouse-tweaks",
+    "hud-movement": "raised-with-mouse-tweaks", "mouse-tweaks-absent": "mouse-tweaks",
 }
 
 

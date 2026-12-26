@@ -50,6 +50,8 @@ For a state or lifecycle change, choose a profile below in the same workflow. Ea
 | --- | --- | --- |
 | gameplay | `26.3:fabric:desktop-lifecycle` | Repeated chest transfers under 150 ms outbound delay, language reloads, scale changes, interrupted drag, dimension round trip, death and respawn |
 | gameplay | `26.3:fabric:desktop-load` | Six filled barrels, repeated GUI exchanges and sorts for at least 210 seconds, stock checks and idle cleanup |
+| packaged | `1.21.1:neoforge:mouse-tweaks` | Released input handling, cursor and item conservation, custom desktop slots and crafting output |
+| packaged | `1.21.1:neoforge:mouse-tweaks-absent` | Packaged Core alone, no optional screen adapter, native pickup, return and Shift transfer to the hotbar |
 | packaged | `26.3:fabric:controller-handoff` | Two simulated Controlify devices, disconnect during a pending action and fresh input after switching |
 | packaged | `multiplayer` | Two real clients and a dedicated 26.3 Fabric server, competing clicks, delayed input, reconnect, death, travel and shared recipe access |
 | packaged | `multiplayer-client-only` | Modded client and server without SIU retain native menu behavior |

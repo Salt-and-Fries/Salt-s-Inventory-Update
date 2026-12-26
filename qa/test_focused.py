@@ -48,6 +48,20 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             focused.from_source(self.cases["26.3:neoforge:controller-mods"])
 
+    def test_mouse_tweaks_optional_profile_uses_absent_launcher(self):
+        present = {name: row for name, row in self.cases.items() if row["name"] == "mouse-tweaks"}
+        self.assertIn("1.20.1:forge:mouse-tweaks", present)
+        self.assertIn("26.3:fabric:mouse-tweaks", present)
+        for selector, row in present.items():
+            with self.subTest(selector=selector):
+                absent = self.cases[selector + "-absent"]
+                self.assertEqual(absent["script"], "functional-tests/scripts/Run-MouseTweaksQa.ps1")
+                self.assertEqual(absent["kinds"], ["core"])
+                self.assertNotIn("-Absent", focused.command(row, "present"))
+                self.assertEqual(focused.command(absent, "missing"), [*focused.command(row, "missing"), "-Absent"])
+                with self.assertRaises(ValueError):
+                    focused.from_source(absent)
+
     def test_complete_core_source_scope_survives_switch(self):
         row = focused.from_source(self.cases["1.20.1:forge:complete-core"])
         self.assertEqual(row["env"]["SIU_QA_FULL_CORE"], "true")
