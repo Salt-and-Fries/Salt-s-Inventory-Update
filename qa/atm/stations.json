@@ -1,0 +1,58 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "1757848",
+      "version_id": "10416097",
+      "filename": "justenoughcraftingtables-fabric-1.20.1-1.0.4.jar",
+      "sha512": "c7dc49edfa0e1abec45ce4bae841cb3526a77ec1aff078d700974dce8cd943b269004cfad10da816cec04733035256132fbc73019c16c2d6a44a7efde9d9af16",
+      "size": 342983,
+      "curseforge": true
+    },
+    "forge": {
+      "project_id": "1757848",
+      "version_id": "10416098",
+      "filename": "justenoughcraftingtables-forge-1.20.1-1.0.4.jar",
+      "sha512": "a871744027dc70a2d911cd8082ccb5a654dd2a26e75b57dcdccd2d885a6a12f9f80f74b7298cffd6e2566f3b9ddc3a5208b32606d8bc524490aa94c70eb0fce7",
+      "size": 340439,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "1757848",
+      "version_id": "10416080",
+      "filename": "justenoughcraftingtables-fabric-1.21.1-1.0.4.jar",
+      "sha512": "19e5ddc41bb3f2fdb8053fa280b92ba19e4eb1ba937c42e53b0b5b64590c7ca09220328b79ded705f61588ea4a1ca988e692a798808de6040c51c640ca4e9ca0",
+      "size": 325962,
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "1757848",
+      "version_id": "10416065",
+      "filename": "justenoughcraftingtables-fabric-26.1.2-1.0.4.jar",
+      "sha512": "ee8d9a9df070781965674e2b26e9a0aad9a5455a1809db568e31557c726b4e58ab6553742902d979eec311790f84181d496d9a0a5b20fead32645289a28f171a",
+      "size": 329002,
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "1757848",
+      "version_id": "10416074",
+      "filename": "justenoughcraftingtables-fabric-26.3-1.0.4.jar",
+      "sha512": "bf5f0affd354ff67e05b2e880c405bf6a2614c9d12d797dc6ff8c02a2a0b5bd5faa90e1bfbf33995ab3faa19a1b722209fcdf1af78b878cffb8b25f08e3266f3",
+      "size": 323208,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "1757848",
+      "version_id": "10416075",
+      "filename": "justenoughcraftingtables-neoforge-26.3-1.0.4.jar",
+      "sha512": "cd50501c0dab48434da1d95b0bea4e339779c49f585c6edeee8b29552ea07226a54c2b634590cdc6bc444a818a0c205a06ca09484a2c78a5c480247ce5c583bc",
+      "size": 310085,
+      "curseforge": true
+    }
+  }
+}

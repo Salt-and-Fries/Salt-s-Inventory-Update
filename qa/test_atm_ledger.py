@@ -87,6 +87,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("amendments",), fabric.amendments.PROFILES),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),
+            (("stations",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
             (("patchouli",), ("1.20.1", "1.21.1", "26.1.2")),
             (("myths", "tamed"), ("1.20.1", "1.21.1")),
             (("stellaris", "stellarcraft"), ("1.21.1", "26.1.2")),
