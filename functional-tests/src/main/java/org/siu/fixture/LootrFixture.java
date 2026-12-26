@@ -1,10 +1,15 @@
 package org.siu.fixture;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -127,6 +132,33 @@ public final class LootrFixture {
             if (first == -1 && !stack.isEmpty()) first = i;
         }
         if (first == -1) throw new IllegalStateException("Loot table was empty");
+    }
+
+    // The two logical sides own different dynamic registry holders. Compare complete
+    // encoded stacks across them and keep ItemStack.matches for changes on a single side.
+    public List<JsonElement> encoded(Level level) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
+        return contents.stream().map(stack -> encode(ops, stack)).toList();
+    }
+
+    private static JsonElement encode(RegistryOps<JsonElement> ops, ItemStack stack) {
+        if (stack.isEmpty()) return JsonNull.INSTANCE;
+        return ItemStack.CODEC.encodeStart(ops, stack).result().orElseThrow(
+                () -> new IllegalStateException("Cannot encode Lootr stack " + stack));
+    }
+
+    public record Book(ItemStack stack, JsonElement data) {}
+
+    /** Exercise the 1.21.1 registry-backed component even when the dungeon rolls no enchanted book. */
+    public static Book fortuneBook(Level level, int rank) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
+        var data = JsonParser.parseString("""
+                {"id":"minecraft:enchanted_book","count":1,
+                 "components":{"minecraft:stored_enchantments":{"levels":{"minecraft:fortune":%d}}}}
+                """.formatted(rank));
+        var stack = ItemStack.CODEC.parse(ops, data).result().orElseThrow(
+                () -> new IllegalStateException("Cannot create a Fortune " + rank + " book"));
+        return new Book(stack, encode(ops, stack));
     }
 
     public int first() { return first; }

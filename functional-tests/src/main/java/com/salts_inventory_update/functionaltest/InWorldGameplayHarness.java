@@ -23338,6 +23338,7 @@ public final class InWorldGameplayHarness {
         private final String name;
         private final String block;
         private final LootrFixture snapshot = new LootrFixture();
+        private final LootrFixture authoritative = new LootrFixture();
         private int playerSlot;
 
         LootrProbe(String kind) {
@@ -23370,10 +23371,27 @@ public final class InWorldGameplayHarness {
         void schedule() {
             addContainer(name, block, 0);
             openers("first", true);
-            add(name + "-authority", () -> server(() -> LootrFixture.ownedBy(player(), serverMenu(), VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone, () -> {
-                check(name + "-menu", Boolean.TRUE.equals(task.join()));
+            if (name.equals("loot-chest") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("loot-book-registry", () -> server(() -> LootrFixture.fortuneBook(serverLevel(), 2)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        var source = (LootrFixture.Book) task.join();
+                        var same = LootrFixture.fortuneBook(mc.level, 2);
+                        var other = LootrFixture.fortuneBook(mc.level, 3);
+                        boolean match = source.data().equals(same.data()) && !source.data().equals(other.data());
+                        record("loot-book-components", match ? "PASS" : "FAIL",
+                                "Fortune II vs III, cross-side ItemStack.matches=" + ItemStack.matches(source.stack(), same.stack()));
+                    }, 3);
+            }
+            add(name + "-authority", () -> server(() -> {
+                var menu = serverMenu();
+                if (!LootrFixture.ownedBy(player(), menu, VersionInfo.MINECRAFT_VERSION))
+                    throw new IllegalStateException("Wrong player-specific container on first open");
+                authoritative.remember(menu);
+                return authoritative.encoded(serverLevel());
+            }), InWorldGameplayHarness::taskDone, () -> {
                 check(name + "-client-marker", LootrFixture.marked(mc.level, origin, mc.player.getUUID()));
                 snapshot.remember(currentSession().menu());
+                check(name + "-menu", snapshot.encoded(mc.level).equals(task.join()));
                 playerSlot = 9;
                 while (playerSlot < 36 && mc.player.inventoryMenu.getSlot(playerSlot).hasItem()) playerSlot++;
                 if (playerSlot == 36) throw new IllegalStateException("Lootr requires an empty player slot");
@@ -23400,8 +23418,8 @@ public final class InWorldGameplayHarness {
                     return "Wrong player-specific container after reopening";
                 if (!player().inventoryMenu.getCarried().isEmpty()) return "Server cursor still occupied";
                 var stored = player().inventoryMenu.getSlot(playerSlot).getItem();
-                if (!snapshot.matches(stored)) return "Player slot " + playerSlot + " has " + stored;
-                return snapshot.mismatch(menu);
+                if (!authoritative.matches(stored)) return "Player slot " + playerSlot + " has " + stored;
+                return authoritative.mismatch(menu);
             }), InWorldGameplayHarness::taskDone, () -> {
                 var mismatch = (String) task.join();
                 record(name + "-persisted", mismatch.isEmpty() ? "PASS" : "FAIL",

@@ -1500,6 +1500,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("fa-select")
                 required.update(("fa-select-server", "fa-deselect-server"))
         required.update(fixture.CHECKS)
+        if scenario == "lootr" and mc == "1.21.1":
+            required.add("loot-book-components")
         if scenario == "mahou" and mc == "1.20.1":
             required.update(("mahou-copy-server", "mahou-copy-client"))
         if scenario == "refurbished":
