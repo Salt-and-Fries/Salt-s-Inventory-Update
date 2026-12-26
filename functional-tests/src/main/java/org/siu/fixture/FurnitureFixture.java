@@ -1,8 +1,12 @@
 package org.siu.fixture;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Real pack block uses. Each block must support pickup and return in the same menu. */
 public enum FurnitureFixture {
@@ -53,6 +57,17 @@ public enum FurnitureFixture {
 
     public static ItemStack sample(String id) {
         return new ItemStack(OVEN.block.equals(id) ? Items.BEEF : Items.DIRT, 32);
+    }
+
+    public static boolean door(Level level, BlockPos pos, boolean open) {
+        return level.getBlockState(pos).getValue(BlockStateProperties.OPEN) == open;
+    }
+
+    public static boolean cabinet(Level level, BlockPos pos, boolean open, boolean emptied) {
+        return door(level, pos, open) && StorageOpeners.count(level, pos) == (open ? 1 : 0)
+                && level.getBlockEntity(pos) instanceof Container container
+                && container.getContainerSize() == 27
+                && (emptied ? container.isEmpty() : DELIGHT.matches(container.getItem(0)));
     }
 
     public boolean matches(ItemStack stack) {

@@ -1,11 +1,9 @@
 package org.siu.fixture;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 
 /** A real storage slot for each of the original machine and storage configurations. */
 public enum StarlightFixture {
@@ -43,16 +41,5 @@ public enum StarlightFixture {
         var sample = held ? cursor : stack;
         if (current.slots.size() != owned + 36 || !sample.is(Items.RAW_IRON) || sample.getCount() != 7
                 || !(held ? stack : cursor).isEmpty()) throw new IllegalStateException("Starlight balance failed " + label);
-    }
-
-    public static int openers(Level level, BlockPos pos) {
-        var crate = level.getBlockEntity(pos);
-        try {
-            var field = crate.getClass().getDeclaredField("openersCounter");
-            field.setAccessible(true);
-            return (int) field.getType().getMethod("getOpenerCount").invoke(field.get(crate));
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot read physical crate opener count", failure);
-        }
     }
 }

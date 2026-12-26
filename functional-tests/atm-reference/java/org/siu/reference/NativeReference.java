@@ -40,6 +40,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.StorageOpeners;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
@@ -1565,6 +1566,15 @@ final class NativeReference {
         close("room-upgrades", false);
     }
 
+    private void enderLid(String name, boolean open) {
+        String label = name + (open ? "-active" : "-shut");
+        steps.add(new Step(label + "-settle", () -> {}, () -> true, 16, () -> {}));
+        steps.add(new Step(label + "-recount", () -> server(p -> {
+            int count = StorageOpeners.count(Client.level(p), origin);
+            require(count == (open ? 1 : 0), label + " unexpected opener count " + count);
+        }), () -> pending.isDone(), 4, () -> require(StorageOpeners.lid(mc.level, origin, open), label + " wrong lid position")));
+    }
+
     private void enderLinks() {
         var pack = EnderLink.PACK.source;
         steps.add(new Step("link-seed", () -> server(p -> EnderLink.seed(p, Client.item(pack))),
@@ -1612,8 +1622,22 @@ final class NativeReference {
                 EnderLink.retune(p, Client.level(p), origin, plan.minecraft);
                 require(route.verified(p, p.containerMenu), "Active chest retained the wrong channel");
             }), () -> pending.isDone() && route.verified(mc.player, mc.player.containerMenu), 8, () -> {}));
+            if (route == EnderLink.VAULT || route.boundLock()) enderLid(label, true);
             close(label, false);
+            if (route == EnderLink.VAULT || route.boundLock()) enderLid(label, false);
         }
+        steps.add(new Step("link-key-equip", () -> server(p -> {
+            Client.level(p).setBlockAndUpdate(origin, Client.block("minecraft:ender_chest").defaultBlockState());
+            EnderLink.equip(p, Client.item("enderthing:key"));
+        }), () -> pending.isDone() && mc.level.getBlockState(origin).is(Client.block("minecraft:ender_chest"))
+                && mc.player.getMainHandItem().is(Client.item("enderthing:key")) && EnderLink.saved(mc.player), 6, () -> {}));
+        steps.add(new Step("link-key-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step("link-key-open", () -> EnderLink.VAULT.use(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && EnderLink.VAULT.verified(mc.player, mc.player.containerMenu), 9, () -> mc.options.keyShift.setDown(false)));
+        enderLid("link-key", true);
+        close("link-key", false);
+        enderLid("link-key", false);
     }
 
     private void supplementaryEditor(SupplementaryEditor editor) {
@@ -7754,7 +7778,7 @@ final class NativeReference {
 
     private void twilightOpeners(String name, boolean open) {
         String stage = name + (open ? "-open" : "-closed");
-        steps.add(new Step(stage + "-lid", () -> {}, () -> UncraftingFixture.lid(mc.level, origin, open), 5, () -> {}));
+        steps.add(new Step(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), 5, () -> {}));
         steps.add(new Step(stage + "-count", () -> server(p -> require(
                 UncraftingFixture.stored(Client.level(p), origin, p, open, plan.minecraft),
                 "Wrong contents or opener count for " + stage)), () -> pending.isDone(), 4, () -> {}));
@@ -7932,6 +7956,13 @@ final class NativeReference {
                 () -> cut[0].paid(mc.player, mc.player.containerMenu), 7, () -> capture("host-sawmill-result", id)));
         steps.add(new Step("saw-verify", () -> server(p -> require(cut[0].paid(p, p.containerMenu),
                 "Sawmill payment does not match the selected recipe")), () -> pending.isDone(), 4, () -> {}));
+    }
+
+    private void storageDelight(String name, boolean open) {
+        String stage = name + (open ? "-door-open" : "-door-closed");
+        steps.add(new Step(stage, () -> server(p -> require(
+                FurnitureFixture.cabinet(Client.level(p), origin, open, false), "Wrong state at " + stage)),
+                () -> pending.isDone() && FurnitureFixture.door(mc.level, origin, open), 4, () -> {}));
     }
 
     private void cabinet(String id) {
@@ -9044,12 +9075,15 @@ final class NativeReference {
                 steps.add(new Step(action + "-server", () -> server(p -> {
                     fixture.check(p.containerMenu, p.containerMenu.getCarried(), held);
                     if (fixture == StarlightFixture.CRATE)
-                        require(StarlightFixture.openers(Client.level(p), origin) == 1, "Crate closed while in use");
+                        require(StorageOpeners.count(Client.level(p), origin) == 1, "Crate closed while in use");
                 }), () -> true, 4, () -> {}));
             }
         }
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
-        if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
+        if (id.equals("ae2:sky_stone_chest")) {
+            skyOpeners(true);
+            chestInteraction(id);
+        }
         if (name.startsWith("furniture-")) {
             var fixture = FurnitureFixture.forLabel(name);
             for (boolean held : new boolean[]{true, false}) {
@@ -9068,6 +9102,7 @@ final class NativeReference {
                 steps.add(new Step("workshop-hold-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
                     () -> fixture.matches(mc.player.getMainHandItem()) && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
             }
+            if (id.startsWith("storagedelight:")) storageDelight(name, true);
         }
         if (name.equals("stash-chest")) new MobileReference().stashChest(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
@@ -9644,8 +9679,10 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
         if (name.equals("sfm-tunnel")) factoryLabel();
         if (UncraftingFixture.storage(name)) twilightOpeners(name, false);
+        if (id.startsWith("storagedelight:")) storageDelight(name, false);
         if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
         if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
             var level = Client.level(p);
@@ -11419,6 +11456,14 @@ final class NativeReference {
                 (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                 () -> containerScreen().getClass().getSimpleName().equals("GuiVacuumInterface")
                         && ExtendedAeFixture.offset(mc.player.containerMenu, 1), 10, () -> capture("ae2-work-return", id)));
+    }
+
+    private void skyOpeners(boolean open) {
+        String stage = "ae2-sky-" + (open ? "open" : "closed");
+        steps.add(new Step(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), 20, () -> {}));
+        steps.add(new Step(stage + "-count", () -> server(p -> require(
+                StorageOpeners.count(Client.level(p), origin) == (open ? 1 : 0),
+                "Unexpected Sky Stone Chest opener count at " + stage)), () -> pending.isDone(), 4, () -> {}));
     }
 
     private void chestInteraction(String id) {

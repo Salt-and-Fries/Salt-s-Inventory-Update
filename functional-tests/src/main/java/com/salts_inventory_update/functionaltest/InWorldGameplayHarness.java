@@ -29,6 +29,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.StorageOpeners;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
@@ -6137,6 +6138,7 @@ public final class InWorldGameplayHarness {
                 }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
             }
             if (fixture == FurnitureFixture.MAILBOX) WorkshopProbe.takeParcel();
+            if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, true);
             if (SCENARIO.equals("decor")) {
                 if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage("decor");
                 if (label.equals(FurnitureFixture.DELIGHT.label)) FurnitureProbe.storage("delight");
@@ -6155,7 +6157,8 @@ public final class InWorldGameplayHarness {
         }
         if (animatedCreate) CreateProbe.openers(label, position, true);
         if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
-        if(label.equals("ae2-sky_stone_chest")) {
+        if (label.equals("ae2-sky_stone_chest")) {
+            AeNetworkProbe.skyOpeners(true);
             var gestures = SCENARIO.equals("atm10") || SCENARIO.equals("atm11") ? new PackMouseProbe() : null;
             if (gestures != null) gestures.wheel();
             add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
@@ -6171,10 +6174,12 @@ public final class InWorldGameplayHarness {
                 !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
             add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("ae2-sky_stone_chest")) AeNetworkProbe.skyOpeners(false);
         if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
                 () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
         if (UncraftingFixture.storage(label)) twilightOpeners(label, false);
+        if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, false);
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
                 InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
@@ -8038,6 +8043,15 @@ public final class InWorldGameplayHarness {
             add("ae2-radio-equip", () -> clickSlot(AeNetworkFixture.booster(currentSession().menu()).index, left()),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && card.matches(currentSession().menu(), item(card.id()), true), () -> {}, 6);
+        }
+
+        static void skyOpeners(boolean open) {
+            String stage = "ae2-sky-" + (open ? "open" : "closed");
+            // Leave time for multiple scheduled recounts even when the animation is already complete.
+            add(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), () -> {}, 20);
+            add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && StorageOpeners.count(serverLevel(), origin) == (open ? 1 : 0)),
+                    InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
         private static boolean wornLocked() {
@@ -11373,6 +11387,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("aenet")) {
             AdvancedAeProbe.survival();
+            addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
             addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
             if (StickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.stickOptions();
             if (!WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
@@ -12071,7 +12086,7 @@ public final class InWorldGameplayHarness {
             for (var fixture : StarlightFixture.values()) {
                 addContainer(fixture.label, fixture.block, 0);
                 if (fixture == StarlightFixture.CRATE) {
-                    add("crate-closed", () -> server(() -> StarlightFixture.openers(serverLevel(), origin)),
+                    add("crate-closed", () -> server(() -> StorageOpeners.count(serverLevel(), origin)),
                         InWorldGameplayHarness::taskDone, () -> check("starlight-crate-released", task.join().equals(0)), 8);
                 }
             }
@@ -13645,7 +13660,7 @@ public final class InWorldGameplayHarness {
 
     private static void twilightOpeners(String label, boolean open) {
         String stage = label + (open ? "-open" : "-closed");
-        add(stage + "-lid", () -> {}, () -> UncraftingFixture.lid(mc.level, origin, open), () -> {}, 5);
+        add(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), () -> {}, 5);
         add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
                         && UncraftingFixture.stored(serverLevel(), origin, player(), open, VersionInfo.MINECRAFT_VERSION)),
                 InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
@@ -22369,6 +22384,15 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FurnitureProbe {
+        static void cabinet(String label, java.util.function.Supplier<BlockPos> position, boolean open) {
+            boolean emptied = !open && SCENARIO.equals("decor") && label.equals(FurnitureFixture.DELIGHT.label);
+            String stage = label + (open ? "-door-open" : "-door-closed");
+            add(stage + "-verify", () -> server(() -> player().containerMenu == player().inventoryMenu
+                    && FurnitureFixture.cabinet(serverLevel(), position.get(), open, emptied)),
+                    () -> taskDone() && FurnitureFixture.door(mc.level, position.get(), open),
+                    () -> check(stage, Boolean.TRUE.equals(task.join())), 4);
+        }
+
         static void storage(String name) {
             addTankInventory(name);
             add(name + "-fill", () -> {
@@ -23155,6 +23179,17 @@ public final class InWorldGameplayHarness {
                     () -> mc.player.isCrouching(), () -> {}, 6);
         }
 
+        static void lid(String name, boolean open) {
+            String label = name + (open ? "-active" : "-shut");
+            // Sample after the five-tick opener recount and the full ten-tick lid animation.
+            add(label + "-settle", () -> {}, () -> true, () -> {}, 16);
+            add(label + "-recount", () -> server(() -> StorageOpeners.count(serverLevel(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(label + "-viewer", task.join().equals(open ? 1 : 0));
+                        check(label + "-lid", StorageOpeners.lid(mc.level, origin, open));
+                    }, 4);
+        }
+
         static void convertChest() {
             // Sneak-use the key on vanilla's block, then install a matching lock
             // on that same block. Both routes must reopen the pack's inventory.
@@ -23171,9 +23206,11 @@ public final class InWorldGameplayHarness {
                     && carried() == 7 && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 5);
             add("link-key-return", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && carried() == 0 && vault.verified(mc.player, currentSession().menu()), () -> {}, 6);
+            lid("link-key", true);
             add("link-key-close", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> {}, 8);
+            lid("link-key", false);
             sneakWith("lock");
             add("link-lock-install", () -> vault.use(mc, origin),
                     () -> vault.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item) && sessions().isEmpty(),
@@ -23260,6 +23297,7 @@ public final class InWorldGameplayHarness {
                             check(name + "-clear", Boolean.FALSE.equals(call(bounds, "intersectsWithGap", inventory, 0)));
                             capture(name);
                         }, 8);
+                if (route == EnderLink.VAULT || route.boundLock()) lid(name, true);
                 if (route == EnderLink.PRIVATE) add(name + "-revoke", () -> server(() -> {
                     EnderLink.equip(player(), item(pack)); // Same key and slot, different access scope.
                     return true;
@@ -23273,6 +23311,7 @@ public final class InWorldGameplayHarness {
                 add(name + "-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                         () -> {}, 8);
+                if (route == EnderLink.VAULT || route.boundLock()) lid(name, false);
                 if (route == EnderLink.PACK || route == EnderLink.PRIVATE) add(name + "-release", () -> server(() -> EnderLink.saved(player())
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-released", Boolean.TRUE.equals(task.join())
@@ -27825,7 +27864,7 @@ public final class InWorldGameplayHarness {
             check(label + "-all-slots", session.menu().slots.size() == fixture.owned + 36);
         }, 8);
         if (fixture == StarlightFixture.CRATE) {
-            add("crate-open", () -> server(() -> StarlightFixture.openers(serverLevel(), origin)),
+            add("crate-open", () -> server(() -> StorageOpeners.count(serverLevel(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("starlight-crate-recount", task.join().equals(1)), 6);
         }
         for (boolean held : new boolean[] {true, false}) {

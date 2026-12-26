@@ -2036,6 +2036,7 @@ def verify(plan, expected, output):
         required["pack-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
+    if "ae2-sky_stone_chest" in plan["blocks"]:
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
     if plan["scenario"] in ("arsenal", "arsenalnext"):
         required.update(dict.fromkeys(client.arsenal.CHOICES, client.arsenal.PACKAGE + "ArsenalTableScreen"))

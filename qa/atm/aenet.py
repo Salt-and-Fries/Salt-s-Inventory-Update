@@ -3,7 +3,9 @@ from . import ae2, pack, stick_links
 
 
 RADIO = "ae2:wireless_access_point"
-BLOCKS = {"ae2-radio": RADIO}
+# The radio must be placed last. The remote terminal links to it after the block interactions.
+BLOCKS = {"ae2-sky_stone_chest": "ae2:sky_stone_chest", "ae2-radio": RADIO}
+CHEST_CHECKS = {"ae2-sky-open-server", "ae2-sky-closed-server", "ae2-cursor-conserved", "ae2-store-in-player"}
 CARDS = ("infinity_card", "dimension_card")
 STATES = {f"ae2-radio-{card}-{action}" for card in CARDS for action in ("install", "remove")}
 DIAGNOSTICS = "com.glodblock.github.ae2netanalyser.client.gui."
@@ -64,7 +66,7 @@ def actions(version):
 
 
 def checks(version):
-    required = ({label + "-authority" for label in STATES | remote(version)}
+    required = (CHEST_CHECKS | {label + "-authority" for label in STATES | remote(version)}
                 | {"ae2-radio-locked", "ae2-radio-released", "ae2-radio-home",
                    "ae2-radio-source-held", "ae2-radio-protected"}
                 | {label + "-native" for label in items(version)}

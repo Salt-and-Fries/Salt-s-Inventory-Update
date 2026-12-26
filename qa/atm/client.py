@@ -1299,6 +1299,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "decor":
             surfaces = decor.routes(mc, loader)
             frames.update(surfaces)
+            required.update(label + "-door-" + state for label, (block, _) in surfaces.items()
+                            if block.startswith("storagedelight:") for state in ("open", "closed"))
             required.update(label + "-" + action for label in surfaces for action in (
                 "route", "captured-session", "window-size-positive", "pickup-balance", "return-balance", "session-closed"))
             if "furniture-oven" in surfaces:
@@ -1776,7 +1778,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(aeworn.checks(mc))
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
-        frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))
+        frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)) | {"ae2-sky-chest-pickup"})
         required.update(aenet.checks(mc))
     elif scenario == "aeflux":
         menus = {"ae2-flux-provider", *aeflux.ITEMS}
@@ -1989,7 +1991,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         performance.summary(output)
         required.update({"pack-world-timing", "pack-inventory-timing"})
         required.update({"pack-menus", "pack-character-inventory", "pack-jei-provider", "pack-jei-filter", "pack-jei-restore"})
-        required.update({"pack-inventory", "pack-close", "ae2-cursor-conserved", "ae2-store-in-player"})
+        required.update({"pack-inventory", "pack-close"} | aenet.CHEST_CHECKS)
         frames.add("pack-mouse-split")
         required.update(f"pack-mouse-{action}-server"
                         for action in ("wheel-out", "wheel-back", "split", "deposit", "collect"))

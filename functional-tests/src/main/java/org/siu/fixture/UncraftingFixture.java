@@ -9,8 +9,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
-import net.minecraft.world.level.block.entity.LidBlockEntity;
 
 /** Twilight's first two cells are input and result, 2..10 are ghosts and 11..19 are physical. */
 public final class UncraftingFixture {
@@ -29,10 +27,6 @@ public final class UncraftingFixture {
         chest.setItem(44, new ItemStack(Items.DIAMOND, 5));
     }
 
-    public static boolean lid(Level level, BlockPos pos, boolean open) {
-        return level.getBlockEntity(pos) instanceof LidBlockEntity lid && lid.getOpenNess(1) == (open ? 1 : 0);
-    }
-
     public static boolean stored(Level level, BlockPos pos, ServerPlayer player, boolean open, String minecraft) {
         if (!(level.getBlockEntity(pos) instanceof Container chest) || chest.getContainerSize() != 45) return false;
         try {
@@ -42,8 +36,7 @@ public final class UncraftingFixture {
                 field.setAccessible(true);
                 count = field.getInt(chest);
             } else {
-                var counter = (ContainerOpenersCounter) chest.getClass().getMethod("getOpenersCounter").invoke(chest);
-                count = counter.getOpenerCount();
+                count = StorageOpeners.count(level, pos);
             }
             return count == (open ? 1 : 0) && chest.getItem(44).isEmpty() && chest.countItem(Items.DIAMOND) == 5
                     && chest.getItem(0).is(Items.DIAMOND) && chest.getItem(0).getCount() == 5

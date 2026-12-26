@@ -16,6 +16,21 @@ import org.spongepowered.asm.mixin.Pseudo;
     "net.mehvahdjukaar.moonlight.api.block.OpenableContainerBlockTile$ContainerCounter",
     "twilightforest.block.entity.SkullChestBlockEntity$1",
     "twilightforest.block.entity.KeepsakeCasketBlockEntity$1",
+    "appeng.blockentity.storage.SkyChestBlockEntity$1",
+    "appeng.blockentity.storage.SkyStoneChestBlockEntity$1",
+    "dev.gigaherz.enderthing.blocks.EnderKeyChestBlockEntity$1",
+    "com.aetherteam.aether.blockentity.TreasureChestBlockEntity$1",
+    "mekanism.common.tile.TileEntityPersonalStorage$1",
+    "mods.railcraft.world.level.block.entity.VoidChestBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.BookshelfDoorBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.CabinetBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.CabinetCountertopBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.CabinetVariantBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.DrawerBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.DrawerBooksBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.DrawerDoorBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.GlassCabinetBlockEntity$1",
+    "com.axperty.storagedelight.block.entity.SmallDrawersBlockEntity$1",
     "noobanidus.mods.lootr.common.block.entity.LootrChestBlockEntity$1",
     "noobanidus.mods.lootr.common.block.entity.LootrBarrelBlockEntity$1",
     "noobanidus.mods.lootr.block.entities.LootrChestBlockEntity$1",
@@ -29,9 +44,8 @@ public abstract class StorageOpenersMixin {
         if (original.call(player)) return true;
         if (!(player instanceof ServerPlayer)) return false;
 
-        // Only the synchronous ownership check sees the detached menu. Lootr matches
-        // per-player storage, cabinets and caskets compare their ChestMenu tile and Moonlight
-        // checks its IContainerProvider, including the 1.20.1 Supplementaries variant.
+        // Only the synchronous ownership check sees the detached menu. Keep the publisher's
+        // precise test for the backing tile, combined container or per-player inventory.
         return DesktopSessions.hasOpenSessionMatching(player, menu -> {
             if (menu == player.containerMenu) return false;
             var previous = player.containerMenu;
