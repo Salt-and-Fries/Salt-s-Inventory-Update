@@ -30,7 +30,7 @@ gradle.projectsEvaluated {
     def keybinds = root.providers.gradleProperty('qaKeybindsOnly').map { it.toBoolean() }.getOrElse(false)
     def mouseTweaks = root.providers.gradleProperty('qaMouseTweaksOnly').map { it.toBoolean() }.getOrElse(false)
     // Legacy slot gestures query InputConstants directly, even for synthetic mouse events.
-    def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && fullScenario in ['cosmetic','darkmode','refoxed','fuel','hosted','patchouli','modonomicon','relics','essentials','sections','categories','refurbished','toolbelt','trashslot','occultism'])
+    def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && fullScenario in ['cosmetic','darkmode','refoxed','fuel','hosted','patchouli','modonomicon','derivatives','relics','essentials','sections','categories','refurbished','toolbelt','trashslot','occultism'])
     def mouseTweaksAbsent = root.providers.gradleProperty('qaMouseTweaksAbsent').map { it.toBoolean() }.getOrElse(false)
     def manualMouseTweaks = root.providers.gradleProperty('qaManualMouseTweaks').map { it.toBoolean() }.getOrElse(false)
     def windowControls = mouseTweaks || keybinds || root.providers.gradleProperty('qaWindowControlsOnly').map { it.toBoolean() }.getOrElse(false)

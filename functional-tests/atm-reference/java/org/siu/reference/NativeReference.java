@@ -5803,9 +5803,11 @@ final class NativeReference {
     }
 
     private void undergardenHud() {
-        var integrated = mc.getSingleplayerServer();
-        java.util.function.Consumer<String> command = text -> integrated.getCommands().performPrefixedCommand(
-                integrated.createCommandSourceStack().withSuppressedOutput(), text);
+        java.util.function.Consumer<String> command = text -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(
+                    integrated.createCommandSourceStack().withSuppressedOutput(), text);
+        };
         steps.add(new Step("host-effects-apply", () -> server(p -> UndergardenHud.configure(p, command, true)),
                 () -> Client.screen(mc) == null && UndergardenHud.matches(mc.player, true), 12, () -> {
                     frames.put("host-effects-hud", new Frame("", "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
