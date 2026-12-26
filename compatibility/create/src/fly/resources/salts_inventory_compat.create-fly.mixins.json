@@ -4,6 +4,6 @@
   "package": "com.salts_inventory_update.compat.create.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["FlyMenuMixin", "FlyOpeningMixin"],
-  "client": ["FlyInputMixin"],
+  "client": ["FlyInputMixin", "FlyTransformPictureMixin", "FlyPartialPictureMixin", "FlyPartialRendererMixin"],
   "injectors": { "defaultRequire": 1 }
 }

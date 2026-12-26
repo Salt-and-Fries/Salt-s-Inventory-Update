@@ -23,6 +23,11 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
         this(slot, item, 1, Effect.INSERT);
     }
 
+    public static MachineTransfer forMenu(String name, String id, Function<String, Item> items) {
+        return name.equals(OwnedDeviceFixture.STOCK) || name.equals(OwnedDeviceFixture.WALLS)
+                ? OwnedDeviceFixture.storageTransfer(name, items) : forDevice(id, items);
+    }
+
     public static MachineTransfer forDevice(String id, Function<String, Item> items) {
         return switch (id) {
             case "securitycraft:alarm", OwnedDeviceFixture.BOAT ->

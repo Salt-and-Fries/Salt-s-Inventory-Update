@@ -3903,8 +3903,8 @@ public final class InWorldGameplayHarness {
                 if (blockId.startsWith("securitycraft:")) {
                     OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                    if (label.equals(OwnedDeviceFixture.STORAGE))
-                        OwnedDeviceFixture.storage(p, level, pos, VersionInfo.MINECRAFT_VERSION,
+                    if (OwnedDeviceFixture.storage(label))
+                        OwnedDeviceFixture.fitStorage(label, p, level, pos, VersionInfo.MINECRAFT_VERSION,
                                 key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
                 }
@@ -11597,7 +11597,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             return;
         }
-        var transfer = MachineTransfer.forDevice(id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+        var transfer = MachineTransfer.forMenu(name, id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
         if (transfer == null) return;
         addTankInventory(name);
         add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
@@ -11655,7 +11655,7 @@ public final class InWorldGameplayHarness {
                     () -> taskDone() && sessions().isEmpty(),
                     () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
         }
-        if (name.equals(OwnedDeviceFixture.STORAGE))
+        if (OwnedDeviceFixture.storage(name))
             add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
                     () -> taskDone() && sessions().isEmpty(),
                     () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);

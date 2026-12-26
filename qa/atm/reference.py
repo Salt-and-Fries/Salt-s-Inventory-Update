@@ -1646,6 +1646,9 @@ def verify(plan, expected, output):
         if plan["scenario"] == "security" and label.startswith("sc-"):
             source = item or plan["blocks"][label.removesuffix("-active")]
             expected_item_menu = client.security.menu(source)
+            slots = {"sc-storage": 74, "sc-stock": 61, "sc-walls": 92}.get(label.removesuffix("-active"))
+            if slots is not None and frame["slots"] != slots:
+                raise RuntimeError(f"Wrong Security Craft storage variant {label}: {frame}")
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     source, expected_item_menu, client.security.screen(source)):
                 raise RuntimeError(f"Wrong Security Craft route {label}: {frame}")

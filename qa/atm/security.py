@@ -22,8 +22,10 @@ BLOCKS = {"sc-" + path: "securitycraft:" + path for path in (
     "block_change_detector", "block_pocket_manager", "projector", "keycard_reader", "trophy_system",
     "secure_trading_station", "security_camera", "laser_block", "inventory_scanner", "alarm")}
 BLOCKS["sc-storage"] = "securitycraft:inventory_scanner"
+BLOCKS["sc-stock"] = "securitycraft:secure_trading_station"
+BLOCKS["sc-walls"] = "securitycraft:block_pocket_manager"
 TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", "sc-storage", "sc-projector", "sc-alarm",
-             "sc-secure_trading_station")
+             "sc-secure_trading_station", "sc-stock", "sc-walls")
 ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}

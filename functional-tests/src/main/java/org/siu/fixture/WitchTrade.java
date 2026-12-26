@@ -51,6 +51,12 @@ public final class WitchTrade {
 
     public void spawn(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Item> item) {
         try {
+            if (output < 0) {
+                // This entity is a Monster. Peaceful removes it before the first interaction.
+                var server = level.getServer();
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                        "difficulty normal");
+            }
             var registry = Class.forName(MOD + "core.registry.WitcheryEntityTypes");
             var key = entity.toUpperCase(java.util.Locale.ROOT);
             var type = (Supplier<?>) registry.getMethod("get" + key).invoke(registry.getField("INSTANCE").get(null));

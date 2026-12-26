@@ -3046,7 +3046,7 @@ final class NativeReference {
                     () -> true, 5, () -> {}));
             return;
         }
-        var transfer = MachineTransfer.forDevice(id, Client::item);
+        var transfer = MachineTransfer.forMenu(name, id, Client::item);
         if (transfer == null) return;
         steps.add(new Step(name + "-aim-player", () -> {
             var slot = playerSource(9);
@@ -4962,8 +4962,8 @@ final class NativeReference {
                     Client::item, Client::block)) return;
             if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
             place(p, id);
-            if (name.equals(OwnedDeviceFixture.STORAGE))
-                OwnedDeviceFixture.storage(p, Client.level(p), origin, plan.minecraft, Client::item);
+            if (OwnedDeviceFixture.storage(name))
+                OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
             if (ArsenalFixture.STORAGE.equals(name)) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
                 p.inventoryMenu.broadcastFullState();

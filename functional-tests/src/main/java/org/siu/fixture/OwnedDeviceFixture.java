@@ -22,24 +22,47 @@ public final class OwnedDeviceFixture {
 
     public static final String DISGUISE = "securitycraft:disguise_module";
     public static final String STORAGE = "sc-storage";
+    public static final String STOCK = "sc-stock";
+    public static final String WALLS = "sc-walls";
     public static final String LENS = "securitycraft:lens";
 
-    public static void storage(ServerPlayer player, Level level, BlockPos pos, String version, Function<String, Item> items) {
-        var scanner = level.getBlockEntity(pos);
+    public static boolean storage(String name) {
+        return name.equals(STORAGE) || name.equals(STOCK) || name.equals(WALLS);
+    }
+
+    public static void fitStorage(String name, ServerPlayer player, Level level, BlockPos pos, String version,
+                                  Function<String, Item> items) {
+        var device = level.getBlockEntity(pos);
         try {
-            scanner.getClass().getMethod("insertModule", ItemStack.class, boolean.class).invoke(scanner,
+            device.getClass().getMethod("insertModule", ItemStack.class, boolean.class).invoke(device,
                     new ItemStack(items.apply("securitycraft:storage_module")), false);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot fit the scanner's Storage Module", failure);
+            throw new IllegalStateException("Cannot fit Storage Module for " + name, failure);
         }
-        // Seed a real confiscated stack in the final cell, beyond the ten filters.
-        ((net.minecraft.world.Container) scanner).setItem(36, new ItemStack(Items.GOLD_INGOT, 2));
+        if (name.equals(STORAGE)) {
+            // Seed a real confiscated stack in the final cell, beyond the ten filters.
+            ((net.minecraft.world.Container) device).setItem(36, new ItemStack(Items.GOLD_INGOT, 2));
+            var lens = new ItemStack(items.apply(LENS));
+            dyeLens(lens, version);
+            player.getInventory().setItem(10, lens);
+        } else {
+            var transfer = storageTransfer(name, items);
+            player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
+        }
         var state = level.getBlockState(pos);
         level.sendBlockUpdated(pos, state, state, 3);
-        var lens = new ItemStack(items.apply(LENS));
-        dyeLens(lens, version);
-        player.getInventory().setItem(10, lens);
         player.inventoryMenu.broadcastFullState();
+    }
+
+    /** The trading station adds 16 physical slots after the samples and payment inputs.
+     * The pocket manager adds 56 after the 36 player slots. Exercise the bottom-right cell of each. */
+    public static MachineTransfer storageTransfer(String name, Function<String, Item> items) {
+        return switch (name) {
+            case STOCK -> new MachineTransfer(24, () -> Items.DIAMOND, 2, MachineTransfer.Effect.INSERT);
+            case WALLS -> new MachineTransfer(91, () -> items.apply("securitycraft:block_pocket_wall"), 3,
+                    MachineTransfer.Effect.INSERT);
+            default -> throw new IllegalArgumentException("Unknown storage transfer " + name);
+        };
     }
 
     public static boolean collected(AbstractContainerMenu menu, Player player, Item lens) {
