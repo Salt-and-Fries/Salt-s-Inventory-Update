@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.lang.reflect.Array;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -41,6 +43,41 @@ public final class MountedStorageFixture {
             return amount.longValue() == (full ? (fabric ? 81_000 : 1_000) : 0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect backpack tank contents", failure);
+        }
+    }
+
+    /** Only the four stash inputs may change between the surrounding pack probes. */
+    public static final class PackStash {
+        private List<ItemStack> previous;
+        private Item bag;
+
+        public void seed(ServerPlayer player, Item backpack) {
+            if (!player.inventoryMenu.getCarried().isEmpty()) throw new IllegalStateException("Occupied stash cursor");
+            previous = player.inventoryMenu.slots.stream().map(slot -> slot.getItem().copy()).toList();
+            bag = backpack;
+            seedStash(player, backpack);
+        }
+
+        public boolean deposited(Player player) {
+            var inv = player.getInventory();
+            return inv.getItem(9).is(bag) && inv.getItem(9).getCount() == 1 && inv.getItem(10).isEmpty()
+                    && inv.getItem(11).isEmpty() && inv.getItem(12).isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+        }
+
+        public void restore(ServerPlayer player) {
+            if (player.containerMenu != player.inventoryMenu || !deposited(player))
+                throw new IllegalStateException("Backpack still open or stash input missing");
+            for (int i = 9; i <= 12; i++) player.getInventory().setItem(i, previous.get(i).copy());
+            player.inventoryMenu.broadcastChanges();
+            if (!restored(player)) throw new IllegalStateException("Stash changed pack inventory");
+        }
+
+        public boolean restored(Player player) {
+            if (!player.inventoryMenu.getCarried().isEmpty() || player.inventoryMenu.slots.size() != previous.size()) return false;
+            for (int i = 0; i < previous.size(); i++) {
+                if (!ItemStack.matches(previous.get(i), player.inventoryMenu.getSlot(i).getItem())) return false;
+            }
+            return true;
         }
     }
 

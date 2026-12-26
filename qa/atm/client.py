@@ -1682,9 +1682,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "stash":
         menus = set()
         frames.update(tanks.STASH_FRAMES | {"stash-hosted-hover", "stash-overlap"})
-        required.update({"stash-survival", "stash-space-geometry", "stash-space-deposit", "stash-match-deposit",
-                         "stash-reverse-deposit", "stash-contents-hosted", "stash-server-contents",
-                         "stash-chest-captured-session", "stash-chest-geometry", "stash-chest-deposit",
+        required.update(tanks.STASH_CHECKS)
+        required.update({"stash-chest-captured-session", "stash-chest-geometry", "stash-chest-deposit",
                          "stash-chest-server-empty", "stash-chest-session-closed", "stash-chest-contents-hosted",
                          "stash-chest-server-contents", "stash-front-owner", "stash-overlap-authority"})
     elif scenario == "wornpack":
@@ -1745,6 +1744,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus.add("sophisticated-tank")
         frames.update(tanks.NATIVE_FRAMES)
         required.update(tanks.BUCKET_CHECKS | {"tank-pack-conserved"})
+        tanks.check_pack_backpack(loaded, report["minecraft"])
+        frames.update(tanks.STASH_INVENTORY | {"stash-contents"})
+        required.update(tanks.STASH_CHECKS | {"stash-pack-locked", "stash-pack-released", "stash-pack-conserved"})
         if loaded.get(quarry.MOD) != quarry.PACK_RELEASES[scenario]:
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})

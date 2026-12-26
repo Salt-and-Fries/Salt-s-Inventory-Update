@@ -117,6 +117,8 @@ STASH_INVENTORY = {"stash-space", "stash-hint", "stash-preview", "stash-match", 
 STASH_CHEST = {"stash-chest", "stash-chest-marker"}
 STASH_BACKPACK = {"stash-contents", "stash-chest-contents"}
 STASH_FRAMES = STASH_INVENTORY | STASH_CHEST | STASH_BACKPACK
+STASH_CHECKS = {"stash-survival", "stash-space-geometry", "stash-space-deposit", "stash-match-deposit",
+                "stash-reverse-deposit", "stash-contents-hosted", "stash-server-contents"}
 PORTABLE_FRAMES = {"backpack" + suffix for suffix in (
     "", "-tank-installed", "-tank-filled", "-tank-drained", "-tank-removed",
     "-inception", "-inception-disabled", "-nested", "-child", "-parent")}
@@ -148,6 +150,12 @@ def mobile_evidence(version):
         llama = {"llama-barrel" + suffix for suffix in RIDER_CHECKS | {"-carpet-filter", "-carpet-hit"}}
         return MOBILE_FRAMES | {"llama-barrel", "llama-barrel-carpeted"}, MOBILE_CHECKS | llama
     return MOBILE_FRAMES, MOBILE_CHECKS
+
+
+def check_pack_backpack(mods, version):
+    # NeoForge's mod list excludes the final build number from the file name.
+    if mods.get("sophisticatedbackpacks") != PACK_BACKPACK[version].rsplit(".", 1)[0]:
+        raise RuntimeError("Unexpected pack Sophisticated Backpacks release")
 
 
 def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False, worn=False, decoration=False):

@@ -11581,6 +11581,7 @@ public final class InWorldGameplayHarness {
         addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
         add("tank-restore", () -> server(() -> { water.restore(player()); return null; }),
                 InWorldGameplayHarness::taskDone, () -> check("tank-pack-conserved", task.join() == null), 6);
+        new MovingStorageProbe().stash();
         addContainer("powah-furnator", "powah:furnator_basic", 0);
         addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
         ApplianceProbe.schedule(ApplianceFixture.STOVE);
@@ -16268,10 +16269,13 @@ public final class InWorldGameplayHarness {
         }
 
         private void stash() {
+            var pack = SCENARIO.startsWith("atm") ? new MountedStorageFixture.PackStash() : null;
             add("stash-seed", () -> server(() -> {
-                command("gamemode survival @a");
-                MountedStorageFixture.seedStash(player(), (net.minecraft.world.item.Item)
-                        registryValue("ITEM", "sophisticatedbackpacks:backpack"));
+                var bag = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedbackpacks:backpack");
+                if (pack == null) {
+                    command("gamemode survival @a");
+                    MountedStorageFixture.seedStash(player(), bag);
+                } else pack.seed(player(), bag);
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(12).is(Items.DIRT),
                     () -> check("stash-survival", !infiniteItems()), 8);
@@ -16312,6 +16316,19 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.inventoryMenu.getSlot(9).hasItem(), () -> {}, 8);
             stashContents("stash", 7);
+            if (pack != null) {
+                add("stash-pack-source", () -> server(() -> pack.deposited(player()) && backpackLocked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check("stash-pack-locked", Boolean.TRUE.equals(task.join())
+                                && pack.deposited(mc.player) && backpackLocked(mc.player)), 5);
+                add("stash-pack-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                        () -> check("stash-pack-released", !backpackLocked(mc.player)), 8);
+                add("stash-pack-restore", () -> server(() -> {
+                    if (backpackLocked(player())) throw new IllegalStateException("Stash backpack remained locked");
+                    pack.restore(player());
+                    return null;
+                }), () -> taskDone() && pack.restored(mc.player), () -> check("stash-pack-conserved", task.join() == null), 8);
+                return;
+            }
             addContainer("stash-chest", "minecraft:chest", 0);
             add("stash-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 6);

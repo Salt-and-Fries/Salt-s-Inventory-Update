@@ -406,6 +406,7 @@ final class NativeReference {
                         8, () -> {}));
                 container(name, id);
                 steps.add(new Step("tank-restore", () -> server(water::restore), () -> true, 6, () -> {}));
+                new MobileReference().stash();
             } else if (!name.equals(BOUNDARY)) container(name, id);
             if (name.equals("det-auto")) automaticTable(id, false);
         });
@@ -9411,7 +9412,11 @@ final class NativeReference {
 
         private void stash() {
             String item = "sophisticatedbackpacks:backpack";
-            steps.add(new Step("stash-seed", () -> server(p -> MountedStorageFixture.seedStash(p, Client.item(item))),
+            var pack = plan.scenario.startsWith("atm") ? new MountedStorageFixture.PackStash() : null;
+            steps.add(new Step("stash-seed", () -> server(p -> {
+                if (pack == null) MountedStorageFixture.seedStash(p, Client.item(item));
+                else pack.seed(p, Client.item(item));
+            }),
                     () -> mc.player.getInventory().getItem(12).is(Items.DIRT), 6, () -> {}));
             steps.add(new Step("stash-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                     () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
@@ -9433,6 +9438,10 @@ final class NativeReference {
             steps.add(new Step("stash-reverse-return", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
                     () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
             stashContents("stash", item, 7);
+            if (pack != null) {
+                steps.add(new Step("stash-pack-restore", () -> server(pack::restore),
+                        () -> pending.isDone() && pack.restored(mc.player), 8, () -> {}));
+            }
         }
 
         private void stashMarker(String name, String item) {
@@ -9448,8 +9457,13 @@ final class NativeReference {
                     containerScreen(), plan.minecraft, false, loaded.containsKey("fabricloader")),
                     () -> showing("BackpackContainer") && MountedStorageFixture.stashedContents(mc.player.containerMenu, dirt),
                     10, () -> capture(label + "-contents", item)));
-            steps.add(new Step(label + "-server-contents", () -> server(p -> require(MountedStorageFixture.stashedContents(p.containerMenu, dirt),
-                    "Unexpected backpack contents after stashing")), () -> true, 4, () -> {}));
+            steps.add(new Step(label + "-server-contents", () -> server(p -> {
+                require(MountedStorageFixture.stashedContents(p.containerMenu, dirt), "Unexpected backpack contents after stashing");
+                if (plan.scenario.startsWith("atm")) {
+                    require(p.containerMenu.slots.stream().anyMatch(slot -> slot.getItem().is(Client.item(item)) && !slot.mayPickup(p)),
+                            "Stash source remained accessible");
+                }
+            }), () -> true, 4, () -> {}));
             close(label + "-contents", false);
         }
 

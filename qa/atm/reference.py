@@ -1835,6 +1835,9 @@ def verify(plan, expected, output):
         for name in client.PANELS["tabfocus"].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"].startswith("atm"):
+        tanks.check_pack_backpack(mods, plan["minecraft"])
+        required.update(dict.fromkeys(tanks.STASH_INVENTORY, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+        required["stash-contents"] = "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
         for label in tanks.NATIVE_FRAMES | {"sophisticated-tank"}:
             required[label] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.TankScreen"
             frame = report["frames"][label]
