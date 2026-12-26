@@ -42,7 +42,7 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             case "witchery:distillery" -> new MachineTransfer(2, () -> items.apply("witchery:jar"));
             case EquipmentFixture.CHEST -> new MachineTransfer(53, () -> Items.EMERALD);
             case EquipmentFixture.TABLET -> new MachineTransfer(52, () -> Items.DIAMOND, 2, Effect.INSERT);
-            case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply("aquaculture:iron_fishing_rod"));
+            case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply(EquipmentFixture.ROD));
             case GadgetCharge.STATION -> new MachineTransfer(0, () -> Items.COAL, 1, Effect.CHARGE);
             case "agritechevolved:basic_planter", "agritechevolved:advanced_planter",
                  "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
@@ -105,6 +105,8 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             var hook = items.apply(EquipmentFixture.HOOK);
             player.getInventory().setItem(10, new ItemStack(hook));
             player.getInventory().setItem(11, new ItemStack(hook));
+            for (var part : EquipmentFixture.Accessory.values())
+                player.getInventory().setItem(part.source, new ItemStack(items.apply(part.item)));
         }
         if (id.equals(GadgetCharge.STATION)) {
             player.getInventory().setItem(10, new ItemStack(items.apply(GadgetFixture.LASER)));

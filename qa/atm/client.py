@@ -521,7 +521,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "eq-charging_station" in menus:
             required.update("eq-charging_station-" + action + "-server" for action in ("empty", "laser", "charge"))
         required.add("eq-tackle_box-distinct-storage")
-        required.update("eq-tackle_box-" + action + "-server" for action in ("hook", "sort", "move"))
+        required.update("eq-tackle_box-" + action + "-server"
+                        for action in ("hook", "sort", "move", "rig", "hidden", "rod"))
         required.update(label + "-" + suffix for label in menus if label != "eq-dimensional_tank"
                         for suffix in ("client", "server"))
         required.update(label + "-" + suffix for label in equipment.blocks(mc) if label.startswith("eq-dimensional_")

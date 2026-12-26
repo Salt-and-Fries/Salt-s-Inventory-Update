@@ -15663,6 +15663,33 @@ public final class InWorldGameplayHarness {
                     () -> capture(name + "-quick-move"), 7);
             add(name + "-transferred", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, -1)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
+            java.util.function.Function<String, net.minecraft.world.item.Item> items =
+                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
+            for (var part : EquipmentFixture.Accessory.values()) {
+                add(name + "-pick-" + part.socket, () -> pickPlayer(part.source), () -> carried() == 1, () -> {}, 6);
+                add(name + "-attach-" + part.socket, () -> clickSlot(part.socket, left()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && part.installed(currentSession().menu(), mc.player, items.apply(part.item)), () -> {}, 7);
+            }
+            add(name + "-rig", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(name + "-rig-server", Boolean.TRUE.equals(task.join()));
+                        capture(name + "-rigged");
+                    }, 6);
+            add(name + "-lift", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-stow", () -> pickPlayer(EquipmentFixture.ROD_SLOT),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && EquipmentFixture.stowed(currentSession().menu(), mc.player, items.apply(EquipmentFixture.ROD)),
+                    () -> capture(name + "-stowed"), 7);
+            add(name + "-hidden", () -> server(() -> EquipmentFixture.stowed(serverMenu(), player(), items.apply(EquipmentFixture.ROD))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-hidden-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-unpack", () -> pickPlayer(EquipmentFixture.ROD_SLOT), () -> carried() == 1, () -> {}, 6);
+            add(name + "-reinsert", () -> clickSlot(0, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && EquipmentFixture.restored(currentSession().menu(), mc.player, items, -1),
+                    () -> capture(name + "-restored"), 8);
+            add(name + "-check-rod", () -> server(() -> EquipmentFixture.restored(serverMenu(), player(), items, -1)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-rod-server", Boolean.TRUE.equals(task.join())), 6);
             return;
         }
         boolean tank = id.equals(EquipmentFixture.TANK);

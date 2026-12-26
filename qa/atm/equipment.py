@@ -82,7 +82,7 @@ def frames(version):
             result[label + "-settings"] = label
             result[label + "-changed"] = label
         if block.endswith(":tackle_box"):
-            for state in ("hook", "last-cell", "quick-move"):
+            for state in ("hook", "last-cell", "quick-move", "rigged", "stowed", "restored"):
                 result[label + "-" + state] = label
         if block.endswith(":charging_station"):
             result[label + "-laser"] = label

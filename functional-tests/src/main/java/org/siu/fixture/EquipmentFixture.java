@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.util.function.Function;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,26 @@ import net.minecraft.world.level.material.Fluids;
 public final class EquipmentFixture {
     public static final String TACKLE = "aquaculture:tackle_box";
     public static final String HOOK = "aquaculture:iron_hook";
+    public static final String ROD = "aquaculture:iron_fishing_rod";
+    public static final int ROD_SLOT = 15;
+
+    public enum Accessory {
+        BAIT(2, 12, "worm"), LINE(3, 13, "fishing_line"), BOBBER(4, 14, "bobber");
+
+        public final int socket, source;
+        public final String item;
+        Accessory(int socket, int source, String name) {
+            this.socket = socket;
+            this.source = source;
+            this.item = "aquaculture:" + name;
+        }
+
+        public boolean installed(AbstractContainerMenu menu, Player player, Item expected) {
+            var slot = menu.getSlot(socket);
+            return slot.isActive() && slot.getItem().is(expected) && slot.getItem().getCount() == 1
+                    && player.getInventory().countItem(expected) == 0 && menu.getCarried().isEmpty();
+        }
+    }
     public static final String TANK = "dimstorage:dimensional_tank";
     public static final String CHEST = "dimstorage:dimensional_chest";
     public static final String TABLET = "dimstorage:dimensional_tablet";
@@ -31,6 +52,21 @@ public final class EquipmentFixture {
     public static boolean linked(Player player, Item tablet) {
         var hand = player.getMainHandItem();
         return hand.is(tablet) && !ItemStack.matches(hand, new ItemStack(tablet));
+    }
+
+    public static boolean stowed(AbstractContainerMenu menu, Player player, Item rod) {
+        if (menu.getSlot(0).hasItem() || !player.getInventory().getItem(ROD_SLOT).is(rod)
+                || player.getInventory().countItem(rod) != 1 || !menu.getCarried().isEmpty()) return false;
+        for (int i = 1; i <= 4; i++) if (menu.getSlot(i).isActive()) return false;
+        return true;
+    }
+
+    public static boolean restored(AbstractContainerMenu menu, Player player, Function<String, Item> items, int spareSlot) {
+        var rod = items.apply(ROD);
+        if (!menu.getSlot(0).getItem().is(rod) || player.getInventory().countItem(rod) != 0
+                || !spare(menu, player, items.apply(HOOK), spareSlot)) return false;
+        for (var part : Accessory.values()) if (!part.installed(menu, player, items.apply(part.item))) return false;
+        return true;
     }
 
     /** One hook remains on the rod. Track the other in the grid or on the player. */

@@ -4617,6 +4617,28 @@ final class NativeReference {
             steps.add(new Step(name + "-stock-server", () -> server(p -> require(EquipmentFixture.spare(
                     p.containerMenu, p, Client.item(EquipmentFixture.HOOK), 5), "Unexpected stock transfer boundary")),
                     () -> true, 5, () -> {}));
+            for (var part : EquipmentFixture.Accessory.values()) {
+                steps.add(new Step(name + "-pick-" + part.socket, () -> Client.click(containerScreen(), playerSource(part.source)),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(part.item)), 6, () -> {}));
+                steps.add(new Step(name + "-attach-" + part.socket, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(part.socket)),
+                        () -> part.installed(mc.player.containerMenu, mc.player, Client.item(part.item)), 7, () -> {}));
+            }
+            steps.add(new Step(name + "-rig", () -> server(p -> require(EquipmentFixture.restored(p.containerMenu, p,
+                    Client::item, 5), "Missing rod parts")), () -> pending.isDone(), 6, () -> capture(name + "-rigged", id)));
+            steps.add(new Step(name + "-lift", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.ROD)), 6, () -> {}));
+            steps.add(new Step(name + "-stow", () -> Client.click(containerScreen(), playerSource(EquipmentFixture.ROD_SLOT)),
+                    () -> EquipmentFixture.stowed(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.ROD)),
+                    7, () -> capture(name + "-stowed", id)));
+            steps.add(new Step(name + "-hidden", () -> server(p -> require(EquipmentFixture.stowed(
+                    p.containerMenu, p, Client.item(EquipmentFixture.ROD)), "Rod slots remained active")), () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step(name + "-unpack", () -> Client.click(containerScreen(), playerSource(EquipmentFixture.ROD_SLOT)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.ROD)), 6, () -> {}));
+            steps.add(new Step(name + "-reinsert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> EquipmentFixture.restored(mc.player.containerMenu, mc.player, Client::item, 5),
+                    8, () -> capture(name + "-restored", id)));
+            steps.add(new Step(name + "-check-rod", () -> server(p -> require(EquipmentFixture.restored(p.containerMenu,
+                    p, Client::item, 5), "Missing rod parts after reinsertion")), () -> pending.isDone(), 6, () -> {}));
             return;
         }
         boolean tank = id.equals(EquipmentFixture.TANK);
