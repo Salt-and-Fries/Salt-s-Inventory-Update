@@ -8449,13 +8449,21 @@ final class NativeReference {
                 boolean classic = CreativeInput.classic(plan.minecraft);
                 steps.add(new Step("idnet-select-file", () -> Client.click(containerScreen(), 40, 22),
                         () -> DynamicsFixture.selectedFile(mc.player.containerMenu, ""), 6, () -> {}));
-                steps.add(new Step("idnet-edited", () -> {
+                boolean extended = DynamicsFixture.hasFocusMode(plan.minecraft);
+                Runnable typeScript = () -> {
                     Client.click(containerScreen(), 110, 42);
                     CreativeInput.type(containerScreen(), DynamicsFixture.NOTE, classic);
+                };
+                if (!extended) steps.add(new Step("idnet-typed-miss", typeScript,
+                        () -> DynamicsFixture.missedEdit(containerScreen(), mc.player.containerMenu), 6, () -> {}));
+                steps.add(new Step("idnet-edited", () -> {
+                    if (extended) typeScript.run();
+                    else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, DynamicsFixture.NOTE);
                 }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.NOTE),
                         6, () -> capture("idnet-edited", id)));
                 close("idnet-edited", false, () -> {
-                    CreativeInput.type(containerScreen(), "!", classic);
+                    if (extended) CreativeInput.type(containerScreen(), "!", classic);
+                    else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, "!");
                     require(DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED), "Last edit missing");
                     containerScreen().onClose();
                 });
@@ -8468,7 +8476,6 @@ final class NativeReference {
                 steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
                         () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
                         6, () -> capture("idnet-reopened", id)));
-                boolean extended = DynamicsFixture.hasFocusMode(plan.minecraft);
                 java.util.function.Consumer<net.minecraft.client.gui.components.AbstractWidget> press = target ->
                         Client.clickAbsolute(containerScreen(), target.getX() + target.getWidth() / 2, target.getY() + 5);
                 if (extended) {

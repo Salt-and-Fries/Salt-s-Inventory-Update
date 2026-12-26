@@ -277,6 +277,29 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         return editorControl(screen, toolbar ? "buttonFocus" : "textArea");
     }
 
+    // Basic upstream versions consume characters in EditBox's hidden buffer.
+    // Verify that defect on the original client, then use its working paste
+    // shortcut to exercise the same immediate close and disk reload.
+    public static boolean missedEdit(Screen editor, AbstractContainerMenu menu) {
+        var field = (EditBox) editorWidget(editor, false);
+        return field.isFocused() && field.getCursorPosition() == NOTE.length() && selectedFile(menu, "");
+    }
+
+    public static void pasteScript(Screen screen, String version, String text) {
+        HostedInput.requireHostedDisplay();
+        var keyboard = Minecraft.getInstance().keyboardHandler;
+        var previous = keyboard.getClipboard();
+        try {
+            keyboard.setClipboard(text);
+            boolean classic = CreativeInput.classic(version);
+            Runnable paste = () -> CreativeInput.tap(screen, com.mojang.blaze3d.platform.InputConstants.KEY_V, classic, 2);
+            if (classic) HostedInput.control(version, paste);
+            else paste.run();
+        } finally {
+            keyboard.setClipboard(previous);
+        }
+    }
+
     public static AbstractWidget scriptDialog(Object screen) {
         for (var child : ((Screen) screen).children())
             if (child instanceof AbstractWidget widget && widget.visible
