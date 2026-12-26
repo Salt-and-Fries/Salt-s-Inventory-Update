@@ -27178,6 +27178,12 @@ public final class InWorldGameplayHarness {
         return field(field(field(activeWindow, "apiState"), "screen"), "scrollPanel");
     }
 
+    private static boolean capturedSlotGuide(int index) {
+        var slot = currentSession().menu().getSlot(index);
+        return slot.getNoItemIcon() != null && com.salts_inventory_update.client.automatic.NativeSlotDecorations
+                .captured(field(activeWindow, "apiState"), slot);
+    }
+
     private static void hostRecipeBook(HostRecipeBook target) {
         java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
         Runnable toggle = () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1);
@@ -27193,6 +27199,8 @@ public final class InWorldGameplayHarness {
         }, () -> {}, 2);
         add(target.label + "-open", toggle, () -> book.get() != null && (HostRecipeBook.recipe(book.get()) == null) == special,
                 () -> {
+                    if (target == HostRecipeBook.INFUSER)
+                        check("infuser-catalyst-layer", capturedSlotGuide(1) && capturedSlotGuide(2));
                     if (target == HostRecipeBook.POT) {
                         var inventory = windowKind("INVENTORY");
                         int x = number(activeWindow, "recipeBookX") - number(screen(), "RECIPE_BOOK_TAB_LEFT_OVERHANG");
@@ -27221,10 +27229,7 @@ public final class InWorldGameplayHarness {
         }, () -> target.preview(book.get(), currentSession().menu(), VersionInfo.MINECRAFT_VERSION),
             () -> {
                 if (target == HostRecipeBook.SOUP || target == HostRecipeBook.POT && CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) {
-                    var state = field(activeWindow, "apiState");
-                    var bowl = currentSession().menu().getSlot(7);
-                    check("pot-bowl-layer", bowl.getNoItemIcon() != null &&
-                            com.salts_inventory_update.client.automatic.NativeSlotDecorations.captured(state, bowl));
+                    check("pot-bowl-layer", capturedSlotGuide(7));
                 }
                 capture(target.label + "-ghost");
             }, 9);

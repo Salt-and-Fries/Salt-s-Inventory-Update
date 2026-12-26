@@ -158,6 +158,7 @@
     "EnergizedPatternMixin",
     "CoilRangeMixin",
     "CookingPotScreenMixin",
+    "InfuserScreenMixin",
     "RebornChiselScreenMixin",
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",

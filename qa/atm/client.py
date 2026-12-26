@@ -1241,7 +1241,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "host-infuser" in surfaces:
                 frames.update(hosted.infuser_frames(mc))
                 required.update({"infuser-book-open", "infuser-book-query", "infuser-book-empty", "infuser-book-close",
-                                 "host-totem-claimed-server"})
+                                 "infuser-catalyst-layer", "host-totem-claimed-server"})
             if "host-solder" in surfaces:
                 frames.update({"solder-result", "solder-scrolled"})
                 required.update({"solder-wheel", "solder-top"})
