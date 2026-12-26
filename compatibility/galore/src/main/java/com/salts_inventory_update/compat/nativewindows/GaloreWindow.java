@@ -25,7 +25,11 @@ final class GaloreWindow implements DesktopNativeTemplate<AbstractContainerMenu,
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         var gauges = new DesktopWindowBounds(6, 15, 164, 57);
-        return NativeBatchLayouts.center(DesktopNativeLayout.builder().keep("machine", gauges, 0, 0).build(),
-                context.fontWidth(context.originalTitle()) + 100);
+        // The battery terminal rises two pixels into the native caption
+        // band. Preserve only the terminal to avoid duplicating the title.
+        var body = DesktopNativeLayout.builder()
+                .keep("terminal", new DesktopWindowBounds(140, 13, 4, 2), 134, 0)
+                .keep("machine", gauges, 0, 2).build();
+        return NativeBatchLayouts.center(body, context.fontWidth(context.originalTitle()) + 100);
     }
 }

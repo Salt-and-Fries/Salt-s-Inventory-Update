@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        EnderMenus.initialize();
         EquipmentMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.ALLOY_UPDATE);
         ReliquaryMenus.initialize(false);
@@ -116,6 +117,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        EnderWindows.install();
         EquipmentWindow.install();
         SilentGearWindow.install();
         HeartCanisterWindow.install(false);

@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        EnderMenus.initialize();
         FishingMenus.initialize();
         AgritechMenus.initialize();
         EquipmentMenus.initialize();
@@ -130,6 +131,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        EnderWindows.install();
         FishingWindows.install();
         AgritechWindow.install();
         EquipmentWindow.install();

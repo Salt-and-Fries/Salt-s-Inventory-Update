@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        EnderMenus.initialize();
         FishingMenus.initialize();
         MythMenus.initialize(true);
         GaloreMenus.initialize();
@@ -169,6 +170,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        EnderWindows.install();
         FishingWindows.install();
         MythWindow.install(true);
         GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(

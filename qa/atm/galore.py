@@ -8,7 +8,7 @@ PROFILES = {"1.20.1": "1.20.1-1.2.5", "1.21.1": "1.21.1-1.7.0", "26.1.2": "26.1.
 KINDS = ("copper", "iron", "gold", "diamond", "emerald", "obsidian", "netherite", "culinary",
          "enchantment", "ender", "halitosis", "honey", "magmatic", "netherstar", "potion")
 FRAMES = {"gg-" + kind for kind in KINDS} | {"gg-burning"}
-CHECKS = {"gg-" + kind + "-route" for kind in KINDS} | {"gg-coal-server", "gg-coal-accepted"}
+CHECKS = {"gg-" + kind + "-route" for kind in KINDS} | {"gg-coal-server", "gg-coal-accepted", "gg-terminal"}
 
 
 def routes(version):

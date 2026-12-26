@@ -17,6 +17,9 @@ final class NativeOnlyMenus {
         // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
         // The server resolves program analysis, inspections and log subscriptions through it.
         "sfm:manager",
+        // The passcode editor samples clicks on 36 locked player slots.
+        // Its Set action requires this exact publisher menu on the server.
+        "enderthing:passcode",
         // Steve's Carts exposes no inventory in these two control panels.
         // The distributor keeps PolyLib's original menu-addressed listeners.
         "stevescarts:activator", "stevescarts:distributor",

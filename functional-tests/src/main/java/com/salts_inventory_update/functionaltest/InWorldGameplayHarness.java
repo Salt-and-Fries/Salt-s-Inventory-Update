@@ -80,6 +80,7 @@ import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
+import org.siu.fixture.EnderLink;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -4432,7 +4433,10 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
-            if (SCENARIO.equals("galore")) checkNativeCells(label, expectedMenu, "machine");
+            if (SCENARIO.equals("galore")) {
+                checkNativeCells(label, expectedMenu, "machine");
+                if (label.equals("gg-iron")) verifyGeneratorTerminal();
+            }
             if (SCENARIO.equals("furnaces")) IronFurnaceProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("myths")) {
@@ -7666,6 +7670,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("enderlinks")) {
+            EnderLinkProbe.schedule();
             return;
         }
         if (SCENARIO.equals("crashui")) {
@@ -15128,6 +15136,70 @@ public final class InWorldGameplayHarness {
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
     }
 
+    private static final class EnderLinkProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+
+        static net.minecraft.client.gui.screens.Screen editor() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static net.minecraft.world.level.block.Block block(String id) {
+            return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
+        }
+
+        static void schedule() {
+            var pack = EnderLink.PACK.source;
+            add("link-seed", () -> server(() -> {
+                EnderLink.seed(player(), item(pack));
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(pack))
+                    && mc.player.getInventory().countItem(Items.EMERALD) == 7, () -> {}, 5);
+            add("link-editor", () -> EnderLink.PACK.use(mc, origin),
+                    () -> sessions().isEmpty() && EnderLink.editing(editor()),
+                    () -> check("link-palette", mc.player.containerMenu.slots.size() == 36
+                            && mc.player.containerMenu.getType() == registryValue("MENU", "enderthing:passcode")), 7);
+            add("link-code", () -> nativeClick(34, 144), () -> EnderLink.selected(editor(), false),
+                    () -> capture("link-code"), 7);
+            add("link-set", () -> EnderLink.type(editor(), VERSION), () -> EnderLink.selected(editor(), true),
+                    () -> capture("link-set"), 7);
+            add("link-save", () -> nativeClick(187, 105),
+                    () -> editor() == null && sessions().isEmpty() && EnderLink.configured(mc.player), () -> {}, 6);
+            for (var route : EnderLink.routes(VERSION)) {
+                var name = route.label;
+                add(name + "-prepare", () -> server(() -> {
+                    route.prepare(player(), serverLevel(), origin, VERSION, EnderLinkProbe::block, EnderLinkProbe::item);
+                    return true;
+                }), () -> taskDone() && route.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item), () -> {}, 7);
+                add(name + "-open", () -> route.use(mc, origin), () -> {
+                    if (sessions().size() != 1 || windowKind("INVENTORY") == null) return false;
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    return activeWindow != null;
+                }, () -> checkNativeCells(name, route.menu, "native-slots"), 9);
+                if (route.deposits()) {
+                    add(name + "-move", () -> {
+                        var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                        HostedInput.shiftClick(screen(), VERSION, point[0], point[1]);
+                    }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && route.verified(mc.player, currentSession().menu()), () -> {}, 7);
+                }
+                add(name, () -> server(() -> route.verified(player(), serverMenu())),
+                        () -> taskDone() && carried() == 0 && route.verified(mc.player, currentSession().menu()),
+                        () -> {
+                            check(name + "-server", Boolean.TRUE.equals(task.join()));
+                            capture(name);
+                        }, 8);
+                add(name + "-close", InWorldGameplayHarness::closeWindows,
+                        () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                        () -> {}, 8);
+            }
+        }
+    }
+
     private static final class StellarProbe {
 
         private static void appClick(int x, int y) {
@@ -15293,6 +15365,23 @@ public final class InWorldGameplayHarness {
             }
             if (label.equals("st-coal_generator")) addGeneratorFuel(label, "st", menu -> (boolean) call(menu, "isLit"));
         }
+    }
+
+    private static void verifyGeneratorTerminal() {
+        var terminal = projectedPoint(new DesktopWindowBounds(140, 13, 4, 2), -1);
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put("gg-iron", path -> {
+            try {
+                var frame = javax.imageio.ImageIO.read(path.toFile());
+                double scale = frame.getWidth() / (double) width;
+                int dark = 0;
+                for (int y = -1; y < 1; y++) for (int x = -2; x < 2; x++) {
+                    int rgb = frame.getRGB((int) ((terminal[0] + x) * scale), (int) ((terminal[1] + y) * scale));
+                    if ((rgb & 255) < 100) dark++;
+                }
+                record("gg-terminal", dark >= 6 ? "PASS" : "FAIL", dark + " dark pixels on the battery terminal");
+            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        });
     }
 
     private static void addGeneratorFuel(String label, String prefix, java.util.function.Predicate<AbstractContainerMenu> burning) {
