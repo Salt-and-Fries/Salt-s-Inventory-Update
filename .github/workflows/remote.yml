@@ -96,7 +96,9 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           LP_NUM_THREADS: '2'
         run: |
-          if [[ "$PROFILE" == inspect-ui ]]; then
+          if [[ "$PROFILE" == inspect-passive ]]; then
+            python -B -m qa.atm.inspect_ui --passive
+          elif [[ "$PROFILE" == inspect-ui ]]; then
             python -B -m qa.atm.inspect_ui
           elif [[ "$PROFILE" == timing-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.paired "$PROFILE"

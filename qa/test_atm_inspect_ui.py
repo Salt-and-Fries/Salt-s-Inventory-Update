@@ -80,6 +80,32 @@ class ArchiveInspectionTest(unittest.TestCase):
                 self.assertEqual(row["sha512"], source["pin"]["sha512"])
             self.assertGreaterEqual(int(row["damaged_templates"]), 0)
 
+    def test_passive_review_includes_nested_references_and_preserves_damage(self):
+        child = io.BytesIO()
+        with ZipFile(child, "w") as jar:
+            jar.writestr("nested/ScreenOwner.class", b"Lnet/minecraft/client/gui/screens/Screen;")
+            jar.writestr("data/mod/structure/bad.nbt", gzip.compress(b"broken")[:-4])
+        parent = io.BytesIO()
+        with ZipFile(parent, "w") as jar:
+            jar.writestr("example/Bootstrap.class", b"Lnet/minecraftforge/fml/ModContainer;")
+            jar.writestr("META-INF/jars/addon.jar", child.getvalue())
+        result = inspect_ui.inspect(parent.getvalue(), owners=True)
+        self.assertEqual(result["references"]["example/Bootstrap.class"], ["Lnet/minecraftforge/fml/ModContainer"])
+        addon = result["bundled"]["META-INF/jars/addon.jar"]
+        self.assertIn("net/minecraft/client/gui/screens/Screen", addon["references"]["nested/ScreenOwner.class"])
+        self.assertEqual(inspect_ui.unreadable(result), 1)
+        with self.assertRaisesRegex(ValueError, "inspection budget"):
+            inspect_ui.inspect(parent.getvalue(), owners=True, budget=[len(child.getvalue()) + 38])
+
+    def test_passive_projects_cover_the_baseline(self):
+        sources = inspect_ui.passive_sources(inspect_ui.requests())
+        with inspect_ui.CATALOG.open(encoding="utf8") as handle:
+            for row in csv.DictReader(handle):
+                if row["audit"] == "None":
+                    source = sources[row["upstream"]]
+                    self.assertEqual(len(source["expected_hash"]), 128)
+                    self.assertIn(row["minecraft"] + ":" + row["loader"], source["targets"])
+
     def test_includes_pack_and_listed_releases(self):
         sources = inspect_ui.requests()
         rows = [row for row in sources.values() if row["pin"]["project"] == "accelerated-decay"]

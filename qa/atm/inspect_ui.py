@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import time
 import zlib
 from urllib.error import URLError
@@ -95,13 +96,30 @@ def inspect_data(jar, item, kind, hits, damaged):
             hits.setdefault("pages", {})[name] = "book or click event"
 
 
-def inspect(data):
+# A ModContainer or an EquipmentSlot descriptor can produce the same broad hit
+# as a real inventory. Preserve the referenced types and the owning class so
+# each apparently passive project can be reviewed without guessing from counts.
+GAME_TYPE = re.compile(rb"net[/\.]minecraft[/\.](?!forge[/\.])[\w$./]{1,235}")
+NAMED_TYPE = re.compile(rb"(?:[\w$]{1,128}/){1,24}[\w$]{0,128}(?:Menu|Screen|Slots?|Container|Widget|Overlay|Hud|Gui)\b")
+MAX_EXPANDED = 500 << 20
+
+
+def references(body):
+    return sorted({m[0].decode("ascii").replace(".", "/") for rule in (GAME_TYPE, NAMED_TYPE)
+                   for m in rule.finditer(body)})
+
+
+def inspect(data, *, owners=False, budget=None, depth=0):
     hits = {}
+    links, bundled = {}, {}
     counts = dict(classes=0, assets=0)
     nested = []
     damaged = {}
     with ZipFile(io.BytesIO(data)) as jar:
-        if sum(f.file_size for f in jar.infolist()) > 500 << 20:
+        if budget is None:
+            budget = [MAX_EXPANDED]
+        budget[0] -= sum(f.file_size for f in jar.infolist())
+        if budget[0] < 0 or depth > 5:
             raise ValueError("Uncompressed archive exceeds inspection budget")
         for item in jar.infolist():
             name = item.filename
@@ -109,9 +127,13 @@ def inspect(data):
                 continue
             if name.lower().endswith(".jar"):
                 nested.append(name)
+                if owners:
+                    bundled[name] = inspect(jar.read(item), owners=True, budget=budget, depth=depth + 1)
             elif name.endswith(".class") or name.endswith((".js", ".kts", ".zs", ".mixins.json")):
                 body = jar.read(item)
                 counts["classes"] += int(name.endswith(".class"))
+                if owners:
+                    links[name] = references(body)
                 for tag, rule in RULES:
                     match = rule.search(body)
                     if match:
@@ -128,6 +150,8 @@ def inspect(data):
                     hits.setdefault("art", {})[name] = "asset"
                 if "/lang/" in name and name.endswith((".json", ".lang")) and TRANSLATION.search(jar.read(item)):
                     hits.setdefault("text", {})[name] = "translation"
+    if owners:
+        counts.update(references=links, bundled=bundled)
     return dict(**counts, nested=sorted(nested), hits=hits, damaged=damaged,
                 size=len(data), sha512=hashlib.sha512(data).hexdigest())
 
@@ -199,11 +223,33 @@ def download(pin, attempt):
     return data
 
 
+def passive_sources(sources):
+    # Include the installed release as well as each tagged target. A read error
+    # or digest mismatch remains a hard failure, even for a no-signal archive.
+    with CATALOG.open(encoding="utf8") as handle:
+        projects = {row["project"] for row in csv.DictReader(handle) if row["audit"] == "None"}
+    with (CATALOG.parent / "inspection.csv").open(encoding="utf8") as handle:
+        hashes = {row["upstream"]: row["sha512"] for row in csv.DictReader(handle)}
+    chosen = {}
+    for url, entry in sources.items():
+        if entry["pin"]["project"] in projects:
+            chosen[url] = dict(entry, owners=True, expected_hash=hashes[url])
+    if {entry["pin"]["project"] for entry in chosen.values()} != projects:
+        raise ValueError("Missing publisher archive for a passive project")
+    return chosen
+
+
+def unreadable(result):
+    return len(result.get("damaged", {})) + sum(unreadable(child) for child in result.get("bundled", {}).values())
+
+
 def audit(entry):
     pin = entry["pin"]
     for attempt in range(3):
         try:
-            result = inspect(download(pin, attempt))
+            result = inspect(download(pin, attempt), owners=entry.get("owners", False))
+            if entry.get("expected_hash", result["sha512"]) != result["sha512"]:
+                raise ValueError("Release differs from inspection.csv")
             return dict(project=pin["project"], targets=entry["targets"], **result)
         except (URLError, HTTPException, OSError, BadZipFile, ValueError, EOFError, zlib.error) as exc:
             if attempt == 2:
@@ -212,7 +258,11 @@ def audit(entry):
 
 
 def main():
+    if sys.argv[1:] not in ([], ["--passive"]):
+        raise SystemExit("Use inspect_ui [--passive]")
     sources = requests()
+    if sys.argv[1:]:
+        sources = passive_sources(sources)
     folder = Path("build/ci-reports")
     folder.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -220,14 +270,14 @@ def main():
     (folder / "inspection.json").write_text(json.dumps(dict(sha=os.environ["GITHUB_SHA"], releases=results),
                                                          indent=2) + "\n", encoding="utf8")
     missing = [url for url, result in results.items() if "error" in result]
-    damaged = [result for result in results.values() if result.get("damaged")]
+    damaged = [result for result in results.values() if unreadable(result)]
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as report:
         print(f"Scanned {len(results)-len(missing)} of {len(results)} publisher files. "
               "This is static inspection. No gameplay was exercised.", file=report)
         if damaged:
             print("\n|Publisher project|Targets|Unreadable templates|\n|---|---|---|", file=report)
             for result in damaged:
-                print(f"|{result['project']}|{', '.join(result['targets'])}|{len(result['damaged'])}|", file=report)
+                print(f"|{result['project']}|{', '.join(result['targets'])}|{unreadable(result)}|", file=report)
     if missing or damaged:
         raise RuntimeError(f"{len(missing)} unreadable releases and {len(damaged)} with damaged structures. "
                            "See inspection.json for archive and member details.")
