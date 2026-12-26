@@ -112,12 +112,17 @@ final class BiblioMenus implements DesktopServerWindowHandler<AbstractContainerM
         } else {
             var player = context.player();
             int amount = (int) experience.get();
+            int cost = (int) invoke(tile, "getExperienceCost");
             if (!((Enum<?>) invoke(tile, "getMode")).name().equals("CLONE")
                     || (boolean) invoke(tile, "isExperienceFull") || amount <= 0
-                    || amount > (int) invoke(tile, "getExperienceCost")
-                    || (!player.isCreative() && player.totalExperience < amount)) return;
-            invoke(tile, "addExperience", new Class<?>[]{int.class}, amount);
-            player.giveExperiencePoints(-amount);
+                    || amount > cost) return;
+            // The upstream button requests the full cost even if the tank
+            // already contains XP from a previous click or adjacent tank.
+            int remaining = cost - (int) invoke(tile, "getExperience");
+            int accepted = Math.min(remaining, amount);
+            if (accepted <= 0 || (!player.isCreative() && player.totalExperience < accepted)) return;
+            invoke(tile, "addExperience", new Class<?>[]{int.class}, accepted);
+            if (!player.isCreative()) player.giveExperiencePoints(-accepted);
         }
         context.broadcastChanges();
     }

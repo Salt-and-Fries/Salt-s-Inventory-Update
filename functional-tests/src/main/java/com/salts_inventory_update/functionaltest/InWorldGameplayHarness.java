@@ -15305,6 +15305,90 @@ public final class InWorldGameplayHarness {
         static Object mode(AbstractContainerMenu menu) { return call(call(menu, "getBlockEntity"), "getMode"); }
         static boolean disabled(AbstractContainerMenu menu) { return (boolean) call(menu, "isSlotDisabled", 0); }
 
+        static void put(String label, int playerSlot, int target, net.minecraft.world.item.Item item) {
+            add(label + "-take", () -> pickPlayer(playerSlot), () -> carried() == 1, () -> {}, 6);
+            add(label + "-store", () -> clickSlot(target, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations() && currentSession().menu().getSlot(target).getItem().is(item),
+                    () -> capture(label + "-loaded"), 8);
+        }
+
+        static void retrieve(String label, int slot, net.minecraft.world.item.Item item) {
+            add(label + "-back", () -> {
+                var point = slotPoint(slot);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(slot).hasItem()
+                    && mc.player.getInventory().countItem(item) == 1, () -> {}, 8);
+            add(label + "-balance", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
+                    && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(item) == 1),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static boolean preview(AbstractContainerMenu menu) {
+            var result = menu.getSlot(9).getItem();
+            return result.is(Items.OAK_PLANKS) && result.getCount() == 4 && menu.getSlot(0).getItem().is(Items.OAK_LOG);
+        }
+
+        static int xp(AbstractContainerMenu menu, String method) {
+            return (int) call(call(menu, "getBlockEntity"), method);
+        }
+
+        static void contribute(String label, int available, int paid, int balance) {
+            add(label + "-supply", () -> server(() -> {
+                player().giveExperiencePoints(available - player().totalExperience);
+                return null;
+            }), () -> taskDone() && mc.player.totalExperience == available && !infiniteItems()
+                    && xp(currentSession().menu(), "getExperienceCost") == 7, () -> {}, 9);
+            add(label, () -> clickProjected(new DesktopWindowBounds(81, 65, 82, 5), -1),
+                    () -> xp(currentSession().menu(), "getExperience") == paid && mc.player.totalExperience == balance,
+                    () -> capture(label), 8);
+            add(label + "-balance", () -> server(() -> xp(serverMenu(), "getExperience") == paid
+                    && player().totalExperience == balance), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static boolean cloned(AbstractContainerMenu menu) {
+            var input = menu.getSlot(9).getItem();
+            return menu.getSlot(0).getItem().isEmpty() && input.is(Items.ENCHANTED_BOOK)
+                    && ItemStack.matches(input, menu.getSlot(10).getItem());
+        }
+
+        static void recipe(boolean printer) {
+            String label = printer ? "bc-paperback" : "bc-log";
+            var input = printer ? Items.BOOK : Items.OAK_LOG;
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(input));
+                if (printer) {
+                    var pick = org.siu.fixture.EnchantedPick.create(player(), VersionInfo.MINECRAFT_VERSION);
+                    var book = new ItemStack(Items.ENCHANTED_BOOK);
+                    var data = ClassFor("net.minecraft.core.component.DataComponents");
+                    call(book, "set", field(data, "STORED_ENCHANTMENTS"), call(pick, "get", field(data, "ENCHANTMENTS")));
+                    player().getInventory().setItem(10, book);
+                }
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(input)
+                    && (!printer || mc.player.getInventory().getItem(10).is(Items.ENCHANTED_BOOK)), () -> {}, 8);
+            put(label, 9, 0, input);
+            if (!printer) {
+                add("bc-preview", () -> {}, () -> preview(currentSession().menu()), () -> capture("bc-preview"), 8);
+                add("bc-preview-check", () -> server(() -> preview(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check("bc-preview-server", Boolean.TRUE.equals(task.join())), 6);
+                retrieve(label, 0, input);
+                add("bc-preview-cleared", () -> {}, () -> !currentSession().menu().getSlot(9).hasItem(), () -> {}, 8);
+                return;
+            }
+            put("bc-master", 10, 9, Items.ENCHANTED_BOOK);
+            // Efficiency I costs one level (7 XP). A partially filled
+            // printer should only debit the difference on a second click.
+            contribute("bc-partial", 2, 2, 0);
+            contribute("bc-full", 20, 7, 15);
+            add("bc-clone", () -> {}, () -> cloned(currentSession().menu()), () -> capture("bc-clone"), 65);
+            add("bc-clone-check", () -> server(() -> cloned(serverMenu()) && player().totalExperience == 15),
+                    InWorldGameplayHarness::taskDone, () -> check("bc-clone-server", Boolean.TRUE.equals(task.join())), 6);
+            retrieve("bc-copy", 10, Items.ENCHANTED_BOOK);
+        }
+
         static void controls(String label, String block) {
             String source = BiblioFixture.sample(block);
             if (source == null) {
@@ -15326,22 +15410,13 @@ public final class InWorldGameplayHarness {
                             () -> check(label + "-server", task.join() == mode(currentSession().menu())), 6);
                 } else add("bc-grid-ready", () -> server(() -> !disabled(serverMenu())), InWorldGameplayHarness::taskDone,
                         () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && !disabled(currentSession().menu())), 6);
+                recipe(label.equals("bc-printing_table"));
                 return;
             }
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", source);
             addTankInventory(label);
-            add(label + "-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
-            add(label + "-store", () -> clickSlot(0, left()), () -> carried() == 0
-                    && !DesktopContainerClient.hasPendingSlotMutations() && currentSession().menu().getSlot(0).getItem().is(item),
-                    () -> capture(label + "-loaded"), 8);
-            add(label + "-back", () -> {
-                var point = slotPoint(0);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem()
-                    && mc.player.getInventory().countItem(item) == 1, () -> {}, 8);
-            add(label + "-balance", () -> server(() -> !serverMenu().getSlot(0).hasItem()
-                    && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(item) == 1),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            put(label, 9, 0, item);
+            retrieve(label, 0, item);
         }
     }
 
