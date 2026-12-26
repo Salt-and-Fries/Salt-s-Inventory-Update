@@ -27,7 +27,8 @@ public final class DynamicsClient {
     private static void network(String id) {
         NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
                 () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)) {
-                    private DesktopWindowBounds beforeFocus;
+                    private DesktopWindowBounds regular;
+                    private boolean restoreEditor;
 
                     private boolean expanded(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
                         if (!(context instanceof DesktopNativeContext<?, ?> nativeContext)) return false;
@@ -36,19 +37,24 @@ public final class DynamicsClient {
                         return false;
                     }
 
-                    @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
-                        // Save the regular position before Core fits the large canvas to the desktop.
-                        if (beforeFocus == null && id.equals("integratedscripting:part_terminal_scripting")
-                                && expanded(context))
-                            beforeFocus = new DesktopWindowBounds(context.windowX(), context.windowY(),
+                    @Override public void tick(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+                        if (!id.equals("integratedscripting:part_terminal_scripting")) return;
+                        // Track the normal editor before expansion. The focus canvas and
+                        // exterior file rail commit separately from the body resize.
+                        if (expanded(context)) {
+                            restoreEditor = regular != null;
+                            return;
+                        }
+                        if (restoreEditor) {
+                            if (context.windowWidth() > regular.width() || context.windowHeight() > regular.height())
+                                return;
+                            restoreEditor = false;
+                            context.windowHandle().moveTo(regular.x(), regular.y());
+                        }
+                        if (regular == null || regular.x() != context.windowX() || regular.y() != context.windowY()
+                                || regular.width() != context.windowWidth() || regular.height() != context.windowHeight())
+                            regular = new DesktopWindowBounds(context.windowX(), context.windowY(),
                                     context.windowWidth(), context.windowHeight());
-                    }
-
-                    @Override public void resized(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
-                        if (beforeFocus == null || expanded(context)) return;
-                        var prior = beforeFocus;
-                        beforeFocus = null;
-                        context.windowHandle().moveTo(prior.x(), prior.y());
                     }
 
                     // The publisher opens both request pages with empty names.
