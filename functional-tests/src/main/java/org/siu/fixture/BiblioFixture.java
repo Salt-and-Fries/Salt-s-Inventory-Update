@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -36,6 +38,61 @@ public final class BiblioFixture {
         var bounds = client.level.getBlockState(upper).getShape(client.level, upper).bounds();
         var top = new Vec3(upper.getX() + 0.5, upper.getY() + bounds.maxY, upper.getZ() + 0.5);
         return new BlockHitResult(top, Direction.UP, upper, false);
+    }
+
+    public enum Editor {
+        BOOK("big_book", "BigBookScreen", false),
+        REDSTONE("redstone_book", "RedstoneBookScreen", false),
+        PAGE("typewriter_page", "TypewriterPageScreen", false),
+        CLIPBOARD("clipboard", "ClipboardScreen", false),
+        CATALOG("stockroom_catalog", "StockroomCatalogScreen", false),
+        SIGN("oak_fancy_sign", "FancySignScreen", true),
+        CLOCK("oak_fancy_clock", "ClockScreen", true),
+        TYPEWRITER("typewriter", "TypewriterScreen", true);
+
+        public final String id;
+        public final String label;
+        public final String screen;
+        private final boolean block;
+
+        Editor(String path, String screen, boolean block) {
+            this.id = "bibliocraft:" + path;
+            this.label = "bc-" + path;
+            this.screen = screen;
+            this.block = block;
+        }
+
+        public void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, Item item) {
+            player.getInventory().clearContent();
+            if (block) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(pos, Block.byItem(item).defaultBlockState());
+                if (this == TYPEWRITER) player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER));
+            } else player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean ready(Minecraft client, BlockPos pos, Item item) {
+            if (!block) return client.player.getMainHandItem().is(item);
+            return client.level.getBlockState(pos).is(Block.byItem(item)) && client.level.getBlockEntity(pos) != null
+                    && (this == TYPEWRITER ? client.player.getMainHandItem().is(Items.PAPER)
+                                           : client.player.getMainHandItem().isEmpty());
+        }
+
+        public void use(Minecraft client, BlockPos pos) {
+            if (block) {
+                var state = client.level.getBlockState(pos);
+                var side = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+                var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(side.getStepX() * 0.25, 0, side.getStepZ() * 0.25), side, pos, false);
+                client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+            } else client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+        }
+
+        public boolean shown(Object view, String version) {
+            String root = version.equals("1.21.1") ? "com.github.minecraftschurlimods" : "at.minecraftschurli.mods";
+            return view != null && view.getClass().getName().equals(root + ".bibliocraft.client.screen." + screen);
+        }
     }
 
     public static String sample(String block) {

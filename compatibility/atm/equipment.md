@@ -30,6 +30,12 @@ The ordered settings handler checks the menu, device identity, position, loaded 
 
 The tablet menu resolves the main hand at construction. The desktop locks that exact stack on the server until the session is released. The check links a tablet to a private chest by crouch-using it, opens it, deposits two diamonds into the second-to-last cell and closes it. The final assertion reads the backing chest storage directly. The paired 1.21.1 `eq-dimensional_tablet-active` frames show the corresponding cell on the tablet.
 
+### Server checks
+
+DimStorage 8.0.1, 9.1.1 and 9.4.0 returned unconditional success for tank validity. The chest delegated to a storage inventory which also returned true. Those versions also transmitted a complete target frequency with an owner. The two 10.x releases validate the live device and derive private owners from the sender.
+
+Compatibility adds those checks to the three earlier targets. A block menu requires the same loaded device, access to the current frequency and Minecraft's interaction range. A settings edit must refer to that player's active menu, position and device type. Both current and requested frequencies must grant access, the target channel must be nonnegative and the server's channel and private-network options still apply. The guard covers the original server handler and the desktop's ordered call to it. Portable tablets do not acquire a block range restriction. Install Compatibility on the server as well as the client.
+
 ## Hosted evidence
 
 All the paired runs below passed. The desktop columns count recorded checks and captures from each run. Revision `4665f684a` adds the tablet path and finishes the drawer edge. The 26.2 fixture has only Aquaculture and uses `2d17558a3`.
@@ -44,6 +50,18 @@ All the paired runs below passed. The desktop columns count recorded checks and 
 | NeoForge 26.3 | 2.11.3 | — | 10.1.2 | [51869855306](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51869855306) | [51869858747](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51869858747) | 86 / 14 |
 
 [DimWindowTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51869824756) checked the animation and viewport-edge layouts on 1.21.1. In-game drawer checks above used the default opening position.
+
+### Repeat checks after the fixes
+
+At `5b26ff076` the desktop tests verified separate physical tackle slots, sorting, Shift-click, the private chest change, linked tablet write and automatic session release on tank removal. The 1.21.1 charge capture also shows the corrected “Charging Station” title. The Aquaculture-only test at `b9942ba71` exercised the same inventory steps on 26.2.
+
+| Target | Desktop | Passed checks / frames |
+| --- | --- | --- |
+| Forge 1.20.1 | [51872864550](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872864550) | 113 / 19 |
+| NeoForge 1.21.1 | [51872867972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872867972) | 113 / 19 |
+| NeoForge 26.1.2 | [51872856885](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872856885) | 113 / 19 |
+| NeoForge 26.2 | [51872452398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872452398) | 41 / 8 |
+| NeoForge 26.3 | [51872860790](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872860790) | 99 / 17 |
 
 ## Further checks
 

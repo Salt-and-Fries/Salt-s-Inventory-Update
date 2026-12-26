@@ -1,0 +1,30 @@
+# Compact Machines
+
+[The focused profiles](../../qa/atm/compactrooms.py) cover two different releases. Forge 1.20.1 uses 6.0.3, [file 6000230](https://www.curseforge.com/minecraft/mc-mods/compact-machines/files/6000230). NeoForge 1.21.1 uses 7.0.89, [ATM10’s file 9805199](https://www.curseforge.com/minecraft/mc-mods/compact-machines/files/9805199). The inventory audit cited [7.0.81](https://www.curseforge.com/minecraft/mc-mods/compact-machines/files/7621553) as an example build for that target. Static comparison found identical upgrade menu, upgrade screen, Back packet and panel texture files in both NeoForge releases. The earlier release uses a different preview renderer without a closeable scene.
+
+## Opening paths
+
+* Forge has the Personal Shrinking Device guide and a full-screen machine preview. The block handles upgrades directly. There is no Room Upgrades menu on this release.
+* NeoForge has a different full-screen preview. Its Room Upgrades button and the in-room keybinding require the publisher’s experimental feature flag. The focused fixture opts the disposable world into the bundled Basic Templates and Room Upgrades data packs. Installing Compatibility leaves the world’s feature selection alone.
+* On both versions the publisher owns preview rendering, camera input, teleportation and device behavior. The fixture uses the device on a real tiny machine, enters the dimension, leaves with the same device and requests a preview with an empty hand. A gold block inside the room gives the renderer a recognizable subject.
+
+## NeoForge inventory
+
+The menu transmits an isolation flag, a room code and an inventory. Keep that data on the publisher’s opening path. The desktop retains the nine upgrade cells. They accept one approved component item per cell and do not participate in bulk storage operations. The original player slots are tinted on this screen. The separate player inventory keeps its usual SIU appearance and does not duplicate those slots.
+
+The original quick move returns the uninserted remainder. In vanilla a nonempty return value can request another transfer of the same item. A rejected or partly accepted stack therefore makes a poor return value. The desktop uses Core’s bounded transfer against the original slots, retaining the room upgrade handler’s insertion and removal callbacks.
+
+An in-room opening omits the preview arrow. An opening from the preview keeps it outside the upper left corner. The window scales the original 32-pixel blue texture with the same four-pixel fixed edges, preserves the white caption, and uses SIU’s control positions and sprites. In 7.0.89 the native Back button sends `PlayerRequestedRoomUIPacket` to an empty server handler. The desktop requests a return from the authenticated session. The server records the originating block using the publisher’s player attachment. It checks the current room, dimension, block identity, reach and individual close before asking the same block to send its current preview.
+
+The publisher bakes the preview asynchronously. The client bridge installs the completed scene on the client thread. It releases the scene’s rendering buffers when a menu replaces the screen or the result arrives too late. Escape retains the publisher’s own cleanup.
+
+## Evidence
+
+| Target | Original | SIU |
+| --- | --- | --- |
+| Forge 1.20.1 | [51872074050](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872074050) at `b94446193` | [51872222235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872222235) at `a2abf4377` |
+| NeoForge 1.21.1 | [51872077318](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872077318) at `b94446193` | Pending |
+
+The Forge runs predate the addition of the gold marker. At GUI scale 2 both show the same handheld guide, text wrapping, room floor and device button. The desktop run passed 24 checks including opening and closing both views, entry and exit, and post-reload inventory. The initial NeoForge reference shows a live room preview and a tree cutter installed in the first upgrade cell.
+
+The checks are scoped to disposable integrated servers. A stock pack, a dedicated server, concurrent edits by multiple players and world persistence after a restart need separate evidence.

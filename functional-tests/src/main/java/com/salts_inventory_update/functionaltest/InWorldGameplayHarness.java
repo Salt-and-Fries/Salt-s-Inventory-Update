@@ -8036,6 +8036,10 @@ public final class InWorldGameplayHarness {
             DisposalProbe.run();
             return;
         }
+        if (SCENARIO.equals("biblioforms")) {
+            for (var editor : BiblioFixture.Editor.values()) BiblioProbe.editor(editor);
+            return;
+        }
         if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
@@ -15135,6 +15139,54 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class BiblioProbe {
+        static boolean standalone() {
+            return sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu;
+        }
+
+        static void editor(BiblioFixture.Editor editor) {
+            String label = editor.label;
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", editor.id);
+            add(label + "-supply", () -> server(() -> {
+                editor.prepare(player(), serverLevel(), origin, item);
+                return null;
+            }), () -> taskDone() && editor.ready(mc, origin, item), () -> {}, 8);
+            if (editor == BiblioFixture.Editor.TYPEWRITER)
+                add(label + "-paper", () -> editor.use(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 10);
+            add(label + "-open", () -> editor.use(mc, origin),
+                    () -> standalone() && editor.shown(nativeScreen(), VersionInfo.MINECRAFT_VERSION),
+                    () -> capture(label), 10);
+            if (editor == BiblioFixture.Editor.CLOCK) {
+                add("bc-trigger", () -> {
+                    var clock = nativeScreen();
+                    int x = mc.getWindow().getGuiScaledWidth() / 2 - 50;
+                    int y = mc.getWindow().getGuiScaledHeight() / 2 + 97;
+                    mouseOn(clock, "mouseClicked", x, y, left(), 0, 0);
+                    mouseOn(clock, "mouseReleased", x, y, left(), 0, 0);
+                }, () -> standalone() && nativeScreen() != null
+                        && nativeScreen().getClass().getSimpleName().equals("ClockTriggerEditScreen"),
+                        () -> capture("bc-trigger"), 8);
+                add("bc-trigger-back", () -> call(nativeScreen(), "onClose"),
+                        () -> editor.shown(nativeScreen(), VersionInfo.MINECRAFT_VERSION),
+                        () -> check("bc-trigger-return", standalone()), 8);
+            }
+            if (editor == BiblioFixture.Editor.TYPEWRITER) {
+                add("bc-typed", () -> {
+                    for (char ch : "Library".toCharArray()) {
+                        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(nativeScreen(), "charTyped", ch, 0);
+                        else call(nativeScreen(), "charTyped", construct(ClassFor("net.minecraft.client.input.CharacterEvent"), (int) ch));
+                    }
+                }, () -> "Library".equals(field(nativeScreen(), "currentLine")), () -> capture("bc-typed"), 8);
+            }
+            add(label + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                    () -> check(label + "-return", standalone()), 7);
+            if (editor == BiblioFixture.Editor.TYPEWRITER)
+                add("bc-save", () -> server(() -> {
+                    var page = call(serverLevel().getBlockEntity(origin), "getPage");
+                    return ((List<?>) call(page, "lines")).get(0);
+                }), InWorldGameplayHarness::taskDone, () -> check("bc-typed-server", "Library".equals(task.join())), 6);
+        }
+
         static void layout(String label, String type, int expectedSlots) {
             var menu = currentSession().menu();
             var plan = machineLayout();

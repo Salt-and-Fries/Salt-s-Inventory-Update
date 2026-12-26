@@ -93,6 +93,7 @@ import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
+import org.siu.fixture.WitchTrade;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -240,6 +241,7 @@ final class NativeReference {
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
+        if (plan.scenario.equals("biblioforms")) for (var editor : BiblioFixture.Editor.values()) biblioEditor(editor);
         if (plan.scenario.equals("tombstone")) {
             for (var page : TombstoneFixture.values()) {
                 double[] scale = new double[1];
@@ -343,6 +345,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
+        if (plan.scenario.equals("witchtrades")) witchTrades();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
@@ -765,6 +768,32 @@ final class NativeReference {
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
     }
 
+    private void witchTrades() {
+        for (var trade : WitchTrade.routes(plan.minecraft)) {
+            String name = trade.label;
+            steps.add(new Step(name + "-spawn", () -> server(p -> trade.spawn(p, Client.level(p), origin, Client::item)),
+                    () -> pending.isDone() && mc.level.getEntity(trade.id()) != null, 9, () -> {}));
+            steps.add(new Step(name + "-interact", () -> HostedInput.interact(mc, trade.id(), plan.minecraft),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && trade.opened(mc.player.containerMenu),
+                    9, () -> {}));
+            steps.add(new Step(name, () -> {
+                var screen = containerScreen();
+                if (trade.output == 2) Client.click(screen, 36, 26 + trade.row(screen.getMenu()) * 20);
+                else if (trade.output == 1) Client.click(screen, 29, 24);
+                else Client.click(screen, 84, 34); // Flame Breath costs two points of max health.
+            }, () -> trade.prepared(mc.player, mc.player.containerMenu), 9, () -> capture(name, "")));
+            if (trade.output >= 0) {
+                steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(trade.output)),
+                        () -> !mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+                steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(12)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && trade.completed(mc.player), 6, () -> {}));
+            }
+            close(name, false);
+            steps.add(new Step(name + "-server", () -> server(p -> trade.finish(p, Client.level(p))),
+                    () -> pending.isDone() && mc.level.getEntity(trade.id()) == null && trade.completed(mc.player), 7, () -> {}));
+        }
+    }
+
     private void compactRooms() {
         boolean forge = plan.minecraft.equals("1.20.1");
         String machine = CompactRoom.machine(forge);
@@ -1161,6 +1190,28 @@ final class NativeReference {
             steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 5, () -> {}));
         }
+    }
+
+    private void biblioEditor(BiblioFixture.Editor editor) {
+        String label = editor.label;
+        steps.add(new Step(label + "-supply", () -> server(p ->
+                editor.prepare(p, Client.level(p), origin, Client.item(editor.id))),
+                () -> editor.ready(mc, origin, Client.item(editor.id)), 8, () -> {}));
+        if (editor == BiblioFixture.Editor.TYPEWRITER)
+            steps.add(new Step(label + "-paper", () -> editor.use(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
+        steps.add(new Step(label + "-open", () -> editor.use(mc, origin),
+                () -> editor.shown(Client.screen(mc), plan.minecraft), 10, () -> captureStandalone(label, editor.id)));
+        if (editor == BiblioFixture.Editor.CLOCK) {
+            steps.add(new Step("bc-trigger", () -> Client.clickAbsolute(Client.screen(mc),
+                    mc.getWindow().getGuiScaledWidth() / 2 - 50, mc.getWindow().getGuiScaledHeight() / 2 + 97),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("ClockTriggerEditScreen"),
+                    8, () -> captureStandalone("bc-trigger", editor.id)));
+            steps.add(new Step("bc-trigger-back", () -> Client.screen(mc).onClose(),
+                    () -> editor.shown(Client.screen(mc), plan.minecraft), 8, () -> {}));
+        }
+        steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> {}));
     }
 
     private void additionsBooklet() {

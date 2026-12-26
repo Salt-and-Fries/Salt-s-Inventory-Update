@@ -59,3 +59,17 @@ class Legacy:
 
 DEFAULT = Legacy(("1.21.1", "26.1.2"), True)
 LATEST = Legacy(("1.21.1",), False)
+
+
+class Forms:
+    PROFILES = DEFAULT.PROFILES
+    stage = DEFAULT.stage
+    SCREENS = {"bc-" + path: "".join(part.title() for part in path.removeprefix("oak_").split("_")) + "Screen"
+               for path in ("big_book", "redstone_book", "typewriter_page", "clipboard", "stockroom_catalog",
+                            "oak_fancy_sign", "typewriter")}
+    SCREENS.update({"bc-oak_fancy_clock": "ClockScreen", "bc-trigger": "ClockTriggerEditScreen"})
+    FRAMES = set(SCREENS) | {"bc-typed"}
+    CHECKS = {label + "-return" for label in SCREENS} | {"bc-typed-server"}
+
+
+EDITORS = Forms()
