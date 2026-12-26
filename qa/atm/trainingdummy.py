@@ -2,8 +2,8 @@
 from . import pack
 
 PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
-FRAMES = {"dummy-open", "dummy-equipped", "dummy-reopened"}
-CHECKS = {"dummy-route", "dummy-gear-server", "dummy-persisted", "dummy-layout", "dummy-closed"}
+FRAMES = {"dummy-open", "dummy-equipped", "dummy-configured", "dummy-reopened"}
+CHECKS = {"dummy-route", "dummy-gear-server", "dummy-persisted", "dummy-layout", "dummy-returned", "dummy-closed"}
 MENU = "trainingdummy:dummy"
 SPAWNER = "trainingdummy:dummy_spawner"
 

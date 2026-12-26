@@ -1,6 +1,10 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +40,33 @@ public final class DummyFixture {
         var found = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(0.4),
                 entity -> entity.getClass().getName().equals("com.trainingdummy.entity.DummyEntity"));
         if (found.size() != 1) throw new IllegalStateException("Expected one placed Training Dummy, got " + found.size());
+        if (!found.get(0).addEffect(new MobEffectInstance(MobEffects.GLOWING, 2400)))
+            throw new IllegalStateException("Failed to give dummy a clearable effect");
         return found.get(0).getId();
+    }
+
+    public static void health(Screen screen, String version) {
+        boolean classic = version.equals("1.21.1");
+        CreativeInput.tap(screen, InputConstants.KEY_END, classic);
+        for (int i = 0; i < 2; i++) CreativeInput.tap(screen, InputConstants.KEY_BACKSPACE, classic);
+        CreativeInput.type(screen, "35", classic);
+    }
+
+    public static boolean settings(Object screen) {
+        return screen != null && screen.getClass().getName().equals("com.trainingdummy.client.DummySettingsScreen");
+    }
+
+    public static boolean configured(ServerLevel level, int id) {
+        if (!(level.getEntity(id) instanceof LivingEntity dummy)) return false;
+        try {
+            Class<?> type = dummy.getClass();
+            return !dummy.hasEffect(MobEffects.GLOWING)
+                    && (double) type.getMethod("getMaxHealthOverride").invoke(dummy) == 35
+                    && (boolean) type.getMethod("isDisplayMetricCustomized").invoke(dummy)
+                    && !type.getMethod("getDisplayMetric").invoke(dummy).toString().equals("PER_HIT");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read Training Dummy settings", e);
+        }
     }
 
     public static boolean menu(AbstractContainerMenu menu) {

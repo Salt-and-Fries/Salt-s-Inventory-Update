@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 
 /** Keep the publisher's working area and slot textures inside one SIU frame. */
 final class WorkstationWindows {
@@ -9,9 +10,32 @@ final class WorkstationWindows {
 
     static void install() {
         NativeWindowPolish.install("auroral", "auroral:cold_brewing_stand", view -> wells(view, 162));
+        NativeWindowPolish.install("trainingdummy", "trainingdummy:dummy", WorkstationWindows::dummy);
         cells("botanypots", "basic_pot_menu", "hopper_pot_menu");
         cells("herbsandharvest", "cheese_shelf_menu", "jar_menu", "spice_jar_menu");
         cells("morered", "filter", "multifilter", "loader", "stonemill");
+    }
+
+    private static DesktopNativeLayout dummy(DesktopNativeView view) {
+        var gear = view.slotBounds(0, 1, 2, 3, 4, 5).orElseThrow();
+        var accessories = DesktopNativeView.union(view.slots().stream()
+                .filter(s -> !s.player() && s.menuSlotId() >= 6).map(DesktopNativeView.Slot::bounds).toList());
+        // The publisher adds two arrows and a page number above the eight-column
+        // grid for >40 accessories. Keep the entire row even on a short last page.
+        boolean paged = view.widgets().stream().anyMatch(w -> w.visible() && w.bounds().y() == 10);
+        int top = paged ? 10 : 21;
+        int height = accessories.map(a -> a.y() + a.height() - top).orElse(0);
+        var controls = new DesktopWindowBounds(8, 142, 164, 56);
+        int right = gear.width() + 8;
+        int total = Math.max(gear.height(), height + 6 + controls.height());
+        int y = (total - controls.height() - height - (height > 0 ? 6 : 0)) / 2;
+        var layout = DesktopNativeLayout.builder()
+                .keep("gear", gear, 0, (total - gear.height()) / 2);
+        if (height > 0) {
+            layout.keep("accessories", new DesktopWindowBounds(33, top, 145, height), right + 10, y);
+            y += height + 6;
+        }
+        return layout.keep("controls", controls, right, y).build();
     }
 
     private static void cells(String mod, String... menus) {

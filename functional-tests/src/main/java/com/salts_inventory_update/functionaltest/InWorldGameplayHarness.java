@@ -16256,9 +16256,12 @@ public final class InWorldGameplayHarness {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 }, () -> windowKind("INVENTORY") != null, () -> {
                     var menu = currentSession().menu();
-                    for (int i = 0; i < 6; i++) slotPoint(i);
+                    boolean solo = SCENARIO.equals("dummysolo");
+                    for (int i = 0; i < menu.slots.size() - 36; i++) slotPoint(i);
+                    var layout = machineLayout();
                     check("dummy-layout", inventoryClearOfActiveWindow()
-                            && (!SCENARIO.equals("dummysolo") || menu.slots.size() == 42));
+                            && layout.height() == 114 && layout.width() == 190
+                            && layout.regions().size() == (solo ? 2 : 3) && menu.slots.size() == (solo ? 42 : 52));
                 }, 8);
                 add("dummy-helmet", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
                 add("dummy-equip", () -> clickSlot(0, left()), () -> carried() == 0
@@ -16266,11 +16269,27 @@ public final class InWorldGameplayHarness {
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("dummy-equipped"), 7);
                 add("dummy-gear", () -> server(() -> DummyFixture.equipped(serverLevel(), player(), id.get())),
                         InWorldGameplayHarness::taskDone, () -> check("dummy-gear-server", Boolean.TRUE.equals(task.join())), 6);
+                add("dummy-metric", () -> clickProjected(new DesktopWindowBounds(48, 150, 1, 1), -1),
+                        () -> true, () -> {}, 5);
+                add("dummy-focus", () -> clickProjected(new DesktopWindowBounds(60, 170, 1, 1), -1),
+                        () -> true, () -> DummyFixture.health(screen(), VersionInfo.MINECRAFT_VERSION), 5);
+                add("dummy-set", () -> clickProjected(new DesktopWindowBounds(132, 170, 1, 1), -1),
+                        () -> true, () -> {}, 5);
+                add("dummy-effects", () -> clickProjected(new DesktopWindowBounds(88, 190, 1, 1), -1),
+                        () -> !((net.minecraft.world.entity.LivingEntity) mc.level.getEntity(id.get()))
+                                .hasEffect(net.minecraft.world.effect.MobEffects.GLOWING),
+                        () -> capture("dummy-configured"), 6);
+                add("dummy-settings", () -> clickProjected(new DesktopWindowBounds(164, 170, 1, 1), -1),
+                        () -> DummyFixture.settings(nativeScreen()), () -> capture("dummy-settings"), 6);
+                add("dummy-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                        () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
+                        () -> check("dummy-returned", currentSession().menu().getSlot(0).getItem().is(Items.IRON_HELMET)), 6);
             }
             add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
         }
         add("dummy-cleanup", () -> server(() -> {
-            boolean good = DummyFixture.equipped(serverLevel(), player(), id.get());
+            boolean good = DummyFixture.equipped(serverLevel(), player(), id.get())
+                    && DummyFixture.configured(serverLevel(), id.get());
             serverLevel().getEntity(id.get()).discard();
             return good;
         }), () -> taskDone() && mc.level.getEntity(id.get()) == null,

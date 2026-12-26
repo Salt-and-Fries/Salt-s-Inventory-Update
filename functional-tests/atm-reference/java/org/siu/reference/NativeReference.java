@@ -795,12 +795,28 @@ final class NativeReference {
                 steps.add(new Step("dummy-equip", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                         () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0)
                                 .getItem().is(Items.IRON_HELMET), 8, () -> capture("dummy-equipped", DummyFixture.SPAWNER)));
+                steps.add(new Step("dummy-metric", () -> Client.click(containerScreen(), 48, 150),
+                        () -> true, 5, () -> {}));
+                steps.add(new Step("dummy-focus", () -> Client.click(containerScreen(), 60, 170),
+                        () -> true, 5, () -> DummyFixture.health(containerScreen(), plan.minecraft)));
+                steps.add(new Step("dummy-set", () -> Client.click(containerScreen(), 132, 170),
+                        () -> true, 5, () -> {}));
+                steps.add(new Step("dummy-effects", () -> Client.click(containerScreen(), 88, 190),
+                        () -> !((net.minecraft.world.entity.LivingEntity) mc.level.getEntity(id.get()))
+                                .hasEffect(net.minecraft.world.effect.MobEffects.GLOWING),
+                        6, () -> capture("dummy-configured", DummyFixture.SPAWNER)));
+                steps.add(new Step("dummy-settings", () -> Client.click(containerScreen(), 164, 170),
+                        () -> DummyFixture.settings(Client.screen(mc)), 6, () -> {}));
+                steps.add(new Step("dummy-return", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && DummyFixture.menu(mc.player.containerMenu),
+                        6, () -> {}));
             }
             close(label, false);
         }
         steps.add(new Step("dummy-cleanup", () -> server(p -> {
             var level = Client.level(p);
             require(DummyFixture.equipped(level, p, id.get()), "Dummy helmet was lost or duplicated");
+            require(DummyFixture.configured(level, id.get()), "Dummy health, effects or display metric did not persist");
             level.getEntity(id.get()).discard();
         }), () -> mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
