@@ -5880,6 +5880,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-toolbox")) flyToolbox();
         if (label.equals("fly-cannon")) flyCannon();
         if (label.equals("fly-categories")) flyCategories();
+        if (SCENARIO.equals("create") && label.equals("fly-request")) CreateProbe.requester();
         if (label.equals("fly-frog") || label.equals("fly-post")) flyAddress(label);
         if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
         if(label.equals("ae2-sky_stone_chest")) {
@@ -5907,6 +5908,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
                 () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+        if (SCENARIO.equals("create") && label.equals("fly-request")) add(label + "-persisted",
+                () -> server(() -> CreateProbe.requestSaved(serverLevel().getBlockEntity(position.get()))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
         if (label.equals("fly-categories")) add(label + "-persisted", () -> server(() -> {
             var categories = (List<?>) field(serverLevel().getBlockEntity(position.get()), "categories");
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "create:filter");
@@ -9009,18 +9013,84 @@ public final class InWorldGameplayHarness {
                 () -> clickProjected(new DesktopWindowBounds(18, 75, 18, 18), -1),
                 () -> (boolean) field(currentSession().menu(), "blacklist"), () -> {}, 6);
         add(label + "-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
-        add(label + "-copy", () -> clickSlot(36, left()),
-                () -> carried() == 3 && currentSession().menu().getSlot(36).getItem().is(Items.DIAMOND),
-                () -> {}, 6);
+        int slots = label.equals("fly-controller") ? 12 : 1;
+        for (int i = 0; i < slots; i++) {
+            int slot = 36 + i;
+            add(label + (i == 0 ? "-copy" : "-copy-" + i), () -> clickSlot(slot, left()),
+                    () -> carried() == 3 && currentSession().menu().getSlot(slot).getItem().is(Items.DIAMOND),
+                    () -> {}, 6);
+        }
         add(label + "-return", () -> pickPlayer(9), () -> carried() == 0,
                 () -> capture(label.equals("fly-filter") ? "fly-filter-deny" : label + "-filled"), 6);
         add(label + "-authority", () -> server(() -> {
             var menu = serverMenu();
             var source = player().getInventory().getItem(9);
             return (!label.equals("fly-filter") || (boolean) field(menu, "blacklist"))
-                    && player().containerMenu == player().inventoryMenu && menu.getSlot(36).getItem().is(Items.DIAMOND)
+                    && player().containerMenu == player().inventoryMenu
+                    && java.util.stream.IntStream.range(36, 36 + slots).allMatch(i -> menu.getSlot(i).getItem().is(Items.DIAMOND))
                     && source.is(Items.DIAMOND) && source.getCount() == 3 && menu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static final class CreateProbe {
+        private static final String DESTINATION = "Foundry";
+
+        static void address(String label) {
+            add(label + "-field", () -> flyButton("addressBox"),
+                () -> ((net.minecraft.client.gui.components.EditBox) field(flyScreen(), "addressBox")).isFocused(), () -> {}, 5);
+            add(label + "-text", () -> CreativeInput.type(screen(), DESTINATION, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                () -> DESTINATION.equals(call(field(flyScreen(), "addressBox"), "getValue")),
+                () -> capture(label + "-address"), 6);
+        }
+
+        static void requester() {
+            flyGhost("fly-request");
+            add("fly-request-amount", () -> {
+                var point = slotPoint(36);
+                hudPointerAt(point[0], point[1]);
+                for (int i = 0; i < 3; i++) scroll(point[0], point[1], 1);
+            }, () -> ((List<?>) field(flyScreen(), "amounts")).get(0).equals(4), () -> {}, 6);
+            address("fly-request");
+            add("fly-request-policy", () -> flyButton("allowPartial"), () -> true,
+                () -> capture("fly-request-policy"), 5);
+        }
+
+        static boolean requestSaved(Object requester) {
+            var entries = (List<?>) call(field(requester, "encodedRequest"), "stacks");
+            return entries.size() == 1 && number(entries.get(0), "count") == 4
+                && ((ItemStack) field(entries.get(0), "stack")).is(Items.DIAMOND)
+                && DESTINATION.equals(field(requester, "encodedTargetAdress"))
+                && (boolean) field(requester, "allowPartialRequests");
+        }
+
+        static boolean heldSaved(String label) {
+            var stack = player().getMainHandItem();
+            if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())) return false;
+            if (label.equals("fly-package"))
+                return DESTINATION.equals(call(ClassFor("com.simibubi.create.content.logistics.box.PackageItem"),
+                    "getAddress", stack));
+            var handler = call(stack.getItem().getClass(), "getFrequencyItems", stack);
+            for (int i = 0; i < 12; i++)
+                if (!((ItemStack) call(handler, "getStackInSlot", i)).is(Items.DIAMOND)) return false;
+            var source = player().getInventory().getItem(9);
+            return source.is(Items.DIAMOND) && source.getCount() == 3 && player().inventoryMenu.getCarried().isEmpty();
+        }
+
+        static void attribute() {
+            flyGhost("fly-attribute");
+            for (boolean clear : List.of(false, true)) {
+                String label = clear ? "fly-attribute-clear" : "fly-attribute-rule";
+                int expected = clear ? 0 : 1;
+                add(label, () -> {
+                    if (clear) clickProjected(new DesktopWindowBounds(179, 61, 18, 18), -1);
+                    else flyButton("add");
+                }, () -> ((List<?>) field(flyScreen(), "selectedAttributes")).size() == expected + 1,
+                    () -> capture(label), 6);
+                add(label + "-authority", () -> server(() ->
+                        ((List<?>) field(serverMenu(), "selectedAttributes")).size() == expected),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+        }
     }
 
     private static void flyFilter() {
@@ -28697,6 +28767,11 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (label.equals("fly-filter")) flyFilter();
         if (label.equals("fly-schedule")) flySchedule();
+        if (SCENARIO.equals("create")) {
+            if (label.equals("fly-attribute")) CreateProbe.attribute();
+            if (label.equals("fly-controller")) flyGhost(label);
+            if (label.equals("fly-package")) CreateProbe.address(label);
+        }
         if (itemId.equals(EquipmentFixture.TABLET)) machineControls(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
@@ -28900,6 +28975,9 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             if (compact) RebornFixture.compact(false);
         },5);
+        if (SCENARIO.equals("create") && (label.equals("fly-controller") || label.equals("fly-package")))
+            add(label + "-persisted", () -> server(() -> CreateProbe.heldSaved(label)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
             var owner = player();
             var stack = owner.getMainHandItem();

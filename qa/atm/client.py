@@ -1105,6 +1105,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
     elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
+        if scenario == "create":
+            required.update({"fly-request-server", "fly-request-amount", "fly-request-saved", "fly-package-saved",
+                             "fly-controller-server", "fly-controller-saved", "fly-attribute-server",
+                             "fly-attribute-rule-server", "fly-attribute-clear-server"})
+            frames.update({"fly-attribute-filled", "fly-attribute-rule", "fly-attribute-clear", "fly-controller-filled",
+                           "fly-package-address", "fly-request-filled", "fly-request-address", "fly-request-policy"})
         required.update({"fly-filter-server", "fly-filter-cleared", "fly-schedule-saved"})
         frames.update({"fly-schedule-editor", "fly-schedule-named", "fly-schedule-entry", "fly-cannon-settings",
                        "fly-gauge-filled", "fly-blueprint-filled", "fly-frog-address", "fly-post-address"})
