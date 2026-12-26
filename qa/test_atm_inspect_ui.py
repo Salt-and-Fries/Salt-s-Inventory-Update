@@ -1,3 +1,4 @@
+import csv
 import gzip
 import hashlib
 import io
@@ -64,6 +65,20 @@ class ArchiveInspectionTest(unittest.TestCase):
         result = inspect_ui.inspect(stream.getvalue())
         self.assertEqual(list(result["damaged"]), ["data/mod/structure/unreadable.nbt"])
         self.assertEqual(result["hits"]["template"], {"data/mod/structure/tower.nbt": "barrel"})
+
+    def test_durable_report_maps_release_and_pack_pins(self):
+        sources = inspect_ui.requests()
+        with inspect_ui.CATALOG.with_name("inspection.csv").open(encoding="utf8", newline="") as handle:
+            records = list(csv.DictReader(handle))
+        self.assertCountEqual([row["upstream"] for row in records], list(sources))
+        for row in records:
+            source = sources[row["upstream"]]
+            self.assertEqual(row["project"], source["pin"]["project"])
+            self.assertCountEqual(row["targets"].split(), source["targets"])
+            self.assertRegex(row["sha512"], r"^[a-f0-9]{128}$")
+            if "sha512" in source["pin"]:
+                self.assertEqual(row["sha512"], source["pin"]["sha512"])
+            self.assertGreaterEqual(int(row["damaged_templates"]), 0)
 
     def test_includes_pack_and_listed_releases(self):
         sources = inspect_ui.requests()

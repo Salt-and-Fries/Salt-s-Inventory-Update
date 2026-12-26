@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import unittest
 
-from qa.atm import client, reference
+from qa.atm import client, reference, routes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,6 +144,36 @@ class AtmLedgerTest(unittest.TestCase):
                 self.assertTrue(port["distribution"].strip())
                 self.assertRegex(port["upstream"], r"^https://\S+/(?:version|files)/[a-zA-Z0-9]+$")
                 self.assertRegex(port["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_original_pack_menu_snapshots_keep_their_source_and_route(self):
+        projects = {row["project"]: row for row in rows("projects")}
+        for pack, expected in routes.ORIGINAL.items():
+            records = rows(pack + "-menus")
+            observed = {row["menu"]: row for row in records}
+            self.assertEqual(len(observed), len(records))
+            added = {"salts_inventory_compat:" + name for name in routes.EXTRA[pack]}
+            original = set(observed) - added
+            self.assertEqual((len(original), sum(bool(observed[m]["original"]) for m in original)), expected)
+            self.assertEqual({m for m in original if observed[m]["original"] != observed[m]["desktop"]}, routes.VANILLA)
+            for menu, row in observed.items():
+                with self.subTest(pack=pack, menu=menu):
+                    ns = menu.partition(":")[0]
+                    owners = row["project_candidates"].split()
+                    if ns not in {"minecraft", "salts_inventory_compat"}:
+                        self.assertTrue(owners)
+                    for slug in owners:
+                        self.assertIn(pack.upper(), projects[slug]["packs"])
+                        self.assertIn(ns, projects[slug]["mod_ids"].split(", "))
+                    if menu in added:
+                        self.assertEqual(row["route"], "API")
+                        self.assertFalse(row["original"])
+                    if menu in routes.VANILLA:
+                        self.assertEqual(row["desktop"], routes.DESKTOP)
+                    if row["route"] == "automatic":
+                        self.assertTrue(row["original"])
+                        self.assertNotEqual(ns, "minecraft")
+                    if row["route"] == "no factory":
+                        self.assertFalse(row["desktop"])
 
     def test_progress_identifies_a_real_target_and_evidence(self):
         targets = set(map(key, rows("targets") + rows("ports")))

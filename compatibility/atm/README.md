@@ -37,6 +37,9 @@ The first five groups are the original 188 projects and 836 queued pairs.
 Twelve dependency holds remain separate. Keep the audit classification when
 correcting an assumption so the original scope stays traceable.
 
+See [runtime menus and publisher files](route-evidence.md) for the pack
+registries, static release inventory, inspection failures and evidence limits.
+
 ## Recording work
 
 The [verification log](verification.md) records the exact revisions, inputs,
