@@ -243,7 +243,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();
         if (plan.scenario.equals("sections")) creativeSections();
-        if (plan.scenario.equals("categories")) creativeCategories();
+        if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
@@ -294,7 +294,7 @@ final class NativeReference {
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
-        if (plan.scenario.equals("workshop")) workshopTools();
+        if (plan.scenario.equals("workshop") || plan.scenario.equals("refurbished")) workshopTools();
         if (plan.scenario.equals("advancements")) advancements();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
@@ -2086,7 +2086,10 @@ final class NativeReference {
                     && fixture.balanced(p.containerMenu, p.containerMenu.getCarried(), false), action));
             }));
         }
-        if (fixture.recipes()) {
+        if (fixture.recipes() && ReferenceLoader.FABRIC) {
+            steps.add(new Step(name + "-fabric-screen", () -> {}, () -> true, 2, () ->
+                require(fixture.fabricScreen(containerScreen()), "Unexpected Fabric processing screen for " + name)));
+        } else if (fixture.recipes()) {
             for (boolean visible : new boolean[]{true, false}) {
                 String action = name + (visible ? "-book" : "-hide");
                 steps.add(new Step(action, () -> Client.click(containerScreen(), fixture.buttonX(), 43),
@@ -2158,7 +2161,7 @@ final class NativeReference {
         steps.add(new Step("categories-first", () -> Client.click(containerScreen(), -12, 24),
             () -> CreativeCategoriesFixture.enabled().equals(java.util.Set.of(0)), 10,
             () -> capture("categories-first", "")));
-        if (plan.minecraft.equals("1.21.1")) {
+        if (plan.scenario.equals("categories") && plan.minecraft.equals("1.21.1")) {
             steps.add(new Step("categories-starlight", () -> selectCreativeCategory(
                 CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT)),
                 () -> CreativeCategoriesFixture.sections().size() > 1, 10, () -> capture("categories-starlight", "")));

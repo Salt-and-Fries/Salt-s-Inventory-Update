@@ -37,6 +37,19 @@ public enum ApplianceFixture {
     }
 
     public boolean recipes() { return this == STOVE || this == FREEZER || this == MICROWAVE; }
+
+    public boolean fabricScreen(net.minecraft.client.gui.screens.Screen screen) {
+        var name = switch (this) {
+            case FREEZER -> "FabricFreezerScreen";
+            case MICROWAVE -> "FabricMicrowaveScreen";
+            case STOVE -> "FabricStoveScreen";
+            default -> throw new IllegalArgumentException("No Fabric recipe screen for " + this);
+        };
+        return screen.getClass().getName().equals("com.mrcrayfish.furniture.refurbished.client.screen." + name)
+            && screen.children().stream().noneMatch(child ->
+                child instanceof net.minecraft.client.gui.screens.recipebook.RecipeBookComponent);
+    }
+
     public int buttonX() { return this == STOVE ? 17 : 24; }
 
     public void place(ServerPlayer player, Level level, BlockPos pos, Block appliance) {

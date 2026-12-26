@@ -8,14 +8,19 @@ SCREENS = {"electricity_generator": "ElectricityGenerator", "freezer": "Freezer"
 BLOCKS = {"appliance-" + kind: "refurbished_furniture:" + ("" if kind == "recycle_bin" else "light_") + kind
           for kind in SCREENS}
 BOOKS = {"appliance-" + kind for kind in ("freezer", "microwave", "stove")}
-FRAMES = set(BLOCKS) | {name + "-switched" for name in BLOCKS} | {name + "-book" for name in BOOKS}
-FRAMES.add("appliance-recycle_bin-withdrawn")
-CHECKS = {name + "-" + action for name in BLOCKS for action in
-          ("captured-session", "route", "layout", "switched-server", "restored-server", "released", "session-closed")}
-CHECKS.update(name + "-" + action for name in BOOKS for action in ("open-book", "close-book"))
-CHECKS.update(name + "-" + action for name in BLOCKS if name != "appliance-electricity_generator"
-              for action in ("pickup", "return"))
-CHECKS.add("appliance-recycle_bin-server-xp")
+BASE_FRAMES = set(BLOCKS) | {name + "-switched" for name in BLOCKS} | {"appliance-recycle_bin-withdrawn"}
+BASE_CHECKS = {name + "-" + action for name in BLOCKS for action in
+               ("captured-session", "route", "layout", "switched-server", "restored-server", "released", "session-closed")}
+BASE_CHECKS.update(name + "-" + action for name in BLOCKS if name != "appliance-electricity_generator"
+                   for action in ("pickup", "return"))
+BASE_CHECKS.add("appliance-recycle_bin-server-xp")
+
+# The three Fabric processing screens extend the common base directly.
+# Only Forge and NeoForge add a recipe book and its button.
+BOOK_FRAMES = {name + "-book" for name in BOOKS}
+BOOK_CHECKS = {name + "-" + action for name in BOOKS for action in ("open-book", "close-book")}
+FRAMES = BASE_FRAMES | BOOK_FRAMES
+CHECKS = BASE_CHECKS | BOOK_CHECKS
 
 
 def stage(version, game):

@@ -278,6 +278,12 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("essentials-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "inventoryessentials", "balm"})
                     self.assertEqual(reference.blocks("essentials", mc, loader="fabric"), {"essentials-chest": "minecraft:chest"})
+                elif profile.startswith("refurbished-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "refurbished_furniture", "framework"})
+                    plan = reference.capture_plan("refurbished", mc, "fabric")
+                    self.assertEqual(plan["blocks"], client.appliances.BLOCKS | client.workshop.BLOCKS)
+                    self.assertIn("categories-reload", client.refurbished.CHECKS)
+                    self.assertNotIn("appliance-stove-book", client.refurbished.FRAMES)
                 elif profile.startswith(("farming-", "kitchen-", "cookbook-")):
                     target = "farmingforblockheads" if profile.startswith("farming-") else "cookingforblockheads"
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})

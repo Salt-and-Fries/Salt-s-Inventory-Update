@@ -9075,11 +9075,12 @@ public final class InWorldGameplayHarness {
             for (var fixture : OccultismFixture.values()) addContainer(fixture.label, fixture.block, 0);
             return;
         }
-        if (SCENARIO.equals("workshop")) {
+        if (SCENARIO.equals("refurbished")) new CategoriesProbe().schedule();
+        if (SCENARIO.equals("workshop") || SCENARIO.equals("refurbished")) {
             WorkshopProbe.schedule();
-            return;
+            if (SCENARIO.equals("workshop")) return;
         }
-        if (SCENARIO.equals("appliances")) {
+        if (SCENARIO.equals("appliances") || SCENARIO.equals("refurbished")) {
             for (var fixture : ApplianceFixture.values()) {
                 addContainer(fixture.label, fixture.block, 0);
                 add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(), origin)),
@@ -20405,7 +20406,12 @@ public final class InWorldGameplayHarness {
                         && fixture.balanced(serverMenu(), player().inventoryMenu.getCarried(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
             }
-            if (fixture.recipes()) {
+            if (fixture.recipes() && "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                add(name + "-port", () -> {}, () -> activeWindow != null, () -> {
+                    var nativeView = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                    check(name + "-fabric-screen", fixture.fabricScreen(nativeView));
+                }, 5);
+            } else if (fixture.recipes()) {
                 for (boolean visible : new boolean[]{true, false}) {
                     String action = name + (visible ? "-open-book" : "-close-book");
                     add(action + "-click", () -> click(fixture.buttonX(), 43), () -> bookVisible() == visible, () -> {
@@ -21785,7 +21791,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class CategoriesProbe {
-        private final boolean starlight = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        private final boolean starlight = SCENARIO.equals("categories") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
         private List<ItemStack> original;
         private int sectionSize;
 
@@ -21863,7 +21869,8 @@ public final class InWorldGameplayHarness {
             add("categories-find", () -> {
                 var rect = call(screen(), "creativeSearchRect", owner());
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-                CreativeInput.type(screen(), "crafting table", starlight);
+                CreativeInput.type(screen(), "crafting table",
+                    VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
                 hudPointerAt(4, 4);
             }, () -> "crafting table".equals(field(owner(), "creativeSearch")), () -> {
                 check("categories-search-clear", grid() == null && enabled() && carried() == 0);

@@ -130,6 +130,11 @@ reborn-26.2-fabric
 reborn-26.3-fabric
 refined-1.21.1-fabric
 refined-26.1.2-fabric
+refurbished-1.20.1-fabric
+refurbished-1.21.1-fabric
+refurbished-1.21.11-fabric
+refurbished-26.1.2-fabric
+refurbished-26.2-fabric
 rftools-26.1.2-fabric
 rftools-26.2-fabric
 rftools-26.3-fabric

@@ -1,0 +1,172 @@
+{
+  "1.20.1": {
+    "forge": [
+      {
+        "project_id": "897116",
+        "version_id": "7110922",
+        "filename": "refurbished_furniture-forge-1.20.1-1.0.20.jar",
+        "release": "1.0.20",
+        "size": 6689588,
+        "sha512": "40fd537c4d6a85140d1132af6f36bb3b857ee34e41d6688a6ba3809ab3a63a7e4aece9e59d7fc3603b0a3130deb9af0593bca3683f888dd64eb4fa3ba492c8ad",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7573740",
+        "filename": "framework-forge-1.20.1-0.8.0.jar",
+        "release": "0.8.0",
+        "size": 383868,
+        "sha512": "489320e5e5496a569b5c05e5b0b37c6a688f7d2166f42f88588fe433664a035d2ea8a6d270b32aa26a1018302c9066b88b39104507919800954b58d20ff850d7",
+        "curseforge": true
+      }
+    ],
+    "fabric": [
+      {
+        "project_id": "897116",
+        "version_id": "7110920",
+        "filename": "refurbished_furniture-fabric-1.20.1-1.0.20.jar",
+        "release": "1.0.20",
+        "size": 6670371,
+        "sha512": "633ad641010a814ea1d8bebfe4504213b5be6936cd188a5d3d3cd125c86a1ca4d2b91e98e1fa961cc9bb424863c3497635a8d86700ddda4b98264a7a1a6ffc69",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7573737",
+        "filename": "framework-fabric-1.20.1-0.8.0.jar",
+        "release": "0.8.0",
+        "size": 1496155,
+        "sha512": "130234110f0ac13a9f7711903097ae4c6172b605ef47ae0b57110f0fec40203513fb15306d78d5384e108e571d75b33168c31050fbf442277ba3af3299ebb212",
+        "curseforge": true
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "project_id": "897116",
+        "version_id": "7473562",
+        "filename": "refurbished_furniture-fabric-1.21.1-1.0.22.jar",
+        "release": "1.0.22",
+        "size": 6965259,
+        "sha512": "26ac6a8ec9a390d398a2007f66670f63a2ba104027c382dfc81dd3a7077a116bf304da481a0fa4229f72e579dc0a9b93b894cd0625bdfb39adb61d9f2da3bf4d",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7530359",
+        "filename": "framework-fabric-1.21.1-0.13.11.jar",
+        "release": "0.13.11",
+        "size": 1647903,
+        "sha512": "de4b0725805f1cccfb6ba9a227294113bade47d843862c77daf0f2390a826064828c03ce1968f1ffa1f5ba5e8840783c72c7f1607cb71c41399aa5c696b74a96",
+        "curseforge": true
+      }
+    ]
+  },
+  "1.21.11": {
+    "neoforge": [
+      {
+        "project_id": "897116",
+        "version_id": "7579270",
+        "filename": "refurbished_furniture-neoforge-1.21.11-1.0.23.jar",
+        "release": "1.0.23",
+        "size": 7314003,
+        "sha512": "67a0764da6eb36b770c538ebd52b47ff82a05651ece350aa9e4e44720550f23131e636d9ee312a37cf688c300d0d4f99f3e2791f245c6075edf6b0ada3dc9260",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7530356",
+        "filename": "framework-neoforge-1.21.11-0.13.11.jar",
+        "release": "0.13.11",
+        "size": 437672,
+        "sha512": "b67bc1c7f37be0b25fe89e6804176d1acf3a7241bc0cc10dc1abb02b0aced5e3074c4a11ac60c2d6a13667975f7333f26df53b5476b10f665d81828bf61b8472",
+        "curseforge": true
+      }
+    ],
+    "fabric": [
+      {
+        "project_id": "897116",
+        "version_id": "7579266",
+        "filename": "refurbished_furniture-fabric-1.21.11-1.0.23.jar",
+        "release": "1.0.23",
+        "size": 7129857,
+        "sha512": "7f758c35ebad8cf72b392f883a39ed23d148e55e1f09d2847070d4878e290a2ccb39b3a4625e20a1e73ba8398c7d1fa325f6808690d4fcb79ad2f63ca2988f41",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7530353",
+        "filename": "framework-fabric-1.21.11-0.13.11.jar",
+        "release": "0.13.11",
+        "size": 1715042,
+        "sha512": "fb8a5c39392ad4b5eced6ba22077874e9fd7690d3696bca48b34f52479facab90604c7d8d5d1b5044ca7231803339fbbb58b80d2a1aa4262d8f20951f64e20c3",
+        "curseforge": true
+      }
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {
+        "project_id": "897116",
+        "version_id": "7943174",
+        "filename": "refurbished_furniture-fabric-26.1.2-1.0.23.jar",
+        "release": "1.0.23",
+        "size": 7260140,
+        "sha512": "9a148301755135ca5b4eca0a3be09302f05d8c7a1d14b7c01c71dfb4dcbc8a37959d175bbcd09f7d4348cc73fcbc70f8d7f7639f60c430ade83b047b711d3d6c",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "7964503",
+        "filename": "framework-fabric-26.1.2-0.13.23.jar",
+        "release": "0.13.23",
+        "size": 1801074,
+        "sha512": "4d511543e9af7528632c5d8b4ae1cf42b709e2a04146f3a06e10458c909f743627b85d146314953687b0de32a0ffde7911e6c54ff3a8690d82b84a298bc69385",
+        "curseforge": true
+      }
+    ]
+  },
+  "26.2": {
+    "neoforge": [
+      {
+        "project_id": "897116",
+        "version_id": "8403607",
+        "filename": "refurbished_furniture-neoforge-26.2-1.0.25.jar",
+        "release": "1.0.25",
+        "size": 7312090,
+        "sha512": "94ca53b664dfde8258217dd84c11d2a2ad5b17052ec651ce5671f8bf1dd83fd4d983bab419f54bd96836e8cc3d90280ec84bffbbe287e7067a9229218f0c3e9a",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "8403586",
+        "filename": "framework-neoforge-26.2-0.13.26.jar",
+        "release": "0.13.26",
+        "size": 516976,
+        "sha512": "a86b4985a576c44fd073af131fbbf1321d655cc5a923f34f9c1068db811f1f4371f00daaf40cda905b0e101054a16564f2fc6fe008742abdb5141538e01308b6",
+        "curseforge": true
+      }
+    ],
+    "fabric": [
+      {
+        "project_id": "897116",
+        "version_id": "8403606",
+        "filename": "refurbished_furniture-fabric-26.2-1.0.25.jar",
+        "release": "1.0.25",
+        "size": 7264418,
+        "sha512": "5208c5a935f6e36cad73d20ff688b3aa4a575a5fa2fca1f99767efa939a6ddad1de3ab836ed592b7df7bdff5397fec8cf59eb5e11ccf8f1e92335c3e02d47aa7",
+        "curseforge": true
+      },
+      {
+        "project_id": "549225",
+        "version_id": "8403587",
+        "filename": "framework-fabric-26.2-0.13.26.jar",
+        "release": "0.13.26",
+        "size": 1804448,
+        "sha512": "9c383e3bed5f5ccdf7f268c9b107ce28aed8839c7702dbd3f782456c927c737bc2b729291fd19ae96837eea2045fc2c234fae73a2b486eed5892b39a45fc470d",
+        "curseforge": true
+      }
+    ]
+  }
+}

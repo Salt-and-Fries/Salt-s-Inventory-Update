@@ -96,6 +96,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("aether",), fabric.aether.FABRIC),
             (("circuitry",), fabric.circuitry.FABRIC),
             (("fly",), fabric.createfly.PINS),
+            (("refurbished",), ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2")),
         ]
         self.assertCountEqual(fabric.PROFILES, [f"{panel}-{mc}-fabric"
                               for panels, versions in groups for panel in panels for mc in versions])

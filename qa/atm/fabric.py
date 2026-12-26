@@ -373,6 +373,9 @@ def selection(mc, scenario):
         fixture = {"farming": farming, "essentials": essentials, "trashslot": trashslot,
                    "tweaks": craftingtweaks}[scenario]
         files = fixture.pins(mc, "fabric")
+    elif scenario == "refurbished":
+        from . import refurbished
+        files = refurbished.PINS[mc]["fabric"]
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
     elif scenario in ("stellaris", "stellarcraft"):
