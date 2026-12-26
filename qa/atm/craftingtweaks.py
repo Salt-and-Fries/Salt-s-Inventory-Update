@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import ae2, forge, kitchen, pack
+from . import ae2, fabric, forge, kitchen, pack
 
 PACKS = {"1.21.1": ("atm10", "21.1.11", "21.0.68"), "26.1.2": ("atm11", "26.1.2.4", "26.1.2.16")}
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -31,12 +31,16 @@ CHECKS.update(label + suffix for label in MODES for suffix in ("-guide", "-captu
 
 
 def pins(mc, loader):
-    return [PINS[mc][loader], kitchen.balm(mc, loader)]
+    files = [PINS[mc][loader], kitchen.balm(mc, loader)]
+    if (mc, loader) == ("1.20.1", "fabric"):
+        project, release, filename, digest = fabric.AE_BASE
+        files.append(dict(project_id=project, version_id=release, filename=filename, sha512=digest))
+    return files
 
 
 def stage(version, game):
     runtime, expected, manifest = kitchen.stage_pair(version, game, "craftingtweaks", PACKS, pins)
-    if version in PACKS or version in ("1.20.1", "26.3"):
+    if version in ae2.PINS:
         # Only these two native AE2 classes match the publisher's providers.
         # The separate Wireless Terminals routes retain their own menu classes.
         source, releases = ae2.PINS[version]

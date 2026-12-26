@@ -360,7 +360,10 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("trashslot-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "trashslot", "balm"})
                 elif profile.startswith("tweaks-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "craftingtweaks", "balm"})
+                    mods = {"fabric-api", "fabricloader", "craftingtweaks", "balm"}
+                    if mc == "1.20.1":
+                        mods.add("ae2")
+                    self.assertEqual(set(expected), mods)
                     self.assertEqual(reference.blocks("tweaks", mc, loader="fabric"),
                                      {"table-workbench": "minecraft:crafting_table"})
                 elif profile.startswith("essentials-"):

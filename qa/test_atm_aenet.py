@@ -27,14 +27,14 @@ class AeNetworkFixtures(unittest.TestCase):
             with self.subTest(mc=mc), patch.object(pack, "download"), patch.object(fabric, "artifact"):
                 runtime, expected, receipt = craftingtweaks.stage(mc, Path("fixtures"))
                 base = {"craftingtweaks", "balm"}
-                if mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"):
+                if mc in ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3"):
                     self.assertEqual(set(expected), base | {"ae2", "guideme"})
                     self.assertEqual([f["project"] for f in receipt["files"][-2:]], [223794, 1173950])
                     self.assertEqual(expected["ae2"], ae2.PINS[mc][1]["ae2"])
                     if mc == "1.20.1":
                         self.assertEqual([artifact["curseforgeFileId"] for artifact in receipt["artifacts"][2:]],
                                          [pin["file"] for pin in receipt["files"]])
-                    if mc == "26.3":
+                    if mc in ("26.2", "26.3"):
                         self.assertEqual(runtime, ae2.PORTABLE_RUNTIME[mc])
                 else:
                     self.assertEqual(set(expected), base)
