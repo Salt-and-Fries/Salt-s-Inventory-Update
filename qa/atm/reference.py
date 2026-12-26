@@ -1221,6 +1221,11 @@ def verify(plan, expected, output):
         item_screens.update({item: client.silent.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-off": required[label] for label in client.silent.controls(plan["minecraft"])})
         required[client.silent.BOOK + "-selected"] = item_screens[plan["items"][client.silent.BOOK]]
+        if plan["minecraft"] == "1.20.1":
+            required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()
+                             if item.startswith("silentgems:")})
+        else:
+            required["gems-flavor"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if plan["scenario"] == "pncwork":
         fixture = client.pncwork
         required[fixture.ARMOR] = client.pnc.PKG + "pneumatic_armor.ArmorMainScreen"
@@ -1889,7 +1894,9 @@ def verify(plan, expected, output):
                     block, client.productive.menu(block), client.productive.screen(block)):
                 raise RuntimeError(f"Wrong Productive machine {label}: {frame}")
         if label.startswith("silent-"):
-            subject = (plan["blocks"] | plan["items"])[label.removesuffix("-off").removesuffix("-selected")]
+            subject = (plan["blocks"] | plan["items"])[label.removesuffix("-off").removesuffix("-selected").removesuffix("-loaded")]
+            if subject.startswith("silentgems:") and frame["slots"] != 63:
+                raise RuntimeError(f"Expected 27 bag and 36 player slots for {label}")
             # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.
             expected_item_menu = ("silentgear:super_mixer" if subject == "silentgear:crude_mixer"
                                   else client.silent.menu(subject))

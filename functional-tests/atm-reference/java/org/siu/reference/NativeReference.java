@@ -411,6 +411,20 @@ final class NativeReference {
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
+        if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
+            steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.POTATO))),
+                    () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.POTATO)), 6, () -> {}));
+            steps.add(new Step("gems-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+            steps.add(new Step("gems-flavor", () -> {
+                var slot = playerSource(9);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(9), 10, () -> {
+                require(SilentFixture.flavor(mc), "Expected one translated Silent's Gems description");
+                capture("gems-flavor", "");
+            }));
+            close("gems-flavor", false);
+        }
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -3204,6 +3218,8 @@ final class NativeReference {
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
+            if (SilentFixture.contents(id) != null)
+                p.getInventory().setItem(9, new ItemStack(Client.item(SilentFixture.contents(id))));
             if (SilentFixture.BOOK.equals(name)) {
                 held = SilentFixture.loaded(held);
                 if (plan.minecraft.equals("1.20.1")) SilentFixture.readLegacyBook(held);
@@ -3460,7 +3476,8 @@ final class NativeReference {
                     "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
         }
         boolean disguise = id.equals(OwnedDeviceFixture.DISGUISE);
-        String storedItem = disguise ? "minecraft:oak_stairs" : ForceCraftFixture.storageItem(id);
+        String storedItem = disguise ? "minecraft:oak_stairs"
+                : id.startsWith("silentgems:") ? SilentFixture.contents(id) : ForceCraftFixture.storageItem(id);
         if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER) || storedItem != null) {
             boolean filter = id.equals(QuarryFixture.FILTER);
             boolean gridFirst = filter || storedItem != null;

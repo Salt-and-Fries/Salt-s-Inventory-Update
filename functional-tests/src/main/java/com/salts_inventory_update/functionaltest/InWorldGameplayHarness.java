@@ -9792,6 +9792,7 @@ public final class InWorldGameplayHarness {
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
+            if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
             return;
         }
         if (SCENARIO.equals("logistics")) {
@@ -11433,6 +11434,23 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Cannot inspect structure caption", failure);
             }
         });
+    }
+
+    private static void silentFlavor() {
+        add("gems-seed", () -> server(() -> {
+            SilentFixture.seedFlavor(player(), (net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.POTATO));
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", SilentFixture.POTATO),
+            () -> {}, 6);
+        add("gems-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null, () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, 8);
+        add("gems-flavor", () -> {}, () -> true, () -> {
+            check("gems-description", SilentFixture.flavor(mc));
+            capture("gems-flavor");
+        }, 10);
+        add("gems-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
     private static void silentControls(String label) {
@@ -26555,6 +26573,8 @@ public final class InWorldGameplayHarness {
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (SilentFixture.BOOK.equals(label)) stack = SilentFixture.loaded(stack);
+                if (SilentFixture.contents(itemId) != null)
+                    p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
                 if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                 if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                 if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
@@ -26733,8 +26753,9 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
                             Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
         }
-        if (ForceCraftFixture.storageItem(itemId) != null)
-            insertAndReopen(label, heldMenu, ready, ForceCraftFixture.storageItem(itemId), 0, false,
+        String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
+        if (storageSample != null)
+            insertAndReopen(label, heldMenu, ready, storageSample, 0, false,
                     () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);

@@ -572,8 +572,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.add(silent.BOOK + "-selected")
         required.add(silent.BOOK + "-selected-server")
         if mc != "1.20.1":
-            required.add("silent-starlight_charger-structure")
+            required.update(("silent-starlight_charger-structure", "gems-description"))
+            frames.add("gems-flavor")
         else:
+            for label in silent.items(mc).keys() - {silent.BOOK}:
+                frames.add(label + "-loaded")
+                required.update((label + "-restored", label + "-server-restored"))
             required.update(("silent-material_grader-title", "silent-salvager-title"))
         required.update(label + "-" + action + "-authority" for label in silent.controls(mc)
                         for action in ("off", "restore"))

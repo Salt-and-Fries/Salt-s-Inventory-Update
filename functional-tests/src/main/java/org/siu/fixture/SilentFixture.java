@@ -1,6 +1,12 @@
 package org.siu.fixture;
 
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,6 +19,34 @@ public final class SilentFixture {
             "silent-paint_mixer");
 
     private SilentFixture() {}
+
+    // 4.7.0 has two 27-slot storage items. The 5.x menu register is empty.
+    public static String contents(String id) {
+        return switch (id) {
+            case "silentgems:flower_basket" -> "minecraft:poppy";
+            case "silentgems:gem_bag" -> "minecraft:diamond";
+            default -> null;
+        };
+    }
+
+    public static final String POTATO = "silentgems:iron_potato";
+
+    public static void seedFlavor(ServerPlayer player, Item sample) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(sample));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean flavor(Minecraft client) {
+        for (var menu : BuiltInRegistries.MENU)
+            if (BuiltInRegistries.MENU.getKey(menu).toString().startsWith("silentgems:"))
+                throw new IllegalStateException("Review new Silent's Gems menu " + BuiltInRegistries.MENU.getKey(menu));
+        var stack = client.player.getInventory().getItem(9);
+        var description = Component.translatable("item.silentgems.iron_potato.desc").getString();
+        return description.equals("The potato that does not compromise")
+                && Screen.getTooltipFromItem(client, stack).stream()
+                    .filter(line -> line.getStyle().isItalic() && line.getString().equals(description)).count() == 1;
+    }
 
     public static int buttonX(String name) {
         return name.equals("silent-paint_mixer") ? 125 : 95;
