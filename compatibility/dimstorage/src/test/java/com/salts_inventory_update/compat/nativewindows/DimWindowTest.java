@@ -38,4 +38,18 @@ final class DimWindowTest {
         assertEquals(new DesktopWindowBounds(-83, 102, 3, 3), corner.bounds());
         assertTrue(layout.exteriorSourceAt(-81, 104).isEmpty());
     }
+
+    @Test void chestCanFoldItsOpenDrawerWithoutMovingOverTheInventory() {
+        var chest = new DimWindow(false);
+        var drawer = new DesktopWindowBounds(176, 36, 80, 180);
+        for (int width : new int[]{640, 427, 640}) {
+            var layout = chest.layout(186, 80, 208, 25, width, 300);
+            var attachment = layout.placements(drawer).get(0).bounds();
+            int x = 208 + attachment.x();
+            assertTrue(x >= 0 && x + attachment.width() <= width);
+            assertTrue(x >= 231 + 178 || x + attachment.width() <= 231);
+            assertEquals(width == 427, attachment.x() < 0);
+            assertEquals("settings", layout.exteriorSourceAt(attachment.x() + 40, 80).orElseThrow().regionId());
+        }
+    }
 }

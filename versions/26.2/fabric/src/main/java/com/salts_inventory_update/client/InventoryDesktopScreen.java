@@ -3012,6 +3012,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.width != oldWidth || window.height != oldHeight) {
                 this.apiResized(window);
                 this.commitApiSurface(window);
+            } else if (window.apiDefinition instanceof NativeTemplateWindow && !window.apiSurface.regions().isEmpty()) {
+                // Let the template fold an off-screen drawer before clamping its owner.
+                var bounds = this.visibleWindowBounds(window);
+                if (bounds.x() < 0 || bounds.y() < 0 || bounds.right() > this.desktopWidth()
+                        || bounds.bottom() > this.desktopHeight()) this.commitApiSurface(window);
             }
             if (!this.windows.contains(window)) continue;
             this.clampWindowIntoDesktop(window, 0);

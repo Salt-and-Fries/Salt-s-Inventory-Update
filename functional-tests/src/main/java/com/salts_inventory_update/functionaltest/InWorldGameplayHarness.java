@@ -16096,9 +16096,15 @@ public final class InWorldGameplayHarness {
         if (network) resizeHostedDevice(name, () -> {
             var drawer = projectedPoint(new DesktopWindowBounds(176, 36, 80, 180), -1);
             var toggle = projectedPoint(new DesktopWindowBounds(176, 16, 20, 20), -1);
+            var inventory = windowKind("INVENTORY");
+            boolean clear = inventory == null || drawer[0] + 40 <= number(inventory, "x")
+                    || drawer[0] - 40 >= number(inventory, "x") + number(inventory, "width")
+                    || drawer[1] + 90 <= number(inventory, "y")
+                    || drawer[1] - 90 >= number(inventory, "y") + number(inventory, "height");
             return drawer[0] >= 40 && drawer[0] + 40 <= mc.getWindow().getGuiScaledWidth()
                     && toggle[1] >= 10 && drawer[1] + 90 <= mc.getWindow().getGuiScaledHeight()
                     && Math.abs(toggle[0] - drawer[0]) == 30 && toggle[1] == drawer[1] - 100
+                    && clear && (tank || inventory != null && inventoryClearOfActiveWindow())
                     && currentSession().menu() == activeSession.menu()
                     && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player));
         });
