@@ -1,27 +1,70 @@
 package org.siu.fixture;
 
 import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.PageButton;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
-/** Security Craft's paired devices and six-property editor on the two pack versions. */
+/** Security Craft's paired devices, book reader and six-property editor. */
 public final class SecurityVisit {
     public static final String SAMPLE = "minecraft:brown_mushroom_block";
+    public static final String LECTERN = "securitycraft:reinforced_lectern";
     private static final UUID OWNER = UUID.fromString("bc601b67-86f0-4d03-8d3b-4f88307a07bb");
 
     public static boolean applies(String version) {
         return version.equals("1.21.1") || version.equals("26.1.2");
+    }
+
+    public static void prepareBook(ServerPlayer player, ServerLevel level, BlockPos pos, Block block,
+                                   String version, Consumer<String> command) {
+        MachineTransfer.clearStation(player, level, pos);
+        OwnedDeviceFixture.install(player, level, pos, block.defaultBlockState());
+        String pages = "{pages:['Field notes','Second page']}";
+        String data = version.equals("1.20.1") ? pages : "[minecraft:writable_book_content=" + pages + "]";
+        command.accept("item replace entity @a weapon.mainhand with minecraft:writable_book" + data);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean loaded(Level level, BlockPos pos, Block block, boolean present) {
+        var state = level.getBlockState(pos);
+        return state.is(block) && state.getValue(LecternBlock.HAS_BOOK) == present;
+    }
+
+    public static boolean reading(Object screen, Player player, int page) {
+        return screen != null && screen.getClass().getName().equals("net.geforcemods.securitycraft.screen.ReinforcedLecternScreen")
+                && player.containerMenu instanceof LecternMenu menu && menu.getPage() == page
+                && menu.getBook().is(Items.WRITABLE_BOOK) && menu.getCarried().isEmpty();
+    }
+
+    public static void nextPage(Screen screen, String version) {
+        // At page one the forward arrow is the only visible page control.
+        var arrow = screen.children().stream().filter(PageButton.class::isInstance).map(PageButton.class::cast)
+                .filter(button -> button.visible && button.active).findFirst().orElseThrow();
+        HostedInput.click(screen, version, arrow.getX() + arrow.getWidth() / 2, arrow.getY() + arrow.getHeight() / 2);
+    }
+
+    public static boolean retrieved(Player player, Level level, BlockPos pos, Block block) {
+        return player.containerMenu == player.inventoryMenu && player.getInventory().countItem(Items.WRITABLE_BOOK) == 1
+                && loaded(level, pos, block, false) && (!(level instanceof ServerLevel)
+                || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().isEmpty());
     }
 
     public static boolean transfer(ServerLevel level, ServerPlayer player, BlockPos position) {

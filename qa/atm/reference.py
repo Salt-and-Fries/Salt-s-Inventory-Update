@@ -1444,6 +1444,7 @@ def verify(plan, expected, output):
                              for label, owner in client.security.VISIT_FRAMES.items()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
         required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
+        required.update(dict.fromkeys(client.security.BOOK, client.security.ROOT + "ReinforcedLecternScreen"))
         required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
     if plan["scenario"] == "forcecraft":
         item_screens.update({item: client.forcecraft.screen(item, plan["minecraft"]) for item in plan["items"].values()})
@@ -2211,6 +2212,8 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != quarry.FILTER_ROWS[label.removesuffix("-loaded")] * 9 + 36:
                 raise RuntimeError("Wrong filter size")
+        if label in client.security.BOOK and (frame["block"], frame["menu"]) != ("securitycraft:reinforced_lectern",) * 2:
+            raise RuntimeError(f"Wrong reinforced lectern for {label}")
         if label in ("security-boat", "security-boat-active") and (frame["block"], frame["menu"]) != (
                 "securitycraft:oak_security_sea_boat", "securitycraft:customize_entity"):
             raise RuntimeError(f"Wrong sea boat editor for {label}")

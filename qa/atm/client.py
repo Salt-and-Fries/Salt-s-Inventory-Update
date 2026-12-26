@@ -571,6 +571,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(label + "-" + step for step in security.PEER_CHECKS)
     elif scenario == "security":
         menus = set(security.BLOCKS) | set(security.ITEMS)
+        frames.update(security.BOOK)
+        required.update(("security-book-native", "security-book-server"))
         frames.update({"security-boat", "security-boat-active", "sc-held-disguise_module-loaded"})
         required.update("sc-held-disguise_module-" + suffix
                         for suffix in ("restored", "server-restored", "state-restored"))

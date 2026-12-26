@@ -287,7 +287,10 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
-        if (plan.scenario.equals("security")) securityBoat();
+        if (plan.scenario.equals("security")) {
+            securityBoat();
+            securityLectern();
+        }
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
@@ -4710,6 +4713,32 @@ final class NativeReference {
                     }));
         }
         close(name, false);
+    }
+
+    private void securityLectern() {
+        String id = SecurityVisit.LECTERN;
+        Runnable use = () -> Landmark.use(mc, origin);
+        steps.add(new Step("security-book-place", () -> server(player ->
+                SecurityVisit.prepareBook(player, Client.level(player), origin, Client.block(id), plan.minecraft, text -> {
+                    var integrated = mc.getSingleplayerServer();
+                    integrated.getCommands().performPrefixedCommand(
+                            integrated.createCommandSourceStack().withSuppressedOutput(), text);
+                })), () -> pending.isDone() && SecurityVisit.loaded(mc.level, origin, Client.block(id), false)
+                && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
+        steps.add(new Step("security-book-insert", use, () -> SecurityVisit.loaded(mc.level, origin, Client.block(id), true)
+                && mc.player.getMainHandItem().isEmpty(), 8, () -> {}));
+        steps.add(new Step("security-book-open", use, () -> SecurityVisit.reading(Client.screen(mc), mc.player, 0),
+                9, () -> captureNativeMenu("security-book", id)));
+        steps.add(new Step("security-book-page", () -> SecurityVisit.nextPage(Client.screen(mc), plan.minecraft),
+                () -> SecurityVisit.reading(Client.screen(mc), mc.player, 1), 7,
+                () -> captureNativeMenu("security-book-next", id)));
+        close("security-book", false, () -> Client.screen(mc).onClose());
+        steps.add(new Step("security-book-reopen", use, () -> SecurityVisit.reading(Client.screen(mc), mc.player, 1),
+                9, () -> captureNativeMenu("security-book-restored", id)));
+        steps.add(new Step("security-book-take", () -> Landmark.take(Client.screen(mc), plan.minecraft),
+                () -> Client.screen(mc) == null && SecurityVisit.retrieved(mc.player, mc.level, origin, Client.block(id)), 8,
+                () -> server(p -> require(SecurityVisit.retrieved(p, Client.level(p), origin, Client.block(id)),
+                        "Missing reinforced lectern book"))));
     }
 
     private void securityBoat() {

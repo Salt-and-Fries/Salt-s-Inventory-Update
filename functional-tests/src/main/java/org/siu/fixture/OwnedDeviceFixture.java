@@ -286,7 +286,7 @@ public final class OwnedDeviceFixture {
         return state.setValue(facing, Direction.SOUTH);
     }
 
-    private static void install(ServerPlayer player, Level level, BlockPos pos, BlockState state) {
+    static void install(ServerPlayer player, Level level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, 3);
         Block block = state.getBlock();
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));

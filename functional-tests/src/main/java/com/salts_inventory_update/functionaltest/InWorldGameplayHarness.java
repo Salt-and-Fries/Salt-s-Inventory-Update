@@ -11393,6 +11393,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("security")) {
             securityBoat();
+            securityLectern();
             if (SecurityVisit.applies(VersionInfo.MINECRAFT_VERSION)) securityGuest(null);
         }
         if (SCENARIO.equals("keypads")) {
@@ -16019,6 +16020,36 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(name + "-peer-blocked", Boolean.TRUE.equals(task.join())
                         && sessions().isEmpty() && (nativeScreen() == null || nativeScreen() == screen())
                         && mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0), 6);
+    }
+
+    private static void securityLectern() {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        var block = (java.util.function.Supplier<net.minecraft.world.level.block.Block>)
+                () -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", SecurityVisit.LECTERN);
+        Runnable use = () -> Landmark.use(mc, origin);
+        add("security-book-place", () -> server(() -> {
+            SecurityVisit.prepareBook(player(), serverLevel(player()), origin, block.get(), version,
+                    InWorldGameplayHarness::command);
+            return null;
+        }), () -> taskDone() && SecurityVisit.loaded(mc.level, origin, block.get(), false)
+                && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), () -> {}, 8);
+        add("security-book-insert", use, () -> SecurityVisit.loaded(mc.level, origin, block.get(), true)
+                && mc.player.getMainHandItem().isEmpty(), () -> {}, 8);
+        add("security-book-open", use, () -> SecurityVisit.reading(nativeScreen(), mc.player, 0), () -> {
+            check("security-book-native", sessions().isEmpty()
+                    && mc.player.containerMenu.getType() == registryValue("MENU", SecurityVisit.LECTERN));
+            capture("security-book");
+        }, 9);
+        add("security-book-page", () -> SecurityVisit.nextPage((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                () -> SecurityVisit.reading(nativeScreen(), mc.player, 1), () -> capture("security-book-next"), 7);
+        add("security-book-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+        add("security-book-reopen", use, () -> sessions().isEmpty() && SecurityVisit.reading(nativeScreen(), mc.player, 1),
+                () -> capture("security-book-restored"), 9);
+        add("security-book-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                () -> nativeScreen() == null && SecurityVisit.retrieved(mc.player, mc.level, origin, block.get()), () -> {}, 8);
+        add("security-book-verify", () -> server(() -> SecurityVisit.retrieved(player(), serverLevel(), origin, block.get())),
+                InWorldGameplayHarness::taskDone, () -> check("security-book-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void securityBoat() {
