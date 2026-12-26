@@ -135,6 +135,14 @@ class CapturePlan(unittest.TestCase):
                 self.assertEqual({k: v for k, v in blocks.items() if k.startswith("appliance-")},
                                  {"appliance-stove": "refurbished_furniture:light_stove"})
 
+    def test_pack_trader_and_infuser_use_the_stock_blocks(self):
+        for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            with self.subTest(scenario=scenario):
+                blocks = reference.capture_plan(scenario, version, "neoforge")["blocks"]
+                self.assertEqual({k: v for k, v in blocks.items() if k.startswith(("villager-", "evil-"))},
+                                 {"villager-auto_trader": "easy_villagers:auto_trader",
+                                  "evil-blood_infuser": "evilcraft:blood_infuser"})
+
     def test_cc_held_routing_is_isolated_from_pack_probes(self):
         for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2"), ("cc", "1.21.1"), ("ccnext", "1.21.1")):
             with self.subTest(scenario=scenario):

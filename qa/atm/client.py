@@ -108,6 +108,8 @@ def prepare(profile, directory, *, reference=False):
         subprocess.run(["bash", ".github/ci/atm-stage.sh", scenario], check=True)
         record = json.loads(staging.read_bytes())
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
+        expected[villagers.MOD] = villagers.PACKS[mc][1]
+        expected[evil.MOD] = evil.cyclops.PACKS[mc][1][evil.MOD]
     elif scenario == "waystones":
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
@@ -1493,6 +1495,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})
         required.update({"quarry-mover-menu-type", "quarry-mover-moved-server"})
+        menus.update({"villager-auto_trader", "evil-blood_infuser"})
+        frames.update(villagers.frames("villager-auto_trader"))
+        frames.update(evil.INFUSION)
+        required.update("villager-auto_trader-" + suffix for suffix in (
+            "villager-installed", "composter-installed", "menu-type", "slot-count", "next-server",
+            "previous-server", "output-locked", "output-server"))
+        required.update("evil-blood_infuser-" + suffix for suffix in ("menu-type", "slot-count", "layout", "sockets"))
+        required.update({"evil-infuse-server", "evil-infuse-glass"})
         frames.update(name for name in appliances.FRAMES if name.startswith("appliance-stove"))
         required.update(name for name in appliances.CHECKS if name.startswith("appliance-stove"))
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})

@@ -10039,6 +10039,9 @@ public final class InWorldGameplayHarness {
         addContainer("powah-furnator", "powah:furnator_basic", 0);
         addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
         ApplianceProbe.schedule(ApplianceFixture.STOVE);
+        addContainer(EasyVillagerFixture.AUTO, EasyVillagerFixture.blockId("auto_trader"), 0,
+                EasyVillagerFixture.menu("auto_trader"), 47);
+        addContainer(EvilFixture.INFUSER, "evilcraft:blood_infuser", 0, "evilcraft:blood_infuser", 43);
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
             addItemIntegration("pack-chipped", "rechiseled:chisel");

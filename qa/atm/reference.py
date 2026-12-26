@@ -37,6 +37,8 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
     "quarry-mover": "quarryplus:mover",
     "appliance-stove": client.appliances.BLOCKS["appliance-stove"],
+    "villager-auto_trader": "easy_villagers:auto_trader",
+    "evil-blood_infuser": client.evil.BLOCKS["evil-blood_infuser"],
 }
 SCREEN_PACKAGES = {
     "auroral": "com.breakinblocks.auroral.",
@@ -874,7 +876,9 @@ def verify(plan, expected, output):
         item_screens.update(dict.fromkeys(client.evil.ITEMS.values(), client.evil.PACKAGE))
         required.update(dict.fromkeys(client.evil.PAGES, client.evil.PACKAGE))
         required.update(dict.fromkeys(client.evil.CRAFTING, client.evil.PACKAGE))
-        required.update(dict.fromkeys(client.evil.INFUSION, client.evil.PACKAGE + "BloodInfuser"))
+    if "evil-blood_infuser" in plan["blocks"]:
+        for label in ("evil-blood_infuser", *client.evil.INFUSION):
+            required[label] = client.evil.PACKAGE + "BloodInfuser"
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
         required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
@@ -1167,8 +1171,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "pocket":
         item_screens.update(dict.fromkeys(pocket.ITEMS.values(), pocket.screen(plan["minecraft"])))
         required.update(dict.fromkeys(pocket.FRAMES, pocket.screen(plan["minecraft"])))
-    if plan["scenario"] == "villagers":
-        for label in plan["blocks"]:
+    for label in plan["blocks"]:
+        if label.startswith("villager-"):
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "theurgy":
@@ -1745,7 +1749,9 @@ def verify(plan, expected, output):
             expected_item_menu = client.idnet.TOOLS[item][0]
         if plan["scenario"] == "automation":
             expected_item_menu = client.automation.menu(label)
-        if plan["scenario"] == "evil" and label.startswith("evil-"):
+        if label.startswith("evil-"):
+            if (label == "evil-blood_infuser" or label in client.evil.INFUSION) and frame["slots"] != 43:
+                raise RuntimeError(f"Wrong Blood Infuser inventory for {label}")
             source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING | client.evil.INFUSION)[label]
             if source in client.evil.ITEMS.values():
                 item = source
