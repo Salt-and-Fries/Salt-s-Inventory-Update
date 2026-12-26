@@ -127,6 +127,18 @@ has the green focus indicator, with its buttons clear of Inventory.
 also passed this sequence on `62fac8578`. These three captures predate
 the additional protected sources and the 1.20.1 refill path.
 
+The more demanding workbench checks on `af861e320` passed on 1.20.1
+[Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897801774)
+and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897804958)
+with 189 checks and 19 captures each. The refill frame shows six logs in
+the upper-left corner, four planks ready to take and the previous stack
+of 64 stored. [1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897808245)
+and [26.3 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897811371)
+also passed on that revision. [26.1.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897930769)
+passed on `a8a05c7fa`. These three runs recorded 186 checks and 19 frames
+each. The 26.1.2 paired view shows the four protected bricks still in
+the first storage row after transferring the other seven.
+
 ## Extended Crafting
 
 The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896750681)
@@ -155,3 +167,17 @@ on all eight tables. Each starts with stacks of seven and three bricks
 at opposite corners. Checks require five per corner, then five in the
 adjacent perimeter cells, then ten returned to inventory. The fixture
 checks every other cell, cursor and server state after each press.
+
+Registering these actions as ordinary desktop payloads incorrectly
+substituted an empty opening buffer for the publisher's block-position
+data. The [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896740612)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896744319)
+clients disconnected opening the first table. Adding the handler to
+the native transport instead preserved the original opening data.
+All 267 checks and 25 frames passed on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897434772)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897437856)
+at `448f4c5a3` and on [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897151564)
+at `ee58345ec`. The 26.1.2 log no longer reported invalid grid sizes.
+The rotated Advanced frame still exposed a thin strip of the original
+white bevel below the third icon. The revised layout separates the
+three widget rectangles from the adjacent machine body.

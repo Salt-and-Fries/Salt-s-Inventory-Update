@@ -1,16 +1,22 @@
-"""MalisisSwitches creative-only lamp previews in the exact ATM11 release."""
+"""MalisisSwitches creative lamp previews on Forge and NeoForge."""
 
-from . import pack
+import json
+from pathlib import Path
+
+from . import fabric, pack
 
 
-PROFILES = {"26.1.2": "atm11"}
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = (*PINS, "26.1.2")
 FRAMES = {"lights-category", "lights-search", "lights-cycle"}
 CHECKS = {"lights-bound", "lights-tab", "lights-result", "lights-pixel-change", "lights-restored",
           "creative-tab-search-matches-hit", "lights-clean"}
 
 
 def stage(version, game):
-    lock = pack.read_lock(PROFILES[version])
+    if version in PINS:
+        return fabric.stage_single_port(version, game, PINS[version], "malisisswitchesreborn", "1.0.13")
+    lock = pack.read_lock("atm11")
     pin = next(entry for entry in lock["files"] if entry["project"] == 1526106)
     pack.download(pin, game)
-    return lock["neoforge"], {"malisisswitchesreborn": "1.0.13"}, {"source": PROFILES[version], "files": [pin]}
+    return lock["neoforge"], {"malisisswitchesreborn": "1.0.13"}, {"source": "atm11", "files": [pin]}

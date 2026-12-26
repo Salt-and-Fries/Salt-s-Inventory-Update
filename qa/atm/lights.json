@@ -1,0 +1,52 @@
+{
+  "1.20.1": {
+    "forge": {
+      "project_id": "1526106",
+      "version_id": "10225099",
+      "filename": "malisisswitchesreborn-forge-1.20.1-1.0.13.jar",
+      "sha512": "b7f26059f0c86e4e07fab3334c5a5671da0ff73ff7362a2f00c958390b7fd40184b169f4ad6a09fcb94f77fb214e3d683b93fd59426b46f2d5e0354973f9bcfa",
+      "size": 942655,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "neoforge": {
+      "project_id": "1526106",
+      "version_id": "10224429",
+      "filename": "malisisswitchesreborn-neoforge-1.21.1-1.0.13.jar",
+      "sha512": "1a9d2af79866fee81179d64eadfbd69ac07584fab683fb24b15c381b7e3b9bfe7a6c23411877c4ece170120cba34f6eec7be2c13506993109e6455e11dd6ff4d",
+      "size": 946615,
+      "curseforge": true
+    }
+  },
+  "1.21.11": {
+    "neoforge": {
+      "project_id": "1526106",
+      "version_id": "10224515",
+      "filename": "malisisswitchesreborn-neoforge-1.21.11-1.0.13.jar",
+      "sha512": "41c825487fa1117e7d6c4a7270f44bd208d5530276c767fb70fa8e0c726a3ec561585b3e803e902875382f3dc9befb0e50a5947dab73d128940e3790dc28b72f",
+      "size": 981243,
+      "curseforge": true
+    }
+  },
+  "26.2": {
+    "neoforge": {
+      "project_id": "1526106",
+      "version_id": "10224923",
+      "filename": "malisisswitchesreborn-neoforge-26.2-1.0.13.jar",
+      "sha512": "2326313e5ce5d54cddee46d5a5532bc6a6321dd3cd3600f31db283cf211463cacb47e6b2ea55b537327faf43cd90e1ad5cae099b84c0074a4eb10b1384557cef",
+      "size": 987745,
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "neoforge": {
+      "project_id": "1526106",
+      "version_id": "10224977",
+      "filename": "malisisswitchesreborn-neoforge-26.3-1.0.13.jar",
+      "sha512": "295cff9d8b03e2b38d2aa87cd25ee60b4408816bb2e77304560264f2535154a83c17411bb47cf89fa055960da1afbf73cb60a908e2cd13e2d205a3e7173c71c2",
+      "size": 979627,
+      "curseforge": true
+    }
+  }
+}
