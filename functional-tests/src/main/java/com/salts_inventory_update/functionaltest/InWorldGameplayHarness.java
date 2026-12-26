@@ -215,6 +215,7 @@ public final class InWorldGameplayHarness {
     private static Step active;
     private static boolean initialized;
     private static volatile boolean finished, worldConnected, clientReady;
+    private static boolean integrationAborted;
     private static volatile long lastClientTick;
     private static long startedAt, stepStarted;
     private static int elapsedTicks, settle;
@@ -30606,6 +30607,10 @@ public final class InWorldGameplayHarness {
         long deadline=Long.parseLong(System.getenv().getOrDefault("SIU_QA_SUITE_TIMEOUT_MS","1200000"));
         if(!MANUAL_MOUSE_TWEAKS && System.currentTimeMillis()-startedAt>deadline){record("suite-timeout","FAIL","Configured gameplay fixture deadline exceeded");finish();return;}
         try {
+            if (integrationAborted) {
+                if (PENDING_CAPTURES.get() == 0) finish();
+                return;
+            }
             if(active==null) {
                 if(STEPS.isEmpty()){
                     if(MANUAL_MOUSE_TWEAKS){
@@ -30669,7 +30674,19 @@ public final class InWorldGameplayHarness {
             boolean requiredHandshakeFailed = active != null && active.name().equals("desktop-handshake");
             SaltsInventoryUpdate.LOGGER.error("SIU_GAMEPLAY_STEP failure "+(active==null?"unknown":active.name()),e);
             record(active==null?"suite":active.name(),"FAIL",e.toString());
-            try{capture("failure-"+(active==null?"suite":active.name()));}catch(Throwable ignored){}
+            try {
+                capture("failure-" + (active == null ? "suite" : active.name()));
+            } catch (RuntimeException captureFailure) {
+                record("failure-capture", "FAIL", captureFailure.toString());
+            }
+            // A thrown stage failed to establish the precondition for the next action.
+            // Keep the failed receipt and frame, and report all remaining steps explicitly.
+            // Ordinary assertion failures still run the rest of the sequence.
+            if (Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
+                integrationAborted = true;
+                SaltsInventoryUpdate.LOGGER.error("Failed integration stage {}. {} stages not run.",
+                        active == null ? "suite" : active.name(), STEPS.size());
+            }
             active=null;
             if(DESKTOP_LOAD || DESKTOP_LIFECYCLE || mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
         }
@@ -30914,6 +30931,7 @@ public final class InWorldGameplayHarness {
         finished=true;
         long failures=RESULTS.stream().filter(r->"FAIL".equals(r.get("status"))).count();
         Map<String,Object> report=new LinkedHashMap<>();report.put("scenario",SCENARIO);report.put("minecraft",VersionInfo.MINECRAFT_VERSION);report.put("loader",System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));report.put("results",RESULTS);report.put("failures",failures);report.put("elapsedMs",System.currentTimeMillis()-startedAt);
+        if (integrationAborted) report.put("unexecutedStages", STEPS.stream().map(Step::name).toList());
         report.put("coreCodeSource",SaltsInventoryUpdate.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("runDirectory",Path.of("").toAbsolutePath().toString());
         report.put("completeCoreFeatureSuite", FULL_CORE);
