@@ -1576,6 +1576,12 @@ def verify(plan, expected, output):
                                       + "stepcrafter.stepcraftingmonitor.StepCraftingMonitorScreen"))
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
+    if plan["scenario"] in ("aeaddons", "aefabric"):
+        for phase, panel in ae2.powered_panels(plan["blocks"]).items():
+            required[phase] = required[panel]
+            snapshot, initial = report["frames"][phase], report["frames"][panel]
+            if any(snapshot[field] != initial[field] for field in ("block", "menu", "slots", "screen")):
+                raise RuntimeError("Powered AE panel changed owner " + phase)
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
     if plan["scenario"] == "aefabric":
         wireless = ae2.FABRIC_ACTIONS

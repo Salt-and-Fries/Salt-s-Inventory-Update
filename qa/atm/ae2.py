@@ -247,6 +247,17 @@ def requester_actions(version):
     return actions
 
 
+def powered_panels(menus):
+    owners = {}
+    for label in ("ae2-mega_interface", "ae2-mega_pattern_provider", "ae2-ex_interface",
+                  "ae2-ex_pattern_provider", "ae2-ex_drive"):
+        if label in menus:
+            owners[label + "-loaded"] = label
+            if not label.endswith("_interface"):
+                owners[label + "-returned"] = label
+    return owners
+
+
 def checks(version):
     if version in PORTABLE_RUNTIME:
         return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}

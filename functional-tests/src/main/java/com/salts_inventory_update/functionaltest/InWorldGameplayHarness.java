@@ -192,6 +192,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
@@ -5308,6 +5309,10 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
+        if (AE_FABRIC || SCENARIO.equals("aeaddons")) {
+            var panel = AePanelFixture.forMenu(label);
+            if (panel != null) AdvancedAeProbe.poweredPanel(panel);
+        }
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
         if (label.equals("energy-fluid_tank_small") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(false);
         if (label.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(true);
@@ -8190,6 +8195,47 @@ public final class InWorldGameplayHarness {
         static boolean wirelessState(boolean withdrawn) {
             return !DesktopContainerClient.hasPendingSlotMutations()
                     && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
+        }
+
+        private static void poweredPanel(AePanelFixture panel) {
+            String label = panel.label;
+            add(label + "-supply", () -> server(() -> {
+                panel.supply(serverLevel(), player(), origin, VersionInfo.MINECRAFT_VERSION, AeNetworkProbe::item);
+                return null;
+            }), () -> taskDone() && panel.supplied(mc.player), () -> {}, 8);
+            addTankInventory(label + "-power");
+            for (int i = 0; i < panel.count(); i++) {
+                int index = i;
+                String step = label + "-sample-" + (i + 1);
+                add(step + "-pick", () -> pickPlayer(9 + index),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && panel.held((ItemStack) field(screen(), "sharedCarried"), index), () -> {}, 4);
+                add(step + "-place", () -> aeSlotClick(panel.slot(currentSession().menu(), index)),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && carried() == (panel.ghost ? 1 : 0) && panel.inserted(currentSession().menu(), index),
+                        () -> {}, 6);
+                if (panel.ghost) add(step + "-return", () -> pickPlayer(9 + index),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                                && panel.inPack(mc.player, index), () -> {}, 4);
+            }
+            checkPoweredPanel(panel, true);
+            if (!panel.ghost) {
+                add(label + "-remove", () -> aeSlotClick(panel.slot(currentSession().menu(), 0)),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && panel.held((ItemStack) field(screen(), "sharedCarried"), 0), () -> {}, 6);
+                add(label + "-replace", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && carried() == 0 && panel.inPack(mc.player, 0), () -> {}, 4);
+                checkPoweredPanel(panel, false);
+            }
+        }
+
+        private static void checkPoweredPanel(AePanelFixture panel, boolean installed) {
+            String phase = panel.label + (installed ? "-loaded" : "-returned");
+            add(phase, () -> server(() -> panel.verify(serverLevel(), origin, player(), serverMenu(),
+                    player().inventoryMenu.getCarried(), installed)), InWorldGameplayHarness::taskDone, () -> {
+                check(phase + "-server", Boolean.TRUE.equals(task.join()));
+                capture(phase);
+            }, 6);
         }
 
         private static void aeSlotClick(Slot slot) {

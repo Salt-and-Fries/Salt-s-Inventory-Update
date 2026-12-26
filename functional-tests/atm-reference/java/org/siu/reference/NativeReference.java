@@ -202,6 +202,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
@@ -7789,6 +7790,10 @@ final class NativeReference {
         }
         if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
         if (name.equals("ae2-radio")) radio(id);
+        if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric")) {
+            var panel = AePanelFixture.forMenu(name);
+            if (panel != null) poweredPanel(panel, id);
+        }
         if (id.equals(AeRequesterFixture.BLOCK)) requester();
         if (name.equals("ae2-arcane_assembler")) {
             for (boolean available : List.of(false, true)) {
@@ -8328,6 +8333,40 @@ final class NativeReference {
         steps.add(new Step(network.label + "-reopen", shortcut::open, () -> shortcut.ready(Client.screen(mc))
                 && StickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame(network.label + "-reopen")));
         steps.add(new Step(network.label + "-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+    }
+
+    private void poweredPanel(AePanelFixture panel, String source) {
+        String label = panel.label;
+        steps.add(new Step(label + "-supply", () -> server(p ->
+                panel.supply(Client.level(p), p, origin, plan.minecraft, Client::item)),
+                () -> pending.isDone() && panel.supplied(mc.player), 8, () -> {}));
+        for (int i = 0; i < panel.count(); i++) {
+            int index = i;
+            String stage = label + "-sample-" + (index + 1);
+            Runnable inventory = () -> Client.click(containerScreen(), playerSource(9 + index));
+            steps.add(new Step(stage + "-pick", inventory,
+                    () -> panel.held(mc.player.containerMenu.getCarried(), index), 5, () -> {}));
+            steps.add(new Step(stage + "-place", () -> Client.click(containerScreen(),
+                    panel.slot(mc.player.containerMenu, index)), () -> panel.inserted(mc.player.containerMenu, index)
+                    && mc.player.containerMenu.getCarried().getCount() == (panel.ghost ? 1 : 0), 6, () -> {}));
+            if (panel.ghost) steps.add(new Step(stage + "-return", inventory, () ->
+                    mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, index), 5, () -> {}));
+        }
+        checkPoweredPanel(panel, source, true);
+        if (!panel.ghost) {
+            steps.add(new Step(label + "-remove", () -> Client.click(containerScreen(), panel.slot(mc.player.containerMenu, 0)),
+                    () -> panel.held(mc.player.containerMenu.getCarried(), 0), 6, () -> {}));
+            steps.add(new Step(label + "-replace", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, 0), 5, () -> {}));
+            checkPoweredPanel(panel, source, false);
+        }
+    }
+
+    private void checkPoweredPanel(AePanelFixture panel, String source, boolean installed) {
+        String phase = panel.label + (installed ? "-loaded" : "-returned");
+        steps.add(new Step(phase, () -> server(p -> require(panel.verify(Client.level(p), origin, p,
+                p.containerMenu, p.containerMenu.getCarried(), installed), "Mismatched panel " + phase)),
+                () -> pending.isDone(), 6, () -> capture(phase, source)));
     }
 
     private void radio(String source) {

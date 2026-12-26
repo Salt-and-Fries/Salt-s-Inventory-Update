@@ -32,18 +32,22 @@ public final class AeCraftingTreeFixture {
         return result;
     }
 
+    static ItemStack processingPattern(String version) throws ReflectiveOperationException {
+        var stack = Class.forName("appeng.api.stacks.GenericStack");
+        boolean legacy = version.equals("1.20.1");
+        var parameter = legacy ? stack.arrayType() : List.class;
+        return (ItemStack) Class.forName("appeng.api.crafting.PatternDetailsHelper")
+                .getMethod("encodeProcessingPattern", parameter, parameter)
+                .invoke(null, ingredient(stack, new ItemStack(Items.IRON_INGOT, 9), legacy),
+                        ingredient(stack, new ItemStack(Items.IRON_BLOCK), legacy));
+    }
+
     public static void prepare(MinecraftServer server, BlockPos access, String version) {
         var pos = access.south().west();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
                 "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " ae2:pattern_provider");
         try {
-            var stack = Class.forName("appeng.api.stacks.GenericStack");
-            boolean legacy = version.equals("1.20.1");
-            var parameter = legacy ? stack.arrayType() : List.class;
-            var pattern = Class.forName("appeng.api.crafting.PatternDetailsHelper")
-                    .getMethod("encodeProcessingPattern", parameter, parameter)
-                    .invoke(null, ingredient(stack, new ItemStack(Items.IRON_INGOT, 9), legacy),
-                            ingredient(stack, new ItemStack(Items.IRON_BLOCK), legacy));
+            var pattern = processingPattern(version);
             var provider = server.overworld().getBlockEntity(pos);
             var logic = provider.getClass().getMethod("getLogic").invoke(provider);
             var inventory = logic.getClass().getMethod("getPatternInv").invoke(logic);
