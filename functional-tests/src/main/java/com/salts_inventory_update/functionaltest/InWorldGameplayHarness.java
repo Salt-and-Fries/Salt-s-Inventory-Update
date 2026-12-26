@@ -20357,7 +20357,7 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK)
                         && mc.level.getBlockState(book.position(origin)).is(net.minecraft.world.level.block.Blocks.LECTERN), () -> {}, 8);
                 add(prefix + "place", () -> AmendmentsFixture.use(mc, book.position(origin)),
-                        () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 7);
+                        () -> AmendmentsFixture.placed(mc, book.position(origin)) && nativeScreen() == null, () -> {}, 7);
                 for (var edit : book.steps) {
                     String label = prefix + edit.label;
                     add(label, () -> edit.run(mc, book.position(origin), page(), version),

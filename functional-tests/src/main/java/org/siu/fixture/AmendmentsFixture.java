@@ -9,12 +9,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -33,10 +35,18 @@ public final class AmendmentsFixture {
     private AmendmentsFixture() {}
 
     public static void prepare(ServerPlayer player, ServerLevel world, BlockPos origin) {
+        // Replacing the pack's stocked drawer drops its sample into the newly emptied book hand.
+        if (world.getBlockEntity(origin) instanceof Container previous) previous.clearContent();
         world.setBlock(origin, Blocks.LECTERN.defaultBlockState(), 3);
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WRITABLE_BOOK));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean placed(Minecraft mc, BlockPos origin) {
+        var state = mc.level.getBlockState(origin);
+        return state.is(Blocks.LECTERN) && state.getValue(LecternBlock.HAS_BOOK)
+                && mc.player.getMainHandItem().isEmpty();
     }
 
     public static void use(Minecraft mc, BlockPos origin) {

@@ -2460,7 +2460,7 @@ final class NativeReference {
                     () -> mc.level.getBlockState(book.position(origin)).is(Blocks.LECTERN)
                             && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
             steps.add(new Step(prefix + "place", () -> AmendmentsFixture.use(mc, book.position(origin)),
-                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 7, () -> {}));
+                    () -> AmendmentsFixture.placed(mc, book.position(origin)) && Client.screen(mc) == null, 7, () -> {}));
             for (var edit : book.steps) {
                 String label = prefix + edit.label;
                 steps.add(new Step(label, () -> edit.run(mc, book.position(origin), Client.screen(mc), plan.minecraft),
