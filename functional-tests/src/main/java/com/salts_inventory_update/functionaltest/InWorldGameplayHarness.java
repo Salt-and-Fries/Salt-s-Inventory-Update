@@ -55,6 +55,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.TheurgyDerivative;
 import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
@@ -9396,6 +9397,10 @@ public final class InWorldGameplayHarness {
             TooltipsProbe.schedule();
             return;
         }
+        if (SCENARIO.equals("derivatives")) {
+            derivatives();
+            return;
+        }
         if (SCENARIO.equals("modonomicon")) {
             modonomicon();
             return;
@@ -15821,6 +15826,41 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
             () -> check("boats-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
         add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static void derivatives() {
+        add("derivative-seed", () -> server(() -> {
+            TheurgyDerivative.seed(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return null;
+        }), () -> taskDone() && TheurgyDerivative.retained(mc.player, false), () -> {}, 8);
+        add("derivative-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {}, 8);
+        for (var material : TheurgyDerivative.values()) {
+            add(material.label + "-hover", () -> {
+                var point = slotPoint(0, material.slot, windowKind("INVENTORY"));
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {
+                check(material.label + "-caption", material.tooltip(mc));
+                capture(material.label);
+            }, 9);
+        }
+        add("derivative-pick", () -> pickPlayer(TheurgyDerivative.SULFUR.slot),
+            () -> TheurgyDerivative.SULFUR.matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        add("derivative-swap", () -> pickPlayer(TheurgyDerivative.NITER.slot),
+            () -> TheurgyDerivative.NITER.matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        add("derivative-return", () -> pickPlayer(TheurgyDerivative.SULFUR.slot),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && TheurgyDerivative.retained(mc.player, true), () -> {}, 6);
+        add("derivative-close", InWorldGameplayHarness::closeWindows,
+            () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+        add("derivative-authority", () -> server(() -> TheurgyDerivative.retained(player(), true)),
+            InWorldGameplayHarness::taskDone, () -> check("derivative-ownership", Boolean.TRUE.equals(task.join())), 6);
+        add("derivative-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {
+                check("derivative-persisted", TheurgyDerivative.retained(mc.player, true) && carried() == 0);
+                capture("derivative-swapped");
+            }, 9);
+        add("derivative-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
     private static void modonomicon() {

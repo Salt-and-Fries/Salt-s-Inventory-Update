@@ -30,7 +30,7 @@ def coverage(version):
     return set(), set()
 
 
-def stage(version, game):
+def stage(version, game, *, materials=True):
     runtime = {"1.20.1": "47.4.0", "1.21.1": "21.1.268", "1.21.11": "21.11.42",
                "26.1.2": "26.1.2.130", "26.2": "26.2.0.95", "26.3": "26.3.0.119"}
     targets = PINS[version]
@@ -43,8 +43,10 @@ def stage(version, game):
               "size": pin["size"], "sha512": pin["sha512"]} for pin in pins]
     if version == "1.20.1":
         legacy = json.loads(Path(__file__).with_name("occultism.json").read_bytes())[version]
-        files.extend(pin for pin in legacy["files"] if pin["project"] in (388172, 238222, 1689768))
-        expected.update({name: legacy["mods"][name] for name in ("geckolib", "jei", "mezz_config")})
+        projects = (388172, 238222, 1689768) if materials else (388172,)
+        modules = ("geckolib", "jei", "mezz_config") if materials else ("geckolib",)
+        files.extend(pin for pin in legacy["files"] if pin["project"] in projects)
+        expected.update({name: legacy["mods"][name] for name in modules})
         expected["theurgy"] = "1.31.0"
     for pin in files:
         pack.download(pin, game)

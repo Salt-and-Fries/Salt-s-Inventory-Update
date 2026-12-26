@@ -65,6 +65,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.TheurgyDerivative;
 import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
@@ -311,6 +312,7 @@ final class NativeReference {
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
+        if (plan.scenario.equals("derivatives")) derivatives();
         if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
@@ -1204,6 +1206,35 @@ final class NativeReference {
         close("boats-return", false);
         steps.add(new Step("boats-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
             () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
+    }
+
+    private void derivatives() {
+        steps.add(new Step("derivative-seed", () -> server(p -> TheurgyDerivative.seed(p, Client::item)),
+            () -> pending.isDone() && TheurgyDerivative.retained(mc.player, false), 8, () -> {}));
+        steps.add(new Step("derivative-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        for (var material : TheurgyDerivative.values()) {
+            steps.add(new Step(material.label + "-hover", () -> {
+                var slot = playerSource(material.slot);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(material.slot), 9, () -> {
+                require(material.tooltip(mc), "Missing generated tooltip for " + material.label);
+                capture(material.label, "");
+            }));
+        }
+        for (var material : TheurgyDerivative.values()) {
+            steps.add(new Step(material.label + "-pick", () -> Client.click(containerScreen(), playerSource(material.slot)),
+                () -> material.matches(mc.player.inventoryMenu.getCarried()), 6, () -> {}));
+        }
+        steps.add(new Step("derivative-return", () -> Client.click(containerScreen(), playerSource(TheurgyDerivative.SULFUR.slot)),
+            () -> TheurgyDerivative.retained(mc.player, true), 6, () -> {}));
+        steps.add(new Step("derivative-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+        steps.add(new Step("derivative-server", () -> server(p ->
+            require(TheurgyDerivative.retained(p, true), "Missing swapped materials")), () -> pending.isDone(), 6, () -> {}));
+        steps.add(new Step("derivative-reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen && TheurgyDerivative.retained(mc.player, true),
+            9, () -> capture("derivative-swapped", "")));
+        steps.add(new Step("derivative-finish", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
     private void modonomicon() {
