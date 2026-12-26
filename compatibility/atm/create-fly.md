@@ -174,8 +174,10 @@ profiles include
 because those Dragons Plus releases register a sanding category with
 no bundled sanding recipes. Both original and desktop observers load
 that recipe. It is absent from the shipped mods and the `fly` profiles.
-These routes, key holds and Enchantment Industry's
-grindstone drain display still need successful hosted checks.
+The unmodified addon combination at `d47db88c2` completed all six
+lookups, both scenes and the empty and equipped drain captures on
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934029007)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934035896).
 
 The [standalone Dragons Plus 1.11.8 pins](../../qa/atm/flycolor.json)
 cannot replace Enchantment Industry's exact dependency. The `flycolor`
@@ -184,3 +186,45 @@ page alongside Fan Coloring on red wool. Both profiles also request the
 publisher's real apple to chorus fruit conversion and packed ice to blue
 ice recipe. Only `flyjei` can exercise the grindstone scene, grinding
 uses, printing recipes and goggles on an installed grindstone drain.
+
+Enchantment Industry also registers grinding and printing renderers
+for individual steps in Create's Sequenced Assembly category. Neither
+addon ships an assembly using those steps. The three assembly recipes
+bundled in both tested Fly releases make precision mechanisms, sturdy
+sheets and tracks. None references either addon step. Their appearance
+in a custom datapack remains untested. The direct Grinding and Printing
+pages on 26.1.2 show the same machine shadow without a machine model
+in the original JEI and SIU captures.
+
+At `0489732fa`, the standalone profiles passed both on 1.21.11
+([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934467321),
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934464126))
+and 26.1.2
+([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934474268),
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934470879)).
+Those 72 checks per desktop covered recipes and scene navigation.
+They did not check player movement. Both Automated Coloring captures
+show the same mixing basin, fluid input, wool and heating status.
+“No Heating Required” is pale on grey in the publisher's own artwork.
+
+## Movement while reading
+
+At `d47db88c2`, both desktop profiles with JEI completed their recipes
+but failed to use the item drain on
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934025686)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934032462).
+The player had walked far from the marked platform while holding W
+to read the two scenes. The profiles without JEI had a toolbox open.
+On [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934039448)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934043175)
+the desktop resumed with zero server sessions.
+
+[FlyScreens](../create/src/fly/java/com/salts_inventory_update/compat/create/FlyScreens.java)
+checks Ponder's live key, tooltip enable flag and scene registry. Core
+consults tooltip owners on movement key press and polling, including
+recipe browser items. This keeps the actual key visible to Ponder.
+The fixture checks W and a remapped A, client and server position,
+stack conservation, the same live toolbox after Backspace, then
+movement away from the tooltip and release. It keeps the drain at its
+original position and requires survival consumption and a real equipped
+goggles HUD.

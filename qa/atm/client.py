@@ -350,7 +350,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if scenario in pack.LOCKS or (scenario == "villagers" and mc in villagers.MOUSE_TWEAKS):
         frames.add("villager-auto_trader-sold-out")
         required.update(villagers.MOUSE_CHECKS)
-    for scene in createfly.ponder_scenes(scenario, mc):
+    scenes = set(createfly.ponder_scenes(scenario, mc))
+    if scenario in createfly.PAGES:
+        scenes.add("fly-catalog")
+        required.update(("fly-catalog-clearance", "fly-catalog-close"))
+    for scene in scenes:
         frames.update((scene, scene + "-hover"))
         required.update(scene + "-" + step for step in ("hover", "press", "hold", "play", "back", "resumed",
                                                        "stationary", "server", "walk", "released"))

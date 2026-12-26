@@ -9088,15 +9088,24 @@ public final class InWorldGameplayHarness {
 
     private static void flyPonder(FlyPonder scene) {
         boolean toolbox = SCENARIO.equals("fly") || SCENARIO.equals("create");
-        String label = scene.label;
+        boolean catalog = !toolbox && scene == FlyPonder.FLY_PRESS;
+        String label = catalog ? "fly-catalog" : scene.label;
         boolean remap = scene == FlyPonder.ENCHANTMENT;
         String key = remap ? "KEY_A" : "KEY_W";
         var atRest = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
         var item = (net.minecraft.world.item.Item) registryValue("ITEM", scene.source);
-        add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), item); return null; }),
-            () -> taskDone() && FlyPonder.retained(mc.player, item), () -> {}, 5);
+        var held = catalog ? Items.APPLE : item;
+        add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), held); return null; }),
+            () -> taskDone() && FlyPonder.retained(mc.player, held), () -> {}, 5);
+        if (catalog) {
+            add(label + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> windowKind("JEI") != null, () -> {}, 8);
+            add(label + "-find", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "mechanical press"),
+                () -> catalogSampleOrigin(item) != null, () -> browserClearance(label, windowKind("INVENTORY")), 8);
+        }
         Runnable hover = () -> {
-            var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
+            var point = catalog ? catalogSampleOrigin(item)
+                : slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
             hudPointerAt(point[0], point[1]);
         };
         add(label + "-hover", hover, () -> scene.tracking(item), () -> capture(label + "-hover"), 7);
@@ -9128,16 +9137,23 @@ public final class InWorldGameplayHarness {
                 && (!toolbox || windowSession(activeSession.sessionId()) == activeWindow),
             () -> {
                 check(label + "-resumed", (toolbox ? currentSession().menu() == activeSession.menu() : sessions().isEmpty())
-                    && FlyPonder.retained(mc.player, item) && carried() == 0);
+                    && FlyPonder.retained(mc.player, held) && carried() == 0
+                    && (!catalog || windowKind("JEI") != null && catalogSampleOrigin(item) != null));
                 check(label + "-stationary", mc.player.getEyePosition().distanceToSqr(atRest.get()) < 0.001
                     && !mc.options.keyUp.isDown() && !mc.options.keyLeft.isDown());
             }, 6);
-        add(label + "-check", () -> server(() -> FlyPonder.retained(player(), item)
+        add(label + "-check", () -> server(() -> FlyPonder.retained(player(), held)
                 && player().getEyePosition().distanceToSqr(atRest.get()) < 0.001
                 && player().containerMenu == player().inventoryMenu && (!toolbox || serverMenu().getSlot(0).getItem().isEmpty()
                     && player().getInventory().countItem(Items.COPPER_INGOT) == 5)),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
-        add(label + "-leave", () -> hudPointerAt(12, 12), () -> true, () -> {
+        add(label + "-leave", () -> {
+            if (!catalog) hudPointerAt(12, 12);
+            else {
+                var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
+                hudPointerAt(point[0], point[1]);
+            }
+        }, () -> !catalog || ((ItemStack) call(screen(), "mouseFocusItem")).is(held), () -> {
             simulatedHeldKey = scene.key();
             try {
                 dispatchMovementKey("KEY_W", "PRESS");
@@ -9149,6 +9165,10 @@ public final class InWorldGameplayHarness {
             }
             check(label + "-released", !mc.options.keyUp.isDown());
         }, 3);
+        if (catalog) add(label + "-close", () -> {
+            call(screen(), "setJeiSearchText", windowKind("JEI"), "");
+            InventoryDesktopScreen.openOrToggleJei(mc);
+        }, () -> windowKind("JEI") == null && windowKind("INVENTORY") != null, () -> {}, 6);
     }
 
     private static void flyGoggles() {
@@ -10803,6 +10823,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
             add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            flyPonder(FlyPonder.FLY_PRESS);
             for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
             for (var recipe : FlyRecipe.pages(SCENARIO)) flyRecipe(recipe);
             add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
