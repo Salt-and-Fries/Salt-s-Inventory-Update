@@ -13945,7 +13945,7 @@ public final class InWorldGameplayHarness {
         add(name + "-installed", () -> clickProjected(new DesktopWindowBounds(80, 40, 1, 1), -1),
                 () -> carried() == 0 && GadgetFixture.upgraded(currentSession().menu(), true),
                 () -> capture(name + "-installed"), 8);
-        gadgetResize(name, () -> GadgetFixture.upgraded(currentSession().menu(), true));
+        resizeHostedDevice(name, () -> GadgetFixture.upgraded(currentSession().menu(), true));
         var icon = new DesktopWindowBounds(12, 18, 1, 1);
         add(name + "-hover", () -> {
             var point = projectedPoint(icon, -1);
@@ -14019,13 +14019,13 @@ public final class InWorldGameplayHarness {
         add(label + "-close-second", () -> clickWindowControl(windowSession(second[0].sessionId()), "CLOSE"),
                 () -> sessions().size() == 1 && windowSession(second[0].sessionId()) == null && carried() == 0
                         && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")), () -> {}, 7);
-        gadgetResize(label, () -> TemplateTransfer.preview(currentSession().menu())
+        resizeHostedDevice(label, () -> TemplateTransfer.preview(currentSession().menu())
                 && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")));
         add(label + "-unchanged", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-intact", Boolean.TRUE.equals(task.join())), 6);
     }
 
-    private static void gadgetResize(String name, BooleanSupplier retained) {
+    private static void resizeHostedDevice(String name, BooleanSupplier retained) {
         for (int scale : new int[]{3, 2}) {
             String label = name + "-scale-" + scale;
             add(label, () -> {
@@ -16022,6 +16022,15 @@ public final class InWorldGameplayHarness {
             var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
             return !plan.placements(new DesktopWindowBounds(176, 36, 80, 180)).isEmpty();
         }, () -> capture(name + "-settings"), 12);
+        if (network) resizeHostedDevice(name, () -> {
+            var drawer = projectedPoint(new DesktopWindowBounds(176, 36, 80, 180), -1);
+            var toggle = projectedPoint(new DesktopWindowBounds(176, 16, 20, 20), -1);
+            return drawer[0] >= 40 && drawer[0] + 40 <= mc.getWindow().getGuiScaledWidth()
+                    && toggle[1] >= 10 && drawer[1] + 90 <= mc.getWindow().getGuiScaledHeight()
+                    && Math.abs(toggle[0] - drawer[0]) == 30 && toggle[1] == drawer[1] - 100
+                    && currentSession().menu() == activeSession.menu()
+                    && (!tank || EquipmentFixture.filled(currentSession().menu(), mc.player));
+        });
         add(name + "-configure", () -> clickProjected(new DesktopWindowBounds(214, tank ? 195 : 67, 1, 1), -1),
                 () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu(), () -> {
                     activeSession = sessions().get(0);
@@ -16079,6 +16088,15 @@ public final class InWorldGameplayHarness {
         add(name + "-transfer-owner", () -> server(() -> DimNetwork.revoke(serverLevel(), player(), serverMenu())),
                 () -> taskDone() && sessions().isEmpty() && windowSession(activeSession.sessionId()) == null,
                 () -> check(name + "-revoked", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+        add(name + "-denied-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, position.get())), () -> true, () -> {}, 9);
+        add(name + "-denied-confirm", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), menu -> true)
+                        && DimNetwork.revoked(serverLevel(), player(), serverLevel().getBlockEntity(position.get()))),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-denied-server", Boolean.TRUE.equals(task.join())
+                        && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                        && (nativeScreen() == null || nativeScreen() == screen()) && carried() == 0), 6);
         add(name + "-restore", () -> server(() -> {
             DimNetwork.restore(serverLevel().getBlockEntity(position.get()), player());
             return null;

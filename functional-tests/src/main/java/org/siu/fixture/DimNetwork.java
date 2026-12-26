@@ -60,13 +60,19 @@ public final class DimNetwork {
     public static boolean revoke(ServerLevel level, ServerPlayer player, AbstractContainerMenu menu) {
         try {
             var chest = owner(menu);
-            var guest = peer(level, player);
-            frequency(chest, guest, 1);
-            var access = chest.getClass().getMethod("canAccess", Player.class);
-            return (boolean) access.invoke(chest, guest) && !(boolean) access.invoke(chest, player)
-                    && !menu.stillValid(player);
+            frequency(chest, peer(level, player), 1);
+            return revoked(level, player, chest) && !menu.stillValid(player);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot change the private chest owner", failure);
+        }
+    }
+
+    public static boolean revoked(ServerLevel level, ServerPlayer player, BlockEntity chest) {
+        try {
+            var access = chest.getClass().getMethod("canAccess", Player.class);
+            return (boolean) access.invoke(chest, peer(level, player)) && !(boolean) access.invoke(chest, player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot check the private chest owner", failure);
         }
     }
 

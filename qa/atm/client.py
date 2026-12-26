@@ -511,8 +511,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(equipment.frames(mc))
         if mc in equipment.NETWORK:
             required.update("eq-dimensional_chest-" + suffix for suffix in
-                            ("public-server", "private-server", "revoked", "restored-server"))
+                            ("public-server", "private-server", "revoked", "denied-server", "restored-server"))
             required.add("eq-dimensional_tank-drained-server")
+            for device in ("chest", "tank"):
+                for scale in (3, 2):
+                    frame = f"eq-dimensional_{device}-scale-{scale}"
+                    frames.add(frame)
+                    required.add(frame + "-retained")
         if "eq-dimensional_tablet" in menus:
             frames.add("eq-dimensional_tablet")
             required.add("eq-dimensional_tank-detached")
