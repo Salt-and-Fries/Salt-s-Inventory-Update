@@ -4920,6 +4920,19 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
+        if (name.equals("fly-blueprint")) {
+            steps.add(new Step(name + "-equip", () -> server(p ->
+                    org.siu.fixture.FlyMenu.blueprint(Client.level(p), origin, p, Client.item(id))),
+                    () -> mc.player.getMainHandItem().is(Client.item(id))
+                            && mc.level.getBlockState(origin).is(Blocks.STONE), 6, () -> {}));
+            steps.add(new Step(name + "-hang", () -> org.siu.fixture.FlyMenu.hang(mc, origin),
+                    () -> org.siu.fixture.FlyMenu.hanging(mc.level, origin) != null
+                            && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+            steps.add(new Step(name + "-edit", () -> org.siu.fixture.FlyMenu.edit(mc, origin, plan.minecraft),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 12, () -> capture(name, id)));
+            close(name, true);
+            return;
+        }
         if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;

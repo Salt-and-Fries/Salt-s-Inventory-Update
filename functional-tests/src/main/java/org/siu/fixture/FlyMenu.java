@@ -1,6 +1,15 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +24,37 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Create Fly passes null to vanilla and stores its menu types in a separate registry. */
 public final class FlyMenu {
     private FlyMenu() {}
+
+    /** Hang the blueprint with its item before clicking the entity's central section. */
+    public static void blueprint(ServerLevel level, BlockPos pos, ServerPlayer player, Item item) {
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.inventoryMenu.broadcastFullState();
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+    }
+
+    public static void hang(Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    }
+
+    public static Entity hanging(Level level, BlockPos pos) {
+        return level.getEntitiesOfClass(Entity.class, new AABB(pos).inflate(1.0),
+                e -> e.getClass().getName().equals("com.zurrtum.create.content.equipment.blueprint.BlueprintEntity"))
+                .stream().findFirst().orElse(null);
+    }
+
+    public static void edit(Minecraft mc, BlockPos pos, String version) {
+        Entity entity = java.util.Objects.requireNonNull(hanging(mc.level, pos));
+        var hit = new EntityHitResult(entity, entity.getBoundingBox().getCenter());
+        try {
+            mc.gameMode.getClass().getMethod(version.startsWith("26.") ? "interact" : "interactAt",
+                    Player.class, Entity.class, EntityHitResult.class, InteractionHand.class)
+                    .invoke(mc.gameMode, mc.player, entity, hit, InteractionHand.MAIN_HAND);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot click blueprint section", failure);
+        }
+    }
 
     /** The stock ticker edits categories. Clicking its adjacent keeper opens the order board. */
     public static void keeper(ServerLevel level, BlockPos target, ServerPlayer player, String id,
