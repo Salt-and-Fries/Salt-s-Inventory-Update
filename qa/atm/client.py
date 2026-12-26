@@ -1324,7 +1324,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update("ec-" + name + "-rotate" for name in extcraft.TABLES)
         if scenario == "tweaks":
             frames.update(craftingtweaks.DESKTOP_FRAMES)
-            if mc in craftingtweaks.PACKS and loader == "neoforge":
+            if "ae2" in expected:
                 frames.update(craftingtweaks.TERMINALS)
                 frames.update(craftingtweaks.TERMINAL_CONTROLS)
                 required.update(label + "-enabled-" + action for label in craftingtweaks.TERMINALS
@@ -1332,6 +1332,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(label + "-" + check for label in craftingtweaks.TERMINAL_CONTROLS
                                 if not label.endswith("-enabled") for check in ("hit", "server"))
                 required.update(("table-ae-enable", "table-ae-restore", "table-ae-wireless-enabled-conserved",
+                                 "table-ae-wireless-enabled-disabled-server",
                                  "table-ae-wireless-enabled-locked-server", "table-ae-wireless-enabled-transfer-server"))
                 required.update(label + "-" + action for label in craftingtweaks.TERMINALS
                                 for action in ("grid", "default", "title", "moved", "closed", "player-split-server", "player-server"))

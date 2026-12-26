@@ -6,10 +6,22 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, pack, reference, refined
+from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, craftingtweaks, fabric, pack, reference, refined
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_tweaks_uses_exact_ae2_menus_without_wireless_addons(self):
+        for mc in craftingtweaks.PROFILES:
+            with self.subTest(mc=mc), patch.object(pack, "download"), patch.object(fabric, "artifact"):
+                _, expected, receipt = craftingtweaks.stage(mc, Path("fixtures"))
+                base = {"craftingtweaks", "balm"}
+                if mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"):
+                    self.assertEqual(set(expected), base | {"ae2", "guideme"})
+                    self.assertEqual([f["project"] for f in receipt["files"][-2:]], [223794, 1173950])
+                    self.assertEqual(expected["ae2"], ae2.PINS[mc][1]["ae2"])
+                else:
+                    self.assertEqual(set(expected), base)
+
     def test_step_crafter_includes_its_parent_and_grid(self):
         for mc, release in (("1.21.1", 9875221), ("26.1.2", 9875135)):
             with self.subTest(mc=mc), patch.object(pack, "download"):

@@ -31,7 +31,7 @@ public enum CraftingTerminalFixture {
         try {
             var loader = Class.forName("net.blay09.mods.craftingtweaks.registry.ConfigJsonCompatLoader");
             if (enabled) {
-                boolean legacy = version.equals("1.21.1");
+                boolean legacy = legacyMatrix(version);
                 var config = Class.forName(legacy ? "net.blay09.mods.balm.api.Balm" : "net.blay09.mods.balm.Balm")
                         .getMethod(legacy ? "getConfig" : "config");
                 var root = (java.io.File) config.getReturnType().getMethod("getConfigDir").invoke(config.invoke(null));
@@ -100,11 +100,15 @@ public enum CraftingTerminalFixture {
         menu.broadcastFullState();
     }
 
-    /** CT 21.x operates on Slot.container. The vanilla-facing container is empty on
+    private static boolean legacyMatrix(String version) {
+        return version.equals("1.20.1") || version.equals("1.21.1");
+    }
+
+    /** CT 18.x and 21.x operate on Slot.container. The vanilla-facing container is empty on
      * AE2's matrix slots even when the actual internal inventory contains items. */
     public boolean original(String version, CraftingTweakFixture action, AbstractContainerMenu menu, Player player) {
         int first = grid(menu);
-        if (!version.equals("1.21.1")) return action.matches(menu, player, first);
+        if (!legacyMatrix(version)) return action.matches(menu, player, first);
         for (int i = 0; i < 9; i++) {
             if (menu.getSlot(first + i).container.getContainerSize() != 0) return false;
         }

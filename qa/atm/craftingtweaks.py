@@ -36,11 +36,17 @@ def pins(mc, loader):
 
 def stage(version, game):
     runtime, expected, manifest = kitchen.stage_pair(version, game, "craftingtweaks", PACKS, pins)
-    if version in PACKS:
+    if version in PACKS or version in ("1.20.1", "26.3"):
         # Only these two native AE2 classes match the publisher's providers.
         # The separate Wireless Terminals routes retain their own menu classes.
         source, releases = ae2.PINS[version]
-        files = {f["project"]: f for f in pack.read_lock(source)["files"]}
+        if version in PACKS:
+            files = {f["project"]: f for f in pack.read_lock(source)["files"]}
+        else:
+            files = {project: dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
+                     for project, file, name, size, digest in ae2.EXTRA_FILES[version]}
+            manifest["source"] = "curseforge+modrinth"
+            manifest["files"] = []
         for project, mod in ((223794, "ae2"), (1173950, "guideme")):
             pin = files[project]
             pack.download(pin, game)

@@ -5807,10 +5807,13 @@ public final class InWorldGameplayHarness {
                     shortcut("TransferStack", hudPoint(selected), true, false);
                 }, (menu, owner) -> terminal.contents(menu, owner, 0, 0, 6)
                         && owner.getMainHandItem().is(AeNetworkProbe.item(terminal.id)), false);
-                verify(label + "-transfer", () -> {
+                Runnable transfer = () -> {
                     call(screen(), "setFocusedWindow", activeWindow);
                     shortcut("TransferStack", slotPoint(0, 9, windowKind("INVENTORY")), true, false);
-                }, (menu, owner) -> terminal.contents(menu, owner, 6, 0, 0), false);
+                };
+                verify(label + "-disabled", () -> CraftingTweakFixture.withoutAddon("ae2", transfer),
+                        (menu, owner) -> terminal.contents(menu, owner, 0, 0, 6), false);
+                verify(label + "-transfer", transfer, (menu, owner) -> terminal.contents(menu, owner, 6, 0, 0), false);
                 add(label + "-stock", () -> server(() -> player().getInventory().countItem(Items.BRICK) == 10
                         && player().getInventory().countItem(AeNetworkProbe.item(terminal.id)) == 1
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())

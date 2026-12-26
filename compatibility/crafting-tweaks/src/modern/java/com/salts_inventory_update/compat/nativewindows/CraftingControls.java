@@ -47,7 +47,7 @@ final class CraftingControls extends CraftingButtons {
     }
 
     @Override protected boolean sendToGrid(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
-        return c.sendCraftingPayload(channel, data, CraftingButtons::acceptsTable);
+        return c.sendCraftingPayload(channel, data, this::acceptsTable);
     }
 
     @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, KeyEvent e) {

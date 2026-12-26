@@ -125,11 +125,28 @@ public enum CraftingTweakFixture {
     }
 
     // Change only the in-memory settings in the disposable hosted client.
+    private static Object clientSettings() throws ReflectiveOperationException {
+        var config = Class.forName("net.blay09.mods.craftingtweaks.config.CraftingTweaksConfig")
+                .getMethod("getActive").invoke(null);
+        return config.getClass().getField("client").get(config);
+    }
+
+    public static void withoutAddon(String addon, Runnable action) {
+        try {
+            var client = clientSettings();
+            var field = client.getClass().getField("disabledAddons");
+            var previous = field.get(client);
+            field.set(client, java.util.List.of(addon));
+            try { action.run(); }
+            finally { field.set(client, previous); }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot change Crafting Tweaks add-on preferences", failure);
+        }
+    }
+
     public static void configure(String mode, boolean hideBook, boolean craftStack) {
         try {
-            var config = Class.forName("net.blay09.mods.craftingtweaks.config.CraftingTweaksConfig")
-                    .getMethod("getActive").invoke(null);
-            var client = config.getClass().getField("client").get(config);
+            var client = clientSettings();
             var type = client.getClass();
             var setting = type.getField("mode");
             setting.set(client, setting.getType().getField(mode).get(null));

@@ -102,7 +102,14 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
         return extended(menu) || CraftingGridActions.terminalGrid(menu, net.minecraft.client.Minecraft.getInstance().player) != null;
     }
 
-    static boolean acceptsTable(AbstractContainerMenu menu) { return menu instanceof CraftingMenu || additionalTable(menu); }
+    protected final boolean acceptsTable(AbstractContainerMenu menu) {
+        if (menu instanceof CraftingMenu) return true;
+        if (!additionalTable(menu)) return false;
+        // A key pressed over the detached bag originates from the Minecraft
+        // attachment. Its mode cannot override the focused add-on's opt-out.
+        var mode = bindings.mode(extended(menu) ? "extendedcrafting" : "ae2");
+        return mode.equals("DEFAULT") || mode.equals("HOTKEYS");
+    }
 
     /** Keep the publisher's own widgets on native tables. Only their network destination changes. */
     public static boolean nativeButton(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
