@@ -81,6 +81,7 @@ import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
+import org.siu.fixture.CompactRoom;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -7683,6 +7684,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("compactrooms")) {
+            CompactRoomProbe.schedule();
             return;
         }
         if (SCENARIO.equals("enderlinks")) {
@@ -15419,6 +15424,90 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-removed", mc.player.containerMenu == mc.player.inventoryMenu
                         && mc.player.getInventory().countItem(item) == count && carried() == 0), 8);
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+    }
+
+    private static final class CompactRoomProbe {
+        static net.minecraft.client.gui.screens.Screen page() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        static boolean preview() {
+            return CompactRoom.preview(page()) && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu;
+        }
+
+        static void open(String name) {
+            add(name + "-open", () -> CompactRoom.requestUpgrades(page()), () -> {
+                if (sessions().size() != 1 || screen() == null) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null;
+            }, () -> {
+                checkNativeCells(name, CompactRoom.MENU, "upgrades");
+                check(name + "-arrow", machineLayout().regions().stream().anyMatch(r -> r.id().equals("preview")));
+            }, 9);
+            add(name + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        }
+
+        static void shift(double[] point) {
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }
+
+        static void schedule() {
+            boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            var device = (net.minecraft.world.item.Item) registryValue("ITEM", CompactRoom.DEVICE);
+            var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", CompactRoom.machine(forge));
+            add("room-place", () -> server(() -> {
+                CompactRoom.prepare(player(), serverLevel(), origin, block, device, forge);
+                return true;
+            }), () -> taskDone() && mc.level.getBlockState(origin).is(block) && mc.player.getMainHandItem().is(device),
+                    () -> {}, 8);
+            if (forge) {
+                add("room-guide", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> page() != null && page().getClass().getSimpleName().equals("PersonalShrinkingDeviceScreen")
+                                && sessions().isEmpty(), () -> capture("room-guide"), 9);
+                add("room-guide-close", () -> page().onClose(), () -> page() == null, () -> {}, 7);
+            }
+            add("room-enter", () -> CompactRoom.useBlock(mc, origin), () -> CompactRoom.inside(mc) && page() == null,
+                    () -> {}, 24);
+            add("room-exit", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> mc.level != null && !CompactRoom.inside(mc) && page() == null, () -> {}, 16);
+            add("room-clear", () -> server(() -> {
+                CompactRoom.clearHand(player());
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+            add("room-preview", () -> CompactRoom.useBlock(mc, origin), CompactRoomProbe::preview,
+                    () -> capture("room-preview"), 30);
+            if (forge) {
+                add("room-preview-close", () -> page().onClose(), () -> page() == null, () -> {}, 7);
+                return;
+            }
+            open("room-upgrades");
+            add("room-invalid", () -> shift(slotPoint(0, 10, windowKind("INVENTORY"))),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && mc.player.getInventory().countItem(Items.EMERALD) == 7
+                            && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 7);
+            add("room-insert", () -> shift(slotPoint(0, 9, windowKind("INVENTORY"))),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && CompactRoom.installed(mc.player, currentSession().menu()), () -> {}, 7);
+            add("room-upgrades", () -> server(() -> CompactRoom.installed(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("room-upgrades-server", Boolean.TRUE.equals(task.join()));
+                        capture("room-upgrades");
+                    }, 8);
+            add("room-back", () -> clickProjected(new DesktopWindowBounds(-12, 2, 8, 12), -1), CompactRoomProbe::preview,
+                    () -> capture("room-back"), 24);
+            open("room-reopen");
+            add("room-persisted", () -> {}, () -> CompactRoom.installed(mc.player, currentSession().menu()), () -> {}, 7);
+            add("room-uninstall", () -> shift(slotPoint(0)), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().countItem(Items.DIAMOND_AXE) == 1
+                    && currentSession().menu().getSlot(0).getItem().isEmpty() && carried() == 0, () -> {}, 8);
+            add("room-return", () -> server(() -> player().getInventory().countItem(Items.DIAMOND_AXE) == 1
+                    && player().getInventory().countItem(Items.EMERALD) == 7 && serverMenu().getSlot(0).getItem().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("room-return-server", Boolean.TRUE.equals(task.join())), 5);
+            add("room-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && page() == null, () -> {}, 8);
+        }
     }
 
     private static final class EnderLinkProbe {
@@ -23295,7 +23384,9 @@ public final class InWorldGameplayHarness {
             config.hasSeenInstructionsWindow=true;
         });
         String name="siu-qa-"+System.currentTimeMillis();
-        Object config = SCENARIO.equals("fapreview")
+        Object config = SCENARIO.equals("compactrooms") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? CompactRoom.upgradesWorld()
+                : SCENARIO.equals("fapreview")
                 ? ForbiddenFixture.preview((net.minecraft.world.level.block.Block) registryValue("BLOCK", ForbiddenFixture.WAND))
                 : field(ClassFor("net.minecraft.world.level.WorldDataConfiguration"), "DEFAULT");
         Object settings;

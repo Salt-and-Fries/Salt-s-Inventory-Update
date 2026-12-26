@@ -152,6 +152,7 @@ import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
@@ -5003,7 +5004,7 @@ final class NativeReference {
                     })));
             steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
         }
-        boolean crouch = name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = id.equals(BiblioFixture.LABEL) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
@@ -7179,6 +7180,10 @@ final class NativeReference {
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
         if (id.startsWith("agritechevolved:") || plan.scenario.equals("equipment") || plan.scenario.equals("coven")) {
             MachineTransfer.placeStation(player, level, origin, id, block, Client::item);
+            return;
+        }
+        if (id.startsWith("bibliocraft:")) {
+            BiblioFixture.place(player, level, origin, id, block, Client::item);
             return;
         }
         if (id.startsWith("securitycraft:")) {
