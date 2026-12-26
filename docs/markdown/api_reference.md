@@ -1104,6 +1104,17 @@ public interface DesktopNativeDialog {
 }
 ```
 
+## DesktopNativeInventoryScroll
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeInventoryScroll.java).
+
+```java
+import net.minecraft.world.inventory.Slot;
+public interface DesktopNativeInventoryScroll {
+    boolean desktopInventoryScrolled(Slot slot, double horizontal, double vertical, boolean shiftDown);
+}
+```
+
 ## DesktopNativeLayout
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeLayout.java).

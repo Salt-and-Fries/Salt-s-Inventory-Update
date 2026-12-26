@@ -16073,11 +16073,13 @@ public final class InWorldGameplayHarness {
         static void addAll() {
             for (var gesture : RefinedGrid.values()) {
                 if (gesture == RefinedGrid.SEND) plainWheel();
+                if (gesture == RefinedGrid.SEND) coveredWheel();
                 if (gesture == RefinedGrid.DEPOSIT) hotbar();
                 double[] point = new double[2];
                 add(gesture.label + "-hover", () -> {
                     if (gesture.playerSlot()) {
                         focusRefinedInventory();
+                        if (gesture == RefinedGrid.TAKE) check("rs-grid-focused-wheel", grid().focus());
                         var slot = slotPoint(0, 9, windowKind("INVENTORY"));
                         point[0] = slot[0];
                         point[1] = slot[1];
@@ -16112,6 +16114,37 @@ public final class InWorldGameplayHarness {
                 scroll(p[0], p[1], 1);
                 check("rs-grid-plain-wheel-restored", hudSelected(mc.player.getInventory()) == selected[0]);
             }, 5);
+        }
+
+        private static DesktopWindowHandle grid() {
+            return (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+        }
+
+        static void coveredWheel() {
+            var home = new DesktopWindowState[1];
+            var point = new double[2];
+            add("rs-grid-cover-slot", () -> {
+                var inventory = refinedInventory();
+                home[0] = inventory.state();
+                if (home[0].locked()) check("rs-grid-inventory-unlock", inventory.request(DesktopWindowAction.UNLOCK));
+                var bounds = grid().state();
+                check("rs-grid-align-slot", inventory.moveTo(bounds.x() + 40, bounds.y() + 100));
+                var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                point[0] = slot[0];
+                point[1] = slot[1];
+                check("rs-grid-cover-focus", grid().focus());
+                hudPointerAt(point[0], point[1]);
+            }, () -> call(screen(), "windowAt", point[0], point[1]) == activeWindow
+                    && call(screen(), "slotAt", point[0], point[1]) == null, () -> {}, 5);
+            add("rs-grid-covered-wheel", () -> RefinedGrid.SEND.perform(screen(), VersionInfo.MINECRAFT_VERSION,
+                    point[0], point[1]), () -> true, () -> {
+                var inventory = refinedInventory();
+                check("rs-grid-restore-inventory", inventory.moveTo(home[0].x(), home[0].y()));
+                if (home[0].locked()) check("rs-grid-inventory-relock", inventory.request(DesktopWindowAction.LOCK));
+            }, 6);
+            add("rs-grid-covered-authority", () -> server(() -> RefinedGrid.STOW.server(player(), serverLevel(player()),
+                    origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                    () -> check("rs-grid-covered-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
         static void hotbar() {

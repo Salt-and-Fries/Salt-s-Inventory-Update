@@ -37,7 +37,7 @@ class FrameReview {
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (create != null || label.equals("crashed-ship") || label.startsWith("energy-") || label.startsWith("collector-")
-                        || label.startsWith("rf-") || label.startsWith("laser-node")
+                        || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -60,6 +60,7 @@ class FrameReview {
             if (scriptEditor(label)) observation = compareScript(a, b);
             if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
+            if (refinedGrid(label)) observation = compareRefinedGrid(label, a, b, missing);
             if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
                     || label.matches("rf-modular_storage-jei-(preview|cleared)"))
                 observation = compareModularStorage(label, a, b, missing);
@@ -432,6 +433,36 @@ class FrameReview {
         String result = "fuel=" + fuel + " middle=" + middle + " right=" + right + " of 1024 each";
         if (fuel + middle + right != 0) missing.add("crashed-ship slot hints differ " + result);
         return result;
+    }
+
+    static boolean refinedGrid(String label) {
+        // Keep the older classic grid and the worn wireless grid out of this measurement.
+        return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)");
+    }
+
+    static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
+                                     java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        // The pointer is outside the network in these frames. Keep the first stack,
+        // amount and scrollbar together with the other 134 cells when aligning.
+        var body = align(b, a.getRGB(460, 100, 360, 540, null, 0, 360), 460, 100, 360, 540, -24, 24, 2, 140);
+        int first = differences(a, b, 460, 100, 36, 36, body.dx, body.dy);
+        // The attached buttons move two GUI units left and up relative to the grid.
+        // Their transparent corners reveal different world backgrounds.
+        int buttons = 0;
+        for (int row = 0; row < 7; row++)
+            buttons += differences(a, b, 408, 76 + row * 40, 32, 32, body.dx - 4, body.dy - 4);
+        String summary = "cells and scroll=" + body.pixels + "/194400 shift (" + body.dx + " " + body.dy
+                + ") first=" + first + "/1296 buttons=" + buttons + "/7168";
+        if (body.pixels != 0 || buttons != 0) missing.add(label + " changed grid artwork " + summary);
+        if (label.equals("rs-grid-search")) {
+            // Ignore the blinking insertion caret at the end of the query.
+            int query = differences(a, b, 636, 76, 74, 18, body.dx, body.dy);
+            summary += " query=" + query + "/1332";
+            if (query != 0) missing.add(label + " changed query lettering " + query);
+        }
+        return summary;
     }
 
     static String compareModularStorage(String label, BufferedImage a, BufferedImage b,
