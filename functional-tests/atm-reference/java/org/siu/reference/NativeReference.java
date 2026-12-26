@@ -304,6 +304,7 @@ final class NativeReference {
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
+        if (plan.scenario.equals("darkmode")) darkmode();
         if (plan.scenario.equals("witchery")) witchery();
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
@@ -804,6 +805,21 @@ final class NativeReference {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException(failure);
         }
+    }
+
+    private void darkmode() {
+        steps.add(new Step("darkmode-native", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 12, () -> capture("darkmode-native", "")));
+        steps.add(new Step("darkmode-native-dark", () -> {
+            var label = net.minecraft.network.chat.Component.translatable("gui.darkmodeeverywhere.dark_mode").getString();
+            var buttons = containerScreen().children().stream()
+                .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label))
+                .toList();
+            require(buttons.size() == 1, "Expected a single Dark Mode button");
+            var button = (net.minecraft.client.gui.components.Button) buttons.get(0);
+            Client.clickAbsolute(containerScreen(), button.getX() + 30, button.getY() + 10);
+        }, () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> capture("darkmode-native-dark", "")));
+        close("darkmode-native-dark", false);
     }
 
     private void fastbench() {

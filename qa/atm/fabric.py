@@ -401,6 +401,9 @@ def selection(mc, scenario):
     elif scenario == "collectors":
         from . import collectors
         files = collectors.libraries(mc, "fabric") + [collectors.PINS[mc]["fabric"]]
+    elif scenario == "darkmode":
+        from . import darkmode
+        files = [darkmode.PINS[mc]["fabric"]]
     elif scenario == "sticks":
         from . import sticks
         files = [sticks.PINS[mc]["fabric"]]

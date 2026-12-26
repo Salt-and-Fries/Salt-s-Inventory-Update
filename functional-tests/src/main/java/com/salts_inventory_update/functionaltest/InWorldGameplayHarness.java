@@ -23472,8 +23472,10 @@ public final class InWorldGameplayHarness {
         private int x() { return (int) call(widget(), "getX") + 30; }
         private int y() { return (int) call(widget(), "getY") + 10; }
         private boolean aligned() {
-            return widget() != null && x() == number(inventory(), "x") + 50 + 30
-                && y() == number(inventory(), "y") + number(inventory(), "height") + 7 + 10;
+            boolean atm10 = VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                    && !com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fabricloader");
+            return widget() != null && x() == number(inventory(), "x") + (atm10 ? 50 : 32) + 30
+                && y() == number(inventory(), "y") + number(inventory(), "height") + (atm10 ? 7 : 2) + 10;
         }
 
         private boolean active(int index) {
@@ -23481,8 +23483,10 @@ public final class InWorldGameplayHarness {
             Object selected = field(PROXY, "SELECTED_SHADER_VALUE");
             return shaders.size() > index && selected == shaders.get(index)
                 && (int) call(field(PROXY, "CONFIG"), "getSelectedShaderIndex") == index
-                && (index == 0 || (((Map<?, ?>) field(PROXY, "TEX_SHADERS")).containsKey(selected)
-                    && ((Map<?, ?>) field(PROXY, "TEX_COLOR_SHADERS")).containsKey(selected)));
+                && (index == 0 || (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")
+                    ? call(PROXY, "getSelectedShaderValue") == selected
+                    : ((Map<?, ?>) field(PROXY, "TEX_SHADERS")).containsKey(selected)
+                        && ((Map<?, ?>) field(PROXY, "TEX_COLOR_SHADERS")).containsKey(selected)));
         }
 
         private boolean saved(int index) {
@@ -23511,10 +23515,19 @@ public final class InWorldGameplayHarness {
                 .filter(b -> call(b, "control").toString().equals("CLOSE")).findFirst().orElseThrow();
             int x = (int) call(close, "x"), y = (int) call(close, "y");
             int screenWidth = mc.getWindow().getGuiScaledWidth();
+            int panelX = number(inventory(), "x") + 60;
+            int panelY = number(inventory(), "y") + 8;
             CAPTURE_CHECKS.put(label, path -> {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
                     double scale = (double) image.getWidth() / screenWidth;
+                    if (label.equals("darkmode-light")) {
+                        // Sample the unused title-bar background between the label and controls.
+                        var dark = javax.imageio.ImageIO.read(path.resolveSibling("darkmode-dark.png").toFile());
+                        int px = (int) ((panelX + 0.5) * scale), py = (int) ((panelY + 0.5) * scale);
+                        double delta = luminance(image.getRGB(px, py)) - luminance(dark.getRGB(px, py));
+                        record("darkmode-panel-shading", delta > 0.05 ? "PASS" : "FAIL", "Light minus dark " + delta);
+                    }
                     // Sample the center stroke and its neighboring plate in the 11px close icon,
                     // avoiding the bevel, the border, and the window underneath.
                     int py = (int) ((y + 5.5) * scale);
@@ -23625,8 +23638,13 @@ public final class InWorldGameplayHarness {
                     && number(character, "y") + number(character, "height") > number(inventory(), "y"));
                 capture("darkmode-overlap");
             }, 10);
-            add("darkmode-off", () -> visibility(false), () -> true, () -> check("darkmode-hidden", widget() == null && active(1)), 6);
-            add("darkmode-on", () -> visibility(true), () -> true, () -> check("darkmode-shown", aligned()), 6);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                // This version predates the inventory visibility setting.
+                add("darkmode-visible", () -> {}, () -> true, () -> check("darkmode-always-visible", aligned() && active(1)), 6);
+            } else {
+                add("darkmode-off", () -> visibility(false), () -> true, () -> check("darkmode-hidden", widget() == null && active(1)), 6);
+                add("darkmode-on", () -> visibility(true), () -> true, () -> check("darkmode-shown", aligned()), 6);
+            }
             add("darkmode-return", this::reset, () -> true, () -> {
                 check("darkmode-cleanup", active(0) && saved(0) && aligned()
                     && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3);

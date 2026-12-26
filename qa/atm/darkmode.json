@@ -1,0 +1,40 @@
+{
+  "1.20.1": {
+    "forge": {
+      "project_id": "574123",
+      "version_id": "6470184",
+      "filename": "DarkModeEverywhere-1.20.1-1.2.4.jar",
+      "sha512": "96047769c9169affbf56134c654316fe1735e033c7107713b6555660d0e6a66509db34eabdfc333ff2ba68529ce8e8b2e002b379128cb5a00e43df26e697f037",
+      "size": 31285,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "574123",
+      "version_id": "8345664",
+      "filename": "darkmodeeverywhere-fabric-1.21.1-1.4.0.jar",
+      "sha512": "a66127f90bf0eb6968dd61adf33658f8ba2b950415590ead36e8d918d9a9c43b59ff55ff81caab2fa191fe3e3477f15b468e183b31a7b38b9b447eefebe78300",
+      "size": 36554,
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "574123",
+      "version_id": "8351342",
+      "filename": "darkmodeeverywhere-fabric-26.1.2-26.1.2-2.0.0.jar",
+      "sha512": "b6e0e9a059513480fa79806a7496ebb15e8f6ff240ccb26bad0f063e0f5afc9b7fd9baf6e532e76919ee7d0c4e2347a50085ba8946b720ac4bca7bf265702e63",
+      "size": 43093,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "574123",
+      "version_id": "8351344",
+      "filename": "darkmodeeverywhere-neoforge-26.1.2-26.1.2-2.0.0.jar",
+      "sha512": "e0087fcb37befee3bb3f4d5b521a5ff04212420e5f55d12738aa41c10668907aa93219b8973a8002684fbc12088bcd0130c5fbdfce7e695ef2f4272f5d6dfa61",
+      "size": 41352,
+      "curseforge": true
+    }
+  }
+}

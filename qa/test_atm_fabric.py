@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
-                             "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                             "574123": "darkmodeeverywhere", "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -314,6 +314,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("darkmode-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "darkmodeeverywhere"})
+                    self.assertFalse((root / "game/config/darkmodeeverywhere-client.toml").exists())
                 elif profile.startswith("sticks-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "crafting_on_a_stick"})
                     self.assertIn("stick-wheel", client.sticks.coverage(mc)[0])

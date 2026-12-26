@@ -1209,6 +1209,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"carving-picker-visible", "carving-secondary-ignored", "carving-template-server", "carving-narrow-visible",
                              "carving-narrow-search", "carving-resize-open", "carving-resize-balance"})
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
+        if scenario == "darkmode":
+            if mc == "1.20.1":
+                required.add("darkmode-always-visible")
+            else:
+                required.update(("darkmode-hidden", "darkmode-shown"))
         if scenario == "stations":
             frames.update(stations.TRANSFER_FRAMES)
         if scenario in ("occultism", "satchels", "sticks"):

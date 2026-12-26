@@ -90,7 +90,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("stations",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
             (("patchouli",), ("1.20.1", "1.21.1", "26.1.2")),
             (("myths", "tamed"), ("1.20.1", "1.21.1")),
-            (("stellaris", "stellarcraft"), ("1.21.1", "26.1.2")),
+            (("stellaris", "stellarcraft", "darkmode"), ("1.21.1", "26.1.2")),
             (("disenchant",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
             (("flow", "tempad", "aefabric", "aenet", "powah", "miaddons"), ("1.20.1",)),
             (("lantern", "oritech", "oriparts", "coven", "starlight"), ("1.21.1",)),
