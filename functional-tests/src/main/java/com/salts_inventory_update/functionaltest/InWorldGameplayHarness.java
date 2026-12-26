@@ -28032,7 +28032,13 @@ public final class InWorldGameplayHarness {
             original[0] = currentSession().menu().getSlot(slot[0]).getItem().copy();
             capture(name);
         }, 10);
-        add(name + "-pick", () -> clickSlot(slot[0], left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+        // A second press inside the 250 ms double-click window collects matching loot
+        // from other slots. This action deliberately returns just the picked stack.
+        long[] pickup = {0};
+        add(name + "-pick", () -> {
+            clickSlot(slot[0], left());
+            pickup[0] = System.nanoTime();
+        }, () -> System.nanoTime() - pickup[0] >= 300_000_000L && !DesktopContainerClient.hasPendingSlotMutations()
                 && ItemStack.matches(original[0], (ItemStack) field(screen(), "sharedCarried"))
                 && !currentSession().menu().getSlot(slot[0]).hasItem(), () -> {}, 5);
         add(name + "-return", () -> clickSlot(slot[0], left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
