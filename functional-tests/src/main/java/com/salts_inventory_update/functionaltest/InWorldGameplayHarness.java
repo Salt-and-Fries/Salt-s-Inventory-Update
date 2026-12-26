@@ -23755,13 +23755,13 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> carried() == 13, () -> {}, 6);
-        add("carving-loaded", () -> clickSlot(input, 0), () -> carried() == 0
+        add("carving-loaded", () -> clickSlot(input, left()), () -> carried() == 0
                 && currentSession().menu().getSlot(input).getItem().getCount() == 13
                 && currentSession().menu().getSlot(variant).hasItem(), () -> capture("carving-loaded"), 12);
         var selected = new ItemStack[1];
         add("carving-select", () -> {
             selected[0] = currentSession().menu().getSlot(variant).getItem().copy();
-            clickSlot(variant, 0);
+            clickSlot(variant, left());
         }, () -> team ? currentSession().menu().getSlot(input).getItem().is(selected[0].getItem())
                       : carried() == 13, () -> capture("carving-selected"), 10);
         if (!team) add("carving-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);

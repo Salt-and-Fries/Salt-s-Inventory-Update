@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -25,6 +26,13 @@ public final class ReviewedNativeWindows {
     private static final Set<String> NATIVE_ONLY = NativeOnlyMenus.IDS;
     private static Profile[] profiles;
     private ReviewedNativeWindows() { }
+
+    /** Shared attachments use menu button IDs. Keep the SDL event for native widgets and bindings. */
+    private static int menuButton(MouseButtonEvent event) {
+        int button = event.button();
+        return button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT
+                ? DesktopMouseButtons.menuButton(button) : -1;
+    }
 
     public static void initializeCommon() {
         EnderMenus.initialize();
@@ -169,7 +177,7 @@ public final class ReviewedNativeWindows {
                     }
                     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, boolean twice) {
-                        return click(c, event.x(), event.y(), event.button());
+                        return click(c, event.x(), event.y(), menuButton(event));
                     }
                 });
         });
@@ -189,7 +197,7 @@ public final class ReviewedNativeWindows {
                             int choice = variantAt(context, event.x(), event.y());
                             if (choice < 0) return false;
                             // The selection index is a one-byte VarInt for every visible cell.
-                            if (event.button() == 0 && context.model().getSlot(choice).hasItem())
+                            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && context.model().getSlot(choice).hasItem())
                                 context.sendPayload(selection, new byte[] {(byte) choice, (byte) (context.shiftDown() ? 1 : 0)});
                             return true;
                         }
@@ -290,7 +298,7 @@ public final class ReviewedNativeWindows {
                         }
                         @Override public boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
                                 int slot, MouseButtonEvent event) {
-                            return drag(c, slot, event.button());
+                            return drag(c, slot, menuButton(event));
                         }
                     });
             }
@@ -317,14 +325,14 @@ public final class ReviewedNativeWindows {
                     }
                     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, boolean twice) {
-                        return click(c, event.x(), event.y(), event.button());
+                        return click(c, event.x(), event.y(), menuButton(event));
                     }
                     @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, double dx, double dy) {
-                        return event.button() == 0 && move(event.x(), event.y(), true);
+                        return event.button() == InputConstants.MOUSE_BUTTON_LEFT && move(event.x(), event.y(), true);
                     }
                     @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
-                        return event.button() == 0 && move(event.x(), event.y(), false);
+                        return event.button() == InputConstants.MOUSE_BUTTON_LEFT && move(event.x(), event.y(), false);
                     }
                 });
         });
@@ -368,15 +376,17 @@ public final class ReviewedNativeWindows {
                     }
                     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, boolean twice) {
-                        var widget = press(c, event.x(), event.y(), event.button());
-                        return widget != null && (event.button() == 1 || widget.mouseClicked(event, twice));
+                        int button = menuButton(event);
+                        if (button < 0) return false;
+                        var widget = press(c, event.x(), event.y(), button);
+                        return widget != null && (button == 1 || widget.mouseClicked(event, twice));
                     }
                     @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, double dx, double dy) {
-                        return drag(c, event.x(), event.y(), event.button());
+                        return drag(c, event.x(), event.y(), menuButton(event));
                     }
                     @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
-                        return release(c, event.x(), event.y(), event.button());
+                        return release(c, event.x(), event.y(), menuButton(event));
                     }
                 });
         });
