@@ -138,6 +138,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedBurst;
+import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -3494,6 +3495,47 @@ final class NativeReference {
                         && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem()))
                         && (!RefinedFixture.classicUpgrade(name) || RefinedFixture.classicSelected(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
+        if (name.equals(RefinedRadio.SOURCE)) universalRadio(id);
+    }
+
+    private void universalRadio(String id) {
+        var radio = new RefinedRadio();
+        steps.add(new Step("rs-radio-travel", () -> server(p ->
+                radio.travel(mc.getSingleplayerServer(), p, origin, Client::block)),
+                () -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.NETHER)
+                        && mc.player != null && mc.player.getMainHandItem().is(Client.item(id))
+                        && mc.player.getInventory().getItem(9).getCount() == 32
+                        && Client.screen(mc) == null && !Client.overlay(mc), 24, () -> {}));
+        steps.add(new Step("rs-radio-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                        && RefinedFixture.active(view, false), 12, () -> {}));
+        steps.add(new Step("rs-radio-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        for (var action : RefinedRadio.Action.values()) {
+            if (action != RefinedRadio.Action.DEPOSIT)
+                steps.add(new Step(action.label + "-switch", () -> server(p ->
+                        radio.switchAntenna(mc.getSingleplayerServer(), origin, action)), () -> pending.isDone(), 18, () -> {}));
+            steps.add(new Step(action.label + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
+                    () -> true, 6, () -> {}));
+            steps.add(new Step(action.label, () -> Client.click(containerScreen(), 15, 27),
+                    () -> mc.player.containerMenu.getCarried().getCount() == action.cursor()
+                            && (action == RefinedRadio.Action.OFFLINE
+                                || RefinedFixture.active(containerScreen(), action == RefinedRadio.Action.DEPOSIT)),
+                    10, () -> capture(action.label, id)));
+            steps.add(new Step(action.label + "-server", () -> server(p -> require(
+                    RefinedRadio.valid(mc.getSingleplayerServer(), p, origin, action),
+                    "Wireless transfer mismatch at " + action.label)), () -> pending.isDone(), 4, () -> {}));
+        }
+        steps.add(new Step("rs-radio-restore", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
+                5, () -> {}));
+        close("rs-radio", false);
+        steps.add(new Step("rs-radio-home", () -> server(p -> require(
+                RefinedRadio.returnHome(mc.getSingleplayerServer(), p, origin), "Wireless source or storage changed after close")),
+                () -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+                        && mc.player != null && mc.player.getMainHandItem().is(Client.item(id))
+                        && Client.screen(mc) == null && !Client.overlay(mc), 18, () -> {}));
     }
 
     private void refinedUpgrade(String id, RefinedFixture.Upgrade upgrade) {

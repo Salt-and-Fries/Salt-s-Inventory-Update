@@ -1,0 +1,77 @@
+package org.siu.fixture;
+
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Keep the bound short-range transmitter in place while the long-range antenna comes and goes. */
+public final class RefinedRadio {
+    public static final String SOURCE = "rs-wireless_universal_grid";
+    public enum Action {
+        DEPOSIT("deposit"), OFFLINE("offline"), RECONNECT("reconnect");
+        public final String label;
+        Action(String name) { label = "rs-radio-" + name; }
+        public int cursor() { return this == RECONNECT ? 32 : 0; }
+    }
+
+    private BlockState antenna;
+
+    public void travel(MinecraftServer server, ServerPlayer player, BlockPos origin, Function<String, Block> lookup) {
+        var level = server.overworld();
+        var controller = origin.south();
+        RefinedFixture.place(player, level, controller.west(), lookup.apply("refinedstorage:grid"));
+        RefinedFixture.attachTransmitter(player, level, controller.east(),
+                lookup.apply(RefinedFixture.menu("rs-interdimensional")), Direction.EAST);
+        antenna = level.getBlockState(controller.east());
+        player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
+        player.inventoryMenu.broadcastFullState();
+        // The transmitter extends range but does not keep its network loaded.
+        command(server, "forceload add " + bounds(origin));
+        command(server, "execute in minecraft:the_nether run tp @a 8.5 128 8.5");
+    }
+
+    public void switchAntenna(MinecraftServer server, BlockPos origin, Action action) {
+        var level = server.overworld();
+        var pos = origin.south().east();
+        if (action == Action.OFFLINE) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        if (action == Action.RECONNECT) {
+            level.setBlock(pos, antenna, 3);
+            antenna.getBlock().setPlacedBy(level, pos, antenna, null, new ItemStack(antenna.getBlock().asItem()));
+        }
+    }
+
+    public static boolean valid(MinecraftServer server, ServerPlayer player, BlockPos origin, Action action) {
+        var level = server.overworld();
+        var cursor = player.containerMenu.getCarried();
+        return level.getBlockState(origin.south().east()).isAir() == (action == Action.OFFLINE)
+                && RefinedFixture.bound(player.getMainHandItem()) && player.getInventory().getItem(9).isEmpty()
+                && (action.cursor() == 0 ? cursor.isEmpty() : cursor.is(Items.STONE) && cursor.getCount() == 32)
+                && RefinedFixture.stored(level, origin.south().west(), 32 - action.cursor());
+    }
+
+    public static boolean returnHome(MinecraftServer server, ServerPlayer player, BlockPos origin) {
+        var slot = player.getInventory().getItem(9);
+        if (!RefinedFixture.bound(player.getMainHandItem()) || !slot.is(Items.STONE) || slot.getCount() != 32
+                || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                || !RefinedFixture.stored(server.overworld(), origin.south().west(), 0)) return false;
+        command(server, "execute in minecraft:overworld run tp @a " + (origin.getX() + .5) + " "
+                + origin.getY() + " " + (origin.getZ() - .5));
+        command(server, "forceload remove " + bounds(origin));
+        return true;
+    }
+
+    private static String bounds(BlockPos pos) {
+        return (pos.getX() - 1) + " " + pos.getZ() + " " + (pos.getX() + 1) + " " + (pos.getZ() + 2);
+    }
+
+    private static void command(MinecraftServer server, String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    }
+}

@@ -91,9 +91,13 @@ public final class RefinedFixture {
     }
 
     private static void attachTransmitter(ServerPlayer player, ServerLevel level, BlockPos pos, Block machine) {
-        // Only the support face connects. The default state points north,
-        // away from our controller. Place on its exposed north face.
-        var hit = new BlockHitResult(Vec3.atCenterOf(pos.south()), Direction.NORTH, pos.south(), false);
+        attachTransmitter(player, level, pos, machine, Direction.NORTH);
+    }
+
+    static void attachTransmitter(ServerPlayer player, ServerLevel level, BlockPos pos, Block machine, Direction face) {
+        // Only the support face connects. Aim at the controller, not the new antenna.
+        var support = pos.relative(face.getOpposite());
+        var hit = new BlockHitResult(Vec3.atCenterOf(support), face, support, false);
         var click = new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit);
         var state = machine.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(click));
         if (state == null) throw new IllegalStateException("Could not attach transmitter to controller");

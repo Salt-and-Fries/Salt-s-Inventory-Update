@@ -1787,6 +1787,7 @@ def verify(plan, expected, output):
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
     if plan["scenario"] == "rstiers" and plan["minecraft"] != "1.20.1":
+        required.update(dict.fromkeys(refined.RADIO_FRAMES, SCREEN_PACKAGES["refinedstorage"]))
         required.update(dict.fromkeys(refined.TAG_FRAMES, SCREEN_PACKAGES["cabletiers"] + "importer.TieredImporterScreen"))
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
@@ -2587,6 +2588,8 @@ def verify(plan, expected, output):
                 expected_item_menu = refined.menu(kind)
         if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
             item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
+        if plan["scenario"] == "rstiers" and label in refined.RADIO_FRAMES:
+            item = refined.UNIVERSAL["rs-wireless_universal_grid"]
         if plan["scenario"] == "rstiers" and item:
             expected_item_menu = ("refinedstorage:wireless_grid" if plan["minecraft"] != "1.20.1"
                                   else item if item.endswith("_upgrade") else "refinedstorage:grid")

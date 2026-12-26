@@ -128,6 +128,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedBurst;
+import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -13432,6 +13433,7 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
+        if (label.equals(RefinedRadio.SOURCE)) UniversalRadio.addAll();
         if (power != null && power.grid() && !power.empty()) {
             add("rs-rewear", () -> server(() -> {
                 RefinedGear.exchange(player());
@@ -16176,6 +16178,72 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
         if (SCENARIO.equals("refined")) GridGestures.load();
+    }
+
+    private static final class UniversalRadio {
+        static void addAll() {
+            var radio = new RefinedRadio();
+            add("rs-radio-travel", () -> server(() -> {
+                radio.travel(mc.getSingleplayerServer(), player(), origin,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                return null;
+            }), () -> ready(net.minecraft.world.level.Level.NETHER), () -> {}, 24);
+            add("rs-radio-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> refinedMenu(RefinedFixture.menu(RefinedRadio.SOURCE)), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    }, 12);
+            add("rs-radio-ready", () -> {}, () -> windowKind("INVENTORY") != null
+                    && refinedGridState(false, true), () -> {}, 6);
+            add("rs-radio-pickup", () -> {
+                focusRefinedInventory();
+                var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(slot[0], slot[1]);
+            }, () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            for (var action : RefinedRadio.Action.values()) {
+                if (action != RefinedRadio.Action.DEPOSIT)
+                    add(action.label + "-switch", () -> server(() -> {
+                        radio.switchAntenna(mc.getSingleplayerServer(), origin, action);
+                        return null;
+                    }), InWorldGameplayHarness::taskDone, () -> {}, 18);
+                var point = new double[2];
+                add(action.label + "-hover", () -> {
+                    var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                    point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                    point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                    hudPointerAt(point[0], point[1]);
+                }, () -> call(screen(), "windowAt", point[0], point[1]) == activeWindow, () -> {}, 6);
+                add(action.label, () -> clickAt(point[0], point[1]), () ->
+                        carried() == action.cursor() && !DesktopContainerClient.hasPendingSlotMutations()
+                                && (action == RefinedRadio.Action.OFFLINE
+                                    || refinedGridState(action == RefinedRadio.Action.DEPOSIT, true)),
+                        () -> capture(action.label), 10);
+                add(action.label + "-authority", () -> server(() ->
+                        com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                                && RefinedRadio.valid(mc.getSingleplayerServer(), player(), origin, action)),
+                        InWorldGameplayHarness::taskDone, () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("rs-radio-restore", () -> {
+                focusRefinedInventory();
+                storeInPlayer();
+            }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add("rs-radio-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+            add("rs-radio-home", () -> server(() -> {
+                if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        || !RefinedRadio.returnHome(mc.getSingleplayerServer(), player(), origin))
+                    throw new IllegalStateException("Wireless stack, source lock or storage changed after close");
+                return null;
+            }), () -> ready(net.minecraft.world.level.Level.OVERWORLD), () -> {}, 18);
+        }
+
+        private static boolean ready(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+            return taskDone() && mc.level != null && mc.level.dimension().equals(dimension)
+                    && mc.player != null && mc.player.getInventory().getItem(9).getCount() == 32
+                    && !mc.player.getMainHandItem().isEmpty() && RefinedFixture.bound(mc.player.getMainHandItem())
+                    && sessions().isEmpty() && DesktopContainerClient.canUseServerSessions() && overlay() == null;
+        }
     }
 
     private static final class GridGestures {
