@@ -16458,21 +16458,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void renderBrewingSlotItem(GuiGraphicsExtractor graphics, List<Slot> slots, int containerSlot, int x, int y, int mouseX, int mouseY) {
         Slot slot = containerSlot(slots, containerSlot);
-        if (slot == null) {
-            return;
-        }
-
-        boolean hovered = contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE);
-        if (hovered && slot.isHighlightable()) {
-            renderSlotHighlightBack(graphics, x, y);
-        }
-        if (slot.hasItem()) {
-            this.renderItemStack(graphics, slot.getItem(), x, y, slot.index);
-        }
-        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
-        if (hovered && slot.isHighlightable()) {
-            renderSlotHighlightFront(graphics, x, y);
-        }
+        // The brewing texture already includes the slot bevels.
+        if (slot != null) this.renderSlotContents(graphics, slot, x, y, mouseX, mouseY);
     }
 
     private @Nullable SlotHit brewingSlotAt(InventoryWindow window, List<Slot> slots, AbstractContainerMenu menu, double mouseX, double mouseY) {
@@ -18187,6 +18174,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderSlot(GuiGraphicsExtractor graphics, Slot slot, int x, int y, int mouseX, int mouseY) {
+        renderSlotBackground(graphics, x, y);
+        this.renderSlotContents(graphics, slot, x, y, mouseX, mouseY);
+    }
+
+    private void renderSlotContents(GuiGraphicsExtractor graphics, Slot slot, int x, int y, int mouseX, int mouseY) {
         boolean hovered = contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE);
         DragSlotPreview dragPreview = this.dragSlotPreview(slot);
         if (hovered) {
@@ -18204,7 +18196,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 dragPreview == null ? "none" : dragPreview.stack()
             );
         }
-        renderSlotBackground(graphics, x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightBack(graphics, x, y);
         }

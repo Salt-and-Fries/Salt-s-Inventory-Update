@@ -36,7 +36,7 @@ class FrameReview {
             var create = createBody(label);
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (create != null || label.startsWith("energy-") || label.startsWith("collector-")
+                if (create != null || label.equals("crashed-ship") || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
@@ -56,6 +56,7 @@ class FrameReview {
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
             if (label.startsWith("classic-request") && !label.equals("classic-request-amount"))
                 observation = compareRequest(a, b);
+            if (label.equals("crashed-ship")) observation = compareBrewer(a, b, missing);
             if (scriptEditor(label)) observation = compareScript(a, b);
             if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
@@ -415,6 +416,21 @@ class FrameReview {
             throw new IOException("Charged Porter requires the hosted scale-2 capture");
         // The two bound rows, including Set and Clear, stay on the publisher screen.
         return "destinations=" + differences(a, b, 310, 318, 660, 64, 0, 0) + "/" + 660 * 64;
+    }
+
+    private static String compareBrewer(BufferedImage a, BufferedImage b, java.util.List<String> missing)
+            throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Nullscape brewing stand requires the hosted scale-2 capture");
+        // The template puts a potion on the left. Align the complete apparatus once,
+        // then check the empty blaze powder, central bottle and right bottle glyphs.
+        var frame = align(b, a.getRGB(496, 314, 206, 120, null, 0, 206), 496, 314, 206, 120, 20, 60, 2, 450);
+        int fuel = differences(a, b, 498, 318, 32, 32, frame.dx, frame.dy);
+        int middle = differences(a, b, 622, 400, 32, 32, frame.dx, frame.dy);
+        int right = differences(a, b, 668, 386, 32, 32, frame.dx, frame.dy);
+        String result = "fuel=" + fuel + " middle=" + middle + " right=" + right + " of 1024 each";
+        if (fuel + middle + right != 0) missing.add("crashed-ship slot hints differ " + result);
+        return result;
     }
 
     static String compareModularStorage(String label, BufferedImage a, BufferedImage b,
