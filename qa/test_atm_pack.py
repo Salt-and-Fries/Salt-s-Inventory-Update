@@ -89,7 +89,8 @@ class ClientPreparation(unittest.TestCase):
                 paired = mc in ("1.20.1", "1.21.1")
                 self.assertEqual("accessories" in expected, paired)
                 self.assertEqual(modrinth.call_count, 2 if paired else 0)
-                self.assertIn("wearables-curios", client.wearables.native(mc, expected))
+                screen = "CuriosScreenV2" if mc == "1.20.1" else "CuriosScreen"
+                self.assertEqual(client.wearables.native(mc, expected)["wearables-curios"].split(".")[-1], screen)
 
     def test_inherited_menus_select_only_available_providers(self):
         for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),

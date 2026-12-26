@@ -1333,7 +1333,8 @@ final class NativeReference {
     }
 
     private void wearables() {
-        if (loaded.containsKey("curios")) wearableScreen("wearables-curios", "g", "CuriosScreen");
+        if (loaded.containsKey("curios"))
+            wearableScreen("wearables-curios", "g", plan.minecraft.equals("1.20.1") ? "CuriosScreenV2" : "CuriosScreen");
         if (!loaded.containsKey("accessories")) return;
         boolean styles = plan.minecraft.equals("1.21.1");
         if (styles) {

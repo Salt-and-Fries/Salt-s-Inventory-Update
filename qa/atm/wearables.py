@@ -32,7 +32,8 @@ def native(mc, expected):
     result = {}
     if "curios" in expected:
         package = "gui" if mc in PINS else "screen"
-        result["wearables-curios"] = f"top.theillusivec4.curios.client.{package}.CuriosScreen"
+        screen = "CuriosScreenV2" if mc == "1.20.1" else "CuriosScreen"
+        result["wearables-curios"] = f"top.theillusivec4.curios.client.{package}.{screen}"
     if "accessories" in expected:
         root = "io.wispforest.accessories.client.gui."
         result["wearables-open"] = root + "AccessoriesScreen"
