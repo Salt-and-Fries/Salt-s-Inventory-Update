@@ -145,6 +145,70 @@ under a short grid keeps all side tabs attached. The SIU player inventory is
 independent. Horse storage keeps the publisher's 88 × 66 portrait and active
 equipment slot in the spare space beside the tank cells or below the barrel.
 
+## Tank interactions
+
+[StorageTankFixture](../functional-tests/src/main/java/org/siu/fixture/StorageTankFixture.java)
+reads the publisher’s own slots and pump settings for both capture drivers.
+The ordinary tank exposes two independent ways to use a bucket. The gauge
+exchanges the item on the cursor. The upper-left cell instead accepts a
+water bucket, adds 1,000 mB and produces an empty bucket in the lower-left
+cell. Moving that bucket to the upper-right cell drains the tank and
+returns a water bucket in the lower-right cell. Both result cells reject
+manual insertion. Each step checks all four slots, the cursor, the expected
+fluid and the server’s inventory. In `tank-bucket-emptied`, the empty bucket
+sits below the left arrow in both the original and the desktop. The
+8,000 mB gauge shows the same fill height.
+
+The netherite fixture installs an advanced pump on the fifth rail slot.
+After switching it off and back on, open the right tab. Toggle direction,
+fluid handlers, world and hand in that order. The server must mirror each
+change. Click the first filter with the water bucket, store the bucket and
+clear the filter with an empty cursor. In `tank-filter-water` the red arrow
+points right, the second and fourth controls show prohibition signs, the leftmost
+filter is blue and the gauge remains empty at 0 / 128,000 mB. The bucket
+stays on the cursor. The separate player grid stays clear of the tab.
+
+At `9bf96a741`, [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928204043),
+[NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928191202) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928197599)
+passed 198, 201 and 221 checks respectively. The corresponding
+[Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928207059) and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928194396) recorded
+all 11 frames, then failed verification because the plan omitted the new
+tier from the list of blocks to close. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928200863)
+timed out after replacing one tank with a different tier at the same
+position. The plan now declares both blocks, checks closure in order and
+waits for the original block entity to disappear on both sides before
+placing the netherite tank.
+
+### Stationary tanks after the corrections
+
+All five originals recorded 11 frames. The desktop counts include the
+In Motion sequence on the first three releases. All five desktop runs
+pressed the gauge with a water bucket, changed GUI scale from 2 to 3,
+released on the new gauge, then repeated at scale 2. Each time the four
+slot centers resolved to the original menu, the cursor retained the water
+bucket and the server still reported an empty tank. In the 26.3
+`tank-resized` frame the recipe toast clears the separate inventory and
+the upgrade rail remains attached to the tank. After returning to scale 2,
+`tank-bucket-filled` shows the full bucket under the right arrow, with the
+same empty 8,000 mB gauge and two intact upper guides as the original.
+
+| Target | Original | Desktop | Desktop checks | Desktop frames |
+| --- | --- | --- | ---: | ---: |
+| 1.20.1 Forge | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928987551) | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928983848) | 206 | 30 |
+| 1.21.1 NeoForge | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928971434) | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928968032) | 209 | 30 |
+| 26.1.2 NeoForge | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928979927) | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928975219) | 229 | 32 |
+| 26.2 NeoForge | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928994948) | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928991186) | 105 | 13 |
+| 26.3 NeoForge | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929002305) | [b2e005a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928998498) | 105 | 13 |
+
+Paired captures from [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929679473) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929676010)
+show the same two-line water tooltip and red disabled indicator beside the
+pump. In [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929672694) and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929682854) the full and empty
+bucket results match the corresponding lower wells. In [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929686324)
+the fifth upgrade remains inside the taller frame with all four advanced
+pump buttons visible. Compare `tank-bucket-filled` for the whole item.
+The desktop gauge-only captures park the cursor at the top right to avoid
+covering the controls.
+
 ## Hosted evidence
 
 These are focused integrated-server checks at GUI scale 2. The paired
@@ -731,15 +795,17 @@ switch in the left rail, clear of the tabs.
 
 ## Reproduction and remaining checks
 
-- Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
-  `reference-mobile-` profiles. Compare a water bucket before pickup, after
-  filling and after draining. Close the source with the window open. Open
-  both barrel settings screens and return with Escape. While riding each
-  donkey, open the vehicle inventory, fit the saddle and toggle the menu.
-- Use `mobile-1.21.11` and `reference-mobile-1.21.11` for that release's
-  barrels, settings and rider equipment. Use `mobile-26.2` and
-  `mobile-26.3` to exercise the same SIU minecart
-  and rider scenarios on the later releases. The corresponding `tanks-`
+- Use `tanks-` and `reference-tanks-` with 1.20.1, 1.21.1, 26.1.2, 26.2
+  or 26.3. Compare gauge transfers, both bucket results and pump settings
+  using the sequence above. The desktop also changes GUI scale from 2 to
+  3 and back during a press. Release on the relocated gauge at each size.
+  The next click should still have a full bucket and the original four targets.
+- Use `mobile-` and `reference-mobile-` with any of the six targets to focus
+  on In Motion. Compare the two bucket results in the minecart with the
+  stationary tank where available. Close the source with the window open.
+  Open both barrel settings screens and return with Escape. While riding
+  each donkey, open the vehicle inventory, fit the saddle and toggle the menu.
+  The 1.21.11 release has no tank. On 26.2 and 26.3 the stationary
   profiles use only Sophisticated Core and Storage, without In Motion.
   The 26.x In Motion fixtures also open a llama barrel, check that its
   equipment slot rejects saddles and equip a red carpet through the cell.
@@ -793,7 +859,6 @@ switch in the left rail, clear of the tabs.
 - For the unofficial Fabric ports, append `-fabric` to the 1.20.1 or
   1.21.1 backpack and decoration profiles and their native references.
 - Additional manual checks include independent players on a dedicated server,
-  linked storage across dimension changes, llama equipment before 26.x and resizing
-  while dragging a fluid container.
+  linked storage across dimension changes and llama equipment before 26.x.
   In a multi-block Create build, open two barrels on one contraption and
   confirm their contents and settings remain independent.

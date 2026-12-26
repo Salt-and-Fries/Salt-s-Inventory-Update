@@ -118,6 +118,17 @@ hover, exclusions, window movement and persistence also passed with JEI
 absent on [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51923795449) and
 [26.1.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51923798589) on that revision.
 
+The two Fabric pairs at `d4a85227b` exercise Dark Mode Everywhere
+without JEI. The [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927359579) and
+[26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927367282) place the mode switch at the lower
+left of the display. In [1.21.1 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927355333) and
+[26.1.2 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927363315) the button follows the player grid,
+clear of the bottom row. The Perfect Dark tooltip, diamond model and count
+remain readable. Both desktop jobs passed 54 checks with ten frames,
+including occlusion, refresh, drag, selection, shader reset and 6.16 to 1
+contrast on the close glyph in all four modes. These runs do not exercise
+the optional JEI controls checked above.
+
 ## Overlay comparisons
 
 Each comparison aligns the translated 9-by-3 player grid, including the
@@ -151,7 +162,7 @@ the full-screen world are outside this comparison.
 The eight other targets ran at `aaf3a8d6c`, each with 59 passes and ten
 captures. These test the browser, default tab persistence, inventory and
 chest highlights and item movement. The paired pixel measurements above
-apply to their four listed targets only.
+for those four targets use their respective packaged builds.
 
 | Target | Packaged interaction run |
 | --- | --- |
@@ -163,6 +174,46 @@ apply to their four listed targets only.
 | 26.2 Fabric | [51925778947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925778947) |
 | 26.3 NeoForge | [51925782541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925782541) |
 | 26.3 Fabric | [51925785884](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925785884) |
+
+The following additional comparisons also matched all 34,992 sampled
+pixels on both frames, including both 1,024-pixel item regions.
+
+| Target | Original | SIU | Aligned comparison |
+| --- | --- | --- | --- |
+| 1.21.1 Fabric | [51927591626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927591626) | [51925760751](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925760751) | [51928338603](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928338603) |
+| 1.21.11 NeoForge | [51927595154](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927595154) | [51925764448](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925764448) | [51928335192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928335192) |
+| 26.2 NeoForge | [51927605844](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927605844) | [51925775087](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925775087) | [51928485399](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928485399) |
+
+More Overlays 1.24.4 on Fabric filters alternating calls to
+`EditBox.onClick`. This prevents a two-press toggle in the original
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927598576), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927602320),
+[26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927609128) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927616210)
+references. The [26.3 NeoForge fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927612600)
+had a separate issue. It sent GLFW button zero after Minecraft changed
+to SDL. The shared [JEI input helper](../../functional-tests/atm-reference/java/org/siu/reference/NativeJei.java)
+now uses Minecraft's left-button constant.
+
+On the affected Fabric originals the reference requires the unchanged
+mode and the publisher's pending initial click timestamp after two
+presses. It then logs each additional press until the two accepted
+presses have toggled highlighting. No action writes the publisher's
+mode. SIU still has to toggle after two presses, as does NeoForge.
+The in-game logs at `059240aa0` show the third press enables the
+Fabric overlay and the fourth press of the next sequence disables it.
+The [NeoForge 26.3 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929102796) uses two clicks in both directions.
+
+The comparison below measures the reached state, independently of the
+click count. In each pair the yellow border surrounds only the active
+search field. The separated inventory darkens the dirt and empty slots,
+leaves the crafting table bright and restores the grid after switching
+off. Both states match all 34,992 aligned pixels for these pairs.
+
+| Target | Original | SIU | Aligned comparison |
+| --- | --- | --- | --- |
+| 26.1.2 Fabric | [51929095731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929095731) | [51925771604](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925771604) | [51929624162](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929624162) |
+| 26.2 Fabric | [51929099152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929099152) | [51925778947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925778947) | [51929620664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929620664) |
+| 26.3 NeoForge | [51929102796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929102796) | [51925782541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925782541) | [51929617255](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929617255) |
+| 26.3 Fabric | [51929106161](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929106161) | [51925785884](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925785884) | [51929613862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929613862) |
 
 ## Controller focus
 

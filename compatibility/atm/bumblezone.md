@@ -35,3 +35,13 @@ Both NeoForge pack profiles then place a hive, invoke the publisher's `runGeneri
 | 26.1.2 NeoForge, LevelLoadingScreen | [51926566409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926566409) | [51926562617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926562617) | 124 / 18 |
 
 Both pairs ran at `234bf76bd`. The ability probe covers Calming Essence. Other essences use the same activity overlay and may add their own world markers or notifications. The cocoon checks use the ordinary block without a Lootr override.
+
+## Loader comparisons
+
+| Fabric release | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | --- |
+| 1.20.1 | [51928114073](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928114073) | [51927333821](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927333821) | 119 / 15 |
+| 1.21.1 | [51927343898](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927343898) | [51927340766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927340766) | 119 / 15 |
+| 26.1.2 | [51927351283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927351283) | [51927348050](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51927348050) | 119 / 15 |
+
+The Fabric clients ran at `d4a85227b` except for the 1.20.1 original. A download failure before launch required a retry at `d973e7f44`. The three pairs show matching filtered lists and enchanted output, a populated briefcase that empties on release, and the inserted stack in the first cell of the two-row cocoon. The cyan effect appears with the offhand item and disappears when the player swaps hands. The detached inventory keeps the publisher's lower controls visible. These profiles omit dimension travel, covered above on NeoForge.
