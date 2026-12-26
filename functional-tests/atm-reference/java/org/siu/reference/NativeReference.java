@@ -168,6 +168,7 @@ import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
+import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.UniversalTerminalFixture;
@@ -6642,6 +6643,20 @@ final class NativeReference {
         }
         if (name.equals("if-netherite")) ironFactory(id);
         else close(name, true);
+        if (name.equals("table-workbench") && loaded.containsKey("ae2")) {
+            for (var terminal : CraftingTerminalFixture.values()) {
+                steps.add(new Step(terminal.label + "-prepare", () -> server(p ->
+                        terminal.prepare(mc.getSingleplayerServer(), p, origin, plan.minecraft, Client::item)),
+                        () -> terminal.ready(mc, origin, Client.item(terminal.id)), 20, () -> {}));
+                steps.add(new Step(terminal.label + "-open", () -> terminal.open(mc, origin),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu, 15, () -> {
+                            terminal.grid(mc.player.containerMenu);
+                            capture(terminal.label, terminal.id);
+                        }));
+                close(terminal.label, false);
+            }
+        }
         if (id.equals(FurnitureFixture.MAILBOX.block)) {
             steps.add(new Step("workshop-unpack", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> !FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()), 8, () -> server(p ->

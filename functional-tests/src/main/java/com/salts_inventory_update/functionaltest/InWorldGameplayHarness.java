@@ -158,6 +158,7 @@ import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
+import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.UniversalTerminalFixture;
@@ -5657,6 +5658,36 @@ public final class InWorldGameplayHarness {
             add("table-mini-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
 
+        static void terminals() {
+            if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2")) return;
+            for (var terminal : CraftingTerminalFixture.values()) {
+                String label = terminal.label;
+                int[] start = new int[1];
+                add(label + "-prepare", () -> server(() -> {
+                    terminal.prepare(mc.getSingleplayerServer(), player(), origin, VERSION, AeNetworkProbe::item);
+                    return null;
+                }), () -> taskDone() && terminal.ready(mc, origin, AeNetworkProbe.item(terminal.id)), () -> {}, 20);
+                add(label + "-open", () -> terminal.open(mc, origin), () -> sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    int slot = terminal.grid(activeSession.menu());
+                    var content = AdvancedAeProbe.content();
+                    var widgets = content.children().stream()
+                            .filter(child -> child.getClass().getName().startsWith("net.blay09.mods.craftingtweaks.")).toList();
+                    record(label + "-provider", "INFO", "grid=" + slot + " widgets=" + widgets.size());
+                    check(label + "-grid", slot >= 0 && content.getClass().getName().equals("appeng.client.gui.me.items.CraftingTermScreen"));
+                    start[0] = number(activeWindow, "x");
+                }, 15);
+                add(label + "-drag", () -> moveQaWindow(activeWindow, start[0] + 42, number(activeWindow, "y")),
+                        () -> number(activeWindow, "x") != start[0], () -> {
+                            check(label + "-moved", Math.abs(number(activeWindow, "x") - start[0]) >= 20);
+                            capture(label);
+                        }, 8);
+                add(label + "-close", InWorldGameplayHarness::closeWindows,
+                        () -> nativeScreen() == null && sessions().isEmpty(), () -> check(label + "-closed", carried() == 0), 7);
+            }
+        }
+
         private DesktopContainerSession first;
         private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
 
@@ -8603,6 +8634,7 @@ public final class InWorldGameplayHarness {
             CraftingTweakProbe.modes();
             CraftingTweakProbe.character();
             new CraftingTweakProbe().targets();
+            CraftingTweakProbe.terminals();
             return;
         }
         if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")

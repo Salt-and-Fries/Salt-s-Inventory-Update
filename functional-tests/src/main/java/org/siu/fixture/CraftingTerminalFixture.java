@@ -1,0 +1,53 @@
+package org.siu.fixture;
+
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+
+/** The two exact AE2 menu classes named by the shipped Crafting Tweaks providers. */
+public enum CraftingTerminalFixture {
+    WIRED("table-ae-wired", "ae2:crafting_terminal"),
+    WIRELESS("table-ae-wireless", WirelessTerminalFixture.CRAFTING);
+
+    public final String label, id;
+
+    CraftingTerminalFixture(String label, String id) {
+        this.label = label;
+        this.id = id;
+    }
+
+    public void prepare(MinecraftServer server, ServerPlayer player, BlockPos pos, String version,
+                        Function<String, Item> lookup) {
+        player.getInventory().clearContent();
+        if (this == WIRED) {
+            AePartFixture.mount(server, player, pos, id, lookup);
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                    "setblock " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 1) + " ae2:creative_energy_cell");
+        } else {
+            WirelessTerminalFixture.prepare(server, player, pos, id, label, version, false, false, lookup);
+        }
+    }
+
+    public boolean ready(Minecraft mc, BlockPos pos, Item item) {
+        return this == WIRED ? AePartFixture.ready(mc, pos, item) : mc.player.getMainHandItem().is(item);
+    }
+
+    public void open(Minecraft mc, BlockPos pos) {
+        if (this == WIRED) AePartFixture.use(mc, pos);
+        else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+    }
+
+    public int grid(AbstractContainerMenu menu) {
+        String type = "appeng.menu.me.items." + (this == WIRED ? "" : "Wireless") + "CraftingTermMenu";
+        if (!menu.getClass().getName().equals(type)) throw new IllegalStateException("Unexpected menu " + menu.getClass());
+        var cells = menu.slots.stream().filter(slot -> slot.getClass().getName().equals("appeng.menu.slot.CraftingMatrixSlot")).toList();
+        if (cells.size() != 9 || cells.get(8).index != cells.get(0).index + 8)
+            throw new IllegalStateException("Unexpected crafting matrix " + cells);
+        return cells.get(0).index;
+    }
+}

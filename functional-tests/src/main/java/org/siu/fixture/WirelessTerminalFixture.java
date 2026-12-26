@@ -72,6 +72,11 @@ public final class WirelessTerminalFixture {
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
                                String item, String label, String version, boolean integrated, Function<String, Item> lookup) {
+        prepare(server, player, access, item, label, version, integrated, true, lookup);
+    }
+
+    static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
+                        String item, String label, String version, boolean integrated, boolean magnet, Function<String, Item> lookup) {
         if (AeKeyFixture.ARCANE_WT.equals(item)) {
             ScanFixture.seed(player, lookup.apply(ScanFixture.TOOL));
             createGrid(server, access, lookup, Items.CLAY_BALL);
@@ -99,7 +104,7 @@ public final class WirelessTerminalFixture {
             var power = Class.forName("appeng.api.implementations.items.IAEItemPowerStorage");
             power.getMethod("injectAEPower", ItemStack.class, double.class, mode)
                     .invoke(terminal.getItem(), terminal, 1_000_000d, mode.getField("MODULATE").get(null));
-            if (CRAFTING.equals(item)) {
+            if (magnet && CRAFTING.equals(item)) {
                 var upgrades = terminal.getItem().getClass().getMethod("getUpgrades", ItemStack.class)
                         .invoke(terminal.getItem(), terminal);
                 var inventory = Class.forName("appeng.api.inventories.InternalInventory");

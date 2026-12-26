@@ -1316,6 +1316,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update("ec-" + name + "-rotate" for name in extcraft.TABLES)
         if scenario == "tweaks":
             frames.update(craftingtweaks.DESKTOP_FRAMES)
+            if mc in craftingtweaks.PACKS and loader == "neoforge":
+                frames.update(craftingtweaks.TERMINALS)
+                required.update(label + "-" + action for label in craftingtweaks.TERMINALS
+                                for action in ("grid", "moved", "closed"))
             if mc == "1.20.1":
                 required.add("table-refill-reopened-server")
         if scenario == "magica":

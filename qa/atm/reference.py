@@ -1392,6 +1392,8 @@ def verify(plan, expected, output):
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "tweaks":
         required.update(dict.fromkeys(craftingtweaks.FRAMES, SCREEN_PACKAGES["minecraft"]))
+        if "ae2" in expected:
+            required.update(dict.fromkeys(craftingtweaks.TERMINALS, "appeng.client.gui.me.items.CraftingTermScreen"))
     if plan["scenario"] == "energized":
         routes = energized.controls(plan["minecraft"]) | energized.carts(plan["minecraft"])
         required.update(dict.fromkeys(routes, SCREEN_PACKAGES["energizedpower"]))
