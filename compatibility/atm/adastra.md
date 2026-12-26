@@ -59,6 +59,43 @@ identity changes. It retains the selected index and calls the native initializer
 It caches method and drawer-field lookups per type to avoid rescanning them during
 layout. No frame-time measurement is claimed.
 
+## Drawer, HUD and native screen comparisons
+
+| Target | Captured revision | Original | Desktop | Paired review |
+| --- | --- | --- | --- | --- |
+| Forge 1.20.1 | `6b8779c49` | [51917967264](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917967264) | [51917964014](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917964014) | [51918797083](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918797083) |
+| NeoForge 1.21.1 | `6b8779c49` | [51917960530](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917960530) | [51917957049](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917957049) | [51918794078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918794078) |
+| Fabric 1.20.1 | `145f11992` | [51918575525](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918575525) | [51918572566](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918572566) | [51919276870](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919276870) |
+| Fabric 1.21.1 | `145f11992` | [51918569927](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918569927) | [51918566923](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918566923) | [51919280309](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919280309) |
+
+Each comparison covers 38 paired frames. The desktop adds two sensor drawer
+states and a final world frame. Each Forge and NeoForge desktop passed 238
+checks. The Fabric desktops passed 242, including a second port change after
+a forced server block update while the sensor drawer remained open. Its
+current client entry must change identity, keep the UP face on PUSH, advance
+to PULL on the next click and reset to NONE. Each value is checked on both
+sides. The coal generator switches from item input to energy before changing
+and resetting UP.
+
+The original sensor has no inventory area and draws the face buttons across
+its own heading. `gis-gear` and `gis-face` show the SIU drawer below that
+machine with six native faces and reset, leaving its list and toggle exposed.
+The original and projected lander, coal apparatus and automated NASA bench
+match pixel for pixel within their measured working areas. The NASA preview
+and sensor comparisons include native hover overlays when the pointer rests
+on a fin or list row. The older reports' solar alignment stopped two pixels
+before the projected panel and overstated its difference. The follow-up
+measurement includes the readout attached above the panel.
+
+The [suit fixture](../../functional-tests/src/main/java/org/siu/fixture/AstraSuit.java)
+equips a full suit, opens the radio and changes the displayed volume from 50
+to 49 and back without selecting a station. It cancels the blank flag form
+with Confirm disabled. It then checks the oxygen can in idle and armor charge
+modes, including the server value. The combined can and suit HUD matches
+across all 29,880 sampled pixels on all four targets. In the standalone suit
+pair on 1.20.1 Fabric, the original player still holds a rocket behind the
+gauges. Both clients show two oxygen bottles and 0.0%.
+
 ## Gameplay coverage
 
 The [original NeoForge run at 2a2bcbfa0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916007248) covers all 18
@@ -84,6 +121,48 @@ of the upstream quick-move boundary. Desktop recovery uses Shift-click,
 then discards the vehicle with its window open and verifies cleanup on
 both sides. The planet selector opens with the publisher's command, visits
 two successive pages and unwinds through Escape. It remains a native screen.
+
+## Header and readout refinement
+
+The paired captures revealed two legibility problems. The addon renders the
+live sensor output and normalizer usage with dark gray lettering on dark
+metal. Its 1.20.1 inversion checkbox does the same. During desktop capture
+only, [the addon readout hook](../ad-astra/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/GiselleReadoutMixin.java)
+and the legacy checkbox use the light header palette for this exact default.
+The publisher retains all label translation, formatting, measurements and
+updates. The ordinary native screens keep their original colors.
+
+The previous desktop cropped the end of Automation NASA Workbench and
+Gravity Normalizer(Deprecated). The [header renderer](../ad-astra/src/main/java/com/salts_inventory_update/compat/adastra/AdAstraClient.java)
+fits the measured localized component between the left margin and the
+first control. Titles that already fit retain their size. It limits
+reduction to 80% and ellipsizes longer translations beyond that bound.
+
+At `c55de8bb5`, all four desktops passed 242 checks with 41 captures each,
+including the open drawer refresh. Reviewed `gis-invert` on
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919562684) and
+[NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919559629),
+`gis-automation_nasa_workbench` on [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919565679)
+and `gis-length` on [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919570113).
+Both full titles fit alongside the overflow and close buttons. The inverted
+signal reads 15 and the widened field displays its updated energy cost.
+
+The final paired reviews at `f9bfcb8b4` compare Forge [51921995317](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921995317),
+NeoForge [51921998638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921998638), Fabric 1.21.1 [51922003555](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922003555) and
+Fabric 1.20.1 [51922007815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922007815). In every pair, every changed pixel
+in the measured signal and energy labels moved from dark to light
+(728/728 and 464/464 in the edited states). The framebuffer recorded
+`#2f2f2f` and `#dcd8e0`. Looking for the exact input RGB values in the
+earlier comparison missed the change. The legacy checkbox brightened
+548/548 pixels, and the newer checkbox retained its original palette.
+
+The solar display, gear, and add-on oxygen and charge regions matched
+pixel for pixel on all four releases. The suit HUD region matched on three.
+On Fabric 1.20.1 the original player held a rocket over the sky behind
+the two bottles, accounting for 4,192 differences among 15,872 samples.
+Both bottles and the green 0.0% reading remain in their original positions.
+The sensor's native hover tooltip covers part of the original list, so
+the whole sensor panel cannot be compared by raw pixel count.
 
 ## Limits
 

@@ -30,4 +30,19 @@ At `69c7447da` the original and desktop clients ran three complete survival cycl
 
 In the paired frames the Altar and Freezer keep the original flame, horizontal arrow and enlarged output. The Incubator's vertical gauge progresses through the change to the second torch. The final frame shows the consumed egg and fuel. The server separately checks the baby Moa. [Equipment and Cloud](wearables.md) covers the ring, hidden groups, provider changes and Fabric renderer differences.
 
+## Recipe book placement
+
+The hosted clients unlock one published recipe for each machine. Clicking the native green book opens the catalog on the left. Clicking its recipe transfers the ingredient to slot zero. Server checks confirm the input left Inventory, the fuel was untouched and the cursor is empty. Each test then closes the catalog, takes the input back and runs the full manual cycle.
+
+| Target | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | --- |
+| 1.21.1 NeoForge | [51920850111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920850111) | [51921829353](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921829353) | 129 / 28 |
+| 1.20.1 Forge | [51922350345](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922350345) | [51922346435](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922346435) | 129 / 27 |
+| 1.20.1 Fabric | [51922356940](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922356940) | [51922353794](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922353794) | 130 / 28 |
+| 1.21.1 Fabric | [51922363509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922363509) | [51922360217](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922360217) | 129 / 28 |
+
+The first [desktop comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920846668) showed only Packed Ice in the Freezer. The original had already picked up a ring for Cloud, unlocking the Ice Ring recipe through the publisher's inventory advancement. Both clients now run Cloud first. In the paired Freezer frames the two tabs, available Packed Ice and unavailable Ice Ring match. Both place Ice and leave Icestone in the player inventory.
+
+The Forge and Fabric comparisons at `9cd5abf36` also show the ring and ice on both sides. Both Fabric ports preserve the cyan progress bar next to the incubating egg and clear it after hatching. The additional check on 1.20.1 Fabric verifies the installed Sodium renderer.
+
 These focused runs do not establish a full ATM playthrough. The 1.20.1 Forge fixture uses remapped development classes. The Aether II runs separately.

@@ -37,6 +37,18 @@ a selection of routes, with other mods and their UI hooks present.
   native window for Botany Pots menus. The focused run [51917970518](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917970518)
   passed 276 checks including basic and hopper pots.
 
+### ATM10 desktop confirmation
+
+[Run 51917953803](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917953803)
+at `6b8779c49` passed 408 checks and recorded 64 captures. The
+[comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919273460)
+pairs 36 states with the original client at `cac40e9e3`. In
+`host-inferium-preview` both sides show Tier 1, Mystical Agriculture and a
+growth time of 00:52. The desktop pot and separate inventory remain clear
+of the FTB controls and Dark Mode button. See [the crop case](hosted.md)
+for the server checks. The two launches used different runners and cannot
+establish a timing delta. These results precede the new equipment shortcuts.
+
 ## ATM11
 
 The SIU run [51910368445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910368445) at `30befc81b` passed 217 checks with 32 frames.
@@ -68,3 +80,42 @@ up by 43 ms during the inventory window. Rendering used hosted software
 graphics. The sample has a fixed run order and includes startup, world and
 cache variability. Repeat these measurements on the release candidate.
 It would be premature to infer a general speedup or a player's frame rate.
+
+## Paired measurements with equipment and JEI
+
+At `2e33532e9` both desktop games ran the extended equipment checks.
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921350488)
+passed 434 checks with 67 captures and
+[ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921353845)
+passed 233 with 33. The original clients each measured the world and
+inventory and captured one inventory reference. These were timing runs,
+so the originals did not exercise the full menu sequence. The registry
+counts were 1,259 original and 1,263 desktop in ATM10, and 1,038 and
+1,039 in ATM11. Counts include registered menus that may be unused.
+
+| Pack | State | Frames | Median ms | p95 ms | Render CPU ms/frame | Render KiB allocated/frame | Total GC ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ATM10 | Original world | 224 | 86.63 | 130.50 | 23.07 | 1650 | 130 |
+| ATM10 | SIU world | 198 | 88.66 | 186.41 | 26.80 | 1721 | 77 |
+| ATM10 | Original inventory | 275 | 70.16 | 88.25 | 21.31 | 1837 | 0 |
+| ATM10 | SIU inventory | 255 | 76.09 | 98.17 | 20.11 | 1671 | 0 |
+| ATM11 | Original world | 352 | 54.55 | 73.10 | 20.22 | 1923 | 0 |
+| ATM11 | SIU world | 366 | 52.26 | 70.46 | 19.57 | 1887 | 0 |
+| ATM11 | Original inventory | 341 | 55.09 | 78.35 | 21.90 | 2011 | 55 |
+| ATM11 | SIU inventory | 371 | 51.26 | 69.09 | 18.60 | 1623 | 167 |
+
+ATM10 inventory median increased by 5.93 ms and p95 by 9.92 ms even as
+render CPU time and allocation fell. Its world p95 also increased by
+55.91 ms. An [earlier ATM10 sample](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886162330)
+had inventory medians of 63.50 and 62.32 ms. The direction of the median
+changed. The p95 increase in both runs warrants another measurement.
+Only seven of the 125 sampled desktop inventory execution stacks in the
+newer run were attributed to SIU. The two menu-discovery samples were in
+the world trace. Discovery refreshes on the 100-tick mode resend, with
+a cached snapshot between refreshes. These observations do not isolate
+a cause for the frame-time tail.
+
+ATM11 inventory median fell by 3.83 ms and p95 by 9.26 ms. GC time rose
+by 112 ms during that window. The measurements predate the later gift,
+cabinet, controller and dark-theme changes. Repeat against the final
+assemblies before drawing release conclusions.

@@ -62,6 +62,32 @@ on the first visible page and compares the brightness of matching and
 nonmatching stacks before and after activation. It changes the query,
 moves a stack, closes the browser and repeats highlighting in a chest.
 
+The extended probes at `6952b6e53` captured a separate contrast problem.
+In [51920840389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920840389) and [51920843364](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920843364), the empty Favorites tab
+put pale “No results” lettering directly over the bright grid edges.
+The [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921131429) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921135108)
+show the publisher's query feedback, without SIU's tabs.
+The browser now centers the empty label in title ink on its usual window
+instead of drawing 80 unused slot backgrounds behind the text. The disabled
+scrollbar, drag destinations and nonempty results remain unchanged.
+The [Dark Mode Everywhere check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921991861)
+at `f9bfcb8b4` observed 107 readable glyph pixels at or above 4.5 to 1
+contrast in both Light Mode and Perfect Dark, with no extra lines in the
+sampled rectangle. The profile also exercised shader cycling, exclusions,
+reset, dragging, persistence, occlusion and restoration.
+
+Each of these overlay jobs passed 59 checks and captured ten frames. The
+jobs on `2e33532e9` predate the empty-label change. All include the
+saved-default sequence, result lookup, inventory and container actions.
+
+| Game and loader | Run | Revision |
+| --- | --- | --- |
+| 1.20.1 Forge | [51921366506](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921366506) | `2e33532e9` |
+| 1.20.1 Fabric | [51921370007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921370007) | `2e33532e9` |
+| 1.21.1 NeoForge | [51921811980](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921811980) | `0787ea6df` |
+| 26.1.2 NeoForge | [51921815840](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921815840) | `0787ea6df` |
+| 26.3 Fabric | [51921373229](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921373229) | `2e33532e9` |
+
 Additional scenarios distinguish recipe transfer from simple browsing.
 The [Energized Power](energized.md) profiles cover multi-pattern transfers,
 [Theurgy](theurgy.md) exercises drag targets, and the [pack profiles](pack-checks.md)

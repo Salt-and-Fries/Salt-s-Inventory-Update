@@ -102,6 +102,10 @@ column became an attached four-row grid with the same helmet,
 necklace and bag sequence. Equipment and the purple cosmetic grid
 both accepted and returned the four diamonds. The ring remained
 exclusive to Cloud throughout the provider switch.
+With the Aether-only setup, [51919093627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919093627)
+also pressed G in Cloud. The desktop applies the same availability
+check to the shortcut and the hidden button, so neither replaces
+the equipped view with an empty grid.
 
 The current Curios menu separates the newer reset callback from
 the base slot layout. Both releases check the actual slot counts and
@@ -109,6 +113,69 @@ backing inventories. This avoids loading an interface absent from
 5.6.1 while preserving the callback on 5.14.1. The latter passed all
 110 checks on the [standalone Forge profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916960431)
 at `c77e6aa92`.
+
+## Keyboard and persistence
+
+With persistent windows enabled, dismissing a workspace hides its
+equipment session. The first world shortcut must restore it. In
+[51917211933](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917211933) H reopened the desktop but then toggled
+the restored Accessories panel closed. Both providers now ask Core
+to resume the workspace first and select the requested panel only
+when the current Character lacks that live view. A button on the
+active desktop can still close the selected panel. The probes check
+the same session ID before and after dismissal, one live session
+and a visible owner. Forge [51918788374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918788374) and Fabric
+[51918791113](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918791113) passed these checks on 1.20.1 at `cea8941b3`.
+
+The timing of a synthetic keystroke matters here. Injecting a queued
+click in the middle of the end-of-tick listeners could skip SIU's
+Curios listener ([51918244465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918244465)) or the Accessories
+listener ([51918785029](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51918785029)). World probes now feed a
+press and release through the keyboard handler at tick start.
+Desktop probes use the same keyboard handler while the window
+is open. The tests do not change either provider's key bindings.
+
+## Equipment, Inventory and the recipe browser
+
+With JEI installed, the [ATM10 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919556532)
+and [ATM11 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919195918)
+passed the keyboard and search checks. Typing G and H into the focused
+filter leaves the panels alone. With focus released, G opens Curios and
+H toggles the browser on the active desktop. On 1.21.1, switching to
+Accessories and back via Character keeps the same JEI tab and the
+filtered crafting table result. Closing the panel leaves the browser,
+Character and Inventory open. These clients use selected pack files.
+
+The 1.21.1 captures above also showed the first Inventory column
+under the equipment panel at GUI scale 3. The panel already had its
+final size when it docked, so the old resize check missed it. On first
+attachment Core now checks for an overlap and fits an automatically
+placed Inventory around the visible windows, including the browser.
+Manually placed, pinned or explicitly locked Inventory stays put.
+Switching providers after a deliberate drag tests that distinction.
+
+Reviewed the replacement frames at `e6df23b69`. Both provider grids
+now leave all nine Inventory columns visible. The layouts with JEI
+keep the browser clear on the right.
+
+| Desktop | Run | Checks / frames |
+| --- | --- | --- |
+| 1.20.1 Forge | [51920599422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920599422) | 128 / 23 |
+| 1.20.1 Fabric | [51920602628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920602628) | 49 / 7 |
+| 1.21.1 NeoForge | [51920676559](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920676559) | 163 / 29 |
+| 26.1.2 NeoForge | [51920673288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51920673288) | 107 / 20 |
+
+The remaining desktop runs at `f9bfcb8b4` covered the same initial
+placement and persistence with one provider. The 1.21.1 Fabric
+[Accessories capture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922012055)
+passed 48 checks and produced 7 frames. Curios on
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922016019),
+[26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922020225)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922024422)
+passed 82 checks and produced 16 frames each. All four resumed with
+the equipment grid above Character and with the first column of
+Inventory accessible. The JEI interaction cases run on the two
+pack releases in the table above.
 
 ## Fabric 1.20.1 rendering
 
