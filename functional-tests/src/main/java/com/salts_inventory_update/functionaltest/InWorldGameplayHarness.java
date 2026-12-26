@@ -9158,10 +9158,9 @@ public final class InWorldGameplayHarness {
             boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
             for (var name : QuarryFixture.routes(VersionInfo.MINECRAFT_VERSION, fabric))
                 addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !fabric)
-                addItemIntegration("expanded-module", QuarryFixture.FILTER);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || !fabric)
-                addItemIntegration("filter-module", QuarryFixture.FILTER);
+                for (var filter : List.of("maximum-module", "expanded-module", "filter-module"))
+                    addItemIntegration(filter, QuarryFixture.FILTER);
             return;
         }
         if (SCENARIO.equals("mystical")) {
@@ -25300,7 +25299,7 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("rf-item-tablet_"))
                     stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
+                if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label, VersionInfo.MINECRAFT_VERSION);
                 if (SCENARIO.equals("forcecraft"))
                     ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
@@ -25547,16 +25546,23 @@ public final class InWorldGameplayHarness {
             qioCrafting();
         }
         if (module) {
-            insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", 0, false,
+            int target = QuarryFixture.target(label);
+            if (target > 0) add(label + "-stock", () -> server(() -> {
+                QuarryFixture.stockFilter(serverMenu());
+                return null;
+            }), () -> taskDone() && QuarryFixture.filterMatches(currentSession().menu(), label, false), () -> {}, 8);
+            insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", target, false,
                     () -> QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION));
             add(label + "-rules", () -> {}, () -> true, () -> {
                 var menu = currentSession().menu();
                 var next = menu.getSlot(1);
                 boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-                check(label + "-unique", menu.slots.size() == (label.equals("expanded-module") ? 72 : 54)
+                check(label + "-unique", QuarryFixture.filterMatches(menu, label, true)
                         && !next.mayPlace(new ItemStack(Items.COAL)) && next.mayPlace(new ItemStack(Items.STONE))
                         && next.mayPlace(mc.player.getMainHandItem()) == legacy);
             }, 5);
+            add(label + "-persist", () -> server(() -> QuarryFixture.filterMatches(serverMenu(), label, true)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-all-items", Boolean.TRUE.equals(task.join())), 5);
         }
         if (pocket) addPocketControls(label);
         if (book) addCookbookControls(label);

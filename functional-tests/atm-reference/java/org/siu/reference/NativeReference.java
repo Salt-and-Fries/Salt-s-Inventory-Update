@@ -2938,7 +2938,7 @@ final class NativeReference {
             if (name.equals("ie-item-dual")) p.setItemInHand(InteractionHand.OFF_HAND,
                     new ItemStack(Client.item("immersiveengineering:revolver")));
             if (name.equals("logic-array")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
-            if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
+            if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name, plan.minecraft);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
@@ -3186,7 +3186,10 @@ final class NativeReference {
             boolean filter = id.equals(QuarryFixture.FILTER);
             boolean gridFirst = filter || storedItem != null;
             String item = storedItem != null ? storedItem : filter ? "minecraft:coal" : EnergizedFixture.insert(id);
-            int target = gridFirst ? 0 : 36;
+            int target = filter ? QuarryFixture.target(name) : gridFirst ? 0 : 36;
+            if (filter && target > 0) steps.add(new Step(name + "-stock",
+                    () -> server(p -> QuarryFixture.stockFilter(p.containerMenu)),
+                    () -> QuarryFixture.filterMatches(mc.player.containerMenu, name, false), 8, () -> {}));
             steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), gridFirst ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
             steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
@@ -3208,6 +3211,7 @@ final class NativeReference {
                     }));
             steps.add(new Step("verify-" + name, () -> server(p -> require(p.getInventory().getItem(9).isEmpty()
                     && p.containerMenu.getSlot(target).getItem().is(Client.item(item))
+                    && (!filter || QuarryFixture.filterMatches(p.containerMenu, name, true))
                     && (!disguise || OwnedDeviceFixture.savedStairs(p.containerMenu)), "Lost item or state " + item)),
                     () -> !disguise || OwnedDeviceFixture.savedStairs(mc.player.containerMenu), 5, () -> {}));
         }

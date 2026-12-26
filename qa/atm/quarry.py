@@ -9,7 +9,7 @@ PACKAGE = "com.yogpc.qp.machine."
 FILTER = "quarryplus:filter_module"
 FILTER_MENU = "quarryplus:gui_filter_module"
 LEGACY = "com.yogpc.qp.machines."
-ITEMS = {"filter-module": FILTER}
+FILTER_ROWS = {"maximum-module": 6, "expanded-module": 4, "filter-module": 2}
 SCREENS = {
     "mover": "mover.MoverScreen",
     "placer_plus": "placer.PlacerScreen",
@@ -59,9 +59,9 @@ def screens(mc, loader):
 
 
 def items(mc, loader):
-    if mc == "1.20.1":
-        return {} if loader == "fabric" else {"expanded-module": FILTER, **ITEMS}
-    return ITEMS
+    if mc == "1.20.1" and loader == "fabric":
+        return {}
+    return dict.fromkeys(FILTER_ROWS, FILTER)
 
 
 def module_pages(mc, loader):

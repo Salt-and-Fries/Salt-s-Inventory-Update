@@ -2,7 +2,10 @@ package org.siu.fixture;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,18 +35,67 @@ public final class QuarryFixture {
                 "debug_storage", "y_setter");
     }
 
-    public static void seedFilter(Level level, BlockPos pos, ServerPlayer player, ItemStack stack, String label) {
+    public static void seedFilter(Level level, BlockPos pos, ServerPlayer player, ItemStack stack, String label, String version) {
         player.getInventory().setItem(9, new ItemStack(Items.COAL));
         level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
-        if (label.equals("expanded-module")) {
-            // Two chests-worth of additional rows, the state written by FilterModuleExpandRecipe.
-            try {
+        int rows = rows(label);
+        if (rows == 2) return; // Preserve the absent tag on a fresh legacy filter.
+        try {
+            // Each expansion recipe adds two rows, up to six.
+            if (version.equals("1.20.1")) {
                 var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
-                tag.getClass().getMethod("putInt", String.class, int.class).invoke(tag, "filter_items_rows", 4);
-            } catch (ReflectiveOperationException ex) {
-                throw new IllegalStateException("Cannot seed expanded Forge filter", ex);
+                tag.getClass().getMethod("putInt", String.class, int.class).invoke(tag, "filter_items_rows", rows);
+            } else {
+                var component = Class.forName("net.minecraft.core.component.DataComponentType");
+                var key = Class.forName("com.yogpc.qp.QuarryDataComponents").getField("FILTER_MODULE_ROWS_COMPONENT").get(null);
+                ItemStack.class.getMethod("set", component, Object.class).invoke(stack, key, rows);
             }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot seed expanded QuarryPlus filter", ex);
         }
+    }
+
+    public static int rows(String label) {
+        return switch (label) {
+            case "filter-module" -> 2;
+            case "expanded-module" -> 4;
+            case "maximum-module" -> 6;
+            default -> throw new IllegalArgumentException(label);
+        };
+    }
+
+    // Fill all but the last cell. The probe clicks there and checks every
+    // entry in order after the filter compacts its contents and reopens.
+    public static int target(String label) { return rows(label) == 6 ? 53 : 0; }
+
+    private static final class Samples {
+        static final List<Item> ITEMS = BuiltInRegistries.ITEM.stream()
+            .filter(item -> item instanceof BlockItem && item != Items.STONE
+                && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft"))
+            .limit(53).toList();
+    }
+
+    public static void stockFilter(AbstractContainerMenu menu) {
+        if (menu.slots.size() != 90 || Samples.ITEMS.size() != 53)
+            throw new IllegalStateException("Expected 54 distinct filter slots and a player inventory");
+        for (int id = 0; id < Samples.ITEMS.size(); id++) {
+            var slot = menu.getSlot(id);
+            var stack = new ItemStack(Samples.ITEMS.get(id));
+            if (slot.hasItem() || !slot.mayPlace(stack)) throw new IllegalStateException("Unavailable filter slot " + id);
+            slot.set(stack);
+        }
+        menu.broadcastFullState();
+    }
+
+    public static boolean filterMatches(AbstractContainerMenu menu, String label, boolean filled) {
+        int target = target(label);
+        if (menu.slots.size() != rows(label) * 9 + 36) return false;
+        for (int id = 0; id < target; id++) {
+            var stack = menu.getSlot(id).getItem();
+            if (stack.getCount() != 1 || !stack.is(Samples.ITEMS.get(id))) return false;
+        }
+        var last = menu.getSlot(target).getItem();
+        return filled ? last.is(Items.COAL) && last.getCount() == 1 : last.isEmpty();
     }
 
     public static void openFilter(net.minecraft.client.Minecraft mc, BlockPos pos, String version) {

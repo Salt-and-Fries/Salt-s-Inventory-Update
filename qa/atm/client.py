@@ -652,7 +652,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for item in quarry.items(mc, loader):
             frames.add(item + "-loaded")
             required.update(item + "-" + suffix for suffix in
-                            ("client-lock", "server-lock", "released", "restored", "server-restored", "unique"))
+                            ("client-lock", "server-lock", "released", "restored", "server-restored", "unique", "all-items"))
         if "quarry-mover" in menus:
             frames.update(("quarry-mover-ready", "quarry-mover-moved"))
             required.add("quarry-mover-moved-server")

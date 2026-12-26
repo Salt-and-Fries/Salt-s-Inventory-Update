@@ -1778,10 +1778,10 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (
                     plan["blocks"]["-".join(label.split("-")[:2])], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
                 raise RuntimeError("Wrong Easy Villagers menu " + label)
-        if label.removesuffix("-loaded") in ("filter-module", "expanded-module"):
+        if label.removesuffix("-loaded") in quarry.FILTER_ROWS:
             item = quarry.FILTER
             expected_item_menu = quarry.FILTER_MENU
-            if frame["slots"] != (72 if label.startswith("expanded-") else 54):
+            if frame["slots"] != quarry.FILTER_ROWS[label.removesuffix("-loaded")] * 9 + 36:
                 raise RuntimeError("Wrong filter size")
         if label in ("security-boat", "security-boat-active") and (frame["block"], frame["menu"]) != (
                 "securitycraft:oak_security_sea_boat", "securitycraft:customize_entity"):
