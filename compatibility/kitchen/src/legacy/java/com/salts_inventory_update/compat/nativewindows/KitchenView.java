@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.SessionFragments;
 import io.netty.buffer.Unpooled;
@@ -13,6 +15,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class KitchenView implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    // Backspace belongs to the screen. It edits a focused search field or follows recipe history.
+    @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
+        return event.key() == InputConstants.KEY_BACKSPACE && context.model() instanceof RecipeBookMenu
+                && context instanceof DesktopNativeContext<?, ?> owner
+                && owner.runNativeAction(screen -> screen.keyPressed(event.key(), event.scancode(), event.modifiers()));
+    }
+
     private final SessionFragments stream = new SessionFragments();
 
     public static void initializeClient() {

@@ -31,19 +31,37 @@ public abstract class CookbookNavigation {
     public final void addSteps() {
         if (version.equals("26.1.2")) cake();
         step("scrolled", this::findStew, () -> recipe(Items.RABBIT_STEW) >= 0, true);
+        // KitchenScreen resolves ingredient presses through the hovered slot from the last frame.
+        step("hover-stew", () -> over(recipe(Items.RABBIT_STEW)), () -> true, false);
         step("stew", () -> click(recipe(Items.RABBIT_STEW)), () -> mushroom() != null
                 && matrix(Items.BAKED_POTATO) >= 0 && flag(menu(), "selectionHasNextRecipe"), true);
+        step("hover-next", () -> hover(85, 46), () -> true, false);
         step("next", () -> {
             firstMushroom = mushroom();
             press(point(85, 46), false);
         }, () -> mushroom() != null && mushroom() != firstMushroom && flag(menu(), "selectionHasPreviousRecipe"), true);
+        step("hover-previous", () -> hover(15, 46), () -> true, false);
         step("previous", () -> press(point(15, 46), false),
                 () -> mushroom() == firstMushroom && flag(menu(), "selectionHasNextRecipe"), false);
         step("hover-potato", () -> over(matrix(Items.BAKED_POTATO)), () -> true, false);
         step("ingredient", () -> click(matrix(Items.BAKED_POTATO)),
                 () -> matrix(Items.POTATO) >= 0 && mushroom() == null, true);
-        step("history", () -> CreativeInput.tap(owner(), InputConstants.KEY_BACKSPACE, CreativeInput.classic(version)),
+        step("search-focus", () -> hover(125, 0), () -> true, false);
+        step("miss", () -> {
+            press(point(125, 0), false);
+            CreativeInput.type(owner(), "breadx", CreativeInput.classic(version));
+        }, () -> CatalogFixture.empty(menu(), 0) && matrix(Items.POTATO) >= 0, false);
+        step("edit", this::backspace, () -> recipe(Items.BREAD) >= 0 && matrix(Items.POTATO) >= 0, false);
+        step("clear", () -> {
+            press(point(125, 0), true);
+            press(point(92, 82), false);
+        }, () -> (int) inspect(menu(), "getItemListCount") > 12 && matrix(Items.POTATO) >= 0, false);
+        step("history", this::backspace,
                 () -> mushroom() == firstMushroom && matrix(Items.BAKED_POTATO) >= 0, true);
+    }
+
+    private void backspace() {
+        CreativeInput.tap(owner(), InputConstants.KEY_BACKSPACE, CreativeInput.classic(version));
     }
 
     private void step(String action, Runnable start, BooleanSupplier done, boolean capture) {
@@ -66,6 +84,7 @@ public abstract class CookbookNavigation {
     }
 
     private void findStew() {
+        hover(128, 36);
         // The real wheel advances a single three-item row, synchronously.
         int count = (int) inspect(menu(), "getItemListCount");
         if (count <= 12 || recipe(Items.RABBIT_STEW) >= 0) throw new IllegalStateException("Unexpected first page");
