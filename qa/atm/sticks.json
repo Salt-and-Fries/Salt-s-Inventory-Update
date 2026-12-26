@@ -1,0 +1,58 @@
+{
+  "1.20.1": {
+    "forge": {
+      "project_id": "577850",
+      "version_id": "5429170",
+      "filename": "crafting-on-a-stick-1.20.1-1.1.5.jar",
+      "sha512": "ef6c7ef45ee0b44e23a19b59321bd3aeae60bffa4fffed62f374034c96984d31d1746726980ccb8d9ece8b14baf4efce4b49456d6bf9c950dbfba8e1083a90a7",
+      "size": 55252,
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "577850",
+      "version_id": "8381266",
+      "filename": "crafting_on_a_stick-fabric-26.1-1.1.jar",
+      "sha512": "759c49791c99f7782d9e8191a53479e0e0343b0c3bdf4bfd767bd527fb70b2e70b5b36697e371274d03be134365efa7756c2276ce7d3e459dbf0d5668ce1f3aa",
+      "size": 94023,
+      "curseforge": true
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "577850",
+      "version_id": "9026415",
+      "filename": "crafting_on_a_stick-fabric-26.2-1.1.jar",
+      "sha512": "25a8d3afaa99ac4e56f4be5aaee5447c9f0f819fb100ad34eae6416ca9c0bb0847fb05b34f2e20fd783a436711474945e3eb95d202fcfde208fd80913b782c52",
+      "size": 95667,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "577850",
+      "version_id": "9026420",
+      "filename": "crafting_on_a_stick-neoforge-26.2-1.1.jar",
+      "sha512": "b25dd311a0bf1defe3a54841d9bfe7adc945e6d1a95bb4ed3180aca62f80d2205a05deb15e3d8a71016a9bb645b73917c678a1debbc2deec89c4dc951ccd4f6e",
+      "size": 95629,
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "577850",
+      "version_id": "9026957",
+      "filename": "crafting_on_a_stick-fabric-26.3-1.0.jar",
+      "sha512": "9bc85aef5f92f749eeaac0e62f2b9c4fd8ef17fbc21c5ef6906778b36b135ea8235d712fa30a56b1e4016085806fdbf80f21c06148f628a8a86f266b46821556",
+      "size": 96776,
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "577850",
+      "version_id": "9026947",
+      "filename": "crafting_on_a_stick-neoforge-26.3-1.0.jar",
+      "sha512": "1a20db3fef716681f98194227fb78161d8cb9a2ffcee560238a9cee7d167de60a9c2055c0b9103ca9d98ce02ba2a8d41171f6fcb099c97536bd7cde0b4db45cc",
+      "size": 95644,
+      "curseforge": true
+    }
+  }
+}

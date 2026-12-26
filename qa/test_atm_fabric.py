@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
-                             "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                             "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -314,6 +314,12 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("sticks-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "crafting_on_a_stick"})
+                    self.assertIn("stick-wheel", client.sticks.coverage(mc)[0])
+                    self.assertIn("stick-exact-grid-restored", client.sticks.coverage(mc)[1])
+                    self.assertIn("stick-grid-returned", client.sticks.coverage("1.20.1")[1])
+                    self.assertNotIn("stick-wheel", client.sticks.coverage("1.20.1")[0])
                 elif profile.startswith("starlight-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "eternal_starlight"})
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")

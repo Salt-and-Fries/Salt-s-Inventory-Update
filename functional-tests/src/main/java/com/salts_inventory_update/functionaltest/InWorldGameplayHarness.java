@@ -8803,6 +8803,8 @@ public final class InWorldGameplayHarness {
                         () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
             }
             duplicateCraftingSticks();
+            // The Forge release only has a shortcut for a separately equipped Curios item.
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
             // The wheel needs at least two different choices. Drive the registered
             // binding, including the release handled inside the publisher's own screen.
             add("stick-wheel-seed", () -> server(() -> {
@@ -8857,6 +8859,21 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && currentSession().menu().getSlot(5).getItem().getCount() == 7,
                     () -> capture("stick-offhand-grid"), 8);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                // This version uses a normal vanilla crafting grid. Closing must return its inputs.
+                add("stick-release", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty()
+                        && mc.player.getInventory().countItem(Items.COBBLESTONE) == 7, () -> {
+                    check("stick-offhand-released",
+                            !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player));
+                    check("stick-untouched-twin", ItemStack.matches(mc.player.getMainHandItem(),
+                            new ItemStack(item("crafting_table"))));
+                }, 8);
+                add("stick-return", () -> server(() -> player().getInventory().countItem(Items.COBBLESTONE) == 7
+                        && player().getItemInHand(off).is(item("crafting_table"))
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check("stick-grid-returned", Boolean.TRUE.equals(task.join())), 6);
+                return;
+            }
             add("stick-save", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && !ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off)),
                     () -> check("stick-untouched-twin", ItemStack.matches(mc.player.getMainHandItem(),
