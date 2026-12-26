@@ -297,22 +297,30 @@ clearance after dragging. The replacement applies only to unnamed
 base crafting terminals. Add-on subclasses and custom names retain
 their own titles.
 
+At `493a7879d` both additional releases exercised mounted and wireless terminals
+with each provider disabled and enabled. The [Fabric 1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938450267)
+keeps the 7 + 3 split in the wireless Rotate frame. The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938446998)
+moves the two balanced stacks to cells two and three and retains the upgrade
+column. The [NeoForge 26.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938457032) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938453643)
+show the same 5 + 5 result after rotating the mounted grid. The return arrows,
+hammer and tooltip remain distinct from the desktop controls.
+
 ## Desktop evidence by release
 
 Each linked run includes the workbench, Character, two open tables,
 protected inventory, cursor handling and keyboard and mouse bindings.
-Counts are passed checks followed by captured frames. The four entries
+Counts are passed checks followed by captured frames. The six entries
 marked AE2 also exercise the mounted and wireless providers, first at
 the published default and then with the provider explicitly enabled.
-The other eight exercise the same core actions without AE2 installed.
+The other six exercise the same core actions without AE2 installed.
 
 | Minecraft | Crafting Tweaks / Balm | Fabric | Forge or NeoForge |
 | --- | --- | --- | --- |
-| 1.20.1 | 18.2.9 / 7.3.44 | [51897804958](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897804958) 189 / 19 | [51903228440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903228440) 303 / 29, AE2 |
+| 1.20.1 | 18.2.9 / 7.3.44 | [51938446998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938446998) 319 / 29, AE2 | [51903228440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903228440) 303 / 29, AE2 |
 | 1.21.1 | 21.1.11 / 21.0.68 | [51899562214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899562214) 186 / 19 | [51903864447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903864447) 316 / 29, AE2 |
 | 1.21.11 | 21.11.5 / 21.11.9.1 | [51899566275](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899566275) 186 / 19 | [51899570054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899570054) 186 / 19 |
 | 26.1.2 | 26.1.2.4 / 26.1.2.16 | [51901669043](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901669043) 186 / 19 | [51903868199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903868199) 316 / 29, AE2 |
-| 26.2 | 26.2.0.4 / 26.2.0.10 | [51901655097](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901655097) 186 / 19 | [51901664715](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901664715) 186 / 19 |
+| 26.2 | 26.2.0.4 / 26.2.0.10 | [51901655097](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901655097) 186 / 19 | [51938453643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938453643) 316 / 29, AE2 |
 | 26.3 | 26.3.0.2 / 26.3.0.4 | [51897811371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897811371) 186 / 19 | [51903223816](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903223816) 300 / 29, AE2 |
 
 On 1.21.11, the Fabric `table-hotkeys` and NeoForge `table-buttons`
