@@ -5871,13 +5871,15 @@ final class NativeReference {
     private void infuserBook(String id) {
         java.util.function.Supplier<Object> book = () -> InfuserBook.book(containerScreen());
         Runnable toggle = () -> Client.click(containerScreen(), 15, 43);
+        boolean special = plan.minecraft.equals("1.21.1");
         steps.add(new Step("infuser-book-grant", () -> server(p -> {
             var integrated = mc.getSingleplayerServer();
+            if (special) InfuserBook.requireSpecial(integrated);
             integrated.getCommands().performPrefixedCommand(
                     integrated.createCommandSourceStack().withSuppressedOutput(), InfuserBook.GRANT);
         }), () -> pending.isDone(), 8, () -> {}));
         steps.add(new Step("infuser-book-open", toggle,
-                () -> InfuserBook.open(book.get()) && InfuserBook.recipe(book.get()) != null, 8,
+                () -> InfuserBook.open(book.get()) && (InfuserBook.recipe(book.get()) == null) == special, 8,
                 () -> capture("infuser-book-open", id)));
         steps.add(new Step("infuser-book-focus", () -> {
             var box = InfuserBook.search(book.get());
@@ -5886,14 +5888,16 @@ final class NativeReference {
         steps.add(new Step("infuser-book-query", () -> CreativeInput.type(containerScreen(), InfuserBook.QUERY,
                 CreativeInput.classic(plan.minecraft)),
                 () -> InfuserBook.search(book.get()).getValue().equals(InfuserBook.QUERY)
-                    && InfuserBook.recipe(book.get()) != null, 6, () -> {}));
-        steps.add(new Step("infuser-book-select", () -> {
+                    && (InfuserBook.recipe(book.get()) == null) == special, 6,
+                () -> { if (special) capture("infuser-book-search", id); }));
+        if (!special) steps.add(new Step("infuser-book-select", () -> {
             var button = InfuserBook.recipe(book.get());
             Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
-        }, () -> InfuserBook.preview(book.get(), plan.minecraft, mc.player.containerMenu), 9,
+        }, () -> InfuserBook.preview(book.get(), mc.player.containerMenu), 9,
             () -> capture("infuser-book-ghost", id)));
         steps.add(new Step("infuser-book-close", toggle, () -> !InfuserBook.open(book.get()), 6,
-                () -> server(p -> require(InfuserBook.empty(p.containerMenu), "Ghost preview changed real items"))));
+                () -> server(p -> require(InfuserBook.empty(p.containerMenu), "Recipe search changed real items"))));
+        workstationProduct(HostFixture.TOTEM, id);
     }
 
     private void workstationProduct(HostFixture fixture, String id) {

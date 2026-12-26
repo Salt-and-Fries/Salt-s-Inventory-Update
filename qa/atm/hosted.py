@@ -44,6 +44,11 @@ SLOTS = {
 }
 
 
+def infuser_frames(mc):
+    return ("infuser-book-open", "infuser-book-search" if mc == "1.21.1" else "infuser-book-ghost",
+            "host-totem-product")
+
+
 def product_frames(label):
     if label == "host-cold":
         return (label + "-tooltip", label + "-working", label + "-product")

@@ -14,6 +14,8 @@ import net.minecraft.world.level.Level;
 public enum HostFixture {
     BREWER("cold", 2, "minecraft:splash_potion", new Input(2, "minecraft:potion"),
         new Input(3, "minecraft:gunpowder"), new Input(4, "minecraft:snowball")),
+    TOTEM("totem", 3, "undergarden:denizen_totem", new Input(0, "undergarden:ancient_root"),
+        new Input(2, "undergarden:rogdorium")),
     INFUSER("infuser", 3, "minecraft:iron_helmet", new Input(0, "minecraft:iron_helmet"),
         new Input(2, "undergarden:rogdorium")),
     CHEESE("cheese", 3, "herbsandharvest:aged_cheddar", new Input(1, "herbsandharvest:raw_cheddar")),

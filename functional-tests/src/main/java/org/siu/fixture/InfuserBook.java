@@ -54,12 +54,25 @@ public final class InfuserBook {
         return menu.getCarried().isEmpty();
     }
 
-    public static boolean preview(Object book, String version, AbstractContainerMenu menu) {
-        if (!empty(menu)) return false;
-        if (version.equals("1.21.1")) {
-            var ingredients = (List<?>) read(read(book, "ghostRecipe"), "ingredients");
-            return ingredients.size() == 3;
+    /** The 0.9.7 conversion implements InfusingRecipe.isSpecial(), so vanilla cannot unlock its button. */
+    public static void requireSpecial(net.minecraft.server.MinecraftServer server) {
+        try {
+            var id = Class.forName("net.minecraft.resources.ResourceLocation");
+            var target = id.getMethod("parse", String.class).invoke(null, "undergarden:denizen_totem_infusing");
+            var manager = net.minecraft.server.MinecraftServer.class.getMethod("getRecipeManager").invoke(server);
+            var found = (java.util.Optional<?>) manager.getClass().getMethod("byKey", id).invoke(manager, target);
+            var holder = found.orElseThrow();
+            var recipe = holder.getClass().getMethod("value").invoke(holder);
+            if (!recipe.getClass().getSimpleName().equals("InfuserConversionRecipe")
+                    || !(boolean) recipe.getClass().getMethod("isSpecial").invoke(recipe))
+                throw new IllegalStateException("Infuser conversion is now eligible for recipe book selection");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect 1.21.1 Infuser conversion", failure);
         }
+    }
+
+    public static boolean preview(Object book, AbstractContainerMenu menu) {
+        if (!empty(menu)) return false;
         var ingredients = (Map<?, ?>) read(read(book, "ghostSlots"), "ingredients");
         return ingredients.size() == 3 && ingredients.containsKey(menu.getSlot(0))
             && ingredients.containsKey(menu.getSlot(2)) && ingredients.containsKey(menu.getSlot(3));

@@ -972,7 +972,7 @@ def verify(plan, expected, output):
         if "herbsandharvest" in expected:
             required.update(dict.fromkeys(client.hosted.GUIDE_FRAMES, "com.mamailes.herbsandharvest.book.HHGuideBookScreen"))
         if "host-infuser" in plan["blocks"]:
-            for label in ("infuser-book-open", "infuser-book-ghost"):
+            for label in client.hosted.infuser_frames(plan["minecraft"]):
                 required[label] = required["host-infuser"]
                 if report["frames"][label]["menu"] != "undergarden:infuser":
                     raise RuntimeError(f"Unexpected Infuser recipe book owner for {label}")

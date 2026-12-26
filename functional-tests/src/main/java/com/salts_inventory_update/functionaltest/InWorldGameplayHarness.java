@@ -25647,11 +25647,13 @@ public final class InWorldGameplayHarness {
         java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
         // The Infuser has its own projected toggle in the publisher artwork.
         Runnable toggle = () -> clickProjected(new DesktopWindowBounds(5, 34, 20, 18), -1);
+        boolean special = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
         add("infuser-book-grant", () -> server(() -> {
+            if (special) InfuserBook.requireSpecial(mc.getSingleplayerServer());
             command(InfuserBook.GRANT);
             return null;
         }), InWorldGameplayHarness::taskDone, () -> {}, 8);
-        add("infuser-book-open", toggle, () -> book.get() != null && InfuserBook.recipe(book.get()) != null,
+        add("infuser-book-open", toggle, () -> book.get() != null && (InfuserBook.recipe(book.get()) == null) == special,
                 () -> capture("infuser-book-open"), 8);
         add("infuser-book-focus", () -> {
             var box = InfuserBook.search(book.get());
@@ -25660,15 +25662,17 @@ public final class InWorldGameplayHarness {
         add("infuser-book-query", () -> CreativeInput.type(screen(), InfuserBook.QUERY,
                 CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
             () -> InfuserBook.search(book.get()).getValue().equals(InfuserBook.QUERY)
-                    && InfuserBook.recipe(book.get()) != null, () -> {}, 6);
-        add("infuser-book-select", () -> {
+                    && (InfuserBook.recipe(book.get()) == null) == special,
+            () -> { if (special) capture("infuser-book-search"); }, 6);
+        if (!special) add("infuser-book-select", () -> {
             var button = InfuserBook.recipe(book.get());
             clickAt(button.getX() + 10, button.getY() + 10);
-        }, () -> InfuserBook.preview(book.get(), VersionInfo.MINECRAFT_VERSION, currentSession().menu()),
+        }, () -> InfuserBook.preview(book.get(), currentSession().menu()),
             () -> capture("infuser-book-ghost"), 9);
         add("infuser-book-verify", () -> server(() -> InfuserBook.empty(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("infuser-book-empty", Boolean.TRUE.equals(task.join())), 5);
         add("infuser-book-close", toggle, () -> book.get() == null, () -> {}, 6);
+        workstationProduct(HostFixture.TOTEM);
     }
 
     private static void workstation(String label) {
