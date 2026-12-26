@@ -2505,7 +2505,7 @@ final class NativeReference {
     }
 
     // ATM10 hides the external sort button. Forge predates quick stack.
-    private void printerPaper(String id) {
+    private int printerPaper(String id) {
         boolean sort = !plan.scenario.equals("ccnext");
         steps.add(new Step("cc-printer-extra-paper", () -> server(p -> {
             if (sort) p.containerMenu.getSlot(6).set(new ItemStack(Items.PAPER, 3));
@@ -2520,13 +2520,14 @@ final class NativeReference {
                     "Printer sort did not preserve paper and ink")), () -> true, 5,
                     () -> capture("cc-printer-sorted", id)));
         }
-        if (plan.minecraft.equals("1.20.1")) return;
+        if (plan.minecraft.equals("1.20.1")) return 4;
         int total = sort ? 6 : 3;
         steps.add(new Step("cc-printer-stack", () -> printerControl("InvTweaksButtonQuickStack", true),
                 () -> sortedPaper(mc.player, total, 0), 6, () -> {}));
         steps.add(new Step("cc-printer-stacked", () -> server(p -> require(sortedPaper(p, total, 0),
                 "Printer quick stack did not preserve paper and ink")), () -> true, 5,
                 () -> capture("cc-printer-stacked", id)));
+        return total;
     }
 
     private static boolean sortedPaper(net.minecraft.world.entity.player.Player owner, int paper, int held) {
@@ -6159,12 +6160,14 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
-        if (name.equals("cc-printer") && !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
-                || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2"))))
-            printerPaper(id);
-        if (name.equals("cc-printer")) steps.add(new Step("cc-printer-begin",
-                () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
-                () -> ComputerMedia.printing(mc.player.containerMenu), 8, () -> capture("cc-printer-printing", id)));
+        if (name.equals("cc-printer")) {
+            boolean refoxed = !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
+                || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2")));
+            int sheets = refoxed ? printerPaper(id) : 1;
+            steps.add(new Step("cc-printer-begin", () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
+                () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
+                () -> capture("cc-printer-printing", id)));
+        }
         close(name, true);
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",

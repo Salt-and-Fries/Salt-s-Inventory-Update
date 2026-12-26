@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.phys.BlockHitResult;
@@ -48,10 +49,15 @@ public enum ComputerMedia {
         }
     }
 
+    public static boolean startedPage(net.minecraft.world.inventory.AbstractContainerMenu menu, int remaining) {
+        var paper = menu.getSlot(1).getItem();
+        return printing(menu) && !menu.getSlot(0).hasItem()
+                && (remaining == 0 ? paper.isEmpty() : paper.is(Items.PAPER) && paper.getCount() == remaining);
+    }
+
     public static boolean printing(net.minecraft.world.inventory.AbstractContainerMenu menu) {
         try {
-            return (boolean)menu.getClass().getMethod("isPrinting").invoke(menu)
-                    && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem();
+            return (boolean)menu.getClass().getMethod("isPrinting").invoke(menu);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Missing CC printer indicator", e);
         }

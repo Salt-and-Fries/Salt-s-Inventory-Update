@@ -5455,7 +5455,7 @@ public final class InWorldGameplayHarness {
             add("cc-printer-begin", () -> server(() -> {
                 ComputerMedia.beginPage(serverLevel(), origin);
                 return null;
-            }), () -> taskDone() && ComputerMedia.printing(activeSession.menu()),
+            }), () -> taskDone() && ComputerMedia.startedPage(activeSession.menu(), 0),
                     () -> capture("cc-printer-printing"), 8);
             add("cc-printer-finish", () -> server(() ->
                     call(serverLevel().getBlockEntity(origin), "endCurrentPage")),
