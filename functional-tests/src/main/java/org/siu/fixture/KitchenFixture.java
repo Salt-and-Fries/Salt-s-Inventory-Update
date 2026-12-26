@@ -241,6 +241,20 @@ public enum KitchenFixture {
                 && !menu.getSlot(7).hasItem() && !menu.getSlot(0).hasItem();
     }
 
+    /** Reuse the original block entity. A fresh client menu must pick up the live preview or upper fridge contents. */
+    public void reopen(Minecraft client, BlockPos pos) {
+        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false));
+    }
+
+    public boolean restored(AbstractContainerMenu menu, String version) {
+        return menu.getCarried().isEmpty() && switch (this) {
+            case DOUBLE_FRIDGE -> loaded(menu) && !menu.getSlot(26).hasItem();
+            case OVEN -> cooking(menu, version);
+            default -> throw new IllegalArgumentException("No persistence scenario for " + this);
+        };
+    }
+
     public boolean loaded(AbstractContainerMenu owner) {
         var stack = owner.getSlot(slot).getItem();
         return stack.getCount() == 3 && stack.is(sample()) && owner.getCarried().isEmpty();

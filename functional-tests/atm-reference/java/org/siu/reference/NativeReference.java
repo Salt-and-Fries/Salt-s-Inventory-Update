@@ -5469,6 +5469,14 @@ final class NativeReference {
                 "Server did not consume six wheat and give two bread")), () -> true, 3, () -> {}));
     }
 
+    private void reopenKitchen(KitchenFixture fixture, String id) {
+        close(fixture.label + "-save", false);
+        steps.add(new Step(fixture.label + "-reopen", () -> fixture.reopen(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && fixture.restored(mc.player.containerMenu, plan.minecraft),
+                6, () -> capture(fixture.label + "-reopened", id)));
+    }
+
     private void kitchenControls(String label, String id) {
         var fixture = KitchenFixture.find(label);
         steps.add(new Step(label + "-populate", () -> server(p -> fixture.seed(p.containerMenu)),
@@ -5479,10 +5487,12 @@ final class NativeReference {
         steps.add(new Step(label + "-pickup", click, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
         steps.add(new Step(label + "-return", click, () -> fixture.loaded(mc.player.containerMenu), 6,
                 () -> server(p -> require(fixture.loaded(p.containerMenu), "Server slot not restored for " + label))));
+        if (fixture == KitchenFixture.DOUBLE_FRIDGE) reopenKitchen(fixture, id);
         if (fixture == KitchenFixture.OVEN) {
             steps.add(new Step(label + "-bake", () -> server(p -> KitchenFixture.bake(p.containerMenu, p)),
                     () -> KitchenFixture.cooking(mc.player.containerMenu, plan.minecraft), 9,
                     () -> capture(label + "-active", id)));
+            reopenKitchen(fixture, id);
             steps.add(new Step(label + "-output", () -> {}, () -> KitchenFixture.baked(mc.player.containerMenu), 6,
                     () -> capture(label + "-done", id)));
             steps.add(new Step(label + "-server", () -> server(p ->

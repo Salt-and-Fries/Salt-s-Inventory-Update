@@ -1509,6 +1509,7 @@ def verify(plan, expected, output):
             required[label] = required[label + "-loaded"] = kitchen.screen(label)
         required[kitchen.ENERGY] = kitchen.screen(kitchen.ENERGY)
         required.update({label: kitchen.screen(label) for label in kitchen.OVEN_FRAMES})
+        required.update({label + "-reopened": kitchen.screen(label) for label in kitchen.PERSISTENT})
     if plan["scenario"] == "neural":
         item_screens.update(dict.fromkeys(neural.ITEMS.values(), neural.PACKAGE + neural.SCREENS["deep_learner"]))
         for label, key in (plan["blocks"] | plan["items"]).items():

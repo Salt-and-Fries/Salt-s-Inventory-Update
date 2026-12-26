@@ -22,6 +22,7 @@ BOOKS = {"cookbook-" + key: MOD + ":" + key for key in ("recipe_book", "crafting
 CRAFTING = {"cookbook-table", "cookbook-crafting_book"}
 ENERGY = "kitchen-electric_oven-energy"
 OVEN_FRAMES = {"kitchen-oven-active", "kitchen-oven-done"}
+PERSISTENT = {"kitchen-double_fridge", "kitchen-oven"}
 
 
 def blocks(version):

@@ -13875,6 +13875,21 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-server-bread", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void reopenKitchen(KitchenFixture fixture) {
+        var previous = new int[1];
+        add(fixture.label + "-save", () -> {
+            previous[0] = currentSession().sessionId();
+            closeWindows();
+        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 5);
+        add(fixture.label + "-reopen", () -> fixture.reopen(mc, origin), () -> sessions().size() == 1
+                && fixture.restored(sessions().get(0).menu(), VersionInfo.MINECRAFT_VERSION), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(fixture.label + "-persisted", activeSession.sessionId() != previous[0] && carried() == 0);
+            capture(fixture.label + "-reopened");
+        }, 6);
+    }
+
     private static void addKitchenControls(KitchenFixture fixture) {
         String label = fixture.label;
         add(label + "-populate", () -> server(() -> {
@@ -13890,6 +13905,7 @@ public final class InWorldGameplayHarness {
         add(label + "-pickup", () -> clickSlot(fixture.slot, left()), () -> carried() == 3, () -> {}, 6);
         add(label + "-return", () -> clickSlot(fixture.slot, left()), () -> carried() == 0
                 && fixture.loaded(currentSession().menu()), () -> {}, 6);
+        if (fixture == KitchenFixture.DOUBLE_FRIDGE) reopenKitchen(fixture);
         add(label + "-transfer", () -> {
             var point = slotPoint(fixture.slot);
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
@@ -13902,6 +13918,7 @@ public final class InWorldGameplayHarness {
                 return true;
             }), () -> taskDone() && KitchenFixture.cooking(currentSession().menu(), VersionInfo.MINECRAFT_VERSION),
                     () -> capture(label + "-active"), 9);
+            reopenKitchen(fixture);
             add(label + "-output", () -> {}, () -> KitchenFixture.baked(currentSession().menu()),
                     () -> capture(label + "-done"), 6);
             add(label + "-authority", () -> server(() -> KitchenFixture.baked(serverMenu())), InWorldGameplayHarness::taskDone,
