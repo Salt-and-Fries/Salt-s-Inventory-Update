@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.nativewindows.mixin;
+package com.salts_inventory_update.compat.aquaculture.mixin;
 
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;

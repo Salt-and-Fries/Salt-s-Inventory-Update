@@ -450,6 +450,14 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        // Aquaculture targets Forge and NeoForge only. Its arithmetic injector
+        // requires MixinExtras expressions unavailable on legacy Fabric.
+        if (extension.name in ['forge', 'neoforge']) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/aquaculture/src/main/java'))
+            if (extension.name == 'neoforge') {
+                extension.sourceSets.main.resources.srcDir(root.file('compatibility/aquaculture/src/neoforge/resources'))
+            }
+        }
         if (extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/security-craft/src/direct/java'))
         }
