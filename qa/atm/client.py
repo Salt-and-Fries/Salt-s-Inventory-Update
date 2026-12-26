@@ -1385,12 +1385,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
         if scenario == "darkmode":
             if loader != "fabric":
+                required.update(("darkmode-search-focused", "darkmode-search-suspended", "darkmode-search-resumed"))
                 for theme in ("dark", "light"):
                     label = "darkmode-empty-" + theme
                     for state in (label, label + "-query", label + "-selected"):
                         frames.add(state)
                         required.add(state + "-search-contrast")
-                    required.update(label + "-" + role for role in ("favorites", "contrast", "close", "pin", "bookmark", "recent"))
+                    required.update(label + "-" + role for role in ("favorites", "contrast", "clear", "close", "pin", "bookmark", "recent"))
             if mc == "1.20.1":
                 required.add("darkmode-always-visible")
             else:

@@ -24850,16 +24850,18 @@ public final class InWorldGameplayHarness {
             capture(label);
         }
 
+        private static void selectAll() {
+            var keys = ClassFor("com.mojang.blaze3d.platform.InputConstants");
+            int key = number(keys, "KEY_A");
+            int control = VersionInfo.MINECRAFT_VERSION.equals("26.3") ? number(keys, "MOD_CONTROL") : 2;
+            for (var event : List.of("keyPressed", "keyReleased")) {
+                if (CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) call(screen(), event, key, 0, control);
+                else call(screen(), event, construct(ClassFor("net.minecraft.client.input.KeyEvent"), key, 0, control));
+            }
+        }
+
         private static void selectQuery(String label, String text) {
-            add(label, () -> {
-                var keys = ClassFor("com.mojang.blaze3d.platform.InputConstants");
-                int key = number(keys, "KEY_A");
-                int control = VersionInfo.MINECRAFT_VERSION.equals("26.3") ? number(keys, "MOD_CONTROL") : 2;
-                for (var event : List.of("keyPressed", "keyReleased")) {
-                    if (CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) call(screen(), event, key, 0, control);
-                    else call(screen(), event, construct(ClassFor("net.minecraft.client.input.KeyEvent"), key, 0, control));
-                }
-            }, () -> text.equals(call(field(browser(), "jeiSearchBox"), "selectedText")),
+            add(label, OverlayProbe::selectAll, () -> text.equals(call(field(browser(), "jeiSearchBox"), "selectedText")),
                 () -> captureSearch(label, text, true), 5);
             add(label + "-end", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_END,
                     CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
@@ -26188,12 +26190,39 @@ public final class InWorldGameplayHarness {
             }, () -> active(shader) && "diamond".equals(com.salts_inventory_update.api.client.recipebrowser
                     .RecipeBrowserBridge.access().filterText()), () -> OverlayProbe.captureSearch(label + "-query", "diamond", false), 6);
             OverlayProbe.selectQuery(label + "-selected", "diamond");
-            add(label + "-clear", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
-                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+            if (shader == 0) persistentSearch();
+            add(label + "-clear", () -> {
+                OverlayProbe.selectAll();
+                CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE,
+                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            },
                 () -> OverlayProbe.browser() != null && com.salts_inventory_update.api.client.recipebrowser
                     .RecipeBrowserBridge.access().filterText().isEmpty(), () -> {}, 5);
             add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                 () -> OverlayProbe.browser() == null && active(shader) && aligned(), () -> {}, 6);
+        }
+
+        private void persistentSearch() {
+            // Escape belongs to the whole workspace even while the search has focus.
+            var previous = new boolean[1];
+            var browser = new Object[1];
+            add("darkmode-search-escape", () -> {
+                previous[0] = SaltsInventoryConfig.get().persistentWindows;
+                SaltsInventoryConfig.update(c -> c.persistentWindows = true);
+                browser[0] = OverlayProbe.browser();
+                check("darkmode-search-focused", field(screen(), "editingJeiSearchWindow") == browser[0]);
+                dispatchMovementKey("KEY_ESCAPE", "PRESS");
+                dispatchMovementKey("KEY_ESCAPE", "RELEASE");
+            }, () -> nativeScreen() == null,
+                () -> check("darkmode-search-suspended", (boolean) field(browser[0], "persistentHidden")), 6);
+            add("darkmode-search-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> inventory() != null && OverlayProbe.browser() == browser[0] && !(boolean) field(browser[0], "persistentHidden"),
+                () -> {
+                    SaltsInventoryConfig.update(c -> c.persistentWindows = previous[0]);
+                    check("darkmode-search-resumed", aligned() && "diamond".equals(com.salts_inventory_update.api.client
+                        .recipebrowser.RecipeBrowserBridge.access().filterText()));
+                    OverlayProbe.searchClick();
+                }, 8);
         }
 
         private void captureTheme(String label) {
