@@ -15,9 +15,12 @@ ROUTES = {
 }
 ROUTES["if-heater"] = (BLOCKS["if-heater"], PREFIX + "BlockWirelessEnergyHeaterScreen", 37)
 ACTIONS = {"if-input", "if-output", "if-up", "if-redstone", "if-factory", "if-generator",
-           "if-generator-augment", "if-factory-augment", "if-split"}
-FRAMES = set(ROUTES) | ACTIONS | {"if-settings", "if-factory-installed", "if-generator-installed"}
+           "if-generator-augment", "if-factory-augment", "if-split",
+           "if-burning", "if-ingot", "if-link", "if-charge", "if-ore"}
+LEGACY = {"if-comparator", "if-threshold"}
+FRAMES = set(ROUTES) | ACTIONS | {"if-settings", "if-factory-installed", "if-generator-installed", "if-edge"}
 CHECKS = {label + "-route" for label in ROUTES} | {label + "-server" for label in ACTIONS}
+CHECKS.update({"if-link-collected-server", "if-ingot-collected-server"})
 
 
 def stage(version, game):

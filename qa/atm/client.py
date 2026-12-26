@@ -1089,6 +1089,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             screens = spirits.guides(mc)
             frames.update(screens)
             required.update(label + "-" + action for label in screens for action in ("native", "return"))
+        if scenario == "furnaces" and mc.startswith("1."):
+            frames.update(furnaces.LEGACY)
+            required.update(label + "-server" for label in furnaces.LEGACY)
         if scenario == "disenchant":
             if mc.startswith("1."):
                 frames.add("det-auto")

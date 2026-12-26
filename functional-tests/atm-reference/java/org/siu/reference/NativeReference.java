@@ -7210,6 +7210,8 @@ final class NativeReference {
             container.clearContent();
             if (id.startsWith("iceandfire:")) {
                 MythMachine.supply(id, container, Client::item);
+            } else if (id.startsWith("ironfurnaces:")) {
+                if (id.equals("ironfurnaces:copper_furnace")) container.setItem(0, new ItemStack(Items.RAW_IRON));
             } else if (id.startsWith("eternal_starlight:")) {
                 StarlightFixture.find(id).seed(container);
             } else if (id.equals("computercraft:printer")) {

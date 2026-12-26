@@ -4025,6 +4025,8 @@ public final class InWorldGameplayHarness {
                     container.clearContent();
                     if (blockId.startsWith("iceandfire:")) {
                         MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+                    } else if (blockId.startsWith("ironfurnaces:")) {
+                        if (label.equals("if-copper")) container.setItem(0, new ItemStack(Items.RAW_IRON));
                     } else if (label.startsWith("starlight-")) {
                         StarlightFixture.find(blockId).seed(container);
                     } else if (label.equals("cc-printer")) {
@@ -4485,6 +4487,8 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
         if (SCENARIO.equals("myths")) MythProbe.controls(label);
         if (label.equals("if-iron")) IronFurnaceProbe.settings();
+        if (label.equals("if-copper")) IronFurnaceProbe.smelt();
+        if (label.equals("if-heater")) IronFurnaceProbe.heater();
         if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
         if (label.equals("if-netherite")) IronFurnaceProbe.upgrade("factory", 9);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
@@ -15058,7 +15062,59 @@ public final class InWorldGameplayHarness {
             change("if-output", -23, 18 - offset, "getAutoOutput");
             change("if-up", -28, 35 - offset, "getSettingTop");
             change("if-redstone", -25, 76 - offset, "getRedstoneMode");
+            if (offset == 0) {
+                change("if-comparator", -41, 92, "getRedstoneMode");
+                change("if-threshold", -25, 92, "getComSub");
+            }
+            add("if-edge", () -> moveQaWindow(activeWindow, 8, 45), () ->
+                    machineLayout().regions().stream().anyMatch(r -> r.id().equals("settings")
+                            && r.x() >= number(activeWindow, "width")), () -> capture("if-edge"), 8);
             add("if-collapse", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
+        }
+
+        static void insert(String label, int slot, ItemStack stack) {
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, stack.copy());
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && ItemStack.matches(mc.player.getInventory().getItem(9), stack), () -> {}, 8);
+            add(label + "-pick", () -> pickPlayer(9), () -> carried() == stack.getCount(), () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(slot, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        }
+
+        static void verify(String label, java.util.function.Predicate<AbstractContainerMenu> rule) {
+            add(label, () -> {}, () -> rule.test(currentSession().menu()), () -> capture(label), 12);
+            add(label + "-verify", () -> server(() -> rule.test(serverMenu())
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static void collect(String label, int slot, net.minecraft.world.item.Item item) {
+            add(label + "-shift", () -> {
+                var p = slotPoint(slot);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(item) == 1
+                    && !currentSession().menu().getSlot(slot).hasItem(), () -> {}, 8);
+            add(label + "-collected", () -> server(() -> player().getInventory().countItem(item) == 1
+                    && !serverMenu().getSlot(slot).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-collected-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static void smelt() {
+            addTankInventory("if-copper");
+            insert("if-coal", 1, new ItemStack(Items.COAL, 2));
+            verify("if-burning", m -> (boolean) call(m, "isBurning") && m.getSlot(1).getItem().getCount() == 1);
+            verify("if-ingot", m -> m.getSlot(2).getItem().is(Items.IRON_INGOT) && !m.getSlot(0).hasItem());
+            collect("if-ingot", 2, Items.IRON_INGOT);
+        }
+
+        static void heater() {
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:item_heater");
+            addTankInventory("if-heater");
+            insert("if-link", 0, new ItemStack(item));
+            verify("if-link", m -> m.getSlot(0).getItem().is(item));
+            collect("if-link", 0, item);
         }
 
         static void upgrade(String mode, int active) {
@@ -15066,15 +15122,9 @@ public final class InWorldGameplayHarness {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:augment_" + mode);
             change(label + "-augment", 165, 8, "getAugmentGUI");
             addTankInventory(label);
-            add(label + "-supply", () -> server(() -> {
-                player().getInventory().setItem(9, new ItemStack(item));
-                player().inventoryMenu.broadcastFullState();
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item), () -> {}, 8);
-            add(label + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
-            add(label + "-install", () -> clickSlot(5, left()), () -> carried() == 0
-                    && !DesktopContainerClient.hasPendingSlotMutations()
-                    && currentSession().menu().getSlot(5).getItem().is(item), () -> capture(label + "-installed"), 8);
+            insert(label, 5, new ItemStack(item));
+            add(label + "-install", () -> {}, () -> currentSession().menu().getSlot(5).getItem().is(item),
+                    () -> capture(label + "-installed"), 8);
             add(label, () -> click(165, 8), () -> !flag("getAugmentGUI")
                     && currentSession().menu().getSlot(active).isActive(), () -> {
                 var slot = currentSession().menu().getSlot(active);
@@ -15084,7 +15134,15 @@ public final class InWorldGameplayHarness {
             add(label + "-verify", () -> server(() -> serverMenu().getSlot(active).isActive()
                     && serverMenu().getSlot(5).getItem().is(item) && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
-            if (mode.equals("factory")) change("if-split", 15, 62, "isAutoSplit");
+            if (mode.equals("factory")) {
+                change("if-split", 15, 62, "isAutoSplit");
+                insert("if-ore", active, new ItemStack(Items.RAW_IRON, 12));
+                verify("if-ore", m -> m.slots.subList(7, 13).stream().mapToInt(s ->
+                        s.getItem().is(Items.RAW_IRON) ? s.getItem().getCount() : 0).sum() == 12);
+            } else {
+                insert("if-charge", active, new ItemStack(Items.COAL, 2));
+                verify("if-charge", m -> (int) call(m, "getEnergy") > 0 && m.getSlot(active).getItem().getCount() == 1);
+            }
         }
     }
 
