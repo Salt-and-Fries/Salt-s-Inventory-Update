@@ -200,6 +200,7 @@ public final class InWorldGameplayHarness {
     private static final java.util.concurrent.atomic.AtomicInteger PENDING_CAPTURES=new java.util.concurrent.atomic.AtomicInteger();
     private static final Map<String,Consumer<Path>> CAPTURE_CHECKS=new java.util.concurrent.ConcurrentHashMap<>();
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
+    private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
     private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
             || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane");
@@ -13651,7 +13652,6 @@ public final class InWorldGameplayHarness {
     private static final class FtbProbe {
         private static final Class<?> GROUP = ClassFor(FtbFixture.GROUP);
         private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.FtbSidebar");
-        private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         private static final String MAP = FtbFixture.MAP;
         private static final String QUESTS = "ftbquests:quests";
         private static final String TEAMS = "ftbteams:my_team";
@@ -14264,8 +14264,19 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static int droppedStone() {
+        int count = 0;
+        for (var object : (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
+                player().getBoundingBox().inflate(16.0D))) {
+            var entity = (net.minecraft.world.entity.item.ItemEntity) object;
+            if (!entity.getItem().is(Items.STONE)) continue;
+            count += entity.getItem().getCount();
+            entity.discard();
+        }
+        return count;
+    }
+
     private static final class EssentialsProbe {
-        private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         private static final boolean FABRIC = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
         private static final Class<?> KEYS = ClassFor("net.blay09.mods.inventoryessentials.client.ModKeyMappings");
         private static final Class<?> BINDING = ClassFor("net.blay09.mods.kuma.api.InputBinding");

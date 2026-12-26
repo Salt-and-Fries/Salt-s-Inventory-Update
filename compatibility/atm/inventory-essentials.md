@@ -71,6 +71,11 @@ and keeps a two-item source stack locked. The stages exercise the following.
   iron set, keep unrelated diamond pieces and take the set off in Character.
 - On 1.21.11 and the 26.x targets, drag a bundle to insert and extract five
   stone, then verify vanilla wheel selection and restoration.
+- On NeoForge 26.1.2, break an iron pickaxe with one use left on the
+  integrated server. With Character open the spare stays in Inventory.
+  After returning to the world, breaking another pickaxe makes the
+  publisher move the spare to the selected slot. Client and server
+  must agree on one healthy tool, its exact location and an empty cursor.
 
 ## Hosted desktop results
 
@@ -79,12 +84,14 @@ profile. The checks use a running integrated server with the named release.
 
 | Target | Run | Revision | Checks / captures |
 |---|---|---|---|
+| 1.20.1 Fabric | [51885629483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885629483) | `88c8dbaaa` | 86 / 9 |
+| 1.20.1 Forge | [51885626468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885626468) | `88c8dbaaa` | 86 / 9 |
 | 1.21.1 Fabric | [51883437771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883437771) | `210b5f640` | 94 / 9 |
 | 1.21.1 NeoForge | [51885085084](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885085084) | `74d811c8c` | 94 / 9 |
 | 1.21.11 Fabric | [51883441197](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883441197) | `210b5f640` | 111 / 9 |
 | 1.21.11 NeoForge | [51884924351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884924351) | `00f9e74d6` | 111 / 9 |
 | 26.1.2 Fabric | [51884931712](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884931712) | `00f9e74d6` | 111 / 9 |
-| 26.1.2 NeoForge | [51884928020](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884928020) | `00f9e74d6` | 111 / 9 |
+| 26.1.2 NeoForge | [51886099229](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886099229) | `42fbd1d83` | 119 / 9 |
 | 26.2 Fabric | [51884920723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884920723) | `00f9e74d6` | 111 / 9 |
 | 26.2 NeoForge | [51884917084](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884917084) | `00f9e74d6` | 111 / 9 |
 | 26.3 Fabric | [51884906796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884906796) | `00f9e74d6` | 111 / 9 |

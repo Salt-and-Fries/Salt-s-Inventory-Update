@@ -5,14 +5,14 @@ ATM11 1.0.0 includes the NeoForge 26.1.2 release. The [profile](../../qa/atm/ene
 | Game | Loader | Release | Publisher file | Desktop evidence |
 |---|---|---|---|---|
 | 1.20.1 | Fabric | 2.15.22 | [8109999](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/8109999) | Pending |
-| 1.20.1 | Forge | 2.15.22 | [8110004](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/8110004) | Pending |
+| 1.20.1 | Forge | 2.15.22 | [8110004](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/8110004) | [51885838293](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885838293) `2ca25a826` · 824 checks · 112 frames |
 | 1.21.1 | Fabric | 3.0.13 | [10118663](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118663) | Pending |
-| 1.21.1 | NeoForge | 3.0.13 | [10118784](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118784) | Pending |
+| 1.21.1 | NeoForge | 3.0.13 | [10118784](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118784) | [51885842283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885842283) `2ca25a826` · 1056 checks · 150 frames |
 | 1.21.11 | Fabric | 2.15.12 | [7495066](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/7495066) | Pending |
 | 1.21.11 | NeoForge | 2.15.14 | [7728078](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/7728078) | Pending |
 | 26.1.2 | Fabric | 3.0.13 | [10118689](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118689) | Pending |
-| 26.1.2 | NeoForge | 3.0.13 | [10118801](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118801) | Pending |
-| 26.2 | Fabric | 3.0.13 | [10118706](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118706) | Pending |
+| 26.1.2 | NeoForge | 3.0.13 | [10118801](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118801) | [51885850251](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885850251) `2ca25a826` · 1056 checks · 150 frames |
+| 26.2 | Fabric | 3.0.13 | [10118706](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118706) | [51885440570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885440570) `8b6b7157d` · 1035 checks · 144 frames |
 | 26.2 | NeoForge | 3.0.13 | [10118829](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118829) | Pending |
 | 26.3 | Fabric | 3.0.13 | [10118768](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118768) | Pending |
 | 26.3 | NeoForge | 3.0.13 | [10118851](https://www.curseforge.com/minecraft/mc-mods/energized-power/files/10118851) | Pending |
@@ -37,9 +37,13 @@ The [isolated fixture](../../functional-tests/atm-energized/) adds a second one-
 
 [The three native menu classes](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/EnergizedPatternMixin.java) opt into the same recipe ownership contract used by MineColonies and Occultism. The owner is attached while the desktop window is open and released on close. Only the tier's real JEI transfer handler can fill its visible pattern. A disabled player grid, hidden pattern, occupied cursor, closed window or stale session cannot accept a transfer. The 1.21.11 JEI bridge now dispatches this existing contract like the other five bridges.
 
-The desktop profile stages JEI on Forge 1.20.1 and NeoForge 1.21.1, 1.21.11 and 26.1.2. It requests an emerald block recipe without handing the player any emeralds. A successful transfer must update all nine ghosts and the preview, retain the original physical log and leave both cursors empty. Other focused profiles omit JEI to keep optional loading covered.
+The desktop and original profiles stage JEI on Forge 1.20.1 and NeoForge 1.21.1, 1.21.11 and 26.1.2. Each requests an emerald block recipe without handing the player any emeralds. A successful transfer must update all nine ghosts and the preview, retain the original physical log and leave both cursors empty. Other focused profiles omit JEI to keep optional loading covered.
 
 ## Hosted comparisons
+
+The [frame reviewer](../../qa/atm/FrameReview.java) pairs captures with matching profile and module pins under `review-<original>-<desktop>`. It verifies the presence of each Energized Power frame, aligns machine artwork and independently measures the left-side rail and replacement I/O panel relative to the machine. It uses the native dimensions of each variant for loaded crafters, toggles and pump interactions. The guide page is measured without translation. JEI's two independent recipe browsers retain full-resolution sheets, with machine comparisons after transfer. Counts include animated content, hover and carried items. Review these differences in context.
+
+At `8b6b7157d`, guide navigation passed in NeoForge 1.21.1 original [51885433775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885433775) (143 frames) and Fabric 26.2 desktop [51885440570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885440570) (1,035 checks and 144 captures). Both screens show the native page-one links, arrows and Done button. The original image has a highlighted forward arrow under the pointer. These are different targets, so they provide navigation evidence only. Fabric 26.2 original attempt [51886412021](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886412021) failed on an HTTP 403 from Gradle's distribution host before Minecraft started.
 
 The competing recipe at `672cdf429` passed on the Forge 1.20.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885172111) (104 frames), NeoForge 26.1.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885181816) (140 frames) and Fabric 1.21.11 [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885178550) (804 checks and 105 captures). In the Advanced Auto Crafter comparison, the initial ghost log returned four oak planks, and the cycle button changed the result to four spruce planks. The physical log returned to the first inventory position. The ghost stayed in the upper-left pattern cell.
 

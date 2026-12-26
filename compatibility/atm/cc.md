@@ -55,14 +55,14 @@ The desktop profiles verify printing through CC's server-side page methods and r
 
 | Target | Original | Desktop | Passing desktop stages and assertions | Desktop frames |
 | --- | --- | --- | ---: | ---: |
-| 1.20.1 Forge | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882213786) | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882203340) | 185 | 35 |
+| 1.20.1 Forge | [95f3120c8](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885761393) | [f0f7c8a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885936475) | 193 | 37 |
 | 1.20.1 Fabric | Pending | [5cdda0a69](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883289183) | 183 | 33 |
 | 1.21.1 NeoForge (ATM10) | [c22334b58](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881536575) | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881209248) | 181 | 33 |
-| 1.21.1 NeoForge 1.122.0 | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882210451) | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882200050) | 183 | 35 |
+| 1.21.1 NeoForge 1.122.0 | [95f3120c8](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885764747) | [f0f7c8a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885939787) | 194 | 38 |
 | 1.21.1 Fabric | Pending | [deb322b1c](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880502899) | 181 | 33 |
 | 1.21.11 NeoForge | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881223605) | 181 | 33 |
 | 1.21.11 Fabric | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881227170) | 181 | 33 |
-| 26.1.2 NeoForge | [a4a5a3e3e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882780048) | [a4a5a3e3e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882776800) | 183 | 35 |
+| 26.1.2 NeoForge | [95f3120c8](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885767743) | [f0f7c8a52](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885943424) | 194 | 38 |
 | 26.1.2 Fabric | Pending | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882620951) | 181 | 33 |
 | 26.2 NeoForge | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881219843) | 181 | 33 |
 | 26.2 Fabric | Pending | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882624810) | 181 | 33 |
