@@ -100,6 +100,17 @@ public enum CraftingTerminalFixture {
         menu.broadcastFullState();
     }
 
+    /** CT 21.x operates on Slot.container. The vanilla-facing container is empty on
+     * AE2's matrix slots even when the actual internal inventory contains items. */
+    public boolean original(String version, CraftingTweakFixture action, AbstractContainerMenu menu, Player player) {
+        int first = grid(menu);
+        if (!version.equals("1.21.1")) return action.matches(menu, player, first);
+        for (int i = 0; i < 9; i++) {
+            if (menu.getSlot(first + i).container.getContainerSize() != 0) return false;
+        }
+        return CraftingTweakFixture.seeded(menu, player, first);
+    }
+
     public boolean contents(AbstractContainerMenu menu, Player player, int a, int b, int inventory) {
         int first = grid(menu);
         for (int i = 0; i < 9; i++) {

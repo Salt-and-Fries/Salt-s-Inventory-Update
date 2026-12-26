@@ -8051,18 +8051,25 @@ final class NativeReference {
                 if (enabled) {
                     steps.add(new Step(label + "-seed", () -> server(p ->
                             CraftingTweakFixture.seed(p.containerMenu, terminal.grid(p.containerMenu))),
-                            () -> mc.player.containerMenu.getSlot(terminal.grid(mc.player.containerMenu)).getItem().getCount() == 7,
+                            () -> CraftingTweakFixture.seeded(mc.player.containerMenu, mc.player, terminal.grid(mc.player.containerMenu)),
                             8, () -> {}));
                     for (var action : CraftingTweakFixture.values()) {
                         String name = label + "-" + action.name().toLowerCase(java.util.Locale.ROOT);
                         steps.add(new Step(name, () -> {
                             var menu = mc.player.containerMenu;
                             var first = menu.getSlot(terminal.grid(menu));
-                            Client.click(containerScreen(), first.x - 11, first.y + 8 + action.row * 18);
-                        }, () -> action.matches(mc.player.containerMenu, mc.player, terminal.grid(mc.player.containerMenu)),
+                            int x = first.x - 11, y = first.y + 8 + action.row * 18;
+                            var view = containerScreen();
+                            int left = (int) screenField(view, "leftPos"), top = (int) screenField(view, "topPos");
+                            require(view.children().stream().anyMatch(child ->
+                                    child.getClass().getName().startsWith("net.blay09.mods.craftingtweaks.")
+                                            && child.isMouseOver(left + x, top + y)), "No native button at " + name);
+                            Client.hover(mc, view, x, y);
+                            Client.click(view, x, y);
+                        }, () -> terminal.original(plan.minecraft, action, mc.player.containerMenu, mc.player),
                                 8, () -> capture(name, terminal.id)));
                         steps.add(new Step(name + "-server", () -> server(p -> require(
-                                action.matches(p.containerMenu, p, terminal.grid(p.containerMenu)),
+                                terminal.original(plan.minecraft, action, p.containerMenu, p),
                                 "Wrong server grid after " + name)), () -> true, 3, () -> {}));
                     }
                 }

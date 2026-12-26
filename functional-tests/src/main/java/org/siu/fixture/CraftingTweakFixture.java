@@ -27,9 +27,13 @@ public enum CraftingTweakFixture {
     }
 
     public static boolean seeded(AbstractContainerMenu menu, Player player) {
+        return seeded(menu, player, 1);
+    }
+
+    public static boolean seeded(AbstractContainerMenu menu, Player player, int first) {
         if (player.getInventory().countItem(Items.BRICK) != 0 || !menu.getCarried().isEmpty()) return false;
         for (int i = 1; i <= 9; i++) {
-            var stack = menu.getSlot(i).getItem();
+            var stack = menu.getSlot(first + i - 1).getItem();
             if (i <= 2 ? !stack.is(Items.BRICK) || stack.getCount() != (i == 1 ? 7 : 3) : !stack.isEmpty()) return false;
         }
         return true;
