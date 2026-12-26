@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import java.util.UUID;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,10 +22,20 @@ abstract class GadgetNameFieldMixin {
     @Shadow public static UUID gadgetUUID;
     @Shadow public static UUID templateUUID;
     @Shadow private int renderSlot;
+    @Shadow private EditBox nameField;
     @Unique private static final UUID siu$emptySlot = new UUID(0, 0);
     @Unique private UUID siu$seenGadget;
     @Unique private UUID siu$seenTemplate;
     @Unique private boolean siu$emptyPanel;
+
+    // Resizing rebuilds the field from the saved item. Keep the local draft on a
+    // previously hosted screen. A slot change still refreshes it in updateAsNeeded.
+    @WrapMethod(method = {"init", "m_7856_"}, remap = false, require = 1)
+    private void siu$keepDraft(Operation<Void> init) {
+        String draft = siu$seenTemplate == null ? null : nameField.getValue();
+        init.call();
+        if (draft != null) nameField.setValue(draft);
+    }
 
     // The publisher compares both slots with the last rendered manager. With two
     // managers open, that comparison otherwise erases unsaved edits every frame.

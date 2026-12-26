@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.direwolf20.buildinggadgets2.common.network.packets.PacketRequestCopyData;
 import com.direwolf20.buildinggadgets2.common.network.packets.PacketSendPasteBatches;
 import com.direwolf20.buildinggadgets2.common.network.packets.PacketUpdateTemplateManager;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -8,6 +9,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.LegacyContexts;
 import com.salts_inventory_update.compat.ResourceIds;
 import io.netty.buffer.Unpooled;
+import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -26,6 +28,16 @@ final class BuildingControls {
             try {
                 // Building Gadgets 2 1.0.8 uses one SimpleChannel for the editor and world actions.
                 switch (buffer.readVarInt()) {
+                    case 7 -> {
+                        // An uncached preview uses the same SimpleChannel as world actions.
+                        // Verify both keys against this manager before reading world data.
+                        if (buffer.readableBytes() != 32) return;
+                        var id = buffer.readUUID();
+                        var revision = buffer.readUUID();
+                        if (!matches(context.menu(), 0, id, revision) && !matches(context.menu(), 1, id, revision)) return;
+                        PacketRequestCopyData.handle(new PacketRequestCopyData(id, revision), () -> connection);
+                        return;
+                    }
                     case 11 -> {
                         var pos = buffer.readBlockPos();
                         int mode = buffer.readInt();
@@ -54,5 +66,13 @@ final class BuildingControls {
             }
             context.broadcastChanges();
         });
+    }
+
+    private static boolean matches(AbstractContainerMenu menu, int slot, UUID id, UUID revision) {
+        var stack = menu.getSlot(slot).getItem();
+        // GadgetNBT's getters create missing UUIDs. A read request must not mutate the stack.
+        var tag = stack.getTag();
+        return !stack.isEmpty() && tag != null && tag.hasUUID("uuid") && tag.hasUUID("copyuuid")
+                && id.equals(tag.getUUID("uuid")) && revision.equals(tag.getUUID("copyuuid"));
     }
 }
