@@ -33,6 +33,7 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             case "securitycraft:security_camera" -> new MachineTransfer(0, () -> items.apply("securitycraft:lens"));
             case "securitycraft:keycard_reader" -> new MachineTransfer(36, () -> items.apply("securitycraft:keycard_lv1"));
             case EquipmentFixture.CHEST -> new MachineTransfer(53, () -> Items.EMERALD);
+            case EquipmentFixture.TABLET -> new MachineTransfer(52, () -> Items.DIAMOND, 2, Effect.INSERT);
             case EquipmentFixture.TACKLE -> new MachineTransfer(0, () -> items.apply("aquaculture:iron_fishing_rod"));
             case "charginggadgets:charging_station" -> new MachineTransfer(0, () -> Items.COAL, 1, Effect.CHARGE);
             case "agritechevolved:basic_planter", "agritechevolved:advanced_planter",

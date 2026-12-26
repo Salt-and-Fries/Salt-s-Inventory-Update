@@ -4993,6 +4993,8 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (blockId.equals(EquipmentFixture.CHEST))
+            addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
         if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
                 MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
                 InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
@@ -21778,6 +21780,10 @@ public final class InWorldGameplayHarness {
                 if (SCENARIO.equals("forcecraft"))
                     ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(OwnedDeviceFixture.DISGUISE)) p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+                if (itemId.equals(EquipmentFixture.TABLET)) {
+                    var transfer = MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    p.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
+                }
                 if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
@@ -21822,6 +21828,13 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone() && ready.getAsBoolean(),
                 ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
+        if (itemId.equals(EquipmentFixture.TABLET)) {
+            add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+            add(label + "-bind", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> sessions().isEmpty() && EquipmentFixture.linked(mc.player,
+                    (net.minecraft.world.item.Item) registryValue("ITEM", itemId)), () -> mc.options.keyShift.setDown(false), 7);
+            add(label + "-stand", () -> {}, () -> !mc.player.isCrouching(), () -> {}, 6);
+        }
         if (itemId.equals(DynamicsFixture.PORTABLE)) {
             add("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
                     () -> true, () -> {}, 6);
@@ -21895,6 +21908,7 @@ public final class InWorldGameplayHarness {
             else if (label.startsWith("pnc-held-") || label.startsWith("ie-item-")) RouterProbe.layout(label, "machine");
             else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
             else if (label.equals("fish-held")) RouterProbe.layout(label, "gear");
+            else if (itemId.equals(EquipmentFixture.TABLET)) RouterProbe.layout(label, "storage");
             else if (label.equals("nv-sigil_holding")) {
                 RouterProbe.layout(label, "face");
                 check(label + "-cells", currentSession().menu().slots.size() == 41);
@@ -21910,6 +21924,7 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (itemId.equals(EquipmentFixture.TABLET)) machineControls(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
                         && serverMenu().slots.size() == 52),
@@ -22105,6 +22120,11 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
         if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
+        if (itemId.equals(EquipmentFixture.TABLET)) add(label + "-chest", () -> server(() ->
+                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && EquipmentFixture.stored(serverLevel(player()).getBlockEntity(origin),
+                        MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),

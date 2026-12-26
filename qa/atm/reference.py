@@ -1030,8 +1030,9 @@ def verify(plan, expected, output):
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "equipment":
-        required.update({label: client.equipment.SCREENS[block] for label, block in plan["blocks"].items()})
-        required.update({frame: client.equipment.SCREENS[plan["blocks"][owner]]
+        routes = client.equipment.routes(plan["minecraft"])
+        required.update({label: client.equipment.SCREENS[source] for label, source in routes.items()})
+        required.update({frame: client.equipment.SCREENS[routes[owner]]
                          for frame, owner in client.equipment.frames(plan["minecraft"]).items()})
     if plan["scenario"] == "agritech":
         required.update({label: client.agritech.screen(block) for label, block in plan["blocks"].items()})
@@ -1455,7 +1456,7 @@ def verify(plan, expected, output):
             if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("eq-"):
-            source = plan["blocks"][client.equipment.frames(plan["minecraft"]).get(label, label)]
+            source = client.equipment.routes(plan["minecraft"])[client.equipment.frames(plan["minecraft"]).get(label, label)]
             if (frame["block"], frame["menu"]) != (source, client.equipment.menu(source)):
                 raise RuntimeError("Unexpected equipment menu for " + label)
         if label.startswith("ate-"):

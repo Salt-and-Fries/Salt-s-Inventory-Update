@@ -3,6 +3,8 @@ package org.siu.fixture;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Check published block state and the rod's real accessory inventory. */
 public final class EquipmentFixture {
@@ -18,6 +20,22 @@ public final class EquipmentFixture {
         return menu.getSlot(0).hasItem() && menu.getSlot(1).isActive() && menu.getSlot(1).getItem().is(item)
                 && menu.getSlot(1).getItem().getCount() == 1 && player.getInventory().getItem(10).isEmpty()
                 && menu.getCarried().isEmpty();
+    }
+
+    public static boolean linked(Player player, Item tablet) {
+        var hand = player.getMainHandItem();
+        return hand.is(tablet) && !ItemStack.matches(hand, new ItemStack(tablet));
+    }
+
+    /** Compare against the physical chest, not the tablet menu's mirrored slots. */
+    public static boolean stored(BlockEntity chest, MachineTransfer transfer) {
+        try {
+            var storage = (net.minecraft.world.Container) chest.getClass().getMethod("getStorage").invoke(chest);
+            var stack = storage.getItem(transfer.slot());
+            return stack.is(transfer.item()) && stack.getCount() == transfer.count();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect linked chest", failure);
+        }
     }
 
     public static boolean configured(AbstractContainerMenu menu, boolean tank) {

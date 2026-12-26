@@ -64,17 +64,21 @@ SCREENS = {
 }
 
 
+def routes(version):
+    return {"eq-" + source.split(":")[1]: source for source in SCREENS
+            if source.split(":")[0] in VERSIONS[version]}
+
+
 def blocks(version):
-    return {"eq-" + block.split(":")[1]: block for block in SCREENS
-            if block.split(":")[0] in VERSIONS[version] and not block.endswith("_tablet")}
+    return {label: source for label, source in routes(version).items() if not source.endswith("_tablet")}
 
 
 def frames(version):
     result = {}
-    for label, block in blocks(version).items():
+    for label, block in routes(version).items():
         if not block.endswith("_tank"):
             result[label + "-active"] = label
-        if block.startswith("dimstorage:"):
+        if block.startswith("dimstorage:") and not block.endswith("_tablet"):
             result[label + "-settings"] = label
             result[label + "-changed"] = label
         if block.endswith(":tackle_box"):

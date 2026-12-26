@@ -20,6 +20,8 @@ final class DimWindowTest {
             assertEquals("toggle", view.exteriorSourceAt(180, 10).orElseThrow().regionId());
             assertTrue(view.exteriorSourceAt(178 + width, 50).isEmpty());
             if (width > 0) assertEquals("settings", view.exteriorSourceAt(177 + width, 50).orElseThrow().regionId());
+            assertTrue(view.exteriorSourceAt(177, 200).isEmpty());
+            assertEquals(width > 0 ? 2 : 0, view.regions().stream().filter(r -> !r.interactive() && r.exterior()).count());
         }
     }
 
@@ -32,5 +34,8 @@ final class DimWindowTest {
         assertTrue(controls.exterior());
         assertEquals(-80, controls.bounds().x());
         assertEquals(320, 215 + controls.bounds().y() + controls.bounds().height());
+        var corner = layout.placements(new DesktopWindowBounds(0, 219, 3, 3)).get(0);
+        assertEquals(new DesktopWindowBounds(-83, 102, 3, 3), corner.bounds());
+        assertTrue(layout.exteriorSourceAt(-81, 104).isEmpty());
     }
 }

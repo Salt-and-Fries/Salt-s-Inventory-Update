@@ -2833,6 +2833,32 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    /** The previous chest is now private. Link it through the item's crouch-use path. */
+    private void dimensionalTablet() {
+        String name = "eq-dimensional_tablet";
+        String id = EquipmentFixture.TABLET;
+        var transfer = MachineTransfer.forDevice(id, Client::item);
+        steps.add(new Step(name + "-prepare", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
+            p.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(id)), 7, () -> {}));
+        steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step(name + "-bind", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> EquipmentFixture.linked(mc.player, Client.item(id)),
+                7, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step(name + "-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step(name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu && mc.player.containerMenu.slots.size() == 90,
+                8, () -> capture(name, id)));
+        machineControls(name, id);
+        close(name, false);
+        steps.add(new Step(name + "-chest", () -> server(p -> require(
+                EquipmentFixture.stored(Client.level(p).getBlockEntity(origin), transfer), "Linked chest missing diamonds")),
+                () -> true, 5, () -> {}));
+    }
+
     private void machineControls(String name, String id) {
         if (name.equals("sc-laser_block")) {
             steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
@@ -5656,6 +5682,7 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                 () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
                         "Inscription name not retained")), () -> true, 5, () -> {}));

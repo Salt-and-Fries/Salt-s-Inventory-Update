@@ -442,12 +442,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-" + suffix for label in sushi.BLOCKS
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "equipment":
-        menus = set(equipment.blocks(mc))
+        menus = set(equipment.routes(mc))
         frames.update(equipment.frames(mc))
+        if "eq-dimensional_tablet" in menus:
+            frames.add("eq-dimensional_tablet")
+            required.update("eq-dimensional_tablet-" + suffix for suffix in (
+                "bind", "client-lock", "server-lock", "layout", "released", "stored"))
         required.add("eq-tackle_box-hook-server")
         required.update(label + "-" + suffix for label in menus if label != "eq-dimensional_tank"
                         for suffix in ("client", "server"))
-        required.update(label + "-" + suffix for label in menus if label.startswith("eq-dimensional_")
+        required.update(label + "-" + suffix for label in equipment.blocks(mc) if label.startswith("eq-dimensional_")
                         for suffix in ("replacement", "settings-server"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
