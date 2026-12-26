@@ -225,8 +225,6 @@ def selection(mc, scenario):
     elif scenario == "waystones":
         from . import waystones
         files = waystones.files(mc, "fabric")
-        if mc == "26.1.2":
-            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "fly":
         # Enchantment Industry requires an exact Dragons Plus release. Keep them
         # with their published parent on the two releases which have both.
@@ -408,6 +406,10 @@ def selection(mc, scenario):
         release, filename, digest = CONFIG_PORT[mc]
         files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
     provided = {"P7dR8mSH", *(f["project_id"] for f in files)}  # Loom supplies Fabric API.
+    # Balm 26.1.2.16 requires Fabric API >= 0.155.2. Use the same runtime
+    # for every consumer of the shared Balm pin, including Waystones.
+    if mc == "26.1.2" and "MBAkmtvl" in provided:
+        target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     for pin in files:
         for dep in pin.get("dependencies", []):
             if dep["dependency_type"] == "required" and dep["project_id"] not in provided:

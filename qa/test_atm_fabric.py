@@ -99,6 +99,8 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["scenario"], profile.split("-")[0])
                 self.assertEqual(data["runtime"]["fabric_loader"], expected["fabricloader"])
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
+                if mc == "26.1.2" and "balm" in expected:
+                    self.assertEqual(expected["fabric-api"], "0.155.3+26.1.2")
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
                 elif profile.startswith("fly-"):
