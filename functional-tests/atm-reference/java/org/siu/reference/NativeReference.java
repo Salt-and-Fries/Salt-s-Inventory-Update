@@ -4630,6 +4630,22 @@ final class NativeReference {
                 EquipmentFixture.configured(p.containerMenu, tank) && (!tank || EquipmentFixture.filled(p.containerMenu, p)),
                 "Storage settings or retained fluid incorrect")),
                 () -> true, 5, () -> {}));
+        if (tank) for (int channel : new int[]{42, 1}) {
+            var step = name + "-channel-" + channel;
+            steps.add(new Step(step + "-edit", () -> {
+                previous.set(mc.player.containerMenu.containerId);
+                var owner = containerScreen();
+                Client.click(owner, 214, 105);
+                EquipmentFixture.typeChannel(owner, owner, plan.minecraft, channel);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step(step, () -> Client.click(containerScreen(), 214, 127),
+                    () -> mc.player.containerMenu != mc.player.inventoryMenu && mc.player.containerMenu.containerId != previous.get()
+                            && EquipmentFixture.channel(mc.player.containerMenu, mc.player, plan.minecraft, channel),
+                    10, () -> capture(step, id)));
+            steps.add(new Step(step + "-verify", () -> server(p -> require(
+                    EquipmentFixture.channel(p.containerMenu, p, plan.minecraft, channel), "Wrong retained water on " + channel)),
+                    () -> pending.isDone(), 6, () -> {}));
+        }
     }
 
     /** The previous chest is now private. Link it through the item's crouch-use path. */
@@ -5198,7 +5214,8 @@ final class NativeReference {
                 () -> Client.screen(mc) == original.get() && ClassicPipeFixture.ascending(mc.player.containerMenu)
                         && ClassicPipeFixture.listed(mc.player.containerMenu, 17),
                 7, () -> capture("classic-request-return", id)));
-        steps.add(new Step("classic-request-one", () -> Client.click(containerScreen(), 16, 44, 1),
+        steps.add(new Step("classic-request-one", () -> Client.click(containerScreen(), 16, 44,
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
                 () -> ClassicPipeFixture.listed(mc.player.containerMenu, 16), 14, () -> {
             capture("classic-request-one", id);
             server(p -> require(ClassicPipeFixture.stock(Client.level(p), origin, 16), "Expected one ingot extracted"));
@@ -5221,7 +5238,8 @@ final class NativeReference {
         steps.add(new Step("classic-request-search", () -> ClassicPipeFixture.findCarpet(containerScreen(), classic),
                 () -> ClassicPipeFixture.carpet(mc.player.containerMenu, 4),
                 7, () -> capture("classic-request-search", id)));
-        steps.add(new Step("classic-request-filtered", () -> Client.click(containerScreen(), 16, 44, 1),
+        steps.add(new Step("classic-request-filtered", () -> Client.click(containerScreen(), 16, 44,
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
                 () -> ClassicPipeFixture.carpet(mc.player.containerMenu, 3), 14, () -> {
             capture("classic-request-filtered", id);
             server(p -> require(ClassicPipeFixture.withdrawn(Client.level(p), origin), "Wrong filtered stock"));
@@ -8159,7 +8177,8 @@ final class NativeReference {
             java.util.function.Supplier<net.minecraft.world.item.Item> shard = () -> Client.item(McJtyFixture.SHARD);
             steps.add(new Step("rf-infuser-pickup", () -> Client.click(containerScreen(), 18, 78),
                     () -> mc.player.containerMenu.getCarried().getCount() == 9, 6, () -> {}));
-            steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32, 1),
+            steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32,
+                    com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
                     () -> mc.player.containerMenu.getCarried().getCount() == 8
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
             steps.add(new Step("rf-infuser-split-server", () -> server(p -> require(
