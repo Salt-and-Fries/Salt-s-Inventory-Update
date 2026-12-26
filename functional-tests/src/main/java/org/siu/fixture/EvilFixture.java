@@ -6,7 +6,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -16,12 +19,129 @@ public final class EvilFixture {
     public static final String CRAFTER = "evilcraft:exalted_crafter_wooden";
     private EvilFixture() {}
 
+    /** The shipped dark power gem recipe takes 250 mB over 200 ticks on all six releases. */
+    public static final String INFUSER = "evil-blood_infuser";
+
+    public enum Infusion {
+        UPGRADE("upgrade", 9, 3, "evilcraft:promise_tier_1", true),
+        FILL("fill", 10, 0, "evilcraft:bucket_blood", true),
+        WORK("work", 11, 1, "evilcraft:dark_gem", true),
+        OUTPUT("output", 11, 2, "evilcraft:dark_power_gem", false),
+        BUCKET("bucket", 10, 0, "minecraft:bucket", false),
+        REMOVE("remove", 9, 3, "evilcraft:promise_tier_1", false);
+
+        public final String label, id;
+        public final int playerSlot, slot;
+        public final boolean insert;
+
+        Infusion(String label, int playerSlot, int slot, String id, boolean insert) {
+            this.label = "evil-infuse-" + label;
+            this.playerSlot = playerSlot;
+            this.slot = slot;
+            this.id = id;
+            this.insert = insert;
+        }
+
+        public static void supply(ServerPlayer player, AbstractContainerMenu menu, Function<String, Item> items) {
+            for (var step : values()) if (step.insert)
+                player.getInventory().setItem(step.playerSlot, new ItemStack(items.apply(step.id)));
+            player.inventoryMenu.broadcastFullState();
+            menu.broadcastChanges();
+        }
+
+        public static boolean stocked(Player player, Function<String, Item> items) {
+            for (var step : values()) if (step.insert && !player.getInventory().getItem(step.playerSlot).is(items.apply(step.id)))
+                return false;
+            return true;
+        }
+
+        public boolean changed(Player player, AbstractContainerMenu menu, Item item) {
+            if (!insert) return !menu.getSlot(slot).hasItem() && player.getInventory().getItem(playerSlot).is(item)
+                && (this != REMOVE || !enabled(menu));
+            if (!player.getInventory().getItem(playerSlot).isEmpty()) return false;
+            return switch (this) {
+                case UPGRADE -> menu.getSlot(slot).getItem().is(item) && enabled(menu);
+                case FILL -> menu.getSlot(slot).getItem().is(Items.BUCKET) && amount(menu) == 1000;
+                case WORK -> menu.getSlot(slot).getItem().is(item) && progressing(menu);
+                default -> throw new IllegalStateException(name());
+            };
+        }
+
+        public static boolean finished(AbstractContainerMenu menu, Item gem) {
+            return menu.getSlot(2).getItem().is(gem) && !menu.getSlot(1).hasItem() && amount(menu) == 750;
+        }
+
+        public static boolean balanced(ServerPlayer player, BlockPos pos, AbstractContainerMenu menu,
+                                       Function<String, Item> items) {
+            var inventory = player.getInventory();
+            for (var step : values()) if (!step.insert) {
+                var stack = inventory.getItem(step.playerSlot);
+                if (!stack.is(items.apply(step.id)) || stack.getCount() != 1) return false;
+            }
+            for (int i = 0; i < 7; i++) if (menu.getSlot(i).hasItem()) return false;
+            try {
+                var machine = player.level().getBlockEntity(pos);
+                var tank = machine.getClass().getMethod("getTank").invoke(machine);
+                return (int) tank.getClass().getMethod("getFluidAmount").invoke(tank) == 750
+                    && !enabled(menu) && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing server infuser tank", failure);
+            }
+        }
+
+        private static boolean enabled(AbstractContainerMenu menu) {
+            try {
+                return (boolean) menu.getClass().getMethod("isUpgradeSlotEnabled", int.class).invoke(menu, 1);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing upgrade rail", failure);
+            }
+        }
+
+        private static int amount(AbstractContainerMenu menu) {
+            try {
+                var fluid = menu.getClass().getMethod("getFluidStack").invoke(menu);
+                return (int) fluid.getClass().getMethod("getAmount").invoke(fluid);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing synchronized fluid gauge", failure);
+            }
+        }
+
+        private static boolean progressing(AbstractContainerMenu menu) {
+            try {
+                int total = (int) menu.getClass().getMethod("getMaxProgress", int.class).invoke(menu, 0);
+                int tick = (int) menu.getClass().getMethod("getProgress", int.class).invoke(menu, 0);
+                return total > 0 && tick >= total / 4 && tick < total;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing synchronized work progress", failure);
+            }
+        }
+    }
+
     public static boolean returnToCrafter(AbstractContainerMenu menu) {
         try {
             return (boolean) menu.getClass().getMethod("isReturnToInnerInventory").invoke(menu);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read return setting", failure);
         }
+    }
+
+    public static boolean split(AbstractContainerMenu menu, int first) {
+        var a = menu.getSlot(0).getItem();
+        var b = menu.getSlot(1).getItem();
+        return a.is(Items.OAK_PLANKS) && a.getCount() == first
+            && b.is(Items.OAK_PLANKS) && b.getCount() == 4 - first;
+    }
+
+    public static boolean cleared(Player player, AbstractContainerMenu menu) {
+        if (!returnToCrafter(menu) || !menu.getCarried().isEmpty()
+                || player.getInventory().countItem(Items.OAK_PLANKS) != 0) return false;
+        for (int i = 0; i < 10; i++) if (menu.getSlot(i).hasItem()) return false;
+        int stored = 0;
+        for (int i = 10; i < 37; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (stack.is(Items.OAK_PLANKS)) stored += stack.getCount();
+        }
+        return stored == 4;
     }
 
     public static boolean crafted(ServerPlayer player, AbstractContainerMenu menu, boolean original) {

@@ -5140,6 +5140,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
             }
         }
+        if (label.equals(EvilFixture.INFUSER)) evilInfusion();
         if (label.startsWith("idnet-")) {
             for (var page : DynamicsFixture.pages(label))
                 machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
@@ -8020,6 +8021,33 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void evilInfusion() {
+        addTankInventory(EvilFixture.INFUSER);
+        java.util.function.Function<String, net.minecraft.world.item.Item> items =
+            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        add("evil-infuse-stock", () -> server(() -> {
+            EvilFixture.Infusion.supply(player(), serverMenu(), items);
+            return true;
+        }), () -> taskDone() && EvilFixture.Infusion.stocked(mc.player, items), () -> {}, 6);
+        for (var step : EvilFixture.Infusion.values()) {
+            if (step == EvilFixture.Infusion.OUTPUT) add("evil-infuse-done", () -> {},
+                () -> EvilFixture.Infusion.finished(currentSession().menu(), items.apply(step.id)),
+                () -> capture("evil-infuse-done"), 22);
+            add(step.label + "-take", () -> {
+                if (step.insert) pickPlayer(step.playerSlot);
+                else clickSlot(step.slot, left());
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(step.label, () -> {
+                if (step.insert) clickSlot(step.slot, left());
+                else pickPlayer(step.playerSlot);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && step.changed(mc.player, currentSession().menu(), items.apply(step.id)),
+                () -> { if (step.insert) capture(step.label); }, 12);
+        }
+        add("evil-infuse-check", () -> server(() -> EvilFixture.Infusion.balanced(player(), origin, serverMenu(), items)),
+            InWorldGameplayHarness::taskDone, () -> check("evil-infuse-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
     private static void evilCrafting() {
         var original = new boolean[1];
         add("evil-toggle", () -> {
@@ -8029,6 +8057,20 @@ public final class InWorldGameplayHarness {
         cyclopsRecipe(CyclopsRecipe.CRAFTER);
         add("evil-check", () -> server(() -> EvilFixture.crafted(player(), serverMenu(), original[0])),
                 InWorldGameplayHarness::taskDone, () -> check("evil-result-server", Boolean.TRUE.equals(task.join())), 4);
+        add("evil-pick-planks", () -> pickPlayer(9),
+                () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("evil-split", () -> clickSlot(0, right()),
+                () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("evil-distribute", () -> clickSlot(1, left()),
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && EvilFixture.split(currentSession().menu(), 1), () -> {}, 6);
+        add("evil-balance", () -> clickProjected(new DesktopWindowBounds(108, 63, 2, 2), -1),
+                () -> EvilFixture.split(currentSession().menu(), 2), () -> capture("evil-balance"), 6);
+        add("evil-return", () -> clickProjected(new DesktopWindowBounds(93, 63, 2, 2), -1),
+                () -> EvilFixture.cleared(mc.player, currentSession().menu()), () -> capture("evil-return"), 6);
+        add("evil-return-check", () -> server(() -> EvilFixture.cleared(player(), serverMenu())
+                        && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("evil-return-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void cyclopsRecipe(CyclopsRecipe grid) {

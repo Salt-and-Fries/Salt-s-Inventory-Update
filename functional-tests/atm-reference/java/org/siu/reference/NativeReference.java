@@ -3471,6 +3471,28 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void evilInfusion(String id) {
+        steps.add(new Step("evil-infuse-stock", () -> server(p ->
+            EvilFixture.Infusion.supply(p, p.containerMenu, Client::item)),
+            () -> EvilFixture.Infusion.stocked(mc.player, Client::item), 6, () -> {}));
+        for (var step : EvilFixture.Infusion.values()) {
+            if (step == EvilFixture.Infusion.OUTPUT) steps.add(new Step("evil-infuse-done", () -> {},
+                () -> EvilFixture.Infusion.finished(mc.player.containerMenu, Client.item(step.id)),
+                22, () -> capture("evil-infuse-done", id)));
+            steps.add(new Step(step.label + "-take", () -> Client.click(containerScreen(),
+                    step.insert ? playerSource(step.playerSlot) : mc.player.containerMenu.getSlot(step.slot)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(step.id)), 6, () -> {}));
+            steps.add(new Step(step.label, () -> Client.click(containerScreen(),
+                    step.insert ? mc.player.containerMenu.getSlot(step.slot) : playerSource(step.playerSlot)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && step.changed(mc.player, mc.player.containerMenu, Client.item(step.id)), 12,
+                () -> { if (step.insert) capture(step.label, id); }));
+        }
+        steps.add(new Step("evil-infuse-check", () -> server(p ->
+            require(EvilFixture.Infusion.balanced(p, origin, p.containerMenu, Client::item), "Infusion contents changed")),
+            () -> true, 6, () -> {}));
+    }
+
     private void evilCrafting(String id) {
         var original = new boolean[1];
         steps.add(new Step("evil-toggle", () -> {
@@ -3480,6 +3502,21 @@ final class NativeReference {
         cyclopsRecipe(id, CyclopsRecipe.CRAFTER);
         steps.add(new Step("evil-result-server", () -> server(p -> require(EvilFixture.crafted(p, p.containerMenu,
                 original[0]), "Crafter did not retain state and produce four planks")), () -> true, 4, () -> {}));
+        steps.add(new Step("evil-pick-planks", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> CyclopsRecipe.planks(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step("evil-split", () -> {
+            var slot = mc.player.containerMenu.getSlot(0);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, plan.minecraft.equals("26.3") ? 3 : 1);
+        }, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
+        steps.add(new Step("evil-distribute", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && EvilFixture.split(mc.player.containerMenu, 1),
+                6, () -> {}));
+        steps.add(new Step("evil-balance", () -> Client.click(containerScreen(), 109, 64),
+                () -> EvilFixture.split(mc.player.containerMenu, 2), 6, () -> capture("evil-balance", id)));
+        steps.add(new Step("evil-return", () -> Client.click(containerScreen(), 94, 64),
+                () -> EvilFixture.cleared(mc.player, mc.player.containerMenu), 6, () -> capture("evil-return", id)));
+        steps.add(new Step("evil-return-check", () -> server(p -> require(EvilFixture.cleared(p, p.containerMenu),
+                "Crafter did not return four planks to its own storage")), () -> true, 5, () -> {}));
     }
 
     private void cyclopsRecipe(String id, CyclopsRecipe grid) {
@@ -6531,6 +6568,7 @@ final class NativeReference {
                         () -> true, 4, () -> {}));
             }
         }
+        if (name.equals(EvilFixture.INFUSER)) evilInfusion(id);
         if (name.startsWith("idnet-")) {
             for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
             if (name.equals("idnet-jobs")) {

@@ -873,6 +873,7 @@ def verify(plan, expected, output):
         item_screens.update(dict.fromkeys(client.evil.ITEMS.values(), client.evil.PACKAGE))
         required.update(dict.fromkeys(client.evil.PAGES, client.evil.PACKAGE))
         required.update(dict.fromkeys(client.evil.CRAFTING, client.evil.PACKAGE))
+        required.update(dict.fromkeys(client.evil.INFUSION, client.evil.PACKAGE + "BloodInfuser"))
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
         required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
@@ -1736,7 +1737,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "automation":
             expected_item_menu = client.automation.menu(label)
         if plan["scenario"] == "evil" and label.startswith("evil-"):
-            source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING)[label]
+            source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING | client.evil.INFUSION)[label]
             if source in client.evil.ITEMS.values():
                 item = source
             expected_item_menu = client.evil.menu(source)
