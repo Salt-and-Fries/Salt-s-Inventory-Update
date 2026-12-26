@@ -11,10 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Both upstream loaders bypass ServerPlayer.openMenu for extended opening data.
- * Preserve the original provider and writer rather than reconstructing a menu. */
+/** Fabric's Porting Lib has its own extended opener. Core owns Forge's NetworkHooks. */
 @Pseudo
-@Mixin(targets={"io.github.fabricators_of_create.porting_lib.util.NetworkHooks","net.minecraftforge.network.NetworkHooks"},remap=false)
+@Mixin(targets="io.github.fabricators_of_create.porting_lib.util.NetworkHooks",remap=false)
 public abstract class CreateOpeningMixin {
     @Inject(method={
         "openScreen(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;Ljava/util/function/Consumer;)V",

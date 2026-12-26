@@ -13,10 +13,17 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
-/** Only adopts non-API menus after Forge constructs them and writes its opening data. */
+/** Owns Forge's extended opener, including API handlers and automatic windows. */
 @Pseudo
 @Mixin(targets = "net.minecraftforge.network.NetworkHooks", remap = false)
 public abstract class ForgeAutomaticMenuOpenMixin {
+    @Inject(method = "openScreen(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;Ljava/util/function/Consumer;)V",
+        at = @At("HEAD"), cancellable = true)
+    private static void salts_inventory_update$replaceMenu(ServerPlayer player, MenuProvider provider,
+            Consumer<FriendlyByteBuf> writer, CallbackInfo ci) {
+        if (DesktopContainerSessions.captureForgeReplacement(player, provider, writer)) ci.cancel();
+    }
+
     @Inject(method = "openScreen(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/MenuProvider;Ljava/util/function/Consumer;)V",
         at = @At(value = "INVOKE_ASSIGN", target = "Lnet/minecraft/world/MenuProvider;createMenu(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/inventory/AbstractContainerMenu;", remap = true),
         cancellable = true, locals = LocalCapture.CAPTURE_FAILHARD, require = 0)
@@ -27,7 +34,7 @@ public abstract class ForgeAutomaticMenuOpenMixin {
         // Forge has already copied extra into output, advancing its reader index.
         // Keep the complete written payload, including block positions and state.
         byte[] data = new byte[extra.writerIndex()]; extra.getBytes(0, data);
-        if (DesktopContainerSessions.captureConstructedAutomaticMenu(player, provider, menu, data)) {
+        if (DesktopContainerSessions.captureConstructedForgeMenu(player, provider, menu, data)) {
             extra.release(); output.release();
             ci.cancel();
         }

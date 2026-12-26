@@ -66,6 +66,8 @@ The fixture places Courtyard with the publisher's API, activates it on the serve
 
 The next interaction uses Shift and the destination block to reach the editor. Compare `waystones-editor.png` on both sides. On 1.20.1 the player places and uses a Warp Plate. Compare `waystones-plate.png` and `waystones-attuned.png` to check the initial recipe and its resulting shard. Later versions use Manage Modifiers to open the five sockets. Compare `waystones-modifiers.png` with the original. Check `waystones-insert.png` in either case for an item placed from the separate inventory. A server read verifies the diamond in the socket and exactly one diamond after the return transfer. The SIU path reopens the editor, types Atrium, confirms with Enter and checks the updated name on the client and server.
 
+For a native editor to desktop handoff, both sides must receive the original three cursor ingots exactly once, with the held stack cleared and the player inventory bound. On 1.20.1 the editor has no Manage Modifiers control. The server opens a barrel, then repeats the test through Balm's real Warp Plate provider. Check the `waystones-barrel-*` and `waystones-balm-*` stages on that release. Forge also exercises a nonempty desktop cursor and an occupied crafting slot during a regular Warp Plate open in `waystones-shared-*`. Later versions perform the native cursor check through the normal Manage Modifiers button.
+
 ## Creative reference limitation in ATM11 1.0.0
 
 The [unmodified reference run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51165849557)

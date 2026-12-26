@@ -186,8 +186,6 @@ public final class DesktopContainerSessions {
     private static final ThreadLocal<AbstractContainerMenu> CURSOR_MUTATION_MENU = new ThreadLocal<>();
     private static final ThreadLocal<SessionTransition> ACTIVE_TRANSITION = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> AUTOMATIC_NATIVE_REOPEN = new ThreadLocal<>();
-    private record ConstructedAutomaticMenu(MenuProvider provider, AbstractContainerMenu menu) { }
-    private static final ThreadLocal<ConstructedAutomaticMenu> CONSTRUCTED_AUTOMATIC_MENU = new ThreadLocal<>();
     private static int shouldCaptureProbeLogs;
 
     private DesktopContainerSessions() {
@@ -603,40 +601,60 @@ public final class DesktopContainerSessions {
     }
 
     public static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider) {
-        return openMenuSession(player, provider, null, true, true, true);
+        return openMenuSession(player, provider, null, true, true, true, null);
     }
 
-    /** Adopts Forge's already-created native menu. API menus stay on their original opening path. */
-    public static boolean captureConstructedAutomaticMenu(ServerPlayer player, MenuProvider provider,
-                                                          AbstractContainerMenu menu, byte[] data) {
-        if (!shouldCapture(player) || !automaticNative(player, menu) || !isDesktopSupportedMenu(player, menu)) return false;
-        ((com.salts_inventory_update.mixin.accessor.AbstractContainerMenuAccessor)menu)
-            .salts_inventory_update$setContainerId(nextSessionId(player));
-        ConstructedAutomaticMenu previous = CONSTRUCTED_AUTOMATIC_MENU.get();
-        ConstructedAutomaticMenu pending = new ConstructedAutomaticMenu(provider, menu);
-        CONSTRUCTED_AUTOMATIC_MENU.set(pending);
-        try {
-            OptionalInt result = openMenuSession(player, provider, buffer -> buffer.writeBytes(data));
-            if (result != null && result.isPresent()) {
-                Session opened = existingSessions(player).sessions.get(result.getAsInt());
-                if (opened != null) opened.nativeLoaderEvents = true;
-                com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.notifyNativeOpened(player, menu);
-            }
-            return result != null;
-        } finally {
-            boolean unused = CONSTRUCTED_AUTOMATIC_MENU.get() == pending;
-            if (previous == null) CONSTRUCTED_AUTOMATIC_MENU.remove(); else CONSTRUCTED_AUTOMATIC_MENU.set(previous);
-            if (unused) SessionCleanup.discardUnopened(player, menu, false);
+    /** Forge normally removes the bound menu without notifying the client. A desktop
+     * replacement needs a close packet, and a bound desktop callback must not be removed. */
+    public static boolean captureForgeReplacement(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> writer) {
+        boolean transition = hasActiveSessionTransition(player);
+        // doCloseContainer also empties the inventory's shared cursor and crafting grid.
+        if (!transition && player.containerMenu == player.inventoryMenu
+                && player.inventoryMenu.getCarried().isEmpty() && player.inventoryMenu.getCraftSlots().isEmpty()) return false;
+        if (!shouldCapture(player)) return false;
+        OptionalInt result = openWithWriter(player, provider, writer, true, null);
+        if (result == null) return transition;
+        notifyForgeOpened(player, result);
+        return true;
+    }
+
+    /** For ordinary opens adopt Forge's actual menu and payload. Leave unsupported
+     * menus with their original IDs, contents and lifecycle so Forge can finish opening. */
+    public static boolean captureConstructedForgeMenu(ServerPlayer player, MenuProvider provider,
+                                                      AbstractContainerMenu menu, byte[] data) {
+        if (OPENING_DATA_WRITER.get() != null || !isDesktopSupportedMenu(player, menu)) return false;
+        int originalId = menu.containerId;
+        var accessor = (com.salts_inventory_update.mixin.accessor.AbstractContainerMenuAccessor) menu;
+        accessor.salts_inventory_update$setContainerId(nextSessionId(player));
+        OptionalInt result = openWithWriter(player, provider, buffer -> buffer.writeBytes(data), false, menu);
+        if (result == null) {
+            accessor.salts_inventory_update$setContainerId(originalId);
+            return false;
         }
+        notifyForgeOpened(player, result);
+        return true;
+    }
+
+    private static void notifyForgeOpened(ServerPlayer player, OptionalInt result) {
+        if (result.isEmpty()) return;
+        Session opened = existingSessions(player).sessions.get(result.getAsInt());
+        if (opened == null) return;
+        opened.nativeLoaderEvents = true;
+        com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.notifyNativeOpened(player, opened.menu);
     }
 
     public static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, Consumer<FriendlyByteBuf> openingDataWriter) {
+        return openWithWriter(player, provider, openingDataWriter, false, null);
+    }
+
+    private static @Nullable OptionalInt openWithWriter(ServerPlayer player, MenuProvider provider,
+            Consumer<FriendlyByteBuf> openingDataWriter, boolean nativeInvocation, @Nullable AbstractContainerMenu constructed) {
         if (OPENING_DATA_WRITER.get() != null) {
             return null;
         }
         OPENING_DATA_WRITER.set(openingDataWriter);
         try {
-            return openMenuSession(player, provider, null, true, true, false);
+            return openMenuSession(player, provider, null, true, true, nativeInvocation, constructed);
         } finally {
             OPENING_DATA_WRITER.remove();
         }
@@ -719,16 +737,18 @@ public final class DesktopContainerSessions {
         }
     }
 
-    private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey, boolean toggleExisting, boolean visibleToClient, boolean nativeInvocation) {
+    private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey,
+            boolean toggleExisting, boolean visibleToClient, boolean nativeInvocation, @Nullable AbstractContainerMenu constructed) {
         if (provider == null) {
+            if (constructed != null) SessionCleanup.discardUnopened(player, constructed, false);
             DesktopDebug.warn("server capture skipped player={} reason=null-provider", player.getName().getString());
             return OptionalInt.empty();
         }
 
         PlayerSessions sessions = existingSessions(player);
-        if (sessions != null && sessions.closingAll) return OptionalInt.empty();
-        if (sessions == null || !sessions.canOpenSessions()) {
-            PENDING_USE_TARGETS.remove(player.connection);
+        if (sessions == null || sessions.closingAll || !sessions.canOpenSessions()) {
+            if (sessions == null || !sessions.closingAll) PENDING_USE_TARGETS.remove(player.connection);
+            if (constructed != null) SessionCleanup.discardUnopened(player, constructed, false);
             return OptionalInt.empty();
         }
         SessionTransition transition = ACTIVE_TRANSITION.get();
@@ -746,21 +766,19 @@ public final class DesktopContainerSessions {
         }
 
         if (toggleExisting && sessions.closeBySourceKey(player, sourceKey, true)) {
+            if (constructed != null) SessionCleanup.discardUnopened(player, constructed, false);
             DesktopDebug.log("server toggle close player={} source={} title={}", player.getName().getString(), sourceKey, provider.getDisplayName().getString());
             return OptionalInt.empty();
         }
 
-        ConstructedAutomaticMenu pending = CONSTRUCTED_AUTOMATIC_MENU.get();
-        AbstractContainerMenu constructed = pending != null && pending.provider() == provider ? pending.menu() : null;
         AbstractContainerMenu menu = constructed == null
             ? provider.createMenu(nextSessionId(player), player.getInventory(), player) : constructed;
-        if (constructed != null) CONSTRUCTED_AUTOMATIC_MENU.remove();
         if (menu == null) {
             DesktopDebug.warn("server capture skipped player={} title={} reason=null-menu", player.getName().getString(), provider.getDisplayName().getString());
             return OptionalInt.empty();
         }
 
-        if (!isDesktopSupportedMenu(player, menu)) {
+        if (constructed == null && !isDesktopSupportedMenu(player, menu)) {
             ResourceLocation menuKey = GameRegistries.MENU.getKey(menu.getType());
             DesktopDebug.log(
                 "server capture skipped player={} title={} menu={} menuType={} source={} reason=unsupported-menu-vanilla-fallback",
@@ -803,13 +821,13 @@ public final class DesktopContainerSessions {
                 com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
                 String.valueOf(menu.getType()), "opening-data", "Opening data writer failed; using normal UI", failure);
             com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(menu);
-            menu.removed(player);
+            if (constructed == null) menu.removed(player);
             return null;
         }
         if (dataRequired
             && (openingData.length == 0 || !ServerPlayNetworking.canSend(player, DesktopMenuOpenDataPayload.TYPE))) {
             com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(menu);
-            menu.removed(player);
+            if (constructed == null) menu.removed(player);
             return null;
         }
         String itemSource = com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindOpeningItem(player, menu);
@@ -3849,7 +3867,7 @@ public final class DesktopContainerSessions {
             }
 
             DesktopDebug.log("server linked open player={} source={} title={}", player.getName().getString(), sourceKey, provider.getDisplayName().getString());
-            openMenuSession(player, provider, sourceKey, false, true, false);
+            openMenuSession(player, provider, sourceKey, false, true, false, null);
         }
     }
 

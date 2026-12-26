@@ -9,7 +9,6 @@
     "BackpackContextItemAccessor",
     "SettingsContainerSynchronizerMixin",
     "StorageContainerSynchronizerMixin",
-    "ServerPlayerOpeningDataMixin",
     "SophisticatedStorageOpenersMixin",
     "ServerGamePacketListenerItemLockMixin",
     "PacketHandlerLegacyMixin",
