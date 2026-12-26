@@ -78,15 +78,20 @@ class ClientPreparation(unittest.TestCase):
                     self.assertEqual("mezz_config" in expected, bool(catalogs))
 
     def test_advancement_tab_shares_character_with_both_pack_panels(self):
-        for mc, files in (("1.21.1", (5850587, 9153039, 9806453, 9006294)),
-                          ("26.1.2", (8569736, 8502256, 10293228, 9076588))):
+        for mc, files, versions in (
+                ("1.21.1", (5850587, 9153039, 9806453, 9006294),
+                 {"neoforge": "21.1.268", "betteradvancements": "0.4.3.21", "curios": "9.6.1",
+                  "apothic_attributes": "2.11.0", "placebo": "9.9.4"}),
+                ("26.1.2", (8569736, 8502256, 10293228, 9076588),
+                 {"neoforge": "26.1.2.130", "betteradvancements": "0.6.0.76", "curios": "15.0.1",
+                  "apothic_attributes": "3.1.0", "placebo": "10.0.2"})):
             for original in (True, False):
                 with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
                       patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
                       patch.object(client, "EVIDENCE", Path(root))):
                     _, _, expected = client.prepare(f"advancements-{mc}", Path(root), reference=original)
                     self.assertCountEqual([call.args[0]["file"] for call in download.call_args_list], files)
-                    self.assertEqual(set(expected), {"betteradvancements", "curios", "apothic_attributes", "placebo"})
+                    self.assertEqual(expected, versions)
                     config = Path(root) / "game/config/betteradvancements-client.toml"
                     self.assertEqual(config.read_text(encoding="utf-8"), "addInventoryButton = true\n")
 
