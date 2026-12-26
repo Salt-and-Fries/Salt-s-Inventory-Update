@@ -2724,9 +2724,11 @@ public final class DesktopContainerSessions {
         DesktopCustomPayload payload, com.salts_inventory_update.api.server.desktop.DesktopStorageAction storageAction) {
         if (!player.isAlive() || player.isSpectator() || !sessions.controlRate.tryConsume(System.nanoTime())) return;
         var menu = session == null ? player.inventoryMenu : session.menu;
-        boolean carrying = !player.inventoryMenu.getCarried().isEmpty();
-        if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()
-                || session != null && (!menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu))) return;
+        var cursor = player.inventoryMenu.getCarried();
+        boolean carrying = !cursor.isEmpty();
+        if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()) return;
+        // In 1.20.1 setSharedCarried mirrors the player cursor in every open menu.
+        if (session != null && (!ItemStack.matches(cursor, menu.getCarried()) || !DesktopSortSlots.isStorage(menu))) return;
         var request = storageAction.resolve(player, menu, payload.data());
         if (request == null || carrying != (request instanceof com.salts_inventory_update.api.server.desktop.DesktopStorageAction.DropMatching)) return;
         var slots = inventorySortSlots(player, menu, session == null);
