@@ -24,7 +24,9 @@ public final class DesktopProtocol {
     public static final int MAX_MENU_DATA_VALUES = 4_096;
     public static final int MAX_MOUNT_COLUMNS = 5;
     public static final int MAX_FORCED_MENU_IDS = 256;
-    public static final int MAX_SUPPORTED_MENU_IDS = 1024;
+    // ATM10 8.8 advertises 1,112 distinct menus with Compatibility installed.
+    // Bound all three declarations before allocation, independently of forced overrides.
+    public static final int MAX_SUPPORTED_MENU_IDS = 2_048;
     public static final int MAX_IDENTIFIER_LENGTH = 256;
 
     public static final int MAX_RECIPE_SLOTS = 128;
