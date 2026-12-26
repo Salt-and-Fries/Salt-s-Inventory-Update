@@ -37,6 +37,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
+                        || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
                 continue;
@@ -46,6 +47,7 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
                 observation = compareShortMachine(a, b);
@@ -226,6 +228,41 @@ class FrameReview {
             }
         }
         return new Shift(best, dx, dy);
+    }
+
+    // Native GUI coordinates for each Ad Astra body, between the title and the
+    // player inventory. Measure the entire group under a single translation.
+    static String compareAstra(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ad Astra requires the hosted scale-2 capture");
+        if (label.equals("ada-planets") || label.startsWith("ada-page-")) return "native planet navigation";
+        if (label.equals("ada-radio") || label.equals("ada-volume")) return "native radio controls";
+        if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 104, 0, 0) + "/12896";
+        record Body(int x, int y, int width, int height) {}
+        var body = switch (label) {
+            case "ada-coal_generator", "ada-redstone", "ada-gear", "ada-face", "ada-reset" -> new Body(239, 146, 162, 79);
+            case "ada-compressor", "ada-etrionic_blast_furnace" -> new Body(235, 140, 170, 86);
+            case "ada-nasa_workbench", "gis-automation_nasa_workbench", "ada-preview", "ada-crafted" -> new Body(238, 129, 163, 114);
+            case "ada-fuel_refinery", "ada-cryo_freezer", "ada-oxygen_loader" -> new Body(238, 149, 163, 74);
+            case "ada-water_pump" -> new Body(238, 145, 163, 81);
+            case "ada-solar_panel" -> new Body(238, 167, 163, 79);
+            case "ada-oxygen_distributor" -> new Body(238, 180, 163, 73);
+            case "ada-gravity_normalizer", "ada-gravity" -> new Body(235, 133, 170, 102);
+            case "ada-rocket", "ada-lander" -> new Body(230, 154, 163, 64);
+            case "ada-rover" -> new Body(230, 150, 163, 71);
+            case "gis-fuel_loader", "gis-supplied" -> new Body(239, 150, 162, 68);
+            case "gis-gravity_normalizer", "gis-length" -> new Body(239, 143, 162, 86);
+            case "gis-rocket_sensor", "gis-invert", "gis-gear" -> new Body(239, 151, 162, 158);
+            default -> throw new IOException("Missing Ad Astra comparison bounds for " + label);
+        };
+        int x = body.x * 2, y = body.y * 2, w = body.width * 2, h = body.height * 2;
+        // The supply probes explicitly move the machine to GUI x=36 beside the player tray.
+        int offset = switch (label) {
+            case "ada-preview", "ada-crafted", "gis-supplied" -> (36 + 7) * 2 - x;
+            default -> 0;
+        };
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x + offset, y, w, h, -24);
+        return "apparatus=" + shift.pixels + "/" + w * h + " shift (" + (offset + shift.dx) + " " + shift.dy + ")";
     }
 
     static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {

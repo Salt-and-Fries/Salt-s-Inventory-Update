@@ -144,8 +144,10 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
+import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
 import org.siu.fixture.AstraMachine;
+import org.siu.fixture.AstraSuit;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -3967,6 +3969,27 @@ public final class InWorldGameplayHarness {
                         : AstraFlight.page(nativeScreen(), page),
                 () -> check(page < 0 ? "ada-closed" : "ada-return-" + page, sessions().isEmpty()), 7);
         }
+        add("ada-suit", () -> server(() -> {
+            AstraSuit.prepare(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", AstraSuit.RADIO),
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && AstraSuit.suited(mc.player)
+                && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", AstraSuit.RADIO),
+            () -> capture("ada-suit"), 12);
+        add("ada-radio", () -> AstraSuit.open(mc, origin), () -> AstraSuit.radio(nativeScreen(), 50), () -> {
+            check("ada-radio-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+            capture("ada-radio");
+        }, 10);
+        for (boolean restore : List.of(false, true)) {
+            add(restore ? "ada-restore" : "ada-volume",
+                () -> AstraSuit.volume((net.minecraft.client.gui.screens.Screen) nativeScreen(), restore),
+                () -> AstraSuit.radio(nativeScreen(), restore ? 50 : 49), () -> {
+                    if (!restore) capture("ada-volume");
+                }, 7);
+        }
+        add("ada-radio-close", () -> CreativeInput.tap((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256, true),
+            () -> nativeScreen() == null && AstraSuit.suited(mc.player),
+            () -> check("ada-suit-resumed", sessions().isEmpty()), 8);
     }
 
     private static void astraControls(String label) {
@@ -3991,6 +4014,26 @@ public final class InWorldGameplayHarness {
                 () -> true, () -> capture(action.name), 10);
             add(action.name + "-verify", () -> server(() -> action.changed(serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check(action.name + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+        for (var drawer : AstraDrawer.values()) {
+            if (!drawer.owner.equals(label)) continue;
+            Runnable gear = () -> clickProjected(new DesktopWindowBounds(drawer.gearX - 1, -18, 2, 2), -1);
+            java.util.function.IntSupplier regions = () -> (int) machineLayout().regions().stream()
+                    .filter(r -> r.exterior() && r.id().startsWith("native-side-configuration")).count();
+            add(drawer.gear, gear, () -> regions.getAsInt() == (drawer == AstraDrawer.COAL ? 1 : 7),
+                () -> capture(drawer.gear), 9);
+            if (drawer == AstraDrawer.COAL)
+                add("ada-select-energy", () -> clickProjected(new DesktopWindowBounds(151, 54, 2, 2), -1),
+                    () -> true, () -> {}, 6);
+            for (boolean edit : List.of(true, false)) {
+                String state = edit ? drawer.face : drawer.reset;
+                var target = new DesktopWindowBounds(edit ? 87 : 15, drawer.top + (edit ? 18 : 8), 2, 2);
+                add(state, () -> clickProjected(target, -1), () -> drawer.energy(currentSession().menu(), edit),
+                    () -> capture(state), 10);
+                add(state + "-confirm", () -> server(() -> drawer.energy(serverMenu(), edit)),
+                    InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            add(drawer.gear + "-close", gear, () -> regions.getAsInt() == 0, () -> check(drawer.gear + "-closed", true), 7);
         }
     }
 

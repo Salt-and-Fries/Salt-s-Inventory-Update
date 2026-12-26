@@ -154,8 +154,10 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
+import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
 import org.siu.fixture.AstraMachine;
+import org.siu.fixture.AstraSuit;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
@@ -975,6 +977,24 @@ final class NativeReference {
                 () -> AstraFlight.page(Client.screen(mc), page), 7, () -> {}));
         }
         close("ada-planets", false);
+        steps.add(new Step("ada-suit", () -> server(p -> AstraSuit.prepare(p, Client.level(p), origin,
+            Client.block(AstraSuit.RADIO), Client::item)), () -> pending.isDone() && Client.screen(mc) == null
+                && AstraSuit.suited(mc.player) && mc.level.getBlockState(origin).getBlock() == Client.block(AstraSuit.RADIO),
+            12, () -> {
+                frames.put("ada-suit", new Frame(AstraSuit.SUIT, "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("ada-suit");
+            }));
+        steps.add(new Step("ada-radio", () -> AstraSuit.open(mc, origin),
+            () -> AstraSuit.radio(Client.screen(mc), 50), 10, () -> captureBlockUi("ada-radio", AstraSuit.RADIO)));
+        for (boolean restore : List.of(false, true)) {
+            steps.add(new Step(restore ? "ada-restore" : "ada-volume", () -> AstraSuit.volume(Client.screen(mc), restore),
+                () -> AstraSuit.radio(Client.screen(mc), restore ? 50 : 49), 7, () -> {
+                    if (!restore) captureBlockUi("ada-volume", AstraSuit.RADIO);
+                }));
+        }
+        steps.add(new Step("ada-radio-close", () -> CreativeInput.tap(Client.screen(mc), 256, true),
+            () -> Client.screen(mc) == null && AstraSuit.suited(mc.player), 8, () -> {}));
     }
 
     private void theurgyHud() {
@@ -6742,6 +6762,24 @@ final class NativeReference {
                 steps.add(new Step(action.name + "-verify", () -> server(p ->
                     require(action.changed(p.containerMenu), "Missing machine change " + action.name)),
                     () -> pending.isDone(), 4, () -> {}));
+            }
+            for (var drawer : AstraDrawer.values()) {
+                if (!drawer.owner.equals(name)) continue;
+                steps.add(new Step(drawer.gear, () -> Client.click(containerScreen(), drawer.gearX, -17),
+                    () -> AstraDrawer.selected(containerScreen(), 0), 9, () -> capture(drawer.gear, id)));
+                // Upstream positions the inventory-free sensor controls on top of one
+                // another. Desktop-only tests exercise its expanded seven-button drawer.
+                if (drawer == AstraDrawer.SENSOR) continue;
+                steps.add(new Step("ada-select-energy", () -> Client.click(containerScreen(), 152, 55),
+                    () -> AstraDrawer.selected(containerScreen(), 1), 7, () -> {}));
+                for (boolean edit : List.of(true, false)) {
+                    String state = edit ? drawer.face : drawer.reset;
+                    steps.add(new Step(state, () -> Client.click(containerScreen(), edit ? 88 : 16, drawer.top + (edit ? 19 : 9)),
+                        () -> drawer.energy(mc.player.containerMenu, edit), 10, () -> capture(state, id)));
+                    steps.add(new Step(state + "-confirm", () -> server(p ->
+                        require(drawer.energy(p.containerMenu, edit), "Wrong side configuration " + state)),
+                        () -> pending.isDone(), 5, () -> {}));
+                }
             }
         }
         if (name.equals(Workbenches.SAW)) sawmill(id);

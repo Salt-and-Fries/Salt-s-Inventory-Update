@@ -561,8 +561,18 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["menu"], frame["slots"]) != ("ad_astra:planets_menu", 0):
                 raise RuntimeError(f"Expected native planet navigation for {label}: {frame}")
-        for label in (*client.adastra.BLOCKS, *client.adastra.STATES):
-            owner = client.adastra.STATES.get(label, label)
+        required["ada-suit"] = ""
+        suit = report["frames"]["ada-suit"]
+        if (suit["screen"], suit["block"], suit["menu"]) != ("", "ad_astra:space_suit", "minecraft:inventory"):
+            raise RuntimeError(f"Expected native oxygen overlay: {suit}")
+        for label in ("ada-radio", "ada-volume"):
+            required[label] = "earth.terrarium.adastra.client.radio.screen.RadioScreen"
+            radio = report["frames"][label]
+            if (radio["block"], radio["menu"], radio["slots"]) != ("ad_astra:radio", "", 0):
+                raise RuntimeError(f"Unexpected radio owner: {radio}")
+        owners = client.adastra.STATES | client.adastra.DRAWERS
+        for label in (*client.adastra.BLOCKS, *owners):
+            owner = owners.get(label, label)
             block = plan["blocks"][owner]
             required[label] = client.adastra.screen(block)
             frame = report["frames"][label]

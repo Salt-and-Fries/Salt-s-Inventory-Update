@@ -1,0 +1,56 @@
+package org.siu.fixture;
+
+import java.util.List;
+import net.minecraft.core.Direction;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Exercise the publisher's six-sided energy configuration and reset on two drawer geometries. */
+public enum AstraDrawer {
+    COAL("ada-coal_generator", "ada", 119, 106, 1, "PUSH", "PULL"),
+    SENSOR("gis-rocket_sensor", "gis", 140, 200, 0, "NONE", "PUSH");
+
+    public final String owner, gear, face, reset;
+    public final int gearX, top;
+    private final int port;
+    private final String initial, changed;
+
+    AstraDrawer(String owner, String prefix, int gearX, int top, int port, String initial, String changed) {
+        this.owner = owner;
+        this.gear = prefix + "-gear";
+        this.face = prefix + "-face";
+        this.reset = prefix + "-reset";
+        this.gearX = gearX;
+        this.top = top;
+        this.port = port;
+        this.initial = initial;
+        this.changed = changed;
+    }
+
+    public boolean energy(AbstractContainerMenu menu, boolean edited) {
+        try {
+            var machine = menu.getClass().getMethod("getEntity").invoke(menu);
+            var entries = (List<?>) machine.getClass().getMethod("getSideConfig").invoke(machine);
+            var entry = entries.get(port);
+            var get = entry.getClass().getMethod("get", Direction.class);
+            for (var side : Direction.values()) {
+                var setting = (Enum<?>) get.invoke(entry, side);
+                if (!setting.name().equals(edited && side == Direction.UP ? changed : initial)) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing energy side configuration " + owner, failure);
+        }
+    }
+
+    public static boolean selected(Object screen, int port) {
+        try {
+            var widget = screen.getClass().getMethod("getSideConfigWidget").invoke(screen);
+            var active = widget.getClass().getSuperclass().getDeclaredField("active");
+            active.setAccessible(true);
+            return active.getBoolean(widget)
+                    && (int) widget.getClass().getMethod("getIndex").invoke(widget) == port;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing side configuration drawer", failure);
+        }
+    }
+}
