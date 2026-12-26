@@ -23741,11 +23741,9 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.DIAMOND), () -> {}, 7);
             add("darkmode-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
-                    String label = net.minecraft.network.chat.Component.translatable("gui.darkmodeeverywhere.dark_mode").getString();
-                    var buttons = ((List<?>) call(nativeScreen(), "children")).stream()
-                        .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label)).toList();
-                    check("darkmode-native-button", buttons.size() == 1 && active(0));
-                    original = buttons.get(0);
+                    original = org.siu.fixture.DarkModeFixture.original((List<?>) call(nativeScreen(), "children"),
+                            VersionInfo.MINECRAFT_VERSION);
+                    check("darkmode-native-button", active(0));
                 }, 10);
             add("darkmode-native-point", () -> hudPointerAt((int) call(original, "getX") + 30, (int) call(original, "getY") + 10),
                 () -> true, () -> {

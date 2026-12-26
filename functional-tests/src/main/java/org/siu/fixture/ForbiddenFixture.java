@@ -42,7 +42,7 @@ public final class ForbiddenFixture {
         player.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
         player.inventoryMenu.broadcastFullState();
         if (id.equals(SMELTER)) {
-            clibano(world, origin.north(), registry);
+            clibano(world, origin.north(), registry, mc.equals("26.3"));
             return;
         }
         if (id.equals(forge(mc))) {
@@ -144,7 +144,23 @@ public final class ForbiddenFixture {
         return block;
     }
 
-    private static void clibano(ServerLevel level, BlockPos center, Function<String, Block> registry) {
+    // 26.3 records the replaced block and center on each frame during formation.
+    // Native clicks now resolve the main part through this link.
+    private static void linkFrame(ServerLevel level, BlockPos pos, BlockPos center,
+                                  net.minecraft.world.level.block.state.BlockState previous) {
+        var frame = level.getBlockEntity(pos);
+        if (frame == null) throw new IllegalStateException("Missing Clibano frame at " + pos);
+        try {
+            var type = Class.forName("com.stal111.forbidden_arcanus.common.block.entity.clibano.ClibanoFrameBlockEntity$FrameData");
+            var link = type.getConstructor(net.minecraft.world.level.block.state.BlockState.class, BlockPos.class)
+                    .newInstance(previous, center);
+            frame.getClass().getMethod("setFrameData", type).invoke(frame, link);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot link Clibano frame at " + pos, failure);
+        }
+    }
+
+    private static void clibano(ServerLevel level, BlockPos center, Function<String, Block> registry, boolean linkFrames) {
         for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
             String kind = switch (Math.abs(x) + Math.abs(y) + Math.abs(z)) {
                 case 3 -> "corner";
@@ -153,7 +169,10 @@ public final class ForbiddenFixture {
                 default -> "main_part";
             };
             Block block = part(registry, "clibano_" + kind);
-            level.setBlock(center.offset(x, y, z), block.defaultBlockState(), 2);
+            BlockPos pos = center.offset(x, y, z);
+            var previous = level.getBlockState(pos);
+            level.setBlock(pos, block.defaultBlockState(), 2);
+            if (linkFrames && !pos.equals(center)) linkFrame(level, pos, center, previous);
         }
         var tile = level.getBlockEntity(center);
         if (tile == null) throw new IllegalStateException("Missing Clibano main part");
