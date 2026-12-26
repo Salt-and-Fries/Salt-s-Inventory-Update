@@ -5379,7 +5379,13 @@ final class NativeReference {
                     () -> GadgetFixture.saved(mc.player.containerMenu), 8, () -> capture(name + "-saved", id)));
             steps.add(new Step(name + "-authority", () -> server(p -> require(GadgetFixture.saved(p.containerMenu),
                     "Missing saved template name")), () -> true, 5, () -> {}));
-            new TemplateTransfer() {
+            new TemplateTransfer(plan.minecraft) {
+                @Override protected Object manager() { return containerScreen(); }
+                @Override protected double[] pointerAt(int x, int y) {
+                    Client.hover(mc, containerScreen(), x, y);
+                    return new double[]{(int) screenField(containerScreen(), "leftPos") + x,
+                            (int) screenField(containerScreen(), "topPos") + y};
+                }
                 @Override protected AbstractContainerMenu menu() { return mc.player.containerMenu; }
                 @Override protected void inventory(int index) { Client.click(containerScreen(), playerSource(index)); }
                 @Override protected void device(int slot) { Client.click(containerScreen(), menu().getSlot(slot)); }

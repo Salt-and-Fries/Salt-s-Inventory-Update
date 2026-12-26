@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +16,11 @@ import net.minecraft.world.level.block.Blocks;
 /** Both clients move the same saved two-block design through the manager's real clipboard controls. */
 public abstract class TemplateTransfer {
     private static final String ROOT = "com.direwolf20.buildinggadgets2.";
+    private final String version;
+
+    protected TemplateTransfer(String version) { this.version = version; }
+    protected abstract Object manager();
+    protected abstract double[] pointerAt(int x, int y);
     protected abstract AbstractContainerMenu menu();
     protected abstract void inventory(int index);
     protected abstract void device(int slot);
@@ -23,6 +29,11 @@ public abstract class TemplateTransfer {
 
     public final void addSteps() {
         step("populated", () -> {}, () -> preview(menu()), true);
+        camera("rotated", 0, () -> value("rotX") < 0 && value("rotY") > 0);
+        camera("panned", 1, () -> value("panX") > 0 && value("panY") > 0);
+        step("zoomed", this::zoom, () -> value("zoom") == 3, true);
+        camera("reset", 2, () -> value("rotX") == 0 && value("rotY") == 0
+                && value("panX") == 0 && value("panY") == 0 && value("zoom") == 1);
         step("copy", () -> {
             HostedInput.requireHostedDisplay();
             Minecraft.getInstance().keyboardHandler.setClipboard("");
@@ -38,6 +49,38 @@ public abstract class TemplateTransfer {
             Minecraft.getInstance().keyboardHandler.setClipboard("");
             button(39);
         }, () -> hasCopy(menu().getSlot(0).getItem()) && menu().getCarried().isEmpty(), true);
+    }
+
+    private float value(String name) { return (float) GadgetFixture.field(manager(), name); }
+    private boolean held() { return (boolean) GadgetFixture.field(manager(), "panelClicked"); }
+
+    private void camera(String action, int button, BooleanSupplier changed) {
+        // The manager reads the physical pointer in renderLabels, once per frame while held.
+        step(action + "-press", () -> press(button, true), this::held, false);
+        step(action, () -> pointerAt(66, 48), () -> held() && changed.getAsBoolean(), true);
+        step(action + "-release", () -> press(button, false), () -> !held() && changed.getAsBoolean(), false);
+    }
+
+    private void press(int button, boolean down) {
+        var p = down ? pointerAt(55, 36) : pointerAt(66, 48);
+        try {
+            HostedInput.transition(Minecraft.getInstance().screen, version, p[0], p[1], button, 0, down);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot control template viewport", failure);
+        }
+    }
+
+    private void zoom() {
+        var p = pointerAt(55, 36);
+        var screen = Minecraft.getInstance().screen;
+        try {
+            if (version.equals("1.20.1"))
+                Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class).invoke(screen, p[0], p[1], 1D);
+            else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                    .invoke(screen, p[0], p[1], 0D, 1D);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot zoom the template preview", failure);
+        }
     }
 
     private void step(String name, Runnable start, BooleanSupplier done, boolean shot) {

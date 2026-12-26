@@ -75,20 +75,26 @@ public final class HostedInput {
     private static Action button(Screen screen, String version, double x, double y, int mouseButton, int modifiers) {
         return () -> {
             screen.mouseMoved(x, y);
-            if (version.equals("1.20.1") || version.equals("1.21.1")) {
-                for (String action : new String[]{"mouseClicked", "mouseReleased"})
-                    Screen.class.getMethod(action, double.class, double.class, int.class).invoke(screen, x, y, mouseButton);
-                return;
-            }
-            // Modern vanilla checks modifiers carried by the mouse event, while
-            // native mod controls can still query the physical Shift key.
-            var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-            var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-            var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, modifiers);
-            var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
-            Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
-            Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
+            transition(screen, version, x, y, mouseButton, modifiers, true);
+            transition(screen, version, x, y, mouseButton, modifiers, false);
         };
+    }
+
+    static void transition(Screen screen, String version, double x, double y, int mouseButton, int modifiers,
+                           boolean down) throws ReflectiveOperationException {
+        if (version.equals("1.20.1") || version.equals("1.21.1")) {
+            Screen.class.getMethod(down ? "mouseClicked" : "mouseReleased", double.class, double.class, int.class)
+                    .invoke(screen, x, y, mouseButton);
+            return;
+        }
+        // Modern vanilla checks modifiers carried by the mouse event, while
+        // native mod controls can still query the physical Shift key.
+        var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+        var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+        var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, modifiers);
+        var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
+        if (down) Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
+        else Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
     }
 
     public static void shiftButton(Screen screen, String version, double x, double y, int mouseButton) {

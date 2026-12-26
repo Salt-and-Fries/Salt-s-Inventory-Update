@@ -13810,7 +13810,14 @@ public final class InWorldGameplayHarness {
                     () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-saved"), 14);
             add(name + "-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
-            new TemplateTransfer() {
+            new TemplateTransfer(VersionInfo.MINECRAFT_VERSION) {
+                @Override protected Object manager() { return owner.get(); }
+                @Override protected double[] pointerAt(int x, int y) {
+                    var p = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+                    hudPointerAt(p[0], p[1]);
+                    call(screen(), "mouseMoved", p[0], p[1]);
+                    return p;
+                }
                 @Override protected AbstractContainerMenu menu() { return currentSession().menu(); }
                 @Override protected void inventory(int index) { pickup.accept(index); }
                 @Override protected void device(int slot) { clickSlot(slot, left()); }

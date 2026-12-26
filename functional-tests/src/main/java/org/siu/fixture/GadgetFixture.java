@@ -133,7 +133,7 @@ public final class GadgetFixture {
         return upgraded(menu, false) && player.getInventory().countItem(card) == 1;
     }
 
-    private static Object field(Object object, String name) {
+    static Object field(Object object, String name) {
         try {
             var field = object.getClass().getDeclaredField(name);
             field.setAccessible(true);
