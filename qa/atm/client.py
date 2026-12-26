@@ -94,6 +94,8 @@ def prepare(profile, directory, *, reference=False):
     directory.mkdir(parents=True, exist_ok=True)
     if scenario == "advancements":
         advancements.configure(game, loader)
+    if scenario == "patchouli":
+        patchouli.configure(game, loader)
     if scenario == "waystones":
         mode = waystones.configure(version, loader, game)
     if loader == "fabric":

@@ -401,6 +401,9 @@ def selection(mc, scenario):
     elif scenario == "collectors":
         from . import collectors
         files = collectors.libraries(mc, "fabric") + [collectors.PINS[mc]["fabric"]]
+    elif scenario == "patchouli":
+        from . import patchouli
+        files = [patchouli.PINS[mc]["fabric"]]
     elif scenario == "overlays":
         from . import overlays
         files = [*overlays.PINS[mc]["fabric"], target["integrations"]["jei"]]

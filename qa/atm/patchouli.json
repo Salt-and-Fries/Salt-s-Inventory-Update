@@ -1,0 +1,34 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "nU0bVIaL",
+      "version_id": "nm6fiGRx",
+      "filename": "Patchouli-1.20.1-85-FABRIC.jar",
+      "sha512": "b287e86e71865d7bb0caa2b7722c8940f51e72fd2a534e22c22c04dc9536e53137bacaada24f3cfd8a5133d3135bc6b5b235d4a42fb7e84924ca560df00d5c1e"
+    },
+    "forge": {
+      "project_id": "306770",
+      "version_id": "7731017",
+      "filename": "Patchouli-1.20.1-85-FORGE.jar",
+      "sha512": "15aedda4efcc553d5e3c83aa867b62554bc2fab298b43f55ed324e10507a3605f0ec2c59c01476e6d80b2a49275ef080142e43a6e663f9463b62f520960fc203",
+      "size": 642732,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "nU0bVIaL",
+      "version_id": "XIjNwQkI",
+      "filename": "Patchouli-1.21.1-93-FABRIC.jar",
+      "sha512": "a757d9a4db93ad7b7349ba0f4bec476202a988de05a03fa679f9b92ec9e3a7961e793bcd7c0ddfb7fe2239993d230fff812cf949ffad180a5cc4e31ce4dcc7a8"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "nU0bVIaL",
+      "version_id": "AveV4Tjn",
+      "filename": "patchouli-fabric-26.1-94.jar",
+      "sha512": "ca4f7ccc9f7e2a6cef6feaeb156f460de17becbc731f912956d1607525d1a2d518dfc1ed5df7fb51faf81b8bb70f3c8b7cef66b42f6e00f4ba81d5fd174d55a8"
+    }
+  }
+}

@@ -56,6 +56,9 @@ overlays-1.21.11-fabric
 overlays-26.1.2-fabric
 overlays-26.2-fabric
 overlays-26.3-fabric
+patchouli-1.20.1-fabric
+patchouli-1.21.1-fabric
+patchouli-26.1.2-fabric
 coven-1.21.1-fabric
 dank-1.20.1-fabric
 dank-1.21.1-fabric
