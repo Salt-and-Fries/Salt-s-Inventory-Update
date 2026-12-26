@@ -17,10 +17,12 @@ MOD = "justenoughcraftingtables"
 MENU = MOD + ":crafting_station"
 BLOCKS = {"station-full": MENU, "station-slab": MENU + "_slab"}
 FRAMES = {*BLOCKS, "station-east", "station-reopened", "station-six", "station-cleared", "station-north", "station-rediscovered"}
+FRAMES.update(("station-repeat", "station-to-store", "station-stored"))
 TRANSFER_FRAMES = {"station-jei-missing", "station-jei-ready", "station-jei-filled"}
 TWEAK_FRAMES = {"station-tweak-balance", "station-tweak-rotate", "station-tweak-clear"}
 CHECKS = {key + "-" + suffix for key in BLOCKS for suffix in ("captured-session", "menu", "hosted", "server", "closed")}
 CHECKS.update({"station-persisted", "station-reopened-identity", "station-two"})
+CHECKS.update(f"station-{action}-server" for action in ("connected", "repeat", "single", "player", "to-store", "stored"))
 CHECKS.update(f"station-side-{side}-{check}" for side in ("down", "up", "north", "south", "west", "east")
               for check in ("active", "identity"))
 CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-pickup", "station-neighbor-return",

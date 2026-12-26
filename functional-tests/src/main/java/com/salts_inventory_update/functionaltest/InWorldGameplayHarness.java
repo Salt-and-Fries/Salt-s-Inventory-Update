@@ -21328,10 +21328,14 @@ public final class InWorldGameplayHarness {
 
     private static final class StationProbe {
         private static void button(net.minecraft.core.Direction side) {
+            button(StationFixture.Control.tab(side));
+        }
+
+        private static void button(StationFixture.Control control) {
             var definition = field(activeWindow, "apiDefinition");
             var nativeScreen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
                 field(field(definition, "initial"), "screen");
-            var widget = StationFixture.button(nativeScreen, side);
+            var widget = control.widget(nativeScreen);
             var nativeBounds = new DesktopWindowBounds(widget.getX() - (int) field(nativeScreen, "leftPos"),
                 widget.getY() - (int) field(nativeScreen, "topPos"), widget.getWidth(), widget.getHeight());
             clickProjected(nativeBounds, -1);
@@ -21394,6 +21398,33 @@ public final class InWorldGameplayHarness {
                     () -> check("station-two", carried() == 0), 9);
         }
 
+        private static void stationSettings() {
+            for (var preference : StationFixture.Preference.values()) {
+                add(preference.label, () -> button(preference.button), () -> true, () -> {
+                    if (preference == StationFixture.Preference.REPEAT) capture(preference.label);
+                }, 8);
+                add(preference.label + "-authority", () -> server(() -> preference.matches(serverMenu())
+                            && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(preference.label + "-server",
+                            Boolean.TRUE.equals(task.join()) && StationFixture.reopened(currentSession().menu()) && carried() == 0), 5);
+            }
+        }
+
+        private static void stationStore() {
+            add("station-store-pick", () -> cell(10), () -> carried() == 5
+                    && ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_INGOT), () -> {}, 7);
+            for (boolean returned : List.of(false, true)) {
+                String label = returned ? "station-stored" : "station-to-store";
+                add(label, () -> {
+                    if (returned) button(StationFixture.Control.STORE);
+                    else cell(1);
+                }, () -> carried() == 0 && StationFixture.storing(currentSession().menu(), returned), () -> capture(label), 8);
+                add(label + "-authority", () -> server(() -> StationFixture.conserved(serverLevel(), origin, player(),
+                            serverMenu(), player().inventoryMenu.getCarried(), returned)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
+
         private static void craftingTweaks() {
             add("station-tweak-seed", () -> server(() -> {
                 CraftingTweakFixture.seed(serverMenu());
@@ -21433,6 +21464,7 @@ public final class InWorldGameplayHarness {
         static void schedule(boolean slab) {
             var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
             String label = slab ? "station-slab" : "station-full";
+            boolean tweaks = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks");
             addContainer(label, StationFixture.ID + (slab ? "_slab" : ""), 0);
             if (!STEPS.removeLast().name().equals("close-" + label)) throw new IllegalStateException("Expected station close");
             add(label + "-ready", () -> {}, () -> StationFixture.menu(currentSession().menu(), slab), () -> {
@@ -21457,13 +21489,17 @@ public final class InWorldGameplayHarness {
                 }, 8);
                 checkpoint("station-changed");
                 reopenWithNeighbors();
+                stationSettings();
                 add("station-get-iron", () -> cell(10), () -> carried() == 5
                     && !currentSession().menu().getSlot(10).hasItem(),
                     () -> check("station-neighbor-pickup", ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_INGOT)), 8);
                 add("station-put-iron", () -> cell(10),
                     () -> carried() == 0 && StationFixture.side(currentSession().menu(), east),
                     () -> check("station-neighbor-return", !DesktopContainerClient.hasPendingSlotMutations()), 8);
-                add("station-clear", () -> button(null), () -> StationFixture.cleared(currentSession().menu()), () -> {
+                add("station-clear", () -> {
+                    if (tweaks) CraftingTweakProbe.nativeButton(label, 3, CraftingTweakFixture.CLEAR.row);
+                    else button(StationFixture.Control.CLEAR);
+                }, () -> StationFixture.cleared(currentSession().menu()), () -> {
                     check("station-grid-cleared", carried() == 0);
                     capture("station-cleared");
                 }, 9);
@@ -21473,6 +21509,7 @@ public final class InWorldGameplayHarness {
                 player(), serverMenu(), player().inventoryMenu.getCarried(), slab)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
             if (!slab) {
+                stationStore();
                 add("station-add-barrel", () -> server(() -> {
                     StationFixture.northBarrel(serverLevel(), origin, true);
                     return null;
@@ -21493,7 +21530,7 @@ public final class InWorldGameplayHarness {
                 add("station-rediscovered-authority", () -> server(() ->
                     StationFixture.rediscovered(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("station-rediscovered-server", Boolean.TRUE.equals(task.join())), 5);
-                if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks")) craftingTweaks();
+                if (tweaks) craftingTweaks();
                 var east = net.minecraft.core.Direction.EAST;
                 add("station-restore-east", () -> {
                     if (!StationFixture.side(currentSession().menu(), east)) button(east);

@@ -136,15 +136,72 @@ public final class StationFixture {
         return !northVisible(menu) && (side(menu, Direction.WEST) || side(menu, Direction.EAST));
     }
 
-    public static AbstractWidget button(AbstractContainerScreen<?> screen, Direction side) {
-        try {
-            var field = screen.getClass().getDeclaredField(side != null ? "tabs" : "clearButton");
-            field.setAccessible(true);
-            Object value = field.get(screen);
-            var button = side != null ? ((AbstractWidget[]) value)[side.ordinal()] : (AbstractWidget) value;
-            if (!button.visible || !button.active) throw new IllegalStateException("Expected available " + field.getName());
-            return button;
-        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    public record Control(String fieldName, Direction side) {
+        public static final Control CLEAR = new Control("clearButton", null);
+        public static final Control STORE = new Control("storeButton", null);
+
+        public static Control tab(Direction side) { return new Control("tabs", side); }
+
+        public AbstractWidget widget(AbstractContainerScreen<?> screen) {
+            try {
+                var field = screen.getClass().getDeclaredField(fieldName);
+                field.setAccessible(true);
+                Object value = field.get(screen);
+                var button = side != null ? ((AbstractWidget[]) value)[side.ordinal()] : (AbstractWidget) value;
+                if (!button.visible || !button.active) throw new IllegalStateException("Expected available " + fieldName);
+                return button;
+            } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        }
+    }
+
+    /** Start from the publisher defaults and restore both saved preferences before crafting. */
+    public enum Preference {
+        CONNECTED("orderButton", true, false), REPEAT("repeatButton", true, true),
+        SINGLE("repeatButton", true, false), PLAYER("orderButton", false, false);
+
+        public final Control button;
+        public final String label;
+        private final boolean connected, repeat;
+
+        Preference(String field, boolean connected, boolean repeat) {
+            this.button = new Control(field, null);
+            this.label = "station-" + name().toLowerCase(java.util.Locale.ROOT);
+            this.connected = connected;
+            this.repeat = repeat;
+        }
+
+        public boolean matches(AbstractContainerMenu serverMenu) {
+            try {
+                var order = (Enum<?>) serverMenu.getClass().getMethod("sourceOrder").invoke(serverMenu);
+                return order.name().equals(connected ? "CONNECTED_FIRST" : "PLAYER_FIRST")
+                    && (boolean) serverMenu.getClass().getMethod("repeatCraft").invoke(serverMenu) == repeat
+                    && reopened(serverMenu);
+            } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        }
+    }
+
+    public static boolean storing(AbstractContainerMenu menu, boolean returned) {
+        for (int i = 2; i <= 9; i++) if (menu.getSlot(i).hasItem()) return false;
+        if (returned) return side(menu, Direction.EAST) && cleared(menu);
+        var grid = menu.getSlot(1).getItem();
+        return grid.is(Items.IRON_INGOT) && grid.getCount() == 5 && !menu.getSlot(10).hasItem();
+    }
+
+    public static boolean conserved(ServerLevel level, BlockPos pos, Player player, AbstractContainerMenu menu,
+            ItemStack cursor, boolean returned) {
+        if (!storing(menu, returned) || !cursor.isEmpty()
+                || player.getInventory().countItem(Items.IRON_INGOT) != 0
+                || player.getInventory().countItem(Items.COBBLESTONE) != 0
+                || player.getInventory().countItem(Items.OAK_LOG) != 1) return false;
+        var east = (Container) level.getBlockEntity(pos.east());
+        var west = (Container) level.getBlockEntity(pos.west());
+        for (int i = 0; i < west.getContainerSize(); i++) {
+            var left = west.getItem(i);
+            var right = east.getItem(i);
+            if (i == 0 ? !left.is(Items.COBBLESTONE) || left.getCount() != 7 : !left.isEmpty()) return false;
+            if (returned && i == 0 ? !right.is(Items.IRON_INGOT) || right.getCount() != 5 : !right.isEmpty()) return false;
+        }
+        return true;
     }
 
     public static boolean cleared(AbstractContainerMenu menu) {

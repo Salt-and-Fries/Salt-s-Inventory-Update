@@ -6,12 +6,16 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
-        if (mixin.endsWith(".CraftingTweaksButtonMixin") || mixin.endsWith(".CraftingTweaksDimensionsMixin")) {
-            try { MixinService.getService().getBytecodeProvider().getClassNode("com.blakebr0.extendedcrafting.container.BasicTableContainer"); }
-            catch (ClassNotFoundException | IOException absent) { return false; }
-        }
-        try{MixinService.getService().getBytecodeProvider().getClassNode(target);return true;}
-        catch(ClassNotFoundException|IOException absent){return false;}
+        if (mixin.endsWith(".CraftingTweaksButtonMixin")
+                && !present("com.breakinblocks.justenoughcraftingtables.menu.StationMenu")
+                && !present("com.blakebr0.extendedcrafting.container.BasicTableContainer")) return false;
+        if (mixin.endsWith(".CraftingTweaksDimensionsMixin")
+                && !present("com.blakebr0.extendedcrafting.container.BasicTableContainer")) return false;
+        return present(target);
+    }
+    private static boolean present(String target) {
+        try { MixinService.getService().getBytecodeProvider().getClassNode(target); return true; }
+        catch (ClassNotFoundException | IOException absent) { return false; }
     }
     @Override public void onLoad(String name){}
     @Override public String getRefMapperConfig(){return null;}

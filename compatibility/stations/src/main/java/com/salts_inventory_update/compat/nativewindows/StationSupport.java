@@ -33,6 +33,7 @@ final class StationSupport {
         if (type == null || !BOUND.add(type)) return;
         try {
             Method write = Class.forName(MENU).getMethod("writeOpenData", StationPackets.BUFFER);
+            NativeMenuSupport.bindNative(type, true, menu -> menu.slots.size(), StationSupport::prepareView);
             NativeMenuSupport.support(type, MENU, true);
             DesktopServerApi.registerOpeningData(type, (player, menu, buffer) -> {
                 try { write.invoke(menu, buffer); }
@@ -45,6 +46,18 @@ final class StationSupport {
                 DesktopServerApi.registerNativePayload(type, ReviewedNativeWindows.CRAFTING_TWEAKS, grids::handleTable);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unsupported crafting station protocol", failure);
+        }
+    }
+
+    // JECT deliberately replaces slots 10..63 in initializeContents with its
+    // client window. Its first ViewState can arrive before the desktop menu
+    // exists. Seed the brand new window from the server's opening snapshot.
+    // Later side, page and filter changes stay entirely under JECT's control.
+    private static void prepareView(AbstractContainerMenu menu, List<ItemStack> items) {
+        if (items.size() != 100 || menu.slots.size() != 100 || !menu.getClass().getName().equals(MENU)) return;
+        for (int i = 10; i < 64; i++) {
+            var slot = menu.getSlot(i);
+            if (slot.isActive() && !items.get(i).isEmpty()) slot.set(items.get(i).copy());
         }
     }
 

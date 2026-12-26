@@ -5194,7 +5194,11 @@ final class NativeReference {
     }
 
     private void stationButton(Direction side) {
-        var button = StationFixture.button(containerScreen(), side);
+        stationButton(StationFixture.Control.tab(side));
+    }
+
+    private void stationButton(StationFixture.Control control) {
+        var button = control.widget(containerScreen());
         Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2,
             button.getY() + button.getHeight() / 2);
     }
@@ -5217,8 +5221,31 @@ final class NativeReference {
                 () -> StationFixture.Neighbors.discovered(mc.player.containerMenu, false), 9, () -> {}));
     }
 
+    private void stationTweak(CraftingTweakFixture action) {
+        var first = mc.player.containerMenu.getSlot(1);
+        Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
+    }
+
+    private void stationStore(String id) {
+        steps.add(new Step("station-store-pick", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+                () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
+                    && mc.player.containerMenu.getCarried().getCount() == 5, 7, () -> {}));
+        for (boolean returned : List.of(false, true)) {
+            String label = returned ? "station-stored" : "station-to-store";
+            steps.add(new Step(label, () -> {
+                if (returned) stationButton(StationFixture.Control.STORE);
+                else Client.click(containerScreen(), mc.player.containerMenu.getSlot(1));
+            }, () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.storing(mc.player.containerMenu, returned),
+                    8, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    StationFixture.conserved(Client.level(p), origin, p, p.containerMenu, p.containerMenu.getCarried(), returned),
+                    "Incorrect station stock after " + label)), () -> true, 4, () -> {}));
+        }
+    }
+
     private void stationControls(String name, String id) {
         boolean slab = name.equals("station-slab");
+        boolean tweaks = loaded.containsKey("craftingtweaks");
         steps.add(new Step(name + "-menu", () -> {}, () -> StationFixture.menu(mc.player.containerMenu, slab), 6, () -> {}));
         if (slab) {
             steps.add(new Step("station-result", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
@@ -5233,18 +5260,29 @@ final class NativeReference {
             steps.add(new Step("station-east", () -> stationButton(Direction.EAST),
                 () -> StationFixture.side(mc.player.containerMenu, Direction.EAST), 8, () -> capture("station-east", id)));
             stationReopen(id);
+            for (var preference : StationFixture.Preference.values()) {
+                steps.add(new Step(preference.label, () -> stationButton(preference.button), () -> true, 8, () -> {
+                    if (preference == StationFixture.Preference.REPEAT) capture(preference.label, id);
+                }));
+                steps.add(new Step(preference.label + "-server", () -> server(p -> require(
+                        preference.matches(p.containerMenu), "Station ignored " + preference.label)), () -> true, 4, () -> {}));
+            }
             steps.add(new Step("station-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
                 () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
                     && mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> {}));
             steps.add(new Step("station-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.side(mc.player.containerMenu, Direction.EAST), 7, () -> {}));
-            steps.add(new Step("station-clear", () -> stationButton(null), () -> StationFixture.cleared(mc.player.containerMenu),
-                7, () -> capture("station-cleared", id)));
+            steps.add(new Step("station-clear", () -> {
+                // StationScreen hides its own Clear button when Crafting Tweaks is installed.
+                if (tweaks) stationTweak(CraftingTweakFixture.CLEAR);
+                else stationButton(StationFixture.Control.CLEAR);
+            }, () -> StationFixture.cleared(mc.player.containerMenu), 7, () -> capture("station-cleared", id)));
         }
         steps.add(new Step(name + "-server", () -> server(p -> require(
             StationFixture.balanced(p, p.containerMenu, p.containerMenu.getCarried(), slab), "Station item imbalance " + name)),
             () -> true, 6, () -> {}));
         if (!slab) {
+            stationStore(id);
             steps.add(new Step("station-add-barrel", () -> server(p -> StationFixture.northBarrel(Client.level(p), origin, true)),
                 () -> StationFixture.northVisible(mc.player.containerMenu), 8, () -> {}));
             steps.add(new Step("station-switch-north", () -> stationButton(Direction.NORTH),
@@ -5254,15 +5292,13 @@ final class NativeReference {
             steps.add(new Step("station-rediscovered-server", () -> server(p -> require(
                 StationFixture.rediscovered(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                 "Station did not reselect a remaining barrel")), () -> true, 6, () -> {}));
-            if (loaded.containsKey("craftingtweaks")) {
+            if (tweaks) {
                 steps.add(new Step("station-tweak-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),
                         () -> CraftingTweakFixture.seeded(mc.player.containerMenu, mc.player), 8, () -> {}));
                 for (var action : CraftingTweakFixture.values()) {
                     String label = action.label.replace("table-", "station-tweak-");
-                    steps.add(new Step(label, () -> {
-                        var first = mc.player.containerMenu.getSlot(1);
-                        Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
-                    }, () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(label, id)));
+                    steps.add(new Step(label, () -> stationTweak(action),
+                            () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(label, id)));
                     steps.add(new Step(label + "-server", () -> server(p -> require(
                             action.matches(p.containerMenu, p) && StationFixture.rediscovered(p.containerMenu),
                             "Crafting Tweaks changed the wrong station inventory after " + label)), () -> true, 4, () -> {}));

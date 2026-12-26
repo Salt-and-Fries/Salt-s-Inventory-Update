@@ -91,6 +91,7 @@
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",
+    "CraftingTweaksButtonMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",
     "LibzPageDimMixin",

@@ -14,10 +14,9 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
             try { MixinService.getService().getBytecodeProvider().getClassNode("net.blay09.mods.craftingtweaks.CraftingTweaksProviderManager"); }
             catch (ClassNotFoundException | IOException absent) { return false; }
         }
-        if (mixin.endsWith(".CraftingTweaksButtonMixin")) {
-            try { MixinService.getService().getBytecodeProvider().getClassNode("com.blakebr0.extendedcrafting.container.BasicTableContainer"); }
-            catch (ClassNotFoundException | IOException absent) { return false; }
-        }
+        if (mixin.endsWith(".CraftingTweaksButtonMixin")
+                && !present("com.breakinblocks.justenoughcraftingtables.menu.StationMenu")
+                && !present("com.blakebr0.extendedcrafting.container.BasicTableContainer")) return false;
         if (mixin.contains(".draconic.")) {
             try { MixinService.getService().getBytecodeProvider().getClassNode("com.brandon3055.draconicevolution.init.DEContent"); }
             catch (ClassNotFoundException | IOException absent) { return false; }
@@ -35,8 +34,11 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
                 .methods.stream().anyMatch(method->method.name.equals("geckolib$xnorGeckolibStackIds"));}
             catch(ClassNotFoundException|IOException absent){return false;}
         }
-        try{MixinService.getService().getBytecodeProvider().getClassNode(target);return true;}
-        catch(ClassNotFoundException|IOException absent){return false;}
+        return present(target);
+    }
+    private static boolean present(String target) {
+        try { MixinService.getService().getBytecodeProvider().getClassNode(target); return true; }
+        catch (ClassNotFoundException | IOException absent) { return false; }
     }
     @Override public void onLoad(String name){}
     @Override public String getRefMapperConfig(){return null;}
