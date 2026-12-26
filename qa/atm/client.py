@@ -1537,6 +1537,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(extra)
             required.update(label + "-server" for label in extra)
             required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
+        if scenario == "corelib" and loader == "fabric" and mc in ("1.21.1", "26.3"):
+            frames.update(chisel.FRAMES)
+            required.update(chisel.CHECKS)
         if scenario in ("corelib", "magnets", "coils"):
             for panel in (("magnet-basic",) if scenario == "coils" else ("magnet-held", "magnet-advanced")):
                 required.update(panel + "-scale-" + scale + "-visible" for scale in ("2", "3"))

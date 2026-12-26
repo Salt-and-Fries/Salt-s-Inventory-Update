@@ -17,6 +17,7 @@
   },
   "1.21.1": {
     "fabric": [
+      {"project_id": "5aaWibi9", "version_id": "JagCscwi", "filename": "trinkets-3.10.0.jar", "sha512": "3ea846c945a0559696501ff65b373c8ee8fd9b394604e9910b4ed710c3e07cadc674a615a2c3b385951a42253a418201975df951b3100053ed39afadc70221c9"},
       {"project_id": "rOUBggPv", "version_id": "DZYNij4X", "filename": "supermartijn642corelib-1.1.29.1-fabric-mc1.21.jar", "sha512": "e4cd80852c8f041bf8549c9efbbae87bf1ed11c6b28aa5344d5efdada85fbcb88e08d4d79eebedf3548136ee4cde60a5434d2e8822c9f151972ed0b8a0b8b1ef"},
       {"project_id": "LN9BxssP", "version_id": "euSlaAtA", "filename": "supermartijn642configlib-1.1.8-fabric-mc1.21.jar", "sha512": "479838148fc1979409474b460de73162b7730c36b201eb903e299c144a056fed4f6dfb4498e0ded1e93a168379ff7efe0623279aa33a82b1b222c68468c477d6"},
       {"project_id": "YyNQVpOu", "version_id": "Lkv25Sp7", "filename": "simplemagnets-1.1.13-fabric-mc1.21.jar", "sha512": "82852adf0f473c103dee99ae630c27d782bebd76d62c97847ebd0b77d755cf964375a4b54801e938d776cb54393d29cc84121419dee6d4ab27c512a3b4f01cad"},
@@ -81,6 +82,7 @@
   },
   "26.3": {
     "fabric": [
+      {"project_id": "XaT8sLP6", "version_id": "lVR1OKgV", "filename": "trinkets-4.2.1+26.3.jar", "sha512": "d4038e93b95462cff05075dad5b97669871f62212c0228ec6483782e22476d0354d1869f0e523fdb23b2a233fa0f15ff01d497fd2c8a5292ab20838dc464d15a"},
       {"project_id": "rOUBggPv", "version_id": "uSFtfgUs", "filename": "supermartijn642corelib-1.1.29-fabric-mc26.3.jar", "sha512": "38c272feebd4f9a884f6f183adfac3ea72cfb098d48a8ad459ba2d49913b90e1018f2b1b084977e284a5f7e8b0703a566992309854de171f3f220311953f9335"},
       {"project_id": "LN9BxssP", "version_id": "eYcALOr1", "filename": "supermartijn642configlib-1.1.8a-fabric-mc26.3.jar", "sha512": "bb60c29d409ed2749f7a4a08b2c6b95c110191914828a54aed7ed4be779362b5a8ba13f871b72b6dbb21059ae397ab1561db8e83aa988173eb63ae00d369bf03"},
       {"project_id": "YyNQVpOu", "version_id": "fJhRzTJd", "filename": "simplemagnets-1.1.13-fabric-mc26.3.jar", "sha512": "6f861e604644a78d8bd045efdc529c94641ee8377866d5c20aecd6994d597ecc25a38e324d2593f3e41fee7c30eafcfda1aa52fd6eb399cfdec3fe3457249ce7"},

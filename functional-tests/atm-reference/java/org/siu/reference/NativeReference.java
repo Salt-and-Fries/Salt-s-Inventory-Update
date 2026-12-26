@@ -4005,7 +4005,7 @@ final class NativeReference {
         close(name, false);
         steps.add(new Step(name + "-restore", () -> server(p -> RechiseledFixture.restore(p, belt, tool, bricks)),
                 () -> mc.player.getMainHandItem().is(tool) && mc.player.getInventory().getItem(12).isEmpty()
-                        && (!belt || RechiseledFixture.BELT.equipped(mc.player).isEmpty()),
+                        && (!belt || RechiseledFixture.equipped(mc.player).isEmpty()),
                 7, () -> require(RechiseledFixture.Selection.RETURN.saved(mc.player, bricks), "Missing chisel input")));
     }
 
@@ -4556,7 +4556,8 @@ final class NativeReference {
         close(name, false);
         if (id.equals("rechiseled:chisel")) {
             chiselKey(id, false);
-            if (plan.scenario.equals("chisel")) chiselKey(id, true);
+            if (plan.scenario.equals("chisel") || loaded.containsKey("trinkets")
+                    || loaded.containsKey("trinkets_updated")) chiselKey(id, true);
         }
         if (compact) steps.add(new Step("carving-compact-restore",
                 () -> RebornFixture.compact(false), () -> true, 1, () -> {}));

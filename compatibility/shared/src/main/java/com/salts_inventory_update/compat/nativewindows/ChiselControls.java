@@ -85,7 +85,8 @@ final class ChiselControls {
 
     private DesktopItemSources.Source source(Player player, AbstractContainerMenu menu) {
         var source = location(menu);
-        if (((Enum<?>) ForeignMenuAccess.invoke(source, "type")).name().equals("CURIOS")) return null;
+        var type = ((Enum<?>) ForeignMenuAccess.invoke(source, "type")).name();
+        if (type.equals("CURIOS") || type.equals("TRINKETS")) return null;
         var original = stack(source, player);
         var inventory = player.getInventory();
         // HAND encodes the hand ordinal, not a hotbar index. Resolve it through
@@ -106,10 +107,13 @@ final class ChiselControls {
         var original = stack(source, player);
         if (group == null || index < 0 || original.isEmpty()) throw new IllegalStateException("Missing equipped chisel");
         var item = original.getItem();
-        return CurioItemSources.acquire(player, group, index, () -> {
+        java.util.function.BooleanSupplier valid = () -> {
             var current = stack(source, player);
             return player instanceof ServerPlayer ? current == original && current.is(item) : current.is(item);
-        });
+        };
+        return ((Enum<?>) ForeignMenuAccess.invoke(source, "type")).name().equals("TRINKETS")
+                ? TrinketItemSources.acquire(player, original, index, valid)
+                : CurioItemSources.acquire(player, group, index, valid);
     }
 
     private boolean matches(Object currentRecipe, ItemStack item) {

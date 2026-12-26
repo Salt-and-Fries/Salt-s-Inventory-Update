@@ -775,7 +775,8 @@ def verify(plan, expected, output):
     if plan["scenario"] in ("chisel", "corelib"):
         fixture = client.PANELS["chisel"]
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
-        frames = fixture.FRAMES if plan["scenario"] == "chisel" else fixture.BASE_FRAMES
+        equipped = plan["scenario"] == "chisel" or "trinkets" in mods or "trinkets_updated" in mods
+        frames = fixture.FRAMES if equipped else fixture.BASE_FRAMES
         required.update(dict.fromkeys(frames, item_screens[fixture.ITEM]))
     if plan["scenario"] in ("atm10", "atm11"):
         client.patchouli.check_pack(plan["minecraft"], mods)

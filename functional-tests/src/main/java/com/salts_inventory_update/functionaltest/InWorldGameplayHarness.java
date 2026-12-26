@@ -30983,11 +30983,17 @@ public final class InWorldGameplayHarness {
     }
 
     private static boolean chiselLock(net.minecraft.world.entity.player.Player owner, boolean belt, boolean locked) {
+        if (com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12) != (!belt && locked)
+                || com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner)) return false;
+        if (!belt) return true;
+        var slot = RechiseledFixture.trinket(owner);
+        if (slot != null) {
+            if (locked) return slot.hasItem() && !slot.mayPickup(owner) && !slot.mayPlace(owner.getInventory().getItem(12));
+            return slot.hasItem() ? slot.mayPickup(owner) : slot.mayPlace(owner.getMainHandItem());
+        }
         var gear = RechiseledFixture.BELT;
-        return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12) == (!belt && locked)
-                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner)
-                && (!belt || (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
-                        "locked", owner, gear.group(), gear.index()) == locked);
+        return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                "locked", owner, gear.group(), gear.index()) == locked;
     }
 
     private static void chiselKey(boolean belt) {
@@ -31019,7 +31025,7 @@ public final class InWorldGameplayHarness {
             RechiseledFixture.restore(player(), belt, tool, bricks);
             return released;
         }), () -> taskDone() && mc.player.getMainHandItem().is(tool) && mc.player.getInventory().getItem(12).isEmpty()
-                && (!belt || RechiseledFixture.BELT.equipped(mc.player).isEmpty()),
+                && (!belt || RechiseledFixture.equipped(mc.player).isEmpty()),
                 () -> check(name + "-released", Boolean.TRUE.equals(task.join()) && chiselLock(mc.player, belt, false)
                         && RechiseledFixture.Selection.RETURN.saved(mc.player, bricks)), 7);
     }
@@ -31745,7 +31751,8 @@ public final class InWorldGameplayHarness {
         },5);
         if (label.equals("chisel")) {
             chiselKey(false);
-            if (SCENARIO.equals("chisel")) chiselKey(true);
+            if (SCENARIO.equals("chisel") || loadedMods().containsKey("trinkets")
+                    || loadedMods().containsKey("trinkets_updated")) chiselKey(true);
         }
         if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
         if (label.equals("fly-controller") || label.equals("fly-package"))

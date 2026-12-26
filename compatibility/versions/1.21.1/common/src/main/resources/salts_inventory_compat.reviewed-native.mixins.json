@@ -10,6 +10,7 @@
     "TackleBoxOpeningMixin",
     "WalletSourceMixin",
     "SilentBookSourceMixin",
+    "TrinketChiselMixin",
     "SecurityContainerSourceMixin",
     "CompactRoomTransferMixin",
     "ForceCardSourceMixin",

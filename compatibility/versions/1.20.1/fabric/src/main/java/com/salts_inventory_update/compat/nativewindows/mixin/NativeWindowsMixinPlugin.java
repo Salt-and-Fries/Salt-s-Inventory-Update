@@ -9,6 +9,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
+            return false;
         if (mixin.endsWith(".SmartFilterDraftMixin")) {
             // Match the old cached getter on either loader. Skip versions already using parseRaw.
             try {

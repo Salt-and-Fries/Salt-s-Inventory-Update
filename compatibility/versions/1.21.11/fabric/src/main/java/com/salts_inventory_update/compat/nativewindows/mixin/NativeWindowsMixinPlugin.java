@@ -6,6 +6,11 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
+            return false;
+        return present(target);
+    }
+    private static boolean present(String target) {
         try{MixinService.getService().getBytecodeProvider().getClassNode(target);return true;}
         catch(ClassNotFoundException|IOException absent){return false;}
     }

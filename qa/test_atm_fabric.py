@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                     names = {**ae, "gu7yAYhd": "computercraft", "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine",
-                             "5IIKsxiL": "extremesoundmuffler",
+                             "5IIKsxiL": "extremesoundmuffler", "XaT8sLP6": "trinkets_updated",
                              "353928": "botanypots", "228525": "bookshelf", "1023259": "prickle",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "Xbc0uyRg": "create", "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
@@ -481,8 +481,10 @@ class FabricFixtureTests(unittest.TestCase):
                                                      "supermartijn642configlib", "itemcollectors"})
                     self.assertEqual(reference.blocks("collectors", mc, loader="fabric"), client.collectors.BLOCKS)
                 elif profile.startswith("corelib-"):
+                    gear = {"1.21.1": {"trinkets"}, "26.3": {"trinkets_updated"}}
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
-                                                     "supermartijn642configlib", "fusion", "simplemagnets", "rechiseled"})
+                                                     "supermartijn642configlib", "fusion", "simplemagnets", "rechiseled"}
+                                     | gear.get(mc, set()))
                 elif profile.startswith("powah-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "powah", "architectury", "cloth-config"})
                 else:

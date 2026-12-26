@@ -6,6 +6,8 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
+            return false;
         if (mixin.endsWith(".CraftingTweaksButtonMixin") && !present(
                 "com.breakinblocks.justenoughcraftingtables.menu.StationMenu")) return false;
         if (mixin.contains(".LibzPage")) {

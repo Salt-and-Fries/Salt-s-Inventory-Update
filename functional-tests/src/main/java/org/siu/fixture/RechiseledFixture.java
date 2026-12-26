@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -61,12 +62,45 @@ public final class RechiseledFixture {
         }
     }
 
+    public static Slot trinket(Player player) {
+        for (var slot : player.inventoryMenu.slots) {
+            if (!slot.getClass().getName().endsWith(".SurvivalTrinketSlot") || slot.getContainerSlot() != 0) continue;
+            try {
+                var getType = slot.getClass().getMethod("getType");
+                var type = getType.invoke(slot);
+                if ("legs/belt".equals(getType.getReturnType().getMethod("getId").invoke(type))) return slot;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot locate the Trinkets belt", error);
+            }
+        }
+        return null;
+    }
+
+    public static ItemStack equipped(Player player) {
+        var slot = trinket(player);
+        return slot != null ? slot.getItem() : BELT.equipped(player);
+    }
+
+    private static void exchange(ServerPlayer player) {
+        var slot = trinket(player);
+        if (slot == null) {
+            BELT.exchange(player);
+            return;
+        }
+        var held = player.getMainHandItem();
+        var existing = slot.getItem();
+        if (!held.isEmpty() && !slot.mayPlace(held) || !existing.isEmpty() && !slot.mayPickup(player))
+            throw new IllegalStateException("Trinkets refused the chisel exchange");
+        slot.set(held);
+        player.setItemInHand(InteractionHand.MAIN_HAND, existing);
+    }
+
     public static void move(ServerPlayer player, boolean belt) {
         if (!player.getInventory().getItem(12).isEmpty()) throw new IllegalStateException("Occupied chisel destination");
         var held = player.getMainHandItem();
         if (belt) {
-            if (!BELT.equipped(player).isEmpty()) throw new IllegalStateException("Occupied chisel belt");
-            BELT.exchange(player);
+            if (!equipped(player).isEmpty()) throw new IllegalStateException("Occupied chisel belt");
+            exchange(player);
             // A second empty chisel must not steal the equipped chisel's key press or its source lock.
             player.getInventory().setItem(12, new ItemStack(held.getItem()));
         } else {
@@ -79,7 +113,7 @@ public final class RechiseledFixture {
     public static boolean ready(Player player, boolean belt, Item tool, Item bricks) {
         var inventory = player.getInventory().getItem(12);
         if (!player.getMainHandItem().isEmpty() || !inventory.is(tool)) return false;
-        var source = belt ? BELT.equipped(player) : inventory;
+        var source = belt ? equipped(player) : inventory;
         if (!source.is(tool) || (belt && !contents(inventory).isEmpty())) return false;
         var saved = contents(source);
         return saved.is(bricks) && saved.getCount() == 13;
@@ -87,7 +121,7 @@ public final class RechiseledFixture {
 
     public static void restore(ServerPlayer player, boolean belt, Item tool, Item bricks) {
         if (!ready(player, belt, tool, bricks)) throw new IllegalStateException("Chisel input changed on close");
-        if (belt) BELT.exchange(player);
+        if (belt) exchange(player);
         else player.setItemInHand(InteractionHand.MAIN_HAND, player.getInventory().getItem(12));
         player.getInventory().setItem(12, ItemStack.EMPTY);
         player.inventoryMenu.broadcastFullState();
@@ -108,9 +142,10 @@ public final class RechiseledFixture {
             var type = location.getClass();
             var kind = (Enum<?>) type.getMethod("type").invoke(location);
             int index = (int) type.getMethod("index").invoke(location);
-            return belt ? kind.name().equals("CURIOS") && index == BELT.index()
-                    && BELT.group().equals(type.getMethod("slot").invoke(location))
-                    : kind.name().equals("INVENTORY") && index == 12;
+            if (!belt) return kind.name().equals("INVENTORY") && index == 12;
+            var group = type.getMethod("slot").invoke(location);
+            return index == BELT.index() && (kind.name().equals("CURIOS") && BELT.group().equals(group)
+                    || kind.name().equals("TRINKETS") && "legs/belt".equals(group));
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot inspect Rechiseled source", error);
         }
