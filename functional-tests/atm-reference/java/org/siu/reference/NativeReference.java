@@ -202,6 +202,7 @@ import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.ComputerMedia;
+import org.siu.fixture.CosmeticFixture;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
@@ -294,6 +295,7 @@ final class NativeReference {
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
+        if (plan.scenario.equals("cosmetic")) cosmeticArmor();
         if (plan.scenario.equals("aether")) aetherCloud();
         if (plan.scenario.equals("aetherii")) guidebook();
         if (plan.scenario.equals("cloudcurios")) {
@@ -1646,6 +1648,44 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && InheritedMenus.retained(mc.player), 7, () -> {}));
         steps.add(new Step("copper-server", () -> server(p -> require(InheritedMenus.retained(p), "Copper changed")),
                 () -> pending.isDone(), 6, () -> {}));
+    }
+
+    private void cosmeticArmor() {
+        steps.add(new Step("cosmetic-seed", () -> server(CosmeticFixture::seed),
+                () -> pending.isDone() && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.DIAMOND_HELMET),
+                8, () -> {}));
+        steps.add(new Step("cosmetic-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> capture("cosmetic-native", "")));
+        Runnable open = () -> CosmeticFixture.launch(containerScreen(), plan.minecraft);
+        steps.add(new Step("cosmetic-open", open, () -> CosmeticFixture.visible(Client.screen(mc)),
+                9, () -> capture("cosmetic-armor", "")));
+        steps.add(new Step("cosmetic-take", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIAMOND_HELMET), 5, () -> {}));
+        steps.add(new Step("cosmetic-equip", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(46)),
+                () -> CosmeticFixture.worn(mc.player, mc.player.containerMenu, false), 8,
+                () -> capture("cosmetic-equipped", "")));
+        Runnable toggle = () -> {
+            var head = mc.player.containerMenu.getSlot(46);
+            Client.click(containerScreen(), head.x + 1, head.y + 1);
+        };
+        steps.add(new Step("cosmetic-hide", toggle, () -> CosmeticFixture.worn(mc.player, mc.player.containerMenu, true),
+                7, () -> capture("cosmetic-hidden", "")));
+        steps.add(new Step("cosmetic-show", toggle, () -> CosmeticFixture.worn(mc.player, mc.player.containerMenu, false),
+                7, () -> server(p -> require(CosmeticFixture.worn(p, p.containerMenu, false), "Server helmet mismatch"))));
+        steps.add(new Step("cosmetic-death", () -> server(p -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(integrated.createCommandSourceStack().withSuppressedOutput(), "kill @a");
+        }), () -> pending.isDone() && CosmeticFixture.respawn(Client.screen(mc)) != null, 6,
+                () -> server(p -> require(CosmeticFixture.dropped(p), "Expected one of each helmet"))));
+        steps.add(new Step("cosmetic-revive", () -> CosmeticFixture.revive(Client.screen(mc), plan.minecraft),
+                () -> mc.player != null && mc.player.isAlive() && Client.screen(mc) == null, 14, () -> {}));
+        steps.add(new Step("cosmetic-reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("cosmetic-return", open, () -> CosmeticFixture.visible(Client.screen(mc))
+                && CosmeticFixture.cleared(mc.player, mc.player.containerMenu), 8, () -> capture("cosmetic-recovered", "")));
+        steps.add(new Step("cosmetic-server", () -> server(p -> require(CosmeticFixture.cleared(p, p.containerMenu),
+                "Stale cosmetic helmet on respawn")), () -> pending.isDone(), 6, () -> {}));
+        close("cosmetic", false);
     }
 
     private void wearables() {

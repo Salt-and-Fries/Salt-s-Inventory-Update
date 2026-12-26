@@ -192,6 +192,7 @@ import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.ComputerMedia;
+import org.siu.fixture.CosmeticFixture;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
@@ -28467,7 +28468,7 @@ public final class InWorldGameplayHarness {
             }, 10);
         }
 
-        private void openPanel(String label, boolean reopened) {
+        private void openPanel(String label) {
             add(label + "-open", () -> press("open"), () -> !sessions().isEmpty(), () -> {
                 activeSession = sessions().get(sessions().size() - 1);
                 activeWindow = windowSession(activeSession.sessionId());
@@ -28475,9 +28476,9 @@ public final class InWorldGameplayHarness {
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 var menu = currentSession().menu();
-                check(label + "-menu", menu.getType() == registryValue("MENU", "cosmeticarmorreworked:inventorycosarmor")
+                check(label + "-menu", menu.getType() == registryValue("MENU", CosmeticFixture.MENU)
                     && menu.slots.size() >= 50);
-                if (reopened) {
+                if (label.equals("cosmetic-return")) {
                     check("cosmetic-reopened", menu.getSlot(46).getItem().is(Items.DIAMOND_HELMET)
                         && (boolean) call(call(API, "getCAStacksClient", mc.player.getUUID()), "isSkinArmor", 3));
                 }
@@ -28496,11 +28497,11 @@ public final class InWorldGameplayHarness {
                         && call(screen(), "slotAt", cell[0] - 7, cell[1] - 7) == null);
                 }
                 check(label + "-single-row", number(activeWindow, "height") < 70);
-                if (!reopened) {
+                if (label.equals("cosmetic-armor")) {
                     check("cosmetic-hit-targets", currentSession().menu().getSlot(46).mayPlace(new ItemStack(Items.DIAMOND_HELMET))
                         && !currentSession().menu().getSlot(46).mayPlace(new ItemStack(Items.DIRT)));
-                    capture(label);
                 }
+                if (!label.equals("cosmetic-return")) capture(label);
             }, 8);
         }
 
@@ -28524,16 +28525,66 @@ public final class InWorldGameplayHarness {
                 && serverMenu().getSlot(46).getItem().is(Items.DIAMOND_HELMET) && player().inventoryMenu.getCarried().isEmpty());
         }
 
-        void schedule() {
-            add("cosmetic-seed", () -> server(() -> {
+        private void seed(String name) {
+            add(name, () -> server(() -> {
                 command("gamemode survival @a");
-                player().inventoryMenu.getSlot(5).set(new ItemStack(Items.IRON_HELMET));
-                player().inventoryMenu.getSlot(9).set(new ItemStack(Items.DIRT, 3));
-                player().inventoryMenu.getSlot(10).set(new ItemStack(Items.DIAMOND_HELMET));
-                player().inventoryMenu.broadcastChanges();
+                CosmeticFixture.seed(player());
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.DIAMOND_HELMET),
                 () -> {}, 8);
+        }
+
+        private void inventory(String name) {
+            add(name, () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                Object inv = windowKind("INVENTORY");
+                if ((boolean) field(inv, "locked")) clickWindowControl(inv, "LOCK");
+                moveQaWindow(inv, 425, 78);
+            }, 8);
+        }
+
+        private void equip(String name) {
+            add(name + "-pickup", () -> playerClick(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-equip", () -> clickSlot(46, left()),
+                    () -> carried() == 0 && CosmeticFixture.worn(mc.player, currentSession().menu(), false),
+                    () -> capture(name + "-equipped"), 10);
+            verify(name + "-equipped-server", () -> CosmeticFixture.worn(player(), serverMenu(), false)
+                    && player().inventoryMenu.getCarried().isEmpty());
+        }
+
+        private void companion(String name, String menu, Runnable open) {
+            add(name + "-open", open, () -> sessions().size() == 1 && equipmentMenu(sessions().get(0), menu),
+                    () -> capture(name), 10);
+            add(name + "-disable", () -> press("toggle"), () -> (boolean) field(RENDER, "Disabled"), () -> {}, 6);
+            add(name + "-restore", () -> press("toggle"), () -> !(boolean) field(RENDER, "Disabled"),
+                    () -> check(name + "-controls", sessions().size() == 1 && equipmentMenu(sessions().get(0), menu)
+                            && (boolean) field(widget("open"), "visible") && carried() == 0), 6);
+        }
+
+        private void death() {
+            seed("cosmetic-death-seed");
+            character("cosmetic-death-character");
+            openPanel("cosmetic-before-death");
+            inventory("cosmetic-death-inventory");
+            equip("cosmetic-death");
+            add("cosmetic-kill", () -> server(() -> { command("kill @a"); return null; }),
+                    () -> taskDone() && CosmeticFixture.respawn(nativeScreen()) != null, () -> {}, 6);
+            verify("cosmetic-death-drops", () -> CosmeticFixture.dropped(player()));
+            add("cosmetic-revive", () -> CosmeticFixture.revive((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                            VersionInfo.MINECRAFT_VERSION), () -> mc.player != null && mc.player.isAlive()
+                            && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(),
+                    () -> check("cosmetic-respawn-clear", sessions().isEmpty() && carried() == 0
+                            && !DesktopContainerClient.hasPendingSlotMutations()), 14);
+            character("cosmetic-revive-character");
+            openPanel("cosmetic-recovered");
+            verify("cosmetic-recovered-server", () -> CosmeticFixture.cleared(player(), serverMenu()));
+            add("cosmetic-recovered-client", () -> {}, () -> CosmeticFixture.cleared(mc.player, currentSession().menu()),
+                    InWorldGameplayHarness::closeWindows, 6);
+        }
+
+        void schedule() {
+            seed("cosmetic-seed");
             add("cosmetic-original", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     var widgets = (List<?>) call(nativeScreen(), "children");
@@ -28548,23 +28599,17 @@ public final class InWorldGameplayHarness {
             add("cosmetic-character-hover", () -> hudPointerAt((int) call(widget("open"), "getX") + 5,
                 (int) call(widget("open"), "getY") + 5), () -> true, () -> {
                     check("cosmetic-launchers", BUTTON.isInstance(widget("open")) && TOGGLE.isInstance(widget("toggle"))
-                        && position("open", 65, 68) && position("toggle", 60, 72));
+                        && position("open", 65, LEGACY ? 67 : 68) && position("toggle", LEGACY ? 59 : 60, 72));
                     capture("cosmetic-character");
                 }, 8);
             add("cosmetic-toggle-off", () -> press("toggle"), () -> (boolean) field(RENDER, "Disabled"),
                 () -> check("cosmetic-disabled", number(widget("toggle"), "state") == 1 && sessions().isEmpty()), 5);
             add("cosmetic-toggle-on", () -> press("toggle"), () -> !(boolean) field(RENDER, "Disabled"),
                 () -> check("cosmetic-enabled", number(widget("toggle"), "state") == 0 && sessions().isEmpty()), 5);
-            openPanel("cosmetic-armor", false);
-            verify("cosmetic-real-menu", () -> serverMenu().getType() == registryValue("MENU", "cosmeticarmorreworked:inventorycosarmor")
+            openPanel("cosmetic-armor");
+            verify("cosmetic-real-menu", () -> serverMenu().getType() == registryValue("MENU", CosmeticFixture.MENU)
                 && serverMenu().getSlot(46).getItem().isEmpty());
-            add("cosmetic-inventory", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> {
-                Object inv = windowKind("INVENTORY");
-                if ((boolean) field(inv, "locked")) clickWindowControl(inv, "LOCK");
-                moveQaWindow(inv, 425, 78);
-            }, 8);
+            inventory("cosmetic-inventory");
             add("cosmetic-dirt", () -> playerClick(9), () -> carried() == 3, () -> {}, 5);
             add("cosmetic-deny", () -> clickSlot(46, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> check("cosmetic-denied-item", carried() == 3 && currentSession().menu().getSlot(46).getItem().isEmpty()), 6);
@@ -28572,17 +28617,13 @@ public final class InWorldGameplayHarness {
                 && player().inventoryMenu.getCarried().is(Items.DIRT) && serverMenu().getSlot(46).getItem().isEmpty());
             add("cosmetic-return-denied", () -> playerClick(9), () -> carried() == 0 && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3,
                 () -> {}, 6);
-            add("cosmetic-pickup", () -> playerClick(10), () -> carried() == 1, () -> {}, 6);
-            add("cosmetic-equip", () -> clickSlot(46, left()),
-                () -> carried() == 0 && currentSession().menu().getSlot(46).getItem().is(Items.DIAMOND_HELMET),
-                () -> capture("cosmetic-equipped"), 10);
-            verify("cosmetic-equipped-server", () -> player().inventoryMenu.getSlot(5).getItem().is(Items.IRON_HELMET)
-                && serverMenu().getSlot(46).getItem().is(Items.DIAMOND_HELMET) && player().inventoryMenu.getCarried().isEmpty());
+            equip("cosmetic");
             visibility("cosmetic-hide", true);
+            add("cosmetic-hidden", () -> {}, () -> true, () -> capture("cosmetic-hidden"), 6);
             add("cosmetic-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                 () -> check("cosmetic-armor-session-closed", windowKind("CHARACTER") == null), 6);
             character("cosmetic-character-return");
-            openPanel("cosmetic-return", true);
+            openPanel("cosmetic-return");
             visibility("cosmetic-show", false);
             add("cosmetic-quick-transfer", () -> {
                 setNativeViewShift(true);
@@ -28602,13 +28643,22 @@ public final class InWorldGameplayHarness {
             }, () -> taskDone() && infiniteItems(), () -> {}, 6);
             character("cosmetic-creative-open");
             add("cosmetic-creative-view", () -> {}, () -> true, () -> {
-                check("cosmetic-creative-launcher", position("open", 65, 68) && !(boolean) field(widget("toggle"), "visible"));
+                check("cosmetic-creative-launcher", position("open", 65, LEGACY ? 67 : 68)
+                        && !(boolean) field(widget("toggle"), "visible"));
                 capture("cosmetic-creative");
             }, 8);
             add("cosmetic-survival", () -> {
                 closeWindows();
                 server(() -> { command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems(), () -> {}, 5);
+            if (!LEGACY) {
+                character("cosmetic-tabs");
+                companion("cosmetic-cloud", "AetherEquipmentMenu", () -> characterClick(33, 74));
+                companion("cosmetic-curios", "CuriosDesktopMenu", () -> equipmentKey("KEY_G"));
+                add("cosmetic-tabs-close", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            }
+            death();
         }
     }
 

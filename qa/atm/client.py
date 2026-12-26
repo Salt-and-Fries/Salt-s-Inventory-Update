@@ -47,7 +47,8 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "wornpack-1.21.1", "wornpack-26.1.2", *(f"stash-{mc}" for mc in tanks.PACK_PROFILES | tanks.PORT_PROFILES),
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             *(f"ftb-{mc}" for mc in ftb.PROFILES), "tanks-26.2", "tanks-26.3",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "cosmetic-1.21.1", "aetherii-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
+            "cosmetic-1.20.1", "cosmetic-1.21.1",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "aetherii-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             "aetherii-1.21.11",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
@@ -173,7 +174,11 @@ def prepare(profile, directory, *, reference=False):
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
-        runtime, expected, receipt = cosmetic.stage(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = cosmetic.stage(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "cosmetic-fixtures.json", receipt)
     elif scenario in ("cc", "ccnext"):
         mc = version
@@ -1712,6 +1717,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"cosmetic-armor"}
         frames.update(cosmetic.FRAMES)
         required.update(cosmetic.CHECKS)
+        if mc == "1.21.1":
+            frames.update(("cosmetic-cloud", "cosmetic-curios"))
+            required.update(("cosmetic-cloud-controls", "cosmetic-curios-controls"))
     elif scenario in ("cc", "ccnext"):
         menus = {"cc-printer", "cc-disk"}
         frames.update(cc.FRAMES)

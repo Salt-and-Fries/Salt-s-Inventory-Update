@@ -14,6 +14,7 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, a
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aeemc-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
 # Explicit reproduction of the upstream 26.x saddle-slot crash, separate from the in-world equip route.
 PROFILES += ("mobileslot-26.1.2", "mobileslot-26.2", "mobileslot-26.3")
@@ -390,7 +391,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario in ("reborn", "teamchisel"):
         return client.carving.AUTO if scenario == "teamchisel" else {}
-    if scenario in ("wearables", "cloudcurios"):
+    if scenario in ("wearables", "cloudcurios", "cosmetic"):
         return {}
     if scenario == "inherited":
         return client.inherited.blocks(minecraft, loader)
@@ -1882,6 +1883,13 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected vehicle page for {label}: {frame}")
     elif plan["scenario"] in ("wearables", "cloudcurios"):
         required.update(client.wearables.native(plan["minecraft"], expected))
+    elif plan["scenario"] == "cosmetic":
+        required.update(client.cosmetic.ORIGINAL)
+        for label in client.cosmetic.ORIGINAL:
+            frame = report["frames"][label]
+            identity = "minecraft:inventory" if label == "cosmetic-native" else "cosmeticarmorreworked:inventorycosarmor"
+            if frame["menu"] != identity or frame["slots"] < (46 if label == "cosmetic-native" else 50):
+                raise RuntimeError(f"Wrong cosmetic armor menu for {label}: {frame}")
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":
             required.update(client.inherited.SIGNS)
