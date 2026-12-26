@@ -12,8 +12,8 @@ The hosted `<minecraft>:<loader>:mouse-tweaks` profile exercises the released mo
 
 | Target | Publisher release | Packaged Core | Passing stages and assertions |
 | --- | --- | --- | ---: |
-| 1.20.1 Forge | [2.25.1](https://modrinth.com/mod/mouse-tweaks/version/7JVXOe3K) | [b95a4f925](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937873783) | 91 |
-| 1.20.1 Fabric | [2.26](https://modrinth.com/mod/mouse-tweaks/version/mjuG4AYd) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885509494) | 91 |
+| 1.20.1 Forge | [2.25.1](https://modrinth.com/mod/mouse-tweaks/version/7JVXOe3K) | [43f0bc650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941408142) | 91 |
+| 1.20.1 Fabric | [2.26](https://modrinth.com/mod/mouse-tweaks/version/mjuG4AYd) | [43f0bc650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941412299) | 91 |
 | 1.21.1 NeoForge | [2.26.1](https://modrinth.com/mod/mouse-tweaks/version/9I21YYxf) | [b95a4f925](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937876996) | 89 |
 | 1.21.1 Fabric | [2.26](https://modrinth.com/mod/mouse-tweaks/version/ylmBQ38A) | [b95a4f925](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937880103) | 89 |
 | 1.21.11 NeoForge | [2.30](https://modrinth.com/mod/mouse-tweaks/version/bSiQNj2W) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885513180) | 101 |
@@ -25,7 +25,7 @@ The hosted `<minecraft>:<loader>:mouse-tweaks` profile exercises the released mo
 | 26.3 NeoForge | [2.31](https://modrinth.com/mod/mouse-tweaks/version/f4tPRGDq) | [90b0b94d5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885519828) | 101 |
 | 26.3 Fabric | [2.31](https://modrinth.com/mod/mouse-tweaks/version/LeMuMhLv) | [511bdc58e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887854699) | 101 |
 
-All four `b95a4f925` runs follow the wheel precedence fix. Their packaged reports identify the released mod, Core JAR and seven captures each. They verify server item conservation, ordinary transfers, disabled wheel input and the single crafting output. The 26.1.2 run also checks bundle selection and restoration. Older versions exercise the Artifice item selector separately below. In the Forge 1.20.1 artifact the sanitizer replaced one stage name with a redaction marker. The separate `batch-invalid-source-rejected-before-first-click` assertion and packaged job result remain visible.
+The `b95a4f925` and `43f0bc650` runs follow the wheel precedence fix. Their packaged reports identify the released mod, Core JAR and seven captures each. They verify server item conservation, ordinary transfers, disabled wheel input and the single crafting output. The 26.1.2 run also checks bundle selection and restoration. Older versions exercise the Artifice item selector separately below. The sanitizer redacted one stage name in [the earlier Forge report](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937873783). The replacement stage `mt-batch-stale-source` verifies the initial and final counts in the valid source, and the stale source must block the whole batch. Both 1.20.1 reruns preserve the stage and `batch-invalid-source-rejected-before-first-click` assertion in the published JSON.
 
 The [earlier 1.20.1 Fabric gameplay check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/50893358670) and [26.2 Fabric Raised pairing](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/50893442961) are historical evidence. The table tracks fresh gameplay for this review.
 
@@ -34,8 +34,6 @@ The `<minecraft>:<loader>:mouse-tweaks-absent` profile skips publisher fixture p
 ## Selecting item contents
 
 The [Artifice comparison](artifice.md#selection-with-mouse-tweaks-installed) showed an unwanted transfer of seven bullets on a single wheel event. The [desktop wheel handler](../../versions/26.1.2/fabric/src/main/java/com/salts_inventory_update/client/InventoryDesktopScreen.java) now lets a filled bundle or registered item selector claim the gesture before Mouse Tweaks. The ordinary chest check exercises the same wheel in that session. The 1.21.11 and 26.x Core profiles also insert five stone into a bundle, select them, move away, extract them and check the final inventory and cursor on the server.
-
-The follow-up 1.20.1 runs at `43f0bc650` on Forge ([51941408142](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941408142)) and Fabric ([51941412299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51941412299)) each passed 91 checks. Both explicitly reject the stale batch before processing its first click.
 
 ## Pack behavior
 

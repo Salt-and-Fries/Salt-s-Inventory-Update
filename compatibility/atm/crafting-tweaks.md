@@ -157,6 +157,8 @@ These runs predate the opted-in AE2 implementation.
 
 ## Extended Crafting
 
+[The expanded checks](extended-crafting.md) include the Crystaltine recipe, live automation and Quantum Compressor ejection alongside the eight provider layouts below.
+
 The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51896750681)
 and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894875559)
 have eight provider layouts. Both Basic variants and manual Advanced
