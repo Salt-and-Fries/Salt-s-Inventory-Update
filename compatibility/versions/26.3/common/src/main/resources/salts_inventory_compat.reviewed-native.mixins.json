@@ -64,6 +64,7 @@
     "McJtyInputMixin",
     "McJtyGridMixin",
     "McJtyRowsMixin",
+    "McJtyClearMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",
     "EnderPasscodeLabelsMixin",

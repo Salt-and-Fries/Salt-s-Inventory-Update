@@ -99,6 +99,7 @@
     "McJtyInputMixin",
     "McJtyGridMixin",
     "McJtyRowsMixin",
+    "McJtyClearMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",

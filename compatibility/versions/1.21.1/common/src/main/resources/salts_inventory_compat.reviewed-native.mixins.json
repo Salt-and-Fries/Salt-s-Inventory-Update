@@ -107,6 +107,7 @@
     "McJtyInputMixin",
     "McJtyGridMixin",
     "McJtyRowsMixin",
+    "McJtyClearMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
