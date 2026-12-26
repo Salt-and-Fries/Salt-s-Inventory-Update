@@ -4759,7 +4759,7 @@ public final class InWorldGameplayHarness {
             add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem() == registryValue("ITEM", blockId)
                     && org.siu.fixture.FlyMenu.aimed(mc, position.get(), label), () -> {}, 6);
             add(label + "-place", () -> org.siu.fixture.FlyMenu.place(mc, position.get(), label),
-                    () -> org.siu.fixture.FlyMenu.placed(mc.level, position.get(), label)
+                    () -> org.siu.fixture.FlyMenu.placed(mc, position.get(), label)
                             && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
         if (label.equals("fly-stock")) add(label + "-keeper", () -> {},

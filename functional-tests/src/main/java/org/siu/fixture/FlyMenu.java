@@ -73,12 +73,34 @@ public final class FlyMenu {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
     }
 
-    public static boolean placed(Level level, BlockPos pos, String label) {
-        if (label.equals("fly-gauge")) {
-            var gauge = level.getBlockEntity(pos);
-            return gauge != null && matches(gauge, "logistics.factoryBoard.FactoryPanelBlockEntity");
+    public static boolean placed(Minecraft mc, BlockPos pos, String label) {
+        if (!label.equals("fly-gauge")) return hanging(mc.level, pos) != null;
+        var target = activeGauge(mc.level, pos);
+        if (target == null) return false;
+        HostedInput.aim(mc, target);
+        return true;
+    }
+
+    private static Vec3 activeGauge(Level level, BlockPos pos) {
+        // Create chooses the occupied quarter from the server player's raycast,
+        // which can differ from the hand's placement hit. Wait for its actual
+        // panel and resolve the four floor positions using Create's rotation.
+        var gauge = level.getBlockEntity(pos);
+        if (gauge == null || !matches(gauge, "logistics.factoryBoard.FactoryPanelBlockEntity")) return null;
+        try {
+            var panels = (java.util.Map<?, ?>) gauge.getClass().getField("panels").get(gauge);
+            var state = level.getBlockState(pos);
+            var select = state.getBlock().getClass().getMethod("getTargetedSlot", BlockPos.class, BlockState.class, Vec3.class);
+            var center = gaugeCenter(pos);
+            for (int quarter = 0; quarter < 4; quarter++) {
+                var point = center.add((quarter & 1) * .5, 0, (quarter >> 1) * .5);
+                var panel = panels.get(select.invoke(null, pos, state, point));
+                if (panel != null && (boolean) panel.getClass().getMethod("isActive").invoke(panel)) return point;
+            }
+            return null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resolve the occupied factory gauge quarter", failure);
         }
-        return hanging(level, pos) != null;
     }
 
     private static boolean matches(Object target, String type) {
@@ -94,8 +116,9 @@ public final class FlyMenu {
 
     public static void edit(Minecraft mc, BlockPos pos, String label, String version) {
         if (label.equals("fly-gauge")) {
+            var target = java.util.Objects.requireNonNull(activeGauge(mc.level, pos), "Factory gauge vanished before use");
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(gaugeCenter(pos), Direction.UP, pos, false));
+                    new BlockHitResult(target, Direction.UP, pos, false));
             return;
         }
         Entity entity = java.util.Objects.requireNonNull(hanging(mc.level, pos));
