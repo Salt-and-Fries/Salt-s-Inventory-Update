@@ -4971,7 +4971,10 @@ final class NativeReference {
             steps.add(new Step(name + "-recipe", () -> {
                 owner[0] = containerScreen();
                 Client.click(owner[0], recipe.x(), recipe.y());
-            }, () -> recipe.selected(Client.screen(mc)), 9, () -> captureStandalone(name + "-jei", "")));
+            }, () -> recipe.selected(Client.screen(mc)), 9, () -> {
+                require(mc.player.containerMenu == owner[0].getMenu(), "Lost machine behind JEI");
+                captureNativeMenu(name + "-jei", id);
+            }));
             steps.add(new Step(name + "-return", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu()
                             && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
@@ -7163,13 +7166,8 @@ final class NativeReference {
         })), () -> pending.isDone() && site.matches(mc.level, origin), 10, () -> {}));
         if (site.lectern()) {
             steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
-                    () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10, () -> {
-                var menu = mc.player.containerMenu;
-                frames.put(name, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
-                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
-                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                saveFrame(name);
-            }));
+                    () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10,
+                    () -> captureNativeMenu(name, "minecraft:lectern")));
             steps.add(new Step(name + "-take", () -> Landmark.take(Client.screen(mc), plan.minecraft),
                     () -> Client.screen(mc) == null && Landmark.taken(mc.player, mc.level, origin), 6,
                     () -> server(p -> require(Landmark.taken(p, Client.level(p), origin), "Missing " + name + " book"))));
@@ -7179,6 +7177,15 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && Landmark.lootSlot(mc.player.containerMenu) >= 0,
                 10, () -> capture(name, "minecraft:barrel")));
         close(name, false);
+    }
+
+    /** Screens such as a lectern or JEI can have a live menu without being container screens. */
+    private void captureNativeMenu(String name, String source) {
+        var menu = mc.player.containerMenu;
+        frames.put(name, new Frame(source, Client.screen(mc).getClass().getName(),
+                BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
     }
 
     private void worldFrame(String name) {

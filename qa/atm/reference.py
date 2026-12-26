@@ -2021,7 +2021,7 @@ def verify(plan, expected, output):
         if (label == "transmog-table" or label in client.PANELS["transmog"].TABLE_STATES) and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
-        if label in client.inherited.SIGNS or label == "copper-jei" or label in client.agritech.RECIPES:
+        if label in client.inherited.SIGNS or label == "copper-jei":
             if (frame["menu"], frame["slots"]) != ("", 0):
                 raise RuntimeError(f"Expected a standalone screen for {label}")
         if label.startswith("inherited-"):
@@ -2076,8 +2076,8 @@ def verify(plan, expected, output):
             source = client.equipment.routes(plan["minecraft"])[client.equipment.frames(plan["minecraft"]).get(label, label)]
             if (frame["block"], frame["menu"]) != (source, client.equipment.menu(source)):
                 raise RuntimeError("Unexpected equipment menu for " + label)
-        if label.startswith("ate-") and label not in client.agritech.RECIPES:
-            source = plan["blocks"][client.agritech.FRAMES.get(label, label)]
+        if label.startswith("ate-"):
+            source = plan["blocks"][client.agritech.FRAMES.get(label, label.removesuffix("-jei"))]
             if (frame["block"], frame["menu"]) != (source, client.agritech.menu(source)):
                 raise RuntimeError("Unexpected AgriTech menu for " + label)
         if label.startswith("sushi-"):
