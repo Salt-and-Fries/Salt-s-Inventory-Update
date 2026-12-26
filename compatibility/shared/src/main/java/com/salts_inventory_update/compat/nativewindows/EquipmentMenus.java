@@ -37,7 +37,7 @@ public enum EquipmentMenus {
 
     void bind() { bind(null); }
 
-    private void bind(WrappedInventorySlots slots) {
+    public void bind(WrappedInventorySlots slots) {
         CompatibilityRegistrations.register(mod, () -> {
             var type = NativeMenuSupport.type(menu);
             if (type == null || !BOUND.add(type)) return;
