@@ -1,18 +1,43 @@
-"""ATM10 ships one CC: Tweaked build in the manifest and one in overrides."""
+"""Both ATM10 candidates together, plus individual publisher releases on every SIU target."""
+import json
+from pathlib import Path
 from zipfile import ZipFile
 
-from . import pack
+from . import fabric, pack
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+# The default 1.21.1 NeoForge profile reproduces the actual pack.
+PROFILES = ("ccnext-1.21.1", *(f"cc-{version}" for version in PINS))
 
 
 BLOCKS = {
     "cc-printer": "computercraft:printer",
     "cc-disk": "computercraft:disk_drive",
     "cc-computer": "computercraft:computer_normal",
+    "cc-advanced": "computercraft:computer_advanced",
     "cc-turtle": "computercraft:turtle_advanced",
+    "cc-command": "computercraft:computer_command",
+    "cc-basic-turtle": "computercraft:turtle_normal",
 }
 CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-reject-output", "cc-disk-media",
-          "cc-printer-restored", "cc-disk-restored", "cc-computer-echo", "cc-turtle-echo",
-          "cc-turtle-storage", "cc-computer-return", "cc-turtle-return"}
+          "cc-printer-restored", "cc-disk-restored", "cc-pointer-server", "cc-turtle-storage", "cc-basic-turtle-storage"}
+CHECKS.update(name + suffix for name in BLOCKS if name not in ("cc-printer", "cc-disk")
+              for suffix in ("-echo", "-return"))
+
+
+def release(version, loader, game):
+    pin = PINS[version][loader]
+    artifact = fabric.artifact(pin, game)
+    if loader == "forge":
+        runtime = "47.4.0"
+    elif version == "1.21.1":
+        # 1.122.0 requires 21.1.265 or later. Use the pack's 21.1.268.
+        runtime = pack.read_lock("atm10")["neoforge"]
+    else:
+        target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                   if t["minecraft"] == version and t["loader"] == loader)
+        runtime = target["qa_runtime"]["neoforge"]
+    return runtime, {"computercraft": pin["version"]}, {"release": pin, "artifacts": [artifact]}
 
 
 def stage(game):

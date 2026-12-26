@@ -21,9 +21,7 @@ FORGE = [
      "size": 885438, "sha512": "2e7f830c0b52411df40a5209adfcb321940b005d2caa85f4ef106af5cef571e1"
                               "3cacbb14ee931f875c95264734c30d61731b6354e0bed7fd07b4e29ca4d942d9"},
 ]
-COMPUTER = {"project_id": "gu7yAYhd", "version_id": "YFHKowXT", "filename": "cc-tweaked-1.20.1-forge-1.122.0.jar",
-            "sha512": "83912db6dc3041fde888757fdc6512942bef14c6afe7bcee1e5dba150552891d"
-                      "ece466421d771c7d4d80f8ccdb592c88ce27bd0ed23f00e22eee3cc167c72706"}
+COMPUTER = cc.PINS["1.20.1"]["forge"]
 
 
 def blocks(mc):
@@ -47,11 +45,8 @@ def stage(mc, game):
         for pin in FORGE:
             pack.download(pin, game)
         artifacts = forge.artifacts(game, FORGE)
-        path = game / "mods" / COMPUTER["filename"]
-        fabric.download(COMPUTER, path)
-        artifacts.append({"coordinate": f"maven.modrinth:{COMPUTER['project_id']}:{COMPUTER['version_id']}",
-                          "filename": path.name, "path": str(path), "sha512": COMPUTER["sha512"]})
-        expected.update(advancedperipherals="0.7.48r", computercraft="1.122.0")
+        artifacts.append(fabric.artifact(COMPUTER, game))
+        expected.update(advancedperipherals="0.7.48r", computercraft=COMPUTER["version"])
         return "47.4.0", expected, {"source": "forge", "artifacts": artifacts}
     source = "atm10" if mc == "1.21.1" else "atm11"
     lock = pack.read_lock(source)

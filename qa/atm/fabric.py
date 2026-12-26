@@ -145,7 +145,7 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("myths", "tamed")
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("stellaris", "stellarcraft")
                   for mc in ("1.21.1", "26.1.2"))
 PROFILES += tuple(f"disenchant-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "26.1.2", "26.3"))
-PROFILES += tuple(f"{profile}-{mc}-fabric" for profile in ("corelib", "disposal", "decor") for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
+PROFILES += tuple(f"{profile}-{mc}-fabric" for profile in ("corelib", "disposal", "decor", "cc") for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
@@ -392,6 +392,13 @@ def selection(mc, scenario):
     elif scenario == "disenchant":
         from . import disenchant
         files = disenchant.PINS[mc]["fabric"]
+    elif scenario == "cc":
+        from . import cc
+        files = [cc.PINS[mc]["fabric"]]
+        # These releases require newer Fabric API builds than the baseline.
+        api = {"1.21.1": "0.116.18+1.21.1", "26.3": "0.166.2+26.3"}
+        if mc in api:
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=api[mc])
     elif scenario == "decor":
         from . import decor
         files = decor.PINS[mc]["fabric"]

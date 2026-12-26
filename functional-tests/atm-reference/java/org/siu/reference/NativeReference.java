@@ -7290,6 +7290,11 @@ final class NativeReference {
     }
 
     private void place(ServerPlayer player, String id) {
+        if (id.startsWith("computercraft:")) {
+            var mode = id.equals("computercraft:computer_command") ? net.minecraft.world.level.GameType.CREATIVE
+                    : net.minecraft.world.level.GameType.SURVIVAL;
+            player.setGameMode(mode);
+        }
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);

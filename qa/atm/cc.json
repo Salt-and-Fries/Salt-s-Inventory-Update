@@ -1,0 +1,98 @@
+{
+  "1.20.1": {
+    "forge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "YFHKowXT",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-1.20.1-forge-1.122.0.jar",
+      "sha512": "83912db6dc3041fde888757fdc6512942bef14c6afe7bcee1e5dba150552891dece466421d771c7d4d80f8ccdb592c88ce27bd0ed23f00e22eee3cc167c72706"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "ShvSkb4Q",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-1.20.1-fabric-1.122.0.jar",
+      "sha512": "cf5b57914dca8c576a94a46a41c6a9e3bf384b813df0860d1ce2f27c64ba6d1f9f720fd463f624970a3f13ebe2fb474f2970c6a2a9850dd4791d5a244340d9fa"
+    }
+  },
+  "1.21.1": {
+    "neoforge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "2jhB1Ii4",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-1.21.1-forge-1.122.0.jar",
+      "sha512": "a111e0afd652843051017149517e8d3b24c17264a8484b50958a9ce108a83991c281e5080c7ae4ad56451b87eb16df52874bfef784ec8b4270d2c57e2d0b84e1"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "KN2WFTly",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-1.21.1-fabric-1.122.0.jar",
+      "sha512": "4448fb65896d99e79a1100814f05a9f88c6111002815ead6e71998b2acb5fe3e1e8a5001eb14df95965a3d17c53b486fba95e7efdbe16a49a8180c8ef1967ee4"
+    }
+  },
+  "1.21.11": {
+    "neoforge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "iIvmFQ8o",
+      "version": "1.117.1",
+      "filename": "cc-tweaked-1.21.11-forge-1.117.1.jar",
+      "sha512": "5409602a0f5c4d33b3365584990e157680a1fa44d5ec0bb6965377814bf6c94d32af25ce637dfbb66ebc7fd8277b7426f30353c548f97271c4a1eb2465fbf685"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "IikPYYtH",
+      "version": "1.117.1",
+      "filename": "cc-tweaked-1.21.11-fabric-1.117.1.jar",
+      "sha512": "ff0a4fbbb45607c9bcdf1661064eda237a3b0813de0b76cb39111f843120f218c054d68f5d12e8083fc920a2c1751925631953465d408bc22ec2f7f41a6b0866"
+    }
+  },
+  "26.1.2": {
+    "neoforge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "AX1iOJxi",
+      "version": "1.120.0",
+      "filename": "cc-tweaked-26.1.2-forge-1.120.0.jar",
+      "sha512": "5d18014f54c969377a1b6fb8612df0a0d36f03f36cd971ff5c85bfc9086bb7131bcc61ffd33f2356cc868345254523ff0edc1f3d1ebf265c97277e42f75858ae"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "D9kw3xjO",
+      "version": "1.120.0",
+      "filename": "cc-tweaked-26.1.2-fabric-1.120.0.jar",
+      "sha512": "ea4460b24da4795c2985d4f7c42e9454eb4490bf5e524b9b2fa9ac33d1b0b3434c112c60003a8d91ee99601092e5fbefe34568fae68c297aa6ddfa0b0d3adae3"
+    }
+  },
+  "26.2": {
+    "neoforge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "1U0YeDMe",
+      "version": "1.120.2",
+      "filename": "cc-tweaked-26.2-forge-1.120.2.jar",
+      "sha512": "16f79b9f2d23f15246de427fb92774a33439d9def763b6431f28713f72707e7ecf6373a49191cfc50a93f42767b9b7e94a51be744dbc6ccf54ce65ffa9198171"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "P99UehrV",
+      "version": "1.120.2",
+      "filename": "cc-tweaked-26.2-fabric-1.120.2.jar",
+      "sha512": "80acd2d52a1efcc562ee0ab0422536556d8a275c32d8be19b45186c6d3c13843317d3240ebba90bc40f45fceb0e96b3198dd0f0e3c3bb4bec90c97d52252b66b"
+    }
+  },
+  "26.3": {
+    "neoforge": {
+      "project_id": "gu7yAYhd",
+      "version_id": "dNPuF2s9",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-26.3-forge-1.122.0.jar",
+      "sha512": "0ef8fabb8315d38bf04a61b35b5f1395c0fb75e0b0d84e46cf14786e693b5382c6e6733f517dee3ca4720b1378b1b79b318a54b95f087d42e550439e74e3cc5c"
+    },
+    "fabric": {
+      "project_id": "gu7yAYhd",
+      "version_id": "6Vr5Iwam",
+      "version": "1.122.0",
+      "filename": "cc-tweaked-26.3-fabric-1.122.0.jar",
+      "sha512": "62be73a828c5f9fc6d155a7add22137ed67c66c7b585f70ae2cb29eea493356bd70fb6c397ee0d1db1071b058290b8e8edb2c07a544d47d75797fdd785fea531"
+    }
+  }
+}

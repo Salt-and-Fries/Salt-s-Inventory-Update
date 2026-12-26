@@ -36,7 +36,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -147,9 +147,16 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         runtime, expected, receipt = cosmetic.stage(version, game)
         write(EVIDENCE / "cosmetic-fixtures.json", receipt)
-    elif scenario == "cc":
+    elif scenario in ("cc", "ccnext"):
         mc = version
-        runtime, expected, receipt = cc.stage(game)
+        if profile == "cc-1.21.1":
+            runtime, expected, receipt = cc.stage(game)
+        else:
+            destination = directory / "forge-inputs" if loader == "forge" else game
+            runtime, expected, receipt = cc.release(mc, loader, destination)
+            if loader == "forge":
+                (game / "mods").mkdir(parents=True)
+                artifacts = receipt["artifacts"]
         write(EVIDENCE / "cc-fixtures.json", receipt)
     elif scenario in ("aeaddons", "aenet", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
         mc = version
@@ -1247,9 +1254,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"cosmetic-armor"}
         frames.update(cosmetic.FRAMES)
         required.update(cosmetic.CHECKS)
-    elif scenario == "cc":
+    elif scenario in ("cc", "ccnext"):
         menus = {"cc-printer", "cc-disk"}
         frames.update(cc.BLOCKS)
+        frames.add("cc-pointer")
         required.update(cc.CHECKS)
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)

@@ -5198,7 +5198,18 @@ public final class InWorldGameplayHarness {
             addContainer("cc-printer", "computercraft:printer", 0);
             addContainer("cc-disk", "computercraft:disk_drive", 0);
             terminal("cc-computer", "computer_normal", "ComputerScreen");
+            terminal("cc-advanced", "computer_advanced", "ComputerScreen");
             terminal("cc-turtle", "turtle_advanced", "TurtleScreen");
+            terminal("cc-basic-turtle", "turtle_normal", "TurtleScreen");
+            add("cc-authorize", () -> server(() -> {
+                command("gamemode creative @a");
+                return null;
+            }), () -> taskDone() && infiniteItems(), () -> {}, 8);
+            terminal("cc-command", "computer_command", "ComputerScreen");
+            add("cc-reset", () -> server(() -> {
+                command("gamemode survival @a");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
         }
 
         static ItemStack stack(String name) {
@@ -5250,32 +5261,79 @@ public final class InWorldGameplayHarness {
                             net.minecraft.core.Direction.NORTH, origin, false)),
                 () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(screenClass)
                         && sessions().isEmpty() && terminalContains(">"), () -> {}, 6);
-            add(label + "-type", () -> {
-                for (char ch : "siuqa42".toCharArray()) call(nativeScreen(), "charTyped", ch, 0);
-            }, () -> terminalContains("siuqa42"), () -> {
+            String token = label.equals("cc-advanced") ? "lua" : "siuqa42";
+            add(label + "-type", () -> type(token), () -> terminalContains(token), () -> {
                 check(label + "-echo", sessions().isEmpty() && (boolean)call(mc.player.containerMenu, "isOn"));
                 capture(label);
             }, 6);
+            if (label.equals("cc-advanced")) pointer();
             if (blockId.startsWith("turtle")) {
-                add("cc-turtle-slots", () -> server(() -> {
+                add(label + "-slots", () -> server(() -> {
                     player().containerMenu.getSlot(0).set(new ItemStack(stack("paper").getItem(), 3));
                     player().containerMenu.broadcastChanges();
                     return null;
                 }), () -> taskDone() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3, () -> {}, 6);
-                add("cc-turtle-take", () -> click(0),
+                add(label + "-take", () -> click(0),
                         () -> mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
-                add("cc-turtle-put", () -> click(15),
+                add(label + "-put", () -> click(15),
                         () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(15).hasItem(),
                         () -> {}, 6);
-                add("cc-turtle-server", () -> server(() -> {
+                add(label + "-server", () -> server(() -> {
                     var menu = player().containerMenu;
                     return menu.slots.size() == 54 && !menu.getSlot(0).hasItem() && menu.getCarried().isEmpty()
                             && menu.getSlot(15).getItem().getCount() == 3 && menu.getSlot(15).getItem().is(stack("paper").getItem());
-                }), InWorldGameplayHarness::taskDone, () -> check("cc-turtle-storage", Boolean.TRUE.equals(task.join())), 3);
+                }), InWorldGameplayHarness::taskDone, () -> check(label + "-storage", Boolean.TRUE.equals(task.join())), 3);
             }
             add(label + "-dismiss", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> check(label + "-return", sessions().isEmpty()), 6);
+        }
+
+        static boolean legacy() {
+            return VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        }
+
+        static void type(String text) {
+            for (char ch : text.toCharArray()) {
+                if (legacy()) call(nativeScreen(), "charTyped", ch, 0);
+                else {
+                    var event = ClassFor("net.minecraft.client.input.CharacterEvent");
+                    call(nativeScreen(), "charTyped", VersionInfo.MINECRAFT_VERSION.equals("1.21.11")
+                            ? construct(event, (int) ch, 0) : construct(event, (int) ch));
+                }
+            }
+        }
+
+        static void enter() {
+            for (String method : List.of("keyPressed", "keyReleased")) {
+                if (legacy()) call(nativeScreen(), method, 257, 0, 0);
+                else call(nativeScreen(), method, construct(ClassFor("net.minecraft.client.input.KeyEvent"), 257, 0, 0));
+            }
+        }
+
+        // Ask the real shell to report its mouse events. Validate character
+        // coordinates from the computer, including the drag and scroll signs.
+        static void pointer() {
+            add("cc-lua", ComputerCraftProbe::enter, () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
+            add("cc-listen", () -> {
+                type("print('cc-'..'ready') for _,e in ipairs{'mouse_click','mouse_drag','mouse_up','mouse_scroll'} do "
+                        + "print(table.concat({os.pullEvent(e)},':')) end");
+                enter();
+            }, () -> terminalContains("cc-ready"), () -> {}, 8);
+            add("cc-pointer", () -> {
+                var view = nativeScreen();
+                var terminal = field(view, "terminal");
+                double x = number(terminal, "innerX") + 33, y = number(terminal, "innerY") + 31;
+                mouseOn(view, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(view, "mouseDragged", x + 12, y + 9, left(), 12, 9);
+                mouseOn(view, "mouseReleased", x + 12, y + 9, left(), 0, 0);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) call(view, "mouseScrolled", x, y, -1.0);
+                else call(view, "mouseScrolled", x, y, 0.0, -1.0);
+            }, () -> terminalContains("mouse_click:1:6:4") && terminalContains("mouse_drag:1:8:5")
+                    && terminalContains("mouse_up:1:8:5") && terminalContains("mouse_scroll:1:6:4"), () -> {
+                check("cc-pointer-server", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu);
+                capture("cc-pointer");
+            }, 10);
         }
 
         static boolean terminalContains(String text) {
@@ -5289,11 +5347,10 @@ public final class InWorldGameplayHarness {
         static void click(int slotId) {
             var menuSlot = mc.player.containerMenu.getSlot(slotId);
             var screen = nativeScreen();
-            double x = (int)call(screen, "getGuiLeft") + menuSlot.x + 8;
-            double y = (int)call(screen, "getGuiTop") + menuSlot.y + 8;
-            call(screen, "mouseMoved", x, y);
-            call(screen, "mouseClicked", x, y, 0);
-            call(screen, "mouseReleased", x, y, 0);
+            double x = number(screen, "leftPos") + menuSlot.x + 8;
+            double y = number(screen, "topPos") + menuSlot.y + 8;
+            mouseOn(screen, "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(screen, "mouseReleased", x, y, left(), 0, 0);
         }
     }
 
@@ -7649,7 +7706,7 @@ public final class InWorldGameplayHarness {
             new AetherIIProbe().schedule();
             return;
         }
-        if (SCENARIO.equals("cc")) {
+        if (SCENARIO.equals("cc") || SCENARIO.equals("ccnext")) {
             ComputerCraftProbe.schedule();
             return;
         }
