@@ -1834,6 +1834,7 @@ import net.minecraft.world.inventory.MenuType;
 import org.jspecify.annotations.Nullable;
 public final class DesktopExternalItemSources {
     public static void register(MenuType<?> type, Resolver resolver);
+    public static <T> T open(net.minecraft.server.level.ServerPlayer owner, String key, java.util.function.Supplier<net.minecraft.world.item.ItemStack> current, Lease lease, java.util.function.Supplier<T> opener);
     @FunctionalInterface public interface Resolver {
         @Nullable Lease acquire(Player player, AbstractContainerMenu menu);
     }
@@ -1880,6 +1881,7 @@ import net.minecraft.world.item.ItemStack;
 public final class DesktopMenuBindings {
     public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
     public static int itemSourceSlot(AbstractContainerMenu menu);
+    public static java.util.function.Predicate<ItemStack> itemSourceFilter(AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
     public static int maxMenuSlots();
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
     public static void register(MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData);

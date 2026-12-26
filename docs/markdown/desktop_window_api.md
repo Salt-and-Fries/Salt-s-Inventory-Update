@@ -721,7 +721,22 @@ When an item opens a menu synchronously, `DesktopMenuBindings.openFromItem(playe
 stack, locked, open)` associates the physical stack with the new menu. It returns
 `locked` without running the opener if the source is already in use. Apply a returned
 replacement stack to that same slot. `DesktopMenuBindings.itemSourceSlot(menu)`
-reports the physical source through menu removal and returns `-1` for unbound menus.
+reports the physical source through menu removal and returns `-1` for unbound menus
+and equipment outside the player inventory.
+
+For a shared menu type such as the vanilla crafting table, the opener may be the only
+place that knows which equipment slot supplied the item. Reserve that slot and call
+`DesktopExternalItemSources.open(owner, key, current, lease, opener)` on the server.
+Use a stable key unique to the player and slot, a getter for the actual stack, and a
+lease that validates the equipment provider and slot. The desktop owns the lease
+through menu removal. If no desktop opens it releases the reservation as the call
+returns. Apply a returned stack to the same equipment slot immediately.
+
+When a native close handler searches inventory for an item to save into, wrap its
+predicate in `DesktopMenuBindings.itemSourceFilter(menu, filter)`. Only the exact
+live item passes. A forced replacement matches nothing, even if it has identical
+components. The mod can then return the loose ingredients through its normal cleanup.
+An unbound menu keeps its original search behavior.
 
 A separate `DesktopWindowDefinition` can return a `DesktopWindowAttachment` from
 `attachment(context)`. Supply the owner's window-handle UUID, preferred child body height,

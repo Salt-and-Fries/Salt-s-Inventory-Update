@@ -47,6 +47,69 @@ final class DesktopItemSourceLocksTest {
     }
 
     @Test
+    void equipmentOpenTracksReturnedStackAndReleasesOnlyItsOwnReservation() throws Exception {
+        var owner = player();
+        var station = menu(MenuType.CRAFTING);
+        var nested = menu(MenuType.CRAFTING);
+        var current = new ItemStack[]{new ItemStack(Items.CRAFTING_TABLE)};
+        var replacement = current[0].copy();
+        var releases = new java.util.concurrent.atomic.AtomicInteger();
+        var lease = new DesktopExternalItemSources.Lease() {
+            @Override public boolean isValid() { return releases.get() == 0; }
+            @Override public void close() { releases.incrementAndGet(); }
+        };
+        try {
+            current[0] = DesktopExternalItemSources.open(owner, "curios:station:1", () -> current[0], lease, () -> {
+                DesktopMenuBindings.openFromItem(owner, owner.getInventory().getItem(1), false, () -> {
+                    assertNotNull(AutomaticContainerSources.bindOpeningItem(owner, nested));
+                    return true;
+                });
+                assertNotNull(AutomaticContainerSources.bindOpeningItem(owner, station));
+                assertNull(AutomaticContainerSources.bindOpeningItem(owner, nested));
+                return replacement;
+            });
+            assertTrue(AutomaticContainerSources.valid(station));
+            assertEquals(-1, DesktopMenuBindings.itemSourceSlot(station));
+            assertEquals(1, DesktopMenuBindings.itemSourceSlot(nested));
+            var filter = DesktopMenuBindings.itemSourceFilter(station, stack -> stack.is(Items.CRAFTING_TABLE));
+            assertTrue(filter.test(current[0]));
+            assertFalse(filter.test(replacement.copy()));
+            assertFalse(DesktopMenuBindings.itemSourceFilter(station, stack -> false).test(replacement));
+            current[0] = replacement.copy();
+            assertFalse(AutomaticContainerSources.valid(station));
+            assertFalse(filter.test(current[0]));
+            assertFalse(filter.test(replacement));
+            assertEquals(0, releases.get());
+        } finally {
+            AutomaticContainerSources.release(nested);
+            AutomaticContainerSources.release(station);
+            AutomaticContainerSources.release(station);
+        }
+        assertEquals(1, releases.get());
+        assertTrue(DesktopMenuBindings.itemSourceFilter(station, stack -> true).test(replacement));
+    }
+
+    @Test
+    void failedOrNativeOpenLeavesNoEquipmentReservationOrPendingSource() throws Exception {
+        var owner = player();
+        var releases = new java.util.concurrent.atomic.AtomicInteger();
+        var lease = new DesktopExternalItemSources.Lease() {
+            @Override public boolean isValid() { return true; }
+            @Override public void close() { releases.incrementAndGet(); }
+        };
+        var stack = new ItemStack(Items.CRAFTING_TABLE);
+        assertSame(stack, DesktopExternalItemSources.open(owner, "station", () -> stack, lease, () -> stack));
+        assertEquals(1, releases.get());
+        var failure = new IllegalArgumentException("failed opener");
+        assertSame(failure, assertThrows(IllegalArgumentException.class, () ->
+                DesktopExternalItemSources.open(owner, "station", () -> stack, lease, () -> { throw failure; })));
+        assertSame(failure, assertThrows(IllegalArgumentException.class, () ->
+                DesktopExternalItemSources.open(owner, "station", () -> { throw failure; }, lease, () -> stack)));
+        assertEquals(3, releases.get());
+        assertNull(AutomaticContainerSources.bindOpeningItem(owner, menu(MenuType.CRAFTING)));
+    }
+
+    @Test
     void nativeReferencesAndDirectStackMenusShareOnlyTheExactPhysicalOwner() throws Exception {
         var owner = player();
         var inventory = owner.getInventory();
