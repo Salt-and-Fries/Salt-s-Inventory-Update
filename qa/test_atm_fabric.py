@@ -112,6 +112,9 @@ class FabricFixtureTests(unittest.TestCase):
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
                              "574123": "darkmodeeverywhere", "577850": "crafting_on_a_stick", "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                    if profile.startswith("inherited-"):
+                        names.update({"1070751": "biomeswevegone", "693313": "corgilib", "962544": "ohthetreesyoullgrow",
+                                      "388172": "geckolib", "kkmrDlKT": "terrablender"})
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -335,6 +338,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "eternal_starlight"})
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
                     self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
+                elif profile.startswith("inherited-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "biomeswevegone", "corgilib",
+                                                     "ohthetreesyoullgrow", "geckolib", "terrablender"})
+                    self.assertEqual(reference.blocks("inherited", mc, loader="fabric"),
+                                     {"inherited-aspen": "biomeswevegone:aspen_crafting_table"})
+                    release = {"1.20.1": "9875252", "1.21.1": "9839877", "1.21.11": "9871063"}
+                    self.assertEqual(data["artifacts"][0]["coordinate"], "curseforge:1070751:" + release[mc])
                 elif profile.startswith("stations-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "justenoughcraftingtables", "jei", "mezz_config"})
                     self.assertEqual(expected["fabricloader"], "0.20.1")

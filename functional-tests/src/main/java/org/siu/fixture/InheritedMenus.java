@@ -1,0 +1,101 @@
+package org.siu.fixture;
+
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/** Exercise the upstream block's menu on the server and its vanilla menu type on the client. */
+public enum InheritedMenus {
+    ASPEN("inherited-aspen", "biomeswevegone:aspen_crafting_table", "minecraft:crafting",
+            "net.potionstudios.biomeswevegone.world.level.block.wood.WorkBenchContainer", 10, 1, 0),
+    COPPER("inherited-copper", "everythingcopper:copper_anvil", "minecraft:anvil",
+            "cy.jdkdigital.everythingcopper.inventory.CopperAnvilMenu", 3, 0, 2);
+
+    public final String label, block, menu;
+    public final int playerSlot, input, output;
+    private final String owner;
+
+    InheritedMenus(String label, String block, String menu, String owner, int playerSlot, int input, int output) {
+        this.label = label;
+        this.block = block;
+        this.menu = menu;
+        this.owner = owner;
+        this.playerSlot = playerSlot;
+        this.input = input;
+        this.output = output;
+    }
+
+    public static InheritedMenus forLabel(String label) {
+        if (ASPEN.label.equals(label)) return ASPEN;
+        if (COPPER.label.equals(label)) return COPPER;
+        throw new IllegalArgumentException(label);
+    }
+
+    public void place(ServerLevel level, BlockPos pos, ServerPlayer player, Block provider) {
+        player.setGameMode(GameType.SURVIVAL);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(this == ASPEN ? Items.OAK_LOG : Items.IRON_SWORD));
+        player.inventoryMenu.broadcastFullState();
+        player.giveExperienceLevels(10 - player.experienceLevel);
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, provider.defaultBlockState());
+    }
+
+    public boolean valid(ServerPlayer player, AbstractContainerMenu view) {
+        return view.getClass().getName().equals(owner) && view.slots.size() == playerSlot + 36
+                && view.stillValid(player) && !player.isCreative() && player.experienceLevel == 10
+                && view.getSlot(playerSlot).getItem().is(this == ASPEN ? Items.OAK_LOG : Items.IRON_SWORD);
+    }
+
+    public boolean ready(ItemStack result) {
+        return this == ASPEN ? result.is(Items.OAK_PLANKS) && result.getCount() == 4
+                : result.is(Items.IRON_SWORD) && result.getCount() == 1 && result.getHoverName().getString().contains("x");
+    }
+
+    public boolean conserved(Player player, AbstractContainerMenu view) {
+        if (!ready(player.getInventory().getItem(9)) || !player.inventoryMenu.getCarried().isEmpty()
+                || !view.getCarried().isEmpty() || player.experienceLevel != (this == ASPEN ? 10 : 9)) return false;
+        for (int i = 0; i < view.slots.size(); ++i)
+            if (i != playerSlot && view.getSlot(i).hasItem()) return false;
+        return true;
+    }
+
+    public static int spawnBoat(ServerPlayer player, ServerLevel level, BlockPos origin, String version) {
+        String root = "net.potionstudios.biomeswevegone.world.";
+        try {
+            Entity boat;
+            if (version.equals("1.21.11")) {
+                // Each wood set now owns a unique vanilla entity type and chest boat item.
+                Object wood = Class.forName(root + "level.block.wood.BWGWood").getField("ASPEN").get(null);
+                var type = (Supplier<?>) wood.getClass().getMethod("chestBoat").invoke(wood);
+                var item = (Supplier<?>) wood.getClass().getMethod("chestBoatItem").invoke(wood);
+                boat = (Entity) Class.forName("net.minecraft.world.entity.vehicle.boat.ChestBoat")
+                        .getConstructor(EntityType.class, Level.class, Supplier.class).newInstance(type.get(), level, item);
+                if (boat.getType() != type.get()) throw new IllegalStateException("Wrong BWG chest boat entity");
+            } else {
+                var type = Class.forName(root + "entity.boats.BWGChestBoatEntity");
+                var variant = Class.forName(root + "entity.boats.BWGBoatEntity$Type");
+                var aspen = variant.getField("ASPEN").get(null);
+                boat = (Entity) type.getConstructor(Level.class, double.class, double.class, double.class)
+                        .newInstance(level, 0.0, 0.0, 0.0);
+                type.getMethod("setVariant", variant).invoke(boat, aspen);
+                if (type.getMethod("getModVariant").invoke(boat) != aspen)
+                    throw new IllegalStateException("Wrong BWG chest boat variant");
+            }
+            return FireproofBoat.spawn(player, level, origin, boat);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to initialize the aspen chest boat", failure);
+        }
+    }
+}

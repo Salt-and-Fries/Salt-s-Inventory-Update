@@ -12,7 +12,7 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, a
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
@@ -115,6 +115,8 @@ SCREEN_PACKAGES = {
     "occultism": "com.klikli_dev.occultism.client.gui.",
     "refurbished_furniture": "com.mrcrayfish.furniture.refurbished.client.gui.screen.",
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
+    "biomeswevegone": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
+    "everythingcopper": "net.minecraft.client.gui.screens.inventory.AnvilScreen",
     "lootr": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "justenoughcraftingtables": "com.breakinblocks.justenoughcraftingtables.client.gui.StationScreen",
     "bibliocraft": "bibliocraft",
@@ -362,6 +364,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario in ("reborn", "teamchisel"):
         return client.carving.AUTO if scenario == "teamchisel" else {}
+    if scenario == "inherited":
+        return client.inherited.blocks(minecraft, loader)
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
     if scenario == "occultism":
@@ -1571,7 +1575,10 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["menu"], frame["slots"]) != (menu, slots):
                 raise RuntimeError(f"Unexpected vehicle page for {label}: {frame}")
-    elif plan["scenario"] == "boats":
+    elif plan["scenario"] in ("boats", "inherited"):
+        if plan["scenario"] == "inherited":
+            for name in plan["blocks"]:
+                required[name + "-ready"] = required[name]
         required.update(dict.fromkeys(client.PANELS["boats"].FRAMES,
                                       "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     elif plan["scenario"] == "spirits":
@@ -1713,6 +1720,11 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("inherited-"):
+            name = label.removesuffix("-ready")
+            if (frame["block"] != plan["blocks"][name]
+                    or (frame["menu"], frame["slots"]) != client.inherited.MENUS[name]):
+                raise RuntimeError(f"Unexpected inherited menu {label}: {frame}")
         if label.startswith("boats-") and (frame["menu"], frame["slots"]) != ("minecraft:generic_9x3", 63):
             raise RuntimeError("Unexpected chest boat menu " + label)
         if plan["scenario"] == "spirits" and label.startswith("occult-") and (frame["menu"], frame["slots"]) != ("", 0):

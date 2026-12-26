@@ -65,6 +65,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
@@ -256,7 +257,7 @@ final class NativeReference {
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
-        if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("boats") || plan.scenario.equals("inherited")) boats();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
@@ -1193,8 +1194,9 @@ final class NativeReference {
 
     private void boats() {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-        steps.add(new Step("boats-spawn", () -> server(player -> id.set(FireproofBoat.spawn(
-            player, Client.level(player), origin, plan.minecraft))),
+        steps.add(new Step("boats-spawn", () -> server(player -> id.set(plan.scenario.equals("inherited")
+                ? InheritedMenus.spawnBoat(player, Client.level(player), origin, plan.minecraft)
+                : FireproofBoat.spawn(player, Client.level(player), origin, plan.minecraft))),
             () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
         steps.add(new Step("boats-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 7, () -> {}));
@@ -5311,6 +5313,32 @@ final class NativeReference {
         }
     }
 
+    private void inheritedActions(InheritedMenus fixture) {
+        String name = fixture.label;
+        steps.add(new Step(name + "-server", () -> server(p -> require(fixture.valid(p, p.containerMenu),
+                "Unexpected server provider for " + name)), () -> pending.isDone() && mc.player.experienceLevel == 10,
+                4, () -> {}));
+        steps.add(new Step(name + "-place", () -> {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.playerSlot));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.input));
+        }, () -> mc.player.containerMenu.getSlot(fixture.input).hasItem()
+                && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+        if (fixture == InheritedMenus.COPPER) {
+            steps.add(new Step(name + "-rename", () -> {
+                Client.click(containerScreen(), 130, 29);
+                CreativeInput.type(containerScreen(), "x", true);
+            }, () -> fixture.ready(mc.player.containerMenu.getSlot(fixture.output).getItem()), 6, () -> {}));
+        }
+        steps.add(new Step(name + "-preview", () -> {},
+                () -> fixture.ready(mc.player.containerMenu.getSlot(fixture.output).getItem()),
+                8, () -> capture(name + "-ready", fixture.block)));
+        steps.add(new Step(name + "-take", () -> {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.output));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.playerSlot));
+        }, () -> fixture.conserved(mc.player, mc.player.containerMenu), 6, () -> server(p -> require(
+                fixture.conserved(p, p.containerMenu), "Lost item or wrong XP cost for " + name))));
+    }
+
     private void stationControls(String name, String id) {
         boolean slab = name.equals("station-slab");
         boolean tweaks = loaded.containsKey("craftingtweaks");
@@ -6135,6 +6163,10 @@ final class NativeReference {
                 KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
                 return;
             }
+            if (name.startsWith("inherited-")) {
+                InheritedMenus.forLabel(name).place(Client.level(p), origin, p, Client.block(id));
+                return;
+            }
             if (name.startsWith("station-")) {
                 StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
                 return;
@@ -6358,7 +6390,8 @@ final class NativeReference {
                     : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-")
-                            || name.startsWith("xy-") || name.startsWith("station-") ? HostedInput.hit(mc, origin)
+                            || name.startsWith("xy-") || name.startsWith("station-")
+                            || name.startsWith("inherited-") ? HostedInput.hit(mc, origin)
                     : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
@@ -6611,6 +6644,7 @@ final class NativeReference {
         if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);
         if (name.startsWith("neural-")) neuralControls(name, id);
+        if (name.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(name));
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));

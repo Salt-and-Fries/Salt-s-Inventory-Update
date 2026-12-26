@@ -55,6 +55,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
@@ -4066,6 +4067,10 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
+                if (label.startsWith("inherited-")) {
+                    InheritedMenus.forLabel(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
                     return null;
@@ -4417,7 +4422,8 @@ public final class InWorldGameplayHarness {
                         : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
-                                || label.startsWith("xy-") || label.startsWith("station-") ? HostedInput.hit(mc, pos)
+                                || label.startsWith("xy-") || label.startsWith("station-")
+                                || label.startsWith("inherited-") ? HostedInput.hit(mc, pos)
                         : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
@@ -4675,6 +4681,7 @@ public final class InWorldGameplayHarness {
                 silentStructureCheck(label);
             if (!label.equals("rs-flow_grid")) capture(label);
         }, label.equals("toms-inventory_cable_connector")?100:12);
+        if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
         if (label.startsWith("host-")) {
@@ -6029,6 +6036,38 @@ public final class InWorldGameplayHarness {
                     && menu.getSlot(0).getItem().is(Items.OAK_PLANKS);
         }), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == count), 4);
+    }
+
+    private static void inheritedActions(InheritedMenus fixture) {
+        String name = fixture.label;
+        add(name + "-player", () -> {
+            check(name + "-menu-type", currentSession().menu().getType() == registryValue("MENU", fixture.menu));
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            server(() -> fixture.valid(player(), serverMenu()));
+        }, () -> taskDone() && windowKind("INVENTORY") != null && mc.player.experienceLevel == 10, () -> {
+            check(name + "-provider", Boolean.TRUE.equals(task.join()));
+            check(name + "-inventory", windowKind("INVENTORY") != activeWindow && sessions().size() == 1);
+        }, 6);
+        add(name + "-pick", () -> accessoryPlayerClick(9, left()),
+                () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add(name + "-place", () -> clickSlot(fixture.input, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(fixture.input).hasItem()
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        if (fixture == InheritedMenus.COPPER) {
+            add(name + "-focus", () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35),
+                    () -> screen().isTextInputActive(), () -> {}, 4);
+            add(name + "-rename", () -> CreativeInput.type(screen(), "x", true),
+                    () -> field(activeWindow, "anvilName").toString().contains("x"), () -> {}, 4);
+        }
+        add(name + "-preview", () -> {}, () -> fixture.ready(currentSession().menu().getSlot(fixture.output).getItem()),
+                () -> capture(name + "-ready"), 8);
+        add(name + "-take", () -> clickSlot(fixture.output, left()),
+                () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(name + "-return", () -> accessoryPlayerClick(9, left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                        && fixture.conserved(mc.player, currentSession().menu()), () -> {}, 6);
+        add(name + "-authority", () -> server(() -> fixture.conserved(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addCrafting(){
@@ -9459,6 +9498,14 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("security")) securityBoat();
         if (SCENARIO.equals("keypads")) {
             for (var device : KeypadFixture.values()) keypad(device);
+            return;
+        }
+        if (SCENARIO.equals("inherited")) {
+            for (var fixture : InheritedMenus.values()) {
+                if (fixture == InheritedMenus.COPPER && !loadedMods().containsKey("everythingcopper")) continue;
+                addContainer(fixture.label, fixture.block, 0, fixture.menu, fixture.playerSlot + 36);
+            }
+            boats();
             return;
         }
         if (SCENARIO.equals("boats")) {
@@ -15846,7 +15893,9 @@ public final class InWorldGameplayHarness {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         String version = VersionInfo.MINECRAFT_VERSION;
         add("boats-spawn", () -> server(() -> {
-            id.set(FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
+            id.set(SCENARIO.equals("inherited")
+                    ? InheritedMenus.spawnBoat(player(), serverLevel(player()), origin, version)
+                    : FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
             return null;
         }), () -> taskDone() && mc.level.getEntity(id.get()) != null
             && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);

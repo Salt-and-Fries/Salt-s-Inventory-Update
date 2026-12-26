@@ -415,6 +415,9 @@ def selection(mc, scenario):
         files = [starlight.FABRIC]
         # This port requires Fabric API >= 0.116.6, one patch above the shared runtime.
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
+    elif scenario == "inherited":
+        from . import inherited
+        files = inherited.PINS[mc]["fabric"]
     elif scenario == "stations":
         from . import stations
         files = stations.inputs(mc, "fabric", target["integrations"]["jei"])

@@ -56,6 +56,9 @@ overlays-1.21.11-fabric
 overlays-26.1.2-fabric
 overlays-26.2-fabric
 overlays-26.3-fabric
+inherited-1.20.1-fabric
+inherited-1.21.1-fabric
+inherited-1.21.11-fabric
 stations-1.20.1-fabric
 stations-1.21.1-fabric
 stations-26.1.2-fabric

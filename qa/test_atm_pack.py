@@ -43,6 +43,20 @@ class ClientPreparation(unittest.TestCase):
                     self.assertEqual("jei" in expected, bool(catalogs))
                     self.assertEqual("mezz_config" in expected, bool(catalogs))
 
+    def test_inherited_menus_select_only_available_providers(self):
+        for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),
+                                ("1.21.11", "4.4.3", None)):
+            with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
+                  patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                  patch.object(client.fabric, "download"), patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare(f"inherited-{mc}", Path(root))
+                self.assertEqual(expected["biomeswevegone"], bwg)
+                self.assertEqual(expected.get("everythingcopper"), copper)
+                self.assertEqual("inherited-copper" in client.inherited.blocks(mc, client.loader_for(mc)), bool(copper))
+                if mc == "1.21.1":
+                    self.assertEqual([call.args[0]["file"] for call in download.call_args_list],
+                                     [9839882, 9113612, 9467823, 9939003, 6054947, 6958511])
+
     def test_auto_trader_desktop_exercises_pack_mouse_tweaks(self):
         for mc, mod_version, release in (("1.21.1", "2.26.1", 5637846), ("26.1.2", "2.31", 7840778)):
             for original in (False, True):

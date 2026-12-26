@@ -20,11 +20,6 @@ public final class FireproofBoat {
     private FireproofBoat() {}
 
     public static int spawn(ServerPlayer player, ServerLevel level, BlockPos origin, String version) {
-        player.getInventory().clearContent();
-        player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
-        player.inventoryMenu.broadcastFullState();
-        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
-        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
         try {
             var mod = Class.forName("cy.jdkdigital.fireproofboats.FireproofBoats");
             var item = (Supplier<?>) mod.getField("CRIMSON_CHEST_BOAT").get(null);
@@ -43,13 +38,22 @@ public final class FireproofBoat {
                 if (type.getMethod("getDropItem").invoke(boat) != item.get())
                     throw new IllegalStateException("Wrong fireproof boat variant");
             }
-            boat.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, 11));
-            if (!level.addFreshEntity(boat)) throw new IllegalStateException("Could not spawn the chest boat");
-            return boat.getId();
+            return spawn(player, level, origin, boat);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to initialize the crimson chest boat", failure);
         }
+    }
+
+    static int spawn(ServerPlayer player, ServerLevel level, BlockPos origin, Entity boat) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
+        player.inventoryMenu.broadcastFullState();
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+        boat.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, 11));
+        if (!level.addFreshEntity(boat)) throw new IllegalStateException("Could not spawn the chest boat");
+        return boat.getId();
     }
 
     public static boolean contents(AbstractContainerMenu menu, int diamonds, int emeralds) {
