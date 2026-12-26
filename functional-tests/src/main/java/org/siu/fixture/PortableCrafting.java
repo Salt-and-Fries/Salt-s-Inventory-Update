@@ -75,11 +75,14 @@ public final class PortableCrafting {
     }
 
     public static boolean anvilResult(Player player, Item undamaged, Item chipped, boolean lastUse) {
+        var held = player.getMainHandItem();
+        return (lastUse ? held.isEmpty() : held.is(undamaged) || held.is(chipped)) && paid(player);
+    }
+
+    public static boolean paid(Player player) {
         if (player.experienceLevel != 9 || !player.inventoryMenu.getCarried().isEmpty()) return false;
         var inventory = player.getInventory();
         if (inventory.countItem(Items.IRON_SWORD) != 1) return false;
-        var held = player.getMainHandItem();
-        if (lastUse ? !held.isEmpty() : !(held.is(undamaged) || held.is(chipped))) return false;
         for (int i = 0; i < inventory.getContainerSize(); ++i)
             if (renamed(inventory.getItem(i))) return true;
         return false;

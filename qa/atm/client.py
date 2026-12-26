@@ -1560,6 +1560,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("stick-swapped-spill")
             frames.update(sticks.ANVIL)
             required.update(label + "-server" for label in sticks.ANVIL)
+            pairs = {"stick-hand-pair"}
+            if loader != "fabric":
+                pairs.add("stick-gear-pair")
+            frames.update(pairs)
+            required.update(label + suffix for label in pairs for suffix in ("-server", "-released"))
         if scenario == "spirits":
             screens = spirits.guides(mc)
             frames.update(screens)

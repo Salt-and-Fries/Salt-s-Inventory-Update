@@ -41,6 +41,7 @@
     "CreateToolboxMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
+    "PortableStationWearMixin",
     "ProminentUpgradeCloseMixin",
     "RedMerchantAccessMixin",
     "MoonlightInventoryOpeningMixin",

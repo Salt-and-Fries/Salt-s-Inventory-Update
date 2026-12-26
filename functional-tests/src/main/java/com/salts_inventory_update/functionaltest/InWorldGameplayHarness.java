@@ -10889,6 +10889,8 @@ public final class InWorldGameplayHarness {
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios")) equippedStation();
             anvil(false);
             anvil(true);
+            pairedAnvils(false);
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios")) pairedAnvils(true);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) replacedStation();
             // The Forge release only has a shortcut for a separately equipped Curios item.
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
@@ -10995,23 +10997,10 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getMainHandItem().is(item(station))
                     && mc.player.experienceLevel == 10 && mc.player.getInventory().getItem(9).is(Items.IRON_SWORD),
                     () -> {}, 7);
-            add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> sessions().size() == 1, () -> {
-                        activeSession = sessions().get(0);
-                        activeWindow = windowSession(activeSession.sessionId());
-                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                    }, 10);
-            add(name + "-pick", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 5);
-            add(name + "-place", () -> clickSlot(0, left()), () -> carried() == 0
-                    && currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
-            add(name + "-focus", () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35),
-                    () -> screen().isTextInputActive(), () -> {}, 4);
-            add(name + "-edit", () -> CreativeInput.type(screen(), "x", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
-                    () -> PortableCrafting.renamed(currentSession().menu().getSlot(2).getItem()),
-                    () -> capture(name), 8);
+            rename(name, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND), true);
             add(name + "-take", () -> {
                 if (lastUse) server(() -> {
-                    PortableCrafting.wear(player(), serverMenu());
+                    wear();
                     return null;
                 });
                 else {
@@ -11026,6 +11015,97 @@ public final class InWorldGameplayHarness {
                     player(), item("anvil"), item("chipped_anvil"), lastUse)
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void rename(String name, Runnable open, boolean captureEdit) {
+            add(name + "-open", open,
+                    () -> sessions().size() == 1, () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    }, 10);
+            add(name + "-pick", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 5);
+            add(name + "-place", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
+            add(name + "-focus", () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35),
+                    () -> screen().isTextInputActive(), () -> {}, 4);
+            add(name + "-edit", () -> CreativeInput.type(screen(), "x", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                    () -> PortableCrafting.renamed(currentSession().menu().getSlot(2).getItem()),
+                    () -> { if (captureEdit) capture(name); }, 8);
+        }
+
+        private static void wear() {
+            var owner = player();
+            var menu = serverMenu();
+            var sessions = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+            call(sessions, "withMenuNetworkSession", owner, call(sessions, "sessions", owner), menu, (Runnable) () -> {
+                if (com.salts_inventory_update.api.server.desktop.DesktopSessions.activeNetworkMenu(owner).orElse(null) != menu)
+                    throw new IllegalStateException("Anvil is outside its server callback");
+                PortableCrafting.wear(owner, menu);
+            });
+        }
+
+        private static boolean anvilLocked(boolean worn) {
+            return worn ? curioLocked() : com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player());
+        }
+
+        private static ItemStack otherAnvil(net.minecraft.world.entity.player.Player owner, boolean worn) {
+            return worn ? PortableCrafting.GEAR.equipped(owner) : owner.getOffhandItem();
+        }
+
+        private static void pairedAnvils(boolean worn) {
+            String name = worn ? "stick-gear-pair" : "stick-hand-pair";
+            var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var off = net.minecraft.world.InteractionHand.OFF_HAND;
+            add(name + "-prepare", () -> server(() -> {
+                var owner = player();
+                PortableCrafting.anvil(owner, item("anvil"));
+                if (worn) PortableCrafting.GEAR.exchange(owner);
+                else {
+                    owner.setItemInHand(off, owner.getMainHandItem());
+                    owner.setItemInHand(main, ItemStack.EMPTY);
+                    owner.inventoryMenu.broadcastFullState();
+                }
+                return null;
+            }), () -> taskDone() && otherAnvil(mc.player, worn).is(item("anvil")) && mc.player.getMainHandItem().isEmpty()
+                    && mc.player.experienceLevel == 10 && mc.player.getInventory().getItem(9).is(Items.IRON_SWORD), () -> {}, 8);
+            rename(name, () -> {
+                if (worn) equipmentKey("KEY_V");
+                else mc.gameMode.useItem(mc.player, off);
+            }, false);
+            add(name + "-other", () -> server(() -> {
+                if (!anvilLocked(worn)) throw new IllegalStateException("Missing first anvil lock");
+                player().setItemInHand(main, new ItemStack(item("damaged_anvil")));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("damaged_anvil")), () -> {}, 6);
+            add(name + "-second", () -> mc.gameMode.useItem(mc.player, main),
+                    () -> sessions().size() == 2 && PortableCrafting.renamed(currentSession().menu().getSlot(2).getItem()),
+                    () -> capture(name), 9);
+            add(name + "-wear", () -> server(() -> {
+                if (!anvilLocked(worn) || !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()))
+                    throw new IllegalStateException("Both anvil sources must be reserved");
+                wear();
+                return null;
+            }), () -> taskDone() && sessions().size() == 1 && sessions().get(0).sessionId() != activeSession.sessionId()
+                    && mc.player.getMainHandItem().is(item("damaged_anvil")) && otherAnvil(mc.player, worn).is(item("chipped_anvil"))
+                    && PortableCrafting.paid(mc.player), () -> {}, 8);
+            add(name + "-result", () -> server(() -> !anvilLocked(worn)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    && player().getMainHandItem().is(item("damaged_anvil")) && otherAnvil(player(), worn).is(item("chipped_anvil"))
+                    && PortableCrafting.paid(player())), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add(name + "-return", () -> server(() -> {
+                var owner = player();
+                if (worn) {
+                    owner.getInventory().setItem(10, owner.getMainHandItem());
+                    owner.setItemInHand(main, ItemStack.EMPTY);
+                    PortableCrafting.GEAR.exchange(owner);
+                }
+                return !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
+            }), () -> taskDone() && (!worn || otherAnvil(mc.player, true).isEmpty()),
+                    () -> check(name + "-released", Boolean.TRUE.equals(task.join())), 6);
         }
 
         private static void replacedStation() {

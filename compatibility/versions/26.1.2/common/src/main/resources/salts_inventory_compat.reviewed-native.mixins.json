@@ -73,6 +73,7 @@
     "FurnitureWorkbenchMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
+    "PortableStationWearMixin",
     "ProminentUpgradeCloseMixin",
     "AircraftOpeningMixin",
     "RedMerchantAccessMixin",
