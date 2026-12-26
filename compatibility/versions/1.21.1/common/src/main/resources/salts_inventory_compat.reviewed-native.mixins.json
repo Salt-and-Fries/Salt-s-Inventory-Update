@@ -12,6 +12,7 @@
     "SilentBookSourceMixin",
     "SecurityContainerSourceMixin",
     "TackleBoxTransferMixin",
+    "CompactRoomTransferMixin",
     "ForceCardSourceMixin",
     "TheurgyPayloadMixin",
     "StellarVehicleInventory",

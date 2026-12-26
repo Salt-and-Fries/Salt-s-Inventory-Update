@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -35,16 +36,18 @@ abstract class CompactRoomPreviewMixin extends Screen {
             index = 0, require = 0)
     private Consumer<Object> siu$installOnClient(Consumer<Object> install) {
         var client = Minecraft.getInstance();
-        return scene -> client.execute(() -> {
-            // The earlier 7.0.81 release has no closeable baked-level API.
-            var resource = scene instanceof AutoCloseable owned ? owned : null;
-            if (client.screen != this) {
-                if (resource != null) siu$release(resource);
-                return;
-            }
-            siu$scene = resource;
-            install.accept(scene);
-        });
+        return scene -> client.execute(() -> install.accept(scene));
+    }
+
+    @Inject(method = "updateScene", at = @At("HEAD"), cancellable = true)
+    private void siu$ownScene(@Coerce Object scene, CallbackInfo callback) {
+        // The block-data packet can install another scene directly. The
+        // publisher closes the previous level when a new one takes its place.
+        var resource = scene instanceof AutoCloseable owned ? owned : null;
+        if (Minecraft.getInstance().screen != this) {
+            if (resource != null) siu$release(resource);
+            callback.cancel();
+        } else siu$scene = resource;
     }
 
     @Inject(method = "onClose", at = @At("HEAD"), require = 0)

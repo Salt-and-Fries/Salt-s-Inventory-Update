@@ -34,11 +34,12 @@ final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractCo
         CompatibilityRegistrations.register(MOD, () -> {
             var type = NativeMenuSupport.type(MENU);
             if (type == null || !BOUND.add(type)) return;
-            // Publisher quickMoveStack returns the uninserted remainder. In vanilla's
-            // QUICK_MOVE loop a rejected item could repeat forever. Use Core's bounded,
-            // slot-aware insertion and leave the real upgrade handler in charge.
+            // Insertion assigns an instance UUID. A generic transfer would
+            // correctly reject the changed target stack. Use the native slots.
             DesktopMenuBindings.register(type, menu -> menu.slots.size(), true,
-                    (player, menu, data) -> MENU + "/" + code(menu));
+                    (player, menu, data) -> MENU + "/" + code(menu), null, new DesktopMenuBindings.GesturePolicy() {
+                        @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
+                    });
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             DesktopServerApi.registerWindow(type, new CompactMachineRooms());
             DesktopServerApi.registerNativePayload(type, BACK, context -> {
@@ -49,6 +50,7 @@ final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractCo
     }
 
     @Override public boolean usesNativeOpening() { return true; }
+    @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
 
     static final class Origin {
         final BlockEntity machine;
