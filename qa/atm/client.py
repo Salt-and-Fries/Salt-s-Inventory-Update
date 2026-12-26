@@ -716,6 +716,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(name + "-" + action for action in actions)
             required.add(name + "-menu-type")
         frames.add("gadget-template-renamed")
+        required.add("gadget-template-clipboard-server")
         required.update(("gadget-table-server", "gadget-template-renamed-server", "gadget-template-server"))
     elif scenario == "quarry":
         menus = set(quarry.blocks(mc, loader)) | set(quarry.items(mc, loader))

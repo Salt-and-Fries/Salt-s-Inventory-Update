@@ -129,6 +129,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.GadgetCharge;
+import org.siu.fixture.TemplateTransfer;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
@@ -13747,6 +13748,18 @@ public final class InWorldGameplayHarness {
                     () -> GadgetFixture.saved(currentSession().menu()), () -> capture(name + "-saved"), 14);
             add(name + "-authority", () -> server(() -> GadgetFixture.saved(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+            new TemplateTransfer() {
+                @Override protected AbstractContainerMenu menu() { return currentSession().menu(); }
+                @Override protected void inventory(int index) { pickup.accept(index); }
+                @Override protected void device(int slot) { clickSlot(slot, left()); }
+                @Override protected void button(int y) { clickProjected(new DesktopWindowBounds(190, y, 1, 1), -1); }
+                @Override protected void schedule(String step, Runnable start, BooleanSupplier done, boolean shot) {
+                    add(step, start, () -> !DesktopContainerClient.hasPendingSlotMutations() && done.getAsBoolean(),
+                            () -> { if (shot) capture(step); }, 8);
+                }
+            }.addSteps();
+            add(name + "-copied", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel())),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-clipboard-server", Boolean.TRUE.equals(task.join())), 7);
             return;
         }
         var card = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.CARD);

@@ -15,7 +15,7 @@ MENUS = {"gadget-template": (BUILD + ":templatemanager", 38),
          "gadget-table": (MINE + ":modificationtable", 37)}
 SCREENS = {BUILD: "com.direwolf20.buildinggadgets2.client.screen.TemplateManagerGUI",
            MINE: "com.direwolf20.mininggadgets.client.screens.ModificationTableScreen"}
-ACTIONS = {"gadget-template": ("loaded", "materials", "preview", "saved"),
+ACTIONS = {"gadget-template": ("loaded", "materials", "preview", "saved", "populated", "vacant", "paste", "load"),
            "gadget-table": ("loaded", "installed", "hover", "retrieved")}
 FORGE = [
     {"project": MINE_PROJECT, "file": 4864219, "path": "mods/mininggadgets-1.15.7.jar", "size": 642648,

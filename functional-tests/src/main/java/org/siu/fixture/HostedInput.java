@@ -126,7 +126,7 @@ public final class HostedInput {
         }
     }
 
-    private static void requireHostedDisplay() {
+    static void requireHostedDisplay() {
         if (!"github-hosted".equals(System.getenv("RUNNER_ENVIRONMENT"))
                 || !"true".equals(System.getenv("GITHUB_ACTIONS"))
                 || System.getenv("DISPLAY") == null)

@@ -139,6 +139,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.GadgetCharge;
+import org.siu.fixture.TemplateTransfer;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
@@ -5378,6 +5379,18 @@ final class NativeReference {
                     () -> GadgetFixture.saved(mc.player.containerMenu), 8, () -> capture(name + "-saved", id)));
             steps.add(new Step(name + "-authority", () -> server(p -> require(GadgetFixture.saved(p.containerMenu),
                     "Missing saved template name")), () -> true, 5, () -> {}));
+            new TemplateTransfer() {
+                @Override protected AbstractContainerMenu menu() { return mc.player.containerMenu; }
+                @Override protected void inventory(int index) { Client.click(containerScreen(), playerSource(index)); }
+                @Override protected void device(int slot) { Client.click(containerScreen(), menu().getSlot(slot)); }
+                @Override protected void button(int y) { Client.click(containerScreen(), 190, y); }
+                @Override protected void schedule(String step, Runnable start, BooleanSupplier done, boolean shot) {
+                    steps.add(new Step(step, start, done, 8, () -> { if (shot) capture(step, id); }));
+                }
+            }.addSteps();
+            steps.add(new Step(name + "-copied", () -> server(p -> require(
+                    TemplateTransfer.conserved(p.containerMenu, p, Client.level(p)), "Missing or altered template data")),
+                    () -> pending.isDone(), 7, () -> {}));
             return;
         }
         steps.add(new Step(name + "-card", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),

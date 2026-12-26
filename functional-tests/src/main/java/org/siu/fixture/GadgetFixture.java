@@ -32,7 +32,13 @@ public final class GadgetFixture {
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
         var tool = new ItemStack(items.apply(name.equals(TABLE) ? LASER : COPY));
         var supply = new ItemStack(items.apply(name.equals(TABLE) ? CARD : "buildinggadgets2:template"));
-        if (name.equals(TEMPLATE)) sample((net.minecraft.server.level.ServerLevel) level, tool, supply);
+        if (name.equals(TEMPLATE)) {
+            var secondTemplate = new ItemStack(supply.getItem());
+            var secondGadget = new ItemStack(tool.getItem());
+            sample((net.minecraft.server.level.ServerLevel) level, tool, supply, secondTemplate, secondGadget);
+            player.getInventory().setItem(11, secondTemplate);
+            player.getInventory().setItem(12, secondGadget);
+        }
         player.getInventory().setItem(9, tool);
         player.getInventory().setItem(10, supply);
         player.inventoryMenu.broadcastFullState();
@@ -40,12 +46,12 @@ public final class GadgetFixture {
 
     private static final String BUILDING = "com.direwolf20.buildinggadgets2.";
 
-    private static void sample(net.minecraft.server.level.ServerLevel level, ItemStack gadget, ItemStack template) {
+    private static void sample(net.minecraft.server.level.ServerLevel level, ItemStack gadget, ItemStack... blanks) {
         try {
             var nbt = Class.forName(BUILDING + "util.GadgetNBT");
             var uuid = nbt.getMethod("setUUID", ItemStack.class);
             var source = uuid.invoke(null, gadget);
-            uuid.invoke(null, template);
+            for (var blank : blanks) uuid.invoke(null, blank);
             nbt.getMethod("setCopyUUID", ItemStack.class).invoke(null, gadget);
             var state = Class.forName(BUILDING + "util.datatypes.StatePos").getConstructor(
                     net.minecraft.world.level.block.state.BlockState.class, BlockPos.class);
