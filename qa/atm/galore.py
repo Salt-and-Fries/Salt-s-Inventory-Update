@@ -7,9 +7,10 @@ GENERATOR = PREFIX + "GeneratorScreen"
 PROFILES = {"1.20.1": "1.20.1-1.2.5", "1.21.1": "1.21.1-1.7.0", "26.1.2": "26.1.2-1.8.0"}
 KINDS = ("copper", "iron", "gold", "diamond", "emerald", "obsidian", "netherite", "culinary",
          "enchantment", "ender", "halitosis", "honey", "magmatic", "netherstar", "potion")
-FRAMES = {"gg-" + kind for kind in KINDS} | {"gg-burning", "gg-lava"}
+FRAMES = {"gg-" + kind for kind in KINDS} | {"gg-burning", "gg-lava", "gg-charging"}
 CHECKS = {"gg-" + kind + "-route" for kind in KINDS} | {"gg-coal-server", "gg-coal-accepted", "gg-terminal",
-                                                  "gg-lava-route", "gg-lava-server"}
+                                                  "gg-lava-route", "gg-lava-server",
+                                                  "gg-empty-battery", "gg-charged-server"}
 
 
 def routes(version):

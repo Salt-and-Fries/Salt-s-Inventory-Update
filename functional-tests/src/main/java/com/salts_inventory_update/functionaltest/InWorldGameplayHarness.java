@@ -16797,8 +16797,10 @@ public final class InWorldGameplayHarness {
 
     private static void addMagmaticCycle(java.util.function.Supplier<BlockPos> position) {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var battery = (net.minecraft.world.item.Item)registryValue("ITEM", "powah:battery_starter");
         add("gg-lava-supply", () -> server(() -> {
             player().getInventory().clearContent();
+            player().getInventory().setItem(10, new ItemStack(battery));
             player().setItemInHand(hand, new ItemStack(Items.LAVA_BUCKET));
             player().inventoryMenu.broadcastFullState();
             return null;
@@ -16830,6 +16832,30 @@ public final class InWorldGameplayHarness {
                 && player().getInventory().countItem(Items.BUCKET) == 1 && player().getInventory().countItem(Items.LAVA_BUCKET) == 0
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("gg-lava-server", Boolean.TRUE.equals(task.join())), 6);
+        add("gg-battery-pickup", () -> {
+            var stack = mc.player.getInventory().getItem(10);
+            check("gg-empty-battery", stack.is(battery) && (long)call(battery, "getExtendedEnergy", stack) == 0);
+            pickPlayer(10);
+        }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("gg-charge", () -> clickSlot(1, left()), () -> {
+            var stack = currentSession().menu().getSlot(1).getItem();
+            return carried() == 0 && stack.is(battery) && (long)call(battery, "getExtendedEnergy", stack) > 0;
+        }, () -> capture("gg-charging"), 10);
+        add("gg-battery-shift", () -> {
+            var point = slotPoint(1);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(1).hasItem()
+                && mc.player.getInventory().countItem(battery) == 1 && carried() == 0, () -> {}, 8);
+        add("gg-battery-verify", () -> server(() -> {
+            var inventory = player().getInventory();
+            if (inventory.countItem(battery) != 1 || inventory.countItem(Items.BUCKET) != 1
+                    || serverMenu().getSlot(1).hasItem() || !player().inventoryMenu.getCarried().isEmpty()) return false;
+            for (int index = 0; index < 36; index++) {
+                var stack = inventory.getItem(index);
+                if (stack.is(battery)) return (long)call(battery, "getExtendedEnergy", stack) > 0;
+            }
+            return false;
+        }), InWorldGameplayHarness::taskDone, () -> check("gg-charged-server", Boolean.TRUE.equals(task.join())), 6);
         add("gg-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
     }
 

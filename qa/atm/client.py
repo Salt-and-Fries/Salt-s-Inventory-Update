@@ -121,6 +121,12 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
+        if scenario == "galore" and not reference:
+            battery_runtime, modules, files = powah_fixture(version, destination)
+            if battery_runtime != runtime:
+                raise ValueError("Galore and Powah require different test runtimes")
+            expected.update(modules)
+            receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
         security_catalog = not reference and scenario == "security" and version in ("1.21.1", "26.1.2")
         if (scenario in ("colony", "iejobs", "oriparts") or disposal_catalog or security_catalog
