@@ -16,9 +16,11 @@ FRAMES = {"refoxed-native", "refoxed-attached", "refoxed-moved", "refoxed-sorted
 CHECKS = {"refoxed-lease", "refoxed-original", "refoxed-visible", "refoxed-move", "refoxed-cursor-preserved",
           "refoxed-click-synced", "refoxed-key-synced", "refoxed-middle-synced", "refoxed-creative-hidden",
           "refoxed-source-released", "refoxed-survival", "chest-captured-session", "refoxed-chest-config",
-          "refoxed-chest-dispatched", "refoxed-chest-rejected", "refoxed-chest-sorted", "refoxed-chest-synced"}
+          "refoxed-chest-dispatched", "refoxed-chest-rejected", "refoxed-chest-sorted", "refoxed-chest-synced",
+          "refoxed-external-synced"}
 QUICK_STACK_CHECKS = {"refoxed-deposit-synced", "refoxed-withdraw-synced", "refoxed-withdraw-all-synced",
-                      "refoxed-deposit-all-synced"}
+                      "refoxed-deposit-all-synced", "refoxed-stale-sent", "refoxed-stale-preserved",
+                      "refoxed-player-drop-synced", "refoxed-chest-drop-synced"}
 
 
 def stage(version, game):

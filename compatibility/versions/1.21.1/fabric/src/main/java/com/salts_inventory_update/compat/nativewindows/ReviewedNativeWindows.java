@@ -426,8 +426,9 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
             var atlas = ResourceLocation.fromNamespaceAndPath("invtweaks", "textures/gui/button_sprites.png");
             var bindings = RefoxedButton.Bindings.bind(false);
+            var storageChannel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/storage");
             for (boolean storage : new boolean[]{false, true}) {
-                var channel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", storage ? "invtweaks/storage" : "invtweaks/player");
+                var channel = storage ? storageChannel : ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/player");
                 java.util.function.Supplier<DesktopBuiltinAttachment> buttons =
                     () -> new RefoxedButton(bindings, storage) {
                         @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, boolean hover) {
@@ -438,6 +439,9 @@ public final class ReviewedNativeWindows {
                         }
                         @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                                      int id, com.salts_inventory_update.api.client.input.KeyEvent event) {
+                            if (event.hasControlDown() && event.hasShiftDown() && c.minecraft().options.keyDrop.matches(event.key(), event.scancode())
+                                    && canThrowAll(c, id))
+                                return c.sendPayload(storageChannel, new byte[]{RefoxedStorage.DROP, (byte) (id >>> 8), (byte) id});
                             return shortcut(c, id, com.mojang.blaze3d.platform.InputConstants.getKey(event.key(), event.scancode()));
                         }
                         @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,

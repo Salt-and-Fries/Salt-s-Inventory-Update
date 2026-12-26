@@ -38,6 +38,16 @@ class RefoxedSortTest {
         assertFalse(RefoxedStorage.valid(new byte[]{1}, false, 0));
     }
 
+    @Test void bulkDropRequiresOneBoundedSlotIdAndAModernRelease() {
+        assertTrue(RefoxedStorage.valid(new byte[]{5, 0, 62}, false, 63));
+        assertTrue(RefoxedStorage.valid(new byte[]{5, 1, 0}, false, 257));
+        assertFalse(RefoxedStorage.valid(new byte[]{5, 1, 0}, false, 256));
+        assertFalse(RefoxedStorage.valid(new byte[]{5, -1, -1}, false, 63));
+        assertFalse(RefoxedStorage.valid(new byte[]{5, 0, 1}, true, 63));
+        assertFalse(RefoxedStorage.valid(new byte[]{5, 0, 1, 1}, false, 63));
+        assertFalse(RefoxedStorage.valid(new byte[]{5, 0}, false, 63));
+    }
+
     @Test void sortTabUsesFirstRowAndClearsMovedTrashSlot() {
         assertEquals(24, RefoxedButton.top(176, null));
         for (int y = -16; y <= 86; y++) {

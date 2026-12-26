@@ -14375,18 +14375,6 @@ public final class InWorldGameplayHarness {
             } finally { setNativeViewShift(false); }
         }
 
-        private static int droppedStone() {
-            int count = 0;
-            for (var object : (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
-                    player().getBoundingBox().inflate(16.0D))) {
-                var entity = (net.minecraft.world.entity.item.ItemEntity) object;
-                if (!entity.getItem().is(Items.STONE)) continue;
-                count += entity.getItem().getCount();
-                entity.discard();
-            }
-            return count;
-        }
-
         private static void outside(boolean focused) {
             String name = focused ? "essentials-storage-drop" : "essentials-player-drop";
             add(name + "-seed", () -> server(() -> {
@@ -14550,6 +14538,16 @@ public final class InWorldGameplayHarness {
                 owner.inventoryMenu.broadcastChanges();
                 return null;
             }), () -> taskDone() && mc.player.getInventory().getItem(12).getCount() == 2, () -> {}, 6);
+            if (!FABRIC && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                seed("refoxed", 3, 0, 0, 0);
+                add("essentials-bulk-drop", () -> {
+                    var sorter = new RefoxedProbe().panel(activeWindow);
+                    check("essentials-drop-priority", !(boolean) call(sorter, "canThrowAll", context, 0));
+                    input("BulkDrop", false, 0);
+                }, () -> !activeSession.menu().getSlot(0).hasItem(), () -> {}, 6);
+                add("essentials-bulk-sync", () -> server(() -> matches(serverMenu(), player(), 0, 0, 0)),
+                    InWorldGameplayHarness::taskDone, () -> check("essentials-bulk-server", Boolean.TRUE.equals(task.join())), 4);
+            }
             seed("initial", 32, 4, 3, 5);
             verify("single", () -> input("SingleTransfer", true, 9), 33, 6, 5);
             verify("reverse", () -> input("SingleTransfer", false, 0), 32, 7, 5);
@@ -21550,6 +21548,72 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("refoxed-" + label + "-synced",
                     Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
+        private static void key(int code, int modifiers) {
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) call(screen(), "keyPressed", code, 0, modifiers);
+            else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, modifiers));
+        }
+        private void storageKey() {
+            add("refoxed-unsort", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(7).set(menu.getSlot(0).remove(1));
+                menu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(7).hasItem(), () -> {}, 5);
+            add("refoxed-external-key", () -> {
+                var point = slotPoint(7);
+                hudPointerAt(point[0], point[1]);
+                key(96, 0);
+            }, () -> !activeSession.menu().getSlot(7).hasItem(), () -> {}, 6);
+            add("refoxed-external-sync", () -> server(() -> {
+                var menu = serverMenu();
+                return !menu.getSlot(7).hasItem() && chestState(menu, player().inventoryMenu, 35, 2);
+            }), InWorldGameplayHarness::taskDone, () -> check("refoxed-external-synced", Boolean.TRUE.equals(task.join())), 4);
+        }
+        private int stale;
+        private void drop(boolean inventory) {
+            String name = inventory ? "refoxed-player-drop" : "refoxed-chest-drop";
+            add(name + "-seed", () -> server(() -> {
+                var chest = serverMenu();
+                var menu = player().inventoryMenu;
+                for (var target : List.of(chest, menu)) {
+                    target.getSlot(13).set(new ItemStack(Items.STONE, 3));
+                    target.getSlot(20).set(new ItemStack(Items.STONE, 5));
+                    var named = new ItemStack(Items.STONE, 2);
+                    call(named, "set", field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME"),
+                        net.minecraft.network.chat.Component.literal("Keepsake"));
+                    target.getSlot(19).set(named);
+                    target.broadcastChanges();
+                }
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(20).getItem().getCount() == 5 && count(20) == 5, () -> {}, 6);
+            if (!inventory) add(name + "-stale", () -> {
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                for (int i = 0; i < 8; i++) activeSession.menu().incrementStateId();
+                stale = activeSession.menu().getStateId();
+                check("refoxed-stale-sent", (boolean) call(panel(activeWindow), "send", context, new byte[]{5, 0, 13}));
+            }, () -> activeSession.menu().getStateId() != stale, () -> check("refoxed-stale-preserved",
+                    activeSession.menu().getSlot(13).getItem().getCount() == 3 && inChest(activeSession.menu(), Items.STONE) == 10), 7);
+            add(name, () -> {
+                call(screen(), "setFocusedWindow", inventory ? owner() : activeWindow);
+                var point = inventory ? slotPoint(0, 13, owner()) : slotPoint(13);
+                hudPointerAt(point[0], point[1]);
+                key(81, 3);
+            }, () -> {
+                var target = inventory ? mc.player.inventoryMenu : activeSession.menu();
+                return !target.getSlot(13).hasItem() && !target.getSlot(20).hasItem();
+            }, () -> {}, 5);
+            add(name + "-verify", () -> server(() -> {
+                var chest = serverMenu();
+                var menu = player().inventoryMenu;
+                var other = inventory ? chest : menu;
+                var target = inventory ? menu : chest;
+                return droppedStone() == 8 && !target.getSlot(13).hasItem() && !target.getSlot(20).hasItem()
+                    && other.getSlot(13).getItem().getCount() == 3 && other.getSlot(20).getItem().getCount() == 5
+                    && target.getSlot(19).getItem().getCount() == 2 && other.getSlot(19).getItem().getCount() == 2
+                    && menu.getSlot(12).getItem().getCount() == 4 && menu.getSlot(36).getItem().getCount() == 2
+                    && inChest(chest, Items.DIRT) == 43 && inChest(chest, Items.GRAVEL) == 2;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+        }
         private void storage() {
             boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             addContainer("chest", "minecraft:chest", 0);
@@ -21582,7 +21646,8 @@ public final class InWorldGameplayHarness {
                     && chest.getSlot(0).hasItem() && chest.getSlot(1).hasItem()
                     && !chest.getSlot(7).hasItem() && !chest.getSlot(17).hasItem();
             }), InWorldGameplayHarness::taskDone, () -> check("refoxed-chest-synced", Boolean.TRUE.equals(task.join())), 5);
-            if (legacy) return; // Forge 1.2.2 predates quick stack.
+            storageKey();
+            if (legacy) return; // Forge 1.2.2 predates quick stack and throw all.
             transfer("deposit", 1, false, 43, 2);
             add("refoxed-chest-split", () -> server(() -> {
                 var chest = serverMenu();
@@ -21596,6 +21661,11 @@ public final class InWorldGameplayHarness {
             transfer("withdraw-all", 2, true, 0, 0);
             transfer("deposit-all", 1, true, 43, 2);
             add("refoxed-end-storage", () -> {}, () -> true, () -> capture("refoxed-quick-stacked"), 7);
+            drop(false);
+            add("refoxed-both", () -> {
+                if (owner() == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> owner() != null, () -> {}, 6);
+            drop(true);
         }
         void schedule() {
             add("refoxed-seed", () -> server(() -> {
@@ -21635,10 +21705,7 @@ public final class InWorldGameplayHarness {
             add("refoxed-return", () -> pickPlayer(13), () -> carried() == 0 && count(13) == 3, () -> {}, 6);
             verify("click", this::click);
             add("refoxed-reseed-key", () -> server(this::seed), this::seeded, () -> {}, 6);
-            verify("key", () -> {
-                if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) call(screen(), "keyPressed", 92, 0, 0);
-                else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 92, 0, 0));
-            });
+            verify("key", () -> key(92, 0));
             add("refoxed-reseed-middle", () -> server(this::seed), this::seeded, () -> {}, 6);
             verify("middle", () -> {
                 var point = slotPoint(0, 20, owner());

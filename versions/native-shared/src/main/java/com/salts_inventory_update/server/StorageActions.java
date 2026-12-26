@@ -43,13 +43,47 @@ final class StorageActions {
         // Never throw a fresh stack produced by a preceding menu callback.
         if (!ItemStack.matches(stack, inventory.getCarried())) return;
         if (!drop.test(inventory, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE)) return;
+        dropMatches(player, menu, matches, drop);
+    }
+
+    private static void dropFromSlot(ServerPlayer player, AbstractContainerMenu menu, List<Slot> storage,
+                                     DesktopStorageAction.DropFromSlot request,
+                                     BiPredicate<ItemStack, ItemStack> sameItem,
+                                     BiPredicate<AbstractContainerMenu, Integer> drop) {
+        if (!player.inventoryMenu.getCarried().isEmpty() || player.isCreative() || player.isSpectator()) return;
+        var anchor = DesktopMenuBindings.slot(menu, request.slotId());
+        if (anchor == null || anchor.index != request.slotId() || !anchor.hasItem()) return;
+        boolean inventory = menu == player.inventoryMenu;
+        var stack = anchor.getItem().copy();
+        var matches = new ArrayList<Match>();
+        boolean found = false;
+        for (var slot : inventory ? menu.slots : storage) {
+            if (inventory) {
+                int i = slot.getContainerSlot();
+                if (slot.container != player.getInventory() || i < 0 || i >= 36 || !request.playerSlots().test(i)) continue;
+            }
+            if (slot == anchor) found = true;
+            else if (slot.hasItem() && sameItem.test(stack, slot.getItem()))
+                matches.add(new Match(menu, slot, slot.getItem().copy()));
+        }
+        if (!found) return;
+        var first = new Match(menu, anchor, stack);
+        if (!menu.stillValid(player) || !eligible(player, first) || !drop.test(menu, request.slotId()) || anchor.hasItem()) return;
+        dropMatches(player, menu, matches, drop);
+    }
+
+    private static boolean eligible(ServerPlayer player, Match match) {
+        var slot = match.slot();
+        return DesktopMenuBindings.slot(match.menu(), slot.index) == slot && slot.isActive()
+            && !DesktopMenuBindings.isVirtualSlot(match.menu(), slot) && slot.mayPickup(player)
+            && !DesktopItemSourceLocks.isSlotLocked(player, slot) && ItemStack.matches(match.initial(), slot.getItem());
+    }
+
+    private static void dropMatches(ServerPlayer player, AbstractContainerMenu menu, List<Match> matches,
+                                    BiPredicate<AbstractContainerMenu, Integer> drop) {
         for (var match : matches) {
-            if (!inventory.getCarried().isEmpty() || !menu.stillValid(player)) return;
-            var slot = match.slot();
-            if (DesktopMenuBindings.slot(match.menu(), slot.index) == slot && slot.isActive()
-                    && !DesktopMenuBindings.isVirtualSlot(match.menu(), slot) && slot.mayPickup(player)
-                    && !DesktopItemSourceLocks.isSlotLocked(player, slot)
-                    && ItemStack.matches(match.initial(), slot.getItem()) && !drop.test(match.menu(), slot.index)) return;
+            if (!player.inventoryMenu.getCarried().isEmpty() || !menu.stillValid(player)) return;
+            if (eligible(player, match) && !drop.test(match.menu(), match.slot().index)) return;
         }
     }
 
@@ -76,6 +110,10 @@ final class StorageActions {
         }
         if (request instanceof DesktopStorageAction.DropMatching matching) {
             dropMatching(player, menu, storage, matching, sameItem, drop);
+            return;
+        }
+        if (request instanceof DesktopStorageAction.DropFromSlot source) {
+            dropFromSlot(player, menu, storage, source, sameItem, drop);
             return;
         }
         if (storage.isEmpty()) return;

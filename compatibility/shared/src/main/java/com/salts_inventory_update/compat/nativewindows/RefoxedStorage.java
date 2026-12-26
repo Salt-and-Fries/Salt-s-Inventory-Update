@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** ReFoxed's own externalSlots reads player.containerMenu, which is deliberately detached in SIU. */
 final class RefoxedStorage implements DesktopStorageAction {
-    static final byte SORT = 0, DEPOSIT = 1, WITHDRAW = 2, DEPOSIT_ALL = 3, WITHDRAW_ALL = 4;
+    static final byte SORT = 0, DEPOSIT = 1, WITHDRAW = 2, DEPOSIT_ALL = 3, WITHDRAW_ALL = 4, DROP = 5;
     private final RefoxedSort playerSort;
     private final Rules rules;
     private final Comparator<ItemStack> fallback;
@@ -81,15 +81,22 @@ final class RefoxedStorage implements DesktopStorageAction {
             && menu.slots.size() == 49;
     }
 
+    static boolean paperSlot(int id) { return id >= 1 && id <= 6; }
+
+    @Override public boolean acceptsPlayerInventory() { return !legacy; }
+
     @Override public IntPredicate machineSlots(AbstractContainerMenu menu) {
         // Reordering the output could feed a printed page back into the input.
         // Ink, completed sheets and the player's slots are outside the paper tray.
-        return printer(menu) ? id -> id >= 1 && id <= 6 : null;
+        return printer(menu) ? RefoxedStorage::paperSlot : null;
     }
+
+    private static int anchor(byte[] data) { return (data[1] & 255) << 8 | (data[2] & 255); }
 
     static boolean valid(byte[] data, boolean legacy, int size) {
         if (data.length == 0 || size <= 0 || size > Short.MAX_VALUE) return false;
         if (legacy) return data.length == 1 && data[0] == SORT;
+        if (data[0] == DROP) return data.length == 3 && anchor(data) < size;
         if (data[0] != SORT) return data.length == 1 && data[0] >= DEPOSIT && data[0] <= WITHDRAW_ALL;
         return StorageRanks.valid(data, size);
     }
@@ -97,9 +104,18 @@ final class RefoxedStorage implements DesktopStorageAction {
     @Override public Request resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] data) {
         if (player.isCreative() || player.isSpectator() || !valid(data, legacy, menu.slots.size())) return null;
         try {
+            if (menu == player.inventoryMenu) {
+                if (data[0] != DROP || anchor(data) < 9 || anchor(data) > 44) return null;
+                var locked = playerSort.lockedSlots(player);
+                // ReFoxed always throws the explicitly selected stack. Its inventory rules
+                // protect other stacks, while Core enforces source locks even on the anchor.
+                int selected = menu.getSlot(anchor(data)).getContainerSlot();
+                return new DropFromSlot(anchor(data), List.of(), index -> index == selected || !locked.contains(index));
+            }
             Object override = rules.lookup(player, menu);
             if (!rules.enabled(override)) return null;
             List<Integer> range = override == null ? null : (IntList) rules.range.invoke(override);
+            if (data[0] == DROP) return new DropFromSlot(anchor(data), range, index -> false);
             if (data[0] != SORT) {
                 var locked = playerSort.lockedSlots(player);
                 return new Transfer(range, index -> !locked.contains(index),

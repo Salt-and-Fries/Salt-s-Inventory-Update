@@ -678,6 +678,15 @@ An explicit list uses menu IDs in traversal order. An empty list selects nothing
 Core filters ineligible slots and applies the existing sort and quick-move transactions.
 Leave inventories and `player.containerMenu` unchanged in the resolver.
 
+Use `DesktopStorageAction.DropFromSlot` for a drop gesture over a real slot with
+an empty cursor. Supply its menu ID, a storage range and a player index predicate.
+Core accepts only the side owning that session. Player sessions need
+`acceptsPlayerInventory()` and can select ordinary inventory and hotbar indices.
+Storage sessions can select eligible storage slots. The selected set must include
+the hovered slot. Core checks the anchor first and rechecks every matching stack
+and its permissions before a native throw. For a drop **from the cursor**, use
+`DropMatching` with `acceptsCarried()` and explicitly select both ranges.
+
 For an action on part of a machine, register an `OTHER` attachment with an exact
 menu predicate. Override `DesktopStorageAction.machineSlots(menu)` to return a
 server-side predicate over just the permitted menu slot IDs. Return `null` for

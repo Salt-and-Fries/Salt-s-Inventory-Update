@@ -38,7 +38,7 @@ public interface DesktopStorageAction {
     /** Only DropMatching can be accepted with a survival cursor. All other actions require an empty cursor. */
     default boolean acceptsCarried() { return false; }
 
-    sealed interface Request permits Sort, Transfer, DropMatching {
+    sealed interface Request permits Sort, Transfer, DropMatching, DropFromSlot {
         @Nullable List<Integer> storageRange();
     }
 
@@ -49,6 +49,19 @@ public interface DesktopStorageAction {
      */
     record DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
         public DropMatching {
+            if (storageRange != null) storageRange = List.copyOf(storageRange);
+            Objects.requireNonNull(playerSlots);
+        }
+    }
+
+    /**
+     * Throw from an occupied slot with an empty cursor, then throw exact matches on that
+     * side only. For an inventory session, playerSlots selects inventory indices 0 through
+     * 35. For other sessions, storageRange selects eligible menu IDs. The anchor must be
+     * inside the selected set and pass the same permission checks as every other slot.
+     */
+    record DropFromSlot(int slotId, @Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
+        public DropFromSlot {
             if (storageRange != null) storageRange = List.copyOf(storageRange);
             Objects.requireNonNull(playerSlots);
         }

@@ -2087,11 +2087,14 @@ public interface DesktopStorageAction {
     default boolean acceptsPlayerInventory();
     default @Nullable IntPredicate machineSlots(AbstractContainerMenu menu);
     default boolean acceptsCarried();
-    sealed interface Request permits Sort, Transfer, DropMatching {
+    sealed interface Request permits Sort, Transfer, DropMatching, DropFromSlot {
         @Nullable List<Integer> storageRange();
     }
     record DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
         public DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots);
+    }
+    record DropFromSlot(int slotId, @Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
+        public DropFromSlot(int slotId, @Nullable List<Integer> storageRange, IntPredicate playerSlots);
     }
     record Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order) implements Request {
         public Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order);

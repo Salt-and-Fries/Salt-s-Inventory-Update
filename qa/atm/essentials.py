@@ -1,7 +1,7 @@
 """Inventory Essentials input and authority checks with the publisher's Balm runtime."""
 import json
 from pathlib import Path
-from . import kitchen, pack
+from . import kitchen, pack, refoxed
 
 
 PROFILES = kitchen.PROFILES
@@ -23,6 +23,8 @@ def extra_checks(version, loader):
     if version == "1.20.1":
         return {"essentials-legacy-operations-rejected"}
     checks = {"essentials-restock-server", "essentials-dump-server", "essentials-refill-server"}
+    if version == "1.21.1" and loader == "neoforge":
+        checks.update({"essentials-drop-priority", "essentials-bulk-server"})
     if version != "1.21.1":
         checks.update({"essentials-bundle-server", "essentials-vanilla-wheel-server", "essentials-vanilla-wheel-restored"})
     if version == "26.1.2" and loader == "neoforge":
@@ -45,4 +47,9 @@ def stage(version, game):
     files = [PORT, balm]
     for pin in files:
         pack.download(pin, game)
-    return lock["neoforge"], expected, {"source": "curseforge-standalone", "files": files}
+    # ReFoxed delegates its bulk drop to Inventory Essentials when both are loaded.
+    runtime, modules, sorter = refoxed.stage(version, game)
+    if runtime != lock["neoforge"]:
+        raise ValueError("Inventory Essentials and ReFoxed require different test runtimes")
+    expected.update(modules)
+    return runtime, expected, {"source": "curseforge-standalone", "files": files + sorter["files"], "refoxed": sorter}

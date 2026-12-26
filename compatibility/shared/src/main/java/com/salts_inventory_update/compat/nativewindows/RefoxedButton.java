@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 /** Inventory Tweaks ReFoxed controls. Buttons and shortcuts can be disabled independently. */
 abstract class RefoxedButton implements DesktopBuiltinAttachment {
     static final class Bindings {
-        private final Method sort, button, ranks, matches, quick, all, order;
+        private final Method sort, button, ranks, matches, quick, all, order, throwAll, handledElsewhere;
         private final KeyMapping player, inventory, either;
         private final RefoxedStorage.Rules rules;
 
@@ -38,6 +38,8 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
             quick = legacy ? null : config.getMethod("isQuickStackEnabled");
             all = legacy ? null : RefoxedSort.type("util.ClientUtils").getMethod("isQuickStackAllDown");
             order = legacy ? null : RefoxedSort.type("util.ClientSortOrder").getMethod("comparator");
+            throwAll = legacy ? null : config.getMethod("isThrowAllEnabled");
+            handledElsewhere = legacy ? null : RefoxedSort.type("util.ThrowAll").getMethod("isHandledElsewhere");
             rules = new RefoxedStorage.Rules();
             var keys = RefoxedSort.type("events.KeyMappings");
             player = (KeyMapping) keys.getField("SORT_PLAYER").get(null);
@@ -177,6 +179,17 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
         if (button != 0 || action < 0) return false;
         perform(c, action);
         return true;
+    }
+
+    protected final boolean canThrowAll(DesktopInputContext<AbstractContainerMenu, Void> c, int id) {
+        var owner = c.minecraft().player;
+        if (id < 0 || id > Short.MAX_VALUE || owner == null || owner.isCreative() || owner.isSpectator()
+                || !c.visible() || c.companion() || !c.inventoryAvailable() || !c.carriedStack().isEmpty()
+                || !bindings.enabled(bindings.throwAll) || bindings.enabled(bindings.handledElsewhere)) return false;
+        if (!storage && (id < 9 || id > 44)) return false;
+        if (storage && RefoxedStorage.printer(c.model()) && !RefoxedStorage.paperSlot(id)) return false;
+        var slot = c.menuSlot(id);
+        return slot != null && slot.hasItem() && slot.isActive() && slot.mayPickup(owner);
     }
 
     protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int id, InputConstants.Key key) {
