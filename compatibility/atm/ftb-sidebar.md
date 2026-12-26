@@ -1,0 +1,134 @@
+# FTB sidebar
+
+FTB Library supplies one group of buttons. Inventory owns the group and
+keeps it in the configured viewport corner as the player moves the window.
+A machine opened on its own gets no copy. FTB decides which controls are
+available, draws icons and tooltips, saves the layout and dispatches each
+command. Teams, Quests, the Chunks map and claims screen, Library settings
+and Ultimine settings all use the publisher's screens. Essentials opens a
+four-row chest titled **Trash Can** through the server's menu provider.
+The [Smart Filter editor](ftb-filter.md) has a separate owner and test.
+
+## Release scope
+
+The two pack releases use their exported NeoForge files. The other six
+profiles use the [sidebar pins](../../qa/atm/ftb.json) and shared
+[Library and Architectury pins](../../qa/atm/fts.json). Values are the
+versions of the original mods.
+
+| Minecraft | Loader | Library | Chunks | Teams | Quests | Essentials | Ultimine |
+|---|---|---|---|---|---|---|---|
+| 1.20.1 | Forge and Fabric | 2001.2.13 | 2001.3.9 | 2001.3.2 | 2001.4.22 | 2001.2.4 | 2001.1.8 |
+| 1.21.1 | NeoForge, ATM10 | 2101.1.41 | 2101.1.25 | 2101.1.12 | 2101.1.42 | 2101.1.10 | 2101.1.16 |
+| 1.21.1 | Fabric | 2101.1.41 | 2101.1.25 | 2101.1.12 | 2101.1.42 | 2101.1.10 | 2101.1.17 |
+| 1.21.11 | NeoForge and Fabric | 2111.1.1 | 2111.1.1 | 2111.1.1 | 2111.1.5 | 2111.1.1 | 2111.1.1 |
+| 26.1.2 | NeoForge, ATM11 | 26.1.2.13 | 26.1.2.11 | 26.1.2.5 | 26.1.2.10 | 26.1.2.5 | 26.1.2.7 |
+| 26.1.2 | Fabric | 26.1.2.13 | 26.1.2.11 | 26.1.2.5 | 26.1.2.10 | 26.1.2.5 | 26.1.2.8 |
+
+The newer NeoForge Ultimine files in the audit, 2101.1.17 and 26.1.2.8,
+contain the same sidebar definition as their respective pack releases.
+The 26.1.2.8 command also changes the translation key on the configuration
+chooser. The NeoForge gameplay profiles use the versions installed by the
+packs.
+
+## Input and verification
+
+On 1.20.1 FTB rebuilds grouped buttons each frame and dispatches on press.
+Ultimine has no sidebar entry there and the Library layout has no editor.
+Later versions dispatch on release and support right-click editing. A
+pointer can cross into a different icon between frames. The native group
+still remembers the previous target, so a bounds check on the group alone
+could activate the wrong action. SIU checks the last painted icon's own
+16 by 16 rectangle before forwarding normal clicks. This check leaves
+FTB's drag editor and empty-layout settings shortcut available.
+
+The hosted `reference-ftb-*` profiles open an inventory without SIU and
+hover the real Chunks map control. The `ftb-*` profiles read the native
+control identifiers and positions before opening SIU, compare them again
+after moving Inventory and use pointer input to open each destination.
+The checks record where Escape returned, reopen Inventory if FTB returned
+to the world, and require one restored sidebar with the same layout.
+They also exercise stale input, editor cancellation on releases with
+editing, the server's Trash Can menu and a standalone furnace.
+
+### Hosted launcher results
+
+| Target | Without SIU | Desktop | Desktop checks / captures |
+|---|---|---|---|
+| 1.20.1 Forge | [51882142182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882142182) `3d2750fe2` | [51884367147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884367147) `351bd155e` | 117 / 14 |
+| 1.20.1 Fabric | [51882806891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882806891) `a4a5a3e3e` | [51883292707](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883292707) `5cdda0a69` | 91 / 14 |
+| 1.21.1 NeoForge | [51881121125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881121125) `6aa035e7e` | [51883571224](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883571224) `fc93b4647` | 109 / 17 |
+| 1.21.1 Fabric | [51883564080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883564080) `fc93b4647` | [51883556942](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883556942) `fc93b4647` | 109 / 17 |
+| 1.21.11 NeoForge | [51882799497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882799497) `a4a5a3e3e` | [51882787165](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882787165) `a4a5a3e3e` | 109 / 17 |
+| 1.21.11 Fabric | [51883567616](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883567616) `fc93b4647` | [51883560482](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883560482) `fc93b4647` | 109 / 17 |
+| 26.1.2 NeoForge | [51882803197](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882803197) `a4a5a3e3e` | [51884370680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884370680) `351bd155e` | 136 / 17 |
+| 26.1.2 Fabric | [51881127988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881127988) `6aa035e7e` | [51883998267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883998267) `5a4d22291` | 110 / 17 |
+
+Counts are the PASS records and framebuffer captures for the complete
+focused run. Each reference uses the original inventory and no SIU JARs.
+The 1.20.1 layout has nine controls in three groups. The modern layout
+has eleven, with the claim icon in the second row on both 1.21.11 loaders
+and in the third on the pack releases. In the paired `ftb-inventory`
+captures, the icon order, spacing, Map highlight and **FTB Chunks: Map**
+tooltip agree. The desktop leaves the world visible around the independent
+three-row Inventory. The minimap remains under Chunks' control.
+
+Escape from Quests returns to the world. The tester uses the usual
+inventory action to resume the suspended desktop. Map, claims, Teams,
+Library and the Ultimine chooser return directly to the desktop. All
+paths compare the restored group with the original, including its button
+identifiers and positions. The isolated test world has no pack quest
+chapters. These tests cover opening and leaving the native screens.
+Quest progression, team administration and claim ownership are separate
+from launcher behavior.
+
+In `ftb-trash-filled`, the player picks up three poppies from the separate
+Inventory and deposits them in slot zero of the four-row Trash Can.
+The server verifies the contents and empty cursor. After closing the
+window and using the same icon again, `ftb-trash-empty` shows an empty
+slot. The server verifies the poppies are absent from the new menu,
+Inventory, the cursor and nearby drops. This matches the transient
+container that FTB Essentials creates for each invocation of `/trashcan`.
+
+On 1.20.1 Forge and 26.1.2 NeoForge the operator checks click the four
+restricted icons. The integrated server confirms night then day, rain
+then clear, creative then survival. Each action leaves one sidebar with
+the same layout. FTB 2001 changes the weather parameters, while FTB
+26.1.2 adjusts the rain level. These tests verify the immediate effect.
+They do not measure its duration or simulate a non-operator joining a
+dedicated server.
+
+### Ultimine chooser
+
+The [ATM11 release capture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882791501)
+showed the untranslated title `key.ftbultimine` above Client Config,
+Server Config and Back. Ultimine 26.1.2.7 sends that key in its chooser
+packet but omits the entry in its language files. Version 26.1.2.8 sends
+`ftbultimine.config`, which is present in both releases. Compatibility
+uses that localized caption on 26.1.2 only when the original translatable
+key is absent from the active language and the new key is available.
+This is a client-side adjustment to the FTB Library chooser's title.
+It requires no Ultimine classes, writes no language files and leaves
+the command, permissions and client/server choices with FTB.
+Both hosted 26.1.2 runs checked the heading on the actual widget. The
+two `ftb-ultimine` captures show **FTB Ultimine Configuration** in the
+same position, centered over the three controls.
+
+At `6aa035e7e` GitHub passed the [Fabric staging tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881103918)
+and [profile catalog tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881100243).
+
+## Forge launch issue
+
+Both the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881114263)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881110817)
+1.20.1 Forge launches stopped before world creation at
+`ftbchunks-common.mixins.json:UtilMixin`. The installed Forge development
+runtime uses named methods. FTB Chunks 2001.3.9 embeds nine SRG method
+selectors directly in six mixin classes, with no reference map.
+The normal remapper translated method calls but left those annotations
+untouched. The hosted remapper now translates the exact constants in a
+QA copy of the SHA-512-pinned release using the runtime's own method table.
+The piston injector and its call site refer to different methods. Each
+gets its own mapping, with the original signature retained. The mapper
+checks a byte-identical inverse and records the artifact hashes.
+Released mods and player installations need no changes for this issue.

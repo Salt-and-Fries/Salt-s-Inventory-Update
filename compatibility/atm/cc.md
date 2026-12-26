@@ -56,18 +56,24 @@ The desktop profiles verify printing through CC's server-side page methods and r
 | Target | Original | Desktop | Passing desktop stages and assertions | Desktop frames |
 | --- | --- | --- | ---: | ---: |
 | 1.20.1 Forge | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882213786) | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882203340) | 185 | 35 |
-| 1.20.1 Fabric | Pending | Pending | — | — |
+| 1.20.1 Fabric | Pending | [5cdda0a69](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883289183) | 183 | 33 |
 | 1.21.1 NeoForge (ATM10) | [c22334b58](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881536575) | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881209248) | 181 | 33 |
 | 1.21.1 NeoForge 1.122.0 | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882210451) | [e3c3ab7c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882200050) | 183 | 35 |
 | 1.21.1 Fabric | Pending | [deb322b1c](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880502899) | 181 | 33 |
 | 1.21.11 NeoForge | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881223605) | 181 | 33 |
 | 1.21.11 Fabric | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881227170) | 181 | 33 |
-| 26.1.2 NeoForge | [a4a5a3e3e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882780048) | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881212836) | 181 | 33 |
+| 26.1.2 NeoForge | [a4a5a3e3e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882780048) | [a4a5a3e3e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882776800) | 183 | 35 |
 | 26.1.2 Fabric | Pending | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882620951) | 181 | 33 |
 | 26.2 NeoForge | Pending | [6aa035e7e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881219843) | 181 | 33 |
 | 26.2 Fabric | Pending | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882624810) | 181 | 33 |
 | 26.3 NeoForge | Pending | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882613513) | 181 | 33 |
-| 26.3 Fabric | [c22334b58](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881540073) | Pending | — | — |
+| 26.3 Fabric | [c22334b58](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881540073) | [67ff489c1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882609722) | 181 | 33 |
+
+### Printer paper tray
+
+The original ReFoxed buttons perform real work here. On `74d811c8c`, the [Forge printer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885081656) combined two separate paper stacks into four sheets, and the [1.21.1 printer with ATM10 settings](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885078402) accepted two inventory sheets through the quick-stack control. The [26.1.2 printer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885074583) combined the first four sheets and then deposited two more. The integrated server verified the totals and the untouched ink before each capture. These runs **failed later** because the initial printing indicator check expected an empty tray after using a single sheet. The revised observer checks the printing flag, an empty ink slot and exactly three, two or five remaining sheets respectively.
+
+CC allows a printed page as input. Treating the entire printer as storage could therefore feed completed work back into the printer. The [ReFoxed action](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/RefoxedStorage.java) opts into the six supply cells only on the publisher's 49-slot printer menu. The [server contract](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopStorageAction.java) grants this permission only to the requesting action. The ink socket and out-tray keep their normal pickup and Shift-click behavior. The printer remains outside generic storage and source selection.
 
 ### Full ATM10
 
@@ -79,4 +85,8 @@ The [matching desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Up
 
 The [paired 1.21.1 release comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882783715) shows the sort and transfer controls moving from the turtle grid to the player side with the external button remaining alongside the upgrade slots. Both basic and advanced turtles passed the occupied-cell checks, including targeting the area previously under the buttons. The same pair shows the unchanged printed page and book cover at the lectern. The [1.20.1 Forge release pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883092469) uses the single player sort button available on that version.
 
+The [26.1.2 NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883577865) on `a4a5a3e3e` confirms the same relocation with ReFoxed 1.4.0. Both external ReFoxed buttons remain beside the turtle's upgrade tray. The first printed book page retains the same frame and text position. The printer's gray and white arrow states are unchanged. The [26.3 Fabric repeat](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882609722) on `67ff489c1` verified the updated SDL key handling, page turns and equal lectern cell (14, 11). The [26.3 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885088510) shows the intact printer rims and arrow, the lectern reader's paper edge and title, and the turtle's 4×4 grid and upgrade controls without ReFoxed installed.
+
 The [full ATM10 client after the fix](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882221140) on `e3c3ab7c5` passed 240 stages and assertions with 40 frames. The occupied turtle frame shows all three paper and the diamond pickaxe in separate unobstructed cells. Both player actions sit at the left edge under the native power and terminate controls. The button at the right of the upgrade tray remains clear of JEI. The server confirms transfer of all three paper and both fitted upgrades. This run again identified 1.120.2 as the source of `ComputerScreen`.
+
+The [full-pack comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883455408) pairs these two captures (`ddd67cdf9` native, `e3c3ab7c5` desktop) in the same pack. The disk retains its centered record and full socket rim. The printer retains both six-cell rows, ink supply and the change from gray to white for the active arrow. On the turtle, the power and terminate controls keep their positions. Both player buttons move clear of the grid while the upgrade and JEI controls remain in place. The occupied and equipped frames are additional desktop interaction checks.

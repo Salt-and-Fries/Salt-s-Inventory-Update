@@ -51,3 +51,11 @@ The server ended with five stone, an unselected bundle and an empty cursor.
 These runs cover the released menus and selection gestures at GUI scale 2.
 They do not exercise weapon damage, custom socket counts or concurrent
 players in the same chest.
+
+## Selection with Mouse Tweaks installed
+
+The [26.1.2 reproduction](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884184102) on `5580072fe` loaded the ATM11 release of Mouse Tweaks 2.31. The first wheel event in `artifice-select` left **64 of 71 bullets** in the box and put seven rounds in the first chest slot. The server-side check also found different contents from those expected. Subsequent steps depended on the original ammunition count. The report records 15 failed stages and assertions.
+
+The desktop used to offer the wheel to Mouse Tweaks before the hovered item's own contents. Its slot handler consumes even a fractional wheel event on a valid slot. The updated order lets filled bullet boxes and bundles select contents before Mouse Tweaks handles ordinary items. The same profile now checks a three-flint stack in the adjacent chest slot. A wheel notch must transfer one flint to the player, leave two in the chest and keep all 71 rounds in the box.
+
+On `90b0b94d5` the [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885499076) and [1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885502412) profiles each passed 82 stages and assertions. The [26.1.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885505786) run passed 92, including the five-stone bundle round trip. Each produced nine captures. On 26.1.2 the tooltip still shows both stacks of 64 and 7 with the selected stack highlighted, first in the player inventory and then in the chest. The server confirmed the flint transfer, box selection, cleared selection and unmodified ammunition counts.

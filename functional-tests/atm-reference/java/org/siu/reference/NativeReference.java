@@ -2533,7 +2533,7 @@ final class NativeReference {
     private static boolean sortedPaper(net.minecraft.world.entity.player.Player owner, int paper, int held) {
         var menu = owner.containerMenu;
         return menu.slots.size() == 49 && menu.getCarried().isEmpty()
-            && menu.getSlot(0).getItem().is(Items.BLACK_DYE) && menu.getSlot(0).getItem().getCount() == 1
+            && menu.getSlot(0).getItem().is(Client.item("minecraft:black_dye")) && menu.getSlot(0).getItem().getCount() == 1
             && menu.getSlot(1).getItem().is(Items.PAPER) && menu.getSlot(1).getItem().getCount() == paper
             && java.util.stream.IntStream.range(2, 13).noneMatch(i -> menu.getSlot(i).hasItem())
             && owner.getInventory().countItem(Items.PAPER) == held;

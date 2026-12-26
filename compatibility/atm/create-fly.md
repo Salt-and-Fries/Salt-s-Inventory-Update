@@ -63,9 +63,36 @@ the schedule editor using the plus control, accepted the initial Travel to
 Station instruction, showed the five-second wait, and checked that one
 entry persisted in the held item on the server after closing.
 
-Still open are selecting a gauge item, editing blueprint contents, populated
-orders, named destinations, stock request submission, cannon settings, and
-multiplayer ownership. The addons load with the pinned Fly releases. Their
+## Editing and shared ownership
+
+At `a23d2473a`, the [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883779618) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883775926)
+clients each produced 254 passes and 28 captures. Selecting a diamond in
+the gauge and blueprint leaves three real diamonds on the cursor. The
+postbox and frogport pencil controls accept Harbor. A train instruction
+stores Depot and a five-second wait. The schematicannon keeps its Skip
+Missing setting on the server. The [26.3 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884706502)
+showed the corner controls close to a rivet, flag and stock ribbon.
+The desktop now reserves 16 pixels on the ports and 24 on the stock board.
+
+At `9383b132a`, [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884700263) and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884703430)
+passed 263 checks with 30 captures each. The stock category editor opens
+from the plus button, accepts a filter and Supplies as the label, and
+retains that category after closing. The editor capture keeps the filter
+and name in a single line, the confirm button below them and the player
+grid outside the editor.
+
+The [26.3 dedicated-server run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884305503) at `c95ef2789`
+connected two Fabric clients, with 125 ms delay for the second. They
+competed for the same five copper ingots in a toolbox. Only one received
+the stack. Reopening found no ingots. Both players then opened different
+schematicannons. Only the second cannon changed when that player toggled
+Skip Missing. The option survived both closes. The server runs the
+packaged mods without the test client fixture. Also exercised were
+[Core on both sides](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884309683), [client only](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884313717)
+and [server only](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884317368) in separate jobs without Fly.
+
+Remaining scenarios include populated orders, submitting stock requests
+and linked controller bindings. The addons load with the pinned Fly releases. Their
 recipe pages, Ponder and wearable overlays need separate interaction checks.
 The newer standalone Dragons Plus pin cannot replace Enchantment Industry's
 exact dependency.

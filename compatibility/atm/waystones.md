@@ -45,6 +45,7 @@ The [geometry suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/a
 | 26.2 Fabric | — | [51880608365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880608365) `deb322b1c` | 92 |
 | 26.2 NeoForge | — | [51880605147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880605147) `deb322b1c` | 92 |
 | 26.3 Fabric | — | [51881616105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881616105) `864333861` | 92 |
+| 26.3 NeoForge | — | [51883085693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883085693) `bcd1c6db0` | 92 |
 
 The 1.20.1 Forge captures show the native Warp Plate recipe with four active outer cells, ongoing attunement, an attuned shard at the centre and the diamond inserted above it from a separate player inventory. The corrected 1.21.1 Fabric capture shows the full eight-glyph identifier and the three gold ingots returned when the editor yielded to the hosted sockets. The 26.1.2 NeoForge capture shows the separate inventory, diamond in the upper socket and the original connector artwork. Both journeys exercised a keyboard rename to Atrium after closing, with a server read and a client activation-list check.
 

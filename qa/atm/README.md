@@ -49,7 +49,7 @@ A successful report contains `status=staged`, event SHA, versions, export identi
 
 ## Optional Waystones inventory launcher
 
-Both exports set `inventoryButton = ""` in `overrides/config/waystones-common.toml`. Keep that setting unchanged in the full packs. The hosted `packaged` profiles `waystones-<minecraft>` use Forge on 1.20.1 and NeoForge on the remaining targets. Append `-fabric` for Fabric and prepend `reference-` for the original UI without SIU. The two NeoForge pack versions use the pack's Waystones, Balm and required Shogi files. Other isolated targets use the pinned publisher files below with the matching dependencies. The disposable config selects `ANY` on 1.20.1 and 1.21.1 and `any` on later releases. Case matters on the older versions, where lowercase `any` is a named destination.
+Both exports set `inventoryButton = ""` in `overrides/config/waystones-common.toml`. Keep that setting unchanged in the full packs. The hosted `packaged` profiles `waystones-<minecraft>` use Forge on 1.20.1 and NeoForge on the remaining targets. Append `-fabric` for Fabric and prepend `reference-` for the original UI without SIU. The two NeoForge pack versions use the pack's Waystones, Balm and required Shogi files. Other isolated targets use the pinned publisher files below with the matching dependencies. The disposable config selects `ANY` on 1.20.1 and 1.21.1 and `any` on later releases. Case matters on the older versions, where lowercase `any` is a named destination. The disposable 26.3 NeoForge profile writes `config/waystones-local.toml` because FML 12 registers Balm's common settings as `LOCAL`. Fabric 26.3 and the other versions use `config/waystones-common.toml`.
 
 | Minecraft | Fabric release | Forge or NeoForge release |
 | --- | --- | --- |

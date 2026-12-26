@@ -5459,7 +5459,7 @@ public final class InWorldGameplayHarness {
                 && !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isSource(menu)
                 && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty()
                 && owner.getInventory().countItem(Items.PAPER) == held
-                && menu.getSlot(0).getItem().is(Items.BLACK_DYE) && menu.getSlot(0).getItem().getCount() == 1
+                && menu.getSlot(0).getItem().is(stack("black_dye").getItem()) && menu.getSlot(0).getItem().getCount() == 1
                 && (paper == 0 ? supply.isEmpty() : supply.is(Items.PAPER) && supply.getCount() == paper)
                 && menu.getSlot(7).getItem().is((net.minecraft.world.item.Item) registryValue("ITEM", "computercraft:printed_page"))
                 && menu.getSlot(7).getItem().getCount() == 1
@@ -5476,7 +5476,7 @@ public final class InWorldGameplayHarness {
             var controls = new RefoxedProbe();
             add("cc-printer-refill", () -> server(() -> {
                 var menu = serverMenu();
-                menu.getSlot(0).set(new ItemStack(Items.BLACK_DYE));
+                menu.getSlot(0).set(stack("black_dye"));
                 menu.getSlot(1).set(new ItemStack(Items.PAPER));
                 menu.getSlot(6).set(new ItemStack(Items.PAPER, 3));
                 var inv = player().getInventory();
@@ -5509,7 +5509,7 @@ public final class InWorldGameplayHarness {
                 var p = slotPoint(0);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
             }, () -> !activeSession.menu().getSlot(0).hasItem()
-                    && mc.player.getInventory().countItem(Items.BLACK_DYE) == 1, () -> {}, 6);
+                    && mc.player.getInventory().countItem(stack("black_dye").getItem()) == 1, () -> {}, 6);
         }
 
         // Drive the same server operation as the CC printer peripheral, then
