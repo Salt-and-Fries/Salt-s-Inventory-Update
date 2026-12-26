@@ -1584,7 +1584,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update(appliances.BOOK_FRAMES)
                 required.update(appliances.BOOK_CHECKS)
         if scenario == "advancements":
-            if loader == "neoforge" and mc in advancements.PACKS:
+            if loader == "neoforge":
                 frames.update(("advancements-joined", "advancements-no-tab"))
                 required.update(("advancements-joined-fit", "advancements-joined-moved", "advancements-hide-gap",
                                  "advancements-show-gap", "advancements-joined-close", "advancements-joined-reopen"))

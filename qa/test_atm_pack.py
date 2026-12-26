@@ -95,6 +95,21 @@ class ClientPreparation(unittest.TestCase):
                     config = Path(root) / "game/config/betteradvancements-client.toml"
                     self.assertEqual(config.read_text(encoding="utf-8"), "addInventoryButton = true\n")
 
+    def test_advancement_tab_reserves_curios_space_without_attributes(self):
+        for mc, files, versions in (
+                ("1.21.11", (7831337, 7642217),
+                 {"neoforge": "21.11.42", "betteradvancements": "0.4.8.54", "curios": "14.0.0+1.21.11"}),
+                ("26.2", (8542934, 10294098),
+                 {"neoforge": "26.2.0.90", "betteradvancements": "0.6.0.72", "curios": "16.0.1+26.2"}),
+                ("26.3", (9300838, 9822276),
+                 {"neoforge": "26.3.0.100", "betteradvancements": "0.6.0.81", "curios": "17.0.2+26.3"})):
+            with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
+                  patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                  patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare(f"advancements-{mc}", Path(root))
+                self.assertEqual([call.args[0]["file"] for call in download.call_args_list], list(files))
+                self.assertEqual(expected, versions)
+
     def test_wearables_pin_the_curios_provider_and_only_overlapping_accessories(self):
         for mc, release in (("1.20.1", 6418456), ("1.21.1", 9806453), ("1.21.11", 7642217),
                             ("26.1.2", 10293228), ("26.2", 10294098), ("26.3", 9822276)):

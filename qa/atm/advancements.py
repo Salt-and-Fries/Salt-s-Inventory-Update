@@ -31,8 +31,16 @@ def stage(version, game):
         loader = "forge" if version == "1.20.1" else "neoforge"
         pin = PINS[version][loader]
         release = pin["filename"].removesuffix(".jar").rsplit("-", 1)[1]
-        runtime, expected, receipt = fabric.stage_single_port(
-            version, game, PINS[version], "betteradvancements", release)
+        if loader == "forge":
+            runtime, expected, receipt = fabric.stage_single_port(
+                version, game, PINS[version], "betteradvancements", release)
+        else:
+            # These releases have Curios but no Apothic Attributes fixture.
+            assets = {version: (int(pin["version_id"]), pin["size"], pin["sha512"])}
+            runtime, provider, receipt = curios.resolve(version, int(pin["project_id"]), pin["filename"], assets)
+            for entry in receipt["files"]:
+                pack.download(entry, game)
+            expected = {"betteradvancements": release, "curios": provider}
         return runtime, expected, {**receipt, "addInventoryButton": True}
     source, release = PACKS[version]
     lock = pack.read_lock(source)
