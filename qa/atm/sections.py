@@ -3,7 +3,7 @@
 from . import fishing, pack
 
 
-PROFILES = ("26.1.2", "26.3")
+PROFILES = tuple(fishing.PROFILES)
 NATIVE_FRAMES = {"sections-selling", "sections-animated", "sections-collapsed"}
 FRAMES = NATIVE_FRAMES | {"sections-index", "sections-jump", "sections-expanded"}
 CHECKS = {"sections-open", "sections-selling-tab", "sections-animated-tab", "sections-locked",
@@ -13,7 +13,7 @@ CHECKS = {"sections-open", "sections-selling-tab", "sections-animated-tab", "sec
 
 
 def stage(version, game):
-    if version == "26.3":
+    if version != "26.1.2":
         return fishing.stage(version, game)
     lock = pack.read_lock("atm11")
     expected = {mod: f"{release}-NEOFORGE-{version}" for mod, release in

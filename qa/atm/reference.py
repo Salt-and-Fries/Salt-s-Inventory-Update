@@ -38,9 +38,9 @@ PACK_BLOCKS = {
 SCREEN_PACKAGES = {
     "auroral": "com.breakinblocks.auroral.",
     "botanypots": "net.darkhax.botanypots.",
-    "itemcollectors": "com.supermartijn642.",
+    "itemcollectors": "com.supermartijn642.core.gui.",
     "herbsandharvest": "com.mamailes.herbsandharvest.",
-    "morered": "net.commoble.morered.",
+    "morered": "net.commoble.morered.client.",
     "undergarden": "quek.undergarden.",
     **client.colony.SCREENS,
     client.engineering.MOD: client.engineering.SCREEN,
@@ -918,7 +918,10 @@ def verify(plan, expected, output):
     if plan["scenario"] == "hosted":
         for label, (block, menu, screen) in client.hosted.routes(plan["minecraft"]).items():
             frame = report["frames"][label]
-            if (frame["block"], frame["menu"], frame["screen"].split(".")[-1]) != (block, menu, screen):
+            if plan["minecraft"] == "1.21.1" and block.startswith("morered:"):
+                required[label] = "commoble.morered.client."
+            if (frame["block"], frame["menu"], frame["screen"].split(".")[-1], frame["slots"]) != (
+                    block, menu, screen, client.hosted.slots(label)):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
     if plan["scenario"] == "disenchant":
         table = client.disenchant

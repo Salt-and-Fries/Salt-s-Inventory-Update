@@ -5,7 +5,7 @@ PROFILES = ("1.21.1", "26.1.2")
 FRAMES = CHECKS = ()
 COMMON = {
     "cold": ("auroral:cold_brewing_stand", "auroral:cold_brewing_stand", "ColdBrewingStandScreen"),
-    "collect": ("itemcollectors:advanced_collector", "itemcollectors:filter_collector_container", "AdvancedCollectorScreen"),
+    "collect": ("itemcollectors:advanced_collector", "itemcollectors:filter_collector_container", "WidgetContainerScreen"),
     "solder": ("morered:soldering_table", "morered:soldering_table", "SolderingScreen"),
     "infuser": ("undergarden:infuser", "undergarden:infuser", "InfuserScreen"),
 }
@@ -22,6 +22,17 @@ ATM11 = {
     "loader": ("morered:loader", "morered:loader", "LoaderScreen"),
     "mill": ("morered:stonemill", "morered:stonemill", "SingleSlotMenuScreen"),
 }
+
+
+SLOTS = {
+    "cold": 41, "collect": 45, "solder": 37, "infuser": 40,
+    "pot": 38, "hopper": 51, "cheese": 40, "jar": 37, "spice": 37,
+    "filter": 37, "multi": 63, "loader": 37, "mill": 37,
+}
+
+
+def slots(label):
+    return SLOTS[label.removeprefix("host-")]
 
 
 def routes(mc):
