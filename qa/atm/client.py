@@ -1615,7 +1615,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             menus.add("host-inferium")
             frames.update({"host-inferium-player", "host-inferium-product", "host-inferium-preview"})
             required.update("host-inferium-" + step for step in (
-                "menu-type", "inventory", "targets", "recipe-server", "claimed-server"))
+                "menu-type", "inventory", "targets", "accepted", "recipe-server", "claimed-server"))
             menus.update({"cc-printer", "cc-disk"})
             frames.update(cc.PACK_BLOCKS.keys() | cc.TURTLE_FRAMES | cc.PRINTER_FRAMES)
             required.update(cc.PACK_CHECKS)

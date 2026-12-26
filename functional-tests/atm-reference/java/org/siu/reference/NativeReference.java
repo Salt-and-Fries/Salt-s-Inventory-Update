@@ -6094,13 +6094,16 @@ final class NativeReference {
                     count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
                     capture(label + "-product", id);
                 }));
-        if (fixture == HostFixture.INFERIUM) steps.add(new Step(label + "-preview", () -> {
-            var slot = mc.player.containerMenu.getSlot(1);
-            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-            server(p -> require(HostFixture.mysticalCrop(Client.level(p), origin), "Missing Inferium pot recipe"));
-        }, () -> pending.isDone() && HostFixture.mysticalCrop(mc.level, origin)
-                && screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(1),
-                10, () -> capture(label + "-preview", id)));
+        if (fixture == HostFixture.INFERIUM) {
+            var growth = new java.util.concurrent.atomic.AtomicInteger();
+            steps.add(new Step(label + "-preview", () -> {
+                var slot = mc.player.containerMenu.getSlot(1);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                server(p -> growth.set(HostFixture.mysticalTicks(Client.level(p), origin, true)));
+            }, () -> pending.isDone() && growth.get() == HostFixture.mysticalTicks(mc.level, origin, false)
+                    && screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(1),
+                    10, () -> capture(label + "-preview", id)));
+        }
         steps.add(new Step(label + "-collect", () -> {
             var owner = containerScreen();
             var slot = owner.getMenu().getSlot(fixture.output(owner.getMenu()));
@@ -8906,6 +8909,7 @@ final class NativeReference {
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
+        if (id.startsWith("botanypots:")) HostFixture.preparePot(player, level, origin);
         if (plan.scenario.equals("pantry")) {
             HostFixture.preparePantry(player, level, origin, id);
             level.setBlockAndUpdate(origin, block.defaultBlockState());

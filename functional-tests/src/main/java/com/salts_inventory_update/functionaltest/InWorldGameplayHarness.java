@@ -4268,6 +4268,7 @@ public final class InWorldGameplayHarness {
                     InheritedMenus.forLabel(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
+                if (blockId.startsWith("botanypots:")) HostFixture.preparePot(p, level, pos);
                 if (SCENARIO.equals("pantry")) HostFixture.preparePantry(p, level, pos, blockId);
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
@@ -4398,6 +4399,9 @@ public final class InWorldGameplayHarness {
             });
         }, () -> taskDone() && (!label.startsWith("rf-") || McJtyFixture.ready(mc.level, position.get(),
                         (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)))
+                && (!blockId.startsWith("botanypots:") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                        && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()
+                        && mc.player.getOffhandItem().isEmpty())
                 && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
                 && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
@@ -4492,6 +4496,9 @@ public final class InWorldGameplayHarness {
             player().inventoryMenu.broadcastFullState();
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", RfTool.SHAPE.item), () -> {}, 6);
+        if (label.equals(HostFixture.INFERIUM.label))
+            add(label + "-aim", () -> HostedInput.aim(mc, HostedInput.hit(mc, position.get()).getLocation()),
+                    () -> mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty(), () -> {}, 6);
         if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
             McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
             return null;
@@ -4621,7 +4628,7 @@ public final class InWorldGameplayHarness {
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
                                 || label.startsWith("xy-") || label.startsWith("station-")
-                                || label.startsWith("inherited-") ? HostedInput.hit(mc, pos)
+                                || label.startsWith("inherited-") || label.equals(HostFixture.INFERIUM.label) ? HostedInput.hit(mc, pos)
                         : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
@@ -4631,7 +4638,9 @@ public final class InWorldGameplayHarness {
                                 net.minecraft.core.Direction.NORTH, pos, false);
                 if (connectedCable) check(label+"-arm-hit", hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
                         && hit.getBlockPos().equals(pos));
-                mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                if (label.equals(HostFixture.INFERIUM.label))
+                    check(label + "-accepted", result.consumesAction());
                 return;
             }
             server(() -> {
@@ -26156,9 +26165,9 @@ public final class InWorldGameplayHarness {
         if (fixture == HostFixture.INFERIUM) add(name + "-preview", () -> {
             var point = slotPoint(1);
             hudPointerAt(point[0], point[1]);
-            server(() -> HostFixture.mysticalCrop(serverLevel(), origin));
-        }, () -> taskDone() && HostFixture.mysticalCrop(mc.level, origin), () -> {
-            check(name + "-recipe-server", Boolean.TRUE.equals(task.join()));
+            server(() -> HostFixture.mysticalTicks(serverLevel(), origin, true));
+        }, () -> taskDone() && task.join().equals(HostFixture.mysticalTicks(mc.level, origin, false)), () -> {
+            check(name + "-recipe-server", (int) task.join() > 0);
             capture(name + "-preview");
         }, 10);
         add(name + "-collect", () -> {

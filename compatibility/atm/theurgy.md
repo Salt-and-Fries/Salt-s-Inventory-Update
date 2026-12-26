@@ -56,7 +56,20 @@ The 26.1.2 [51910253150](https://github.com/Salt-and-Fries/Salt-s-Inventory-Upda
 
 The captures show the catalog keeping the crafting table and the cell displaying one matching item with its tooltip. At 1280 × 900, the initial right-hand catalog position covered part of the attribute editor’s confirm button. The default placement now reserves space for the editor and the browser controls. The 26.1.2 [51911494145](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911494145) and 26.3 [51911497879](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911497879) repeats at `60e4180ce` each passed 94 checks with 11 captures, including Creative and browser clearance. The images show the entire confirm and trash controls beside the catalog with no manual repositioning.
 
-World overlays, multiplayer and full-pack behavior need their own evidence.
+## Mercurial Wand and block overlays
+
+All of the following profiles passed at `614f99bba` with the publisher’s default HUD enabled. Counts cover both filter editors, the wand and the Creative category.
+
+| Minecraft | Original | Desktop | Desktop checks and captures |
+| --- | --- | --- | --- |
+| 1.21.1 | [51912949868](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912949868) | [51912929891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912929891) | 77 and 10 |
+| 26.1.2 | Creative fails upstream | [51912934102](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912934102) | 102 and 14 |
+| 26.2 | Creative fails upstream | [51912939500](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912939500) | 78 and 10 |
+| 26.3 | [51912953998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912953998) | [51912945599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912945599) | 102 and 14 |
+
+The test equips the wand, places a Mercury Catalyst, aims at it and opens inventory. The lower-left “Cycle selected direction” line appears in the same position in the original and SIU 1.21.1 views. The newer releases also draw the catalyst title and 0 / 50000 Mercury Flux at the top center. The test waits for a server-provided line in Theurgy’s snapshot at that exact position. In the paired 26.3 captures, vanilla dims both overlays behind its inventory and SIU leaves them legible behind the smaller inventory. The desktop strip at the top edge crosses the tooltip border but leaves the text clear. After closing and looking away, the publisher discards the old position and snapshot. The wand hint remains and the server still sees one wand and an empty cursor.
+
+The first post-correction 26.1.2 run [51912200199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912200199) passed at `8724b3fb5`. At that revision the 26.2 build [51912196939](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912196939) stopped in a separate copper fixture, corrected in `56f347929`. The four desktop runs above include the Creative check again. The successful 26.2 tab shows both filter icons and the test finds the later Hermetica. Dedicated multiplayer, other HUD settings and full-pack overlay combinations still need separate evidence.
 
 ## Forge 1.20.1 book, material and recipe browser
 

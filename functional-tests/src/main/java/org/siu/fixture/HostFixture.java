@@ -69,7 +69,7 @@ public enum HostFixture {
             player.getInventory().setItem(STAND_SLOT, new ItemStack(items.apply(STAND)));
             command.accept("item replace entity @a inventory.3 with minecraft:potion[minecraft:potion_contents={potion:'minecraft:water'}]");
         }
-        player.inventoryMenu.broadcastChanges();
+        player.containerMenu.broadcastFullState();
     }
 
     public boolean ready(Player player, Function<String, Item> items) {
@@ -107,13 +107,40 @@ public enum HostFixture {
         }
     }
 
-    public static boolean mysticalCrop(Level level, BlockPos origin) {
+    public static void preparePot(ServerPlayer player, Level level, BlockPos pos) {
+        // Replacing the last pot can drop its dirt straight into the new single-dirt input stack.
+        if (level.getBlockEntity(pos) instanceof net.minecraft.world.Container previous
+                && previous.getClass().getName().startsWith("net.darkhax.botanypots.")) previous.clearContent();
+        // Dye left from another workstation is a valid in-world pot action.
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static int mysticalTicks(Level level, BlockPos origin, boolean server) {
         var pot = level.getBlockEntity(origin);
         try {
-            var crop = pot.getClass().getMethod("getOrInvalidateCrop").invoke(pot);
-            return crop != null && crop.getClass().getName().equals(
-                    "net.darkhax.botanypotsmystical.common.impl.data.recipe.crop.MysticalCrop")
-                && (int) pot.getClass().getMethod("getRequiredGrowthTicks").invoke(pot) > 0;
+            var context = pot.getClass().getMethod("getRecipeContext").invoke(pot);
+            var seed = (ItemStack) context.getClass().getMethod("getSeedItem").invoke(context);
+            var cropClass = Class.forName("net.darkhax.botanypots.common.api.data.recipes.crop.Crop");
+            var contextClass = Class.forName("net.darkhax.botanypots.common.api.context.BotanyPotContext");
+            var holder = cropClass.getMethod("getCrop", Level.class, contextClass, ItemStack.class)
+                    .invoke(null, level, context, seed);
+            if (holder == null) {
+                if (server) throw new IllegalStateException("Missing Inferium recipe for " + seed);
+                return -1;
+            }
+            var id = holder.getClass().getMethod("id").invoke(holder);
+            var crop = holder.getClass().getMethod("value").invoke(holder);
+            // MysticalCrop inherits the BasicCrop network serializer. Match the named recipe
+            // on both sides, and verify the addon owns the server recipe.
+            var mystical = Class.forName("net.darkhax.botanypotsmystical.common.impl.data.recipe.crop.MysticalCrop");
+            if (!id.toString().equals("botanypots:mysticalagriculture/crop/inferium_seeds")
+                    || !(server ? mystical : mystical.getSuperclass()).isInstance(crop))
+                throw new IllegalStateException("Wrong Inferium recipe " + id + " from " + crop.getClass());
+            int ticks = (int) pot.getClass().getMethod("getRequiredGrowthTicks").invoke(pot);
+            if (server && ticks <= 0) throw new IllegalStateException("Invalid Inferium growth time " + ticks);
+            return ticks;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect planted Inferium crop", failure);
         }
