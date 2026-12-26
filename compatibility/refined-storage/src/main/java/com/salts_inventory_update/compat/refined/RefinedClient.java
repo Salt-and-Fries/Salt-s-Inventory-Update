@@ -105,7 +105,9 @@ public final class RefinedClient {
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-            return RefinedLayout.compose(context.nativeView());
+            boolean universal = DesktopEnvironment.isModLoaded("universalgrid")
+                    && RefinedUniversal.hasTabs(context.model(), context.minecraft().player);
+            return RefinedLayout.compose(context.nativeView(), universal);
         }
     }
 }

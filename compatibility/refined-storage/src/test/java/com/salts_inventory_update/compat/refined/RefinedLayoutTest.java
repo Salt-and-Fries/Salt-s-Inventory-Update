@@ -35,7 +35,7 @@ final class RefinedLayoutTest {
     private static DesktopNativeLayout layout(String screen, int width, int height, List<DesktopNativeView.Slot> slots,
                                               List<DesktopNativeView.Widget> widgets) {
         var image = new DesktopWindowBounds(0, 0, width, height);
-        return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets));
+        return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets), false);
     }
 
     @Test void tieredMachinesResolveOnlyTheirOwnMenuTypes() {
@@ -51,6 +51,29 @@ final class RefinedLayoutTest {
         assertTrue(menus.containsAll(List.of("grid", "extrastorage:advanced_exporter", "extrastorage:iron_crafter",
                 "extrastorage:block_256k", "extrastorage:block_1048576b_fluid")));
         assertFalse(menus.stream().anyMatch(id -> id.startsWith("extradisks:")));
+    }
+
+    @Test void universalTabsKeepNativeHitAreasWithoutTheDiscardedPlayerSlots() {
+        for (String screen : List.of("GridScreen", "CraftingGridScreen", "AutocraftingMonitorScreen")) {
+            boolean monitor = screen.startsWith("Autocrafting");
+            var image = new DesktopWindowBounds(0, 0, monitor ? 176 : 193, monitor ? 183 : 388);
+            var player = slot(0, 151, image.height() - 83, true);
+            var view = new DesktopNativeView("rs." + screen, image, image,
+                    monitor ? List.of() : List.of(player), List.of());
+            var plain = RefinedLayout.compose(view, false);
+            var universal = RefinedLayout.compose(view, true);
+            assertEquals(plain.height(), universal.height());
+            assertEquals(plain.width(), universal.width());
+            assertTrue(plain.regions().stream().noneMatch(r -> r.id().equals("universal")));
+            assertTrue(monitor || universal.placements(player.bounds()).isEmpty());
+            var rail = universal.regions().stream().filter(r -> r.id().equals("universal")).findFirst().orElseThrow();
+            assertTrue(rail.exterior());
+            for (int i = 0; i < 3; i++) for (int dx : List.of(3, 26)) for (int dy : List.of(2, 23)) {
+                var point = universal.exteriorSourceAt(rail.x() + dx, rail.y() + 26 * i + dy);
+                assertEquals(new DesktopNativeLayout.Point("universal", 172 + dx,
+                        image.height() - 78 + i * 26 + dy), point.orElseThrow());
+            }
+        }
     }
 
     @Test void stretchableGridKeepsEveryResourceAndSearchControlButNoInventoryRows() {

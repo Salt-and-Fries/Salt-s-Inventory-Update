@@ -21,6 +21,34 @@ public final class RefinedRadio {
         public int cursor() { return this == RECONNECT ? 32 : 0; }
     }
 
+    public enum Tab {
+        CRAFTING(1, "refinedstorage_quartz_arsenal:wireless_crafting_grid"),
+        MONITOR(2, "refinedstorage:wireless_autocrafting_monitor"),
+        GRID(0, "refinedstorage:wireless_grid");
+
+        public final String menu;
+        public final String label;
+        public final int y;
+
+        Tab(int index, String menu) {
+            this.menu = menu;
+            label = "rs-universal-" + name().toLowerCase(java.util.Locale.ROOT);
+            y = index * 26 + 13;
+        }
+
+        public int[] original(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+            try {
+                var areas = (java.util.List<?>) screen.getClass()
+                        .getMethod("universalgrid$getGridTabExclusionAreas").invoke(screen);
+                if (areas.size() != 1) throw new IllegalStateException("Missing Universal Grid attachment");
+                var strip = (net.minecraft.client.renderer.Rect2i) areas.get(0);
+                return new int[]{strip.getX() + strip.getWidth() - 15, strip.getY() + y};
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the Universal Grid tabs", failure);
+            }
+        }
+    }
+
     private BlockState antenna;
 
     public void travel(MinecraftServer server, ServerPlayer player, BlockPos origin, Function<String, Block> lookup) {

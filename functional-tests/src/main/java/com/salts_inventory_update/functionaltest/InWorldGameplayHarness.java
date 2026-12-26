@@ -16256,6 +16256,26 @@ public final class InWorldGameplayHarness {
                 storeInPlayer();
             }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            for (var tab : RefinedRadio.Tab.values()) {
+                var point = new int[2];
+                add(tab.label + "-hover", () -> {
+                    var rail = machineLayout().regions().stream().filter(r -> r.id().equals("universal"))
+                            .findFirst().orElseThrow();
+                    point[0] = number(activeWindow, "x") + rail.x() + 17;
+                    point[1] = number(activeWindow, "y") + rail.y() + tab.y;
+                    hudPointerAt(point[0], point[1]);
+                }, () -> call(screen(), "windowAt", (double) point[0], (double) point[1]) == activeWindow, () -> {}, 6);
+                add(tab.label + "-open", () -> clickAt(point[0], point[1]), () -> refinedMenu(tab.menu),
+                        InWorldGameplayHarness::adoptRefinedMenu, 12);
+                add(tab.label, () -> hudPointerAt(number(activeWindow, "x") + 48, number(activeWindow, "y") + 22),
+                        () -> carried() == 0 && machineLayout().regions().stream().anyMatch(r -> r.id().equals("universal")),
+                        () -> capture(tab.label), 5);
+                add(tab.label + "-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", tab.menu)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && RefinedFixture.bound(player().getMainHandItem()) && player().getInventory().getItem(9).getCount() == 32
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(tab.label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
             add("rs-radio-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
             add("rs-radio-home", () -> server(() -> {
                 if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
@@ -16269,7 +16289,9 @@ public final class InWorldGameplayHarness {
             return taskDone() && mc.level != null && mc.level.dimension().equals(dimension)
                     && mc.player != null && mc.player.getInventory().getItem(9).getCount() == 32
                     && !mc.player.getMainHandItem().isEmpty() && RefinedFixture.bound(mc.player.getMainHandItem())
-                    && sessions().isEmpty() && DesktopContainerClient.canUseServerSessions() && overlay() == null;
+                    // Universal Grid cancels a pending use while the terrain screen is still showing.
+                    && sessions().isEmpty() && DesktopContainerClient.canUseServerSessions()
+                    && nativeScreen() == null && overlay() == null && !mc.player.isUsingItem();
         }
     }
 

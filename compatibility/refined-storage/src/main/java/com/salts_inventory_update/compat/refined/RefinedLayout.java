@@ -10,7 +10,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 final class RefinedLayout {
     private RefinedLayout() {}
 
-    static DesktopNativeLayout compose(DesktopNativeView view) {
+    static DesktopNativeLayout compose(DesktopNativeView view, boolean universal) {
         var image = view.imageBounds();
         if (view.screenType().endsWith(".UpgradeScreen")) return selection(view);
         boolean monitor = view.screenType().endsWith(".AutocraftingMonitorScreen")
@@ -83,6 +83,14 @@ final class RefinedLayout {
                         rightEdge, DesktopInsets.SALT.top() - 4);
                 rightEdge += 30;
             }
+        }
+        if (universal) {
+            // The three tabs straddle the discarded inventory frame. Only the leftmost three
+            // pixels are beneath the frame, keeping the entire native 24x22 hit area live.
+            int bottom = DesktopInsets.SALT.top() + body.height() + DesktopInsets.SALT.bottom();
+            var tabs = new DesktopWindowBounds(image.width() - (monitor ? 4 : 21), image.height() - 78, 32, 78);
+            plan.exterior("universal", tabs, rightEdge - 3, Math.max(DesktopInsets.SALT.top(), bottom - 78));
+            rightEdge += 29;
         }
         // Each 18px native side button has its own hit area. Wrap only on
         // shallow machines, preserving the top-to-bottom reading order.

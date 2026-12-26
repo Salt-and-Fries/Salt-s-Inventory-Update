@@ -3545,6 +3545,24 @@ final class NativeReference {
         steps.add(new Step("rs-radio-restore", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
+        for (var tab : RefinedRadio.Tab.values()) {
+            steps.add(new Step(tab.label + "-hover", () -> {
+                var point = tab.original(containerScreen());
+                pointer(mc, containerScreen(), point[0], point[1]);
+            }, () -> true, 6, () -> {}));
+            steps.add(new Step(tab.label + "-open", () -> {
+                var point = tab.original(containerScreen());
+                Client.clickAbsolute(containerScreen(), point[0], point[1]);
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && tab.menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
+                    12, () -> {}));
+            steps.add(new Step(tab.label, () -> Client.hover(mc, containerScreen(), 48, 7),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getMainHandItem().is(Client.item(id)),
+                    5, () -> {
+                        tab.original(containerScreen());
+                        capture(tab.label, id);
+                    }));
+        }
         close("rs-radio", false);
         steps.add(new Step("rs-radio-home", () -> server(p -> require(
                 RefinedRadio.returnHome(mc.getSingleplayerServer(), p, origin), "Wireless source or storage changed after close")),

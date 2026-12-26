@@ -2595,7 +2595,8 @@ def verify(plan, expected, output):
         if plan["scenario"] == "rstiers" and label in refined.RADIO_FRAMES:
             item = refined.UNIVERSAL["rs-wireless_universal_grid"]
         if plan["scenario"] == "rstiers" and item:
-            expected_item_menu = ("refinedstorage:wireless_grid" if plan["minecraft"] != "1.20.1"
+            expected_item_menu = (refined.UNIVERSAL_TABS.get(label, "refinedstorage:wireless_grid")
+                                  if plan["minecraft"] != "1.20.1"
                                   else item if item.endswith("_upgrade") else "refinedstorage:grid")
         if plan["scenario"] == "rsclassic" and item:
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
