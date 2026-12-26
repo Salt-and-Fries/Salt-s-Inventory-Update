@@ -24657,7 +24657,8 @@ public final class InWorldGameplayHarness {
                 open(state);
                 add(state + "-restore", () -> {}, () -> selected(pinned), () -> {
                     check(state + "-saved", (pinned ? tab(true) : "").equals(field(browser(), "jeiDefaultTabUid")));
-                    capture(state);
+                    if (pinned) captureSearch(state, "Search", false);
+                    else capture(state);
                 }, 5);
                 if (pinned) add("overlays-unpin", OverlayProbe::clickDefault,
                     () -> "".equals(field(browser(), "jeiDefaultTabUid")) && selected(true), () -> {}, 4);
@@ -24673,6 +24674,55 @@ public final class InWorldGameplayHarness {
             }
             return light;
         }
+        private static void captureSearch(String label, String text, boolean selected) {
+            int width = mc.getWindow().getGuiScaledWidth();
+            int x = (int) call(screen(), "jeiSearchX", browser()) + 4;
+            int y = (int) call(screen(), "jeiSearchY", browser()) + 2;
+            int columns = mc.font.width(text);
+            CAPTURE_CHECKS.merge(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = (double) image.getWidth() / width;
+                    int floor = (int) ((y + 8.5) * scale);
+                    int plate = image.getRGB((int) ((x + .5) * scale), floor);
+                    int outside = image.getRGB((int) ((x + columns + 4.5) * scale), floor);
+                    double base = DarkModeProbe.luminance(plate) + .05;
+                    double contrast = Double.POSITIVE_INFINITY;
+                    int strokes = 0;
+                    for (int dx = 0; dx < columns; dx++) for (int dy = 0; dy < 8; dy++) {
+                        int pixel = image.getRGB((int) ((x + dx + .5) * scale), (int) ((y + dy + .5) * scale));
+                        if (pixel == plate) continue;
+                        double ink = DarkModeProbe.luminance(pixel) + .05;
+                        contrast = Math.min(contrast, Math.max(base, ink) / Math.min(base, ink));
+                        strokes++;
+                    }
+                    record(label + "-search-contrast", strokes >= 40 && contrast >= 4.5 && selected == (plate != outside)
+                            ? "PASS" : "FAIL", String.format(Locale.ROOT,
+                            "%d strokes on #%06x, outside #%06x, minimum %.2f:1", strokes, plate & 0xffffff,
+                            outside & 0xffffff, contrast));
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read recipe search capture", failure);
+                }
+            }, Consumer::andThen);
+            capture(label);
+        }
+
+        private static void selectQuery(String label, String text) {
+            add(label, () -> {
+                var keys = ClassFor("com.mojang.blaze3d.platform.InputConstants");
+                int key = number(keys, "KEY_A");
+                int control = VersionInfo.MINECRAFT_VERSION.equals("26.3") ? number(keys, "MOD_CONTROL") : 2;
+                for (var event : List.of("keyPressed", "keyReleased")) {
+                    if (CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) call(screen(), event, key, 0, control);
+                    else call(screen(), event, construct(ClassFor("net.minecraft.client.input.KeyEvent"), key, 0, control));
+                }
+            }, () -> text.equals(call(field(browser(), "jeiSearchBox"), "selectedText")),
+                () -> captureSearch(label, text, true), 5);
+            add(label + "-end", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_END,
+                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                () -> !(boolean) call(field(browser(), "jeiSearchBox"), "hasSelection"), () -> {}, 4);
+        }
+
         private static void captureFiltered() {
             int width = mc.getWindow().getGuiScaledWidth();
             var dirt = slotPoint(0, 9, windowKind("INVENTORY"));
@@ -24689,7 +24739,7 @@ public final class InWorldGameplayHarness {
                     throw new IllegalStateException("Cannot inspect overlay framebuffer", failure);
                 }
             });
-            capture("overlays-filter");
+            captureSearch("overlays-filter", "crafting table", false);
         }
         private static void open(String prefix) {
             add(prefix + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
@@ -24724,6 +24774,7 @@ public final class InWorldGameplayHarness {
                     .access().filterText()) && color(11) == color(9));
                 captureFiltered();
             }, 15);
+            selectQuery("overlays-selected", "crafting table");
             add("overlays-grab", () -> pickPlayer(9), () -> carried() == 3, () -> {
                 check("overlays-pick", nativeMode() && color(9) != 0);
                 pickPlayer(9);
@@ -25986,7 +26037,7 @@ public final class InWorldGameplayHarness {
                     throw new IllegalStateException("Cannot inspect empty recipe browser", failure);
                 }
             });
-            capture(label);
+            OverlayProbe.captureSearch(label, "Search", false);
         }
 
         private void emptyBrowser(String theme, int shader) {
@@ -25998,6 +26049,16 @@ public final class InWorldGameplayHarness {
                     && OverlayProbe.selected(true)
                     && ((List<?>) call(screen(), "jeiVisibleEntries", OverlayProbe.browser())).isEmpty(),
                 () -> captureEmptyBrowser(label), 8);
+            add(label + "-query", () -> {
+                OverlayProbe.searchClick();
+                CreativeInput.type(screen(), "diamond", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> active(shader) && "diamond".equals(com.salts_inventory_update.api.client.recipebrowser
+                    .RecipeBrowserBridge.access().filterText()), () -> OverlayProbe.captureSearch(label + "-query", "diamond", false), 6);
+            OverlayProbe.selectQuery(label + "-selected", "diamond");
+            add(label + "-clear", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                () -> OverlayProbe.browser() != null && com.salts_inventory_update.api.client.recipebrowser
+                    .RecipeBrowserBridge.access().filterText().isEmpty(), () -> {}, 5);
             add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                 () -> OverlayProbe.browser() == null && active(shader) && aligned(), () -> {}, 6);
         }

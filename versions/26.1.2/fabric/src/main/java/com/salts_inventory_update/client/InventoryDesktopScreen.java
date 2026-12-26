@@ -12442,6 +12442,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderInlineTextBoxText(GuiGraphicsExtractor graphics, DesktopTextBoxState state, int x, int y, int maxWidth, int color) {
+        this.renderInlineTextBoxText(graphics, state, x, y, maxWidth, color, 0xAA2D5FBB, color);
+    }
+
+    private void renderInlineTextBoxText(GuiGraphicsExtractor graphics, DesktopTextBoxState state, int x, int y, int maxWidth, int color, int selection, int caret) {
         TextBoxVisibleRange visible = this.textBoxVisibleRange(state, maxWidth);
         String text = state.text();
         if (state.focused() && state.hasSelection()) {
@@ -12450,7 +12454,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (selectionStart < selectionEnd) {
                 int selectionX = x + this.font.width(text.substring(visible.start(), selectionStart));
                 int selectionWidth = Math.max(1, this.font.width(text.substring(selectionStart, selectionEnd)));
-                graphics.fill(selectionX, y, selectionX + selectionWidth, y + 9, this.uiColor(0xAA2D5FBB));
+                graphics.fill(selectionX, y, selectionX + selectionWidth, y + 9, this.uiColor(selection));
             }
         }
 
@@ -12458,7 +12462,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (state.focused() && (System.currentTimeMillis() / 300L) % 2L == 0L) {
             int cursor = Math.max(visible.start(), Math.min(state.cursor(), visible.end()));
             int cursorX = x + this.font.width(text.substring(visible.start(), cursor));
-            graphics.fill(cursorX, y - 1, cursorX + 1, y + 9, this.uiColor(color));
+            graphics.fill(cursorX, y - 1, cursorX + 1, y + 9, this.uiColor(caret));
         }
     }
 
@@ -12924,14 +12928,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         boolean editing = this.editingJeiSearchWindow == window;
         boolean placeholder = query.isEmpty() && !editing;
         if (placeholder) {
-            graphics.text(this.font, this.fitText("Search", width - 8), x + 4, y + 2, this.uiColor(COLOR_MUTED_TEXT), false);
+            graphics.text(this.font, this.fitText("Search", width - 8), x + 4, y + 2, this.uiColor(0xFF202020), false);
             return;
         }
 
         DesktopTextBoxState searchBox = window.jeiSearchBox;
         searchBox.text(query);
         searchBox.focused(editing);
-        this.renderInlineTextBoxText(graphics, searchBox, x + 4, y + 2, width - 8, editing ? 0xFFFFFFFF : 0xFFE8E8E8);
+        // Title ink follows the font theme. A translucent blue selection retains the
+        // field's light or dark shading. The caret is a solid fill outside the font shader.
+        this.renderInlineTextBoxText(graphics, searchBox, x + 4, y + 2, width - 8,
+            COLOR_WINDOW_TITLE, 0x804FA9FF, 0xFFFFFFFF);
     }
 
     private void renderJeiIngredientTabs(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, int mouseX, int mouseY, boolean selectedOnly) {

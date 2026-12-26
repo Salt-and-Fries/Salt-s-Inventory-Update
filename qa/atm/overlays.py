@@ -11,9 +11,10 @@ PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
 PROFILES = tuple(PINS)
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
 FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage",
-                          "overlays-pinned", "overlays-unpinned"}
+                          "overlays-pinned", "overlays-unpinned", "overlays-selected"}
 CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-typed", "overlays-unfiltered",
           "overlays-change", "overlays-clear", "overlays-native-mode", "overlays-pick", "overlays-close", "overlays-model-tint",
+          "overlays-pinned-search-contrast", "overlays-filter-search-contrast", "overlays-selected-search-contrast",
           "overlays-item-default", "overlays-pinned-saved", "overlays-unpinned-saved", "overlays-type",
           "overlays-storage-captured-session", "overlays-storage", "overlays-storage-session-closed"}
 
