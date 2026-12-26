@@ -12,7 +12,15 @@ public enum FurnitureFixture {
     DRAWER("handcrafted", "handcrafted:oak_drawer", "minecraft:generic_9x3"),
     OVEN("oven", "handcrafted:oven", "minecraft:smoker"),
     CABINET("cabinet", "storagedelight:glass_oak_cabinet", "minecraft:generic_9x3"),
-    DELIGHT("delight", "storagedelight:oak_drawer", "minecraft:generic_9x3");
+    DELIGHT("delight", "storagedelight:oak_drawer", "minecraft:generic_9x3"),
+    MAILBOX("oak_mail_box", 1),
+    DESK("oak_drawer", 1),
+    KITCHEN_DRAWER("oak_kitchen_drawer", 1),
+    COOLER("red_cooler", 1),
+    CRATE("oak_crate", 3),
+    FRIDGE("light_fridge", 3),
+    STORAGE_CABINET("oak_storage_cabinet", 3),
+    KITCHEN_CABINET("oak_kitchen_storage_cabinet", 3);
 
     public final String label;
     public final String block;
@@ -22,6 +30,18 @@ public enum FurnitureFixture {
         this.label = "furniture-" + name;
         this.block = block;
         this.menu = menu;
+    }
+
+    FurnitureFixture(String block, int rows) {
+        this(block, WorkshopFixture.MOD + block, "minecraft:generic_9x" + rows);
+    }
+
+    public boolean refurbished() {
+        return block.startsWith(WorkshopFixture.MOD);
+    }
+
+    public int count() {
+        return this == MAILBOX ? 1 : 32;
     }
 
     public static FurnitureFixture forLabel(String label) {
@@ -36,12 +56,16 @@ public enum FurnitureFixture {
     }
 
     public boolean matches(ItemStack stack) {
-        return stack.getCount() == 32 && stack.is(this == OVEN ? Items.BEEF : Items.DIRT);
+        if (stack.getCount() != count()) return false;
+        if (this == MAILBOX) return stack.getItem().getClass().getName()
+            .equals("com.mrcrayfish.furniture.refurbished.item.PackageItem");
+        return stack.is(this == OVEN ? Items.BEEF : Items.DIRT);
     }
 
     public void assertServer(AbstractContainerMenu menu, ItemStack cursor, boolean held) {
         var slot = menu.getSlot(0).getItem();
-        if (menu.slots.size() != (this == OVEN ? 39 : 63)
+        int expected = this == OVEN ? 39 : this.menu.equals("minecraft:generic_9x1") ? 45 : 63;
+        if (menu.slots.size() != expected
                 || !(held ? matches(cursor) && slot.isEmpty() : matches(slot) && cursor.isEmpty()))
             throw new IllegalStateException("Incorrect menu size or stack balance at " + block);
     }

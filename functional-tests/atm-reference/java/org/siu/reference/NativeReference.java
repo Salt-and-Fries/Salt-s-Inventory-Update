@@ -2155,9 +2155,23 @@ final class NativeReference {
         steps.add(new Step("categories-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
             mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
+        // Fabric cancels a vanilla selectTab for tabs on another page. The
+        // isolated Refurbished profile has one mod tab on the second page.
+        if (ReferenceLoader.FABRIC) steps.add(new Step("categories-page", () -> {
+            var arrow = containerScreen().children().stream()
+                .filter(child -> child.getClass().getName().contains(".FabricCreativeGuiComponents$"))
+                .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                .max(java.util.Comparator.comparingInt(net.minecraft.client.gui.components.AbstractWidget::getX))
+                .orElseThrow(() -> new IllegalStateException("Missing Fabric creative page controls"));
+            Client.clickAbsolute(containerScreen(), arrow.getX() + arrow.getWidth() / 2, arrow.getY() + arrow.getHeight() / 2);
+        }, () -> true, 5, () -> {}));
         steps.add(new Step("categories-all", () -> selectCreativeCategory(
             CreativeCategoriesFixture.tab(CreativeCategoriesFixture.FURNITURE)),
-            () -> CreativeCategoriesFixture.enabled().size() > 4, 10, () -> capture("categories-all", "")));
+            () -> CreativeCategoriesFixture.enabled().size() > 4
+                && containerScreen().children().stream().anyMatch(child ->
+                    child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible
+                    && child.getClass().getName().endsWith(".CreativeFilters$FilterTab")),
+            10, () -> capture("categories-all", "")));
         steps.add(new Step("categories-first", () -> Client.click(containerScreen(), -12, 24),
             () -> CreativeCategoriesFixture.enabled().equals(java.util.Set.of(0)), 10,
             () -> capture("categories-first", "")));
@@ -5476,12 +5490,17 @@ final class NativeReference {
                     IndustrialFixture.seed(p, Client::item, plan.minecraft);
                 return;
             }
+            if (name.startsWith("furniture-") && id.startsWith(WorkshopFixture.MOD)) {
+                WorkshopFixture.storage(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (name.startsWith("workshop-")) {
                 WorkshopFixture.place(p, Client.level(p), origin, id, Client::block);
                 return;
             }
             if (name.startsWith("appliance-")) {
-                ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
+                ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id),
+                    plan.minecraft.equals("1.20.1") && !ReferenceLoader.FABRIC);
                 return;
             }
             if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
@@ -5560,6 +5579,7 @@ final class NativeReference {
             }
         }),
                 () -> id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
+                        : id.equals(FurnitureFixture.MAILBOX.block) ? mc.level.getBlockState(WorkshopFixture.mailbox(origin)).is(Client.block(id))
                         : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
                                 && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
                         : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
@@ -5710,6 +5730,7 @@ final class NativeReference {
                 return;
             }
             var station = name.equals("bc-fancy_armor_stand") ? origin.above()
+                    : id.equals(FurnitureFixture.MAILBOX.block) ? WorkshopFixture.mailbox(origin)
                     : name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
             var hit = extreme != null ? extreme.hit(origin)
                     : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
@@ -6086,9 +6107,18 @@ final class NativeReference {
             for (boolean held : new boolean[]{true, false}) {
                 String action = name + (held ? "-pickup" : "-return");
                 steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                        () -> mc.player.containerMenu.getCarried().getCount() == (held ? 32 : 0), 7, () -> {}));
-                steps.add(new Step(action + "-server", () -> server(p ->
-                        fixture.assertServer(p.containerMenu, p.containerMenu.getCarried(), held)), () -> true, 4, () -> {}));
+                        () -> mc.player.containerMenu.getCarried().getCount() == (held ? fixture.count() : 0), 7, () -> {}));
+                steps.add(new Step(action + "-server", () -> server(p -> {
+                    fixture.assertServer(p.containerMenu, p.containerMenu.getCarried(), held);
+                    if (fixture.refurbished()) require(ApplianceFixture.openers(Client.level(p),
+                            fixture == FurnitureFixture.MAILBOX ? WorkshopFixture.mailbox(origin) : origin) == 1, action);
+                }), () -> true, 4, () -> {}));
+            }
+            if (fixture == FurnitureFixture.MAILBOX) {
+                steps.add(new Step("workshop-pick-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> fixture.matches(mc.player.containerMenu.getCarried()), 7, () -> {}));
+                steps.add(new Step("workshop-hold-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> fixture.matches(mc.player.getMainHandItem()) && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
             }
         }
         if (name.equals("stash-chest")) new MobileReference().stashChest(id);
@@ -6500,6 +6530,11 @@ final class NativeReference {
         }
         if (name.equals("if-netherite")) ironFactory(id);
         else close(name, true);
+        if (id.equals(FurnitureFixture.MAILBOX.block)) {
+            steps.add(new Step("workshop-unpack", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> !FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()), 8, () -> server(p ->
+                    require(WorkshopFixture.unpacked(p, Client.level(p), origin), "Expected one parcel with seven emeralds"))));
+        }
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                 () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),

@@ -509,6 +509,9 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (source, menu, slots, screen):
                 raise RuntimeError(f"Unexpected BiblioCraft opening for {label}: {frame}")
     furniture = client.furniture(plan["minecraft"])
+    if plan["scenario"] == "refurbished":
+        furniture = client.refurbished.STORAGE
+        required.update(dict.fromkeys(furniture, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     if plan["scenario"] == "decor":
         loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         furniture = client.decor.routes(plan["minecraft"], loader)
@@ -2087,7 +2090,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Coordinate selector did not open its native editor")
         if label.startswith("furniture-"):
             _, menu = furniture[label]
-            if frame["menu"] != menu or frame["slots"] != (39 if menu == "minecraft:smoker" else 63):
+            slots = {"minecraft:smoker": 39, "minecraft:generic_9x1": 45}.get(menu, 63)
+            if frame["menu"] != menu or frame["slots"] != slots:
                 raise RuntimeError("Unexpected furniture route " + label)
             if menu.startswith("minecraft:") and not frame["screen"].endswith(
                     ".SmokerScreen" if menu == "minecraft:smoker" else ".ContainerScreen"):

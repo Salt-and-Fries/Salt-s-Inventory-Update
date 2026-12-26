@@ -6,9 +6,17 @@ from . import appliances, categories, fabric, workshop
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
-BLOCKS = workshop.BLOCKS | appliances.BLOCKS
-FRAMES = categories.FRAMES | workshop.FRAMES | appliances.BASE_FRAMES
-CHECKS = categories.CHECKS | workshop.CHECKS | appliances.BASE_CHECKS
+# Test each RowedStorageBlockEntity family. The mailbox is the named
+# recipient created earlier in the same run, including the delivered package.
+STORAGE = {"furniture-" + block: ("refurbished_furniture:" + block, "minecraft:generic_9x" + str(rows))
+           for rows, blocks in ((1, ("oak_mail_box", "oak_drawer", "oak_kitchen_drawer", "red_cooler")),
+                                (3, ("oak_crate", "light_fridge", "oak_storage_cabinet", "oak_kitchen_storage_cabinet")))
+           for block in blocks}
+BLOCKS = workshop.BLOCKS | appliances.BLOCKS | {label: block for label, (block, _) in STORAGE.items()}
+FRAMES = categories.FRAMES | workshop.FRAMES | appliances.BASE_FRAMES | set(STORAGE)
+CHECKS = categories.CHECKS | workshop.CHECKS | appliances.BASE_CHECKS | {"workshop-unpacked"}
+CHECKS.update(label + "-" + action for label in STORAGE for action in (
+    "route", "captured-session", "window-size-positive", "pickup-balance", "return-balance", "session-closed", "released"))
 
 
 def stage(version, game):

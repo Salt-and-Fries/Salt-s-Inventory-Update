@@ -60,9 +60,17 @@ enum FurnitureAppliance {
             ForeignMenuAccess.invoke(menu, "toggle");
         } else if (this == RECYCLER && data[0] == WITHDRAW) {
             var bin = ForeignMenuAccess.invoke(menu, "getContainer");
-            if (!bin.getClass().getName().equals(ROOT + "blockentity.RecycleBinBlockEntity")) return;
+            // Forge 1.20.1 wraps the same bin in a capability-providing subclass.
+            if (!isRecycleBin(bin)) return;
             ForeignMenuAccess.invoke(bin, "withdrawExperience", new Class<?>[]{ServerPlayer.class}, player);
         } else return;
         context.broadcastChanges();
+    }
+
+    private static boolean isRecycleBin(Object container) {
+        for (Class<?> type = container.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().equals(ROOT + "blockentity.RecycleBinBlockEntity")) return true;
+        }
+        return false;
     }
 }

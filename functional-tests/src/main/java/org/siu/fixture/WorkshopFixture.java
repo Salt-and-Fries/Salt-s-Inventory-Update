@@ -55,6 +55,30 @@ public final class WorkshopFixture {
         if (id.equals(TABLE)) ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
     }
 
+    public static void storage(ServerPlayer player, Level level, BlockPos pos, String id, Function<String, Block> blocks) {
+        // Open the same mailbox that received our parcel. Replacing it destroys the delivery.
+        if (id.equals(FurnitureFixture.MAILBOX.block)) return;
+        place(player, level, pos, id, blocks);
+        ((Container) level.getBlockEntity(pos)).setItem(0, FurnitureFixture.sample(id));
+    }
+
+    public static boolean unpacked(ServerPlayer player, Level level, BlockPos origin) {
+        // PackageItem.use drops the contents at the player's feet. Count through the pickup tick.
+        int emeralds = 0;
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            var stack = inventory.getItem(i);
+            if (FurnitureFixture.MAILBOX.matches(stack)) return false;
+            if (stack.is(Items.EMERALD)) emeralds += stack.getCount();
+        }
+        for (var drop : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                player.getBoundingBox().inflate(3))) {
+            if (drop.getItem().is(Items.EMERALD)) emeralds += drop.getItem().getCount();
+        }
+        return emeralds == 7 && ((Container) level.getBlockEntity(mailbox(origin))).isEmpty()
+            && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     // The upstream electricity ticker immediately turns off a node with no active power source.
     private static void power(Level level, BlockPos pos, Function<String, Block> blocks) {
         var source = pos.south(2);

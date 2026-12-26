@@ -52,7 +52,7 @@ public enum ApplianceFixture {
 
     public int buttonX() { return this == STOVE ? 17 : 24; }
 
-    public void place(ServerPlayer player, Level level, BlockPos pos, Block appliance) {
+    public void place(ServerPlayer player, Level level, BlockPos pos, Block appliance, boolean forge) {
         // Replacing an inventory block drops its contents into the next fixture's hotbar.
         if (level.getBlockEntity(pos) instanceof Container previous) previous.clearContent();
         var state = appliance.defaultBlockState();
@@ -65,9 +65,24 @@ public enum ApplianceFixture {
         if (this != GENERATOR) contents.setItem(0, new ItemStack(Items.BEEF, 7));
         if (this == RECYCLER) {
             try {
-                var count = entity.getClass().getDeclaredField("recycled");
+                var owner = Class.forName("com.mrcrayfish.furniture.refurbished.blockentity.RecycleBinBlockEntity");
+                var count = owner.getDeclaredField("recycled");
                 count.setAccessible(true);
                 count.setInt(entity, 512);
+                // On 1.20.1 Forge the block creates the base class while the
+                // registered saved-data factory creates ForgeRecycleBinBlockEntity.
+                if (forge) {
+                    var type = net.minecraft.world.level.block.entity.BlockEntity.class;
+                    var nbt = type.getMethod("saveWithFullMetadata").invoke(entity);
+                    entity = (net.minecraft.world.level.block.entity.BlockEntity) type.getMethod(
+                        "loadStatic", BlockPos.class, state.getClass(), nbt.getClass()).invoke(null, pos, state, nbt);
+                    if (entity == null || !entity.getClass().getName().equals(
+                            "com.mrcrayfish.furniture.refurbished.blockentity.ForgeRecycleBinBlockEntity")
+                            || count.getInt(entity) != 512)
+                        throw new IllegalStateException("Saved Forge recycle bin did not restore progress");
+                    level.removeBlockEntity(pos);
+                    level.setBlockEntity(entity);
+                }
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Cannot seed recycling progress", error);
             }

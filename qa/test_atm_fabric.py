@@ -281,7 +281,10 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("refurbished-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "refurbished_furniture", "framework"})
                     plan = reference.capture_plan("refurbished", mc, "fabric")
-                    self.assertEqual(plan["blocks"], client.appliances.BLOCKS | client.workshop.BLOCKS)
+                    self.assertEqual(plan["blocks"], client.appliances.BLOCKS | client.workshop.BLOCKS
+                                     | {name: block for name, (block, _) in client.refurbished.STORAGE.items()})
+                    self.assertEqual(client.refurbished.STORAGE["furniture-oak_mail_box"][1], "minecraft:generic_9x1")
+                    self.assertEqual(client.refurbished.STORAGE["furniture-light_fridge"][1], "minecraft:generic_9x3")
                     self.assertIn("categories-reload", client.refurbished.CHECKS)
                     self.assertNotIn("appliance-stove-book", client.refurbished.FRAMES)
                 elif profile.startswith(("farming-", "kitchen-", "cookbook-")):

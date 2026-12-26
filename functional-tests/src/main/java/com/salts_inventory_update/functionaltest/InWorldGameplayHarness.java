@@ -3932,12 +3932,17 @@ public final class InWorldGameplayHarness {
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                     return null;
                 }
+                if (label.startsWith("furniture-") && blockId.startsWith(WorkshopFixture.MOD)) {
+                    WorkshopFixture.storage(p, level, pos, blockId, WorkshopProbe::block);
+                    return null;
+                }
                 if (label.startsWith("workshop-")) {
                     WorkshopFixture.place(p, level, pos, blockId, WorkshopProbe::block);
                     return null;
                 }
                 if (label.startsWith("appliance-")) {
-                    ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
+                    ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                            "forge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
                     return null;
                 }
                 if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
@@ -5204,13 +5209,14 @@ public final class InWorldGameplayHarness {
                     () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", type)), 6);
             for (boolean held : new boolean[] {true, false}) {
                 String action = label + (held ? "-pickup" : "-return");
-                add(action, () -> clickSlot(0, left()), () -> carried() == (held ? 32 : 0)
+                add(action, () -> clickSlot(0, left()), () -> carried() == (held ? fixture.count() : 0)
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
                 add(action + "-server", () -> server(() -> {
                     fixture.assertServer(serverMenu(), player().inventoryMenu.getCarried(), held);
-                    return true;
+                    return !fixture.refurbished() || ApplianceFixture.openers(serverLevel(), position.get()) == 1;
                 }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
             }
+            if (fixture == FurnitureFixture.MAILBOX) WorkshopProbe.takeParcel();
             if (SCENARIO.equals("decor")) {
                 if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage("decor");
                 if (label.equals(FurnitureFixture.DELIGHT.label)) FurnitureProbe.storage("delight");
@@ -9161,6 +9167,7 @@ public final class InWorldGameplayHarness {
                 add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(), origin)),
                     InWorldGameplayHarness::taskDone, () -> check(fixture.label + "-released", task.join().equals(0)), 8);
             }
+            if (SCENARIO.equals("refurbished")) WorkshopProbe.storage();
             return;
         }
         if (SCENARIO.equals("mahou")) {
@@ -9561,7 +9568,7 @@ public final class InWorldGameplayHarness {
             addItemIntegration("pack-create", "rechiseled:chisel");
         }
         for (var furniture : FurnitureFixture.values()) {
-            if (SCENARIO.equals("atm10") || furniture == FurnitureFixture.MACAW)
+            if (SCENARIO.equals("atm10") && !furniture.refurbished() || furniture == FurnitureFixture.MACAW)
                 addContainer(furniture.label, furniture.block, 0);
         }
     }
@@ -20414,6 +20421,35 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("workshop-take", Boolean.TRUE.equals(task.join())), 6);
             add("workshop-store", () -> clickSlot(1, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> {}, 8);
+        }
+
+        static void storage() {
+            for (var fixture : FurnitureFixture.values()) {
+                if (!fixture.refurbished()) continue;
+                boolean recipient = fixture == FurnitureFixture.MAILBOX;
+                addContainer(fixture.label, fixture.block, recipient ? 1 : 0, fixture.menu);
+                add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(),
+                        recipient ? WorkshopFixture.mailbox(origin) : origin)), InWorldGameplayHarness::taskDone,
+                        () -> check(fixture.label + "-released", task.join().equals(0)), 8);
+                if (recipient) {
+                    add("workshop-unpack", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> !fixture.matches(mc.player.getMainHandItem()), () -> {}, 8);
+                    add("workshop-contents", () -> server(() -> WorkshopFixture.unpacked(player(), serverLevel(), origin)),
+                        InWorldGameplayHarness::taskDone, () -> check("workshop-unpacked", Boolean.TRUE.equals(task.join())), 8);
+                }
+            }
+        }
+
+        static void takeParcel() {
+            addTankInventory("workshop-parcel");
+            add("workshop-pick-parcel", () -> clickSlot(0, left()), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add("workshop-hold-parcel", () -> {
+                int slot = hudSelected(mc.player.getInventory());
+                if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + slot);
+                else clickHud(slot);
+            }, () -> FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()) && carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
         }
 
         private static void post() {
