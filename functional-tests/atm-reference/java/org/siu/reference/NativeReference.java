@@ -456,6 +456,7 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("aeworn")) wornTerminal();
         if (plan.scenario.equals("aenet")) remoteTerminal();
         if (mcjty) rfTools();
         if (plan.scenario.equals("energized"))
@@ -10166,6 +10167,34 @@ final class NativeReference {
         steps.add(new Step("ae2-omni-stow", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET),
                 8, () -> {}));
+    }
+
+    private void wornTerminal() {
+        String id = UniversalTerminalFixture.ITEM;
+        steps.add(new Step("ae2-worn-equip", () -> server(p -> UniversalTerminalFixture.equip(
+                mc.getSingleplayerServer(), p, origin, plan.minecraft, Client::item)),
+                () -> UniversalTerminalFixture.worn(mc.player), 10, () -> {}));
+        steps.add(new Step("ae2-worn-open", UniversalTerminalFixture::hotkey,
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu
+                        && UniversalTerminalFixture.Switch.CRAFT.ready(view, UniversalTerminalFixture.GEAR.equipped(mc.player)),
+                10, () -> capture("ae2-worn-open", id)));
+        wirelessStock(id);
+        steps.add(new Step("ae2-worn-unplug", () -> server(p -> AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin)),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu && AeNetworkFixture.offline(mc.player.containerMenu),
+                10, () -> {}));
+        steps.add(new Step("ae2-worn-offline", () -> Client.click(containerScreen(),
+                WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && AeNetworkFixture.offline(mc.player.containerMenu),
+                5, () -> {
+                    capture("ae2-worn-offline", id);
+                    server(p -> require(AeNetworkFixture.offline(p.containerMenu) && p.containerMenu.getCarried().isEmpty()
+                            && UniversalTerminalFixture.worn(p) && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin),
+                            "Disconnected equipped terminal moved items"));
+                }));
+        close("ae2-worn-offline", false);
+        steps.add(new Step("ae2-worn-unequip", () -> server(UniversalTerminalFixture.GEAR::exchange),
+                () -> mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
     }
 
     private void remoteTerminal() {

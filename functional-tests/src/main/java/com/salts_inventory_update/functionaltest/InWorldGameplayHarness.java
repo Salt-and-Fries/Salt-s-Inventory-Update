@@ -7998,6 +7998,48 @@ public final class InWorldGameplayHarness {
                             && card.matches(currentSession().menu(), item(card.id()), true), () -> {}, 6);
         }
 
+        private static boolean wornLocked() {
+            var gear = UniversalTerminalFixture.GEAR;
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                    "locked", player(), gear.group(), gear.index());
+        }
+
+        static void wornTerminal() {
+            add("ae2-worn-equip", () -> server(() -> {
+                UniversalTerminalFixture.equip(mc.getSingleplayerServer(), player(), origin,
+                        VersionInfo.MINECRAFT_VERSION, AeNetworkProbe::item);
+                return null;
+            }), () -> taskDone() && UniversalTerminalFixture.worn(mc.player), () -> {}, 10);
+            add("ae2-worn-open", UniversalTerminalFixture::hotkey,
+                    () -> AdvancedAeProbe.showingContent() && sessions().size() == 1
+                            && UniversalTerminalFixture.Switch.CRAFT.ready(AdvancedAeProbe.content(),
+                                    UniversalTerminalFixture.GEAR.equipped(mc.player)),
+                    () -> capture("ae2-worn-open"), 10);
+            add("ae2-worn-owner", () -> server(() -> UniversalTerminalFixture.worn(player()) && wornLocked()
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-worn-open-authority", Boolean.TRUE.equals(task.join())), 4);
+            AdvancedAeProbe.wirelessStock(false);
+            add("ae2-worn-unplug", () -> server(() -> {
+                AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin);
+                return null;
+            }), () -> taskDone() && sessions().size() == 1 && AeNetworkFixture.offline(currentSession().menu()),
+                    () -> {}, 10);
+            add("ae2-worn-offline", () -> AdvancedAeProbe.aeSlotClick(AdvancedAeProbe.wirelessCell()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && AeNetworkFixture.offline(currentSession().menu()), () -> capture("ae2-worn-offline"), 5);
+            add("ae2-worn-stock", () -> server(() -> UniversalTerminalFixture.worn(player()) && wornLocked()
+                            && AeNetworkFixture.offline(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()
+                            && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-worn-offline-authority", Boolean.TRUE.equals(task.join())), 4);
+            add("ae2-worn-replace", () -> server(() -> UniversalTerminalFixture.GEAR.replaceWithCopy(player())),
+                    () -> taskDone() && sessions().isEmpty(), () -> check("ae2-worn-replaced", Boolean.TRUE.equals(task.join())), 7);
+            add("ae2-worn-unequip", () -> server(() -> {
+                if (wornLocked() || !UniversalTerminalFixture.worn(player())) return false;
+                UniversalTerminalFixture.GEAR.exchange(player());
+                return UniversalTerminalFixture.Switch.CRAFT.selected(player().getMainHandItem());
+            }), InWorldGameplayHarness::taskDone, () -> check("ae2-worn-released", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         static void remoteTerminal() {
             add("ae2-radio-nether", () -> server(() -> {
                 AeNetworkFixture.travel(mc.getSingleplayerServer(), player(), origin, item(AeCardFixture.ITEM));
@@ -11190,6 +11232,10 @@ public final class InWorldGameplayHarness {
             addContainer("ae2-ex_emc_interface", owner + "ex_emc_interface", 0);
             for (String part : List.of("ex_emc_import_bus_part", "ex_emc_export_bus_part"))
                 addItemIntegration("ae2-part-" + part, owner + part);
+            return;
+        }
+        if (SCENARIO.equals("aeworn")) {
+            AeNetworkProbe.wornTerminal();
             return;
         }
         if (SCENARIO.equals("aenet")) {

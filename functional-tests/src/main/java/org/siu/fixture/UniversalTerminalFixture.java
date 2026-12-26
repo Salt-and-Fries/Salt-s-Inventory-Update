@@ -15,6 +15,35 @@ public final class UniversalTerminalFixture {
 
     private UniversalTerminalFixture() {}
 
+    public static final CurioGear GEAR = new CurioGear("curio", 1);
+
+    public static void equip(net.minecraft.server.MinecraftServer server, net.minecraft.server.level.ServerPlayer player,
+                             net.minecraft.core.BlockPos origin, String version,
+                             java.util.function.Function<String, net.minecraft.world.item.Item> lookup) {
+        WirelessTerminalFixture.createGrid(server, origin, lookup);
+        WirelessTerminalFixture.prepare(server, player, origin, ITEM, "ae2-worn", version, false, lookup);
+        GEAR.exchange(player);
+    }
+
+    public static boolean worn(net.minecraft.world.entity.player.Player owner) {
+        return owner.getMainHandItem().isEmpty() && Switch.CRAFT.selected(GEAR.equipped(owner));
+    }
+
+    public static void hotkey() {
+        try {
+            var type = Class.forName(DEFINITION);
+            var mode = type.getMethod("of", String.class).invoke(null, "crafting");
+            var name = type.getMethod("hotkeyName").invoke(mode);
+            var keys = Class.forName("appeng.client.Hotkeys");
+            var key = keys.getMethod("getHotkeyMapping", String.class).invoke(null, name);
+            if (key == null) throw new IllegalStateException("Missing AE2 hotkey " + name);
+            var mapping = (net.minecraft.client.KeyMapping) key.getClass().getMethod("mapping").invoke(key);
+            HostedInput.click(mapping, () -> key.getClass().getMethod("check").invoke(key));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot dispatch the WTLib crafting hotkey", failure);
+        }
+    }
+
     private static boolean legacy(ItemStack stack) {
         return stack.getItem().getClass().getName().equals(WT + "wut.ItemWUT");
     }
