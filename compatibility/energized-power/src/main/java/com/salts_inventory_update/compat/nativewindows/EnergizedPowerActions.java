@@ -28,17 +28,19 @@ final class EnergizedPowerActions {
 
     static void install() {
         try {
+            // 2.15 has separate advanced-menu receivers. 3.x unifies all tiers behind IAutoCrafterMenu.
+            boolean split = available("CycleAdvancedAutoCrafterRecipeOutput");
             for (var path : List.of("auto_crafter", "advanced_auto_crafter", "elite_auto_crafter")) {
                 var type = NativeMenuSupport.type(MOD + ":" + path);
                 if (type != null && BOUND.add(type)) {
-                    bind(type, "CycleAutoCrafterRecipeOutput", 0);
-                    bind(type, "SetAutoCrafterPatternInputSlots", 0);
+                    var tier = split && path.equals("advanced_auto_crafter") ? "AdvancedAutoCrafter" : "AutoCrafter";
+                    bind(type, "Cycle" + tier + "RecipeOutput", 0);
+                    bind(type, "Set" + tier + "PatternInputSlots", 0);
                 }
             }
             // Meter clicks were introduced by EP 3. The older 2.x screens
             // have the same machine ids but no interactive fluid surface.
-            if (EnergizedPowerActions.class.getResource("/me/jddev0/ep/networking/packet/InsertExtractFluidFromFluidMeterC2SPacket.class") == null)
-                return;
+            if (!available("InsertExtractFluidFromFluidMeter")) return;
             for (var path : List.of("advanced_crusher", "advanced_fluid_pump", "advanced_powered_furnace",
                     "advanced_pulverizer", "drain", "elite_powered_furnace", "filtration_plant",
                     "fluid_drainer", "fluid_filler", "fluid_freezer", "fluid_pump", "fluid_tank_small",
@@ -56,6 +58,10 @@ final class EnergizedPowerActions {
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot bind Energized Power menu packets", error);
         }
+    }
+
+    private static boolean available(String action) {
+        return EnergizedPowerActions.class.getResource("/" + PACKETS.replace('.', '/') + action + "C2SPacket.class") != null;
     }
 
     private static Field codecField(Class<?> message) throws NoSuchFieldException {

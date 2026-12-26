@@ -2028,6 +2028,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Ender IO route for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
             raise RuntimeError("Unexpected Energized Power control owner for " + label)
+        if label in energized.PATTERNS and not frame["block"] == frame["menu"] == energized.PATTERNS[label]:
+            raise RuntimeError("Unexpected Energized Power recipe owner for " + label)
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":
             raise RuntimeError("Bucket transfer left its Reaction Chamber session")
         if label in ae2.PATTERN_PAGES:

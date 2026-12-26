@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [{"item": "minecraft:oak_log"}],
+  "result": {"item": "minecraft:spruce_planks", "count": 4}
+}

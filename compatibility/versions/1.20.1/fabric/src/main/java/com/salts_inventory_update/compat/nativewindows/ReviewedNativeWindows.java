@@ -56,6 +56,9 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
+        if (DesktopEnvironment.isModLoaded("energizedpower"))
+            DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(
+                    "energizedpower", EnergizedPowerActions::install));
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(DisenchantMenus.MOD))
             DesktopEnvironment.onServerStarting(server -> bindDisenchanting());
@@ -309,6 +312,9 @@ public final class ReviewedNativeWindows {
             NativeWindowPolish.install(MysticCodeSources.MOD, MysticCodeSources.MENU, NativeWindowPolish::slots);
         }
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
+        if (DesktopEnvironment.isModLoaded("energizedpower"))
+            DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
+                    "energizedpower", EnergizedPowerActions::install));
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 ResourceIds.of("salts_inventory_compat", "energizedpower/machines"),
                 0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));

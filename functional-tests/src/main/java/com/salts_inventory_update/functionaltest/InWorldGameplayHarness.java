@@ -4653,6 +4653,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
         if (label.equals("energy-fluid_tank_small") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(false);
         if (label.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) addEnergyTank(true);
+        if (label.startsWith("energy-") && label.endsWith("auto_crafter")) addEnergyPattern(label);
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
             add(control.label, () -> {
                 control.start(currentSession().menu());
@@ -9186,6 +9187,38 @@ public final class InWorldGameplayHarness {
             closeWindows();
             server(() -> { command("gamemode survival @a"); return null; });
         }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
+    }
+
+    private static void addEnergyPattern(String label) {
+        var pattern = new EnergizedFixture.Crafter();
+        add(label + "-log", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && EnergizedFixture.Crafter.log(mc.player.getInventory().getItem(9)), () -> {}, 6);
+        addTankInventory(label);
+        add(label + "-log-pickup", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && EnergizedFixture.Crafter.log((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        for (boolean cycle : List.of(false, true)) {
+            String step = label + (cycle ? "-cycle" : "-pattern");
+            if (cycle) add(label + "-log-return", InWorldGameplayHarness::storeInPlayer,
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && EnergizedFixture.Crafter.log(mc.player.getInventory().getItem(9)), () -> {}, 6);
+            add(step, () -> {
+                if (cycle) clickAt(number(activeWindow, "x") + (number(activeWindow, "width") - 176) / 2 + 132,
+                        number(activeWindow, "y") + 26);
+                else clickSlot(EnergizedFixture.Crafter.input(currentSession().menu()).index, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && pattern.matches(currentSession().menu(), cycle)
+                    && (cycle ? carried() == 0 : EnergizedFixture.Crafter.log((ItemStack) field(screen(), "sharedCarried"))),
+                    () -> capture(step), 10);
+            add(step + "-authority", () -> server(() -> pattern.matches(serverMenu(), cycle)
+                    && EnergizedFixture.Crafter.log(cycle ? player().getInventory().getItem(9)
+                            : player().inventoryMenu.getCarried()) && (!cycle || player().inventoryMenu.getCarried().isEmpty())),
+                    InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
     }
 
     private static void addEnergyTank(boolean pump) {

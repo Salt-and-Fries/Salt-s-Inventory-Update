@@ -118,6 +118,7 @@
     "CitizenPortraitMixin",
     "CitizenNameMixin",
     "ColonyTransferMixin",
+    "EnergizedCrafterMixin",
     "OccultScreenMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",

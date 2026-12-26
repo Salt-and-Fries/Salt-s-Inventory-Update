@@ -5837,6 +5837,7 @@ final class NativeReference {
         }
         if (name.equals("energy-fluid_tank_small") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, false);
         if (name.equals("energy-advanced_fluid_pump") && EnergizedFixture.version3(plan.minecraft)) energyTank(id, true);
+        if (name.startsWith("energy-") && name.endsWith("auto_crafter")) energyPattern(name, id);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
             steps.add(new Step(control.label, () -> {
                 control.start(mc.player.containerMenu);
@@ -6705,6 +6706,37 @@ final class NativeReference {
                         : WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, expected),
                         "Wrong cell balance after " + label);
             }), () -> true, 3, () -> {}));
+        }
+    }
+
+    private void energyPattern(String name, String id) {
+        var pattern = new EnergizedFixture.Crafter();
+        Slot[] source = new Slot[1];
+        steps.add(new Step(name + "-log", () -> server(p -> {
+            p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+            p.containerMenu.broadcastFullState();
+        }), () -> EnergizedFixture.Crafter.log(mc.player.getInventory().getItem(9)), 6, () -> {}));
+        steps.add(new Step(name + "-log-pickup", () -> {
+            source[0] = mc.player.containerMenu.slots.stream()
+                    .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 9).findFirst().orElseThrow();
+            Client.click(containerScreen(), source[0]);
+        }, () -> EnergizedFixture.Crafter.log(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        for (boolean cycle : List.of(false, true)) {
+            String step = name + (cycle ? "-cycle" : "-pattern");
+            if (cycle) steps.add(new Step(name + "-log-return", () -> Client.click(containerScreen(), source[0]),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && EnergizedFixture.Crafter.log(source[0].getItem()),
+                    6, () -> {}));
+            steps.add(new Step(step, () -> {
+                if (cycle) Client.click(containerScreen(), 132, 22);
+                else Client.click(containerScreen(), EnergizedFixture.Crafter.input(mc.player.containerMenu));
+            }, () -> pattern.matches(mc.player.containerMenu, cycle)
+                    && (cycle ? mc.player.containerMenu.getCarried().isEmpty()
+                            : EnergizedFixture.Crafter.log(mc.player.containerMenu.getCarried())),
+                    10, () -> capture(step, id)));
+            steps.add(new Step(step + "-server", () -> server(p -> require(pattern.matches(p.containerMenu, cycle)
+                    && EnergizedFixture.Crafter.log(cycle ? p.getInventory().getItem(9) : p.containerMenu.getCarried())
+                    && (!cycle || p.containerMenu.getCarried().isEmpty()), "Server mismatch for " + step)),
+                    () -> true, 3, () -> {}));
         }
     }
 

@@ -62,6 +62,8 @@ def block_for(key):
 
 
 BLOCKS = {"energy-" + key: "energizedpower:" + block_for(key) for key in STATIONS}
+PATTERNS = {label + "-" + action: owner for label, owner in BLOCKS.items()
+            if label.endswith("auto_crafter") for action in ("pattern", "cycle")}
 
 
 def blocks(mc):
@@ -79,10 +81,11 @@ def carts(mc):
 
 def controls(mc):
     if mc not in V2:
-        return CONTROLS
+        return CONTROLS | PATTERNS
     # 2.15 has no side I/O view and its fluid meters are display-only.
-    return {"energy-control-" + key: CONTROLS["energy-control-" + key]
-            for key in ("redstone", "comparator", "upgrade", "match", "extract", "overflow")}
+    cycles = {label: owner for label, owner in PATTERNS.items() if not label.startswith("energy-elite_")}
+    return cycles | {"energy-control-" + key: CONTROLS["energy-control-" + key]
+                     for key in ("redstone", "comparator", "upgrade", "match", "extract", "overflow")}
 
 
 def stage(mc, game):

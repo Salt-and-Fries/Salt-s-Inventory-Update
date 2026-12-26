@@ -81,6 +81,8 @@ gradle.projectsEvaluated {
         qa.resources.srcDir(root.file('functional-tests/atm-vest/resources'))
     if (stagedClient && fullScenario == 'rsaddons')
         qa.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
+    if (stagedClient && fullScenario == 'energized')
+        qa.resources.srcDir(root.file("functional-tests/atm-energized/${mc in ['1.20.1','1.21.1'] ? mc : 'modern'}"))
     qa.compileClasspath += target.sourceSets.main.compileClasspath + target.sourceSets.main.output
     def spatialPrepare = null
     if (spatialQa) {

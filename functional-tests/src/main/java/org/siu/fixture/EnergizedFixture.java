@@ -6,8 +6,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** Both hosted clients click the same native controls and read the resulting menu state. */
@@ -62,6 +65,31 @@ public final class EnergizedFixture {
         }
     }
 
+    /** The energized fixture adds one competing recipe. Native selection order
+     * can vary, so prove that both different four-plank outputs are reachable. */
+    public static final class Crafter {
+        private Item initial;
+
+        public static Slot input(AbstractContainerMenu menu) { return slot(menu, "PatternSlot"); }
+
+        private static Slot slot(AbstractContainerMenu menu, String parent) {
+            return menu.slots.stream().filter(s -> s.isActive()
+                    && s.getClass().getSuperclass().getSimpleName().equals(parent)).findFirst().orElseThrow();
+        }
+
+        public static boolean log(ItemStack stack) {
+            return stack.is(Items.OAK_LOG) && stack.getCount() == 1;
+        }
+
+        public boolean matches(AbstractContainerMenu menu, boolean cycled) {
+            if (!log(input(menu).getItem())) return false;
+            var result = slot(menu, "PatternResultSlot").getItem();
+            if (result.getCount() != 4 || !(result.is(Items.OAK_PLANKS) || result.is(Items.SPRUCE_PLANKS))) return false;
+            if (initial == null && !cycled) initial = result.getItem();
+            return (result.getItem() != initial) == cycled;
+        }
+    }
+
     public record Meter(int tank, int tanks) {
         public static List<Meter> forMachine(boolean pump) {
             return pump ? List.of(new Meter(0, 4), new Meter(1, 4), new Meter(2, 4), new Meter(3, 4))
@@ -97,11 +125,6 @@ public final class EnergizedFixture {
     }
 
     public static List<Control> controls(String name, String minecraft) {
-        if (name.equals("energy-powered_furnace") && !version3(minecraft)) {
-            return List.of(new Control("redstone", -12, 36, "getRedstoneMode"),
-                    new Control("comparator", -12, 60, "getComparatorMode"),
-                    new Control("upgrade", -12, 12, "isInUpgradeModuleView"));
-        }
         return switch (name) {
             case "energy-powered_furnace" -> List.of(
                     new Control("redstone", -12, 36, "getRedstoneMode"),
@@ -109,7 +132,8 @@ public final class EnergizedFixture {
                     new Control("upgrade", -12, 12, "isInUpgradeModuleView"),
                     new Control("io", -12, 84, "isInIOConfigurationView"),
                     new Control("top", 88, 100, "getIOConfiguration"),
-                    new Control("restore", -12, 84, "isInIOConfigurationView"));
+                    new Control("restore", -12, 84, "isInIOConfigurationView"))
+                    .subList(0, version3(minecraft) ? 6 : 3);
             case "energy-auto_crafter" -> List.of(
                     new Control("match", 163, 21, "isIgnoreNBT"),
                     new Control("extract", 163, 43, "isSecondaryExtractMode"),
