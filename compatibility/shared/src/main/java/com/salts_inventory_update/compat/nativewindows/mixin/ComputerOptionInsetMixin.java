@@ -14,17 +14,12 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 abstract class ComputerOptionInsetMixin {
     @Shadow private int x;
 
+    // Loom remaps the Minecraft draw call inline. Only the optional mod's screen
+    // override needs both selectors as the mod is absent from the compile classpath.
     @Group(name = "siuOptionText", min = 1, max = 1)
-    @ModifyArg(method = "render", index = 2, require = 0, remap = false, at = @At(value = "INVOKE",
+    @ModifyArg(method = {"render", "method_25394"}, index = 2, require = 0, remap = false, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V"))
     private int siu$optionText(int left) {
-        return siu$inset(left);
-    }
-
-    @Group(name = "siuOptionText", min = 1, max = 1)
-    @ModifyArg(method = "method_25394", index = 2, require = 0, remap = false, at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/class_332;method_51430(Lnet/minecraft/class_327;Lnet/minecraft/class_5481;IIIZ)V"))
-    private int siu$intermediaryOptionText(int left) {
         return siu$inset(left);
     }
 
