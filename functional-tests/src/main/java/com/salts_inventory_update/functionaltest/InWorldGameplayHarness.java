@@ -5724,6 +5724,15 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        private static void closeTerminal(String label, boolean relock) {
+            // resetLockedWindows may restore the preferred geometry. Keep the
+            // moved position through the interaction checks before relocking.
+            var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+            if (relock && !handle.state().locked())
+                check(label + "-relock", handle.request(DesktopWindowAction.LOCK) && handle.state().locked());
+            closeWindows();
+        }
+
         private static void dragTerminal(String label) {
             var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
             boolean locked = handle.state().locked();
@@ -5754,7 +5763,6 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(left + 42, top + 14);
                 mouse("mouseDragged", left + 42, top + 14, left(), 42, 14);
                 mouse("mouseReleased", left + 42, top + 14, left(), 0, 0);
-                if (locked) check(label + "-relock", handle.request(DesktopWindowAction.LOCK) && handle.state().locked());
                 return;
             }
             throw new IllegalStateException("No terminal title move target at " + x + "," + top + " width " + width);
@@ -5768,7 +5776,7 @@ public final class InWorldGameplayHarness {
             add("table-ae-restore", () -> CraftingTerminalFixture.providers(VERSION, false), () -> true, () -> {}, 3);
         }
 
-        private static void terminalTweaks(CraftingTerminalFixture terminal, String label) {
+        private static void terminalTweaks(CraftingTerminalFixture terminal, String label, Runnable close) {
             add(label + "-seed", () -> server(() -> {
                 var menu = serverMenu();
                 CraftingTweakFixture.seed(menu, terminal.grid(menu));
@@ -5788,6 +5796,28 @@ public final class InWorldGameplayHarness {
                     hudPointerAt(x, y);
                     clickAt(x, y);
                 }, (menu, owner) -> action.matches(menu, owner, terminal.grid(menu)), true);
+                if (terminal == CraftingTerminalFixture.WIRELESS && action == CraftingTweakFixture.BALANCE) {
+                    add(label + "-release", close,
+                            () -> nativeScreen() == null && sessions().isEmpty()
+                                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
+                            () -> {}, 7);
+                    // Reuse the same stack and radio without resetting the world or inventory.
+                    add(label + "-reopen", () -> terminal.open(mc, origin), () -> {
+                        var opened = sessions();
+                        if (opened.size() != 1) return false;
+                        var menu = opened.get(0).menu();
+                        return action.matches(menu, mc.player, terminal.grid(menu)) && carried() == 0;
+                    }, () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 12);
+                    add(label + "-reopened", () -> server(() -> {
+                        var menu = serverMenu();
+                        return action.matches(menu, player(), terminal.grid(menu))
+                                && player().getMainHandItem().is(AeNetworkProbe.item(terminal.id))
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+                    }), InWorldGameplayHarness::taskDone, () -> check(label + "-reopen-server", Boolean.TRUE.equals(task.join())), 4);
+                }
             }
             if (terminal == CraftingTerminalFixture.WIRELESS) {
                 add(label + "-bag", () -> {
@@ -5828,6 +5858,8 @@ public final class InWorldGameplayHarness {
             for (var terminal : CraftingTerminalFixture.values()) {
                 String label = terminal.label + (enabled ? "-enabled" : "");
                 int[] start = new int[1];
+                boolean[] locked = new boolean[1];
+                Runnable close = () -> closeTerminal(label, locked[0]);
                 add(label + "-prepare", () -> server(() -> {
                     terminal.prepare(mc.getSingleplayerServer(), player(), origin, VERSION, AeNetworkProbe::item);
                     return null;
@@ -5844,18 +5876,19 @@ public final class InWorldGameplayHarness {
                     check(label + "-grid", slot == (terminal == CraftingTerminalFixture.WIRED ? 41 : 2)
                             && content.getClass().getName().equals("appeng.client.gui.me.items.CraftingTermScreen"));
                     start[0] = number(activeWindow, "x");
+                    locked[0] = ((DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow)).state().locked();
                 }, 15);
                 add(label + "-drag", () -> dragTerminal(label),
                         () -> number(activeWindow, "x") != start[0], () -> {
                             check(label + "-moved", Math.abs(number(activeWindow, "x") - start[0]) >= 20);
                             capture(label);
                         }, 8);
-                if (enabled) terminalTweaks(terminal, label);
+                if (enabled) terminalTweaks(terminal, label, close);
                 else {
                     terminalArrow(terminal, false);
                     if (terminal == CraftingTerminalFixture.WIRELESS) terminalArrow(terminal, true);
                 }
-                add(label + "-close", InWorldGameplayHarness::closeWindows,
+                add(label + "-close", close,
                         () -> nativeScreen() == null && sessions().isEmpty(), () -> check(label + "-closed", carried() == 0
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
             }

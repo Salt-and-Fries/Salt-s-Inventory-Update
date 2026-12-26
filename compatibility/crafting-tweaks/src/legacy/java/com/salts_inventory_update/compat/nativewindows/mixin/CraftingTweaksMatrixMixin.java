@@ -1,24 +1,23 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.compat.nativewindows.CraftingGridActions;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Shadow;
 
-/** Leave the publisher's matrix untouched outside a hosted AE2 crafting command. */
+/** Both legacy publishers inherit the one-line Slot.container lookup from
+ * CraftingGrid. Implement it on their concrete data-driven grid because
+ * Forge's mixin processor does not support injecting into an interface. */
 @Pseudo
-@Mixin(targets = "net.blay09.mods.craftingtweaks.api.CraftingGrid", remap = false)
-interface CraftingTweaksMatrixMixin {
-    @Inject(method = "getCraftingMatrix", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
-    private void siu$terminal(Player player, AbstractContainerMenu menu, CallbackInfoReturnable<Container> result) {
-        if (!(player instanceof ServerPlayer)) return;
+@Mixin(targets = "net.blay09.mods.craftingtweaks.api.impl.DefaultCraftingGrid", remap = false)
+abstract class CraftingTweaksMatrixMixin {
+    @Shadow public abstract int getGridStartSlot(Player player, AbstractContainerMenu menu);
+
+    public Container getCraftingMatrix(Player player, AbstractContainerMenu menu) {
         var inventory = CraftingGridActions.activeMatrix(menu);
-        if (inventory != null) result.setReturnValue(inventory);
+        return inventory != null ? inventory : menu.getSlot(getGridStartSlot(player, menu)).container;
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 
 /** Resolve the grid on the server from the authorized menu, never from a client-provided ID. */
 public final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingMenu> {
@@ -138,7 +139,32 @@ public final class CraftingGridActions implements DesktopServerPayloadHandler<Cr
 
     /** CT 18/21 read Slot.container, which is an empty placeholder on AE2 slots.
      * Only expose the real inventory during this menu's authenticated command. */
-    private record Matrix(AbstractContainerMenu menu, Container inventory) {}
+    private static final class Matrix {
+        final AbstractContainerMenu menu;
+        final Container inventory;
+        final ItemStack[] stacks = new ItemStack[9];
+        final int[] counts = new int[9];
+
+        Matrix(AbstractContainerMenu menu, Container inventory) {
+            this.menu = menu;
+            this.inventory = inventory;
+            for (int i = 0; i < stacks.length; i++) {
+                stacks[i] = inventory.getItem(i);
+                counts[i] = stacks[i].getCount();
+            }
+        }
+
+        void changed() {
+            // Legacy balance and stack merges mutate the returned stack in place.
+            // AE2 only persists wireless contents after an inventory write.
+            for (int i = 0; i < stacks.length; i++) {
+                var current = inventory.getItem(i);
+                if (current == stacks[i] && current.getCount() != counts[i])
+                    inventory.setItem(i, current.copy());
+            }
+            menu.slotsChanged(inventory);
+        }
+    }
     private static final ThreadLocal<Matrix> MATRIX = new ThreadLocal<>();
 
     public static Container activeMatrix(AbstractContainerMenu menu) {
@@ -178,8 +204,8 @@ public final class CraftingGridActions implements DesktopServerPayloadHandler<Cr
             c.reject("Invalid crafting grid command or unavailable grid");
             return;
         }
-        var matrix = activeMatrix(c.menu());
-        if (matrix != null) c.menu().slotsChanged(matrix);
+        var matrix = MATRIX.get();
+        if (matrix != null && matrix.menu == c.menu()) matrix.changed();
         c.broadcastChanges();
     }
 

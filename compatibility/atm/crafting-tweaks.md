@@ -100,7 +100,8 @@ table should receive it.
   closed Character never receives commands from inventory shortcuts.
 * The client sends a session and an inventory index. On the server the
   selected menu must still be available. The publisher's registered
-  grid must start at slot 1 and match its expected size. A transfer or
+  grid must match the expected size and first slot for that menu.
+  Workbenches and Character start at slot 1. A transfer or
   compression resolves that index to the actual player's slot in this
   menu and checks pickup permission and item locks. Shift-transfer
   considers only additional unlocked stacks with matching components.
@@ -138,6 +139,21 @@ also passed on that revision. [26.1.2 NeoForge](https://github.com/Salt-and-Frie
 passed on `a8a05c7fa`. These three runs recorded 186 checks and 19 frames
 each. The 26.1.2 paired view shows the four protected bricks still in
 the first storage row after transferring the other seven.
+
+The remaining seven workbench profiles recorded 186 checks and 19
+captures apiece. On `06f091100` these were
+[1.21.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899562214),
+[1.21.11 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899566275)
+and [1.21.11 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899570054).
+On `9a1e5ede8` these were
+[26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901669043),
+[26.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901655097),
+[26.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901664715)
+and [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901660533).
+The 1.21.11 Fabric transfer view shows both clear columns, with the
+second between the Inventory and its workbench. The 26.2 NeoForge
+refill view shows the six logs, pending four planks and stored 64.
+These runs predate the opted-in AE2 implementation.
 
 ## Extended Crafting
 
@@ -222,3 +238,23 @@ Rotate and Clear. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s
 uses the real slots. The same presses redistribute the stacks to 5 and
 5, rotate one position and return all 10 bricks to the player.
 Both desktop tests require the working behavior.
+
+The [initial desktop trial](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900523519)
+had no Crafting Tweaks widgets after loading the providers. AE2 rebuilds
+its embedded widget list separately. The desktop now reads visibility,
+alignment, offsets, dimensions and both sets of icon states from the
+enabled provider. It anchors the controls to the live first slot.
+When no provider matches the exact menu type and nine matrix slots,
+the window has no Crafting Tweaks attachment. The server validates
+the same provider and indices again. On older releases it exposes the
+terminal's own inventory adapter to the grid handler only for the
+duration of an authorized command. No ordinary AE2 menus are changed.
+
+The hosted client requests Unlock before dragging a locked title and
+restores the lock after releasing the pointer. The default case splits
+four ingots into two stacks and uses the native return arrows. In the
+wireless case the second return increases the drive stock from 17 to
+21. With the provider enabled, clearing ten bricks must return them
+to the player. Inventory shortcuts must respect the locked terminal
+and the add-on opt-out. A positive transfer must move six ingots from
+Inventory to the matrix without modifying the drive.
