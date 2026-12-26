@@ -127,6 +127,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -16155,9 +16156,38 @@ public final class InWorldGameplayHarness {
             storeInPlayer();
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        if (SCENARIO.equals("refined")) GridGestures.load();
     }
 
     private static final class GridGestures {
+        static void load() {
+            var burst = new RefinedBurst();
+            var point = new double[2];
+            add("rs-grid-load-hover", () -> {
+                check("rs-grid-load-focus", grid().focus());
+                Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 5);
+            for (var action : RefinedBurst.Action.values()) {
+                var label = action.label();
+                add(label, () -> {
+                    if (action.storage()) server(() -> {
+                        burst.update(action, player(), serverLevel(player()), origin);
+                        return null;
+                    });
+                    else burst.input(action, screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> (!action.storage() || taskDone()) && burst.client(action,
+                        (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                                field(field(activeWindow, "apiState"), "screen"),
+                        (ItemStack) field(screen(), "sharedCarried")), () -> capture(label), 12);
+                add(label + "-authority", () -> server(() -> burst.server(action, player(), serverLevel(player()),
+                        origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
+
         static void addAll() {
             for (var gesture : RefinedGrid.values()) {
                 if (gesture == RefinedGrid.SEND) plainWheel();

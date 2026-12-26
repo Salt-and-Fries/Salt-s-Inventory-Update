@@ -47,6 +47,7 @@ PATTERNS = {"rs-pattern-" + mode: "pattern_grid" for mode in ("processing", "sto
 GRID_GESTURES = {"rs-grid-" + action: "grid" for action in (
     "search", "clear", "half", "insert-one", "stow", "wheel-send", "wheel-take", "repick",
     "restore", "wheel-cursor", "wheel-return",
+    "load-fill", "load-page", "load-withdraw", "load-return", "load-drain",
 )}
 FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",

@@ -137,6 +137,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -10118,6 +10119,30 @@ final class NativeReference {
         steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
+        if (plan.scenario.equals("refined")) gridLoad(id);
+    }
+
+    private void gridLoad(String id) {
+        var burst = new RefinedBurst();
+        int[] point = new int[2];
+        steps.add(new Step("rs-grid-load-hover", () -> {
+            var owner = containerScreen();
+            point[0] = (int) screenField(owner, "leftPos") + 15;
+            point[1] = (int) screenField(owner, "topPos") + 27;
+            pointer(mc, owner, point[0], point[1]);
+        }, () -> true, 5, () -> {}));
+        for (var action : RefinedBurst.Action.values()) {
+            var label = action.label();
+            steps.add(new Step(label, () -> {
+                if (action.storage()) server(p -> burst.update(action, p, Client.level(p), origin));
+                else burst.input(action, containerScreen(), plan.minecraft, point[0], point[1]);
+            }, () -> (!action.storage() || pending.isDone())
+                    && burst.client(action, containerScreen(), mc.player.containerMenu.getCarried()),
+                    12, () -> capture(label, id)));
+            steps.add(new Step(label + "-authority", () -> server(p -> require(
+                    burst.server(action, p, Client.level(p), origin, p.containerMenu.getCarried()),
+                    "Loaded grid mismatch at " + label)), () -> pending.isDone(), 3, () -> {}));
+        }
     }
 
     private void gridGestures(String id) {
