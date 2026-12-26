@@ -258,7 +258,7 @@ final class NativeReference {
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
-        if (plan.scenario.equals("boats") || plan.scenario.equals("inherited")) boats();
+        if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
@@ -346,6 +346,9 @@ final class NativeReference {
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
             for (var sign : InheritedMenus.Sign.values()) aspenSign(sign);
+            // As on the desktop, mount last. Dismounting beside the fixture
+            // puts the sign's ceiling support between the player's eyes and the board.
+            boats();
         }
         if (plan.scenario.equals("hosted")) {
             if (loaded.containsKey("herbsandharvest")) herbsGuide();
