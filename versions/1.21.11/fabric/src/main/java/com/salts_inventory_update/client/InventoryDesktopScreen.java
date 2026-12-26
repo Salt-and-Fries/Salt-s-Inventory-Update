@@ -2263,6 +2263,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         window.apiHandle = new DesktopWindowHandle() {
             @Override public UUID instanceId() { return window.apiInstanceId; }
             @Override public boolean isOpen() { return !window.apiDisposed && InventoryDesktopScreen.this.windows.contains(window); }
+            @Override public boolean showsPointedBlockRegion(String regionId) {
+                requireThread();
+                var client = Minecraft.getInstance();
+                if (client.screen != InventoryDesktopScreen.this || client.level == null || externallyPresented()
+                        || window.session == null || !visibleNativeWindow(window)
+                        || popupWindow != null || apiModalWindow() != null) return false;
+                for (int i = windows.size() - 1; i >= 0; i--) {
+                    var front = windows.get(i);
+                    if (front.persistentHidden || front.companionHidden) continue;
+                    return front == window && com.salts_inventory_update.client.automatic.NativeBlockAttachment.visible(
+                        (NativeTemplateWindow) window.apiDefinition, regionId, state(), window.apiSurface,
+                        window.session.sourceKey(), client.level.dimension().identifier().toString(), client);
+                }
+                return false;
+            }
             @Override public int playerSlotAt(double x, double y) {
                 requireThread();
                 var screen = InventoryDesktopScreen.this;
@@ -8593,7 +8608,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private boolean recipePlacementCandidate(InventoryWindow window) {
         return this.isJeiTransferTargetCandidateWindow(window)
-            || sampleOwner(window) && NativeIngredientDrag.supportsSamples(this.jeiAccess(),
+            || visibleNativeWindow(window) && NativeIngredientDrag.supportsSamples(this.jeiAccess(),
                 (NativeTemplateWindow) window.apiDefinition);
     }
 
@@ -12518,7 +12533,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && !source.persistentHidden && !source.companionHidden && source.jeiMode == RecipeBrowserMode.INGREDIENTS;
     }
 
-    private static boolean sampleOwner(InventoryWindow window) {
+    private static boolean visibleNativeWindow(InventoryWindow window) {
         return window != null && !window.persistentHidden && !window.companionHidden
             && !window.apiDisposed && !window.apiClosedDelivered && (window.apiPopups == null || window.apiPopups.isEmpty())
             && window.apiDefinition instanceof NativeTemplateWindow;
@@ -12556,7 +12571,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private @Nullable DesktopWindowBounds ingredientTarget(NativeIngredientDrag<InventoryWindow> drag, double x, double y, boolean release) {
         InventoryWindow window = this.windowAt(x, y);
-        if (!sampleOwner(window) || this.builtinOwnsPoint(window, x, y)) return null;
+        if (!visibleNativeWindow(window) || this.builtinOwnsPoint(window, x, y)) return null;
         SlotHit hit = window.slotAt(this, x, y);
         var context = this.apiContext(window, null, (int)x, (int)y);
         if (hit != null && hit.menu() != context.model()) return null;
@@ -14244,7 +14259,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 if (this.canDragIngredient(window)) {
                     this.ingredientDrag = NativeIngredientDrag.press(window, this.jeiAccess(), entryHit.entry(), event.x(), event.y(),
-                        this.windows.stream().filter(InventoryDesktopScreen::sampleOwner)
+                        this.windows.stream().filter(InventoryDesktopScreen::visibleNativeWindow)
                             .map(candidate -> (NativeTemplateWindow) candidate.apiDefinition).toList());
                 }
                 if (this.ingredientDrag == null) this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.RECIPES);

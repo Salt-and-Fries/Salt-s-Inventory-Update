@@ -93,6 +93,7 @@
     "ScanPreviewMixin",
     "CarvingPictureMixin",
     "FurnitureWorkshopInput",
+    "FurniturePowerHintMixin",
     "EasyAnvilsRenameMixin",
     "DoApiTextInputMixin",
     "GalleryTextInputMixin",

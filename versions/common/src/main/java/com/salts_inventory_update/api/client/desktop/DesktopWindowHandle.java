@@ -15,6 +15,12 @@ public interface DesktopWindowHandle {
      * locked, obscured, or this window no longer owns inventory input. Input callbacks only.
      */
     default int playerSlotAt(double x, double y) { return -1; }
+    /**
+     * True when this is the frontmost native window for the pointed block and
+     * its named exterior region is fully visible. HUD integrations can then
+     * omit a duplicate world hint. Unknown or transformed views return false.
+     */
+    default boolean showsPointedBlockRegion(String regionId) { return false; }
     /** Returns false when closed or when another modal window owns focus. */
     boolean focus();
     /** Permanently disposes an independent instance. Shared companions reject this; release server ownership instead. */

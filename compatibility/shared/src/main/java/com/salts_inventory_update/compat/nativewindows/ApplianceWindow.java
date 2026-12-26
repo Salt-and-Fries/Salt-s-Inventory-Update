@@ -69,7 +69,7 @@ abstract class ApplianceWindow implements DesktopNativeTemplate<AbstractContaine
         if (banner > 0) {
             // Only the visible translated banner accepts hover for the connection tooltip.
             int x = (176 - banner) / 2;
-            builder.exterior("no-power", new DesktopWindowBounds(x, -22, banner, 18), x, -22);
+            builder.exterior("refurbished_furniture:no_power", new DesktopWindowBounds(x, -22, banner, 18), x, -22);
         }
         var layout = builder.build();
         for (var slot : view.slots()) {

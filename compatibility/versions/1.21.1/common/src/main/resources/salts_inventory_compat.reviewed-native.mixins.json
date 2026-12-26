@@ -168,6 +168,7 @@
     "MeterSyncMixin",
     "CoreLibScissorMixin",
     "FurnitureWorkshopInput",
+    "FurniturePowerHintMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

@@ -145,6 +145,7 @@
     "CarvingPictureMixin",
     "JadeCatalogMixin",
     "FurnitureWorkshopInput",
+    "FurniturePowerHintMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

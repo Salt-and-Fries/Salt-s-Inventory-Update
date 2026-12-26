@@ -20,7 +20,9 @@ HUD = {"household-board-empty": "refurbished_furniture:oak_cutting_board",
 BLOCKS = workshop.BLOCKS | appliances.BLOCKS | {label: block for label, (block, _) in STORAGE.items()}
 FRAMES = categories.FRAMES | workshop.FRAMES | appliances.BASE_FRAMES | set(STORAGE) | set(HUD)
 CHECKS = categories.CHECKS | workshop.CHECKS | appliances.BASE_CHECKS | {"workshop-unpacked"}
-CHECKS.update(("household-linked", "household-released"))
+FRAMES.update(("stove-badge", "stove-cover", "stove-world"))
+CHECKS.update(("household-linked", "household-released", "stove-badge-visible", "stove-cover-moved",
+               "stove-badge-covered", "stove-cover-return", "stove-badge-different-target", "stove-world-no-window"))
 CHECKS.update(label + "-" + action for label in STORAGE for action in (
     "route", "captured-session", "window-size-positive", "pickup-balance", "return-balance", "session-closed", "released"))
 

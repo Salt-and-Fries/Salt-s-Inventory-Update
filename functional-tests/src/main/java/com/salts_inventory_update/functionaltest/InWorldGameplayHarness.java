@@ -23924,6 +23924,13 @@ public final class InWorldGameplayHarness {
     private static final class ApplianceProbe {
         static void schedule(ApplianceFixture fixture) {
             addContainer(fixture.label, fixture.block, 0);
+            if (fixture == ApplianceFixture.STOVE && SCENARIO.equals("refurbished")) {
+                add("stove-world", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
+                        () -> nativeScreen() == null && pointingAtStove(), () -> {
+                    check("stove-world-no-window", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture("stove-world");
+                }, 10);
+            }
             add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.release(serverLevel(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check(fixture.label + "-released", Boolean.TRUE.equals(task.join())), 8);
         }
@@ -23938,6 +23945,46 @@ public final class InWorldGameplayHarness {
 
         private static void click(int x, int y) {
             clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1);
+        }
+
+        private static final String POWER_BADGE = "refurbished_furniture:no_power";
+
+        private static boolean pointingAtStove() {
+            return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && hit.getBlockPos().equals(origin);
+        }
+
+        private static void powerHint() {
+            var owner = new DesktopWindowHandle[1];
+            var player = new DesktopWindowHandle[1];
+            var home = new DesktopWindowState[1];
+            add("stove-badge", () -> {
+                owner[0] = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+                owner[0].focus();
+                HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin));
+                hudPointerAt(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0);
+            }, ApplianceProbe::pointingAtStove, () -> {
+                check("stove-badge-visible", owner[0].showsPointedBlockRegion(POWER_BADGE)
+                        && !owner[0].showsPointedBlockRegion("power"));
+                capture("stove-badge");
+            }, 10);
+            add("stove-cover", () -> {
+                player[0] = screen().workspaceAccess().ensureWindow(DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY);
+                home[0] = player[0].state();
+                if (home[0].locked()) player[0].request(DesktopWindowAction.UNLOCK);
+                var stove = owner[0].state();
+                check("stove-cover-moved", player[0].moveTo(stove.x(), stove.y() - 22) && player[0].focus());
+            }, ApplianceProbe::pointingAtStove, () -> {
+                check("stove-badge-covered", !owner[0].showsPointedBlockRegion(POWER_BADGE));
+                capture("stove-cover");
+            }, 8);
+            add("stove-look-away", () -> {
+                check("stove-cover-return", player[0].moveTo(home[0].x(), home[0].y()));
+                if (home[0].locked()) player[0].request(DesktopWindowAction.LOCK);
+                owner[0].focus();
+                HostedInput.aim(mc, mc.player.getEyePosition().add(0, 8, 0));
+            }, () -> !pointingAtStove(), () ->
+                    check("stove-badge-different-target", !owner[0].showsPointedBlockRegion(POWER_BADGE)), 8);
         }
 
         static void controls(ApplianceFixture fixture) {
@@ -23957,7 +24004,7 @@ public final class InWorldGameplayHarness {
                 var layout = plan();
                 check(name + "-layout", layout.regions().stream().anyMatch(r -> r.id().equals("machine"))
                     && layout.regions().stream().anyMatch(r -> r.id().equals("power"))
-                    && layout.regions().stream().anyMatch(r -> r.id().equals("no-power") && r.exterior() && r.interactive())
+                    && layout.regions().stream().anyMatch(r -> r.id().equals(POWER_BADGE) && r.exterior() && r.interactive())
                         == (fixture != ApplianceFixture.GENERATOR));
                 if (fixture == ApplianceFixture.STOVE && !layout.regions().stream().anyMatch(r -> r.id().equals("power"))) {
                     var panel = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
@@ -24018,6 +24065,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(action, Boolean.TRUE.equals(task.join())), 5);
                 }
             }
+            if (fixture == ApplianceFixture.STOVE && SCENARIO.equals("refurbished")) powerHint();
             if (fixture == ApplianceFixture.RECYCLER) {
                 add(name + "-withdraw", () -> {
                     if (ApplianceFixture.recycled(currentSession().menu()) != 512)

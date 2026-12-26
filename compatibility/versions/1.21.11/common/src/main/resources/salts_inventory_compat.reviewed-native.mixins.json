@@ -76,6 +76,7 @@
     "CoreLibTextMixin",
     "CoreLibPictureMixin",
     "FurnitureWorkshopInput",
+    "FurniturePowerHintMixin",
     "EasyAnvilsRenameMixin",
     "EasyAnvilsFormattingArgumentMixin",
     "DoApiTextInputMixin",
