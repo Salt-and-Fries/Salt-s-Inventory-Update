@@ -40,6 +40,7 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.HostFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -5759,6 +5760,44 @@ final class NativeReference {
                 12, () -> capture(label, source)));
     }
 
+    private void workstationProduct(HostFixture fixture, String id) {
+        String label = fixture.label;
+        steps.add(new Step(label + "-stock", () -> server(p -> {
+            var integrated = mc.getSingleplayerServer();
+            fixture.seed(p, Client::item, command -> integrated.getCommands().performPrefixedCommand(
+                    integrated.createCommandSourceStack().withSuppressedOutput(), command));
+        }), () -> fixture.ready(mc.player, Client::item), 7, () -> {}));
+        for (int i = 0; i < fixture.inputs.size(); i++) {
+            var input = fixture.inputs.get(i);
+            int source = 12 + i;
+            steps.add(new Step(label + "-get-" + source, () -> Client.click(containerScreen(), playerSource(source)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(input.id())), 5, () -> {}));
+            steps.add(new Step(label + "-load-" + source, () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(input.slot())), () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && mc.player.getInventory().getItem(source).isEmpty(), 7, () -> {}));
+        }
+        if (fixture.timed()) steps.add(new Step(label + "-working", () -> {},
+                () -> fixture.working(mc.player.containerMenu), 5, () -> capture(label + "-working", id)));
+        if (fixture == HostFixture.HOPPER) steps.add(new Step(label + "-grow", () -> server(p ->
+                fixture.grow(Client.level(p), origin, plan.minecraft.equals("1.20.1"))), () -> true, 5, () -> {}));
+        int[] count = new int[1];
+        steps.add(new Step(label + "-product", () -> {}, () -> fixture.produced(mc.player.containerMenu, Client::item),
+                6, () -> {
+                    var menu = mc.player.containerMenu;
+                    count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
+                    capture(label + "-product", id);
+                }));
+        steps.add(new Step(label + "-collect", () -> {
+            var owner = containerScreen();
+            var slot = owner.getMenu().getSlot(fixture.output(owner.getMenu()));
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                && fixture.claimed(mc.player, mc.player.containerMenu, Client::item, count[0]), 8,
+                () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                        && fixture.claimed(p, p.containerMenu, Client::item, count[0]), "Lost output from " + label))));
+    }
+
     private void container(String name, String id) {
         if (name.equals("collector-advanced")) {
             collector(true);
@@ -6220,6 +6259,10 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (name.startsWith("host-")) {
+            var fixture = HostFixture.route(name);
+            if (fixture != null) workstationProduct(fixture, id);
+        }
         if (name.equals("st-engineering_station")) {
             stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
             stellarTab("st-station_plan", id, 2, "space_station_planner");

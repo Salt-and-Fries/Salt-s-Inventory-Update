@@ -30,6 +30,7 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.HostFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -25532,6 +25533,48 @@ public final class InWorldGameplayHarness {
                         registryValue("ITEM", "undergarden:utherium_crystal"));
             }
         }
+        var fixture = HostFixture.route(label);
+        if (fixture != null) workstationProduct(fixture);
+    }
+
+    private static void workstationProduct(HostFixture fixture) {
+        String name = fixture.label;
+        java.util.function.Function<String, net.minecraft.world.item.Item> items =
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        add(name + "-stock", () -> server(() -> {
+            fixture.seed(player(), items, InWorldGameplayHarness::command);
+            return null;
+        }), () -> taskDone() && fixture.ready(mc.player, items), () -> {}, 7);
+        for (int i = 0; i < fixture.inputs.size(); i++) {
+            var input = fixture.inputs.get(i);
+            int source = 12 + i;
+            add(name + "-get-" + source, () -> pickPlayer(source),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(name + "-load-" + source, () -> clickSlot(input.slot(), left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && mc.player.getInventory().getItem(source).isEmpty(), () -> {}, 7);
+        }
+        if (fixture.timed()) add(name + "-working", () -> {},
+                () -> fixture.working(currentSession().menu()), () -> capture(name + "-working"), 5);
+        if (fixture == HostFixture.HOPPER) add(name + "-grow", () -> server(() -> {
+            fixture.grow(serverLevel(), origin, LEGACY);
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+        int[] count = new int[1];
+        add(name + "-product", () -> {}, () -> fixture.produced(currentSession().menu(), items), () -> {
+            var menu = currentSession().menu();
+            count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
+            capture(name + "-product");
+        }, 6);
+        add(name + "-collect", () -> {
+            setNativeViewShift(true);
+            try { clickSlot(fixture.output(currentSession().menu()), left()); }
+            finally { setNativeViewShift(false); }
+        }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && fixture.claimed(mc.player, currentSession().menu(), items, count[0]), () -> {}, 8);
+        add(name + "-collected", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                && fixture.claimed(player(), serverMenu(), items, count[0])), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-claimed-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void transferMaterial(String label, int slot, net.minecraft.world.item.Item item) {

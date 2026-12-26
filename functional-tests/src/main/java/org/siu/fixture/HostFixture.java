@@ -1,0 +1,118 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** The same workstation contents, progress and balances in the publisher and desktop runs. */
+public enum HostFixture {
+    BREWER("cold", 2, "minecraft:splash_potion", new Input(2, "minecraft:potion"),
+        new Input(3, "minecraft:gunpowder"), new Input(4, "minecraft:snowball")),
+    INFUSER("infuser", 3, "minecraft:iron_helmet", new Input(0, "minecraft:iron_helmet"),
+        new Input(2, "undergarden:rogdorium")),
+    CHEESE("cheese", 3, "herbsandharvest:aged_cheddar", new Input(1, "herbsandharvest:raw_cheddar")),
+    POT("pot", 1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot")),
+    HOPPER("hopper", -1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot"));
+
+    public record Input(int slot, String id) {}
+
+    public final String label;
+    private final String result;
+    public final List<Input> inputs;
+    private final int output;
+
+    HostFixture(String name, int output, String result, Input... inputs) {
+        this.label = "host-" + name;
+        this.output = output;
+        this.result = result;
+        this.inputs = List.of(inputs);
+    }
+
+    public static HostFixture route(String label) {
+        for (var fixture : values()) if (fixture.label.equals(label)) return fixture;
+        return null;
+    }
+
+    public int output(AbstractContainerMenu menu) {
+        return this == HOPPER ? menu.slots.size() - 36 - 12 : output;
+    }
+
+    public void seed(ServerPlayer player, Function<String, Item> items, java.util.function.Consumer<String> command) {
+        player.getInventory().clearContent();
+        for (int i = 0; i < inputs.size(); i++) {
+            var stack = new ItemStack(items.apply(inputs.get(i).id()));
+            if (this == INFUSER && i == 0) stack.setDamageValue(7);
+            player.getInventory().setItem(12 + i, stack);
+        }
+        if (this == BREWER) command.accept("item replace entity @a inventory.3 with minecraft:potion[minecraft:potion_contents={potion:'minecraft:water'}]");
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public boolean ready(Player player, Function<String, Item> items) {
+        for (int i = 0; i < inputs.size(); i++) {
+            var stack = player.getInventory().getItem(12 + i);
+            if (!stack.is(items.apply(inputs.get(i).id())) || stack.getCount() != 1) return false;
+        }
+        return this != INFUSER || player.getInventory().getItem(12).getDamageValue() == 7;
+    }
+
+    public boolean timed() { return this == BREWER || this == INFUSER; }
+
+    public boolean working(AbstractContainerMenu menu) {
+        try {
+            var method = this == BREWER ? "getBrewingTicks" : "getInfusingProgressInt";
+            return ((Number) menu.getClass().getMethod(method).invoke(menu)).intValue() > 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect " + label + " progress", failure);
+        }
+    }
+
+    /** Advance only the growth clock. The block must have recognized both inputs and harvest on its own. */
+    public void grow(Level level, BlockPos origin, boolean legacy) {
+        var pot = level.getBlockEntity(origin);
+        try {
+            if (legacy) {
+                // The 13.x carrot recipe specifies 1200 ticks.
+                pot.getClass().getMethod("addGrowth", int.class).invoke(pot, 1199);
+            } else {
+                int ticks = (int) pot.getClass().getMethod("getRequiredGrowthTicks").invoke(pot);
+                if (ticks <= 0) throw new IllegalStateException("Carrot has no growth recipe");
+                pot.getClass().getMethod("updateGrowthTime", float.class).invoke(pot, (float) ticks - 1);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot advance Botany Pots growth", failure);
+        }
+    }
+
+    public boolean produced(AbstractContainerMenu menu, Function<String, Item> items) {
+        var product = menu.getSlot(output(menu)).getItem();
+        if (!product.is(items.apply(result)) || product.isEmpty()) return false;
+        if (this == INFUSER) {
+            var original = new ItemStack(product.getItem());
+            original.setDamageValue(7);
+            if (product.getDamageValue() != 7 || ItemStack.matches(original, product)) return false;
+        }
+        return this == HOPPER || product.getCount() == 1;
+    }
+
+    public boolean claimed(Player player, AbstractContainerMenu menu, Function<String, Item> items, int count) {
+        if (count <= 0 || player.getInventory().countItem(items.apply(result)) != count) return false;
+        for (int i = 0; i < menu.slots.size() - 36; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if ((this == POT || this == HOPPER) && i == 0) {
+                if (!stack.is(items.apply("minecraft:dirt")) || stack.getCount() != 1) return false;
+            } else if (this == HOPPER && i == 1) {
+                if (!stack.is(items.apply("minecraft:carrot")) || stack.getCount() != 1) return false;
+            } else if (!stack.isEmpty()) return false;
+        }
+        for (var input : inputs)
+            if (!input.id().equals(result) && player.getInventory().countItem(items.apply(input.id())) != 0) return false;
+        return true;
+    }
+}

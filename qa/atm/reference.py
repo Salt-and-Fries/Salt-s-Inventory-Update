@@ -970,6 +970,10 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1], frame["slots"]) != (
                     block, menu, screen, client.hosted.slots(label, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
+            for product in client.hosted.product_frames(label):
+                required[product] = frame["screen"]
+                if report["frames"][product]["menu"] != menu:
+                    raise RuntimeError(f"Unexpected original product menu for {product}")
     if plan["scenario"] == "disenchant":
         table = client.disenchant
         version = plan["minecraft"]

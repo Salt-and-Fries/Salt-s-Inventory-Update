@@ -43,9 +43,17 @@ SLOTS = {
 }
 
 
+def product_frames(label):
+    if label in ("host-cold", "host-infuser"):
+        return (label + "-working", label + "-product")
+    if label in ("host-cheese", "host-pot", "host-hopper"):
+        return (label + "-product",)
+    return ()
+
+
 def slots(label, mc):
     if mc == "1.20.1" and label == "host-hopper":
-        return 50  # The older pot has no fertilizer cell.
+        return 50  # The older pot has no harvest tool cell.
     return SLOTS[label.removeprefix("host-")]
 
 

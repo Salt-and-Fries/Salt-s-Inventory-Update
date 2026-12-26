@@ -1100,6 +1100,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("decor-cooked-server")
         if scenario == "hosted":
             surfaces = hosted.routes(mc, loader)
+            for name in surfaces:
+                if products := hosted.product_frames(name):
+                    frames.update(products)
+                    required.add(name + "-claimed-server")
             frames.update(surfaces)
             frames.update(label + "-player" for label in surfaces)
             transfers = set(surfaces) - {"host-solder", "host-collect"}
