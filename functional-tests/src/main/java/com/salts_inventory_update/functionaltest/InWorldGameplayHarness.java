@@ -12032,12 +12032,18 @@ public final class InWorldGameplayHarness {
                 autoTraderMousePreview(label);
             for (int index : new int[]{1, 0}) {
                 var name = label + (index == 1 ? "-next" : "-previous");
+                var trade = new EasyVillagerFixture.AutoTrade(index);
                 add(name, () -> {
-                    if (index == 1) fixture.rememberCost(currentSession().menu());
                     clickProjected(new DesktopWindowBounds(index == 1 ? 160 : 16, 29, 1, 1), -1);
-                }, () -> fixture.preview(currentSession().menu(), index), () -> capture(name), 6);
-                add(name + "-verify", () -> server(() -> EasyVillagerFixture.tradeIndex(serverMenu())),
-                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", task.join().equals(index)), 5);
+                    server(() -> trade.read(serverMenu()));
+                }, () -> {
+                    if (!taskDone()) return false;
+                    if (trade.selected()) return trade.shown(currentSession().menu());
+                    server(() -> trade.read(serverMenu()));
+                    return false;
+                }, () -> capture(name), 6);
+                add(name + "-verify", () -> server(() -> trade.authoritative(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         } else if (label.equals(EasyVillagerFixture.TRADER)) {
             addTradeCycle(label, fixture);

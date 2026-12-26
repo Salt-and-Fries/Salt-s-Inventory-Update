@@ -84,19 +84,50 @@ public final class EasyVillagerFixture {
         }
     }
 
-    private ItemStack firstCost;
+    /** The two offers can have identical prices, even when the output changes. */
+    public static final class AutoTrade {
+        private final int index;
+        private ItemStack price, secondPrice, reward;
+
+        public AutoTrade(int index) {
+            this.index = index;
+        }
+
+        /** Run on the server after clicking. Wait for the publisher's selection packet. */
+        public boolean read(AbstractContainerMenu menu) {
+            if (tradeIndex(menu) != index) return false;
+            try {
+                var trader = menu.getClass().getMethod("getTrader").invoke(menu);
+                var offer = (net.minecraft.world.item.trading.MerchantOffer) trader.getClass().getMethod("getOffer").invoke(trader);
+                if (offer == null) throw new IllegalStateException("No Auto Trader offer at index " + index);
+                // The machine caps demand-adjusted prices at the base cost.
+                price = ((ItemStack) trader.getClass().getMethod("getAutoTradeInputA").invoke(trader)).copy();
+                secondPrice = offer.getCostB().copy();
+                reward = offer.getResult().copy();
+                if (price.isEmpty() || reward.isEmpty() || !shown(menu))
+                    throw new IllegalStateException("Auto Trader server preview disagrees with offer " + index);
+                return true;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read Auto Trader offer " + index, failure);
+            }
+        }
+
+        public boolean selected() {
+            return reward != null;
+        }
+
+        public boolean shown(AbstractContainerMenu menu) {
+            return ItemStack.matches(menu.getSlot(0).getItem(), price)
+                    && ItemStack.matches(menu.getSlot(1).getItem(), secondPrice)
+                    && ItemStack.matches(menu.getSlot(2).getItem(), reward);
+        }
+
+        public boolean authoritative(AbstractContainerMenu menu) {
+            return tradeIndex(menu) == index && shown(menu);
+        }
+    }
+
     private Object offers;
-
-    public void rememberCost(AbstractContainerMenu menu) {
-        firstCost = menu.getSlot(0).getItem().copy();
-        if (firstCost.isEmpty()) throw new IllegalStateException("Empty Auto Trader offer");
-    }
-
-    public boolean preview(AbstractContainerMenu menu, int expected) {
-        var shown = menu.getSlot(0).getItem();
-        boolean first = shown.getItem() == firstCost.getItem() && shown.getCount() == firstCost.getCount();
-        return !shown.isEmpty() && menu.getSlot(2).hasItem() && first == (expected == 0);
-    }
 
     public void rememberOffers(AbstractContainerMenu menu) {
         var merchant = (MerchantMenu) menu;

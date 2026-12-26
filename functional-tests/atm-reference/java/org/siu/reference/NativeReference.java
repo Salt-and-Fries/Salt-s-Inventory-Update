@@ -4695,12 +4695,14 @@ final class NativeReference {
         } else if (name.equals(EasyVillagerFixture.AUTO)) {
             for (int index : new int[]{1, 0}) {
                 var label = name + (index == 1 ? "-next" : "-previous");
-                steps.add(new Step(label, () -> {
-                    if (index == 1) fixture.rememberCost(mc.player.containerMenu);
-                    Client.click(containerScreen(), index == 1 ? 160 : 16, 29);
-                }, () -> fixture.preview(mc.player.containerMenu, index), 6, () -> capture(label, id)));
-                steps.add(new Step(label + "-server", () -> server(p -> require(
-                        EasyVillagerFixture.tradeIndex(p.containerMenu) == index, "Wrong Auto Trader index " + index)),
+                var trade = new EasyVillagerFixture.AutoTrade(index);
+                steps.add(new Step(label, () -> Client.click(containerScreen(), index == 1 ? 160 : 16, 29), () -> {
+                    if (trade.selected()) return trade.shown(mc.player.containerMenu);
+                    server(p -> trade.read(p.containerMenu));
+                    return false;
+                }, 6, () -> capture(label, id)));
+                steps.add(new Step(label + "-server", () -> server(p -> require(trade.authoritative(p.containerMenu),
+                        "Wrong Auto Trader selection " + index)),
                         () -> true, 4, () -> {}));
             }
         } else if (name.equals(EasyVillagerFixture.TRADER)) {
