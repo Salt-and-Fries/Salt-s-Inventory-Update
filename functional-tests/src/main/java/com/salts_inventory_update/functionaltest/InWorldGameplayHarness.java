@@ -23294,8 +23294,9 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AttributeProbe {
-        private static final Class<?> GUI = ClassFor("dev.shadowsoffire.apothic_attributes.client.AttributesGui");
-        private static final Class<?> CONFIG = ClassFor("dev.shadowsoffire.apothic_attributes.ALConfig");
+        private static final String ROOT = "dev.shadowsoffire." + (LEGACY ? "attributeslib" : "apothic_attributes");
+        private static final Class<?> GUI = ClassFor(ROOT + ".client.AttributesGui");
+        private static final Class<?> CONFIG = ClassFor(ROOT + ".ALConfig");
         private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.AttributePanel");
         private Object original;
         private int count, wheel, initialX, initialY;

@@ -299,6 +299,7 @@ final class NativeReference {
         if (plan.scenario.equals("refurbished")) furnitureHud();
         if (plan.scenario.equals("workshop") || plan.scenario.equals("refurbished")) workshopTools();
         if (plan.scenario.equals("advancements")) advancements();
+        if (plan.scenario.equals("attributes")) attributes();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
@@ -420,6 +421,52 @@ final class NativeReference {
                 .equals("betteradvancements.common.gui.BetterAdvancementsScreenButton")).toList();
         require(buttons.size() == 1, "Expected a single Better Advancements inventory tab");
         return (net.minecraft.client.gui.components.AbstractWidget) buttons.get(0);
+    }
+
+    private Object attributeField(String name) {
+        String mod = plan.minecraft.equals("1.20.1") ? "attributeslib" : "apothic_attributes";
+        var panels = containerScreen().children().stream().filter(child -> child.getClass().getName()
+                .equals("dev.shadowsoffire." + mod + ".client.AttributesGui")).toList();
+        require(panels.size() == 1, "Expected one attributes panel on the inventory");
+        try {
+            var panel = panels.get(0);
+            var field = panel.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(panel);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect native attribute panel " + name, error);
+        }
+    }
+
+    private void clickAttributeButton(String name) {
+        var button = (net.minecraft.client.gui.components.AbstractWidget) attributeField(name);
+        Client.clickAbsolute(containerScreen(), button.getX() + 5, button.getY() + 5);
+    }
+
+    private void attributes() {
+        int[] total = new int[1];
+        steps.add(new Step("attributes-setup", () -> server(p -> {
+            var server = mc.getSingleplayerServer();
+            var source = server.createCommandSourceStack().withSuppressedOutput();
+            server.getCommands().performPrefixedCommand(source, "gamemode survival @a");
+            server.getCommands().performPrefixedCommand(source, "effect give @a minecraft:strength infinite 1 true");
+        }), () -> !mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("attributes-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 12, () -> {}));
+        steps.add(new Step("attributes-expand", () -> clickAttributeButton("toggleBtn"),
+                () -> (boolean) attributeField("open"), 9, () -> {
+                    total[0] = ((List<?>) attributeField("data")).size();
+                    require(total[0] > 6, "Not enough attribute rows for a full page");
+                    capture("attributes-native", "");
+                }));
+        steps.add(new Step("attributes-hover", () -> pointer(mc, containerScreen(),
+                (int) attributeField("leftPos") + 45, (int) attributeField("topPos") + 24),
+                () -> true, 8, () -> capture("attributes-tooltip", "")));
+        steps.add(new Step("attributes-filter", () -> clickAttributeButton("hideUnchangedBtn"), () -> {
+            int count = ((List<?>) attributeField("data")).size();
+            return count > 0 && count < total[0];
+        }, 9, () -> capture("attributes-filtered", "")));
+        close("attributes", false);
     }
 
     private void advancements() {
