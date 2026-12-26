@@ -112,18 +112,50 @@ public final class McJtyMenus {
         void siu$editingShape(boolean active);
     }
 
+    public interface NativeShape {
+        boolean siu$nativeShape(AbstractContainerMenu owner, ShapeStep step);
+    }
+
+    private static boolean shapeOwner(ServerPlayer player, AbstractContainerMenu menu, BlockPos position) {
+        return menu instanceof ShapeOwner owner && owner.siu$inventory() == player.getInventory()
+                && (menu.getType() == NativeMenuSupport.type("rftoolsbuilder:builder")
+                    || menu.getType() == NativeMenuSupport.type("rftoolsbuilder:composer"))
+                && position.equals(owner.desktopSourcePosition());
+    }
+
+    public static boolean openShape(ServerPlayer player, BlockPos position, Runnable close) {
+        if (!DesktopSessions.shouldCapture(player)) {
+            close.run();
+            return true;
+        }
+        var current = player.containerMenu;
+        if (current == player.inventoryMenu)
+            return shapeStep(player, position, ShapeStep.ENTER, () -> {
+                // Supersede an interrupted fallback before the next edit.
+                if (player.level().getBlockEntity(position) instanceof NativeShape tile)
+                    tile.siu$nativeShape(player.inventoryMenu, ShapeStep.RETURN);
+            });
+        if (!shapeOwner(player, current, position) || !current.stillValid(player)) return false;
+        var source = player.level().getBlockEntity(position);
+        if (!(source instanceof NativeShape tile) || source.isRemoved()) return false;
+        close.run();
+        return tile.siu$nativeShape(player.inventoryMenu, ShapeStep.ENTER);
+    }
+
     public enum ShapeStep { ENTER, EDIT, RETURN }
 
     public static boolean shapeStep(ServerPlayer player, BlockPos position, ShapeStep step, Runnable action) {
         if (player.containerMenu != player.inventoryMenu) return false;
-        var builder = NativeMenuSupport.type("rftoolsbuilder:builder");
-        var composer = NativeMenuSupport.type("rftoolsbuilder:composer");
+        if (step != ShapeStep.ENTER && player.level().isLoaded(position)
+                && player.level().getBlockEntity(position) instanceof NativeShape tile
+                && tile.siu$nativeShape(player.inventoryMenu, step)) {
+            action.run();
+            return true;
+        }
         var match = new AbstractContainerMenu[1];
         if (!DesktopSessions.hasOpenSessionMatching(player, menu -> {
-            if (!(menu instanceof ShapeOwner owner) || owner.siu$inventory() != player.getInventory()
-                    || (menu.getType() != builder && menu.getType() != composer)
-                    || !position.equals(owner.desktopSourcePosition())
-                    || owner.siu$editingShape() != (step != ShapeStep.ENTER)) return false;
+            if (!shapeOwner(player, menu, position)
+                    || ((ShapeOwner) menu).siu$editingShape() != (step != ShapeStep.ENTER)) return false;
             match[0] = menu;
             return true;
         })) return false;

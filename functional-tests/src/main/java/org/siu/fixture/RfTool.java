@@ -11,6 +11,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,6 +29,7 @@ public enum RfTool {
     PORTER("porter", "rftoolsutility:advanced_charged_porter", "GuiAdvancedPorter"),
     PROBE("probe", "rftoolsutility:teleport_probe", "GuiTeleportProbe");
 
+    private static final String RECEIVER = "Salt";
     public final String label, item;
     private final String screen;
 
@@ -41,7 +44,23 @@ public enum RfTool {
         var hand = InteractionHand.MAIN_HAND;
         var stack = new ItemStack(items.apply(item));
         player.setItemInHand(hand, stack);
-        if (this == CHAMBER) {
+        if (this == PORTER) {
+            // Both tools must receive the actual destination from the server.
+            var pos = origin.north(3);
+            var block = ((BlockItem) items.apply("rftoolsutility:matter_receiver")).getBlock();
+            McJtyFixture.place(player, level, pos, block, label);
+            var receiver = level.getBlockEntity(pos);
+            boolean shifted = player.isShiftKeyDown();
+            try {
+                receiver.getClass().getMethod("setName", String.class).invoke(receiver, RECEIVER);
+                player.setShiftKeyDown(true);
+                stack.useOn(new UseOnContext(player, hand, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Unable to name the matter receiver", failure);
+            } finally {
+                player.setShiftKeyDown(shifted);
+            }
+        } else if (this == CHAMBER) {
             // Link a real channel with a known block, avoiding an unbound
             // card or a stale chamber count left over from a prior screen.
             var pos = origin.east(5).above();
@@ -73,13 +92,78 @@ public enum RfTool {
 
     public boolean shown(Object gui) {
         if (gui == null || !gui.getClass().getName().equals(screen)) return false;
-        if (this != CHAMBER) return true;
+        if (this == SHAPE) return true;
         try {
+            if (this == PORTER) {
+                var fields = gui.getClass().getDeclaredField("destinations");
+                fields.setAccessible(true);
+                var first = ((Object[]) fields.get(gui))[0];
+                return first != null && ((String) first.getClass().getMethod("getText").invoke(first)).contains(RECEIVER);
+            }
+            if (this == PROBE) {
+                var list = gui.getClass().getDeclaredField("destinationList");
+                list.setAccessible(true);
+                if (!(list.get(null) instanceof List<?> destinations)) return false;
+                for (Object info : destinations) {
+                    // 1.20 inherits from the destination, later releases wrap it in a record.
+                    Object destination = info.getClass().isRecord() ? info.getClass().getMethod("destination").invoke(info) : info;
+                    if (RECEIVER.equals(destination.getClass().getMethod("getName").invoke(destination))) return true;
+                }
+                return false;
+            }
             var field = gui.getClass().getDeclaredField("items");
             field.setAccessible(true);
             return field.get(null) instanceof Map<?, ?> counts && Integer.valueOf(1).equals(counts.get(Blocks.IRON_BLOCK.defaultBlockState()));
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing chamber contents", failure);
+            throw new IllegalStateException("Missing " + label + " contents", failure);
+        }
+    }
+
+    public static boolean hasCardEditor(String label) {
+        return label.equals("rf-builder") || label.equals("rf-composer");
+    }
+
+    public static Slot cardSlot(AbstractContainerMenu menu, String label) {
+        if (label.equals("rf-builder")) return menu.getSlot(0);
+        // Exercise the first nonzero Composer input, not its output. Its menu
+        // index differs from the machine index because player slots intervene.
+        try {
+            return (Slot) menu.getClass().getMethod("getSlotByInventoryAndIndex", String.class, int.class)
+                    .invoke(menu, "container", 1);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate the Composer card input", failure);
+        }
+    }
+
+    /** Replace a Builder without changing its coordinates or the visible card,
+     * reproducing a second player dismantling it while the editor is open. */
+    public static void replaceBuilder(ServerPlayer player, Level level, BlockPos pos) {
+        try {
+            var before = level.getBlockEntity(pos);
+            var block = level.getBlockState(pos).getBlock();
+            var inventory = before.getClass().getMethod("getItems");
+            var items = inventory.invoke(before);
+            var set = items.getClass().getMethod("setStackInSlot", int.class, ItemStack.class);
+            var card = installedCard(level, pos).copy();
+            set.invoke(items, 0, ItemStack.EMPTY);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            McJtyFixture.place(player, level, pos, block, "rf-builder");
+            var replacement = level.getBlockEntity(pos);
+            if (replacement == before || !before.isRemoved()) throw new IllegalStateException("Old Builder survived replacement");
+            set.invoke(inventory.invoke(replacement), 0, card);
+            replacement.setChanged();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot replace Builder", failure);
+        }
+    }
+
+    public static ItemStack installedCard(Level level, BlockPos pos) {
+        try {
+            var tile = level.getBlockEntity(pos);
+            var items = tile.getClass().getMethod("getItems").invoke(tile);
+            return (ItemStack) items.getClass().getMethod("getStackInSlot", int.class).invoke(items, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Builder card", failure);
         }
     }
 

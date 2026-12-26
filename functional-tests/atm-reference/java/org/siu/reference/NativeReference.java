@@ -5786,7 +5786,7 @@ final class NativeReference {
                 () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
         if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
                 () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
-        if (name.equals("rf-builder")) steps.add(new Step("rf-builder-seed", () -> server(p -> {
+        if (RfTool.hasCardEditor(name)) steps.add(new Step(name + "-seed", () -> server(p -> {
             p.getInventory().setItem(9, new ItemStack(Client.item(RfTool.SHAPE.item)));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getInventory().getItem(9).is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
@@ -6415,15 +6415,15 @@ final class NativeReference {
             steps.add(new Step("pipe-md-authority", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
         }
-        if (name.equals("rf-builder")) {
+        if (RfTool.hasCardEditor(name)) {
             var edit = new RfTool.ShapeEdit();
-            steps.add(new Step("rf-builder-pickup", () -> Client.click(containerScreen(), 18, 78),
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), name.equals("rf-builder") ? 18 : 173, name.equals("rf-builder") ? 78 : 150),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
-            steps.add(new Step("rf-builder-loaded", () -> Client.click(containerScreen(), 108, 18),
-                    () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item(RfTool.SHAPE.item)) && mc.player.containerMenu.getCarried().isEmpty(),
-                    10, () -> capture("rf-builder-loaded", id)));
-            steps.add(new Step("rf-builder-installed", () -> server(p -> require(
-                    p.containerMenu.getSlot(0).getItem().is(Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+            steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), RfTool.cardSlot(mc.player.containerMenu, name)),
+                    () -> RfTool.cardSlot(mc.player.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && mc.player.containerMenu.getCarried().isEmpty(),
+                    10, () -> capture(name + "-loaded", id)));
+            steps.add(new Step(name + "-installed", () -> server(p -> require(
+                    RfTool.cardSlot(p.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
                             && p.containerMenu.getCarried().isEmpty(), "Shape Card installation")), () -> true, 5, () -> {}));
             // The publisher closes only the server menu and opens a standalone
             // dialog. The client can still hold its previous container reference.
@@ -6432,17 +6432,17 @@ final class NativeReference {
                         mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                 saveFrame(frame);
             };
-            steps.add(new Step("rf-builder-edit", () -> Client.click(containerScreen(), 89, 18),
-                    () -> RfTool.SHAPE.shown(Client.screen(mc)), 9, () -> dialog.accept("rf-builder-edit")));
-            steps.add(new Step("rf-builder-toggle", () -> edit.toggle(Client.screen(mc),
+            steps.add(new Step(name + "-edit", () -> Client.click(containerScreen(), 89, name.equals("rf-builder") ? 18 : 14),
+                    () -> RfTool.SHAPE.shown(Client.screen(mc)), 9, () -> dialog.accept(name + "-edit")));
+            steps.add(new Step(name + "-toggle", () -> edit.toggle(Client.screen(mc),
                     (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
-                    8, () -> dialog.accept("rf-builder-toggle")));
-            steps.add(new Step("rf-builder-return", () -> Client.screen(mc).onClose(),
+                    8, () -> dialog.accept(name + "-toggle")));
+            steps.add(new Step(name + "-return", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
-                            && edit.saved(mc.player.containerMenu.getSlot(0).getItem(), Client.item(RfTool.SHAPE.item)),
-                    9, () -> capture("rf-builder-return", id)));
-            steps.add(new Step("rf-builder-saved", () -> server(p -> require(p.containerMenu != p.inventoryMenu
-                    && edit.saved(p.containerMenu.getSlot(0).getItem(), Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+                            && edit.saved(RfTool.cardSlot(mc.player.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)),
+                    9, () -> capture(name + "-return", id)));
+            steps.add(new Step(name + "-saved", () -> server(p -> require(p.containerMenu != p.inventoryMenu
+                    && edit.saved(RfTool.cardSlot(p.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
                     && p.containerMenu.getCarried().isEmpty(), "Shape Card persistence")), () -> true, 5, () -> {}));
         }
         if (name.equals("rf-machine_infuser")) {

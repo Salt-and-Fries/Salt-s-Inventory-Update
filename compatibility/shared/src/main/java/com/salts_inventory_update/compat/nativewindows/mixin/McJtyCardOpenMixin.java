@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
-import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.nativewindows.McJtyMenus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,11 +27,7 @@ abstract class McJtyCardOpenMixin {
             @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;m_9230_()V")
     }, remap = false, require = 1)
     private void siu$detach(ServerPlayer player, Operation<Void> close, @Share("denied") LocalBooleanRef denied) {
-        if (!DesktopSessions.shouldCapture(player) || player.containerMenu != player.inventoryMenu) {
-            close.call(player);
-            return;
-        }
-        denied.set(!McJtyMenus.shapeStep(player, builderPos, McJtyMenus.ShapeStep.ENTER, () -> {}));
+        denied.set(!McJtyMenus.openShape(player, builderPos, () -> close.call(player)));
     }
 
     @Inject(method = "lambda$handle$0", at = {

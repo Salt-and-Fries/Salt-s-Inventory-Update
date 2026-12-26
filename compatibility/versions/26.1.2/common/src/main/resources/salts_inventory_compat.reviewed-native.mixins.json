@@ -21,6 +21,7 @@
     "McJtyCardOpenMixin",
     "McJtyCardEditMixin",
     "McJtyCardReturnMixin",
+    "McJtyNativeCardMixin",
     "CucumberMachineMixin",
     "CraftingTweaksDimensionsMixin",
     "GadgetTableMixin",

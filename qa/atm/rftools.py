@@ -42,7 +42,8 @@ STATES = {state: "rf-timer" for state in ("rf-timer-paused", "rf-timer-running")
 STATES.update({"rf-controller-" + action: "rf-controller" for action in
                ("select", "create", "name", "disable", "enable")})
 STATES.update({"rf-infuser-" + action: "rf-machine_infuser" for action in ("loaded", "reopened", "returned")})
-STATES.update(dict.fromkeys(("rf-builder-loaded", "rf-builder-return"), "rf-builder"))
+CARD_MACHINES = ("rf-builder", "rf-composer")
+STATES.update({source + suffix: source for source in CARD_MACHINES for suffix in ("-loaded", "-return")})
 ITEM_SCREENS = {
     "rftoolsbase:crafting_card": "mcjty.rftoolsbase.modules.crafting.client.GuiCraftingCard",
     "rftoolsbase:filter_module": "mcjty.rftoolsbase.modules.filter.client.GuiFilterModule",
@@ -69,7 +70,8 @@ TOOLS = {
     "rf-tool-probe": ("rftoolsutility:teleport_probe", "mcjty.rftoolsutility.modules.teleporter.client.GuiTeleportProbe"),
 }
 READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"]}
-READOUTS.update(dict.fromkeys(("rf-builder-edit", "rf-builder-toggle"), (BLOCKS["rf-builder"], TOOLS["rf-tool-shape"][1])))
+READOUTS.update({source + suffix: (BLOCKS[source], TOOLS["rf-tool-shape"][1])
+                 for source in CARD_MACHINES for suffix in ("-edit", "-toggle")})
 FRAMES = set(BLOCKS).union(STATES, ITEMS, READOUTS)
 CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
@@ -78,7 +80,9 @@ CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in STATES)
 CHECKS.update(label + suffix for label in TOOLS for suffix in ("-return", "-server"))
-CHECKS.update({"rf-builder-grid", "rf-infuser-split", "rf-infuser-loaded"})
+CHECKS.update(name + "-grid" for name in CARD_MACHINES)
+CHECKS.update({"rf-builder-replaced", "rf-builder-no-reopen", "rf-builder-stale-rejected"})
+CHECKS.update({"rf-infuser-split", "rf-infuser-loaded"})
 CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
               for suffix in ("-break", "-server-clear"))
 
