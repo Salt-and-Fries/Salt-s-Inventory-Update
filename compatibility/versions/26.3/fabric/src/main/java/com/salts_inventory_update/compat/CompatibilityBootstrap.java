@@ -7,6 +7,7 @@ import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("create", "com.salts_inventory_update.compat.create.FlyMenus", "initialize");
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("neovitae", "com.salts_inventory_update.compat.neovitae.VitaeMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsMenus", "initializeCommon");
@@ -40,6 +41,7 @@ public final class CompatibilityBootstrap {
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.server.TomsStorageServerCompat", "initialize");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("create", "com.salts_inventory_update.compat.create.FlyScreens", "initialize");
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("neovitae", "com.salts_inventory_update.compat.neovitae.VitaeWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");

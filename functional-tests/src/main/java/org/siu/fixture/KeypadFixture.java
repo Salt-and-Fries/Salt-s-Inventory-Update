@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Comparator;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
@@ -88,12 +89,12 @@ public enum KeypadFixture {
                 var first = buttons.stream().min(Comparator.comparingInt((Button b) -> b.getY())
                         .thenComparingInt(b -> b.getX())).orElseThrow();
                 screen.setFocused(first);
-                CreativeInput.key(screen, 32, classic);
+                CreativeInput.key(screen, InputConstants.KEY_SPACE, classic);
                 screen.setFocused(buttons.stream().max(Comparator.comparingInt(b -> b.getX())).orElseThrow());
-                CreativeInput.key(screen, 32, classic);
+                CreativeInput.key(screen, InputConstants.KEY_SPACE, classic);
             } else {
                 CreativeInput.type(screen, "2451", classic);
-                CreativeInput.key(screen, 257, classic);
+                CreativeInput.key(screen, InputConstants.KEY_RETURN, classic);
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot submit the owner dialog", failure);

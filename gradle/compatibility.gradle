@@ -11,6 +11,18 @@ subprojects { target ->
     if (target.parent.name == '1.21.1' && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/create/src/art/java'))
     }
+    def createFly = target.name == 'fabric' ? ['1.21.11': 'fn0H9rSj', '26.1.2': 'wV5IQLKg',
+            '26.2': 'e32XSeJW', '26.3': 'uVANN3XY'][target.parent.name] : null
+    if (createFly) target.afterEvaluate {
+        def mapped = target.parent.name == '1.21.11'
+        ['art', 'fly', mapped ? 'draw' : 'extract'].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/create/src/${part}/java"))
+        }
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/create/src/fly/resources'))
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:dKvj0eNn:${createFly}") {
+            transitive = false
+        }
+    }
     def xy = ['1.20.1': [forge: ['forge', 4788862]], '1.21.1': [neoforge: ['neo', 6872525]],
               '26.1.2': [neoforge: ['volumetrics', 8201469]]][target.parent.name]?.get(target.name)
     if (xy) target.afterEvaluate {

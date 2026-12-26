@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 
-from . import biblio, catalog, decor, fabric
+from . import biblio, catalog, createfly, decor, fabric
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
@@ -993,6 +993,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+    elif scenario == "fly":
+        menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
+        required.update(label + "-" + suffix for label in menus
+                        for suffix in ("menu-type", "layout", "publisher"))
+        required.update(label + "-" + suffix for label in createfly.ITEMS
+                        for suffix in ("client-lock", "server-lock", "released"))
     elif scenario == "coven":
         menus = set()
         frames.update(witchery.MACHINES)
@@ -1515,6 +1521,11 @@ def launch(profile):
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())
         os.environ["SIU_QA_STATIONS"] = ",".join(stations)
+    if scenario == "fly":
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{label}=create:{source}=salts_inventory_compat:create_fly/{menu}={kind}"
+            for kind, routes in (("block", createfly.BLOCKS), ("item", createfly.ITEMS))
+            for label, (source, menu, _) in routes.items())
     if scenario == "coven":
         platform = "fabric" if profile in fabric.PROFILES else loader_for(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(

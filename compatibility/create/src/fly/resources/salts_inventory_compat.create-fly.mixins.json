@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.create.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FlyMenuMixin", "FlyOpeningMixin"],
+  "client": ["FlyInputMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

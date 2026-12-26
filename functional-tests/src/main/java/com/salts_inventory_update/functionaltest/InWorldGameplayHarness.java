@@ -3972,7 +3972,7 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
-                if (SCENARIO.equals("miaddons")) return null;
+                if (SCENARIO.equals("miaddons") || SCENARIO.equals("fly")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
@@ -4394,6 +4394,11 @@ public final class InWorldGameplayHarness {
                         + (bin ? "selling_bin.selling_bin" : "starcatcher.tackle_box");
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
+            }
+            if (SCENARIO.equals("fly")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                checkFly(label, expectedMenu);
             }
             if (SCENARIO.equals("coven")) RouterProbe.layout(label, "witchery-machine");
             if (SCENARIO.equals("miaddons")) RouterProbe.layout(label, "native-working-body");
@@ -7024,6 +7029,14 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void checkFly(String label, String expected) {
+        var menu = currentSession().menu();
+        String name = expected.substring(expected.lastIndexOf('/') + 1);
+        check(label + "-publisher", org.siu.fixture.FlyMenu.key(menu).equals("create:" + name)
+                && mc.player.containerMenu == mc.player.inventoryMenu);
+        RouterProbe.layout(label, "native-panel");
+    }
+
     private static final class RouterProbe {
         private static net.minecraft.world.item.Item module() {
             return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
@@ -7775,6 +7788,14 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("fly")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                String[] route = entry.split("=");
+                if (route[3].equals("item")) addItemIntegration(route[0], route[1], route[2]);
+                else addContainer(route[0], route[1], 0, route[2]);
+            }
             return;
         }
         if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
@@ -22456,7 +22477,7 @@ public final class InWorldGameplayHarness {
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
-        boolean sneak = ForceCraftFixture.CARD.equals(itemId) || PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+        boolean sneak = label.equals("fly-controller") || ForceCraftFixture.CARD.equals(itemId) || PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || itemId.equals("immersiveengineering:revolver")
                 || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
@@ -22641,6 +22662,7 @@ public final class InWorldGameplayHarness {
                 RouterProbe.layout(label, "face");
                 check(label + "-cells", currentSession().menu().slots.size() == 41);
             }
+            else if (SCENARIO.equals("fly")) checkFly(label, heldMenu);
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);

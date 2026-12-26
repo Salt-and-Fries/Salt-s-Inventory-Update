@@ -19,6 +19,7 @@
     "salts_inventory_compat.ae2.mixins.json",
     "salts_inventory_compat.feeding-trough.mixins.json",
     "salts_inventory_compat.netherchested.mixins.json",
+    "salts_inventory_compat.create-fly.mixins.json",
     "salts_inventory_compat.reviewed-native.mixins.json"
   ],
   "entrypoints": {
