@@ -44,7 +44,9 @@ registries, static release inventory, inspection failures and evidence limits.
 
 The [verification log](verification.md) records the exact revisions, inputs,
 results and unresolved observations for each milestone. Keep the two packs
-separate from targeted fixtures with optional settings enabled.
+separate from targeted fixtures with optional settings enabled. See the
+[pack checks](pack-checks.md) for combined interactions, paired measurements
+and original-client limitations.
 
 Include the [additional ports](ports.csv) alongside the frozen targets. These
 entries expand the worklist without changing the original audit counts. Join

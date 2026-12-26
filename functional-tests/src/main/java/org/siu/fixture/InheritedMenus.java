@@ -109,40 +109,60 @@ public enum InheritedMenus {
         }
     }
 
-    public enum Sign {
-        STANDING("aspen-sign", "aspen_sign", "SignEditScreen"),
-        HANGING("aspen-hanging", "aspen_hanging_sign", "HangingSignEditScreen");
+    public record Sign(String label, String block, String screen, String text, boolean hanging, boolean slotApi) {
+        private static final String VANILLA = "net.minecraft.client.gui.screens.inventory.";
+        private static final String CANVAS = "vectorwing.farmersdelight.client.gui.";
 
-        public final String label, block, screen;
+        public static List<Sign> aspen() {
+            return List.of(
+                    new Sign("aspen-sign", "biomeswevegone:aspen_sign", VANILLA + "SignEditScreen", "Aspen", false, false),
+                    new Sign("aspen-hanging", "biomeswevegone:aspen_hanging_sign", VANILLA + "HangingSignEditScreen",
+                            "Aspen", true, false));
+        }
 
-        Sign(String label, String block, String screen) {
-            this.label = label;
-            this.block = "biomeswevegone:" + block;
-            this.screen = "net.minecraft.client.gui.screens.inventory." + screen;
+        public static List<Sign> canvas(String version) {
+            boolean slots = version.equals("26.3");
+            // Refabricated 26.2 onwards draws the dyed board inside vanilla's editors.
+            boolean vanilla = slots || version.equals("26.2");
+            return List.of(
+                    new Sign("canvas-sign", "farmersdelight:red_canvas_sign",
+                            vanilla ? VANILLA + "SignEditScreen" : CANVAS + "CanvasSignEditScreen", "Rice", false, slots),
+                    new Sign("canvas-hanging", "farmersdelight:red_hanging_canvas_sign",
+                            vanilla ? VANILLA + "HangingSignEditScreen" : CANVAS + "HangingCanvasSignEditScreen",
+                            "Rice", true, slots));
         }
 
         public void place(ServerPlayer player, ServerLevel level, BlockPos origin, Block provider) {
             player.getInventory().clearContent();
             player.inventoryMenu.broadcastFullState();
             level.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(origin.above(), (this == HANGING ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            level.setBlockAndUpdate(origin.above(), (hanging ? Blocks.STONE : Blocks.AIR).defaultBlockState());
             level.setBlockAndUpdate(origin, provider.defaultBlockState());
         }
 
         public boolean saved(Level level, BlockPos pos) {
             if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return false;
-            // BWG targets the boolean face API. Newer Minecraft also compiles the shared fixture.
             try {
-                var getText = SignBlockEntity.class.getMethod("getText", boolean.class);
-                var front = getText.invoke(sign, true);
-                var back = getText.invoke(sign, false);
-                var line = front.getClass().getMethod("getMessage", int.class, boolean.class);
-                String first = ((net.minecraft.network.chat.Component) line.invoke(front, 0, false)).getString();
-                String second = ((net.minecraft.network.chat.Component) line.invoke(back, 0, false)).getString();
-                return first.equals("Aspen") && second.isEmpty() || second.equals("Aspen") && first.isEmpty();
+                String first = line(sign, true);
+                String second = line(sign, false);
+                return first.equals(text) && second.isEmpty() || second.equals(text) && first.isEmpty();
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Unable to inspect Aspen sign text", failure);
+                throw new IllegalStateException("Unable to inspect " + label, failure);
             }
+        }
+
+        private String line(SignBlockEntity sign, boolean front) throws ReflectiveOperationException {
+            Object message;
+            if (slotApi) {
+                var side = Class.forName("net.minecraft.world.level.block.entity.SignTextSlot");
+                var contents = SignBlockEntity.class.getMethod("getText", side)
+                        .invoke(sign, side.getField(front ? "FRONT" : "BACK").get(null));
+                message = ((List<?>) contents.getClass().getMethod("getMessages", boolean.class).invoke(contents, false)).get(0);
+            } else {
+                var contents = SignBlockEntity.class.getMethod("getText", boolean.class).invoke(sign, front);
+                message = contents.getClass().getMethod("getMessage", int.class, boolean.class).invoke(contents, 0, false);
+            }
+            return ((net.minecraft.network.chat.Component) message).getString();
         }
     }
 

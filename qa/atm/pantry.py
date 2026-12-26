@@ -15,6 +15,18 @@ SUPPLEMENTARIES = {
 }
 
 
+CANVAS = {"canvas-sign": "farmersdelight:red_canvas_sign",
+          "canvas-hanging": "farmersdelight:red_hanging_canvas_sign"}
+
+
+def signs(mc):
+    if mc in ("26.2", "26.3"):
+        return {"canvas-sign": "net.minecraft.client.gui.screens.inventory.SignEditScreen",
+                "canvas-hanging": "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"}
+    return {"canvas-sign": "vectorwing.farmersdelight.client.gui.CanvasSignEditScreen",
+            "canvas-hanging": "vectorwing.farmersdelight.client.gui.HangingCanvasSignEditScreen"}
+
+
 def routes(mc, loader):
     entries = {}
     if loader == "fabric" or mc != "26.1.2":

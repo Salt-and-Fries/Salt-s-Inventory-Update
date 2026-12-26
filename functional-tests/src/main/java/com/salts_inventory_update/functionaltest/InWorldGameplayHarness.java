@@ -10100,7 +10100,7 @@ public final class InWorldGameplayHarness {
                 addContainer(fixture.label, fixture.block, 0, fixture.menu, fixture.playerSlot + 36);
             }
             if (loadedMods().containsKey("everythingcopper")) weathering();
-            for (var sign : InheritedMenus.Sign.values()) aspenSign(sign);
+            for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
             boats();
             return;
         }
@@ -10449,6 +10449,8 @@ public final class InWorldGameplayHarness {
                 theurgyCreative();
             }
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
+            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice="))
+                for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
             if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) redMerchant();
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
@@ -16584,25 +16586,25 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
     }
 
-    private static void aspenSign(InheritedMenus.Sign sign) {
-        add(sign.label + "-place", () -> server(() -> {
-            sign.place(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block));
+    private static void nativeSign(InheritedMenus.Sign sign) {
+        add(sign.label() + "-place", () -> server(() -> {
+            sign.place(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block()));
             return null;
-        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", sign.block)
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", sign.block())
                 && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
-        add(sign.label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, origin)), () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(sign.screen),
-                () -> check(sign.label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
-        add(sign.label + "-edit", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
-                "Aspen", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> true, () -> capture(sign.label), 6);
-        add(sign.label + "-finish", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+        add(sign.label() + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(sign.screen()),
+                () -> check(sign.label() + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+        add(sign.label() + "-edit", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                sign.text(), CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> true, () -> capture(sign.label()), 6);
+        add(sign.label() + "-finish", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                 () -> nativeScreen() == null && sign.saved(mc.level, origin), () -> {}, 7);
-        add(sign.label + "-persist", () -> server(() -> {
+        add(sign.label() + "-persist", () -> server(() -> {
             boolean saved = sign.saved(serverLevel(), origin);
             serverLevel().removeBlock(origin, false);
             serverLevel().removeBlock(origin.above(), false);
             return saved;
-        }), InWorldGameplayHarness::taskDone, () -> check(sign.label + "-saved", Boolean.TRUE.equals(task.join())), 6);
+        }), InWorldGameplayHarness::taskDone, () -> check(sign.label() + "-saved", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void weathering() {

@@ -358,7 +358,7 @@ final class NativeReference {
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
-            for (var sign : InheritedMenus.Sign.values()) aspenSign(sign);
+            for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
             // As on the desktop, mount last. Dismounting beside the fixture
             // puts the sign's ceiling support between the player's eyes and the board.
             boats();
@@ -416,6 +416,8 @@ final class NativeReference {
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
+        if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-rice"))
+            for (var sign : InheritedMenus.Sign.canvas(plan.minecraft)) nativeSign(sign);
         if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-supp-safe")) redMerchant();
         if (plan.scenario.equals("witchtrades")) witchTrades();
         if (plan.scenario.equals("witchmagic")) witchMagic();
@@ -1377,21 +1379,21 @@ final class NativeReference {
         }
     }
 
-    private void aspenSign(InheritedMenus.Sign sign) {
-        steps.add(new Step(sign.label + "-place", () -> server(p ->
-                sign.place(p, Client.level(p), origin, Client.block(sign.block))),
-                () -> pending.isDone() && mc.level.getBlockState(origin).getBlock() == Client.block(sign.block)
+    private void nativeSign(InheritedMenus.Sign sign) {
+        steps.add(new Step(sign.label() + "-place", () -> server(p ->
+                sign.place(p, Client.level(p), origin, Client.block(sign.block()))),
+                () -> pending.isDone() && mc.level.getBlockState(origin).getBlock() == Client.block(sign.block())
                         && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
-        steps.add(new Step(sign.label + "-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+        steps.add(new Step(sign.label() + "-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                 HostedInput.hit(mc, origin)), () -> Client.screen(mc) != null
-                && Client.screen(mc).getClass().getName().equals(sign.screen), 7, () -> {}));
-        steps.add(new Step(sign.label + "-edit", () -> CreativeInput.type(Client.screen(mc), "Aspen",
-                CreativeInput.classic(plan.minecraft)), () -> true, 6, () -> captureStandalone(sign.label, sign.block)));
-        steps.add(new Step(sign.label + "-finish", () -> Client.screen(mc).onClose(),
+                && Client.screen(mc).getClass().getName().equals(sign.screen()), 7, () -> {}));
+        steps.add(new Step(sign.label() + "-edit", () -> CreativeInput.type(Client.screen(mc), sign.text(),
+                CreativeInput.classic(plan.minecraft)), () -> true, 6, () -> captureStandalone(sign.label(), sign.block())));
+        steps.add(new Step(sign.label() + "-finish", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && sign.saved(mc.level, origin), 7, () -> {}));
-        steps.add(new Step(sign.label + "-persist", () -> server(p -> {
+        steps.add(new Step(sign.label() + "-persist", () -> server(p -> {
             var level = Client.level(p);
-            require(sign.saved(level, origin), "Server did not save " + sign.label);
+            require(sign.saved(level, origin), "Server did not save " + sign.label());
             level.removeBlock(origin, false);
             level.removeBlock(origin.above(), false);
         }), () -> pending.isDone(), 6, () -> {}));

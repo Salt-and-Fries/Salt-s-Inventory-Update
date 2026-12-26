@@ -1,0 +1,70 @@
+# ATM pack gameplay and timing
+
+These runs use ATM10 8.8 on NeoForge 21.1.268 and ATM11 1.0.0 on NeoForge
+26.1.2.130. The [hosted setup](../../qa/atm/pack.py) pins files and stages
+pack overrides. The [original client](../../qa/atm/reference.py) and
+[desktop client](../../qa/atm/client.py) have different observers.
+Full pack here describes the installed distribution. Each scenario exercises
+a selection of routes, with other mods and their UI hooks present.
+
+## Interactions found only with other mods installed
+
+* The [automatic native window](../../versions/1.21.1/fabric/src/main/java/com/salts_inventory_update/client/automatic/AutomaticNativeWindow.java)
+  builds a detached copy of a screen. Inventory add-ons installed player
+  widgets on that copy and could change the measured size of a small stove
+  into a full-screen window. FTB, Dark Mode and InvTweaks ReFoxed now
+  identify their own player-only controls on those copies. The real inventory
+  retains its buttons. The stove also respects the recipe-book visibility
+  set by FastBench. Compare the original failures in [51906692772](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906692772) and
+  [51906697606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906697606) with the focused combined run [51912449656](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912449656).
+* Mouse Tweaks used a server-oriented data getter while taking a snapshot
+  of Easy Villagers' client menu. Auto Trader stepping now reads the
+  synchronized value via the slot adapter. Different trades can have equal
+  prices. The probe checks the selected server offer against all three
+  displayed stacks. The 1.21.1 interaction run [51912186152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912186152) passed.
+* The CC disk probe could issue two clicks fast enough to trigger vanilla
+  double-click collection and leave a disc on the cursor. It now separates
+  the gestures and verifies retention. The printer probe also left dye in
+  the active hand. The crop fixture clears that hand and aims at the pot
+  before use. See [51912182604](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912182604) for the focused CC run.
+* The live Mystical Agriculture recipe is decoded as a basic crop on the
+  client. Compare its recipe ID and growth duration to the server's actual
+  MysticalCrop. The original client passed [51914558589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914558589). Run [51914563137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914563137)
+  reached the growth preview but failed the collection checks. The observer
+  now holds Shift while clicking the result. Run [51916331922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916331922) passed all
+  407 in-game checks but failed the receipt because it never emitted the
+  expected window assertion. The probe now checks the concrete automatic
+  native window for Botany Pots menus. The focused run [51917970518](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917970518)
+  passed 276 checks including basic and hopper pots.
+
+## ATM11
+
+The SIU run [51910368445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910368445) at `30befc81b` passed 217 checks with 32 frames.
+The separate original client [51910376791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910376791) reached Creative and failed there.
+Theurgy's duplicate Creative entry was reproducible without SIU in
+[51910824673](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910824673) on 26.1.2 and [51911505255](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911505255) on 26.2. The adjustment applies
+only to the affected development clients. No original Creative pass is
+claimed. Compare the successful desktop with the earlier original states
+only where the observer reached the same action.
+
+### One paired sample
+
+Run [51914584730](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914584730) at `cac40e9e3` used [paired staging](../../qa/atm/paired.py)
+on a single GitHub-hosted runner. The original measured the world and
+inventory only. SIU completed the desktop scenario with 32 frames captured.
+The clients ran sequentially in separate game directories at 1280 × 900,
+GUI scale 2, 9 GiB heap limit. Each timing window lasted about 20 seconds.
+There were 1,038 original menu types and 1,039 with SIU.
+
+| State | Frames | Median ms | p95 ms | Render CPU ms/frame | Render KiB allocated/frame | Total GC ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original world | 352 | 54.97 | 72.25 | 18.10 | 1954 | 0 |
+| SIU world | 369 | 51.45 | 70.32 | 18.21 | 1874 | 0 |
+| Original inventory | 315 | 60.44 | 81.51 | 19.63 | 2163 | 118 |
+| SIU inventory | 370 | 50.23 | 71.58 | 17.56 | 1640 | 161 |
+
+Inventory median and p95 were lower with SIU in this sample. GC time went
+up by 43 ms during the inventory window. Rendering used hosted software
+graphics. The sample has a fixed run order and includes startup, world and
+cache variability. Repeat these measurements on the release candidate.
+It would be premature to infer a general speedup or a player's frame rate.

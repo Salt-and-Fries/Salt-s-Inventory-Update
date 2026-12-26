@@ -1048,6 +1048,11 @@ def verify(plan, expected, output):
             if label == "host-supp-notice_board":
                 required[label + "-product"] = frame["screen"]
             if label == "host-rice":
+                for sign, editor in client.pantry.signs(plan["minecraft"]).items():
+                    required[sign] = editor
+                    actual = report["frames"][sign]
+                    if (actual["menu"], actual["slots"], actual["block"]) != ("", 0, client.pantry.CANVAS[sign]):
+                        raise RuntimeError(f"Unexpected native canvas sign for {sign}: {actual}")
                 required.update(dict.fromkeys(("host-rice-working", "host-rice-product", "pot-book-open",
                                               "pot-book-ghost"), frame["screen"]))
     if plan["scenario"] == "hosted":

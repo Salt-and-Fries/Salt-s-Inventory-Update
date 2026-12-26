@@ -1162,6 +1162,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(label + "-action" for label in actions)
             required.update(label + "-" + step for label in actions for step in ("placed-server", "conserved-server"))
             if "host-rice" in surfaces:
+                frames.update(pantry.CANVAS)
+                required.update(sign + suffix for sign in pantry.CANVAS for suffix in ("-native", "-saved"))
                 frames.update(("host-rice-working", "host-rice-product", "pot-book-open", "pot-book-ghost"))
                 required.update({"pot-meal-rim", "pot-book-open", "pot-book-clear", "pot-book-query", "pot-book-close", "pot-book-empty", "host-rice-claimed-server"})
             frames.update(label + "-player" for label in surfaces)
