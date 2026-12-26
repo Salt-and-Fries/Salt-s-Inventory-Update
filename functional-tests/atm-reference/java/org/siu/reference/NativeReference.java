@@ -376,6 +376,10 @@ final class NativeReference {
         if (mcjty) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
             if (name.equals("det-auto")) automaticTable(id, true);
+            if (name.equals(DecorationFixture.PLACED)) {
+                steps.add(new Step("placed-barrel-seed", () -> server(MovingStorageFixture::seedBarrel),
+                        () -> MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> {}));
+            }
             if (name.equals("sophisticated-netherite-tank") && plan.scenario.equals("tanks")) {
                 // Both tiers share a block entity type. Direct replacement can retain the old tank.
                 steps.add(new Step("tank-remove-base", () -> server(p -> {
@@ -7170,6 +7174,7 @@ final class NativeReference {
                             || name.startsWith("inherited-") ? HostedInput.hit(mc, origin)
                     : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
+                    : name.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(origin)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(station.getX() + 0.5, station.getY() + 0.5, station.getZ()),
@@ -7665,6 +7670,8 @@ final class NativeReference {
             }
         }
         if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
+        if (name.equals(DecorationFixture.PLACED) || name.equals(DecorationFixture.LIMITED))
+            new MobileReference().placedBarrel(name, id, name.equals(DecorationFixture.LIMITED));
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (name.equals(EnderIoFixture.SMELTER)) {
             boolean forge = plan.minecraft.equals("1.20.1");
@@ -9149,6 +9156,23 @@ final class NativeReference {
                     () -> MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> {}));
             vehicle(name, item, menu + "ContainerMenu");
             String source = mounted ? MountedStorageFixture.blockId(item) : CART;
+            barrelContents(name, source, menu);
+            if (item.equals("backpack")) nestedBackpack(name, source);
+            remove(name);
+        }
+
+        private void placedBarrel(String name, String source, boolean limited) {
+            barrelContents(name, source, limited ? "LimitedBarrel" : "Storage");
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> MovingStorageFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(11)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> server(p ->
+                            require(p.containerMenu.getSlot(0).getItem().isEmpty() && p.containerMenu.getCarried().isEmpty()
+                                    && MovingStorageFixture.sample(p.getInventory().getItem(11)), "Lost barrel stack at " + name))));
+        }
+
+        private void barrelContents(String name, String source, String menu) {
             steps.add(new Step(name + "-pickup", () -> {
                 var slot = mc.player.containerMenu.slots.stream().filter(s -> MovingStorageFixture.sample(s.getItem()))
                         .findFirst().orElseThrow();
@@ -9164,8 +9188,6 @@ final class NativeReference {
             steps.add(new Step(name + "-authority", () -> server(p -> require(MovingStorageFixture.loaded(p.containerMenu)
                     && p.getInventory().getItem(11).isEmpty(), "Barrel stack was not transferred at " + name)),
                     () -> true, 3, () -> {}));
-            if (item.equals("backpack")) nestedBackpack(name, source);
-            remove(name);
         }
 
         private boolean hovering(int index) {

@@ -1,6 +1,10 @@
 package org.siu.fixture;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -10,8 +14,16 @@ import net.minecraft.world.item.Items;
 /** Exercise the publisher's actual decoration inputs and compare both menu implementations. */
 public final class DecorationFixture {
     public static final String BARREL = "sophisticatedstorage:barrel";
+    public static final String PLACED = "sophisticated-placed";
+    public static final String LIMITED = "sophisticated-limited";
+    public static final String LIMITED_BLOCK = "sophisticatedstorage:limited_barrel_2";
     public static final int MATERIAL_COUNT = 16;
     private DecorationFixture() {}
+
+    // The front of a limited barrel deposits items. Use its top to open the menu.
+    public static BlockHitResult top(BlockPos pos) {
+        return new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+    }
 
     public static void seed(ServerPlayer player, Item barrel) {
         player.getInventory().setItem(9, new ItemStack(barrel));

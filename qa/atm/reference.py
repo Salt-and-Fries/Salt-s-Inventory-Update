@@ -282,7 +282,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-tank": "sophisticatedstorage:tank",
                 "sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "decoration":
-        return {"sophisticated-decoration": "sophisticatedstorage:decoration_table"}
+        return {"sophisticated-decoration": "sophisticatedstorage:decoration_table",
+                **{name: data[0] for name, data in tanks.BARRELS.items()}}
     if scenario == "mobile":
         if minecraft == "1.21.11":
             return {}
@@ -1652,6 +1653,7 @@ def verify(plan, expected, output):
                 continue
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
     elif plan["scenario"] == "decoration":
+        required.update({label: data[2] for label, data in tanks.BARREL_FRAMES.items()})
         for name in tanks.DECORATION_FRAMES:
             required[name] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen"
     elif plan["scenario"] == "stash":
@@ -2495,7 +2497,10 @@ def verify(plan, expected, output):
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
                 raise RuntimeError("Wrong mobile storage menu for " + label)
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
-            if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
+            if label in tanks.BARREL_FRAMES:
+                if (frame["block"], frame["menu"], frame["screen"]) != tanks.BARREL_FRAMES[label]:
+                    raise RuntimeError("Wrong storage barrel view for " + label)
+            elif frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
         if label in client.rftools.READOUTS:
             source, screen = client.rftools.READOUTS[label]

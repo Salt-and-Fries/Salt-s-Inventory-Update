@@ -4914,6 +4914,7 @@ public final class InWorldGameplayHarness {
                                 || label.startsWith("inherited-") || label.equals(HostFixture.INFERIUM.label) ? HostedInput.hit(mc, pos)
                         : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
+                        : label.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(pos)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
@@ -4947,6 +4948,9 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED)) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+            }
             if (label.startsWith("bench-")) {
                 var definition = field(activeWindow, "apiDefinition");
                 check(label + "-bench", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
@@ -5275,6 +5279,8 @@ public final class InWorldGameplayHarness {
         if (label.equals("table-hotkeys") || label.equals("table-buttons") || label.equals("table-disabled"))
             CraftingTweakProbe.mode(label);
         if(label.equals("sophisticated-decoration")) addDecorationTable();
+        if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED))
+            new MovingStorageProbe().placedBarrel(label, label.equals(DecorationFixture.LIMITED));
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
         if (blockId.equals(AeRequesterFixture.BLOCK)) AdvancedAeProbe.requesterTemplate();
@@ -10951,6 +10957,12 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(9).is(decorationBarrel()),
                     () -> check("decoration-survival", !infiniteItems()), 6);
             addContainer("sophisticated-decoration", "sophisticatedstorage:decoration_table", 0);
+            add("placed-barrel-seed", () -> server(() -> {
+                MovingStorageFixture.seedBarrel(player());
+                return null;
+            }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
+            addContainer(DecorationFixture.PLACED, DecorationFixture.BARREL, 0, "sophisticatedstorage:storage");
+            addContainer(DecorationFixture.LIMITED, DecorationFixture.LIMITED_BLOCK, 0, "sophisticatedstorage:limited_barrel");
             return;
         }
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
@@ -15837,6 +15849,26 @@ public final class InWorldGameplayHarness {
             open(label, item, menu + "ContainerMenu", layout);
             if (SCENARIO.equals("mobile") && item.equals("barrel")
                     && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
+            barrelContents(label, menu, layout, settingsLayout);
+            if (item.equals("backpack")) nestedBackpack(label);
+            remove(label);
+        }
+
+        private void placedBarrel(String label, boolean limited) {
+            barrelContents(label, limited ? "LimitedBarrel" : "Storage", limited ? "LIMITED_BARREL" : "STANDARD",
+                    limited ? "LIMITED_BARREL_SETTINGS" : "SETTINGS");
+            addTankInventory(label + "-returned");
+            add(label + "-take", () -> clickSlot(0, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && MovingStorageFixture.sample((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+            add(label + "-store", () -> pickPlayer(11), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
+            add(label + "-emptied", () -> server(() -> serverMenu().getSlot(0).getItem().isEmpty()
+                    && player().inventoryMenu.getCarried().isEmpty() && MovingStorageFixture.sample(player().getInventory().getItem(11))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private void barrelContents(String label, String menu, String layout, String settingsLayout) {
             addTankInventory(label);
             add(label + "-pickup", () -> {
                 var point = slotPoint(0, 11, windowKind("INVENTORY"));
@@ -15857,8 +15889,6 @@ public final class InWorldGameplayHarness {
             add(label + "-persisted", () -> server(() -> MovingStorageFixture.loaded(serverMenu())
                     && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(11).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
-            if (item.equals("backpack")) nestedBackpack(label);
-            remove(label);
         }
 
         private static void backpackKey() {

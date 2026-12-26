@@ -72,6 +72,17 @@ PORT_BACKPACK = {
 NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained", "tank-bucket-emptied", "tank-bucket-filled"}
 DECORATION_FRAMES = {"decoration-barrel", "decoration-picker", "decoration-tint", "decoration-toggle",
                      "decoration-preview", "decoration-output"}
+BARRELS = {
+    "sophisticated-placed": ("sophisticatedstorage:barrel", "Storage", "storage", "settings"),
+    "sophisticated-limited": ("sophisticatedstorage:limited_barrel_2", "LimitedBarrel", "limited_barrel", "limited_barrel_settings"),
+}
+BARREL_FRAMES = {
+    label + suffix: (block, "sophisticatedstorage:" + (settings if suffix == "-settings" else menu),
+                     "net.p3pp3rf1y.sophisticatedstorage.client.gui." + screen
+                     + ("SettingsScreen" if suffix == "-settings" else "Screen"))
+    for label, (block, screen, menu, settings) in BARRELS.items()
+    for suffix in ("", "-loaded", "-settings", "-returned")
+}
 PUMP_FRAMES = {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled", "tank-filter-water"}
 FRAMES = NATIVE_FRAMES | PUMP_FRAMES
 BUCKET_CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
