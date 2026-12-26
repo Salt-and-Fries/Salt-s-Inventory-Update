@@ -14,6 +14,7 @@ public final class SupplementariesTrading {
         if(!DesktopEnvironment.isModLoaded("supplementaries"))return;
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("supplementaries",()->{
             if(serverInstalled)return;
+            PresentActions.bind();
             var type=NativeMenuSupport.type("supplementaries:red_merchant");if(type==null)return;
             NativeMenuSupport.bindNative(type,true);
             // A custom menu factory is authenticated by the normal opening-data
@@ -33,6 +34,7 @@ public final class SupplementariesTrading {
         if(!DesktopEnvironment.isModLoaded("supplementaries"))return;
         DesktopClientApi.onClientStarted(client->DesktopEnvironment.registerIntegration("supplementaries",()->{
             if(clientInstalled)return;
+            PresentActions.bind();
             var type=NativeMenuSupport.type("supplementaries:red_merchant");if(type==null)return;
             DesktopClientApi.registerBuiltinMerchant(type);
             DesktopMenuFactories.register(type,(minecraft,player,id,data)->{

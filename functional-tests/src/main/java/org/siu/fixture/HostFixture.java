@@ -151,6 +151,21 @@ public enum HostFixture {
         }
     }
 
+    public static boolean unwrapped(Level level, BlockPos origin, ServerPlayer player) {
+        var tile = level.getBlockEntity(origin);
+        var gift = player.getInventory().getItem(TRANSFER_SLOT);
+        if (!(tile instanceof net.minecraft.world.Container inventory) || !inventory.isEmpty()
+                || !gift.is(net.minecraft.world.item.Items.DIRT) || gift.getCount() != 1) return false;
+        try {
+            var type = tile.getClass();
+            return !(boolean) type.getMethod("isPacked").invoke(tile)
+                    && "".equals(type.getMethod("getDescription").invoke(tile))
+                    && "".equals(type.getMethod("getSender").invoke(tile));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect unwrapped present", failure);
+        }
+    }
+
     public static int cannonPower(Level level, BlockPos origin) {
         var cannon = level.getBlockEntity(origin);
         try {

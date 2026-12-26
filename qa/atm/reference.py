@@ -1046,7 +1046,7 @@ def verify(plan, expected, output):
             if label in {"host-supp-present", "host-supp-trapped_present"}:
                 required[label + "-action"] = frame["screen"]
             if label == "host-supp-present":
-                required["gift-note"] = frame["screen"]
+                required.update(dict.fromkeys(("gift-note", "gift-reopened"), frame["screen"]))
             if label == "host-supp-cannon":
                 required["cannon-power"] = frame["screen"]
             if label == "host-supp-notice_board":

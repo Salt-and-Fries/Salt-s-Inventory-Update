@@ -6330,6 +6330,7 @@ final class NativeReference {
                 6, () -> capture(name + "-action", id)));
         if (!trapped) steps.add(new Step("gift-note", () -> {
             Client.click(containerScreen(), 75, 39);
+            CreativeInput.tap(containerScreen(), 69, CreativeInput.classic(plan.minecraft));
             CreativeInput.type(containerScreen(), HostFixture.NOTE, CreativeInput.classic(plan.minecraft));
         }, () -> true, 6, () -> capture("gift-note", id)));
         // The native seal button closes the menu. Escape would discard this transaction.
@@ -6337,6 +6338,17 @@ final class NativeReference {
         steps.add(new Step(name + "-verify", () -> server(p -> require(
                 HostFixture.packedGift(Client.level(p), origin, p, trapped), "Incorrect server gift " + name)),
                 () -> pending.isDone(), 5, () -> {}));
+        if (trapped) return;
+        steps.add(new Step("gift-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIRT), 8, () -> capture("gift-reopened", id)));
+        steps.add(new Step("gift-unseal", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIRT), 6, () -> {}));
+        steps.add(new Step("gift-keep", () -> Client.click(containerScreen(), playerSource(HostFixture.TRANSFER_SLOT)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step("gift-check", () -> server(p -> require(
+                HostFixture.unwrapped(Client.level(p), origin, p), "Incorrect unwrapped gift")), () -> pending.isDone(), 5, () -> {}));
+        close("gift-reopened", false);
     }
 
     private void workstationProduct(HostFixture fixture, String id) {

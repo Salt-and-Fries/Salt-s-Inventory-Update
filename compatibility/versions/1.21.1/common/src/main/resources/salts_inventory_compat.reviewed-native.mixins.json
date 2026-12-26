@@ -113,6 +113,7 @@
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "CannonSettingsMixin",
+    "PresentScreenMixin",
     "DimPanelMenuMixin",
     "DimPanelScreenMixin",
     "SecurityModuleBlendMixin",

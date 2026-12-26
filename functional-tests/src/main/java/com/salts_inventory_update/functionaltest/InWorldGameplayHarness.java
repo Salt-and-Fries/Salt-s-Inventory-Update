@@ -26709,7 +26709,9 @@ public final class InWorldGameplayHarness {
                 && currentSession().menu().getSlot(0).getItem().is(Items.DIRT), () -> {}, 6);
         if (!trapped) add("gift-note", () -> {
             clickProjected(new DesktopWindowBounds(75, 39, 1, 1), -1);
-            CreativeInput.type(screen(), HostFixture.NOTE, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+            CreativeInput.tap(screen(), 69, classic); // Inventory binding while the custom editor owns text.
+            CreativeInput.type(screen(), HostFixture.NOTE, classic);
         }, () -> HostFixture.NOTE.equals(call(field(field(field(activeWindow, "apiState"), "screen"),
                 "descriptionBox"), "getText")), () -> capture("gift-note"), 6);
         add(label + "-seal", () -> {
@@ -26718,9 +26720,28 @@ public final class InWorldGameplayHarness {
             var owner = screen();
             mouseOn(owner, "mouseClicked", point[0], point[1], left(), 0, 0);
             if (owner == screen()) mouseOn(owner, "mouseReleased", point[0], point[1], left(), 0, 0);
-        }, () -> sessions().isEmpty(), () -> {}, 7);
+        }, () -> sessions().isEmpty(), () -> check(label + "-kept-inventory", screen() != null
+                && windowKind("INVENTORY") != null), 7);
         add(label + "-verify", () -> server(() -> HostFixture.packedGift(serverLevel(), position.get(), player(), trapped)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-packed-server", Boolean.TRUE.equals(task.join())), 6);
+        if (trapped) return;
+        add("gift-inventory", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        add("gift-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, position.get())), () -> screen() != null && sessions().size() == 1
+                && sessions().get(0).menu().getSlot(0).getItem().is(Items.DIRT), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            capture("gift-reopened");
+        }, 8);
+        add("gift-show-player", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add("gift-unseal", () -> clickSlot(0, left()), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("gift-keep", () -> pickPlayer(HostFixture.TRANSFER_SLOT), () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("gift-check", () -> server(() -> HostFixture.unwrapped(serverLevel(), position.get(), player())),
+                InWorldGameplayHarness::taskDone, () -> check("gift-unwrapped-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void workstation(String label) {

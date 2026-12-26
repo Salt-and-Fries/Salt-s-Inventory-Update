@@ -1160,7 +1160,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update((notice + "-placed-server", notice + "-claimed-server"))
             if actions:
                 frames.update(("red-merchant", "red-merchant-pay", "cannon-power"))
-                frames.add("gift-note")
+                frames.update(("gift-note", "gift-reopened"))
+                required.update(("gift-unwrapped-server", "host-supp-present-kept-inventory",
+                                 "host-supp-trapped_present-kept-inventory"))
                 required.update(("cannon-saved", "host-supp-present-packed-server", "host-supp-trapped_present-packed-server"))
                 if mc == "26.1.2":
                     required.add("supp-slot-icons")

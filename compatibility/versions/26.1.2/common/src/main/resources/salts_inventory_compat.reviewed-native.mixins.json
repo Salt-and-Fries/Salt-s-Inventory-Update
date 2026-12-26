@@ -95,6 +95,7 @@
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "CannonSettingsMixin",
+    "PresentScreenMixin",
     "DimPanelMenuMixin",
     "DimPanelScreenMixin",
     "BiblioGridMixin",
