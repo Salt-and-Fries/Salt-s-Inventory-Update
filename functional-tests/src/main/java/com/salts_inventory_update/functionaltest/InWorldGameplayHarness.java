@@ -25092,6 +25092,19 @@ public final class InWorldGameplayHarness {
             return true;
         }
 
+        private static void drag(Object window, int x, int y) {
+            var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", window);
+            boolean locked = handle.state().locked();
+            if (locked && !handle.request(DesktopWindowAction.UNLOCK))
+                throw new IllegalStateException("Cannot unlock the Reliquary test window");
+            try {
+                moveQaWindow(window, x, y);
+            } finally {
+                if (locked && !handle.request(DesktopWindowAction.LOCK))
+                    throw new IllegalStateException("Cannot restore the Reliquary window lock");
+            }
+        }
+
         private static void dense() {
             var full = new ReliquaryFixture.FullBelt();
             var main = net.minecraft.world.InteractionHand.MAIN_HAND;
@@ -25109,7 +25122,7 @@ public final class InWorldGameplayHarness {
                     }, 15);
             add("reliq-authority", () -> server(() -> locked(player()) && full.matches(player(), serverMenu(), -1)),
                     InWorldGameplayHarness::taskDone, () -> check("reliq-full-server", Boolean.TRUE.equals(task.join())), 5);
-            add("reliq-edge", () -> moveQaWindow(activeWindow, 4, 18),
+            add("reliq-edge", () -> drag(activeWindow, 4, 18),
                     () -> number(activeWindow, "x") < 30, () -> check("reliq-edge-targets", distinct(full.size())), 8);
             var point = new double[2];
             var book = new Object[1];
@@ -25121,7 +25134,7 @@ public final class InWorldGameplayHarness {
             }, () -> sessions().size() == 2, () -> {
                 var reader = sessions().stream().filter(s -> s.menu().slots.isEmpty()).findFirst().orElseThrow();
                 book[0] = windowSession(reader.sessionId());
-                moveQaWindow(book[0], (int) point[0] - 52, (int) point[1] - 32);
+                drag(book[0], (int) point[0] - 52, (int) point[1] - 32);
             }, 12);
             add("reliq-overlap", () -> {}, () -> !hit(remove, point[0], point[1]), () -> {
                 check("reliq-covered-slot", point[0] > number(book[0], "x") && point[1] > number(book[0], "y")
@@ -25129,11 +25142,11 @@ public final class InWorldGameplayHarness {
                         && point[1] < number(book[0], "y") + number(book[0], "height"));
                 capture("reliq-covered");
             }, 7);
-            add("reliq-uncover", () -> moveQaWindow(book[0], mc.getWindow().getGuiScaledWidth() - 206,
+            add("reliq-uncover", () -> drag(book[0], mc.getWindow().getGuiScaledWidth() - 206,
                     mc.getWindow().getGuiScaledHeight() - 234), () -> hit(remove, point[0], point[1]), () -> {}, 7);
             add("reliq-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"),
+            }, () -> windowKind("INVENTORY") != null, () -> drag(windowKind("INVENTORY"),
                     mc.getWindow().getGuiScaledWidth() - 215, 18), 7);
             add("reliq-extract", () -> clickAt(point[0], point[1]),
                     () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
