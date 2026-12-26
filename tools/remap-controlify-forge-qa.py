@@ -38,7 +38,53 @@ CHUNKS_SELECTORS = {
     CHUNKS_MIXINS + "PistonBaseBlockMixin.class": (
         "m_60181_", "Lnet/minecraft/world/level/block/piston/PistonStructureResolver;m_60436_()Ljava/util/List;"),
 }
-PINNED_SELECTORS = {BOOSTER_SHA512: BOOSTER_SELECTORS, CHUNKS_SHA512: CHUNKS_SELECTORS}
+BWG_SHA512 = ("975e6e170138afb8058de8ccc4d237dc3922779a0d5d26d849da8d6470eff0c7"
+              "903ef67373eeae631c15dee4acbcf69c49ebeb52291be6c4de710df61419a5ce")
+CORGI_SHA512 = ("877085c2cab93fe23b09b3e52063fee0c2cfa83dfcd40c62c3c130b8a721e68b"
+                "1b46bd7cda0b15b86e5d00aae7f0132c8438c9a3287846db2b2a1c489d20cf0b")
+TREES_SHA512 = ("dd38a4af1a591cf2fcda2c3eedbb2f1aaae924edf443f56833595455dbe91528"
+                "539ad73b5cedba398b6de095c75ec94c262d260eaef8be79a826c742a72e2ba1")
+BWG_MIXINS = "net/potionstudios/biomeswevegone/mixin/"
+CORGI_MIXINS = "corgitaco/corgilib/mixin/"
+TREES_MIXINS = "dev/corgitaco/ohthetreesyoullgrow/mixin/"
+# Both libraries inject into chunk ticks and the serializer. These published
+# selectors include descriptors, unlike the bare names used by BWG itself.
+CHUNK_TICK = ("m_8714_(Lnet/minecraft/world/level/chunk/LevelChunk;I)V",)
+CHUNK_SERIALIZER = (
+    "m_63454_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;)Lnet/minecraft/nbt/CompoundTag;",
+    "Lnet/minecraft/world/level/chunk/ChunkAccess;m_183407_()Lnet/minecraft/world/level/levelgen/blending/BlendingData;",
+    "m_188230_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/ai/village/poi/PoiManager;"
+    "Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/chunk/ProtoChunk;",
+)
+PINNED_SELECTORS = {
+    BOOSTER_SHA512: BOOSTER_SELECTORS,
+    CHUNKS_SHA512: CHUNKS_SELECTORS,
+    BWG_SHA512: {
+        BWG_MIXINS + "ChunkStatusMixin.class": ("m_156246_",),
+        BWG_MIXINS + "EatBlockGoalMixin.class": (
+            "m_8036_", "Lnet/minecraft/world/entity/Mob;m_20183_()Lnet/minecraft/core/BlockPos;",
+            "m_8037_", "Lnet/minecraft/core/BlockPos;m_7495_()Lnet/minecraft/core/BlockPos;"),
+        BWG_MIXINS + "SurfaceSystemMixin.class": (
+            "m_224648_", "Lnet/minecraft/world/level/chunk/ChunkAccess;m_5885_(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"),
+    },
+    CORGI_SHA512: {
+        CORGI_MIXINS + "MixinServerLevel.class": CHUNK_TICK,
+        CORGI_MIXINS + "chunk/MixinChunkSerializer.class": CHUNK_SERIALIZER,
+        CORGI_MIXINS + "MixinStructureBlock.class": (
+            "m_6227_(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;"
+            "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;"
+            "Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;",),
+        CORGI_MIXINS + "client/MixinMouseHandler.class": (
+            "m_91526_(JDD)V", "Lnet/minecraft/client/Minecraft;m_91265_()Lnet/minecraft/client/gui/screens/Overlay;"),
+    },
+    TREES_SHA512: {
+        TREES_MIXINS + "MixinServerLevel.class": CHUNK_TICK,
+        TREES_MIXINS + "chunk/MixinChunkSerializer.class": CHUNK_SERIALIZER,
+        TREES_MIXINS + "chunk/MixinRegionFileStorage.class": (
+            "m_63706_(Lnet/minecraft/world/level/ChunkPos;)Lnet/minecraft/nbt/CompoundTag;",
+            "Lnet/minecraft/nbt/NbtIo;m_128928_(Ljava/io/DataInput;)Lnet/minecraft/nbt/CompoundTag;"),
+    },
+}
 
 
 def class_utf8(value):

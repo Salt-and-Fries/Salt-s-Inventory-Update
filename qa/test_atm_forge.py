@@ -96,6 +96,35 @@ class ForgeFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
             mapper.remap_selectors(jar, mappings, selectors)
 
+    def test_bwg_named_runtime_preserves_descriptors_and_owners(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        names = {"m_8036_": "canUse", "m_8037_": "tick", "m_6227_": "use", "m_224648_": "buildSurface",
+                 "m_188230_": "read", "m_63454_": "write", "m_156246_": "lambda$static$9",
+                 "m_20183_": "blockPosition", "m_63706_": "read", "m_7495_": "below", "m_128928_": "read",
+                 "m_8714_": "tickChunk", "m_91526_": "onScroll", "m_183407_": "getBlendingData",
+                 "m_5885_": "getHeight", "m_91265_": "getOverlay"}
+        mappings = self.directory / "maps.zip"
+        with zipfile.ZipFile(mappings, "w") as archive:
+            archive.writestr("methods.csv", "searge,name,side,desc\n" + "".join(
+                f"{srg},{name},0,\n" for srg, name in names.items()))
+        pins = {pin["mod"]: pin["sha512"] for pin in client.inherited.PINS["1.20.1"]["forge"]}
+        for mod, count in (("biomeswevegone", 7), ("corgilib", 7), ("ohthetreesyoullgrow", 6)):
+            with self.subTest(mod=mod):
+                selectors = mapper.PINNED_SELECTORS[pins[mod]]
+                jar = self.directory / (mod + ".jar")
+                with zipfile.ZipFile(jar, "w") as archive:
+                    for path, targets in selectors.items():
+                        archive.writestr(path, b"".join(map(mapper.class_utf8, targets)))
+                changes = mapper.remap_selectors(jar, mappings, selectors)
+                self.assertEqual(len(changes), count)
+                for original, mapped in changes.items():
+                    method, = [srg for srg in names if srg in original]
+                    self.assertEqual(mapped, original.replace(method, names[method]))
+        self.assertNotIn(pins["geckolib"], mapper.PINNED_SELECTORS)
+
     def test_named_remap_keeps_only_unmodified_published_companions(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
