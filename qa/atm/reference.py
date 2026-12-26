@@ -1728,6 +1728,11 @@ def verify(plan, expected, output):
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "landmarks":
+        for label in ("vagabond", "vagabond-pay"):
+            required[label] = "net.minecraft.client.gui.screens.inventory.MerchantScreen"
+            cell = report["frames"][label]
+            if (cell["menu"], cell["slots"]) != ("minecraft:merchant", 39):
+                raise RuntimeError("Unexpected Structory merchant " + label)
         for label in client.landmarks.BOOKS:
             required[label] = "net.minecraft.client.gui.screens.inventory.LecternScreen"
             cell = report["frames"][label]

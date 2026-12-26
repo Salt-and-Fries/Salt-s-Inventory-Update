@@ -113,7 +113,7 @@ import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
-import org.siu.fixture.RedMerchant;
+import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
@@ -281,7 +281,10 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
-        if (plan.scenario.equals("landmarks")) for (var site : Landmark.values()) visitLandmark(site);
+        if (plan.scenario.equals("landmarks")) {
+            for (var site : Landmark.values()) visitLandmark(site);
+            merchant(HostedMerchant.vagabond());
+        }
         if (plan.scenario.equals("cataclysm")) {
             var encounter = new CataclysmFixture.Encounter();
             java.util.function.Consumer<String> command = text -> {
@@ -468,7 +471,7 @@ final class NativeReference {
             hostEffects(HostEffects.DELIGHT);
         }
         if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-supp-safe")) {
-            redMerchant();
+            merchant(HostedMerchant.red());
             for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
         }
         if (plan.scenario.equals("witchtrades")) witchTrades();
@@ -1327,21 +1330,21 @@ final class NativeReference {
         }
     }
 
-    private void redMerchant() {
-        var trade = new RedMerchant();
-        steps.add(new Step("red-merchant-spawn", () -> server(p -> trade.spawn(p, Client.level(p), origin)),
+    private void merchant(HostedMerchant trade) {
+        String label = trade.label;
+        steps.add(new Step(label + "-spawn", () -> server(p -> trade.spawn(p, Client.level(p), origin)),
                 () -> pending.isDone() && mc.level.getEntity(trade.id()) != null && trade.funded(mc.player), 9, () -> {}));
-        steps.add(new Step("red-merchant", () -> HostedInput.interact(mc, trade.id(), plan.minecraft),
+        steps.add(new Step(label, () -> HostedInput.interact(mc, trade.id(), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && trade.opened(mc.player.containerMenu),
-                9, () -> capture("red-merchant", "")));
-        steps.add(new Step("red-merchant-pay", () -> Client.click(containerScreen(), 36, 26 + 20 * RedMerchant.ROW),
-                () -> trade.prepared(mc.player.containerMenu), 8, () -> capture("red-merchant-pay", "")));
-        steps.add(new Step("red-merchant-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+                9, () -> capture(label, "")));
+        steps.add(new Step(label + "-pay", () -> Client.click(containerScreen(), 36, 26 + 20 * HostedMerchant.ROW),
+                () -> trade.prepared(mc.player.containerMenu), 8, () -> capture(label + "-pay", "")));
+        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
                 () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
-        steps.add(new Step("red-merchant-store", () -> Client.click(containerScreen(), playerSource(12)),
+        steps.add(new Step(label + "-store", () -> Client.click(containerScreen(), playerSource(12)),
                 () -> trade.paid(mc.player), 7, () -> {}));
-        close("red-merchant", false);
-        steps.add(new Step("red-merchant-server", () -> server(p -> trade.finish(p, Client.level(p))),
+        close(label, false);
+        steps.add(new Step(label + "-server", () -> server(p -> trade.finish(p, Client.level(p))),
                 () -> pending.isDone() && mc.level.getEntity(trade.id()) == null && trade.paid(mc.player), 8, () -> {}));
     }
 

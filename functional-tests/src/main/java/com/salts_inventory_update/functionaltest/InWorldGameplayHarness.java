@@ -103,7 +103,7 @@ import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
-import org.siu.fixture.RedMerchant;
+import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
@@ -10611,6 +10611,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("landmarks")) {
             for (var site : Landmark.values()) visitLandmark(site);
+            merchant(HostedMerchant.vagabond());
             return;
         }
         if (SCENARIO.equals("cataclysm")) {
@@ -11049,7 +11050,7 @@ public final class InWorldGameplayHarness {
                 hostEffects(HostEffects.DELIGHT);
             }
             if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) {
-                redMerchant();
+                merchant(HostedMerchant.red());
                 for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
             }
             if (SCENARIO.equals("hosted")) {
@@ -20271,45 +20272,50 @@ public final class InWorldGameplayHarness {
                 () -> taskDone() && Boolean.TRUE.equals(task.join()), () -> {}, 5);
     }
 
-    private static void redMerchant() {
-        var trade = new RedMerchant();
-        add("red-merchant-spawn", () -> server(() -> {
+    private static void merchant(HostedMerchant trade) {
+        String label = trade.label;
+        add(label + "-spawn", () -> server(() -> {
             trade.spawn(player(), serverLevel(), origin);
             return true;
         }), () -> taskDone() && mc.level.getEntity(trade.id()) != null && trade.funded(mc.player), () -> {}, 9);
-        add("red-merchant-open", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
+        add(label + "-open", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
                 () -> singleNativeWindow() && trade.opened(currentSession().menu()),
                 () -> {
-                    check("red-merchant-bridge", currentSession().menu() instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess
+                    if (label.equals("vagabond")) {
+                        check(label + "-bridge", currentSession().menu().getType() == registryValue("MENU", "minecraft:merchant"));
+                        capture(label);
+                        return;
+                    }
+                    check(label + "-bridge", currentSession().menu() instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess
                             && field(activeWindow, "apiDefinition") == null);
                     var menu = (com.salts_inventory_update.api.desktop.DesktopMerchantAccess) currentSession().menu();
-                    check("red-merchant-label", net.minecraft.network.chat.Component.translatable("gui.supplementaries.orange_trader.trade")
+                    check(label + "-label", net.minecraft.network.chat.Component.translatable("gui.supplementaries.orange_trader.trade")
                             .equals(menu.desktopHeading()));
-                    capture("red-merchant");
+                    capture(label);
                 }, 9);
-        addTankInventory("red-merchant");
+        addTankInventory(label);
         for (var direction : new String[]{"down", "up", "next"}) {
             boolean up = direction.equals("up");
-            add("red-merchant-" + direction, () -> scroll(number(activeWindow, "x") + 43,
+            add(label + "-" + direction, () -> scroll(number(activeWindow, "x") + 43,
                     number(activeWindow, "y") + 36, up ? 1 : -1),
                     () -> number(activeWindow, "merchantScroll") == (up ? 0 : 1) && trade.funded(mc.player),
                     () -> {}, 4);
         }
-        add("red-merchant-select", () -> {
-            int x = number(activeWindow, "x") + 43, y = number(activeWindow, "y") + 36 + 20 * (RedMerchant.ROW - 1);
-            check("red-merchant-row", (int) call(screen(), "merchantTradeAt", activeWindow, (double) x, (double) y) == RedMerchant.ROW);
+        add(label + "-select", () -> {
+            int x = number(activeWindow, "x") + 43, y = number(activeWindow, "y") + 36 + 20 * (HostedMerchant.ROW - 1);
+            check(label + "-row", (int) call(screen(), "merchantTradeAt", activeWindow, (double) x, (double) y) == HostedMerchant.ROW);
             clickAt(x, y);
-        }, () -> number(activeWindow, "merchantSelectedTrade") == RedMerchant.ROW && trade.prepared(currentSession().menu()),
-                () -> capture("red-merchant-pay"), 8);
-        add("red-merchant-verify", () -> server(() -> trade.prepared(serverMenu())),
-                InWorldGameplayHarness::taskDone, () -> check("red-merchant-cost", Boolean.TRUE.equals(task.join())), 6);
-        add("red-merchant-take", () -> clickSlot(2, left()),
+        }, () -> number(activeWindow, "merchantSelectedTrade") == HostedMerchant.ROW && trade.prepared(currentSession().menu()),
+                () -> capture(label + "-pay"), 8);
+        add(label + "-verify", () -> server(() -> trade.prepared(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-cost", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-take", () -> clickSlot(2, left()),
                 () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
-        add("red-merchant-store", () -> pickPlayer(12),
+        add(label + "-store", () -> pickPlayer(12),
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations() && trade.paid(mc.player), () -> {}, 7);
-        add("red-merchant-close", InWorldGameplayHarness::closeWindows,
+        add(label + "-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null && trade.paid(mc.player), () -> {}, 7);
-        add("red-merchant-server", () -> server(() -> {
+        add(label + "-server", () -> server(() -> {
             trade.finish(player(), serverLevel());
             return true;
         }), () -> taskDone() && mc.level.getEntity(trade.id()) == null && trade.paid(mc.player), () -> {}, 8);
