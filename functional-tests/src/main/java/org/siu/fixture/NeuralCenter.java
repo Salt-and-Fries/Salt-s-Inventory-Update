@@ -3,10 +3,12 @@ package org.siu.fixture;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,7 +18,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public enum NeuralCenter {
     UNPOWERED, RUNNING, COMPLETE;
 
-    private static final int POWER = 40_000;
+    // Half the publisher's eight-million FE capacity gives a visible fill on the real gauge.
+    private static final int POWER = 4_000_000;
     // Both pack releases use a 64 FE/t sheep, 1.5x Data Center multiplier and 300 processing ticks.
     private static final int COST = 96;
     private static final int DURATION = 300;
@@ -50,6 +53,10 @@ public enum NeuralCenter {
     private static void buildShell(BlockEntity tile) throws ReflectiveOperationException {
         var level = tile.getLevel();
         var controller = tile.getBlockPos();
+        // Newer releases group dyed blocks by colour instead of declaring individual constants.
+        var glass = BuiltInRegistries.BLOCK.stream().filter(block ->
+                "minecraft:black_stained_glass".equals(BuiltInRegistries.BLOCK.getKey(block).toString()))
+                .findFirst().orElseThrow();
         level.setBlock(controller, tile.getBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST), 3);
         if (level.getBlockEntity(controller) != tile) throw new IllegalStateException("Controller was replaced");
         for (int x = 0; x <= 6; x++) {
@@ -57,7 +64,7 @@ public enum NeuralCenter {
                 for (int z = -3; z <= 3; z++) {
                     if (x == 0 && y == 0 && z == 0) continue;
                     boolean wall = x == 0 || x == 6 || Math.abs(z) == 3 || y == 5;
-                    var block = y == -1 ? Blocks.OBSIDIAN : wall ? Blocks.BLACK_STAINED_GLASS : Blocks.AIR;
+                    Block block = y == -1 ? Blocks.OBSIDIAN : wall ? glass : Blocks.AIR;
                     level.setBlock(controller.offset(x, y, z), block.defaultBlockState(), 3);
                 }
             }
