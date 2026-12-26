@@ -2470,6 +2470,51 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
     }
 
+    // ATM10 hides the external sort button. Forge predates quick stack.
+    private void printerPaper(String id) {
+        boolean sort = !plan.scenario.equals("ccnext");
+        steps.add(new Step("cc-printer-extra-paper", () -> server(p -> {
+            if (sort) p.containerMenu.getSlot(6).set(new ItemStack(Items.PAPER, 3));
+            p.getInventory().setItem(10, new ItemStack(Items.PAPER, 2));
+            p.containerMenu.broadcastChanges();
+        }), () -> (!sort || mc.player.containerMenu.getSlot(6).getItem().getCount() == 3)
+                && mc.player.getInventory().countItem(Items.PAPER) == 2, 6, () -> {}));
+        if (sort) {
+            steps.add(new Step("cc-printer-sort", () -> printerControl("InvTweaksButtonSort", false),
+                    () -> sortedPaper(mc.player, 4, 2), 6, () -> {}));
+            steps.add(new Step("cc-printer-sorted", () -> server(p -> require(sortedPaper(p, 4, 2),
+                    "Printer sort did not preserve paper and ink")), () -> true, 5,
+                    () -> capture("cc-printer-sorted", id)));
+        }
+        if (plan.minecraft.equals("1.20.1")) return;
+        int total = sort ? 6 : 3;
+        steps.add(new Step("cc-printer-stack", () -> printerControl("InvTweaksButtonQuickStack", true),
+                () -> sortedPaper(mc.player, total, 0), 6, () -> {}));
+        steps.add(new Step("cc-printer-stacked", () -> server(p -> require(sortedPaper(p, total, 0),
+                "Printer quick stack did not preserve paper and ink")), () -> true, 5,
+                () -> capture("cc-printer-stacked", id)));
+    }
+
+    private static boolean sortedPaper(net.minecraft.world.entity.player.Player owner, int paper, int held) {
+        var menu = owner.containerMenu;
+        return menu.slots.size() == 49 && menu.getCarried().isEmpty()
+            && menu.getSlot(0).getItem().is(Items.BLACK_DYE) && menu.getSlot(0).getItem().getCount() == 1
+            && menu.getSlot(1).getItem().is(Items.PAPER) && menu.getSlot(1).getItem().getCount() == paper
+            && java.util.stream.IntStream.range(2, 13).noneMatch(i -> menu.getSlot(i).hasItem())
+            && owner.getInventory().countItem(Items.PAPER) == held;
+    }
+
+    private void printerControl(String type, boolean playerSide) {
+        var buttons = containerScreen().children().stream()
+            .filter(child -> child.getClass().getName().equals("invtweaks.gui." + type))
+            .map(child -> (net.minecraft.client.gui.components.AbstractWidget) child)
+            .filter(button -> button.visible && button.active)
+            .sorted(java.util.Comparator.comparingInt(button -> button.getY())).toList();
+        require(buttons.size() == 2, "Expected player and printer " + type);
+        var button = buttons.get(playerSide ? 1 : 0);
+        Client.clickAbsolute(containerScreen(), button.getX() + 7, button.getY() + 8);
+    }
+
     private void computerMedia(ComputerMedia source) {
         // The reference plan is assembled before deferred mod items register.
         String name = source.label;
@@ -6079,6 +6124,9 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
+        if (name.equals("cc-printer") && !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
+                || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2"))))
+            printerPaper(id);
         if (name.equals("cc-printer")) steps.add(new Step("cc-printer-begin",
                 () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
                 () -> ComputerMedia.printing(mc.player.containerMenu), 8, () -> capture("cc-printer-printing", id)));

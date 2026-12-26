@@ -1283,6 +1283,11 @@ def verify(plan, expected, output):
         item_screens.update({source: required[label] for label, source in client.biblio.ITEMS.items()})
     if "cc-printer" in plan["blocks"]:
         required["cc-printer-printing"] = SCREEN_PACKAGES["computercraft"] + "PrinterScreen"
+        if plan["scenario"] in ("cc", "ccnext") and "invtweaks" in expected:
+            if plan["scenario"] != "ccnext":
+                required["cc-printer-sorted"] = required["cc-printer-printing"]
+            if plan["minecraft"] != "1.20.1":
+                required["cc-printer-stacked"] = required["cc-printer-printing"]
     if plan["scenario"] in ("cc", "ccnext"):
         item_screens.update(dict.fromkeys(cc.ITEMS.values(), SCREEN_PACKAGES["computercraft"]))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
