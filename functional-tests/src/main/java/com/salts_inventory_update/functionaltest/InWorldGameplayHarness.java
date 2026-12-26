@@ -1,6 +1,7 @@
 package com.salts_inventory_update.functionaltest;
 
 import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.SaltsInventoryUpdate;
 import com.salts_inventory_update.VersionInfo;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
@@ -5286,7 +5287,7 @@ public final class InWorldGameplayHarness {
                         () -> page(1), () -> capture(label + "-second"), 8);
                 add(label + "-next", () -> server(() -> (int)call(player().containerMenu, "getPage")),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-page", task.join().equals(1)), 4);
-                add(label + "-left", () -> key(263), () -> page(0), () -> {}, 8);
+                add(label + "-left", () -> key(InputConstants.KEY_LEFT), () -> page(0), () -> {}, 8);
             }
             add(label + "-dismiss", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
@@ -5294,12 +5295,12 @@ public final class InWorldGameplayHarness {
         }
 
         static void lecternPointer() {
-            add("cc-lectern-lua", () -> key(257), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
+            add("cc-lectern-lua", () -> key(InputConstants.KEY_RETURN), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
             add("cc-lectern-listen", () -> {
                 type("print('aim'..'ed') local _,_,x,y=os.pullEvent('mouse_click') "
                         + "local _,_,a,b=os.pullEvent('mouse_scroll') print('cell '..x..','..y..'/'..a..','..b) "
                         + "print(x==a and y==b and 'sa'..'me' or 'shi'..'ft')");
-                key(257);
+                key(InputConstants.KEY_RETURN);
             }, () -> terminalContains("aimed"), () -> {}, 6);
             add("cc-lectern-point", () -> {
                 var view = nativeScreen();
@@ -5513,10 +5514,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void key(int code) {
-            for (String method : List.of("keyPressed", "keyReleased")) {
-                if (legacy()) call(nativeScreen(), method, code, 0, 0);
-                else call(nativeScreen(), method, construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, 0));
-            }
+            CreativeInput.tap((net.minecraft.client.gui.screens.Screen) nativeScreen(), code, legacy());
         }
 
         // Ask the real shell to report its mouse events. Validate character
@@ -5524,11 +5522,11 @@ public final class InWorldGameplayHarness {
         static void pointer(String label) {
             boolean turtle = label.equals("cc-turtle");
             String prefix = turtle ? label : "cc";
-            add(prefix + "-lua", () -> key(257), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
+            add(prefix + "-lua", () -> key(InputConstants.KEY_RETURN), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
             add(prefix + "-listen", () -> {
                 type("print('cc-'..'ready') for _,e in ipairs{'mouse_click','mouse_drag','mouse_up','mouse_scroll'} do "
                         + "print(table.concat({os.pullEvent(e)},':')) end");
-                key(257);
+                key(InputConstants.KEY_RETURN);
             }, () -> terminalContains("cc-ready"), () -> {}, 8);
             add(prefix + "-pointer", () -> {
                 var view = nativeScreen();
@@ -5546,7 +5544,7 @@ public final class InWorldGameplayHarness {
             if (turtle) {
                 add(label + "-select", () -> {
                     type("turtle.select(16)");
-                    key(257);
+                    key(InputConstants.KEY_RETURN);
                 }, () -> (int)call(mc.player.containerMenu, "getSelectedSlot") == 15,
                         () -> capture(label + "-selected"), 6);
                 return;
@@ -5563,7 +5561,7 @@ public final class InWorldGameplayHarness {
                 } finally {
                     call(keyboard, "setClipboard", previous);
                 }
-                key(257);
+                key(InputConstants.KEY_RETURN);
             }, () -> terminalContains("drop-ready"), () -> {}, 6);
             add("cc-drop", () -> {
                 try {

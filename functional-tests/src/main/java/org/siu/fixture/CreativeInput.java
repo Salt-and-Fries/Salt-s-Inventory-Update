@@ -14,7 +14,20 @@ public final class CreativeInput {
     // can link unrelated optional parameter types such as Mekanism chemicals.
     // Invocation still dispatches to the concrete screen's override.
     public static void key(Screen screen, int key, boolean classic) throws ReflectiveOperationException {
-        if (classic) Screen.class.getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
+        sendKey(screen, key, classic, "keyPressed");
+    }
+
+    public static void tap(Screen screen, int key, boolean classic) {
+        try {
+            key(screen, key, classic);
+            sendKey(screen, key, classic, "keyReleased");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not send key " + key + " to " + screen, e);
+        }
+    }
+
+    private static void sendKey(Screen screen, int key, boolean classic, String method) throws ReflectiveOperationException {
+        if (classic) Screen.class.getMethod(method, int.class, int.class, int.class).invoke(screen, key, 0, 0);
         else {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
             // 26.3 uses SDL scancodes for bindings but reads the translated keycode for editing.
@@ -26,7 +39,7 @@ public final class CreativeInput {
                         .invoke(null, key, (short) 0, true);
             }
             var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, code, 0);
-            Screen.class.getMethod("keyPressed", type).invoke(screen, event);
+            Screen.class.getMethod(method, type).invoke(screen, event);
         }
     }
 
