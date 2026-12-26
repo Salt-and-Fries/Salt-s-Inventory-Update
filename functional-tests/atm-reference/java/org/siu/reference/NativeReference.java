@@ -441,6 +441,7 @@ final class NativeReference {
         // The original ATM11 pack can abort Creative population on Theurgy's
         // duplicate stack. Preserve independent block captures and still fail the run.
         if (plan.scenario.equals("atm11")) creativeSearch();
+        if (plan.scenario.equals("theurgy")) theurgyCreative();
         // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
         if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
     }
@@ -899,6 +900,23 @@ final class NativeReference {
         steps.add(new Step("witchery-search", () -> {}, () -> true, 8, () -> capture("witchery-search", "")));
         close("witchery-creative", false);
         steps.add(new Step("witchery-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void theurgyCreative() {
+        steps.add(new Step("filter-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("filter-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+        steps.add(new Step("filter-tab", () -> selectCreativeCategory(CreativeSectionsFixture.tab("theurgy")),
+            () -> containerScreen().getMenu().getSlot(0).hasItem(), 12, () -> {
+                for (var path : TheurgyFixture.tabItems(plan.minecraft))
+                    require(TheurgyFixture.singleEntry(path), "Missing or duplicated tab entry " + path);
+                capture("filter-tab", "");
+            }));
+        close("filter-tab", false);
+        steps.add(new Step("filter-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 

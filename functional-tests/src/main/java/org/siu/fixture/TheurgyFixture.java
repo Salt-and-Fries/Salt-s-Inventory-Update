@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,6 +19,18 @@ public record TheurgyFixture(boolean list, boolean modern) {
     public int modeY() { return list ? 83 : 70; }
     public int addX() { return modern ? 198 : 191; }
     public int confirmX() { return list ? 190 : 217; }
+
+    public static List<String> tabItems(String version) {
+        // The 26.x tab emits the book after the repeated filter pair.
+        return version.equals("1.21.1") ? List.of("list_filter", "attribute_filter")
+            : List.of("list_filter", "attribute_filter", "the_hermetica");
+    }
+
+    public static boolean singleEntry(String path) {
+        var tab = CreativeSectionsFixture.tab("theurgy");
+        return tab.getDisplayItems().stream().filter(stack -> stack.getCount() == 1
+            && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("theurgy:" + path)).count() == 1;
+    }
 
     public static void prepare(Player player) {
         player.getInventory().setItem(9, new ItemStack(Items.COAL, 3));

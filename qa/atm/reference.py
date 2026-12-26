@@ -1194,6 +1194,7 @@ def verify(plan, expected, output):
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "theurgy":
+        required["filter-tab"] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "equipment":

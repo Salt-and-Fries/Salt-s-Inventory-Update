@@ -9801,6 +9801,7 @@ public final class InWorldGameplayHarness {
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
+            if (SCENARIO.equals("theurgy")) theurgyCreative();
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
@@ -13605,6 +13606,25 @@ public final class InWorldGameplayHarness {
                 }, 12);
         add(label + "-verify", () -> server(() -> ForceCraftFixture.edited(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void theurgyCreative() {
+        add("filter-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+            () -> taskDone() && infiniteItems(), () -> {}, 8);
+        add("filter-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+            () -> windowKind("CREATIVE") != null, () -> {}, 12);
+        add("filter-tab", () -> selectCreativeCategory("theurgy:theurgy"), () -> {
+            var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
+            return context.creativeGrid() != null && context.creativeGrid().tab() == CreativeSectionsFixture.tab("theurgy");
+        }, () -> {
+            for (var path : TheurgyFixture.tabItems(VersionInfo.MINECRAFT_VERSION))
+                check("filter-tab-" + path, TheurgyFixture.singleEntry(path));
+            capture("filter-tab");
+        }, 12);
+        add("filter-survival", () -> {
+            closeWindows();
+            server(() -> { command("gamemode survival @a"); return null; });
+        }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
     }
 
     private static void editTheurgy(String label, String menuId) {
