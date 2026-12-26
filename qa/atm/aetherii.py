@@ -1,4 +1,4 @@
-"""Aether II guidebook and physical blocks from the ATM11 release."""
+"""Aether II guidebook and physical blocks on the two published SIU targets."""
 from . import pack
 
 
@@ -8,7 +8,17 @@ BLOCKS = {"aetherii-" + key: "aether_ii:" + key for key in (
 )}
 
 
-def stage(game):
+def stage(mc, game):
+    if mc == "1.21.11":
+        pin = {"project": 223796, "file": 7927552, "path": "mods/aether_ii-1.21.11-alpha.2.1-neoforge.jar",
+               "size": 80481379, "sha512":
+               "9b625d6f0657bb331ae51b81c6199449065231c04d58f4a4592f7aa17afb5fa1"
+               "fae2eaac6c78efc4992a203ae9ed99c180ff6df014ea8a8dcb40992bee980bbb"}
+        pack.download(pin, game)
+        return "21.11.42", {"aether_ii": "1.0-alpha.2.1", "nitrogen_internals": "1.2.12",
+                            "cumulus_menus": "2.0.11"}, {"source": "curseforge", "files": [pin]}
+    if mc != "26.1.2":
+        raise ValueError("Unsupported Aether II release " + mc)
     lock = pack.read_lock("atm11")
     pin, = [entry for entry in lock["files"] if entry["project"] == 223796]
     pack.download(pin, game)

@@ -46,6 +46,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             *(f"ftb-{mc}" for mc in ftb.PROFILES), "tanks-26.2", "tanks-26.3",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "cosmetic-1.21.1", "aetherii-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
+            "aetherii-1.21.11",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -133,7 +134,7 @@ def prepare(profile, directory, *, reference=False):
         write(EVIDENCE / "waystones-fixtures.json", {**receipt, "mode": mode})
     elif scenario == "aetherii":
         mc = version
-        runtime, expected, receipt = aetherii.stage(game)
+        runtime, expected, receipt = aetherii.stage(version, game)
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario in PANELS:
         mc = version
