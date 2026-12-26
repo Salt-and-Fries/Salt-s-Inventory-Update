@@ -4357,6 +4357,10 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (MythMachine.INLET.equals(blockId)) {
+                    MythMachine.assemble(level, pos, name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+                    return null;
+                }
                 // Setting the same block state keeps the previous furnace's custom name.
                 if (label.equals("recipe-furnace")) level.removeBlock(pos, false);
                 // Replacing a furnace drops installed augments. Picking one up
@@ -4768,6 +4772,8 @@ public final class InWorldGameplayHarness {
             });
         }, () -> taskDone() && (!label.startsWith("rf-") || McJtyFixture.ready(mc.level, position.get(),
                         (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)))
+                && (!MythMachine.INLET.equals(blockId) || MythMachine.assembled(mc.level, position.get(),
+                        name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name)))
                 && (!blockId.startsWith("botanypots:") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()
                         && mc.player.getOffhandItem().isEmpty())
@@ -5016,6 +5022,7 @@ public final class InWorldGameplayHarness {
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : MythMachine.INLET.equals(blockId) ? HostedInput.hit(mc, pos)
                         : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
                         : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
@@ -5287,8 +5294,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("myths")) {
                 checkNativeCells(label, expectedMenu, "machine");
-                if (expectedMenu.equals("iceandfire:dragon_forge"))
-                    check(label + "-caption", translatedTitle("block.iceandfire.dragonforge_" + label.substring(4) + "_core"));
+                if (expectedMenu.equals("iceandfire:dragon_forge")) {
+                    String element = MythMachine.INLET.equals(blockId) ? "fire" : label.substring(4);
+                    check(label + "-caption", translatedTitle("block.iceandfire.dragonforge_" + element + "_core"));
+                }
                 if (label.equals("iaf-lectern")) MythProbe.verifyChoices();
             }
             if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
@@ -20978,13 +20987,56 @@ public final class InWorldGameplayHarness {
                         && nativeScreen().getClass().getName().endsWith(".bestiary.BestiaryScreen"));
                 capture("iaf-bestiary");
             }, 12);
+            for (var turn : MythMachine.Turn.values()) {
+                add(turn.label, () -> turn.click((net.minecraft.client.gui.screens.Screen) nativeScreen(), VersionInfo.MINECRAFT_VERSION),
+                        () -> turn.opened((net.minecraft.client.gui.screens.Screen) nativeScreen()), () -> {
+                    check(turn.label + "-menu", mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                            && mc.player.containerMenu.getCarried().isEmpty() && sessions().isEmpty());
+                    if (turn == MythMachine.Turn.INTRO || turn == MythMachine.Turn.NEXT) capture(turn.label);
+                }, 8);
+            }
             add("iaf-bestiary-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
                     () -> check("iaf-bestiary-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
                             && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)), 7);
         }
 
+        private static net.minecraft.world.item.Item material(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void forge(String label) {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            for (boolean finish : new boolean[] { false, true }) {
+                String action = finish ? "iaf-forged" : "iaf-firing";
+                add(action, () -> server(() -> {
+                    MythMachine.heat(serverLevel(), origin, material(MythMachine.BLOOD), legacy, finish);
+                    return null;
+                }), () -> taskDone() && (finish ? MythMachine.forged(currentSession().menu(), material(MythMachine.INGOT))
+                        : MythMachine.firing(currentSession().menu(), material(MythMachine.BLOOD), legacy)),
+                        () -> capture(action), 10);
+            }
+            addTankInventory(label);
+            var before = new java.util.concurrent.atomic.AtomicInteger();
+            add(label + "-claim", () -> {
+                before.set(mc.player.getInventory().countItem(material(MythMachine.INGOT)));
+                var point = slotPoint(2);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(2).hasItem()
+                    && mc.player.getInventory().countItem(material(MythMachine.INGOT)) == before.get() + 1 && carried() == 0,
+                    () -> {}, 8);
+            add(label + "-verify", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                            && !serverMenu().getSlot(1).hasItem() && !serverMenu().getSlot(2).hasItem()
+                            && player().getInventory().countItem(material(MythMachine.INGOT)) == before.get() + 1
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         static void controls(String label) {
+            if (label.equals("iaf-inlet")) {
+                forge(label);
+                return;
+            }
             if (label.equals("iaf-lectern")) {
                 var book = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
                 add("iaf-learn", () -> {

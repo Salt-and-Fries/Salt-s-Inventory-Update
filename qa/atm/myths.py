@@ -12,17 +12,20 @@ PROFILES = {
 PREFIX = "com.iafenvoy.iceandfire.screen.gui."
 CORES = {"iaf-" + dragon: "iceandfire:dragonforge_" + dragon + "_core_disabled"
          for dragon in ("fire", "ice", "lightning")}
-BLOCKS = {**CORES, "iaf-lectern": "iceandfire:lectern", "iaf-podium": "iceandfire:podium_oak"}
+FORGES = {**CORES, "iaf-inlet": "iceandfire:dragonforge_fire_input"}
+BLOCKS = {**FORGES, "iaf-lectern": "iceandfire:lectern", "iaf-podium": "iceandfire:podium_oak"}
 ITEMS = {"iaf-bestiary": "iceandfire:bestiary"}
 ROUTES = {
-    **dict.fromkeys(CORES, ("iceandfire:dragon_forge", PREFIX + "DragonForgeScreen", 39)),
+    **dict.fromkeys(FORGES, ("iceandfire:dragon_forge", PREFIX + "DragonForgeScreen", 39)),
     "iaf-lectern": ("iceandfire:iaf_lectern", PREFIX + "LecternScreen", 38),
     "iaf-podium": ("iceandfire:podium", PREFIX + "PodiumScreen", 37),
     "iaf-bestiary": ("iceandfire:bestiary", PREFIX + "bestiary.BestiaryScreen", 0),
 }
-FRAMES = set(ROUTES) | {"iaf-learned"}
+ACTIONS = {"iaf-firing": "iaf-inlet", "iaf-forged": "iaf-inlet", "iaf-intro": "iaf-bestiary", "iaf-next": "iaf-bestiary"}
+FRAMES = set(ROUTES) | set(ACTIONS) | {"iaf-learned"}
 CHECKS = ({label + "-route" for label in ROUTES} | {label + "-server" for label in BLOCKS}
-          | {label + "-caption" for label in CORES} | {f"iaf-page-{row}" for row in range(3)}
+          | {label + "-caption" for label in FORGES}
+          | {"iaf-" + turn + "-menu" for turn in ("intro", "next", "back", "index")} | {f"iaf-page-{row}" for row in range(3)}
           | {label + "-loaded" for label in (*CORES, "iaf-podium")} | {"iaf-funded", "iaf-bestiary-return"})
 
 

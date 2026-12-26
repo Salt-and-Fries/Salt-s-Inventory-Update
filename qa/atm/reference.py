@@ -1278,6 +1278,12 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Unexpected route for {label}: {frame}")
+    if plan["scenario"] == "myths":
+        for label, owner in client.myths.ACTIONS.items():
+            required[label] = required[owner]
+            frame, opened = report["frames"][label], report["frames"][owner]
+            if any(frame[key] != opened[key] for key in ("block", "screen", "menu", "slots")):
+                raise RuntimeError(f"Unexpected Ice and Fire action for {label}: {frame}")
     if plan["scenario"] == "furnaces" and "invtweaks" in expected:
         action = "if-factory-sorted" if plan["minecraft"] == "1.20.1" else "if-factory-stacked"
         for label in ("if-factory", action):

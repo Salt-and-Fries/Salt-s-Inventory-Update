@@ -1,6 +1,6 @@
 # Ice and Fire Community Edition
 
-The [station profiles](../../qa/atm/myths.py) and [mount profiles](../../qa/atm/tamed.py) exercise CE 1.3.3, 2.0-beta.17 and 2.2.3. Each row uses packaged mods with an integrated server. Links identify the original client without SIU and the corresponding desktop captures. These are focused profiles, separate from full-pack launches.
+The [station profiles](../../qa/atm/myths.py) and [mount profiles](../../qa/atm/tamed.py) exercise CE 1.3.3 on 1.20.1, 2.0-beta.15 on 1.21.1 Fabric, 2.0-beta.17 on 1.21.1 NeoForge and 2.2.3 on 26.1.2. Each row uses packaged mods with an integrated server. Links identify the original client without SIU and the corresponding desktop captures. These are focused profiles, separate from full-pack launches.
 
 | Target | Stations original | Stations SIU | Mounts original | Mounts SIU |
 | --- | --- | --- | --- | --- |

@@ -4125,6 +4125,15 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals("iaf-bestiary")) {
+            for (var turn : MythMachine.Turn.values()) {
+                steps.add(new Step(turn.label, () -> turn.click(containerScreen(), plan.minecraft),
+                        () -> turn.opened(containerScreen()), 8, () -> {
+                    require(mc.player.containerMenu.getCarried().isEmpty(), "Carried stack on " + turn.label);
+                    if (turn == MythMachine.Turn.INTRO || turn == MythMachine.Turn.NEXT) capture(turn.label, id);
+                }));
+            }
+        }
         if (name.equals("st-tablet") && plan.minecraft.equals("26.1.2")) {
             stellarApp("st-wiki", "wiki", "stellaris:wiki");
             stellarApp("st-reader", "sd_card_reader", StellarTablet.READER);
@@ -7070,6 +7079,32 @@ final class NativeReference {
                         && fixture.claimed(p, p.containerMenu, Client::item, count[0]), "Lost output from " + label))));
     }
 
+    private void dragonsteel() {
+        boolean legacy = plan.minecraft.equals("1.20.1");
+        for (boolean finish : new boolean[] { false, true }) {
+            String action = finish ? "iaf-forged" : "iaf-firing";
+            steps.add(new Step(action, () -> server(p ->
+                    MythMachine.heat(Client.level(p), origin, Client.item(MythMachine.BLOOD), legacy, finish)),
+                    () -> finish ? MythMachine.forged(mc.player.containerMenu, Client.item(MythMachine.INGOT))
+                            : MythMachine.firing(mc.player.containerMenu, Client.item(MythMachine.BLOOD), legacy),
+                    10, () -> capture(action, MythMachine.INLET)));
+        }
+        var before = new java.util.concurrent.atomic.AtomicInteger();
+        steps.add(new Step("iaf-inlet-claim", () -> {
+            before.set(mc.player.getInventory().countItem(Client.item(MythMachine.INGOT)));
+            var screen = containerScreen();
+            var slot = screen.getMenu().getSlot(2);
+            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                    (int) screenField(screen, "topPos") + slot.y + 8);
+        }, () -> !mc.player.containerMenu.getSlot(2).hasItem() && mc.player.containerMenu.getCarried().isEmpty()
+                && mc.player.getInventory().countItem(Client.item(MythMachine.INGOT)) == before.get() + 1, 8, () -> {}));
+        steps.add(new Step("iaf-inlet-claimed", () -> server(p -> require(!p.containerMenu.getSlot(0).hasItem()
+                        && !p.containerMenu.getSlot(1).hasItem() && !p.containerMenu.getSlot(2).hasItem()
+                        && p.getInventory().countItem(Client.item(MythMachine.INGOT)) == before.get() + 1
+                        && p.containerMenu.getCarried().isEmpty(), "Failed fire dragonsteel claim")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void container(String name, String id) {
         if (name.equals("collector-advanced")) {
             collector(true);
@@ -7305,6 +7340,10 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block, plan.minecraft)) return;
             if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
+            if (MythMachine.INLET.equals(id)) {
+                MythMachine.assemble(Client.level(p), origin, Client::block);
+                return;
+            }
             place(p, id);
             if (OwnedDeviceFixture.storage(name))
                 OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
@@ -7336,7 +7375,8 @@ final class NativeReference {
                 cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
             }
         }),
-                () -> id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
+                () -> MythMachine.INLET.equals(id) ? MythMachine.assembled(mc.level, origin, Client::block)
+                        : id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
                         : id.equals(FurnitureFixture.MAILBOX.block) ? mc.level.getBlockState(WorkshopFixture.mailbox(origin)).is(Client.block(id))
                         : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
                                 && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
@@ -7528,6 +7568,7 @@ final class NativeReference {
             var hit = extreme != null ? extreme.hit(origin)
                     : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : MythMachine.INLET.equals(id) ? HostedInput.hit(mc, origin)
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
@@ -7557,6 +7598,7 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (MythMachine.INLET.equals(id)) dragonsteel();
         if (plan.scenario.equals("adastra")) {
             for (var machine : AstraMachine.values()) {
                 if (!machine.owner.equals(name)) continue;
