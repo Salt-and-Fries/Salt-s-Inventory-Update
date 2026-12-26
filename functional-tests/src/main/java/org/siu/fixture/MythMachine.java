@@ -43,7 +43,7 @@ public final class MythMachine {
     }
 
     /** Supply two pulses through the block's dragon-breath API. The forge resolves and consumes the recipe. */
-    public static void heat(ServerLevel level, BlockPos inlet, Item blood, boolean legacy, boolean finish) {
+    public static void heat(ServerLevel level, BlockPos inlet, Item blood, boolean finish) {
         var core = level.getBlockEntity(inlet.east());
         if (!(core instanceof Container slots)) throw new IllegalStateException("Missing active dragon forge");
         if (!finish) {
@@ -54,8 +54,14 @@ public final class MythMachine {
         try {
             int time = ((Number) core.getClass().getMethod("getMaxCookTime").invoke(core)).intValue();
             if (time != 1000) throw new IllegalStateException("Wrong dragonsteel recipe duration " + time);
-            core.getClass().getMethod("transferPower", legacy ? int.class : double.class)
-                    .invoke(core, finish ? time : time / 2);
+            // CE 2.0-beta.15 still takes integer heat despite exposing the newer menu properties.
+            java.lang.reflect.Method transfer;
+            try {
+                transfer = core.getClass().getMethod("transferPower", int.class);
+            } catch (NoSuchMethodException newer) {
+                transfer = core.getClass().getMethod("transferPower", double.class);
+            }
+            transfer.invoke(core, finish ? time : time / 2);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Dragon forge heat API", failure);
         }

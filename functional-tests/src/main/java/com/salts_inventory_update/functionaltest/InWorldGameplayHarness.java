@@ -21216,7 +21216,7 @@ public final class InWorldGameplayHarness {
             for (boolean finish : new boolean[] { false, true }) {
                 String action = finish ? "iaf-forged" : "iaf-firing";
                 add(action, () -> server(() -> {
-                    MythMachine.heat(serverLevel(), origin, material(MythMachine.BLOOD), legacy, finish);
+                    MythMachine.heat(serverLevel(), origin, material(MythMachine.BLOOD), finish);
                     return null;
                 }), () -> taskDone() && (finish ? MythMachine.forged(currentSession().menu(), material(MythMachine.INGOT))
                         : MythMachine.firing(currentSession().menu(), material(MythMachine.BLOOD), legacy)),

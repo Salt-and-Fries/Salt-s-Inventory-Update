@@ -7163,7 +7163,7 @@ final class NativeReference {
         for (boolean finish : new boolean[] { false, true }) {
             String action = finish ? "iaf-forged" : "iaf-firing";
             steps.add(new Step(action, () -> server(p ->
-                    MythMachine.heat(Client.level(p), origin, Client.item(MythMachine.BLOOD), legacy, finish)),
+                    MythMachine.heat(Client.level(p), origin, Client.item(MythMachine.BLOOD), finish)),
                     () -> finish ? MythMachine.forged(mc.player.containerMenu, Client.item(MythMachine.INGOT))
                             : MythMachine.firing(mc.player.containerMenu, Client.item(MythMachine.BLOOD), legacy),
                     10, () -> capture(action, MythMachine.INLET)));
