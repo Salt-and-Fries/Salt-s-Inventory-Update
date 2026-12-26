@@ -81,7 +81,16 @@ public final class RefinedBurst {
             if (action == Action.DRAIN) return view.isEmpty() && cursor.isEmpty();
             if (view.size() != SIZE) return false;
             var current = grid.getClass().getMethod("getCurrentGridResource").invoke(grid);
-            int index = action == Action.FILL ? 0 : 9;
+            var scrollbar = grid.children().stream()
+                    .filter(widget -> widget.getClass().getSimpleName().equals("ScrollbarWidget"))
+                    .findFirst().orElseThrow();
+            boolean smooth = (boolean) scrollbar.getClass().getMethod("isSmoothScrolling").invoke(scrollbar);
+            double offset = (double) scrollbar.getClass().getMethod("getOffset").invoke(scrollbar);
+            // One smooth notch eases to 30 + 4 pixels on RS 2 and 3. At the center of the
+            // first 18px row the pointer lands on row 3. Discrete scrolling advances one row.
+            double expected = action == Action.FILL ? 0 : smooth ? 34 : 1;
+            if (Math.abs(offset - expected) > .1) return false;
+            int index = action == Action.FILL ? 0 : smooth ? 18 : 9;
             if (view.get(index) != current) return false;
             var item = ((ItemStack) current.getClass().getMethod("getItemStack").invoke(current)).getItem();
             if (action == Action.PAGE) selected = item;
