@@ -15,13 +15,17 @@ from qa.atm import client, forge, ftb, tanks, waystones
 
 class ForgeFixtureTests(unittest.TestCase):
     def test_pack_stations_add_only_the_registered_grid_provider_and_jei(self):
-        for mc in ("1.21.1", "26.1.2"):
+        pack_releases = {
+            "1.21.1": {1757848: 10416081, 238222: 9882346, 1689768: 10413293, 233071: 8697050, 531761: 10032224},
+            "26.1.2": {1757848: 10416066, 238222: 9751901, 1689768: 10459384, 233071: 9423830, 531761: 10032237},
+        }
+        for mc, releases in pack_releases.items():
             with self.subTest(mc=mc), patch.object(client.pack, "download"):
                 runtime, expected, receipt = client.stations.stage(mc, self.directory)
                 self.assertEqual(set(expected), {"justenoughcraftingtables", "craftingtweaks", "balm", "jei", "mezz_config"})
                 self.assertEqual(runtime, client.pack.read_lock(client.stations.PACKS[mc])["neoforge"])
                 self.assertEqual(len(receipt["files"]), 5)
-                self.assertIn(233071, [entry["project"] for entry in receipt["files"]])
+                self.assertEqual({entry["project"]: entry["file"] for entry in receipt["files"]}, releases)
 
     def test_station_ports_use_required_runtime_with_jei_and_config(self):
         for mc, runtime, release in (("1.20.1", "47.4.28", "10416098"), ("26.3", "26.3.0.100", "10416075")):

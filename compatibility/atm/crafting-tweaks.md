@@ -296,3 +296,32 @@ provider modes check the rendered width, the heading and control
 clearance after dragging. The replacement applies only to unnamed
 base crafting terminals. Add-on subclasses and custom names retain
 their own titles.
+
+## Desktop evidence by release
+
+Each linked run includes the workbench, Character, two open tables,
+protected inventory, cursor handling and keyboard and mouse bindings.
+Counts are passed checks followed by captured frames. The four entries
+marked AE2 also exercise the mounted and wireless providers, first at
+the published default and then with the provider explicitly enabled.
+The other eight exercise the same core actions without AE2 installed.
+
+| Minecraft | Crafting Tweaks / Balm | Fabric | Forge or NeoForge |
+| --- | --- | --- | --- |
+| 1.20.1 | 18.2.9 / 7.3.44 | [51897804958](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897804958) 189 / 19 | [51903228440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903228440) 303 / 29, AE2 |
+| 1.21.1 | 21.1.11 / 21.0.68 | [51899562214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899562214) 186 / 19 | [51903864447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903864447) 316 / 29, AE2 |
+| 1.21.11 | 21.11.5 / 21.11.9.1 | [51899566275](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899566275) 186 / 19 | [51899570054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899570054) 186 / 19 |
+| 26.1.2 | 26.1.2.4 / 26.1.2.16 | [51901669043](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901669043) 186 / 19 | [51903868199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903868199) 316 / 29, AE2 |
+| 26.2 | 26.2.0.4 / 26.2.0.10 | [51901655097](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901655097) 186 / 19 | [51901664715](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901664715) 186 / 19 |
+| 26.3 | 26.3.0.2 / 26.3.0.4 | [51897811371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51897811371) 186 / 19 | [51903223816](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903223816) 300 / 29, AE2 |
+
+On 1.21.11, the Fabric `table-hotkeys` and NeoForge `table-buttons`
+frames show the same grid bounds and book control, with the three
+buttons present only in button mode. The NeoForge 26.2
+`table-transfer-all` frame shows the 3 + 7 split, four protected
+bricks left in Inventory and the second table focused.
+
+The Forge and NeoForge endpoints exercised the earlier terminal title
+code. The stricter title and control bounds checks ran on the two pack
+releases. These focused runs predate [station integration](crafting-stations.md).
+That provider uses the publisher's own widgets and has separate evidence.

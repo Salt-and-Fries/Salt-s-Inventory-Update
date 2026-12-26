@@ -891,6 +891,29 @@ Each run records its own tested revision. A passed case applies to that configur
   failures. On `862c85e1` the [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225293626) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225298728)
   checks passed, 39 checks and four captures each. The server keeps strict
   item identity when the client replaces its stack during synchronization.
+- Forge 1.20.1 Mahou Tsukai 1.34.81 revealed a separate scroll problem.
+  [The first desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903406218)
+  failed to pick up dirt while a fresh spell scroll occupied the neighboring cell.
+  [The control](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905133296)
+  picked up all three dirt, rejected them at the first spell socket, returned
+  them and placed the scroll in the third socket.
+  [The desktop trace](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905129040)
+  showed pickup reaching the correct unlocked cell and the server repeatedly
+  sending the untouched scroll and cursor. A fresh scroll has no caster name.
+  The publisher omits that key when writing the Forge capability but reads
+  an absent key as an empty string, so a copy differs from its source.
+  [The 1.20.1 Forge hook](../versions/1.20.1/forge/src/main/java/com/salts_inventory_update/compat/mahou/mixin/ScrollMahouStorageMixin.java)
+  preserves a missing name during deserialization. An explicitly empty string
+  remains empty and an existing name survives the copy. No desktop revision
+  or ownership check changes.
+  [The rerun on 21d936e14](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906666649)
+  passed 55 checks and captured six frames. Client and server both checked
+  all three names and compared the actual inventory stack to its copy. The
+  scroll occupies the rightmost socket and all three dirt remain in the first
+  player cell, as in the control. Reopening preserved the scroll. Replacing
+  the offhand code released its session. The same Forge revision
+  [without Mahou](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906670374)
+  passed 60 checks and captured 11 frames using Fuel Goes Here.
 - Construction Sticks with Refined Storage use the release-specific bind
   gesture. The [older original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227656373) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227661342) use
   crouch on a controller. The [later original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226092072) and

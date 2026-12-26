@@ -435,6 +435,24 @@ rail, 9-column catalog and liquid count match the publisher screen.
 The detached inventory is below the taller storage panel. The desktop
 suite passed 770 checks and recorded 128 frames across the add-ons.
 
+The same mixed exchange ran on these additional NeoForge releases.
+The original fixtures used `77df2d024` and the desktops used `51b59c95d`.
+Counts cover each desktop add-on profile. Six frames per run cover the
+1k and 256k Omni menus and the four changes to their contents.
+
+| Minecraft | Original | Desktop | Checks | Frames |
+| --- | --- | --- | ---: | ---: |
+| 1.21.1 | [51905372698](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905372698) | [51906030711](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906030711) | 881 | 152 |
+| 26.2 | [51905380811](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905380811) | [51906034000](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906034000) | 112 | 27 |
+| 26.3 | [51905388611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905388611) | [51906037996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906037996) | 112 | 27 |
+
+On 1.21.1 and 26.2 the empty bucket and the water count are visible together in
+`ae2-omni-drain`. On 26.3 the filled bucket and the remaining stack of
+17 iron match in `ae2-omni-fill`. All three desktops keep the five left
+controls and six upgrade sockets clear of the search bar and inventory.
+These two capacities exercise the shared portable menu. Intermediate
+sizes and other fluid types were not separately tested.
+
 The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189651740)
 at `6985d490` timed out on opening the portable cell after 34 other
 frames. The screen stayed null, so this run supplies no native Forge cell
@@ -458,6 +476,13 @@ server. Both exceed the Omni manifest minima of Forge 47.1.3 and AE2
 15.0.10. The publisher's `AEUniversalCellHandler.getCellInventory`
 returns null outside the logical server while AE2's
 `PortableCellMenuHost` constructor requires a non-null result.
+
+The [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51906027443)
+at `51b59c95d` passed 722 checks with 127 frames, including the 1k iron
+exchange and the 256k water round trip. The legacy portable screen has
+separate left buttons and a framed six-slot rail. The filled bucket,
+17 ingots and detached player inventory are visible together. The
+upstream opening failure still prevents a stock Forge visual comparison.
 
 ### Expanded AE naming and Forge teardown
 
