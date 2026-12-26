@@ -151,6 +151,27 @@ public final class AmendmentsFixture {
         return net.minecraft.ChatFormatting.BLACK + text;
     }
 
+    private static boolean legacySaved(ItemStack book, String author, boolean signed) throws ReflectiveOperationException {
+        var tag = ItemStack.class.getMethod("getTag").invoke(book);
+        if (tag == null) throw new IllegalStateException("Missing legacy lectern pages");
+        var pages = (List<?>) tag.getClass().getMethod("getList", String.class, int.class).invoke(tag, "pages", 8);
+        var string = pages.getClass().getMethod("getString", int.class);
+        var parse = signed ? Class.forName("net.minecraft.network.chat.Component$Serializer")
+                .getMethod("fromJson", String.class) : null;
+        var text = new java.util.ArrayList<String>();
+        for (int index = 0; index < pages.size(); index++) {
+            String encoded = (String) string.invoke(pages, index);
+            text.add(signed ? ((Component) parse.invoke(null, encoded)).getString() : encoded);
+        }
+        if (!text.equals(List.of(ink(TEXT), ink(SECOND))))
+            throw new IllegalStateException("Unexpected legacy lectern pages " + text);
+        var get = tag.getClass().getMethod("getString", String.class);
+        if (!(signed ? TITLE : "").equals(get.invoke(tag, "title"))
+                || !(signed ? author : "").equals(get.invoke(tag, "author")))
+            throw new IllegalStateException("Incorrect legacy title or author");
+        return true;
+    }
+
     public static boolean saved(ServerPlayer player, ServerLevel level, BlockPos origin, String version, boolean signed) {
         var book = ((LecternBlockEntity) level.getBlockEntity(origin)).getBook();
         if (!book.is(signed ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK) || book.getCount() != 1
@@ -162,11 +183,7 @@ public final class AmendmentsFixture {
         }
         try {
             String author = player.getName().getString();
-            if (version.equals("1.20.1")) {
-                String data = String.valueOf(ItemStack.class.getMethod("getTag").invoke(book));
-                return data.contains(TEXT) && data.indexOf(SECOND) > data.indexOf(TEXT)
-                        && (signed ? data.contains(TITLE) && data.contains(author) : !data.contains(TITLE));
-            }
+            if (version.equals("1.20.1")) return legacySaved(book, author, signed);
             var data = component(book, signed ? "WRITTEN_BOOK_CONTENT" : "WRITABLE_BOOK_CONTENT");
             Object other = component(book, signed ? "WRITABLE_BOOK_CONTENT" : "WRITTEN_BOOK_CONTENT");
             if (data == null || other != null)
