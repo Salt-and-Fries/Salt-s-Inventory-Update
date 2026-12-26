@@ -9677,9 +9677,14 @@ final class NativeReference {
         };
         steps.add(new Step("decoration-picker", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 5,
                 () -> capture("decoration-picker", source)));
-        steps.add(new Step("decoration-picker-escape", () -> Client.escape(containerScreen()),
-                () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) == -1,
-                4, () -> {}));
+        // In the original 26.3 Storage 1.5.147.2288, Escape closes the whole table (GLFW 256 vs SDL 41).
+        // Exercise its red Cancel button. The SIU probe must dismiss the picker with the real Escape key.
+        boolean cancelButton = plan.minecraft.equals("26.3");
+        steps.add(new Step(cancelButton ? "decoration-picker-cancel" : "decoration-picker-escape", () -> {
+            if (cancelButton) Client.click(containerScreen(), 149, 145);
+            else Client.escape(containerScreen());
+        }, () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) == -1
+                && DecorationFixture.storage(mc.player.containerMenu).getItem().is(decorationBarrel()), 4, () -> {}));
         steps.add(new Step("decoration-open-tint", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 4, () -> {}));
         // The 114 × 84 picker is centered on the original 250 × 226 screen.
         steps.add(new Step("decoration-tint", () -> {

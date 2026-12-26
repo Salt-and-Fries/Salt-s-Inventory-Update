@@ -30601,7 +30601,10 @@ public final class InWorldGameplayHarness {
     }
     private static int left(){try{return ((Number)field(ClassFor("com.mojang.blaze3d.platform.InputConstants"),"MOUSE_BUTTON_LEFT")).intValue();}catch(Throwable ignored){return 0;}}
     private static int right(){try{return ((Number)field(ClassFor("com.mojang.blaze3d.platform.InputConstants"),"MOUSE_BUTTON_RIGHT")).intValue();}catch(Throwable ignored){return 1;}}
-    private static void pressEscape(){try{call(screen(),"keyPressed",256,0,0);}catch(IllegalArgumentException modern){call(screen(),"keyPressed",construct(ClassFor("net.minecraft.client.input.KeyEvent"),256,0,0));}}
+    private static void pressEscape() {
+        CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+    }
     private static void assertContainer(String name,int index,int count,int cursor){
         var future=server(()->{
             var container=(Container)serverLevel().getBlockEntity(origin);
