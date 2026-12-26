@@ -5150,6 +5150,7 @@ public final class InWorldGameplayHarness {
                 capture(label + "-player");
             }, 7);
             workstation(label);
+            if (HostFixture.gift(label)) packGift(label, position);
             if (label.equals("host-supp-cannon")) add("cannon-power", () ->
                     clickProjected(new DesktopWindowBounds(23, 37, 1, 1), -1),
                     () -> number(field(field(field(activeWindow, "apiState"), "screen"), "powerSelector"), "power") == 3,
@@ -26515,6 +26516,29 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mason-paid-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
+    private static void packGift(String label, java.util.function.Supplier<BlockPos> position) {
+        boolean trapped = label.equals(HostFixture.TRAPPED);
+        add(label + "-repick", () -> pickPlayer(HostFixture.TRANSFER_SLOT), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-refill", () -> clickSlot(0, left()), () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations()
+                && currentSession().menu().getSlot(0).getItem().is(Items.DIRT), () -> {}, 6);
+        if (!trapped) add("gift-note", () -> {
+            clickProjected(new DesktopWindowBounds(75, 39, 1, 1), -1);
+            CreativeInput.type(screen(), HostFixture.NOTE, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+        }, () -> HostFixture.NOTE.equals(call(field(field(field(activeWindow, "apiState"), "screen"),
+                "descriptionBox"), "getText")), () -> capture("gift-note"), 6);
+        add(label + "-seal", () -> {
+            var button = new DesktopWindowBounds(trapped ? 104 : 24, trapped ? 43 : 56, 1, 1);
+            var point = projectedPoint(button, -1);
+            var owner = screen();
+            mouseOn(owner, "mouseClicked", point[0], point[1], left(), 0, 0);
+            if (owner == screen()) mouseOn(owner, "mouseReleased", point[0], point[1], left(), 0, 0);
+        }, () -> sessions().isEmpty(), () -> {}, 7);
+        add(label + "-verify", () -> server(() -> HostFixture.packedGift(serverLevel(), position.get(), player(), trapped)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-packed-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
     private static void workstation(String label) {
         if (label.equals("host-supp-pulley_block") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
             add("supp-slot-icons", () -> {
@@ -26530,7 +26554,7 @@ public final class InWorldGameplayHarness {
         }
         switch (label) {
             case Workbenches.SAW -> sawmill();
-            case "host-supp-safe", "host-supp-sack", "host-supp-present", "host-supp-trapped_present" ->
+            case "host-supp-safe", "host-supp-sack", HostFixture.PRESENT, HostFixture.TRAPPED ->
                     transferMaterial(label, 0, Items.DIRT);
             case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);
             // Supplementaries 4.0.4 can delegate rope to Farmer's Delight via #c:ropes.
@@ -26709,7 +26733,7 @@ public final class InWorldGameplayHarness {
     private static void transferMaterial(String label, int slot, net.minecraft.world.item.Item item) {
         boolean eject = label.equals("host-loader");
         boolean reject = label.equals("host-mill");
-        var source = 20;
+        var source = HostFixture.TRANSFER_SLOT;
         var destination = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
         add(label + "-supply", () -> server(() -> {
             if (eject) {

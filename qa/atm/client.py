@@ -1150,7 +1150,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update((notice + "-placed-server", notice + "-claimed-server"))
             if actions:
                 frames.update(("red-merchant", "red-merchant-pay", "cannon-power"))
-                required.add("cannon-saved")
+                frames.add("gift-note")
+                required.update(("cannon-saved", "host-supp-present-packed-server", "host-supp-trapped_present-packed-server"))
                 if mc == "26.1.2":
                     required.add("supp-slot-icons")
                 required.update("red-merchant-" + key for key in (

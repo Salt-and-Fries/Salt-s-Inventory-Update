@@ -124,6 +124,33 @@ public enum HostFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static final String PRESENT = "host-supp-present";
+    public static final String TRAPPED = "host-supp-trapped_present";
+    public static final int TRANSFER_SLOT = 20;
+    public static final String NOTE = "gift";
+
+    public static boolean gift(String label) {
+        return PRESENT.equals(label) || TRAPPED.equals(label);
+    }
+
+    public static boolean packedGift(Level level, BlockPos origin, ServerPlayer player, boolean trapped) {
+        var tile = level.getBlockEntity(origin);
+        if (!(tile instanceof net.minecraft.world.Container inventory)
+                || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                || !player.getInventory().getItem(TRANSFER_SLOT).isEmpty()) return false;
+        var gift = inventory.getItem(0);
+        if (!gift.is(net.minecraft.world.item.Items.DIRT) || gift.getCount() != 1) return false;
+        try {
+            var type = tile.getClass();
+            if (trapped) return (boolean) type.getMethod("isPrimed").invoke(tile);
+            return (boolean) type.getMethod("isPacked").invoke(tile)
+                    && NOTE.equals(type.getMethod("getDescription").invoke(tile))
+                    && player.getName().getString().equals(type.getMethod("getSender").invoke(tile));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect packed present", failure);
+        }
+    }
+
     public static int cannonPower(Level level, BlockPos origin) {
         var cannon = level.getBlockEntity(origin);
         try {

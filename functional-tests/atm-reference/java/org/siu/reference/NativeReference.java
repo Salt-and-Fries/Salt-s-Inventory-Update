@@ -6234,6 +6234,28 @@ final class NativeReference {
                 "Sawmill payment does not match the selected recipe")), () -> pending.isDone(), 4, () -> {}));
     }
 
+    private void packGift(String name, String id) {
+        boolean trapped = name.equals(HostFixture.TRAPPED);
+        steps.add(new Step(name + "-supply", () -> server(p -> {
+            p.getInventory().setItem(HostFixture.TRANSFER_SLOT, new ItemStack(Items.DIRT));
+            p.containerMenu.broadcastFullState();
+        }), () -> playerSource(HostFixture.TRANSFER_SLOT).getItem().is(Items.DIRT), 6, () -> {}));
+        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(HostFixture.TRANSFER_SLOT)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIRT), 6, () -> {}));
+        steps.add(new Step(name + "-place", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIRT),
+                6, () -> capture(name + "-action", id)));
+        if (!trapped) steps.add(new Step("gift-note", () -> {
+            Client.click(containerScreen(), 75, 39);
+            CreativeInput.type(containerScreen(), HostFixture.NOTE, CreativeInput.classic(plan.minecraft));
+        }, () -> true, 6, () -> capture("gift-note", id)));
+        // The native seal button closes the menu. Escape would discard this transaction.
+        close(name, true, () -> Client.click(containerScreen(), trapped ? 104 : 24, trapped ? 43 : 56));
+        steps.add(new Step(name + "-verify", () -> server(p -> require(
+                HostFixture.packedGift(Client.level(p), origin, p, trapped), "Incorrect server gift " + name)),
+                () -> pending.isDone(), 5, () -> {}));
+    }
+
     private void workstationProduct(HostFixture fixture, String id) {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
@@ -7623,6 +7645,7 @@ final class NativeReference {
                 () -> capture("cc-printer-printing", id)));
         }
         if (name.equals("if-netherite")) ironFactory(id);
+        else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
         if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-verify", () -> server(p ->
                 require(HostFixture.cannonPower(Client.level(p), origin) == 3, "Cannon did not persist power level 3")),
@@ -8998,10 +9021,14 @@ final class NativeReference {
     }
 
     private void close(String name, boolean block) {
+        close(name, block, () -> containerScreen().onClose());
+    }
+
+    private void close(String name, boolean block, Runnable action) {
         // Client close is optimistic. Observe the integrated server processing
         // the close packet before counting stable ticks or accepting the result.
         var acknowledged = new java.util.concurrent.atomic.AtomicBoolean();
-        steps.add(new Step("close-" + name, () -> containerScreen().onClose(), () -> {
+        steps.add(new Step("close-" + name, action, () -> {
                     if (Client.screen(mc) != null || mc.player.containerMenu != mc.player.inventoryMenu) return false;
                     if (acknowledged.get()) return true;
                     server(p -> acknowledged.set(p.containerMenu == p.inventoryMenu));

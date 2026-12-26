@@ -141,7 +141,7 @@ recipe('own-ae-part-cell-dock',rect=[79,36,98,55],minimum=92,gear=True,note='Com
 recipe('own-ae-part-requester-terminal',rect=[7,17,189,78],search=[103,4,182,14],note='Keep search, the requester list and full scrollbar. The empty-list message is inside the same viewport used by populated results.')
 recipe('own-supp-red-merchant',custom='merchant',note='Keep every offer in a full-height attached list. The compact trade body retains its warning, payment/result slots and offer labels.')
 recipe('own-supp-cannon',rect=[7,7,169,73],note='Keep the full charge gauge, powder/projectile path and aiming/control card. No right-side buttons are clipped.')
-recipe('own-supp-present',rect=[11,15,161,71],note='Keep the whole recipient note, item slot and seal/control; move the gift title to the header.')
+recipe('own-supp-present',chunks=[([11,10,40,71],[0,0]),([40,15,161,71],[29,5])],size=(150,61),note='Keep the bow, item slot, recipient note and seal control. Move the gift title to the header.')
 recipe('own-supp-trapped-present',rect=[56,25,116,57],note='Keep the complete ribbon above the gift socket and the spring control, with a small consistent frame margin.')
 recipe('pr-botania-bauble-box',rect=[7,7,169,80],note='Keep the entire player preview and trinket-case grid. The preview has its own viewport and cannot render over the slots.')
 recipe('ad-astra-giselle-addon-automation-nasa-workbench',rect=[8,19,166,130],bg=(71,69,78),note='Preserve the complete rocket-shaped ingredient graph, result and power gauge. A native auxiliary/upgrade rail attaches only when it is visible.',native_rail=True)
