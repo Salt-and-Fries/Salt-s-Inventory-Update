@@ -16,6 +16,7 @@ COOKING_ENUMS = {
 }
 FEATURES = {
     "backpack": ("sophisticated-core", "sophisticated-backpacks"),
+    "stash": ("sophisticated-core", "sophisticated-backpacks"),
     "decoration": ("sophisticated-core", "sophisticated-storage"),
 }
 # This dependency is listed by project ID without a release in the coverage lock.

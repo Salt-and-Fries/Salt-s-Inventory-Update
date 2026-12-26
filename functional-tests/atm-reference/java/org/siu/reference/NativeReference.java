@@ -9376,9 +9376,9 @@ final class NativeReference {
                     == mc.player.containerMenu.getSlot(index);
         }
 
-        private void stashClick(int index, int button) {
-            var slot = mc.player.inventoryMenu.getSlot(index);
-            Client.click(containerScreen(), slot.x + 8, slot.y + 8, button);
+        private void stashDeposit(Slot slot) {
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8,
+                    com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         }
 
         private void hoverStashTarget() {
@@ -9394,20 +9394,20 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
             for (int index : new int[]{10, 11}) {
                 String label = index == 10 ? "stash-space" : "stash-match";
-                steps.add(new Step(label + "-pickup", () -> stashClick(index, 0),
+                steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(index)),
                         () -> mc.player.inventoryMenu.getCarried().is(Items.STONE), 8, () -> {}));
                 if (index == 10) stashMarker(label, item);
                 String hover = index == 10 ? "stash-hint" : "stash-preview";
                 steps.add(new Step(hover, this::hoverStashTarget, () -> hovering(9), 14, () -> capture(hover, item)));
                 if (index == 11) stashMarker(label, item);
-                steps.add(new Step(label + "-deposit", () -> stashClick(9, 1),
+                steps.add(new Step(label + "-deposit", () -> stashDeposit(mc.player.inventoryMenu.getSlot(9)),
                         () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
             }
-            steps.add(new Step("stash-reverse", () -> stashClick(9, 0),
+            steps.add(new Step("stash-reverse", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
                     () -> mc.player.inventoryMenu.getCarried().is(Client.item(item)), 8, () -> capture("stash-reverse", item)));
-            steps.add(new Step("stash-reverse-deposit", () -> stashClick(12, 1),
+            steps.add(new Step("stash-reverse-deposit", () -> stashDeposit(mc.player.inventoryMenu.getSlot(12)),
                     () -> mc.player.inventoryMenu.getCarried().is(Client.item(item)) && !mc.player.inventoryMenu.getSlot(12).hasItem(), 8, () -> {}));
-            steps.add(new Step("stash-reverse-return", () -> stashClick(9, 0),
+            steps.add(new Step("stash-reverse-return", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
                     () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
             stashContents("stash", item, 7);
         }
@@ -9421,7 +9421,8 @@ final class NativeReference {
 
         private void stashContents(String label, String item, int dirt) {
             steps.add(new Step(label + "-target", this::hoverStashTarget, () -> hovering(9), 6, () -> {}));
-            steps.add(new Step(label + "-contents", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, false),
+            steps.add(new Step(label + "-contents", () -> MountedStorageFixture.openBackpackNative(
+                    containerScreen(), plan.minecraft, false, loaded.containsKey("fabricloader")),
                     () -> showing("BackpackContainer") && MountedStorageFixture.stashedContents(mc.player.containerMenu, dirt),
                     10, () -> capture(label + "-contents", item)));
             steps.add(new Step(label + "-server-contents", () -> server(p -> require(MountedStorageFixture.stashedContents(p.containerMenu, dirt),
@@ -9433,10 +9434,8 @@ final class NativeReference {
             steps.add(new Step("stash-chest-pickup", () -> tankInput(9),
                     () -> mc.player.containerMenu.getCarried().is(Client.item("sophisticatedbackpacks:backpack"))
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 32, 8, () -> capture("stash-chest-marker", id)));
-            steps.add(new Step("stash-chest-deposit", () -> {
-                var slot = mc.player.containerMenu.getSlot(0);
-                Client.click(containerScreen(), slot.x + 8, slot.y + 8, 1);
-            }, () -> !mc.player.containerMenu.getSlot(0).hasItem()
+            steps.add(new Step("stash-chest-deposit", () -> stashDeposit(mc.player.containerMenu.getSlot(0)),
+                    () -> !mc.player.containerMenu.getSlot(0).hasItem()
                     && mc.player.containerMenu.getCarried().is(Client.item("sophisticatedbackpacks:backpack")), 8, () -> {}));
             steps.add(new Step("stash-chest-return", () -> tankInput(9),
                     () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).hasItem(), 8, () -> {}));

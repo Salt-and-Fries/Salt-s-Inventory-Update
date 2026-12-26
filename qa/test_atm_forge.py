@@ -326,6 +326,8 @@ class ForgeFixtureTests(unittest.TestCase):
     def test_backpack_shortcuts_do_not_rely_on_storage_or_create(self):
         for version in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"):
             with self.subTest(version=version), patch.object(client.pack, "download"):
+                self.assertIn("stash-" + version, client.PROFILES)
+                self.assertIn("stash-" + version, reference.PROFILES)
                 _, mods, receipt = tanks.stage(version, self.directory, portable=True)
                 self.assertEqual(set(mods), {"sophisticatedcore", "sophisticatedbackpacks"})
                 self.assertEqual(len(receipt["files"]), 2)
