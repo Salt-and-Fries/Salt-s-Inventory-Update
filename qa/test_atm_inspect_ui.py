@@ -56,6 +56,15 @@ class ArchiveInspectionTest(unittest.TestCase):
         self.assertEqual(len(hits["pages"]), 2)
         self.assertEqual(set(hits), {"command", "template", "art", "advancement", "pages", "blueprint", "recipes"})
 
+    def test_damaged_structure_is_reported_without_losing_later_evidence(self):
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("data/mod/structure/unreadable.nbt", gzip.compress(b"truncated")[:-8])
+            archive.writestr("data/mod/structure/tower.nbt", gzip.compress(b"minecraft:barrel"))
+        result = inspect_ui.inspect(stream.getvalue())
+        self.assertEqual(list(result["damaged"]), ["data/mod/structure/unreadable.nbt"])
+        self.assertEqual(result["hits"]["template"], {"data/mod/structure/tower.nbt": "barrel"})
+
     def test_includes_pack_and_listed_releases(self):
         sources = inspect_ui.requests()
         rows = [row for row in sources.values() if row["pin"]["project"] == "accelerated-decay"]

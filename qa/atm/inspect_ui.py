@@ -54,10 +54,10 @@ TEMPLATE = re.compile(rb"\bminecraft:(barrel|(?:trapped_|ender_)?chest|(?:[a-z_]
                       rb"crafter|crafting_table|cartography_table|stonecutter|smithing_table|grindstone|loom|"
                       rb"(?:damaged_|chipped_)?anvil|enchanting_table|beacon|jukebox|decorated_pot|"
                       rb"command_block|structure_block|[a-z_]+_sign)\b")
-MAX_TEMPLATE = 8 << 20
+MAX_TEMPLATE = 64 << 20
 
 
-def inspect_data(jar, item, kind, hits):
+def inspect_data(jar, item, kind, hits, damaged):
     name = item.filename
     if kind in ("dialog", "dialogs", "patchouli_books", "guidebooks"):
         hits.setdefault("pages", {})[name] = kind
@@ -76,8 +76,14 @@ def inspect_data(jar, item, kind, hits):
     elif name.endswith(".nbt") and kind in ("structure", "structures"):
         body = jar.read(item)
         if body.startswith(b"\x1f\x8b"):
-            with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
-                body = stream.read(MAX_TEMPLATE + 1)
+            # Preserve the rest of the archive when a publisher template is
+            # truncated. A partial result still fails the aggregate audit.
+            try:
+                with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                    body = stream.read(MAX_TEMPLATE + 1)
+            except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+                damaged[name] = str(exc)[:160]
+                return
         if len(body) > MAX_TEMPLATE:
             raise ValueError("Structure exceeds inspection budget")
         # Palette strings are leads only. A template may be unused, or a
@@ -93,6 +99,7 @@ def inspect(data):
     hits = {}
     counts = dict(classes=0, assets=0)
     nested = []
+    damaged = {}
     with ZipFile(io.BytesIO(data)) as jar:
         if sum(f.file_size for f in jar.infolist()) > 500 << 20:
             raise ValueError("Uncompressed archive exceeds inspection budget")
@@ -110,7 +117,7 @@ def inspect(data):
                     if match:
                         hits.setdefault(tag, {})[name] = match[0].decode("ascii")
             elif match := DATA.search(name):
-                inspect_data(jar, item, match[1], hits)
+                inspect_data(jar, item, match[1], hits, damaged)
             elif "blueprints/" in name and name.endswith(".blueprint"):
                 hits.setdefault("blueprint", {})[name] = "preview"
             elif ASSET.search(name):
@@ -121,7 +128,8 @@ def inspect(data):
                     hits.setdefault("art", {})[name] = "asset"
                 if "/lang/" in name and name.endswith((".json", ".lang")) and TRANSLATION.search(jar.read(item)):
                     hits.setdefault("text", {})[name] = "translation"
-    return dict(**counts, nested=sorted(nested), hits=hits, size=len(data), sha512=hashlib.sha512(data).hexdigest())
+    return dict(**counts, nested=sorted(nested), hits=hits, damaged=damaged,
+                size=len(data), sha512=hashlib.sha512(data).hexdigest())
 
 
 def requests():
@@ -212,11 +220,17 @@ def main():
     (folder / "inspection.json").write_text(json.dumps(dict(sha=os.environ["GITHUB_SHA"], releases=results),
                                                          indent=2) + "\n", encoding="utf8")
     missing = [url for url, result in results.items() if "error" in result]
+    damaged = [result for result in results.values() if result.get("damaged")]
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as report:
         print(f"Scanned {len(results)-len(missing)} of {len(results)} publisher files. "
               "This is static inspection. No gameplay was exercised.", file=report)
-    if missing:
-        raise RuntimeError(f"Incomplete inspection for {len(missing)} files. See inspection.json.")
+        if damaged:
+            print("\n|Publisher project|Targets|Unreadable templates|\n|---|---|---|", file=report)
+            for result in damaged:
+                print(f"|{result['project']}|{', '.join(result['targets'])}|{len(result['damaged'])}|", file=report)
+    if missing or damaged:
+        raise RuntimeError(f"{len(missing)} unreadable releases and {len(damaged)} with damaged structures. "
+                           "See inspection.json for archive and member details.")
 
 
 if __name__ == "__main__":
