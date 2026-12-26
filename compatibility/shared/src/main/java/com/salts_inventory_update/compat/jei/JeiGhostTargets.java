@@ -26,9 +26,21 @@ final class JeiGhostTargets<T> implements Drag {
         this.ingredient = ingredient;
     }
 
+    // Classic Pipes builds no targets in preview mode. These three providers
+    // only construct rectangles and callbacks on start. They have no drag
+    // state, and send a filter edit only from the accepted target.
+    private static boolean startOnly(IGhostIngredientHandler<?> handler) {
+        return switch (handler.getClass().getName()) {
+            case "jagm.classicpipes.compat.FabricJEIPlugin$2",
+                 "jagm.classicpipes.compat.ForgeJEIPlugin$2",
+                 "jagm.classicpipes.compat.NeoForgeJEIPlugin$2" -> true;
+            default -> false;
+        };
+    }
+
     static boolean offers(IJeiRuntime runtime, AbstractContainerScreen<?> owner, ITypedIngredient<?> ingredient) {
         for (var handler : runtime.getScreenHelper().<AbstractContainerScreen<?>>getGhostIngredientHandlers(owner)) {
-            if (!handler.getTargetsTyped(owner, ingredient, false).isEmpty()) return true;
+            if (!handler.getTargetsTyped(owner, ingredient, startOnly(handler)).isEmpty()) return true;
         }
         return false;
     }
@@ -38,7 +50,7 @@ final class JeiGhostTargets<T> implements Drag {
         boolean ready = false;
         try {
             for (var handler : runtime.getScreenHelper().<AbstractContainerScreen<?>>getGhostIngredientHandlers(owner)) {
-                if (handler.getTargetsTyped(owner, ingredient, false).isEmpty()) continue;
+                if (!startOnly(handler) && handler.getTargetsTyped(owner, ingredient, false).isEmpty()) continue;
                 drag.active.add(handler);
                 for (var target : handler.getTargetsTyped(owner, ingredient, true))
                     drag.areas.add(area(handler, target));
@@ -63,7 +75,7 @@ final class JeiGhostTargets<T> implements Drag {
         if (!areas.contains(destination)) return;
         // Dynamic screens can replace slots between press and release.
         for (var handler : active) {
-            for (var target : handler.getTargetsTyped(owner, ingredient, false)) {
+            for (var target : handler.getTargetsTyped(owner, ingredient, startOnly(handler))) {
                 if (!destination.equals(area(handler, target))) continue;
                 T copy = runtime.getIngredientManager().getIngredientHelper(ingredient.getType())
                         .copyIngredient(ingredient.getIngredient());
