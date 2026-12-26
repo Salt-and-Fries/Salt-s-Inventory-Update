@@ -1,8 +1,6 @@
 package com.salts_inventory_update.compat.ae2.server;
 
 import java.util.UUID;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -38,24 +36,12 @@ public final class AE2ServerIntegration {
     public static final net.minecraft.resources.Identifier CPU_STATE_CHANNEL = net.minecraft.resources.Identifier
             .parse("ae2:desktop_cpu_status");
 
-    // One identity for every view of the same live portable item. Charge and
-    // contained resources may change in place; replacing the source ends its lock.
-    private static final Map<net.minecraft.world.item.ItemStack, String> ITEM_SOURCE_IDS = new WeakHashMap<>();
-
     private static DesktopItemSources.Source itemSource(net.minecraft.world.entity.player.Player player,
                                                        AbstractContainerMenu menu) {
         if (!(menu instanceof AEBaseMenu ae)
                 || !(ae.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)
                 || host.getPlayer() != player) return null;
-        Integer slot = host.getPlayerInventorySlot();
-        if (slot == null || slot < 0 || slot >= player.getInventory().getContainerSize()) return null;
-        var source = host.getItemStack();
-        if (source.isEmpty() || player.getInventory().getItem(slot) != source) return null;
-        String identity;
-        synchronized (ITEM_SOURCE_IDS) {
-            identity = ITEM_SOURCE_IDS.computeIfAbsent(source, ignored -> UUID.randomUUID().toString());
-        }
-        return new DesktopItemSources.Source(slot, identity, source, current -> current == source);
+        return PortableItemSource.resolve(player, host.getPlayerInventorySlot(), host.getItemStack());
     }
 
     private static final class ToolboxState {

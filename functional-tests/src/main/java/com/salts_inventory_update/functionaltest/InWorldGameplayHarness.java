@@ -7865,13 +7865,40 @@ public final class InWorldGameplayHarness {
                         check("ae2-radio-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                     }, 8);
             AdvancedAeProbe.wirelessStock(false);
+            var legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            add("ae2-radio-source", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-radio-source-held", Boolean.TRUE.equals(task.join())
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
+            addTankInventory("ae2-radio-terminal");
+            add("ae2-radio-pick", () -> {
+                int slot = hudSelected(mc.player.getInventory());
+                if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + slot);
+                else clickHud(slot);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> check("ae2-radio-protected", carried() == 0
+                            && mc.player.getMainHandItem().is(item(AeCardFixture.ITEM))), 5);
             add("ae2-radio-disconnect", () -> server(() -> {
                 AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin);
                 return null;
-            }), () -> taskDone() && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()
-                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
-                    () -> check("ae2-radio-released", carried() == 0), 7);
-            add("ae2-radio-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
+            }), () -> taskDone() && (legacy ? sessions().isEmpty()
+                    : sessions().size() == 1 && AeNetworkFixture.offline(currentSession().menu())), () -> {}, 10);
+            if (!legacy) {
+                add("ae2-radio-offline", () -> AdvancedAeProbe.aeSlotClick(AdvancedAeProbe.wirelessCell()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                                && AeNetworkFixture.offline(currentSession().menu()),
+                        () -> capture("ae2-radio-offline"), 5);
+                add("ae2-radio-offline-server", () -> server(() -> AeNetworkFixture.offline(serverMenu())
+                        && player().inventoryMenu.getCarried().isEmpty()
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK)),
+                        InWorldGameplayHarness::taskDone, () -> check("ae2-radio-offline-authority", Boolean.TRUE.equals(task.join())
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
+            }
+            add("ae2-radio-cleanup", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> check("ae2-radio-released", mc.player.containerMenu.getCarried().isEmpty()
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
             add("ae2-radio-return", () -> server(() -> {
                 if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         || !AeNetworkFixture.returnHome(mc.getSingleplayerServer(), player(), origin, item(AeCardFixture.ITEM)))

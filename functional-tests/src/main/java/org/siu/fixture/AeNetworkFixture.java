@@ -42,6 +42,18 @@ public final class AeNetworkFixture {
         commands.performPrefixedCommand(source, "execute in minecraft:the_nether run tp @a 8.5 128 8.5");
     }
 
+    public static boolean offline(AbstractContainerMenu menu) {
+        try {
+            var status = menu.getClass().getMethod("getLinkStatus").invoke(menu);
+            var link = Class.forName("appeng.api.storage.ILinkStatus");
+            if ((boolean) link.getMethod("connected").invoke(status)) return false;
+            var reason = (net.minecraft.network.chat.Component) link.getMethod("statusDescription").invoke(status);
+            return reason != null && !reason.getString().isBlank();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect wireless link status", failure);
+        }
+    }
+
     public static void breakRadio(MinecraftServer server, BlockPos pos) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
                 "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " minecraft:air destroy");

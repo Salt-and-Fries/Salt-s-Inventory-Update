@@ -42,12 +42,16 @@ def items(version):
     return selected
 
 
-REMOTE = {"ae2-wt-withdraw", "ae2-wt-deposit"}
+def remote(version):
+    frames = {"ae2-wt-withdraw", "ae2-wt-deposit"}
+    if version != "1.20.1":
+        frames.add("ae2-radio-offline")
+    return frames
 
 
 def actions(version):
     frames = dict.fromkeys(STATES, "appeng.client.gui.implementations.WirelessAccessPointScreen")
-    frames.update(dict.fromkeys(REMOTE, ae2.WIRELESS[ae2.BASIC]))
+    frames.update(dict.fromkeys(remote(version), ae2.WIRELESS[ae2.BASIC]))
     if version in ANALYSER_VERSIONS:
         frames["ae2-color"] = DIAGNOSTICS + "sub.GuiColorConfig"
         frames["ae2-color-return"] = SCREENS[ANALYSER]
@@ -57,8 +61,9 @@ def actions(version):
 
 
 def checks(version):
-    required = ({label + "-authority" for label in STATES | REMOTE}
-                | {"ae2-radio-locked", "ae2-radio-released", "ae2-radio-home"}
+    required = ({label + "-authority" for label in STATES | remote(version)}
+                | {"ae2-radio-locked", "ae2-radio-released", "ae2-radio-home",
+                   "ae2-radio-source-held", "ae2-radio-protected"}
                 | {label + "-native" for label in items(version)}
                 | {label + "-closed" for label in items(version)})
     if version in ANALYSER_VERSIONS:

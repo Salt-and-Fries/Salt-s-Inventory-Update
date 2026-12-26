@@ -9371,10 +9371,24 @@ final class NativeReference {
                         && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu,
                 8, () -> {}));
         wirelessStock(id);
+        boolean legacy = plan.minecraft.equals("1.20.1");
         steps.add(new Step("ae2-radio-disconnect", () -> server(p ->
                 AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin)),
-                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                7, () -> {}));
+                () -> legacy ? Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                        : mc.player.containerMenu != mc.player.inventoryMenu && AeNetworkFixture.offline(mc.player.containerMenu),
+                10, () -> {}));
+        if (!legacy) {
+            steps.add(new Step("ae2-radio-offline", () -> Client.click(containerScreen(),
+                    WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && AeNetworkFixture.offline(mc.player.containerMenu),
+                    5, () -> {
+                        capture("ae2-radio-offline", id);
+                        server(p -> require(AeNetworkFixture.offline(p.containerMenu) && p.containerMenu.getCarried().isEmpty()
+                                && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
+                                "Disconnected terminal allowed a withdrawal"));
+                    }));
+            close("ae2-radio-offline", false);
+        }
         steps.add(new Step("ae2-radio-return", () -> server(p -> require(
                 AeNetworkFixture.returnHome(mc.getSingleplayerServer(), p, origin, Client.item(id)),
                 "Unbalanced inventory or terminal still active after removing the access point")),
