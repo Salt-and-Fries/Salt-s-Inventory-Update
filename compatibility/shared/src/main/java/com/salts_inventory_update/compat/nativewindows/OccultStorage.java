@@ -32,7 +32,6 @@ public final class OccultStorage {
     private static final String REMOTE = BASE + "StorageRemoteContainer";
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private static final ThreadLocal<AbstractContainerMenu> CHECKING = new ThreadLocal<>();
-    private static final ThreadLocal<DesktopServerPayloadContext<AbstractContainerMenu>> CURSOR = new ThreadLocal<>();
 
     private OccultStorage() {}
 
@@ -93,17 +92,9 @@ public final class OccultStorage {
         var owner = checked == null ? DesktopSessions.activeNetworkMenu(player).orElse(null) : checked;
         if (!terminal(owner) || !DesktopSessions.hasOpenSessionMatching(player, candidate -> candidate == owner))
             return false;
-        if (kind == 3) {
-            // Both native cursor actions set the menu cursor, emit this reply, then
-            // broadcast. The desktop synchronizer clears detached cursors on that
-            // broadcast. Commit the server result here, before it can be discarded.
-            var action = CURSOR.get();
-            if (action != null && action.player() == player && action.menu() == owner && player.containerMenu == owner) {
-                action.setCarriedStack(owner.getCarried());
-                CURSOR.remove();
-            }
-            return true;
-        }
+        // The unaddressed mouse reply must never update another open window.
+        // The owning action publishes its cursor through the desktop context.
+        if (kind == 3) return true;
         var data = encode(packet, kind, player);
         SessionFragments.send(data, part -> OccultWire.send(player, owner.containerId, part));
         return true;
@@ -217,25 +208,20 @@ public final class OccultStorage {
         if (!permitted(context, action, packet)) return;
         var player = context.player();
         var menu = context.menu();
-        var previous = player.containerMenu;
-        var previousAction = CURSOR.get();
-        var previousCarried = menu.getCarried();
-        try {
-            if (action == Action.TAKE || action == Action.INSERT) {
-                menu.setCarried(context.carriedStack());
-                CURSOR.set(context);
-            }
+        Runnable receive = () -> {
+            var previous = player.containerMenu;
             player.containerMenu = menu;
-            OccultWire.received(packet, "onServerReceived", MinecraftServer.class, player.level().getServer(),
-                ServerPlayer.class, player);
-        } finally {
-            player.containerMenu = previous;
-            // A rejected request may not send a cursor reply. Restore only the
-            // temporary copy in that case and leave committed Forge mirrors alone.
-            if (CURSOR.get() == context) menu.setCarried(previousCarried);
-            if (previousAction == null) CURSOR.remove();
-            else CURSOR.set(previousAction);
+            try {
+                OccultWire.received(packet, "onServerReceived", MinecraftServer.class, player.level().getServer(),
+                        ServerPlayer.class, player);
+            } finally {
+                player.containerMenu = previous;
+            }
+        };
+        if (action == Action.TAKE || action == Action.INSERT) context.withNativeCursor(receive);
+        else {
+            receive.run();
+            context.broadcastChanges();
         }
-        context.broadcastChanges();
     }
 }

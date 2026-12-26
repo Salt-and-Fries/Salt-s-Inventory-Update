@@ -233,6 +233,7 @@ class FrameReview {
                 label.endsWith("-filter") ? -380 : -24);
         int dx = shift.dx, dy = shift.dy;
         String result = shift.pixels + " of " + width * height + " control pixels differ at shift (" + dx + " " + dy + ")";
+        if (shift.pixels > 0) result += differenceExtent(a, b, x, y, width, height, shift);
         if (!held) result += " area=" + differences(a, b, left + 260, top + 92, 40, 40, dx, dy);
         if (filtered) {
             int row = top + (held ? 158 : 178);
@@ -256,9 +257,28 @@ class FrameReview {
                 label.endsWith("-filter") ? -380 : -24);
         int dx = shift.dx, dy = shift.dy;
         return shift.pixels + " of 28560 range pixels differ at shift (" + dx + " " + dy + ")"
+                + (shift.pixels == 0 ? "" : differenceExtent(a, b, 430, 292, 280, 102, shift))
                 + " area=" + differences(a, b, 736, 334, 40, 40, dx, dy)
                 + " grid=" + differences(a, b, 430, 422, 324, 36, dx, dy)
                 + " buttons=" + differences(a, b, 766, 420, 84, 40, dx, dy);
+    }
+
+    // Report coordinates within the aligned region so a one-channel rounding
+    // difference can be distinguished from missing text or moved artwork.
+    private static String differenceExtent(BufferedImage a, BufferedImage b, int x, int y, int w, int h, Shift shift) {
+        int left = w, right = -1, top = h, bottom = -1, peak = 0;
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
+            int original = a.getRGB(x + i, y + j);
+            int desktop = b.getRGB(x + i + shift.dx, y + j + shift.dy);
+            if (original == desktop) continue;
+            left = Math.min(left, i);
+            top = Math.min(top, j);
+            right = Math.max(right, i);
+            bottom = Math.max(bottom, j);
+            for (int channel = 0; channel < 32; channel += 8)
+                peak = Math.max(peak, Math.abs(((original >>> channel) & 255) - ((desktop >>> channel) & 255)));
+        }
+        return " bounds=(" + left + " " + top + ")-(" + right + " " + bottom + ") peak=" + peak;
     }
 
     static int differences(BufferedImage a, BufferedImage b, int x, int y, int w, int h, int dx, int dy) {

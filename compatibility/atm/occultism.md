@@ -63,9 +63,13 @@ by [a831ce97](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/
 
 The [first ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243106823) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243112240) withdrawal probes
 exposed a cursor loss. Native take and insert handlers send their held-item
-reply before broadcasting state. SIU now commits the server's computed cursor
-to the active session at that point, before detached-menu synchronization can
-clear it. The same callback order was checked in the five published builds.
+reply before broadcasting state. All five published builds use this order.
+The original workaround copied the cursor at the moment the outgoing reply
+was intercepted. The [shared cursor API](../../docs/markdown/desktop_window_api.md)
+now protects the temporary menu cursor from those broadcasts and commits
+the result once the server handler returns. The unaddressed mouse reply
+stays suppressed so another open terminal cannot receive it. No extra
+thread-local cursor state or reliance on the order of replies is needed.
 Search later exposed an obsolete hover target on the clear button in
 [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248029404) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248034889). Dispatch now uses the
 current native cell hit test and handles mode tabs independently.
