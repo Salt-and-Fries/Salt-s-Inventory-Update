@@ -29,11 +29,14 @@ ROUTES = {"map", "claims", "teams", "quests", "trash"}
 
 
 def evidence(version):
-    frames = {"ftb-native", "ftb-inventory", "ftb-moved", "ftb-return", "ftb-machine"}
+    frames = {"ftb-native", "ftb-inventory", "ftb-moved", "ftb-return", "ftb-machine",
+              "ftb-trash-filled", "ftb-trash-empty"}
     checks = {"ftb-native-controls", "ftb-single-widget", "ftb-matches-native", "ftb-preview-hover",
               "ftb-viewport-anchor", "ftb-cancelled", "ftb-no-layout-change", "ftb-stale-press",
               "ftb-restored-widget", "ftb-machine-captured-session", "ftb-machine-window-size-positive",
-              "ftb-machine-only", "ftb-machine-session-closed", "ftb-trash-menu", "ftb-trash-server"}
+              "ftb-machine-only", "ftb-machine-session-closed", "ftb-trash-menu", "ftb-trash-server",
+              "ftb-trash-stored", "ftb-trash-fresh", "ftb-trash-deleted", "ftb-trash-reopen",
+              "ftb-trash-again-hover", "ftb-trash-again-return", "ftb-trash-again-restored"}
     routes = ROUTES
     if version != "1.20.1":
         routes = routes | {"library", "ultimine"}

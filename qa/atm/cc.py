@@ -57,9 +57,10 @@ def release(version, loader, game):
     artifact = fabric.artifact(pin, game)
     if loader == "forge":
         runtime = "47.4.0"
-    elif version == "1.21.1":
-        # 1.122.0 requires 21.1.265 or later. Use the pack's 21.1.268.
-        runtime = pack.read_lock("atm10")["neoforge"]
+    elif version in ("1.21.1", "26.1.2"):
+        # Use the same pack loaders as ReFoxed. CC needs at least 21.1.265 on
+        # 1.21.1 and accepts [26.1.2.29-beta,26.2) on the ATM11 target.
+        runtime = pack.read_lock("atm10" if version == "1.21.1" else "atm11")["neoforge"]
     else:
         target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
                    if t["minecraft"] == version and t["loader"] == loader)

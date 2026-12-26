@@ -13428,20 +13428,62 @@ public final class InWorldGameplayHarness {
         }
 
         private void trash() {
+            add("ftb-trash-seed", () -> server(() -> {
+                if (!player().getInventory().getItem(9).isEmpty() || player().getInventory().countItem(Items.POPPY) != 0)
+                    throw new IllegalStateException("Expected an unused fixture slot for the trash can");
+                player().getInventory().setItem(9, new ItemStack(Items.POPPY, 3));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.POPPY) == 3, () -> {}, 6);
             hover("ftb-trash", TRASH);
             add("ftb-trash-open", () -> click(TRASH), () -> sessions().size() == 1, () -> {
                 activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
                 check("ftb-trash-menu", currentSession().title().getString().equals("Trash Can")
                     && currentSession().menu().getType() == registryValue("MENU", "minecraft:generic_9x4")
-                    && windowSession(activeSession.sessionId()) != null);
+                    && activeWindow != null);
                 capture("ftb-trash");
             }, 12);
             add("ftb-trash-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "minecraft:generic_9x4")
                     && serverMenu().slots.size() == 72 && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("ftb-trash-server", Boolean.TRUE.equals(task.join())), 4);
-            add("ftb-trash-return", () -> clickWindowControl(windowSession(activeSession.sessionId()), "CLOSE"),
-                () -> sessions().isEmpty(), () -> activeSession = null, 10);
-            restore("ftb-trash");
+            addTankInventory("ftb-trash");
+            add("ftb-trash-move", () -> moveQaWindow(activeWindow, 36, 100), () -> true, () -> {}, 5);
+            add("ftb-trash-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 6);
+            add("ftb-trash-deposit", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 3
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ftb-trash-filled"), 7);
+            add("ftb-trash-content", () -> server(() -> {
+                var stack = serverMenu().getSlot(0).getItem();
+                return stack.is(Items.POPPY) && stack.getCount() == 3
+                    && player().getInventory().countItem(Items.POPPY) == 0 && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check("ftb-trash-stored", Boolean.TRUE.equals(task.join())), 5);
+            closeTrash("ftb-trash");
+            // Essentials creates a fresh transient chest for every /trashcan.
+            hover("ftb-trash-again", TRASH);
+            add("ftb-trash-reopen", () -> click(TRASH), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("ftb-trash-fresh", activeWindow != null && currentSession().title().getString().equals("Trash Can")
+                    && currentSession().menu().getSlot(0).getItem().isEmpty()
+                    && mc.player.getInventory().countItem(Items.POPPY) == 0 && carried() == 0);
+                capture("ftb-trash-empty");
+            }, 12);
+            add("ftb-trash-disposal", () -> server(() -> {
+                var drops = (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
+                        player().getBoundingBox().inflate(16.0D));
+                return serverMenu().getType() == registryValue("MENU", "minecraft:generic_9x4")
+                    && serverMenu().slots.stream().noneMatch(slot -> slot.getItem().is(Items.POPPY))
+                    && player().getInventory().countItem(Items.POPPY) == 0 && player().inventoryMenu.getCarried().isEmpty()
+                    && drops.stream().noneMatch(item -> ((net.minecraft.world.entity.item.ItemEntity) item).getItem().is(Items.POPPY));
+            }), InWorldGameplayHarness::taskDone, () -> check("ftb-trash-deleted", Boolean.TRUE.equals(task.join())), 5);
+            closeTrash("ftb-trash-again");
+        }
+
+        private void closeTrash(String label) {
+            add(label + "-return", () -> clickWindowControl(activeWindow, "CLOSE"),
+                () -> sessions().isEmpty(), () -> { activeSession = null; activeWindow = null; }, 10);
+            restore(label);
         }
 
         static void machineOnly() {
