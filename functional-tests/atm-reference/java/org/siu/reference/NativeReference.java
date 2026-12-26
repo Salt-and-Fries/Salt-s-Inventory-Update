@@ -2353,6 +2353,17 @@ final class NativeReference {
         if (fixture.recipes() && ReferenceLoader.FABRIC) {
             steps.add(new Step(name + "-fabric-screen", () -> {}, () -> true, 2, () ->
                 require(fixture.fabricScreen(containerScreen()), "Unexpected Fabric processing screen for " + name)));
+        } else if (fixture.recipes() && loaded.containsKey("fastbench")) {
+            String action = name + "-book-hidden";
+            steps.add(new Step(action, () -> {
+                require(FastBenchFixture.hidden() && !applianceBookVisible(), "Expected pack recipe button suppression");
+                FastBenchFixture.assertNativeButton(containerScreen(), false);
+                Client.click(containerScreen(), fixture.buttonX(), 43);
+            }, () -> true, 10, () -> {
+                require(!applianceBookVisible() && mc.player.containerMenu.getCarried().isEmpty(),
+                        "Hidden recipe toggle intercepted a click");
+                capture(action, fixture.block);
+            }));
         } else if (fixture.recipes()) {
             for (boolean visible : new boolean[]{true, false}) {
                 String action = name + (visible ? "-book" : "-hide");

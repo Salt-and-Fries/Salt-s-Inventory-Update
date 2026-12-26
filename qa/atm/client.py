@@ -197,6 +197,16 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = ftb.stage(version, destination)
+        if loader == "neoforge" and version in appliances.PROFILES and not reference:
+            # Exercise the sidebar on a detached machine, including the pack's
+            # recipe-button policy and the ATM10 viewport shader button.
+            expected = expected.copy()
+            for module in [appliances, fastbench] + ([darkmode] if version == "1.21.1" else []):
+                target, mods, staged = module.stage(version, destination)
+                if target != runtime or mods.keys() & expected.keys():
+                    raise ValueError("Inconsistent player-control fixture")
+                expected.update(mods)
+                receipt["files"].extend(staged["files"])
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
@@ -1444,6 +1454,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         captures, checks = ftb.evidence(mc, loader)
         frames.update(captures)
         required.update(checks)
+        if loader == "neoforge" and mc in appliances.PROFILES:
+            frames.update(appliances.PACK_FRAMES)
+            required.update(appliances.PACK_CHECKS)
     elif scenario == "mobile":
         menus = set()
         vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
@@ -1533,8 +1546,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             "previous-server", "output-locked", "output-server"))
         required.update("evil-blood_infuser-" + suffix for suffix in ("menu-type", "slot-count", "layout", "sockets"))
         required.update({"evil-infuse-server", "evil-infuse-glass"})
-        frames.update(name for name in appliances.FRAMES if name.startswith("appliance-stove"))
-        required.update(name for name in appliances.CHECKS if name.startswith("appliance-stove"))
+        frames.update(appliances.PACK_FRAMES)
+        required.update(appliances.PACK_CHECKS)
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
             menus.update({"cc-printer", "cc-disk"})

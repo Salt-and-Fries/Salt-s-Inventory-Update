@@ -1,5 +1,8 @@
 package com.salts_inventory_update.api.client.desktop;
 
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import com.salts_inventory_update.integration.DesktopClientEvents;
+import java.util.function.BiPredicate;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
@@ -8,6 +11,16 @@ import net.minecraft.network.chat.Component;
 public record DesktopNativeView(String screenType, DesktopWindowBounds imageBounds,
         DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets) {
     public DesktopNativeView { slots=List.copyOf(slots);widgets=List.copyOf(widgets); }
+    /**
+     * Claim a global widget already supplied by a player window attachment. The predicate receives
+     * the exact widget class name and a copy of its label at screen initialization and resize.
+     * Matching controls are removed only from embedded menu screens, before layout and input.
+     * Closing the subscription releases the claim for future initializations.
+     */
+    public static DesktopSubscription claimPlayerWidget(BiPredicate<String, Component> match) {
+        return DesktopClientEvents.claimPlayerWidget(match);
+    }
+
     public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) { }
     /** IDs are local handles rebuilt with native widgets; match labels/bounds when upstream layouts vary. */
     public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {

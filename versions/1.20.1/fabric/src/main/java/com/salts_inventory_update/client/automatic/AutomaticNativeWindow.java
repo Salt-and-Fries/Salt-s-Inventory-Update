@@ -84,6 +84,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
             if (template == null) template = NativeProfileFiles.find(menu.getType(), screen.getClass().getName());
             int width = minecraft.getWindow().getGuiScaledWidth(), height = minecraft.getWindow().getGuiScaledHeight();
             RecipeBookMenuScope.initializeDetached(minecraft, () -> screen.init(minecraft, width, height));
+            com.salts_inventory_update.integration.DesktopClientEvents.detachedWidgets(screen);
             AutomaticContainerLayout layout = layout(minecraft, screen, template == null);
             if (layout == null && template != null) {
                 var bounds = NativeSlotSnapshot.fallback(menu.slots,
@@ -153,6 +154,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         int width = c.minecraft().getWindow().getGuiScaledWidth(), height = c.minecraft().getWindow().getGuiScaledHeight();
         if (width != s.screenWidth || height != s.screenHeight) {
             RecipeBookMenuScope.initializeDetached(c.minecraft(), () -> s.screen.resize(c.minecraft(), width, height));
+            com.salts_inventory_update.integration.DesktopClientEvents.detachedWidgets(s.screen);
             s.screenWidth = width;
             s.screenHeight = height;
             s.refreshRecipeButton();

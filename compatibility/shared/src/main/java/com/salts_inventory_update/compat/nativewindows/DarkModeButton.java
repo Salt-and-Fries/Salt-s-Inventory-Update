@@ -50,6 +50,8 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
             // glyphs. Use the mod's per-method exclusion list without touching the user's file.
             Field exclusions = proxy.getField("MODDED_BLACKLIST");
             DesktopClientApi.onClientStarted(ignored -> protectControls(exclusions));
+            var toggle = Component.translatable("gui.darkmodeeverywhere.dark_mode");
+            DesktopNativeView.claimPlayerWidget((type, label) -> type.equals(Button.class.getName()) && toggle.equals(label));
         }
 
         @SuppressWarnings("unchecked")

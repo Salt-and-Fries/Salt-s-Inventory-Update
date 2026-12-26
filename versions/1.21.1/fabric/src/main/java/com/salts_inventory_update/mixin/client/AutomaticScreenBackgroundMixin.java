@@ -8,7 +8,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
-public abstract class AutomaticScreenBackgroundMixin {
+public abstract class AutomaticScreenBackgroundMixin implements com.salts_inventory_update.integration.DesktopClientEvents.WidgetAccess {
+    @org.spongepowered.asm.mixin.Shadow
+    protected abstract void removeWidget(net.minecraft.client.gui.components.events.GuiEventListener widget);
+
+    @Override public void salts_inventory_update$removeDetachedWidget(net.minecraft.client.gui.components.events.GuiEventListener widget) {
+        removeWidget(widget);
+    }
+
     // Container screens override renderBackground and call the transparent pass
     // directly. Suppress that pass too, before it darkens captured artwork or
     // fills the transparent space around native tabs. Ordinary screens own no scope.

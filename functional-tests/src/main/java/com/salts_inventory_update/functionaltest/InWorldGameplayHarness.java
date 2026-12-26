@@ -14908,6 +14908,8 @@ public final class InWorldGameplayHarness {
             if ((LEGACY || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
                     && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) operatorButtons();
             addContainer("ftb-machine", "minecraft:furnace", 0);
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("refurbished_furniture"))
+                ApplianceProbe.schedule(ApplianceFixture.STOVE);
         }
 
         private void edit() {
@@ -21386,6 +21388,12 @@ public final class InWorldGameplayHarness {
                     && layout.regions().stream().anyMatch(r -> r.id().equals("power"))
                     && layout.regions().stream().anyMatch(r -> r.id().equals("no-power") && r.exterior() && r.interactive())
                         == (fixture != ApplianceFixture.GENERATOR));
+                if (fixture == ApplianceFixture.STOVE && !layout.regions().stream().anyMatch(r -> r.id().equals("power"))) {
+                    var panel = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                    System.err.println("Unexpected stove layout, widgets " + panel.children().stream()
+                        .filter(w -> w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.visible)
+                        .map(w -> w.getClass().getName()).toList());
+                }
                 initial[0] = ApplianceFixture.enabled(session.menu());
             }, 7);
             for (boolean switched : new boolean[]{true, false}) {
@@ -21405,6 +21413,20 @@ public final class InWorldGameplayHarness {
                     var nativeView = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
                     check(name + "-fabric-screen", fixture.fabricScreen(nativeView));
                 }, 5);
+            } else if (fixture.recipes() && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fastbench")) {
+                add(name + "-hidden-book-click", () -> {
+                    var view = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                    check(name + "-pack-preference", FastBenchFixture.hidden() && !bookVisible());
+                    FastBenchFixture.assertNativeButton(view, false);
+                    check(name + "-player-controls", view.children().stream().noneMatch(w ->
+                            w.getClass().getName().equals("dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")
+                            || w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().equals(
+                            net.minecraft.network.chat.Component.translatable("gui.darkmodeeverywhere.dark_mode"))));
+                    click(fixture.buttonX(), 43);
+                }, () -> true, () -> {
+                    check(name + "-book-suppressed", !bookVisible() && carried() == 0);
+                    capture(name + "-book-hidden");
+                }, 10);
             } else if (fixture.recipes()) {
                 for (boolean visible : new boolean[]{true, false}) {
                     String action = name + (visible ? "-open-book" : "-close-book");

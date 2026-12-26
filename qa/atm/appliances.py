@@ -22,6 +22,13 @@ BOOK_CHECKS = {name + "-" + action for name in BOOKS for action in ("open-book",
 FRAMES = BASE_FRAMES | BOOK_FRAMES
 CHECKS = BASE_CHECKS | BOOK_CHECKS
 
+# Both exports enable FastWorkbench's recipe button suppression. Keep the
+# open and close assertions above for the unmodified standalone appliance.
+PACK_FRAMES = {frame for frame in BASE_FRAMES if frame.startswith("appliance-stove")} | {"appliance-stove-book-hidden"}
+PACK_CHECKS = {check for check in BASE_CHECKS if check.startswith("appliance-stove")} | {
+    "appliance-stove-pack-preference", "appliance-stove-player-controls", "appliance-stove-book-suppressed"
+}
+
 
 def stage(version, game):
     return categories.furniture(version, game)

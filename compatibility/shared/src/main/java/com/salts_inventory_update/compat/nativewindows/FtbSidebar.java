@@ -26,6 +26,9 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
                 var group = Class.forName(root + "sidebar.SidebarGroupGuiButton").asSubclass(AbstractWidget.class);
                 var hovered = group.getDeclaredField("mouseOver");
                 hovered.setAccessible(true);
+                // FTB adds this viewport-sized group to every container on NeoForge.
+                // The player inventory owns the one live group for the desktop.
+                DesktopNativeView.claimPlayerWidget((type, label) -> type.equals(group.getName()));
                 return new Bindings(group.getConstructor(), client.getMethod("areButtonsVisible", Screen.class),
                         hovered, hovered.getType().getField("x"), hovered.getType().getField("y"));
             } catch (ReflectiveOperationException e) {
