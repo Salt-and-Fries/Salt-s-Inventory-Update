@@ -690,6 +690,32 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void retainedEquipment(String provider, String key, String menu) {
+        String label = "wearables-persistent-" + provider;
+        Runnable shortcut = () -> net.minecraft.client.KeyMapping.click(
+            com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + key));
+        int[] session = {-1};
+        add(label + "-open", () -> {
+            SaltsInventoryConfig.update(c -> c.persistentWindows = true);
+            shortcut.run();
+        }, () -> nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
+            && equipmentMenu(sessions().get(0), menu), () -> session[0] = sessions().get(0).sessionId(), 10);
+        add(label + "-dismiss", () -> screen().onClose(), () -> nativeScreen() == null,
+            () -> check(label + "-retained", windowSession(session[0]) != null
+                && (boolean) field(windowSession(session[0]), "persistentHidden")), 8);
+        add(label + "-resume", shortcut, () -> nativeScreen() instanceof InventoryDesktopScreen
+            && windowSession(session[0]) != null && !(boolean)field(windowSession(session[0]), "persistentHidden"),
+            () -> {
+                check(label + "-same-session", sessions().size() == 1 && sessions().get(0).sessionId() == session[0]
+                    && windowKind("CHARACTER") != null && accessoryCharacter().state().visible());
+                capture(label);
+            }, 10);
+        add(label + "-cleanup", () -> {
+            SaltsInventoryConfig.update(c -> c.persistentWindows = false);
+            closeWindows();
+        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+    }
+
     private static void addCuriosRegression() {
         add("curios-native-fixture",()->{
             closeWindows();SaltsInventoryConfig.update(c -> {c.allowResizing=true;c.returnHotbarToInventory=false;c.persistentWindows=false;});
@@ -9998,6 +10024,8 @@ public final class InWorldGameplayHarness {
             var mods = loadedMods();
             if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
             if (mods.containsKey("curios")) addCuriosRegression();
+            if (mods.containsKey("accessories")) retainedEquipment("accessories", "h", "AccessoriesDesktopMenu");
+            if (mods.containsKey("curios")) retainedEquipment("curios", "g", "CuriosDesktopMenu");
             return;
         }
         if (SCENARIO.equals("inherited")) {

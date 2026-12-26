@@ -63,7 +63,10 @@ The minimal Fabric profile exposed an upstream Accessories beta48 renderer
 reference to Sodium's `VertexBufferWriter` when equipping a visible cape.
 Final cape tests therefore include Sodium `0.5.13` and Indium `1.0.36` in the
 disposable test profile. Aether and Accessories publisher JARs are unmodified.
-No Sodium dependency or workaround is added to SIU's shipped JARs.
+That historical fixture predates the [hosted wearables checks](atm/wearables.md).
+The later Fabric beta49 integration in Compatibility corrects the
+publisher's missing optional renderer guard when Sodium is absent.
+Sodium remains optional.
 The pinned [Accessories release](https://modrinth.com/mod/accessories/version/A7wwzJ0e)
 and its renderer bytecode are recorded with the test evidence.
 

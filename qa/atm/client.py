@@ -1304,6 +1304,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 required.update(("darkmode-hidden", "darkmode-shown"))
         if scenario == "wearables":
+            for provider in {"accessories", "curios"}.intersection(expected):
+                label = "wearables-persistent-" + provider
+                frames.add(label)
+                required.update({label + "-retained", label + "-same-session"})
             if loader == "fabric" and mc == "1.20.1":
                 required.add("wearables-renderer")
             if "curios" in expected:
