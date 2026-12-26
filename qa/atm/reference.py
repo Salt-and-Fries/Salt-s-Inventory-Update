@@ -1487,6 +1487,9 @@ def verify(plan, expected, output):
                 required[label + "-selected"] = "com.ultramega.rsinsertexportupgrade.screen.UpgradeScreen"
             item_screens[item] = ("com.ultramega.rsinsertexportupgrade.screen.UpgradeScreen" if label.endswith("_upgrade")
                                   else "com.refinedmods.refinedstorage.screen.grid.GridScreen")
+    if plan["scenario"] == "rsgear":
+        item_screens.update(dict.fromkeys(refined.gear_items(plan["minecraft"]).values(), SCREEN_PACKAGES["refinedstorage"]))
+        required.update(dict.fromkeys(refined.GEAR_MOVES, SCREEN_PACKAGES["refinedstorage"]))
     if plan["scenario"] == "rsclassic":
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     if plan["scenario"] in ("biblio", "biblionext"):
@@ -2255,8 +2258,11 @@ def verify(plan, expected, output):
         if plan["scenario"] == "rsgear":
             if label in refined.CHEMICAL and frame["menu"] != refined.CHEMICAL_MENU:
                 raise RuntimeError("Wrong Refined Storage chemical menu " + label)
-            if item:
-                expected_item_menu = refined.menu(label.removeprefix("rs-worn-").removeprefix("powered-"))
+            if label in refined.GEAR_MOVES:
+                item = expected_item_menu = "refinedstorage:wireless_grid"
+            elif item:
+                kind = label.removeprefix("rs-worn-").removeprefix("powered-").removeprefix("empty-")
+                expected_item_menu = refined.menu(kind)
         if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
             item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
         if plan["scenario"] == "rstiers" and item:

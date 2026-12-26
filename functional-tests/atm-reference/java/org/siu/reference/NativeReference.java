@@ -2963,11 +2963,10 @@ final class NativeReference {
 
     private void refinedItem(String name, String id) {
         boolean equipped = name.startsWith("rs-worn-");
-        var power = name.startsWith("rs-worn-powered-")
-                ? new RefinedGear.Power(name, plan.minecraft.equals("26.1.2")) : null;
+        var power = RefinedGear.power(name, plan.minecraft);
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
-            if (power != null) power.charge(p);
+            if (power != null) power.prepare(p, Client.level(p), origin, Client::block);
             if (name.equals(RefinedFixture.CRAFTING)) {
                 for (var upgrade : RefinedFixture.UPGRADES)
                     p.getInventory().setItem(upgrade.source(), new ItemStack(Client.item(upgrade.id())));
@@ -2996,8 +2995,11 @@ final class NativeReference {
                     require(source.is(Client.item(id)), "Item source changed at " + name);
                     capture(name, id);
                 }));
-        if (power != null) steps.add(new Step(name + "-debited",
-                () -> server(p -> power.verify(RefinedGear.equipped(p))), () -> true, 3, () -> {}));
+        if (power != null) {
+            steps.add(new Step(name + (power.empty() ? "-uncharged" : "-debited"),
+                    () -> server(p -> power.verify(RefinedGear.equipped(p))), () -> pending.isDone(), 3, () -> {}));
+            if (power.grid()) refinedGrid(id, power);
+        }
         if (RefinedFixture.classicUpgrade(name)) {
             steps.add(new Step(name + "-ready", () -> {
                 var slot = RefinedFixture.classicSelector(mc.player.containerMenu);
@@ -3014,7 +3016,7 @@ final class NativeReference {
         close(name, false);
         if (equipped) steps.add(new Step("unequip-" + name, () -> server(p -> {
             RefinedGear.exchange(p);
-            if (power != null) power.verify(p.getMainHandItem());
+            if (power != null) require(power.retained(p, Client.level(p)), "Inventory mismatch after " + name);
         }),
                 () -> RefinedGear.equipped(mc.player).isEmpty() && mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
         steps.add(new Step("retained-" + name, () -> server(p -> require(
@@ -7767,7 +7769,7 @@ final class NativeReference {
                         }
                     }, 8, () -> capture("mek-smelter-panel", id)));
         }
-        if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
+        if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
         if (name.equals("rs-step_crafter")) {
@@ -8277,26 +8279,32 @@ final class NativeReference {
         }
     }
 
-    private void refinedGrid(String id) {
-        steps.add(new Step("rs-grid-active", () -> {}, () -> RefinedFixture.active(containerScreen(), false),
+    private void refinedGrid(String id, RefinedGear.Power power) {
+        String label = power == null ? "rs-grid" : power.label();
+        boolean active = power == null || !power.empty();
+        steps.add(new Step(label + (active ? "-active" : "-inactive"), () -> {},
+                () -> RefinedFixture.active(containerScreen(), false, active),
                 6, () -> {}));
-        steps.add(new Step("rs-grid-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+        steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
         for (boolean deposit : new boolean[] {true, false}) {
-            String name = deposit ? "rs-grid-deposit" : "rs-grid-extract";
+            if (!deposit && !active) break;
+            String name = label + (deposit ? "-deposit" : "-extract");
+            int cursor = active && deposit ? 0 : 32;
             steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
                     () -> true, 5, () -> {}));
             steps.add(new Step(name, () -> Client.click(containerScreen(), 15, 27),
-                    () -> mc.player.containerMenu.getCarried().getCount() == (deposit ? 0 : 32)
-                            && RefinedFixture.active(containerScreen(), deposit),
+                    () -> mc.player.containerMenu.getCarried().getCount() == cursor
+                            && RefinedFixture.active(containerScreen(), active && deposit, active),
                     8, () -> capture(name, id)));
             steps.add(new Step(name + "-server", () -> server(p -> require(
-                    RefinedFixture.stored(Client.level(p), origin, deposit ? 32 : 0)
-                            && p.containerMenu.getCarried().getCount() == (deposit ? 0 : 32)
+                    (power == null ? RefinedFixture.stored(Client.level(p), origin, deposit ? 32 : 0)
+                            : power.transferred(p, Client.level(p), deposit) && p.getMainHandItem().isEmpty())
+                            && p.containerMenu.getCarried().getCount() == cursor
                             && p.getInventory().getItem(9).isEmpty(), "Network mismatch at " + name)),
                     () -> true, 3, () -> {}));
         }
-        steps.add(new Step("rs-grid-return", () -> Client.click(containerScreen(), playerSource(9)),
+        steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
     }

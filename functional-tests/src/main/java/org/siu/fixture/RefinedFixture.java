@@ -370,6 +370,10 @@ public final class RefinedFixture {
     }
 
     public static boolean active(AbstractContainerScreen<?> screen, boolean populated) {
+        return active(screen, populated, true);
+    }
+
+    public static boolean active(AbstractContainerScreen<?> screen, boolean populated, boolean expectedActive) {
         var menu = screen.getMenu();
         try {
             if (menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.GridContainerMenu")) {
@@ -379,7 +383,7 @@ public final class RefinedFixture {
                 var stacks = (List<?>) view.getClass().getMethod("getStacks").invoke(view);
                 return stacks.size() == (populated ? 1 : 0);
             }
-            if (!(boolean) menu.getClass().getMethod("isActive").invoke(menu)) return false;
+            if ((boolean) menu.getClass().getMethod("isActive").invoke(menu) != expectedActive) return false;
             var repository = menu.getClass().getMethod("getRepository").invoke(menu);
             var view = (List<?>) repository.getClass().getMethod("getViewList").invoke(repository);
             return view.size() == (populated ? 1 : 0);

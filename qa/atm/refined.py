@@ -180,6 +180,9 @@ CHEMICAL = {"rs-chemical-" + name: mod + ":" + name + "_chemical_storage_block"
                               ("extradisks", "65536b"), ("extradisks", "infinite"))}
 
 
+GEAR_MOVES = {"rs-worn-grid-deposit", "rs-worn-grid-extract", "rs-worn-blocked-deposit"}
+
+
 def gear_items(version):
     # Version 1.0.0 did not tag the monitor as wearable.
     types = ["portable_grid_item", "wireless_grid"]
@@ -187,7 +190,7 @@ def gear_items(version):
         types.append("wireless_autocrafting_monitor")
     creative = {"rs-worn-" + name: ITEMS["rs-" + name] for name in types}
     powered = {"rs-worn-powered-" + name: ITEMS["rs-" + name].replace(":creative_", ":") for name in types}
-    return {**creative, **powered}
+    return {**creative, **powered, "rs-worn-empty-wireless_grid": "refinedstorage:wireless_grid"}
 
 
 def stage_gear(version, game):

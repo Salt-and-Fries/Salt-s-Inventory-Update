@@ -5285,7 +5285,7 @@ public final class InWorldGameplayHarness {
                 && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) addEnergyTransfer(label);
         if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
-        if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid();
+        if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
@@ -10643,6 +10643,7 @@ public final class InWorldGameplayHarness {
             addRefinedItem("rs-worn-portable_grid_item", "refinedstorage:creative_portable_grid");
             addRefinedItem("rs-worn-wireless_grid", "refinedstorage:creative_wireless_grid");
             addRefinedItem("rs-worn-powered-portable_grid_item", "refinedstorage:portable_grid");
+            addRefinedItem(RefinedGear.EMPTY_GRID, "refinedstorage:wireless_grid");
             addRefinedItem("rs-worn-powered-wireless_grid", "refinedstorage:wireless_grid");
             if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                 addRefinedItem("rs-worn-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
@@ -11524,13 +11525,13 @@ public final class InWorldGameplayHarness {
 
     private static void addRefinedItem(String label, String id) {
         boolean equipped = label.startsWith("rs-worn-");
-        var power = label.startsWith("rs-worn-powered-")
-                ? new RefinedGear.Power(label, VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) : null;
+        var power = RefinedGear.power(label, VersionInfo.MINECRAFT_VERSION);
         add(label + "-fixture", () -> server(() -> {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
                     (net.minecraft.world.item.Item) registryValue("ITEM", id),
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
-            if (power != null) power.charge(player());
+            if (power != null) power.prepare(player(), serverLevel(player()), origin,
+                    name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
             if (label.equals(RefinedFixture.CRAFTING)) {
                 for (var upgrade : RefinedFixture.UPGRADES)
                     player().getInventory().setItem(upgrade.source(), new ItemStack(
@@ -11575,7 +11576,9 @@ public final class InWorldGameplayHarness {
         if (power != null) add(label + "-power", () -> server(() -> {
             power.verify(RefinedGear.equipped(player()));
             return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
-        }), InWorldGameplayHarness::taskDone, () -> check(label + "-debited", Boolean.TRUE.equals(task.join())), 3);
+        }), InWorldGameplayHarness::taskDone, () -> check(label + (power.empty() ? "-uncharged" : "-debited"),
+                Boolean.TRUE.equals(task.join())), 3);
+        if (power != null && power.grid()) addRefinedGrid(power);
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
@@ -11610,8 +11613,8 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join()) && RefinedGear.equipped(mc.player).isEmpty()), 8);
         add(label + "-retention", () -> server(() -> {
             var hand = player().getMainHandItem();
-            if (power != null) power.verify(hand);
             return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
+                    && (power == null || power.retained(player(), serverLevel(player())))
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
                     && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(hand))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
@@ -13766,21 +13769,30 @@ public final class InWorldGameplayHarness {
     }
 
     private static boolean refinedGridActive(boolean populated) {
-        var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
-                field(field(activeWindow, "apiState"), "screen");
-        return owner.getMenu() == currentSession().menu() && RefinedFixture.active(owner, populated);
+        return refinedGridState(populated, true);
     }
 
-    private static void addRefinedGrid() {
-        add("rs-grid-active", () -> {
+    private static boolean refinedGridState(boolean populated, boolean active) {
+        var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                field(field(activeWindow, "apiState"), "screen");
+        return owner.getMenu() == currentSession().menu() && RefinedFixture.active(owner, populated, active);
+    }
+
+    private static void addRefinedGrid(RefinedGear.Power power) {
+        String label = power == null ? "rs-grid" : power.label();
+        boolean active = power == null || !power.empty();
+        add(label + (active ? "-active" : "-inactive"), () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        }, () -> windowKind("INVENTORY") != null && refinedGridActive(false), () -> {}, 6);
-        add("rs-grid-pickup", () -> {
+        }, () -> windowKind("INVENTORY") != null && refinedGridState(false, active), () -> {}, 6);
+        add(label + "-pickup", () -> {
+            if (power != null) focusRefinedInventory();
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
         for (boolean deposit : new boolean[] {true, false}) {
-            String name = deposit ? "rs-grid-deposit" : "rs-grid-extract";
+            if (!deposit && !active) break;
+            String name = label + (deposit ? "-deposit" : "-extract");
+            int cursor = active && deposit ? 0 : 32;
             double[] point = new double[2];
             add(name + "-hover", () -> {
                 Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
@@ -13789,14 +13801,17 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> {}, 5);
             add(name, () -> clickAt(point[0], point[1]),
-                    () -> carried() == (deposit ? 0 : 32) && refinedGridActive(deposit)
+                    () -> carried() == cursor && refinedGridState(active && deposit, active)
                             && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
-            add(name + "-authority", () -> server(() -> RefinedFixture.stored(serverLevel(player()), origin, deposit ? 32 : 0)
-                    && player().inventoryMenu.getCarried().getCount() == (deposit ? 0 : 32)
+            add(name + "-authority", () -> server(() -> (power == null
+                    ? RefinedFixture.stored(serverLevel(player()), origin, deposit ? 32 : 0)
+                    : power.transferred(player(), serverLevel(player()), deposit) && gearLocked(player(), RefinedGear.INDEX)
+                        && !gearLocked(player(), 0) && player().getMainHandItem().isEmpty())
+                    && player().inventoryMenu.getCarried().getCount() == cursor
                     && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        add("rs-grid-return", () -> {
+        add(label + "-return", () -> {
             focusRefinedInventory();
             storeInPlayer();
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32

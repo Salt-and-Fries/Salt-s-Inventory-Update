@@ -792,6 +792,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
         required.update(name + "-bound" for name in worn if "wireless" in name)
         required.update(name + "-debited" for name in worn if name.startswith("rs-worn-powered-"))
+        required.add("rs-worn-empty-wireless_grid-uncharged")
+        frames.update(refined.GEAR_MOVES)
+        required.update(name + "-server" for name in refined.GEAR_MOVES)
     elif scenario == "rstiers":
         menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_TIER_ITEMS if loader == "forge" else refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)
