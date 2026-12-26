@@ -26,6 +26,39 @@ All three pairs opened the real Market, typed an unmatched query, cleared the se
 
 Compared the 1.20.1 and 26.1.2 selected frames and the 1.21.1 filtered frames with their unmodified counterparts. SIU keeps the price and selection feedback on releases that render it, the matching category tabs and the full-width scrollbar. The populated bin retained its green meter and sale arrow. The rod and all eight catch slots remained visible in the barrel.
 
+## Additional isolated releases
+
+| Target | Desktop | Revision | Passed checks and captures |
+| --- | --- | --- | --- |
+| 1.20.1 Fabric | [51876924156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876924156) | `9b6e850d4` | 31 and 7 |
+| 1.21.1 Fabric | [51876927686](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876927686) | `9b6e850d4` | 31 and 7 |
+| 1.21.11 NeoForge | [51876931177](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876931177) | `9b6e850d4` | 31 and 7 |
+| 26.3 Fabric | [51877385711](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877385711) | `853f06766` | 57 and 11 |
+
+The 1.20.1 Fabric selected frame matches the original Forge payment wells, green price and three exterior category buttons. The 1.21.11 NeoForge selection uses the newer design seen in the 26.1.2 original. It keeps the exchange arrow and a full three-column list without adding a price caption. The 26.3 Fabric loaded bin shows 32 wheat, a full green meter and the moving arrow. These runs predate the completed sale and fishing checks. The first 26.3 Fabric launch [51876934716](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876934716) stopped before startup because the shared villager fixture referenced a removed entity constant. The retry used the registry key.
+
+## Missing payment, complete sale and fishing
+
+| Target | Desktop | Revision | Passed checks and captures |
+| --- | --- | --- | --- |
+| 1.21.11 Fabric | [51878280932](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878280932) | `148c448ef` | 38 and 8 |
+| 26.1.2 NeoForge | [51878274573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878274573) | `148c448ef` | 76 and 14 |
+| 26.1.2 Fabric | [51879092764](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879092764) | `a2aa43c8b` | 76 and 14 |
+| 26.2 NeoForge | [51878287948](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878287948) | `148c448ef` | 76 and 14 |
+| 26.2 Fabric | [51878291678](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878291678) | `148c448ef` | 76 and 14 |
+| 26.3 NeoForge | [51879191392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879191392) | `321d0b30b` | 82 and 14 |
+| 26.3 Fabric | [51879194706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879194706) | `321d0b30b` | 82 and 14 |
+
+Picking up the 12 emeralds before selecting wheat seeds leaves the vendor without payment. In `farm-market-unpaid` the preview appears in the two red-tinted wells. The server retains all 12 emeralds on the cursor and neither well holds a real stack. Returning the emeralds to inventory and selecting the offer again clears both previews. The server confirms one seed purchased for one emerald.
+
+The 26.1.2 [original run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878277839) saved 12 frames at `148c448ef`. In the original and desktop `farm-shipping_bin-finished` frames, 32 wheat have cleared from the left grid, the meter is empty and a single emerald sits in the first payment well. `farm-fishing_barrel-finished` shows rod wear and the caught cod in the first of eight storage cells. The fixture places water in front of the barrel and waits for a real catch. Other runs may catch a different item. The desktop Shift-clicks each result and verifies its exact stack on the server.
+
+The [first Fabric 26.1.2 launch](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878284212) stopped before gameplay because Balm 26.1.2.16 requires Fabric API 0.155.2 or newer. All fixtures using this Balm release now share 0.155.3.
+
+On [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878295408) the client hit a movement assertion when the shipping balloon began to rise after the sale. In both Farming 26.3.0.2 releases the balloon and the falling crate move themselves on both sides. Their inherited Minecraft 26.3 simulation mode allows only the authoritative side. Compatibility declares the same two-sided simulation mode used by vanilla falling blocks for those two entities alone. The publisher still owns spawning, breakage, drops and removal on the server.
+
+The revised 26.3 runs on both loaders observed the actual balloon rise eight blocks above the bin, damaged it through the publisher's server handler and observed the resulting crate fall. Both verified that the server had removed both entities after landing. This exercises the carrier after collecting the emerald. The self-moving entities are separate from the stationary crate spawned by a bin with a covered roof.
+
 ## Additional verification
 
-`qa/atm/farming.py` stages Forge 1.20.1, NeoForge 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, plus Fabric for all six versions. Treat targets without a hosted result above as unverified. Also check a full pack's edited vendor listings and missing-payment hints, two different stalls open together, long localized prices and the completed sale or catch after time passes. In ATM11, verify the configured Twilight Forest exclusions against an ordinary stall with the same pack data.
+`qa/atm/farming.py` stages Forge 1.20.1, NeoForge 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, plus Fabric for all six versions. Treat targets without a hosted result above as unverified. In the full packs, check edited listings and missing-payment hints, two different stalls open together and long localized prices. In ATM11, verify the configured Twilight Forest exclusions against an ordinary stall with the same pack data.

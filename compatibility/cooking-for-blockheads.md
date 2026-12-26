@@ -97,9 +97,9 @@ standard right-side recipe button. The ATM11 board retains its native
 left-side button. The [layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256299018) cover
 the window cuts.
 
-The 1.20.1 captures exposed an untranslated cooking table key. The
-desktop now falls back to the mod's translated block name only for
-that missing container title. The runs above predate this text fix.
+The 1.20.1 captures exposed an untranslated cooking table key.
+The first fix used the block name on that release. The later review
+below includes table and book names on both loader families.
 
 ## Active oven follow-up
 
@@ -116,10 +116,77 @@ and the utensil rail outside the left edge. The first ATM11 original run
 `7a3ff93f` uses a ray hit on the shallow tray and removes loose items
 from the previous appliance before the next empty-hand interaction.
 
+## Additional isolated releases
+
+| Target | Appliances | Table and books | Revision | Passed checks and captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [51876946668](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876946668) | See initial runs | `9b6e850d4` | 119 and 19 |
+| 1.20.1 Fabric | [51876950380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876950380) | See initial runs | `9b6e850d4` | 119 and 19 |
+| 1.21.11 NeoForge | [51876954206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876954206) | [51876938778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876938778) | `9b6e850d4` | 119 and 19, 103 and 18 |
+| 26.3 Fabric | [51877388813](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877388813) | [51877391999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877391999) | `853f06766` | 147 and 23, 95 and 18 |
+
+The 1.20.1 Forge electrical upgrade keeps the four utensil wells,
+fuel slot, output column and full gauge. Hovering the gauge displays
+the same stored energy and capacity as the 1.21.1 original. The
+26.3 Fabric runs followed the shared villager fixture repair after
+[51876958108](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876958108) and [51876942974](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876942974) stopped before launch.
+
+The first cookbook runs predate two further corrections.
+The 1.21.11 table and 26.3 crafting book screenshots showed raw
+`container.cookingforblockheads` keys. The publisher hides its title
+on the original recipe page. SIU now uses the localized block or item
+name for an untranslated table and the localized edition subtitle for
+an untranslated book. Existing translated names stay intact.
+
+Cooking 21.11.6 also returns true unconditionally in
+`KitchenMenu.stillValid` on both loaders. Only the table's own server
+provider binds the original block entity. Replacing that table at the
+same coordinates or leaving its reach invalidates the menu, as on
+other releases. Books and independent providers keep their own rules.
+The hosted checks replace the table after the bread craft, open all
+three book editions and check which hand remains locked when identical
+crafting books occupy both hands.
+
+## Loader follow-up
+
+| Target | Cookbook at `53c34ba2a` | Passed checks and captures | Appliances at `148c448ef` | Passed checks and captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [51877888938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877888938) | 93 and 17 | See previous runs | |
+| 1.21.1 Fabric | [51877892647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877892647) | 116 and 19 | See retries below | |
+| 1.21.11 NeoForge | [51877882218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877882218) | 116 and 19 | See previous runs | |
+| 1.21.11 Fabric | [51877885578](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877885578) | 116 and 19 | [51878299219](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878299219) | 119 and 19 |
+| 26.2 NeoForge | [51877899362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877899362) | 108 and 19 | [51878310013](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878310013) | 147 and 23 |
+| 26.2 Fabric | [51877902886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877902886) | 108 and 19 | [51878313850](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878313850) | 147 and 23 |
+| 26.3 NeoForge | [51877906189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877906189) | 108 and 19 | [51878317778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878317778) | 147 and 23 |
+
+Both 1.21.11 loaders confirmed table replacement closes the old session.
+In the NeoForge screenshots the title reads **Cooking Table** above
+the wheat recipe and **Crafting Book** while matching books occupy
+both hands. Only the selected offhand source was locked on both sides.
+On Forge 1.20.1 the translated **#NoFilter Edition** heading fits
+beside the controls. The 1.21.1 Fabric board shows four planks next
+to the vanilla recipe button. The 26.3 Fabric Chicken Sink matches
+the original 26.1.2 feed cell, gap and five output cells.
+
+The first 26.1.2 Fabric [cookbook](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877896081)
+and [appliance](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878306412)
+launches stopped because the shared runtime's Fabric API 0.155.0
+was too old for Balm 26.1.2.16. The 1.21.1 Fabric
+[appliance launch](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878302869)
+stopped at Loom's asset download.
+
+At `a2aa43c8b`, the [26.1.2 Fabric appliances](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879096012)
+passed 147 checks with 23 captures using Fabric API 0.155.3 and the
+same Balm release. The server confirmed the oven output.
+The [1.21.1 Fabric appliance retry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879099119)
+passed 119 checks with 19 captures on that same revision.
+The [26.1.2 Fabric cookbook](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879347004)
+passed 108 checks with 19 frames at `82a072a6c`.
+
 ## Acceptance limits
 
-This is isolated coverage. Keep the two pack sessions, offhand and equal
-book copies, simultaneous kitchens, ingredient variants, favorite and
+This is isolated coverage. Keep the two pack sessions,
+simultaneous kitchens, ingredient variants, favorite and
 sort persistence, recipe history, custom recipes and unusually long lists
 open until exercised. For manual review, open a book next to a connected
 kitchen, change search and sort, select a recipe with alternatives and

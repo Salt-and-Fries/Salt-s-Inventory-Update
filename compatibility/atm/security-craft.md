@@ -72,6 +72,19 @@ The expanded scanner, trading station, pocket manager, guest reader and boat che
 
 The 26.1.2 original [51875389349](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875389349) recorded 30 frames at `a28671be6`. Its scanner, trading station and pocket manager respectively had 74, 61 and 92 slots with storage. The pocket manager's `sc-walls-active` revealed a second issue. The required materials list sits next to the player inventory and disappeared with it. The desktop now keeps the heading, counts, icons and hover targets together to the right of the construction grid.
 
+The revised 26.1.2 [desktop capture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876493300) and [layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876489841) at `88095c978` restored the missing panel. All 279 desktop checks passed, yet comparing the screenshots still exposed a stale count. The original showed 51 walls remaining after a deposit of three, while the desktop still showed 54. The publisher recalculates in its slot click handler. Desktop transfers can bypass that handler and share a menu state ID, so an open storage manager now asks the publisher to recount at most once per visible game tick. The hosted checks read the actual panel counts after depositing the three walls and again after Shift-clicking them back.
+
+The six hosted runs at `f341092d8` passed both count checks along with the earlier sorting, ownership and access checks. The 26.1.2 `sc-walls-active` and 1.21.1 `sc-walls-sorted` captures both show 51 walls, 35 pillars and 8 chiseled blocks remaining, with all three icons entirely inside the frame.
+
+| Target | Desktop | Passed checks and captures |
+| --- | --- | --- |
+| 1.20.1 Forge | [51877585598](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877585598) | 272 and 32 |
+| 1.21.1 NeoForge | [51877588603](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877588603) | 283 and 34 |
+| 1.21.11 NeoForge | [51877591614](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877591614) | 272 and 32 |
+| 26.1.2 NeoForge | [51877594689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877594689) | 283 and 34 |
+| 26.2 NeoForge | [51877597953](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877597953) | 272 and 32 |
+| 26.3 NeoForge | [51877601015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877601015) | 272 and 32 |
+
 ## Briefcase and passcode-protected cooking
 
 `keypads` is a separate profile so the original sea boat failure cannot prevent comparison of the four protected menus. It uses a freshly owned device, sets up the code through the original controls, confirms it and waits for actual authorization. Both prompts stay native. Only the authorized menu enters the desktop. The briefcase check deposits an emerald, closes the menu, uses the code again and confirms the stored item after reopening. The desktop also checks the exact source lock and release.

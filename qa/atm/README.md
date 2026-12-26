@@ -9,6 +9,11 @@ This fixture reconstructs the two CurseForge **client** exports on a [GitHub-hos
 
 ¹ Counts exclude directories. ATM10 supplies one additional JAR in its overrides. The counts include both copies of CC: Tweaked.
 
+For [same-runner measurements](../../compatibility/atm/pack-performance.md)
+use the `packaged` suite with `timing-atm10` or `timing-atm11`. Each job uses a
+fresh install for each participant. The original measures world and inventory
+only. The desktop still runs the entire pack profile.
+
 ## Hosted job contract
 
 Use Python 3.11+ in the checked-out repository. Each run requires two new, disjoint absolute paths below `RUNNER_TEMP`. Pass `atm10` or `atm11` as the pack selector. For example, the ATM10 step runs

@@ -80,8 +80,9 @@ the same world, resolution and settings with and without SIU. Follow the
 [Create Fly](https://modrinth.com/mod/create-fly/versions) has four Fabric
 releases missing from the baseline lookup. All four declare the mod ID
 `create` and contain menu and screen classes. Their hashes and upstream
-versions are in [ports](ports.csv). The ports need their own layout, input and
-server verification. The two later betas provide no evidence for NeoForge.
+versions are in [ports](ports.csv). [Create Fly verification](create-fly.md) covers
+opening data, artwork, input and remaining interactions. The two later betas
+provide no evidence for NeoForge.
 
 The following combinations resolve four Fabric holds at the dependency level.
 The requirements below come from the distributed `fabric.mod.json` files.

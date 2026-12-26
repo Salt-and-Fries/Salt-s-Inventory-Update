@@ -6,6 +6,10 @@ records implementations separately from acceptance. Tests run on GitHub-hosted
 Linux. Screenshots use Xvfb and software rendering. The Actions artifact retention
 period is five days. Do not use software-rendered frame times to predict player FPS.
 
+[Pack startup and frame measurements](pack-performance.md) covers the large
+menu handshake, scene timings and sampling constraints. [Create Fly](create-fly.md)
+tracks the separate Fabric ports and paired comparisons.
+
 ## Pack integrity
 
 | Revision | Runs | Evidence |
@@ -56,6 +60,12 @@ Reactor construction, Ender Gate attachment and active machine actions need
 separate checks.
 
 ## Waystones
+
+[Paid travel, sockets and editing](waystones.md) records the follow-up runs.
+At `fb01715a5`, Core now closes a displaced vanilla menu before publishing a
+captured desktop session. The old editor had otherwise stayed active behind
+the sockets. A hosted callback, API opening or in-progress session transition
+keeps ownership of its own menu. The probe checks cursor return on both sides.
 
 The pack defaults leave the inventory button off. The enabled fixtures change
 only their temporary configs. [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51134586809)
@@ -142,9 +152,9 @@ The disk drive retains its own 26 by 26 rim around one slot. The shared
 [upstream source archive](https://maven.squiddev.cc/cc/tweaked/cc-tweaked-1.21.1-common/1.120.2/cc-tweaked-1.21.1-common-1.120.2-sources.jar)
 defines the slot coordinates and terminal ownership. ComputerServerMessage
 requires the live player menu and ServerComputer sends terminal updates only
-to that menu. Force the native terminal route while validating a safe way
-to detach the turtle grid. Test the actual echo and item route before
-acceptance. Pocket modes, printout pages, uploads and paste remain open.
+to that menu. The [CC evidence](cc.md) records why the turtle keeps its
+live native inventory, the exact loader pins, keyboard and pointer events,
+item transfers and the scope of subsequent media checks.
 
 ## Sophisticated Storage and Powah
 

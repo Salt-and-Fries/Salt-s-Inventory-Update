@@ -31,5 +31,19 @@ The initial 1.21.11 Fabric [original](https://github.com/Salt-and-Fries/Salt-s-I
 
 | Target | Original | Desktop | Passing steps and assertions | Frames |
 | --- | --- | --- | ---: | ---: |
+| 1.20.1 Forge | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877311229) | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877276248) | 244 | 19 |
+| 1.20.1 Fabric | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877314831) | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877280178) | 244 | 19 |
 | 1.21.1 NeoForge | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875265622) | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875262325) | 244 | 19 |
+| 1.21.1 Fabric | Pending | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877283957) | 244 | 19 |
+| 1.21.11 NeoForge | Pending | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877287607) | 222 | 17 |
 | 1.21.11 Fabric | [b73a14cb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876112939) | [b73a14cb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876108808) | 222 | 17 |
+| 26.1.2 NeoForge | Pending | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877290911) | 222 | 17 |
+| 26.1.2 Fabric | Pending | [af13aeaf6](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877294262) | 222 | 17 |
+| 26.2 NeoForge | Pending | [a38944d4d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877675050) | 222 | 17 |
+| 26.2 Fabric | Pending | [a38944d4d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877678039) | 222 | 17 |
+| 26.3 NeoForge | Pending | [853f06766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877398304) | 222 | 17 |
+| 26.3 Fabric | Pending | [853f06766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877395099) | 222 | 17 |
+
+The first 26.2 [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877297836) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51877301268) attempts failed before gameplay because a shared villager fixture used an obsolete entity symbol. Both reruns above completed after that fixture was corrected.
+
+In the extended 1.20.1 Fabric pair the Drawer with Books keeps the full translated title and 27 wells. The desktop moves secondary actions into the overflow button to leave room for that long title. The 26.3 Fabric pale oak Cabinet has enough header space to show the individual actions without crowding. Both desktop captures have aligned long and short edges and a single 32-item stack in the first cell.
