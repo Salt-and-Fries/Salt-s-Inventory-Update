@@ -47,7 +47,10 @@ public final class CuriosClientIntegration {
             // Screen events include repeats. One physical press must toggle exactly once.
             if (heldDesktopKey != event.getKeyCode()) {
                 heldDesktopKey = event.getKeyCode();
-                toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));
+                // With only Aether's private groups, G must not replace Cloud with an empty grid.
+                if (CuriosCharacterButton.available(mc.player)) {
+                    toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));
+                }
             }
             event.setCanceled(true);
         });

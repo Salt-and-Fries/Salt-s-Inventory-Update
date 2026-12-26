@@ -1070,7 +1070,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"cloud-inventory", "cloud-open", "cloud-ring"})
         required.update({"cloud-embedded", "cloud-owned", "cloud-conserved"})
         if loader == "forge":
-            required.add("cloud-private")
+            required.update({"cloud-private", "cloud-private-retained"})
         else:
             frames.add("cloud-provider")
             required.update({"cloud-provider-shared", "cloud-return"})
@@ -1693,6 +1693,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(panels | {"pack-character", "pack-jei", "pack-jei-filter"})
         required.update(label + suffix for label in panels for suffix in ("-joined", "-clearance"))
         required.update({"pack-jei-provider", "pack-jei-default-tab", "pack-jei-filter", "pack-jei-restore",
+                         "tabs-type-g", "tabs-type-h", "tabs-input-isolated",
                          "tabs-button-close", "tabs-independent", "tabs-hide-only", "tabs-show-only"})
     if hosted.guide_book(scenario, mc, expected):
         frames.update(hosted.GUIDEME)

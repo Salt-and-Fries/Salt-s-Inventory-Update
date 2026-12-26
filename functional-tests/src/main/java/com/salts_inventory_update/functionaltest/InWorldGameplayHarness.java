@@ -9244,6 +9244,8 @@ public final class InWorldGameplayHarness {
                     check("cloud-private", groups.size() == 6 && groups.stream().noneMatch(g -> (boolean)call(g, "isVisible"))
                         && active("AetherEquipmentMenu") && equipped());
                 }, 10);
+                add("cloud-private-shortcut", () -> equipmentKey("KEY_G"), () -> true, () ->
+                    check("cloud-private-retained", active("AetherEquipmentMenu") && equipped()), 10);
             } else {
                 // Cloud shifts the provider button with the player portrait.
                 add("cloud-provider", () -> characterClick(curios ? 14 : 50, 14),
@@ -10699,6 +10701,19 @@ public final class InWorldGameplayHarness {
             check("pack-jei-default-tab", items.equals(field(windowKind("JEI"), "jeiSelectedTabUid")));
             capture("pack-jei");
         }, 12);
+        add("tabs-focus", OverlayProbe::searchClick, () -> screen().isTextInputActive(), () -> {}, 4);
+        add("tabs-type", () -> {
+            var workspace = DesktopClientApi.currentWorkspace().orElseThrow();
+            for (char letter : "gh".toCharArray()) {
+                String key = "KEY_" + Character.toUpperCase(letter);
+                dispatchMovementKey(key, "PRESS");
+                check("tabs-type-" + letter, workspace.charTyped(letter, 0));
+                dispatchMovementKey(key, "RELEASE");
+            }
+            equipmentKey("KEY_RETURN");
+        }, () -> "gh".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText())
+                && !screen().isTextInputActive(), () -> check("tabs-input-isolated", sessions().isEmpty()
+                && windowKind("JEI") != null && windowKind("INVENTORY") != null && windowKind("CHARACTER") != null), 8);
         add("pack-jei-filter", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "crafting table"),
                 () -> searchItemTab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid"))
                         && ((List<?>) call(screen(), "jeiVisibleEntries", windowKind("JEI"))).stream().anyMatch(entry -> {
