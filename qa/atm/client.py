@@ -274,6 +274,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     for mod, version in expected.items():
         if loaded.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {loaded.get(mod)}")
+    if scenario in ("cc", "ccnext", "atm10"):
+        cc.verify_source(report, mc, loader)
     staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
     if loader == "forge":
         write(EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, game, output))
@@ -1252,8 +1254,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(cosmetic.CHECKS)
     elif scenario in ("cc", "ccnext"):
         menus = {"cc-printer", "cc-disk"}
-        frames.update(cc.BLOCKS)
-        frames.add("cc-pointer")
+        frames.update(cc.FRAMES)
         required.update(cc.CHECKS)
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)

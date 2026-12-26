@@ -452,6 +452,8 @@ def verify(plan, expected, output):
     for mod, version in {"minecraft": plan["minecraft"], "atm_ui_reference": "1.0.0", **expected}.items():
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
+    if plan["scenario"] in ("cc", "ccnext", "atm10"):
+        cc.verify_source(report, plan["minecraft"], "fabric" if "fabricloader" in mods else client.loader_for(plan["minecraft"]))
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if plan["scenario"] == "biblioforms":
         root = "com.github.minecraftschurlimods" if plan["minecraft"] == "1.21.1" else "at.minecraftschurli.mods"
@@ -1247,6 +1249,17 @@ def verify(plan, expected, output):
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     if plan["scenario"] in ("biblio", "biblionext"):
         item_screens.update({source: required[label] for label, source in client.biblio.ITEMS.items()})
+    if plan["scenario"] in ("cc", "ccnext"):
+        for name, source in cc.ITEMS.items():
+            menu, slots, viewer = {
+                "cc-offhand": ("pocket_computer_no_term", 9, "NoTermComputerScreen"),
+                "cc-lectern": ("pocket_computer_lectern", 9, "PocketComputerLecternScreen"),
+            }.get(name, ("computer", 9, "ComputerScreen") if name in cc.POCKETS else ("printout", 1, "PrintoutScreen"))
+            frame = report["frames"][name]
+            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
+                    source, "computercraft:" + menu, slots, SCREEN_PACKAGES["computercraft"] + viewer):
+                raise RuntimeError(f"Unexpected CC media view for {name}: {frame}")
+            item_screens[source] = SCREEN_PACKAGES["computercraft"]
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
@@ -2139,6 +2152,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
     """Keep every Plan field explicit, including Java primitive defaults serialized by Gson."""
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
             "items": createfly.sources(createfly.ITEMS) if scenario == "fly" else
+                     cc.ITEMS if scenario in ("cc", "ccnext") else
                      client.biblio.ITEMS if scenario in ("biblio", "biblionext") else
                      ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      client.circuitry.items(loader) if scenario == "circuitry" else

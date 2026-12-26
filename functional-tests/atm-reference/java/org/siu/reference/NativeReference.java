@@ -157,6 +157,7 @@ import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
+import org.siu.fixture.ComputerMedia;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
@@ -2414,7 +2415,38 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
     }
 
+    private void computerMedia(ComputerMedia source) {
+        var item = Client.item(source.id);
+        String name = source.label;
+        steps.add(new Step(name + "-supply", () -> server(p ->
+                source.supply(p, Client.level(p), origin, item, plan.minecraft)),
+                () -> source.supplied(mc, origin, item), 7, () -> source.face(mc, origin)));
+        if (source.lectern()) steps.add(new Step(name + "-insert", () -> source.interact(mc, origin),
+                () -> source.inserted(mc, origin), 8, () -> {}));
+        steps.add(new Step(name + "-open", () -> source.interact(mc, origin),
+                () -> source.opened(mc, Client.screen(mc)), 18, () -> {
+                    // The typing-only views have a real menu without an AbstractContainerScreen.
+                    var menu = mc.player.containerMenu;
+                    frames.put(name, new Frame(source.id, Client.screen(mc).getClass().getName(),
+                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(name);
+                }));
+        steps.add(new Step(name + "-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server did not close " + name))));
+    }
+
     private void heldItem(String name, String id) {
+        if (id.startsWith("computercraft:")) {
+            for (var source : ComputerMedia.values()) {
+                if (source.label.equals(name) && source.id.equals(id)) {
+                    computerMedia(source);
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("Unknown CC media " + name);
+        }
         if (plan.scenario.equals("aekeys") || id.equals(AeKeyFixture.ESSENTIA)) {
             keyCatalog(name, id);
             return;
@@ -7554,6 +7586,8 @@ final class NativeReference {
         try {
             var report = Map.of("plan", plan, "status", status, "loadedMods", loaded, "frames", frames,
                     "closedBlocks", closed, "gatedBlocks", gated, "elapsedMs", System.currentTimeMillis() - started,
+                    "ccCodeSource", List.of("cc", "ccnext", "atm10").contains(plan.scenario) && loaded.containsKey("computercraft")
+                            ? ComputerMedia.codeSource() : "",
                     "lastStep", step == null ? "async completion" : step.name);
             Files.writeString(output.resolve("results.json"), gson.toJson(report));
         } catch (IOException failure) {

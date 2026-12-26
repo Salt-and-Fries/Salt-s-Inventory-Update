@@ -1,0 +1,134 @@
+package org.siu.fixture;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** CC's hidden terminal and printed media have active menus even on screens without slots. */
+public enum ComputerMedia {
+    POCKET("pocket", "pocket_computer_normal", "ComputerScreen"),
+    ADVANCED("pocket-advanced", "pocket_computer_advanced", "ComputerScreen"),
+    OFFHAND("offhand", "pocket_computer_normal", "NoTermComputerScreen"),
+    PAGE("page", "printed_page", "PrintoutScreen"),
+    PAGES("pages", "printed_pages", "PrintoutScreen"),
+    BOOK("book", "printed_book", "PrintoutScreen"),
+    READER("reader", "printed_book", "PrintoutScreen"),
+    LECTERN("lectern", "pocket_computer_advanced", "PocketComputerLecternScreen");
+
+    public final String label;
+    public final String id;
+    private final String screen;
+
+    ComputerMedia(String label, String item, String screen) {
+        this.label = "cc-" + label;
+        this.id = "computercraft:" + item;
+        this.screen = "dan200.computercraft.client.gui." + screen;
+    }
+
+    public static String codeSource() {
+        try {
+            return Class.forName("dan200.computercraft.client.gui.ComputerScreen")
+                    .getProtectionDomain().getCodeSource().getLocation().toString();
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Missing CC computer screen", e);
+        }
+    }
+
+    public boolean lectern() {
+        return this == LECTERN || this == READER;
+    }
+
+    public boolean printed() {
+        return id.startsWith("computercraft:printed_");
+    }
+
+    private InteractionHand hand() {
+        return this == OFFHAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    public void supply(ServerPlayer player, ServerLevel level, BlockPos origin, Item item, String version) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        player.setItemInHand(hand(), printed() ? print(item, version) : new ItemStack(item));
+        if (lectern()) level.setBlockAndUpdate(origin, Blocks.LECTERN.defaultBlockState()
+                .setValue(LecternBlock.FACING, Direction.WEST));
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public boolean supplied(Minecraft mc, BlockPos origin, Item item) {
+        return mc.player.getItemInHand(hand()).is(item)
+                && (!lectern() || mc.level.getBlockState(origin).is(Blocks.LECTERN));
+    }
+
+    public void face(Minecraft mc, BlockPos origin) {
+        if (!lectern()) return;
+        // Aim at the center of the west-facing terminal, just above the
+        // sloped lectern. CC projects the live player look ray onto its model.
+        var delta = Vec3.atCenterOf(origin).add(-0.11, 0.58, 0).subtract(mc.player.getEyePosition());
+        mc.player.setYRot((float)Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90);
+        mc.player.setXRot((float)-Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
+    }
+
+    public void interact(Minecraft mc, BlockPos origin) {
+        if (lectern()) mc.gameMode.useItemOn(mc.player, hand(),
+                new BlockHitResult(Vec3.atCenterOf(origin), Direction.WEST, origin, false));
+        else mc.gameMode.useItem(mc.player, hand());
+    }
+
+    public boolean inserted(Minecraft mc, BlockPos origin) {
+        return mc.player.getMainHandItem().isEmpty()
+                && mc.level.getBlockState(origin).getBlock().getClass().getSimpleName().equals("CustomLecternBlock");
+    }
+
+    public boolean opened(Minecraft mc, Object current) {
+        return current != null && screen.equals(current.getClass().getName())
+                && mc.player.containerMenu != mc.player.inventoryMenu
+                && (!printed() || mc.player.containerMenu.getSlot(0).hasItem());
+    }
+
+    // Use the publisher's printout encoding. Older CC uses NBT and later releases
+    // need a valid component with exactly 25 characters in each of 21 lines.
+    private ItemStack print(Item item, String version) {
+        try {
+            int count = this == PAGE ? 21 : 42;
+            var text = new String[count];
+            var colour = new String[count];
+            for (int i = 0; i < count; i++) {
+                String line = i % 21 == 0 ? "SIU  Page " + (1 + i / 21) : "";
+                text[i] = line + " ".repeat(25 - line.length());
+                colour[i] = "f".repeat(25);
+            }
+            if (version.equals("1.20.1")) {
+                String kind = this == PAGE ? "Single" : this == PAGES ? "Multiple" : "Book";
+                return (ItemStack) item.getClass().getMethod("create" + kind + "FromTitleAndText",
+                        String.class, String[].class, String[].class).invoke(null, "SIU", text, colour);
+            }
+
+            var type = Class.forName("dan200.computercraft.shared.media.items.PrintoutData");
+            var line = Class.forName(type.getName() + "$Line").getConstructor(String.class, String.class);
+            var lines = new ArrayList<>();
+            for (int i = 0; i < count; i++) lines.add(line.newInstance(text[i], colour[i]));
+            var printout = type.getConstructor(String.class, List.class).newInstance("SIU", lines);
+            var registry = Class.forName("dan200.computercraft.shared.ModRegistry$DataComponents");
+            var component = ((Supplier<?>) registry.getField("PRINTOUT").get(null)).get();
+            var stack = new ItemStack(item);
+            ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
+                    .invoke(stack, component, printout);
+            return stack;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not prepare " + id, e);
+        }
+    }
+}

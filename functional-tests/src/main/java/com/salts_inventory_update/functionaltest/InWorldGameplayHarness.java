@@ -146,6 +146,7 @@ import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
+import org.siu.fixture.ComputerMedia;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
@@ -5226,6 +5227,74 @@ public final class InWorldGameplayHarness {
                 command("gamemode survival @a");
                 return null;
             }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+            for (var source : ComputerMedia.values()) portable(source);
+        }
+
+        static void portable(ComputerMedia source) {
+            String label = source.label;
+            var item = (net.minecraft.world.item.Item)registryValue("ITEM", source.id);
+            add(label + "-supply", () -> server(() -> {
+                source.supply(player(), serverLevel(), origin, item, VersionInfo.MINECRAFT_VERSION);
+                return null;
+            }), () -> taskDone() && source.supplied(mc, origin, item), () -> source.face(mc, origin), 7);
+            if (source.lectern()) add(label + "-insert", () -> source.interact(mc, origin),
+                    () -> source.inserted(mc, origin), () -> {}, 8);
+            add(label + "-open", () -> source.interact(mc, origin),
+                    () -> source.opened(mc, nativeScreen()) && (source.printed() || terminalContains(">")), () -> {
+                check(label + "-owner", sessions().isEmpty() && call(nativeScreen(), "getMenu") == mc.player.containerMenu);
+                capture(label);
+            }, 10);
+            if (!source.printed()) {
+                String token = source == ComputerMedia.LECTERN ? "lua" : "siuqa42";
+                add(label + "-type", () -> type(token), () -> terminalContains(token), () -> {
+                    check(label + "-echo", sessions().isEmpty() && (boolean)call(mc.player.containerMenu, "isOn"));
+                    capture(label + "-typed");
+                }, 6);
+                if (source == ComputerMedia.LECTERN) lecternPointer();
+            } else if (source != ComputerMedia.PAGE) {
+                add(label + "-scroll", () -> scroll(nativeScreen(), 100, 100, -1),
+                        () -> page(1), () -> capture(label + "-second"), 8);
+                add(label + "-next", () -> server(() -> (int)call(player().containerMenu, "getPage")),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-page", task.join().equals(1)), 4);
+                add(label + "-left", () -> key(263), () -> page(0), () -> {}, 8);
+            }
+            add(label + "-dismiss", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(label + "-return", sessions().isEmpty()), 6);
+        }
+
+        static void lecternPointer() {
+            add("cc-lectern-lua", () -> key(257), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
+            add("cc-lectern-listen", () -> {
+                type("print('aim'..'ed') local _,_,x,y=os.pullEvent('mouse_click') "
+                        + "local _,_,a,b=os.pullEvent('mouse_scroll') print('cell '..x..','..y..'/'..a..','..b) "
+                        + "print(x==a and y==b and 'sa'..'me' or 'shi'..'ft')");
+                key(257);
+            }, () -> terminalContains("aimed"), () -> {}, 6);
+            add("cc-lectern-point", () -> {
+                var view = nativeScreen();
+                if (call(view, "getMousePosition") == null) throw new IllegalStateException("Lectern outside reach");
+                mouseOn(view, "mouseClicked", 0, 0, left(), 0, 0);
+                mouseOn(view, "mouseReleased", 0, 0, left(), 0, 0);
+                scroll(view, 0, 0, -1);
+            }, () -> terminalContains("same") || terminalContains("shift"), () -> capture("cc-lectern-pointer"), 8);
+            add("cc-lectern-result", () -> {}, () -> true, () -> {
+                var terminal = call(mc.player.containerMenu, "getTerminal");
+                for (int y = 0; y < (int)call(terminal, "getHeight"); y++) {
+                    String line = call(terminal, "getLine", y).toString();
+                    if (line.startsWith("cell ")) SaltsInventoryUpdate.LOGGER.info("CC lectern click/wheel {}", line.trim());
+                }
+                check("cc-lectern-same-cell", terminalContains("same"));
+            }, 5);
+        }
+
+        static boolean page(int n) {
+            return number(nativeScreen(), "page") == n && (int)call(mc.player.containerMenu, "getPage") == n;
+        }
+
+        static void scroll(Object view, double x, double y, double delta) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) call(view, "mouseScrolled", x, y, delta);
+            else call(view, "mouseScrolled", x, y, 0.0, delta);
         }
 
         static ItemStack stack(String name) {
@@ -5320,21 +5389,21 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        static void enter() {
+        static void key(int code) {
             for (String method : List.of("keyPressed", "keyReleased")) {
-                if (legacy()) call(nativeScreen(), method, 257, 0, 0);
-                else call(nativeScreen(), method, construct(ClassFor("net.minecraft.client.input.KeyEvent"), 257, 0, 0));
+                if (legacy()) call(nativeScreen(), method, code, 0, 0);
+                else call(nativeScreen(), method, construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, 0));
             }
         }
 
         // Ask the real shell to report its mouse events. Validate character
         // coordinates from the computer, including the drag and scroll signs.
         static void pointer() {
-            add("cc-lua", ComputerCraftProbe::enter, () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
+            add("cc-lua", () -> key(257), () -> terminalContains("Interactive Lua prompt."), () -> {}, 10);
             add("cc-listen", () -> {
                 type("print('cc-'..'ready') for _,e in ipairs{'mouse_click','mouse_drag','mouse_up','mouse_scroll'} do "
                         + "print(table.concat({os.pullEvent(e)},':')) end");
-                enter();
+                key(257);
             }, () -> terminalContains("cc-ready"), () -> {}, 8);
             add("cc-pointer", () -> {
                 var view = nativeScreen();
@@ -5343,12 +5412,37 @@ public final class InWorldGameplayHarness {
                 mouseOn(view, "mouseClicked", x, y, left(), 0, 0);
                 mouseOn(view, "mouseDragged", x + 12, y + 9, left(), 12, 9);
                 mouseOn(view, "mouseReleased", x + 12, y + 9, left(), 0, 0);
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) call(view, "mouseScrolled", x, y, -1.0);
-                else call(view, "mouseScrolled", x, y, 0.0, -1.0);
+                scroll(view, x, y, -1);
             }, () -> terminalContains("mouse_click:1:6:4") && terminalContains("mouse_drag:1:8:5")
                     && terminalContains("mouse_up:1:8:5") && terminalContains("mouse_scroll:1:6:4"), () -> {
                 check("cc-pointer-server", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu);
                 capture("cc-pointer");
+            }, 10);
+            add("cc-paste", () -> {
+                var keyboard = field(mc, "keyboardHandler");
+                var previous = call(keyboard, "getClipboard");
+                try {
+                    call(keyboard, "setClipboard", "print('drop-'..'ready') local _,t=os.pullEvent('file_transfer') "
+                            + "local f=t.getFiles()[1] print(f.getName()..':'..f.read(32))");
+                    // Legacy Screen.isPaste samples physical GLFW key state.
+                    // Drive the widget's paste handler on the hosted clipboard.
+                    call(field(nativeScreen(), "terminal"), "paste");
+                } finally {
+                    call(keyboard, "setClipboard", previous);
+                }
+                key(257);
+            }, () -> terminalContains("drop-ready"), () -> {}, 6);
+            add("cc-drop", () -> {
+                try {
+                    var file = Files.writeString(output.resolve("siu.txt"), "qa-content",
+                            java.nio.file.StandardOpenOption.CREATE_NEW);
+                    call(nativeScreen(), "onFilesDrop", List.of(file));
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException("Cannot prepare CC upload", e);
+                }
+            }, () -> terminalContains("siu.txt:qa-content"), () -> {
+                check("cc-upload-server", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu);
+                capture("cc-upload");
             }, 10);
         }
 
@@ -24436,6 +24530,8 @@ public final class InWorldGameplayHarness {
         if (HUD_MOVEMENT_ONLY) report.put("scope", "window-hosted-hud-movement");
         if (SPATIAL_ONLY) report.put("scope", "spatial-gui-"+VersionInfo.MINECRAFT_VERSION+"-"+System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
         Map<String,String> mods=loadedMods();report.put("loadedMods",mods);
+        if (List.of("cc", "ccnext", "atm10").contains(SCENARIO) && mods.containsKey("computercraft"))
+            report.put("ccCodeSource", ComputerMedia.codeSource());
         if(mods.containsKey("salts_inventory_compat"))report.put("compatibilityCodeSource",ClassFor("com.salts_inventory_update.compat.CompatibilityBootstrap").getProtectionDomain().getCodeSource().getLocation().toString());
         try{Files.writeString(output.resolve("results.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){SaltsInventoryUpdate.LOGGER.error("Cannot save QA result",e);}
         SaltsInventoryUpdate.LOGGER.info("SIU_GAMEPLAY_SUMMARY status={} failures={} records={} output={}",failures==0?"PASS":"FAIL",failures,RESULTS.size(),output);

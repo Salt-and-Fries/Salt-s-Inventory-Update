@@ -1,11 +1,13 @@
 """Both ATM10 candidates together, plus individual publisher releases on every SIU target."""
 import json
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
 from . import fabric, pack
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+OVERRIDE = "cc-tweaked-1.21.1-forge-1.120.2.jar"
 # The default 1.21.1 NeoForge profile reproduces the actual pack.
 PROFILES = ("ccnext-1.21.1", *(f"cc-{version}" for version in PINS))
 
@@ -19,10 +21,28 @@ BLOCKS = {
     "cc-command": "computercraft:computer_command",
     "cc-basic-turtle": "computercraft:turtle_normal",
 }
+ITEMS = {
+    "cc-pocket": "computercraft:pocket_computer_normal",
+    "cc-pocket-advanced": "computercraft:pocket_computer_advanced",
+    "cc-offhand": "computercraft:pocket_computer_normal",
+    "cc-lectern": "computercraft:pocket_computer_advanced",
+    "cc-page": "computercraft:printed_page",
+    "cc-pages": "computercraft:printed_pages",
+    "cc-book": "computercraft:printed_book",
+    "cc-reader": "computercraft:printed_book",
+}
+POCKETS = {label for label, item in ITEMS.items() if "pocket" in item}
+MULTIPAGE = ITEMS.keys() - POCKETS - {"cc-page"}
+FRAMES = {*BLOCKS, *ITEMS, "cc-pointer", "cc-upload", "cc-lectern-pointer", *(label + "-typed" for label in POCKETS),
+          *(label + "-second" for label in MULTIPAGE)}
 CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-reject-output", "cc-disk-media",
-          "cc-printer-restored", "cc-disk-restored", "cc-pointer-server", "cc-turtle-storage", "cc-basic-turtle-storage"}
+          "cc-printer-restored", "cc-disk-restored", "cc-pointer-server", "cc-upload-server", "cc-lectern-same-cell",
+          "cc-turtle-storage", "cc-basic-turtle-storage"}
 CHECKS.update(name + suffix for name in BLOCKS if name not in ("cc-printer", "cc-disk")
               for suffix in ("-echo", "-return"))
+CHECKS.update(label + suffix for label in ITEMS for suffix in ("-owner", "-return"))
+CHECKS.update(label + "-echo" for label in POCKETS)
+CHECKS.update(label + "-page" for label in MULTIPAGE)
 
 
 def release(version, loader, game):
@@ -40,12 +60,27 @@ def release(version, loader, game):
     return runtime, {"computercraft": pin["version"]}, {"release": pin, "artifacts": [artifact]}
 
 
+def verify_source(report, mc, loader):
+    # Verify the code actually defining the screen, including the ATM10
+    # duplicate and intermediary-to-named Fabric remaps.
+    source = unquote(urlsplit(report["ccCodeSource"]).path)
+    if loader == "fabric" and mc.startswith("1."):
+        path = Path(source)
+        if path.parent.name != "processedMods" or fabric.metadata(path) != ("computercraft", PINS[mc][loader]["version"]):
+            raise RuntimeError("Unexpected remapped CC code source " + source)
+        return
+    filename = OVERRIDE if mc == "1.21.1" and loader == "neoforge" and report["loadedMods"]["computercraft"] == "1.120.2" \
+        else PINS[mc][loader]["filename"]
+    if filename not in source:
+        raise RuntimeError("Unexpected CC code source " + source)
+
+
 def stage(game):
     lock = pack.read_lock("atm10")
     original, = (f for f in lock["files"] if f["project"] == 282001)
     pack.download(original, game)
     export = lock["export"]
-    override = "mods/cc-tweaked-1.21.1-forge-1.120.2.jar"
+    override = "mods/" + OVERRIDE
     pack.download(export, game.parent)
     with ZipFile(game.parent / export["path"]) as archive:
         with (game / override).open("xb") as out:
