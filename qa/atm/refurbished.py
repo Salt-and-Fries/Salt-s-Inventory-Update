@@ -12,9 +12,15 @@ STORAGE = {"furniture-" + block: ("refurbished_furniture:" + block, "minecraft:g
            for rows, blocks in ((1, ("oak_mail_box", "oak_drawer", "oak_kitchen_drawer", "red_cooler")),
                                 (3, ("oak_crate", "light_fridge", "oak_storage_cabinet", "oak_kitchen_storage_cabinet")))
            for block in blocks}
+HUD = {"household-board-empty": "refurbished_furniture:oak_cutting_board",
+       "household-board-loaded": "refurbished_furniture:oak_cutting_board",
+       "household-wrench-source": "refurbished_furniture:light_electricity_generator",
+       "household-wrench-target": "refurbished_furniture:light_microwave",
+       "household-wrench-wire": "refurbished_furniture:wrench"}
 BLOCKS = workshop.BLOCKS | appliances.BLOCKS | {label: block for label, (block, _) in STORAGE.items()}
-FRAMES = categories.FRAMES | workshop.FRAMES | appliances.BASE_FRAMES | set(STORAGE)
+FRAMES = categories.FRAMES | workshop.FRAMES | appliances.BASE_FRAMES | set(STORAGE) | set(HUD)
 CHECKS = categories.CHECKS | workshop.CHECKS | appliances.BASE_CHECKS | {"workshop-unpacked"}
+CHECKS.update(("household-linked", "household-released"))
 CHECKS.update(label + "-" + action for label in STORAGE for action in (
     "route", "captured-session", "window-size-positive", "pickup-balance", "return-balance", "session-closed", "released"))
 

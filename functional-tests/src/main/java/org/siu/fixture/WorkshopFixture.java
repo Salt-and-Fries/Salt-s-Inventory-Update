@@ -47,7 +47,10 @@ public final class WorkshopFixture {
         var state = block.defaultBlockState();
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
-        if (id.equals(COMPUTER) || id.equals(TABLE)) level.setBlock(pos.south(2), Blocks.AIR.defaultBlockState(), 3);
+        if (id.equals(COMPUTER) || id.equals(TABLE)) {
+            if (level.getBlockEntity(pos.south(2)) instanceof Container generator) generator.clearContent();
+            level.setBlock(pos.south(2), Blocks.AIR.defaultBlockState(), 3);
+        }
         level.setBlock(pos, state, 3);
         block.setPlacedBy(level, pos, state, player, new ItemStack(block.asItem()));
         if (id.equals(COMPUTER) || id.equals(TABLE)) power(level, pos, blocks);

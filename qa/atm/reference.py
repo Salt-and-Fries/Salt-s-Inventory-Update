@@ -512,6 +512,11 @@ def verify(plan, expected, output):
     if plan["scenario"] == "refurbished":
         furniture = client.refurbished.STORAGE
         required.update(dict.fromkeys(furniture, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+        for label, source in client.refurbished.HUD.items():
+            frame = report["frames"][label]
+            if frame["screen"] or (frame["block"], frame["menu"], frame["slots"]) != (source, "minecraft:inventory", 46):
+                raise RuntimeError("Incorrect furniture HUD owner for " + label)
+            required[label] = ""
     if plan["scenario"] == "decor":
         loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         furniture = client.decor.routes(plan["minecraft"], loader)

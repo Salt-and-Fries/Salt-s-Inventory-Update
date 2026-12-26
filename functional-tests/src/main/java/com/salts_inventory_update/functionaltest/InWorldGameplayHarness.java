@@ -155,6 +155,7 @@ import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.ComputerMedia;
 import org.siu.fixture.FurnitureFixture;
+import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
@@ -9242,7 +9243,10 @@ public final class InWorldGameplayHarness {
             for (var fixture : OccultismFixture.values()) addContainer(fixture.label, fixture.block, 0);
             return;
         }
-        if (SCENARIO.equals("refurbished")) new CategoriesProbe().schedule();
+        if (SCENARIO.equals("refurbished")) {
+            new CategoriesProbe().schedule();
+            new WorkshopProbe().hud();
+        }
         if (SCENARIO.equals("workshop") || SCENARIO.equals("refurbished")) {
             WorkshopProbe.schedule();
             if (SCENARIO.equals("workshop")) return;
@@ -20407,6 +20411,37 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class WorkshopProbe {
+        private FurnitureHud hud;
+
+        private void hud() {
+            add("household-place", () -> {
+                hud = new FurnitureHud(origin, VersionInfo.MINECRAFT_VERSION);
+                server(() -> {
+                    hud.prepare(player(), serverLevel(), WorkshopProbe::block, item(FurnitureHud.KELP));
+                    return true;
+                });
+            }, () -> taskDone() && mc.player.getMainHandItem().is(item(FurnitureHud.KELP))
+                && mc.level.getBlockEntity(origin) != null, () -> {}, 8);
+            for (var view : FurnitureHud.View.values()) {
+                if (view == FurnitureHud.View.SOURCE) add("household-equip", () -> server(() -> {
+                    hud.equip(player(), item(FurnitureHud.TOOL));
+                    return true;
+                }), () -> taskDone() && mc.player.getMainHandItem().is(item(FurnitureHud.TOOL)), () -> {}, 8);
+                add(view.label, () -> hud.start(mc, view), () -> nativeScreen() == null
+                    && sessions().isEmpty() && hud.ready(mc, view), () -> capture(view.label), 10);
+            }
+            add("household-cable", () -> server(() -> hud.connected(serverLevel(), true)),
+                InWorldGameplayHarness::taskDone, () -> check("household-linked", Boolean.TRUE.equals(task.join())), 6);
+            add("household-attack", () -> hud.attack(mc), () -> hud.connected(mc.level, false), () -> {}, 8);
+            add("household-clear", () -> server(() -> hud.finish(player(), serverLevel())),
+                () -> taskDone() && mc.player.getMainHandItem().isEmpty(),
+                () -> check("household-released", Boolean.TRUE.equals(task.join())), 8);
+        }
+
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
         private static net.minecraft.world.level.block.Block block(String id) {
             return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
         }

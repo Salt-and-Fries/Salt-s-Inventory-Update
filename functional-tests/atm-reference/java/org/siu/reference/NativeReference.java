@@ -165,6 +165,7 @@ import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.ComputerMedia;
 import org.siu.fixture.FurnitureFixture;
+import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
@@ -294,6 +295,7 @@ final class NativeReference {
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
+        if (plan.scenario.equals("refurbished")) furnitureHud();
         if (plan.scenario.equals("workshop") || plan.scenario.equals("refurbished")) workshopTools();
         if (plan.scenario.equals("advancements")) advancements();
         if (plan.scenario.equals("overlays")) searchOverlays();
@@ -2012,6 +2014,30 @@ final class NativeReference {
             () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.slots)),
             () -> mc.player.containerMenu.getCarried().isEmpty(), 9, () -> server(p ->
                 require(fixture.transferred(p, p.containerMenu), "Missing output " + name))));
+    }
+
+    private void furnitureHud() {
+        var hud = new FurnitureHud[1];
+        steps.add(new Step("household-place", () -> {
+            hud[0] = new FurnitureHud(origin, plan.minecraft);
+            server(p -> hud[0].prepare(p, Client.level(p), Client::block, Client.item(FurnitureHud.KELP)));
+        }, () -> mc.player.getMainHandItem().is(Client.item(FurnitureHud.KELP))
+            && mc.level.getBlockEntity(origin) != null, 8, () -> {}));
+        for (var view : FurnitureHud.View.values()) {
+            if (view == FurnitureHud.View.SOURCE) steps.add(new Step("household-equip",
+                () -> server(p -> hud[0].equip(p, Client.item(FurnitureHud.TOOL))),
+                () -> mc.player.getMainHandItem().is(Client.item(FurnitureHud.TOOL)), 8, () -> {}));
+            steps.add(new Step(view.label, () -> hud[0].start(mc, view),
+                () -> Client.screen(mc) == null && hud[0].ready(mc, view), 10, () -> {
+                    frames.put(view.label, new Frame(view.subject, "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(view.label);
+                }));
+        }
+        steps.add(new Step("household-cable", () -> server(p -> require(hud[0].connected(Client.level(p), true),
+            "Wrench did not link both nodes")), () -> true, 6, () -> {}));
+        steps.add(new Step("household-attack", () -> hud[0].attack(mc), () -> hud[0].connected(mc.level, false), 8,
+            () -> server(p -> require(hud[0].finish(p, Client.level(p)), "Unreleased wire or missing board ingredient"))));
     }
 
     private void workshopTools() {
