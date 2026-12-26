@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** Create Fly passes null to vanilla and stores its menu types in a separate registry. */
+/** Common world routes for Create and Create Fly. Only Fly uses a separate menu registry. */
 public final class FlyMenu {
     private FlyMenu() {}
 
@@ -76,15 +76,19 @@ public final class FlyMenu {
     public static boolean placed(Level level, BlockPos pos, String label) {
         if (label.equals("fly-gauge")) {
             var gauge = level.getBlockEntity(pos);
-            return gauge != null && gauge.getClass().getName().equals(
-                    "com.zurrtum.create.content.logistics.factoryBoard.FactoryPanelBlockEntity");
+            return gauge != null && matches(gauge, "logistics.factoryBoard.FactoryPanelBlockEntity");
         }
         return hanging(level, pos) != null;
     }
 
+    private static boolean matches(Object target, String type) {
+        String name = target.getClass().getName();
+        return name.equals("com.zurrtum.create.content." + type) || name.equals("com.simibubi.create.content." + type);
+    }
+
     private static Entity hanging(Level level, BlockPos pos) {
         return level.getEntitiesOfClass(Entity.class, new AABB(pos).inflate(1.0),
-                e -> e.getClass().getName().equals("com.zurrtum.create.content.equipment.blueprint.BlueprintEntity"))
+                e -> matches(e, "equipment.blueprint.BlueprintEntity"))
                 .stream().findFirst().orElse(null);
     }
 
@@ -132,7 +136,7 @@ public final class FlyMenu {
         try {
             return entity.getClass().getField("stockKeeper").getBoolean(entity);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect Create Fly keeper", failure);
+            throw new IllegalStateException("Cannot inspect Create keeper", failure);
         }
     }
 

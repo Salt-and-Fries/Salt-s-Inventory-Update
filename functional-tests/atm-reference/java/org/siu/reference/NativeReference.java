@@ -9405,8 +9405,8 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
-        if (plan.scenario.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, origin, player, id, Client::block);
-        if (plan.scenario.equals("miaddons") || plan.scenario.equals("fly")) return;
+        if (plan.scenario.equals("create") || plan.scenario.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, origin, player, id, Client::block);
+        if (plan.scenario.equals("miaddons") || plan.scenario.equals("create") || plan.scenario.equals("fly")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
             return;
@@ -9513,7 +9513,7 @@ final class NativeReference {
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
                 : screen instanceof CreativeModeInventoryScreen ? "minecraft:creative"
                 : screen.getClass().getName().equals(CrashUtilitiesFixture.VIEWER) ? ""
-                : name.startsWith("fly-") ? org.siu.fixture.FlyMenu.key(menu)
+                : plan.scenario.equals("fly") && name.startsWith("fly-") ? org.siu.fixture.FlyMenu.key(menu)
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));

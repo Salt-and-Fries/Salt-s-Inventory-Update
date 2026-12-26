@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import aether, amendments, circuitry, fts, classicpipes, createfly, dank, pack, uncraft
+from . import aether, amendments, bumblezone, circuitry, fts, classicpipes, createfly, dank, pack, uncraft
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -234,6 +234,9 @@ def selection(mc, scenario):
     elif scenario == "waystones":
         from . import waystones
         files = waystones.files(mc, "fabric")
+    elif scenario == "create":
+        from . import create
+        files = [create.FABRIC]
     elif scenario == "fly":
         # Enchantment Industry requires an exact Dragons Plus release. Keep them
         # with their published parent on the two releases which have both.
@@ -299,6 +302,11 @@ def selection(mc, scenario):
         files = [{"project_id": "461710", "version_id": str(release),
                   "filename": f"redstonepen-{mc}-fabric-{version}.jar",
                   "size": size, "sha512": digest, "curseforge": True}]
+    elif scenario == "bumblezone":
+        files = bumblezone.FABRIC[mc]
+        if mc != "1.20.1":
+            api = "0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc]
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=api)
     elif scenario == "aether":
         release, filename, size, digest = aether.FABRIC[mc]
         files = [{"project_id": "255308", "version_id": str(release), "filename": filename,

@@ -109,7 +109,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "5IIKsxiL": "extremesoundmuffler",
                              "353928": "botanypots", "228525": "bookshelf", "1023259": "prickle",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
-                             "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
+                             "Xbc0uyRg": "create", "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
@@ -138,6 +138,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(expected["fabric-api"], "0.155.3+26.1.2")
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("create-"):
+                    self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader"})
+                    plan = reference.capture_plan("create", mc, "fabric")
+                    self.assertEqual((len(plan["blocks"]), len(plan["items"])), (10, 5))
+                    self.assertEqual(plan["blocks"]["fly-post"], "create:red_postbox")
                 elif profile.startswith("fly-"):
                     mods = {"create", "fabric-api", "fabricloader"}
                     if mc in ("1.21.11", "26.1.2"):
@@ -204,6 +209,11 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("circuitry-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "redstonepen"})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:461710:"))
+                elif profile.startswith("bumblezone-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "the_bumblezone", "midnightlib"})
+                    self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:363949:"))
+                    if mc == "26.1.2":
+                        self.assertEqual(expected["fabric-api"], fabric.MCJTY_API[mc])
                 elif profile.startswith("aether-"):
                     extras = {"accessories", "cloth-config", "sodium", "indium"} if mc == "1.20.1" else {"owo"}
                     self.assertEqual(bool(client.aether.renderer_args(profile)), mc == "1.20.1")

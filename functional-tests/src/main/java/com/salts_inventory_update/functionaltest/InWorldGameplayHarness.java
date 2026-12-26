@@ -4568,9 +4568,9 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
-                if (SCENARIO.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
+                if (label.startsWith("fly-")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                if (SCENARIO.equals("miaddons") || SCENARIO.equals("fly")) return null;
+                if (SCENARIO.equals("miaddons") || label.startsWith("fly-")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
@@ -5075,7 +5075,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
             }
-            if (SCENARIO.equals("fly")) {
+            if (label.startsWith("fly-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 checkFly(label, expectedMenu);
@@ -8868,9 +8868,11 @@ public final class InWorldGameplayHarness {
 
     private static void checkFly(String label, String expected) {
         var menu = currentSession().menu();
-        String name = expected.substring(expected.lastIndexOf('/') + 1);
-        check(label + "-publisher", org.siu.fixture.FlyMenu.key(menu).equals("create:" + name)
-                && mc.player.containerMenu == mc.player.inventoryMenu);
+        boolean publisher = SCENARIO.equals("create")
+                ? menu.getClass().getName().startsWith("com.simibubi.create.content.")
+                        && menu.getType() == registryValue("MENU", expected)
+                : org.siu.fixture.FlyMenu.key(menu).equals("create:" + expected.substring(expected.lastIndexOf('/') + 1));
+        check(label + "-publisher", publisher && mc.player.containerMenu == mc.player.inventoryMenu);
         RouterProbe.layout(label, "native-panel");
         var extras = machineLayout().regions().stream().filter(r -> r.id().startsWith("extra-")).toList();
         record(label + "-artwork", extras.isEmpty() ? "PASS" : "FAIL",
@@ -8909,7 +8911,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static Object flyScreen() {
-        return call(currentSession().menu(), "siu$screen");
+        return SCENARIO.equals("create") ? field(field(activeWindow, "apiState"), "screen")
+                : call(currentSession().menu(), "siu$screen");
     }
 
     private static void flyButton(String name) {
@@ -9949,7 +9952,7 @@ public final class InWorldGameplayHarness {
                     () -> capture("ep-restored"), 8);
             return;
         }
-        if (SCENARIO.equals("fly")) {
+        if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 String[] route = entry.split("=");
                 if (route[3].equals("item")) addItemIntegration(route[0], route[1], route[2]);
@@ -28509,7 +28512,7 @@ public final class InWorldGameplayHarness {
                 RouterProbe.layout(label, "face");
                 check(label + "-cells", currentSession().menu().slots.size() == 41);
             }
-            else if (SCENARIO.equals("fly")) checkFly(label, heldMenu);
+            else if (label.startsWith("fly-")) checkFly(label, heldMenu);
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
@@ -28729,7 +28732,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
             var owner = player();
             var stack = owner.getMainHandItem();
-            Object saved = call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
+            Object saved = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                    ? call(stack.getItem().getClass(), "getSchedule", stack)
+                    : call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
             var entries = saved == null ? List.of() : (List<?>) field(saved, "entries");
             return entries.size() == 1 && "Depot".equals(call(field(entries.get(0), "instruction"), "getFilter"))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);

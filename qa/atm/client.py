@@ -9,19 +9,21 @@ import shutil
 import subprocess
 import time
 
-from . import adastra, biblio, catalog, coils, collectors, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones
+from . import adastra, biblio, catalog, coils, collectors, create, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import inherited, wearables
+from . import bumblezone, inherited, wearables
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "workbenches": workbenches, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
+PANELS["create"] = create
 PANELS["inherited"] = inherited
 PANELS["wearables"] = wearables
 PANELS["cloudcurios"] = wearables.Embedded
+PANELS["bumblezone"] = bumblezone
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
@@ -1071,6 +1073,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mr-toggle-server", "mr-ghost-server", "mr-ghost-conserved", "mr-help-outside"})
         required.update(name + suffix for name in modular.held(mc)
                         for suffix in ("-server-lock", "-client-lock"))
+    elif scenario == "bumblezone":
+        menus = set(bumblezone.MENUS)
+        frames.update(bumblezone.FRAMES)
+        required.update(bumblezone.CHECKS)
+        required.update(name + "-menu-type" for name in menus)
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
@@ -1095,7 +1102,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
-    elif scenario == "fly":
+    elif scenario in ("create", "fly"):
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
         required.update({"fly-filter-server", "fly-filter-cleared", "fly-schedule-saved"})
         frames.update({"fly-schedule-editor", "fly-schedule-named", "fly-schedule-entry", "fly-cannon-settings",
@@ -1918,9 +1925,10 @@ def launch(profile):
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())
         os.environ["SIU_QA_STATIONS"] = ",".join(stations)
-    if scenario == "fly":
+    if scenario in ("create", "fly"):
+        prefix = "create:" if scenario == "create" else "salts_inventory_compat:create_fly/"
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}=create:{source}=salts_inventory_compat:create_fly/{menu}={kind}"
+            f"{label}=create:{source}={prefix}{menu}={kind}"
             for kind, routes in (("block", createfly.BLOCKS), ("item", createfly.ITEMS))
             for label, (source, menu, _) in routes.items())
     if scenario == "coven":

@@ -11,8 +11,9 @@ from . import createfly, fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "create-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
@@ -135,6 +136,7 @@ SCREEN_PACKAGES = {
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether": "com.aetherteam.aether.client.gui.screen.inventory.",
+    "the_bumblezone": "com.telepathicgrunt.the_bumblezone.client.screens.",
     "little_big_redstone": "net.swedz.little_big_redstone.gui.",
     "redstonepen": "wile.redstonepen.blocks.ControlBox$ControlBoxGui",
     "integratedscripting": "org.cyclops.integratedscripting.client.gui.container.",
@@ -203,6 +205,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return energized.blocks(minecraft)
     if scenario == "aether":
         return client.aether.BLOCKS
+    if scenario == "bumblezone":
+        return client.bumblezone.BLOCKS
     if scenario == "circuitry":
         return client.circuitry.blocks(minecraft, loader)
     if scenario == "colony":
@@ -353,7 +357,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {} if minecraft == "1.20.1" else {"tp-metronome": client.tempad.METRONOME}
     if scenario in ("tombstone",):
         return client.PANELS[scenario].BLOCKS
-    if scenario == "fly":
+    if scenario in ("create", "fly"):
         return createfly.sources(createfly.BLOCKS)
     if scenario == "coven":
         return {key: route[0] for key, route in client.witchery.machines(loader).items()}
@@ -942,6 +946,13 @@ def verify(plan, expected, output):
                                      devices[client.modular.PULLER][1]))
         required.update(dict.fromkeys((*client.modular.MOD_STEPS, "mr-nested"), devices[client.modular.BASE + "mod_filter"][1]))
         required.update({label: devices[item][1] for label, item in client.modular.CHEMICAL.items() if item in devices})
+    if plan["scenario"] == "bumblezone":
+        root = SCREEN_PACKAGES["the_bumblezone"]
+        item_screens[client.bumblezone.CASE] = root + "BuzzingBriefcaseScreen"
+        for label in set(client.bumblezone.MENUS) | client.bumblezone.FRAMES:
+            kind = label.split("-")[1]
+            required[label] = root + {"case": "BuzzingBriefcaseScreen", "flower": "CrystallineFlowerScreen",
+                                      "cocoon": "StrictChestScreen"}[kind]
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
@@ -1140,15 +1151,16 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
-    if plan["scenario"] == "fly":
+    if plan["scenario"] in ("create", "fly"):
+        root = client.create.ROOT if plan["scenario"] == "create" else createfly.ROOT
         for label, (source, menu, screen) in (createfly.BLOCKS | createfly.ITEMS).items():
             frame = report["frames"][label]
-            required[label] = createfly.ROOT + screen
+            required[label] = root + screen
             if label in createfly.ITEMS:
                 item_screens["create:" + source] = required[label]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     "create:" + source, "create:" + menu, required[label]):
-                raise RuntimeError(f"Unexpected Create Fly route for {label}: {frame}")
+                raise RuntimeError(f"Unexpected Create route for {label}: {frame}")
     if plan["scenario"] == "coven":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         routes = client.witchery.machines(platform)
@@ -1979,6 +1991,11 @@ def verify(plan, expected, output):
                 item = client.modular.CHEMICAL[label]
             if item:
                 expected_item_menu = devices[item][0]
+        if plan["scenario"] == "bumblezone" and label.startswith("bz-"):
+            owner = "-".join(label.split("-")[:2])
+            source = (client.bumblezone.BLOCKS | client.bumblezone.ITEMS)[owner]
+            if (frame["menu"], frame["block"]) != (client.bumblezone.MENUS[owner], source):
+                raise RuntimeError("Unexpected Bumblezone source or menu for " + label)
         if plan["scenario"] == "aether" and label.startswith("aether-"):
             source = client.aether.BLOCKS.get(label, client.aether.CYCLES.get(label, client.aether.BOOK))
             if (frame["menu"], frame["block"]) != (source, source):
@@ -2522,7 +2539,7 @@ def verify(plan, expected, output):
 def capture_plan(scenario, mc, loader, cable_boundary=False):
     """Keep every Plan field explicit, including Java primitive defaults serialized by Gson."""
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
-            "items": createfly.sources(createfly.ITEMS) if scenario == "fly" else
+            "items": createfly.sources(createfly.ITEMS) if scenario in ("create", "fly") else
                      cc.ITEMS if scenario in ("cc", "ccnext") else
                      client.biblio.ITEMS if scenario in ("biblio", "biblionext") else
                      ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
@@ -2565,6 +2582,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      if scenario == "tempad" and mc == "1.21.1" else
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib", "actual", "enviro", "fluxgrid", "myths", "stellaris", "vitae", "fishing") else
                      sticks.ITEMS if scenario == "sticks" else
+                     client.bumblezone.ITEMS if scenario == "bumblezone" else
                      client.aether.ITEMS if scenario == "aether" else
                      client.automation.items(mc) if scenario == "automation" else
                      client.idnet.items(mc) if scenario == "idnet" else

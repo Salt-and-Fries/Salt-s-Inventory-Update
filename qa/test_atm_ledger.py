@@ -111,7 +111,9 @@ class AtmLedgerTest(unittest.TestCase):
             (("adastra",), ("1.20.1", "1.21.1")),
             (("rftools",), fabric.MCJTY_API),
             (("aether",), fabric.aether.FABRIC),
+            (("bumblezone",), fabric.bumblezone.FABRIC),
             (("circuitry",), fabric.circuitry.FABRIC),
+            (("create",), ("1.20.1",)),
             (("fly",), fabric.createfly.PINS),
             (("refurbished",), ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2")),
         ]
