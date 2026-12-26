@@ -18,15 +18,16 @@ import net.minecraftforge.common.MinecraftForge;
 import top.theillusivec4.curios.client.KeyRegistry;
 
 public final class CuriosClientIntegration {
-    static final ResourceLocation ART = ResourceIds.of("curios", "textures/gui/inventory_revamp.png");
     static final ResourceLocation CONTROLS = ResourceIds.of("curios", "textures/gui/inventory.png");
+    static final ResourceLocation ART = CuriosCompatBootstrap.originalLayout()
+        ? CONTROLS : ResourceIds.of("curios", "textures/gui/inventory_revamp.png");
     private static int heldDesktopKey = -1;
     private CuriosClientIntegration() { }
     public static void initialize() {
         DesktopMenuFactories.register(CuriosIntegration.MENU.get(), (minecraft, player, id, data) -> {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
             try {
-                var menu = new CuriosDesktopMenu(id, player.getInventory(), buffer);
+                var menu = CuriosDesktopMenu.read(id, player.getInventory(), buffer);
                 if (buffer.isReadable()) throw new IllegalArgumentException("Trailing Curios opening data");
                 return menu;
             } finally { buffer.release(); }

@@ -81,11 +81,17 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
         c.windowNineSlice(DesktopThemeAssets.WINDOW, c.windowX(), c.windowY(), c.windowWidth(), c.windowHeight());
         if (c.model().hasCosmetics()) {
             int x = c.windowX() + c.windowWidth() - 36, y = c.windowY() - 23;
-            c.texture(CuriosClientIntegration.ART, x, y, 32, 0, 28, 24, 28, 24, 256, 256);
-            String sprite = c.model().cosmetics ? "cosmetic_on" : "cosmetic_off";
-            if (tab(c, c.mouseX(), c.mouseY())) sprite += "_highlighted";
-            c.texture(CuriosClientIntegration.ART, x + 4, y + 5, c.model().cosmetics ? 143 : 123,
-                tab(c, c.mouseX(), c.mouseY()) ? 17 : 0, 20, 17, 20, 17, 256, 256);
+            boolean hover = tab(c, c.mouseX(), c.mouseY());
+            if (CuriosCompatBootstrap.originalLayout()) {
+                // The original inventory atlas has no revamp tab or cosmetic tint.
+                c.windowNineSlice(DesktopThemeAssets.WINDOW, x, y, 28, 24);
+                if (c.model().cosmetics) c.fill(x + 4, y + 3, x + 24, y + 21, 0x688a24ca);
+                c.texture(CuriosClientIntegration.CONTROLS, x + 7, y + 5, 50, hover ? 14 : 0, 14, 14, 14, 14, 256, 256);
+            } else {
+                c.texture(CuriosClientIntegration.ART, x, y, 32, 0, 28, 24, 28, 24, 256, 256);
+                c.texture(CuriosClientIntegration.ART, x + 4, y + 5, c.model().cosmetics ? 143 : 123,
+                    hover ? 17 : 0, 20, 17, 20, 17, 256, 256);
+            }
         }
         if (c.model().displayedSlots().isEmpty()) {
             c.text(Component.literal("No accessory slots"), c.windowX() + 8, c.windowY() + 10, 0xff404040, false);
@@ -96,7 +102,9 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
             Math.max(1, c.windowHeight() - 12), () -> {
                 for (Cell cell : cells) {
                     c.slotBackground(cell.x, cell.y);
-                    if (cell.slot.isCosmetic()) {
+                    if (cell.slot.isCosmetic() && CuriosCompatBootstrap.originalLayout()) {
+                        c.fill(cell.x, cell.y, cell.x + 16, cell.y + 16, 0x688a24ca);
+                    } else if (cell.slot.isCosmetic()) {
                         // Native revamp artwork is translucent; legacy GuiGraphics does not enable blending for blits.
                         c.nativeGraphics().flush();
                         com.mojang.blaze3d.systems.RenderSystem.enableBlend();

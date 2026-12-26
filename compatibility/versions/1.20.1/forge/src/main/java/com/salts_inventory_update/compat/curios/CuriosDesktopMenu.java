@@ -20,7 +20,7 @@ import top.theillusivec4.curios.common.inventory.CosmeticCurioSlot;
 import top.theillusivec4.curios.api.SlotContext;
 
 /** Real native CurioSlots over Curios' inventory, with stable equipment/cosmetic menu indices. */
-public final class CuriosDesktopMenu extends AbstractContainerMenu implements ICuriosMenu {
+public class CuriosDesktopMenu extends AbstractContainerMenu {
     private static final int MAX_SLOTS = com.salts_inventory_update.api.desktop.DesktopMenuBindings.maxMenuSlots();
     public final Player player;
     public final UUID ownerWindow;
@@ -30,12 +30,30 @@ public final class CuriosDesktopMenu extends AbstractContainerMenu implements IC
     private final List<AccessorySlot> accessories = new ArrayList<>();
     private final List<Object> nativeTopology;
 
-    public CuriosDesktopMenu(int id, Inventory inventory, UUID owner, boolean cosmetics) {
-        this(id, inventory, owner, cosmetics, describe(inventory.player));
+    static CuriosDesktopMenu open(int id, Inventory inventory, UUID owner, boolean cosmetics) {
+        return create(id, inventory, owner, cosmetics, describe(inventory.player));
     }
-    public CuriosDesktopMenu(int id, Inventory inventory, FriendlyByteBuf data) {
-        this(id, inventory, data.readUUID(), data.readBoolean(), readGroups(data));
+    static CuriosDesktopMenu read(int id, Inventory inventory, FriendlyByteBuf data) {
+        return create(id, inventory, data.readUUID(), data.readBoolean(), readGroups(data));
     }
+    private static CuriosDesktopMenu create(int id, Inventory inventory, UUID owner, boolean cosmetics, List<Group> groups) {
+        return CuriosCompatBootstrap.originalLayout()
+            ? new CuriosDesktopMenu(id, inventory, owner, cosmetics, groups)
+            : Resettable.createMenu(id, inventory, owner, cosmetics, groups);
+    }
+
+    // Aether bundles Curios 5.6.1, which predates ICuriosMenu. Keep the newer
+    // callback isolated while checking real backing slots on both releases.
+    private static final class Resettable extends CuriosDesktopMenu implements ICuriosMenu {
+        static CuriosDesktopMenu createMenu(int id, Inventory inventory, UUID owner, boolean cosmetics, List<Group> groups) {
+            return new Resettable(id, inventory, owner, cosmetics, groups);
+        }
+        private Resettable(int id, Inventory inventory, UUID owner, boolean cosmetics, List<Group> groups) {
+            super(id, inventory, owner, cosmetics, groups);
+        }
+        @Override public void resetSlots() { invalidateLayout(); }
+    }
+    final void invalidateLayout() { this.dirty = true; }
     private CuriosDesktopMenu(int id, Inventory inventory, UUID owner, boolean cosmetics, List<Group> groups) {
         super(CuriosIntegration.MENU.get(), id);
         this.player = inventory.player;
@@ -109,7 +127,6 @@ public final class CuriosDesktopMenu extends AbstractContainerMenu implements IC
         return this.accessories.stream().filter(AccessorySlot::displayed).toList();
     }
     public boolean hasCosmetics() { return this.groups.stream().anyMatch(Group::cosmetic); }
-    @Override public void resetSlots() { this.dirty = true; }
     @Override public boolean stillValid(Player player) { return player == this.player && player.isAlive(); }
     @Override public void clicked(int slotIndex, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
         // A queued action may arrive before the public lifecycle hook replaces this layout.

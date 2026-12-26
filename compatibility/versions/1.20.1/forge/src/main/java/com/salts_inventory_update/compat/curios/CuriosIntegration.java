@@ -27,7 +27,7 @@ import top.theillusivec4.curios.common.network.server.sync.SPacketSyncRender;
 public final class CuriosIntegration {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, "salts_inventory_compat");
     public static final Supplier<MenuType<CuriosDesktopMenu>> MENU = MENUS.register("curios_accessories",
-        () -> IForgeMenuType.create(CuriosDesktopMenu::new));
+        () -> IForgeMenuType.create(CuriosDesktopMenu::read));
     public static final ResourceLocation COSMETICS = id("curios_cosmetics");
     public static final ResourceLocation VISIBILITY = id("curios_visibility");
     private CuriosIntegration() { }
@@ -52,7 +52,7 @@ public final class CuriosIntegration {
     }
     static void open(ServerPlayer player, UUID owner, boolean cosmetics) {
         DesktopSessions.openMenuSession(player, new SimpleMenuProvider(
-            (id, inventory, ignored) -> new CuriosDesktopMenu(id, inventory, owner, cosmetics),
+            (id, inventory, ignored) -> CuriosDesktopMenu.open(id, inventory, owner, cosmetics),
             Component.translatable("curios.name")), null);
     }
     public static void initializeCommon() {

@@ -92,6 +92,15 @@ class ClientPreparation(unittest.TestCase):
                 screen = "CuriosScreenV2" if mc == "1.20.1" else "CuriosScreen"
                 self.assertEqual(client.wearables.native(mc, expected)["wearables-curios"].split(".")[-1], screen)
 
+    def test_cloudcurios_uses_only_the_provider_inside_aether(self):
+        with (tempfile.TemporaryDirectory() as root, patch.object(pack, "hosted_paths"),
+              patch.object(pack, "download") as download, patch.object(client, "EVIDENCE", Path(root))):
+            _, _, expected = client.prepare("cloudcurios-1.20.1", Path(root))
+            self.assertEqual([call.args[0]["file"] for call in download.call_args_list], [6134920])
+            self.assertEqual(expected["curios"], "5.6.1+1.20.1")
+            self.assertEqual(client.wearables.native("1.20.1", expected)["wearables-curios"],
+                             "top.theillusivec4.curios.client.gui.CuriosScreen")
+
     def test_inherited_menus_select_only_available_providers(self):
         for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),
                                 ("1.21.11", "4.4.3", None)):

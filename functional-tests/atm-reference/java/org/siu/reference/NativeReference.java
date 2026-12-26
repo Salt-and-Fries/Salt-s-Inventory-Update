@@ -266,6 +266,10 @@ final class NativeReference {
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("aether")) aetherCloud();
+        if (plan.scenario.equals("cloudcurios")) {
+            aetherCloud();
+            wearableScreen("wearables-curios", "g", "CuriosScreen");
+        }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())

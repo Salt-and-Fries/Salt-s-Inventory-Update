@@ -29,11 +29,19 @@ ACCESSORY_CHECKS = {"wearables-pairs", "wearables-owner", "wearables-equipped-se
 PAIRED = {"wearables-curios", "wearables-accessories"}
 
 
+class Embedded:
+    """Aether's nested 5.6.1 with the shared general slot pack in addition to its private slots."""
+    PROFILES = ("1.20.1",)
+    FRAMES = CURIO_FRAMES | {"cloud-inventory", "cloud-open", "cloud-ring", "cloud-provider"}
+    CHECKS = CURIO_CHECKS | {"cloud-embedded", "cloud-owned", "cloud-isolated", "cloud-return", "cloud-conserved"}
+    stage = staticmethod(aether.stage)
+
+
 def native(mc, expected):
     result = {}
     if "curios" in expected:
         package = "gui" if mc in PINS else "screen"
-        screen = "CuriosScreenV2" if mc == "1.20.1" else "CuriosScreen"
+        screen = "CuriosScreenV2" if expected["curios"] == "5.14.1+1.20.1" else "CuriosScreen"
         result["wearables-curios"] = f"top.theillusivec4.curios.client.{package}.{screen}"
     if "accessories" in expected:
         root = "io.wispforest.accessories.client.gui."

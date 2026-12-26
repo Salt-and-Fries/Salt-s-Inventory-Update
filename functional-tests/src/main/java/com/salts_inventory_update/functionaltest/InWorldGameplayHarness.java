@@ -436,7 +436,16 @@ public final class InWorldGameplayHarness {
         return ((Optional<?>)call(curiosInventory(p),"getStacksHandler","ring")).orElseThrow();
     }
     private static DesktopContainerSession curiosSession() {
-        return sessions().stream().filter(s -> s.menu().getClass().getSimpleName().equals("CuriosDesktopMenu")).findFirst().orElse(null);
+        return sessions().stream().filter(s -> equipmentMenu(s, "CuriosDesktopMenu")).findFirst().orElse(null);
+    }
+    private static boolean equipmentMenu(DesktopContainerSession session, String menu) {
+        String provider = switch (menu) {
+            case "AetherEquipmentMenu" -> "aether";
+            case "CuriosDesktopMenu" -> "curios";
+            case "AccessoriesDesktopMenu" -> "accessories";
+            default -> throw new IllegalArgumentException(menu);
+        };
+        return ClassFor("com.salts_inventory_update.compat." + provider + "." + menu).isInstance(session.menu());
     }
     private static void curiosActivate() {
         activeSession=curiosSession();activeWindow=windowSession(activeSession.sessionId());
@@ -646,7 +655,7 @@ public final class InWorldGameplayHarness {
 
         private boolean single(String menu) {
             var live = sessions();
-            return live.size() == 1 && live.get(0).menu().getClass().getSimpleName().equals(menu)
+            return live.size() == 1 && equipmentMenu(live.get(0), menu)
                 && windowSession(live.get(0).sessionId()) != null;
         }
 
@@ -689,7 +698,8 @@ public final class InWorldGameplayHarness {
                 // the datapack configuration to its newly created slot groups.
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                     call(inventory, "loadDatapacks");
-                check("curios-native-types",((Map<?,?>)call(inventory,"getCurios")).size()==11);
+                var groups = ((Map<?, ?>) call(inventory, "getCurios")).values();
+                check("curios-native-types", groups.stream().filter(g -> (boolean)call(g, "isVisible")).count() == 11);
                 return null;
             });
         },InWorldGameplayHarness::taskDone,()->{},8);
@@ -9106,17 +9116,32 @@ public final class InWorldGameplayHarness {
             add("cloud-equipment-server", () -> server(() -> serverMenu().getSlot(slot).getItem().is(item(AetherFixture.RING))
                     && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("cloud-owned", Boolean.TRUE.equals(task.join())), 5);
-            // Cloud shifts the provider button with the player portrait.
-            add("cloud-provider", () -> characterClick(curios ? 14 : 50, 14),
-                () -> active(curios ? "CuriosDesktopMenu" : "AccessoriesDesktopMenu")
-                    && windowSession(activeSession.sessionId()) != null,
-                () -> {
-                    check("cloud-provider-shared", currentSession().menu().slots.stream()
-                        .filter(s -> s.getItem().is(item(AetherFixture.RING))).count() == 1);
-                    capture("cloud-provider");
+            // Forge Aether marks its six groups use_native_gui=false. Do not
+            // advertise a separate Curios panel until there are general slots.
+            if (curios && SCENARIO.equals("aether")) {
+                add("cloud-private-button", () -> characterClick(14, 14), () -> true, () -> {
+                    var groups = ((Map<?, ?>)call(curiosInventory(mc.player), "getCurios")).values();
+                    check("cloud-private", groups.size() == 6 && groups.stream().noneMatch(g -> (boolean)call(g, "isVisible"))
+                        && active("AetherEquipmentMenu") && equipped());
                 }, 10);
-            add("cloud-reopen", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu") && equipped(),
-                () -> check("cloud-return", windowSession(activeSession.sessionId()) == null), 10);
+            } else {
+                // Cloud shifts the provider button with the player portrait.
+                add("cloud-provider", () -> characterClick(curios ? 14 : 50, 14),
+                    () -> active(curios ? "CuriosDesktopMenu" : "AccessoriesDesktopMenu")
+                        && windowSession(activeSession.sessionId()) != null,
+                    () -> {
+                        var menu = currentSession().menu();
+                        long rings = menu.slots.stream().filter(s -> s.getItem().is(item(AetherFixture.RING))).count();
+                        if (curios) {
+                            var groups = (List<?>) field(menu, "groups");
+                            check("cloud-isolated", rings == 0 && groups.size() == 11
+                                && groups.stream().noneMatch(g -> ((String)call(g, "id")).startsWith("aether_")));
+                        } else check("cloud-provider-shared", rings == 1);
+                        capture("cloud-provider");
+                    }, 10);
+                add("cloud-reopen", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu") && equipped(),
+                    () -> check("cloud-return", windowSession(activeSession.sessionId()) == null), 10);
+            }
             add("cloud-remove", this::ringClick, () -> WearablesProbe.settled(1), () -> {}, 6);
             add("cloud-store", () -> accessoryPlayerClick(9, left()), () -> WearablesProbe.settled(0), () -> {}, 6);
             add("cloud-close", () -> characterClick(15, 72), () -> sessions().isEmpty(), () -> {}, 8);
@@ -9130,7 +9155,7 @@ public final class InWorldGameplayHarness {
 
         private boolean active(String menu) {
             var open = sessions();
-            if (open.size() != 1 || !open.get(0).menu().getClass().getSimpleName().equals(menu)) return false;
+            if (open.size() != 1 || !equipmentMenu(open.get(0), menu)) return false;
             activeSession = open.get(0);
             return true;
         }
@@ -9919,6 +9944,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("security")) securityBoat();
         if (SCENARIO.equals("keypads")) {
             for (var device : KeypadFixture.values()) keypad(device);
+            return;
+        }
+        if (SCENARIO.equals("cloudcurios")) {
+            new AetherProbe().cloud();
+            addCuriosRegression();
             return;
         }
         if (SCENARIO.equals("wearables")) {
