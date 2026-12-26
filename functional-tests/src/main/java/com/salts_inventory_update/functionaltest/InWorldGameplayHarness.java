@@ -4836,6 +4836,14 @@ public final class InWorldGameplayHarness {
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (powah && label.equals("powah-player_transmitter")) {
+            add("powah-card-use", () -> PowahFixture.bind(mc), () -> true, () -> {}, 8);
+            add("powah-card-bound", () -> server(() -> {
+                PowahFixture.stowCard(player(), serverLevel());
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                    && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
+        }
         if (EasyVillagerFixture.trader(label)) {
             for (boolean job : new boolean[]{false, true}) {
                 var action = label + (job ? "-composter" : "-villager");
@@ -14251,6 +14259,24 @@ public final class InWorldGameplayHarness {
             add(action.label + "-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+            if (action == PowahFixture.Action.EXTEND) {
+                long[] capacity = {0};
+                add(action.label + "-prepare", () -> server(() -> PowahFixture.extension(player(), serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            capacity[0] = (long) task.join();
+                            check(action.label + "-initial", capacity[0] > 0 && inventoryClearOfActiveWindow());
+                        }, 4);
+                add(action.label, () -> {
+                    double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().getItem(9).isEmpty()
+                        && carried() == 0 && action.applied(currentSession().menu()), () -> capture(action.label), 12);
+                add(action.label + "-authority", () -> server(() ->
+                        action.validTransfer(player(), serverLevel(), serverMenu(), player().inventoryMenu.getCarried())
+                        && PowahFixture.capacity(serverMenu()) == capacity[0]),
+                        InWorldGameplayHarness::taskDone, () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+                return;
+            }
             add(action.label + "-pickup", () -> {
                 double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
@@ -14263,8 +14289,9 @@ public final class InWorldGameplayHarness {
         }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(currentSession().menu())
                 && (action.bucket() ? ((ItemStack) field(screen(), "sharedCarried")).is(Items.BUCKET) : carried() == 0),
                 () -> capture(action.label), 12);
-        add(action.label + "-authority", () -> server(() -> action.applied(serverMenu())
-                && (action.bucket() ? player().inventoryMenu.getCarried().is(Items.BUCKET)
+        add(action.label + "-authority", () -> server(() -> action == PowahFixture.Action.CARD
+                ? action.validTransfer(player(), serverLevel(), serverMenu(), player().inventoryMenu.getCarried())
+                : action.applied(serverMenu()) && (action.bucket() ? player().inventoryMenu.getCarried().is(Items.BUCKET)
                         : player().inventoryMenu.getCarried().isEmpty())), InWorldGameplayHarness::taskDone,
                 () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         if (!action.bucket()) return;

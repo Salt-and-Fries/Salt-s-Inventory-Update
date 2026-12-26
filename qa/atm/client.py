@@ -51,6 +51,7 @@ POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "fur
 POWAH_DRAINS = {"powah-magmator-drained": "magmator", "powah-thermo-drained": "thermo_generator"}
 POWAH_FRAMES = {
     "powah-cable-extract": "energy_cable",
+    "powah-card-installed": "player_transmitter", "powah-cell-extended": "ender_cell",
     "powah-cell-redstone": "energy_cell", "powah-cell-channel": "ender_cell", "powah-gate-channel": "ender_gate",
     "powah-furnator-active": "furnator", "powah-magmator-active": "magmator", "powah-thermo-active": "thermo_generator",
     "powah-reactor-auto": "reactor", "powah-reactor-active": "reactor",

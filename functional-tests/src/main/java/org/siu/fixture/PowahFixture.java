@@ -29,6 +29,8 @@ public final class PowahFixture {
         CABLE_FACE("cable-extract", 13, 13, null),
         REDSTONE("cell-redstone", 182, 38, null),
         CELL_CHANNEL("cell-channel", 25, 61, null),
+        EXTEND("cell-extended", 0, 0, "powah:energy_cell_basic"),
+        CARD("card-installed", 12, 37, "powah:binding_card"),
         GATE_CHANNEL("gate-channel", 25, 61, null),
         BURN("furnator-active", 95, 26, "minecraft:coal"),
         LAVA("magmator-active", 164, 35, "minecraft:lava_bucket"),
@@ -85,6 +87,12 @@ public final class PowahFixture {
             }
         }
 
+        public boolean validTransfer(ServerPlayer player, ServerLevel level, AbstractContainerMenu menu, ItemStack cursor) {
+            if (!applied(menu) || !cursor.isEmpty() || !player.getInventory().getItem(9).isEmpty()) return false;
+            if (this == CARD) return bound(player, level, menu.getSlot(0).getItem());
+            return true;
+        }
+
         public boolean ready(AbstractContainerMenu menu) {
             return this == CABLE_FACE ? cableFaces(machine(menu), "ALL") : !applied(menu);
         }
@@ -98,10 +106,53 @@ public final class PowahFixture {
                 case CELL_CHANNEL, GATE_CHANNEL -> tile.getClass().getSimpleName().equals(
                         (this == CELL_CHANNEL ? "EnderCell" : "EnderGate") + (legacy ? "Tile" : "BlockEntity"))
                         && call(call(tile, "getChannel"), "get").equals(1);
+                case CARD -> menu.getSlot(0).getItem().getItem().getClass().getSimpleName().equals("BindingCardItem");
+                case EXTEND -> !menu.getSlot(0).hasItem() && capacity(menu) > 0;
                 case GENERATION -> (boolean) call(tile, "isBuilt") && (boolean) call(tile, "isGenModeOn");
                 case BURN, LAVA, WATER, FUEL -> ((Number) call(call(tile, "getEnergy"), "getStored")).longValue() > 0;
             };
         }
+    }
+
+    public static long capacity(AbstractContainerMenu menu) {
+        return ((Number) call(call(Action.machine(menu), "getEnergy"), "getCapacity")).longValue();
+    }
+
+    public static long extension(ServerPlayer player, AbstractContainerMenu menu) {
+        ItemStack stack = player.getInventory().getItem(9);
+        try {
+            var item = stack.getItem();
+            long amount = (long) item.getClass().getMethod("getExtendedCapacity", ItemStack.class).invoke(item, stack);
+            if (amount <= 0 || !menu.getSlot(0).mayPlace(stack) || menu.getSlot(0).y < 1000)
+                throw new IllegalStateException("Missing hidden Powah capacity slot");
+            return capacity(menu) + amount;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected a Powah extender", failure);
+        }
+    }
+
+    public static void bind(Minecraft mc) {
+        mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+    }
+
+    public static boolean bound(ServerPlayer player, ServerLevel level, ItemStack stack) {
+        try {
+            var item = stack.getItem();
+            var owner = (java.util.Optional<?>) item.getClass().getMethod("getPlayer", ServerLevel.class, ItemStack.class)
+                    .invoke(item, level, stack);
+            return owner.orElse(null) == player;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Powah card binding", failure);
+        }
+    }
+
+    public static void stowCard(ServerPlayer player, ServerLevel level) {
+        ItemStack card = player.getMainHandItem();
+        if (!bound(player, level, card) || !player.getInventory().getItem(9).isEmpty())
+            throw new IllegalStateException("Expected the player's bound card and an empty destination");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(9, card);
+        player.inventoryMenu.broadcastChanges();
     }
 
     // Powah 5 has no gauge-click packet. Its generators accept a held bucket on block use.
@@ -149,7 +200,8 @@ public final class PowahFixture {
         return switch (label) {
             case "powah-energy_cable" -> List.of(Action.CABLE_FACE);
             case "powah-energy_cell" -> List.of(Action.REDSTONE);
-            case "powah-ender_cell" -> List.of(Action.CELL_CHANNEL);
+            case "powah-ender_cell" -> List.of(Action.CELL_CHANNEL, Action.EXTEND);
+            case "powah-player_transmitter" -> List.of(Action.CARD);
             case "powah-ender_gate" -> List.of(Action.GATE_CHANNEL);
             case "powah-furnator" -> List.of(Action.BURN);
             case "powah-magmator" -> List.of(Action.LAVA);
@@ -164,8 +216,11 @@ public final class PowahFixture {
                                   Block block, Function<String, Item> item, Function<String, Block> lookup, String version) {
         player.getInventory().clearContent();
         for (var action : actions(label)) {
-            if (action.item != null)
-                player.getInventory().setItem(9, new ItemStack(item.apply(action.item), action.bucket() ? 1 : 8));
+            if (action == Action.CARD)
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item.apply(action.item)));
+            else if (action.item != null)
+                player.getInventory().setItem(9, new ItemStack(item.apply(action.item),
+                        action.bucket() || action == Action.EXTEND ? 1 : 8));
             // A running generator can spend some of the first bucket before the player clicks again.
             if (action.bucket() && !version.equals("1.20.1"))
                 player.getInventory().setItem(10, new ItemStack(action.filledBucket()));

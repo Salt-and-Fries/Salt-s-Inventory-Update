@@ -6993,6 +6993,12 @@ final class NativeReference {
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
+        if (powah && name.equals("powah-player_transmitter")) {
+            steps.add(new Step("powah-card-use", () -> PowahFixture.bind(mc), () -> true, 8, () -> {}));
+            steps.add(new Step("powah-card-bound", () -> server(p -> PowahFixture.stowCard(p, Client.level(p))),
+                    () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
+                            && !mc.player.getInventory().getItem(9).isEmpty(), 6, () -> {}));
+        }
         if (EasyVillagerFixture.trader(name)) {
             for (boolean job : new boolean[]{false, true}) {
                 String action = name + (job ? "-composter" : "-villager");
@@ -8496,6 +8502,23 @@ final class NativeReference {
     }
 
     private void powahInteraction(PowahFixture.Action action, String id) {
+        if (action == PowahFixture.Action.EXTEND) {
+            long[] capacity = {0};
+            steps.add(new Step(action.label + "-prepare", () -> server(p ->
+                    capacity[0] = PowahFixture.extension(p, p.containerMenu)), () -> pending.isDone(), 4, () -> {}));
+            steps.add(new Step(action.label, () -> {
+                var owner = containerScreen();
+                var slot = playerSource(9);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> mc.player.getInventory().getItem(9).isEmpty() && action.applied(mc.player.containerMenu),
+                    12, () -> capture(action.label, id)));
+            steps.add(new Step(action.label + "-authority", () -> server(p -> require(
+                    action.validTransfer(p, Client.level(p), p.containerMenu, p.containerMenu.getCarried())
+                            && PowahFixture.capacity(p.containerMenu) == capacity[0], "Wrong capacity after Shift-click")),
+                    () -> pending.isDone(), 3, () -> {}));
+            return;
+        }
         if (plan.minecraft.equals("1.20.1") && action.bucket()) {
             steps.add(new Step(action.label + "-initial", () -> require(action.ready(mc.player.containerMenu),
                     "Generator already running before bucket use"), () -> true, 1, () -> {}));
@@ -8530,7 +8553,9 @@ final class NativeReference {
                 && (action.bucket() ? mc.player.containerMenu.getCarried().is(Items.BUCKET)
                                      : mc.player.containerMenu.getCarried().isEmpty()), 12, () -> capture(action.label, id)));
         steps.add(new Step(action.label + "-authority", () -> server(p ->
-                require(action.applied(p.containerMenu) && (action.bucket() ? p.containerMenu.getCarried().is(Items.BUCKET)
+                require(action == PowahFixture.Action.CARD
+                        ? action.validTransfer(p, Client.level(p), p.containerMenu, p.containerMenu.getCarried())
+                        : action.applied(p.containerMenu) && (action.bucket() ? p.containerMenu.getCarried().is(Items.BUCKET)
                         : p.containerMenu.getCarried().isEmpty()), "Server mismatch for " + action.label)),
                 () -> true, 3, () -> {}));
         if (!action.bucket()) return;
