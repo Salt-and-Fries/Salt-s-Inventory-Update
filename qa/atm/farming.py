@@ -27,8 +27,7 @@ def screen(label):
 
 def pins(mc, loader):
     market = json.loads(Path(__file__).with_suffix(".json").read_bytes())[mc][loader]
-    balm, = [p for p in kitchen.PINS[mc][loader] if p["project_id"] == "MBAkmtvl"]
-    return [market, balm]
+    return [market, kitchen.balm(mc, loader)]
 
 
 def stage(version, game):

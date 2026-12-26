@@ -83,6 +83,7 @@ class FabricFixtureTests(unittest.TestCase):
                     names = {**ae, "gu7yAYhd": "computercraft", "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine",
+                             "5IIKsxiL": "extremesoundmuffler",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
@@ -246,6 +247,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertIn("quarry-quarry", routes["blocks"])
                     self.assertNotIn("quarry-quarry_module", routes["blocks"])
                     self.assertEqual(bool(routes["items"]), mc != "1.20.1")
+                elif profile.startswith("esm-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "extremesoundmuffler"})
+                elif profile.startswith("trashslot-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "trashslot", "balm"})
                 elif profile.startswith("essentials-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "inventoryessentials", "balm"})
                     self.assertEqual(reference.blocks("essentials", mc, loader="fabric"), {"essentials-chest": "minecraft:chest"})

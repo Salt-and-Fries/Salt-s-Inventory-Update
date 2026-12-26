@@ -13899,7 +13899,8 @@ public final class InWorldGameplayHarness {
             mouse("mouseClicked", x(), y(), button, 0, 0);
             mouse("mouseReleased", x(), y(), button, 0, 0);
         }
-        private void key(int code, int modifiers) {
+        private void key(String name, int modifiers) {
+            int code = ((Number) field(ClassFor("com.mojang.blaze3d.platform.InputConstants"), name)).intValue();
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", code, 0, modifiers);
             else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, modifiers));
         }
@@ -13985,7 +13986,7 @@ public final class InWorldGameplayHarness {
                 savedX = x() - number(owner, "x");
                 savedY = y() - number(owner, "y");
             }, 7);
-            add("trashslot-delete", () -> { point(10, false); key(261, 0); },
+            add("trashslot-delete", () -> { point(10, false); key("KEY_DELETE", 0); },
                 () -> count(10) == 0 && stored() == 2, () -> {}, 8);
             verify("trashslot-key", 0, 2, 4);
             add("trashslot-direct-protected-request", () -> {
@@ -13999,18 +14000,18 @@ public final class InWorldGameplayHarness {
                 setNativeViewShift(true);
                 try {
                     check("trashslot-shift-held", (boolean) call(screen(), "isShiftHeld"));
-                    key(261, 1);
+                    key("KEY_DELETE", 1);
                 } finally { setNativeViewShift(false); }
             }, () -> count(11) == 0 && count(13) == 0,
                 () -> check("trashslot-bulk-skip", count(12) == 4 && count(9) == 4), 8);
             verify("trashslot-key-all", 0, 5, 4);
-            add("trashslot-toggle-off", () -> key(84, 0), () -> true, () -> {
+            add("trashslot-toggle-off", () -> key("KEY_T", 0), () -> true, () -> {
                 check("trashslot-disabled", !(boolean) field(panel(), "visible"));
                 Object hint = field(panel(), "hint");
                 check("trashslot-toggle-help", hint != null && "toggledOff".equals(call(hint, "id")));
                 capture("trashslot-toggle-hint");
             }, 6);
-            add("trashslot-toggle-on", () -> key(84, 0), () -> true,
+            add("trashslot-toggle-on", () -> key("KEY_T", 0), () -> true,
                 () -> check("trashslot-reenabled", active()), 7);
             add("trashslot-window-drag", () -> {
                 Object owner = windowKind("INVENTORY");

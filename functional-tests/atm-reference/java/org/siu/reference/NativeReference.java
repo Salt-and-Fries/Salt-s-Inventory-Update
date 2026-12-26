@@ -255,6 +255,7 @@ final class NativeReference {
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("ftb")) ftbSidebar();
+        if (plan.scenario.equals("esm") || plan.scenario.equals("trashslot")) inventoryControl();
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
@@ -1393,6 +1394,31 @@ final class NativeReference {
         })));
         steps.add(new Step("de-hud-release", () -> {}, () -> gear.returned(mc.player, Client.item(gear.item)), 7,
                 () -> server(p -> require(gear.returned(p, Client.item(gear.item)), "Lost HUD source"))));
+    }
+
+    private void inventoryControl() {
+        String name = plan.scenario + "-inventory";
+        steps.add(new Step(name + "-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
+        steps.add(new Step(name, () -> {
+            if (plan.scenario.equals("esm")) {
+                var buttons = containerScreen().children().stream()
+                        .filter(child -> child.getClass().getName().equals("com.leobeliik.extremesoundmuffler.gui.buttons.ESMInv"))
+                        .toList();
+                require(buttons.size() == 1, "Expected one ESM launcher");
+                var widget = (net.minecraft.client.gui.components.AbstractWidget) buttons.get(0);
+                pointer(mc, containerScreen(), widget.getX() + 5, widget.getY() + 5);
+            } else {
+                try {
+                    var handler = Class.forName("net.blay09.mods.trashslot.client.TrashSlotGuiHandler");
+                    var slot = handler.getMethod("getTrashSlotComponent").invoke(null);
+                    require((boolean) slot.getClass().getMethod("isVisible").invoke(slot), "TrashSlot is hidden");
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot inspect TrashSlot", failure);
+                }
+            }
+        }, () -> true, 10, () -> capture(name, "")));
+        close(name, false);
     }
 
     private Object ftbGroup() {

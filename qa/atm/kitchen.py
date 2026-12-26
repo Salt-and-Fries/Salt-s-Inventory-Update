@@ -42,6 +42,11 @@ def stage(version, game):
     return stage_pair(version, game, MOD, PACKS, lambda mc, loader: PINS[mc][loader])
 
 
+def balm(mc, loader):
+    dependency, = [p for p in PINS[mc][loader] if p["project_id"] == "MBAkmtvl"]
+    return dependency
+
+
 def stage_pair(version, game, project, packs, pins):
     if version not in packs:
         loader = "forge" if version == "1.20.1" else "neoforge"

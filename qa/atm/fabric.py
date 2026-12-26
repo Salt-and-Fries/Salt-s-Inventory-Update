@@ -365,9 +365,13 @@ def selection(mc, scenario):
         if mc == "1.20.1":
             project, version, name, digest = CLOTH_CONFIG
             files.append({"project_id": project, "version_id": version, "filename": name, "sha512": digest})
-    elif scenario in ("farming", "essentials"):
-        from . import essentials, farming
-        files = (farming if scenario == "farming" else essentials).pins(mc, "fabric")
+    elif scenario == "esm":
+        from . import esm
+        files = [esm.FABRIC]
+    elif scenario in ("farming", "essentials", "trashslot"):
+        from . import essentials, farming, trashslot
+        fixture = {"farming": farming, "essentials": essentials, "trashslot": trashslot}[scenario]
+        files = fixture.pins(mc, "fabric")
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
     elif scenario in ("stellaris", "stellarcraft"):

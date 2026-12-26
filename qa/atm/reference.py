@@ -13,7 +13,7 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, a
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -287,7 +287,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS[scenario].BLOCKS
     if scenario == "draconic":
         return client.draconic.BLOCKS
-    if scenario in ("vest", "reliq", "amendments", "ftb", "fts"):
+    if scenario in ("vest", "reliq", "amendments", "ftb", "fts", "esm", "trashslot"):
         return {}
     if scenario == "magica":
         return client.magica.blocks(minecraft)
@@ -889,11 +889,12 @@ def verify(plan, expected, output):
             frame = report["frames"][name]
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Wrong Astral Sorcery route or slots for {name}: {frame}")
-    if plan["scenario"] == "ftb":
-        frame = report["frames"]["ftb-inventory"]
+    if plan["scenario"] in ("ftb", "esm", "trashslot"):
+        name = plan["scenario"] + "-inventory"
+        frame = report["frames"][name]
         if (frame["menu"], frame["slots"]) != ("minecraft:inventory", 46):
-            raise RuntimeError("Unexpected inventory behind the FTB sidebar")
-        required["ftb-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            raise RuntimeError("Unexpected inventory behind " + name)
+        required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if plan["scenario"] == "fts":
         for label, screen in client.fts.SCREENS.items():
             frame = report["frames"][label]

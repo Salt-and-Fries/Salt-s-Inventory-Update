@@ -30,8 +30,7 @@ def extra_checks(version):
 
 def pins(mc, loader):
     controls = json.loads(Path(__file__).with_suffix(".json").read_bytes())[mc][loader]
-    balm, = [p for p in kitchen.PINS[mc][loader] if p["project_id"] == "MBAkmtvl"]
-    return [controls, balm]
+    return [controls, kitchen.balm(mc, loader)]
 
 
 def stage(version, game):
