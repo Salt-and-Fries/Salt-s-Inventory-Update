@@ -518,7 +518,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "flow":
         required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
     if plan["scenario"] == "rftools":
-        required.update(dict.fromkeys(client.rftools.TIMER_STATES, required["rf-timer"]))
+        required.update({state: required[owner] for state, owner in client.rftools.STATES.items()})
     if plan["scenario"] == "xycraft":
         # The reference driver must attempt these blocks, observe disabled
         # feature flags and verify no menu opens on either logical side.
@@ -2177,7 +2177,7 @@ def verify(plan, expected, output):
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
         if label.startswith("rf-") and label not in client.rftools.ITEMS:
-            owner = "rf-timer" if label in client.rftools.TIMER_STATES else label
+            owner = client.rftools.STATES.get(label, label)
             block = plan["blocks"][owner]
             if frame["block"] != block or frame["menu"] != client.rftools.menu(block):
                 raise RuntimeError(f"Wrong RFTools owner for {label}: {frame}")

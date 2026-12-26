@@ -38,7 +38,9 @@ SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced",
           **dict.fromkeys(("crafter1", "crafter2", "crafter3"), "crafter"),
           "advanced_connector": "connector", "creative_screen": "screen"}
 BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
-TIMER_STATES = ("rf-timer-paused", "rf-timer-running")
+STATES = {state: "rf-timer" for state in ("rf-timer-paused", "rf-timer-running")}
+STATES.update({"rf-controller-" + action: "rf-controller" for action in
+               ("select", "create", "name", "disable", "enable")})
 ITEM_SCREENS = {
     "rftoolsbase:crafting_card": "mcjty.rftoolsbase.modules.crafting.client.GuiCraftingCard",
     "rftoolsbase:filter_module": "mcjty.rftoolsbase.modules.filter.client.GuiFilterModule",
@@ -58,13 +60,13 @@ ITEM_SCREENS.update({
     "rftoolsutility:tablet_screen": "mcjty.rftoolsutility.modules.screen.client.GuiTabletScreen",
     "rftoolsutility:tablet_redstone": ITEM_SCREENS["rftoolsutility:redstone_information"],
 })
-FRAMES = set(BLOCKS).union(TIMER_STATES, ITEMS)
+FRAMES = set(BLOCKS).union(STATES, ITEMS)
 CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
 
 
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
-CHECKS.update(state + "-server" for state in TIMER_STATES)
+CHECKS.update(state + "-server" for state in STATES)
 CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
               for suffix in ("-break", "-server-clear"))
 

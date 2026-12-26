@@ -6181,6 +6181,17 @@ final class NativeReference {
             steps.add(new Step("pipe-md-authority", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
         }
+        if (name.equals("rf-controller")) {
+            for (var step : org.siu.fixture.XNetChannel.values()) {
+                steps.add(new Step(step.frame, () -> {
+                    var point = step.target(containerScreen());
+                    Client.click(containerScreen(), point.x, point.y);
+                    step.type(containerScreen(), plan.minecraft);
+                }, () -> step.displayed(containerScreen()), 10, () -> capture(step.frame, id)));
+                steps.add(new Step(step.frame + "-authority", () -> server(p -> require(
+                        step.saved(Client.level(p), origin), step.frame)), () -> true, 5, () -> {}));
+            }
+        }
         if (name.equals("rf-timer")) {
             for (boolean pause : new boolean[]{true, false}) {
                 String state = pause ? "rf-timer-paused" : "rf-timer-running";

@@ -4954,6 +4954,18 @@ public final class InWorldGameplayHarness {
             add("pipe-md-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-md-authority", Boolean.TRUE.equals(task.join())), 5);
         }
+        if (label.equals("rf-controller")) {
+            java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");
+            for (var step : org.siu.fixture.XNetChannel.values()) {
+                add(step.frame, () -> {
+                    var point = step.target(gui.get());
+                    clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), -1);
+                    step.type(screen(), VersionInfo.MINECRAFT_VERSION);
+                }, () -> step.displayed(gui.get()), () -> capture(step.frame), 10);
+                add(step.frame + "-authority", () -> server(() -> step.saved(serverLevel(), position.get())),
+                        InWorldGameplayHarness::taskDone, () -> check(step.frame + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
         if (label.equals("rf-timer")) {
             for (boolean pause : new boolean[]{true, false}) {
                 String state = pause ? "rf-timer-paused" : "rf-timer-running";
