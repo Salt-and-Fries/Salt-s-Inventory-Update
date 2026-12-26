@@ -6,6 +6,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BumblezoneLayoutsTest {
+    @Test void flowerSelectionAcceptsOnlyTheCurrentLoaderActionAndMenu() {
+        byte[] forge = {4, 0, 0, 0, 9, 3, 'a', ':', 'b'};
+        byte[] fabric = Arrays.copyOfRange(forge, 1, forge.length);
+        assertEquals("a:b", BumblezoneWindows.flowerSelection(forge, 9, true).toString());
+        assertEquals("a:b", BumblezoneWindows.flowerSelection(fabric, 9, false).toString());
+        assertNull(BumblezoneWindows.flowerSelection(fabric, 9, true));
+        assertNull(BumblezoneWindows.flowerSelection(forge, 9, false));
+        assertNull(BumblezoneWindows.flowerSelection(forge, 8, true));
+        assertNull(BumblezoneWindows.flowerSelection(Arrays.copyOf(forge, forge.length + 1), 9, true));
+        for (int length = 0; length < forge.length; length++)
+            assertNull(BumblezoneWindows.flowerSelection(Arrays.copyOf(forge, length), 9, true));
+        forge[0] = 3;
+        assertNull(BumblezoneWindows.flowerSelection(forge, 9, true));
+    }
+
     private DesktopNativeView view(List<DesktopNativeView.Slot> slots) {
         var bounds=new DesktopWindowBounds(0,0,176,196);
         return new DesktopNativeView("reference",bounds,bounds,slots,List.of());

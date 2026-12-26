@@ -74,24 +74,42 @@ public final class BumblezoneWindows {
             }else NativeMenuSupport.bindNative(type,false);
             DesktopMenuBindings.registerStorage(type,(menu,slot)->e.getValue()==Kind.COCOON&&!(slot.container instanceof Inventory));
             if(e.getValue()==Kind.FLOWER) {
-                // Exactly one upstream action; retain the original menu's
-                // enchantment validation inside the authenticated session.
-                // Fabric's upstream NetworkChannel namespaces each packet
-                // beneath networking/<packet namespace>/<packet path>.
-                var channel=ResourceIds.of("the_bumblezone","networking/the_bumblezone/crystalline_flower_clicked_enchantment_button_packet");
-                DesktopServerApi.registerNativePayload(type,channel,c->{
-                    var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));
+                boolean forge = DesktopEnvironment.isModLoaded("forge");
+                var channel = ResourceIds.of("the_bumblezone", forge ? "networking"
+                        : "networking/the_bumblezone/crystalline_flower_clicked_enchantment_button_packet");
+                DesktopServerApi.registerNativePayload(type, channel, c -> {
+                    var enchantment = flowerSelection(c.data(), c.menu().containerId, forge);
+                    if (enchantment == null || !c.menu().stillValid(c.player())) {
+                        c.reject("Invalid flower selection");
+                        return;
+                    }
                     try {
-                        int container=b.readInt();var enchantment=b.readResourceLocation();
-                        if(container!=c.menu().containerId||b.isReadable()){c.reject("Invalid flower selection");return;}
-                        c.menu().getClass().getMethod("clickMenuEnchantment",Player.class,ResourceLocation.class).invoke(c.menu(),c.player(),enchantment);
+                        c.menu().getClass().getMethod("clickMenuEnchantment", Player.class, ResourceLocation.class)
+                                .invoke(c.menu(), c.player(), enchantment);
                         c.broadcastChanges();
-                    }catch(ReflectiveOperationException|RuntimeException failure){c.reject("Invalid flower selection");}
-                    finally{b.release();}
+                    } catch (ReflectiveOperationException failure) {
+                        throw new IllegalStateException("Cannot apply Bumblezone flower selection", failure);
+                    }
                 });
             }
         }
     }
+    static ResourceLocation flowerSelection(byte[] data, int container, boolean forge) {
+        var buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
+        try {
+            // Forge's SimpleChannel carries every Bumblezone message. MessageHandler.init
+            // registers the flower click fourth, using a pre-incremented byte ID.
+            if (forge && buffer.readUnsignedByte() != 4) return null;
+            if (buffer.readInt() != container) return null;
+            var enchantment = buffer.readResourceLocation();
+            return buffer.isReadable() ? null : enchantment;
+        } catch (RuntimeException malformed) {
+            return null;
+        } finally {
+            buffer.release();
+        }
+    }
+
     private static void prepareBriefcaseSnapshot(AbstractContainerMenu menu, List<ItemStack> items) {
         if(menu.slots.size()!=1)return;
         var original=menu.getSlot(0);
