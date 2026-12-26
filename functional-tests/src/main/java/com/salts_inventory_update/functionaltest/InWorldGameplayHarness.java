@@ -5489,9 +5489,9 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
         if (label.equals("energy-powered_furnace")) addEnergyFurnace();
-        if (label.startsWith("energy-") && EnergizedFixture.version3(VersionInfo.MINECRAFT_VERSION)) {
+        if (label.startsWith("energy-")) {
             for (var target : EnergizedFixture.Reservoir.values())
-                if (label.equals(target.machine)) addEnergyTank(target);
+                if (target.active(label, VersionInfo.MINECRAFT_VERSION)) addEnergyTank(target);
         }
         if (label.startsWith("energy-") && label.endsWith("auto_crafter")) addEnergyPattern(label);
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
@@ -12767,22 +12767,26 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                && target.cursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
+                && target.fullBucket((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        Runnable returnBucket = () -> add(prefix + "-bucket-return", InWorldGameplayHarness::storeInPlayer,
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                        && target.fullBucket(mc.player.inventoryMenu.getSlot(9).getItem()), () -> {}, 6);
+        boolean creative = target == EnergizedFixture.Reservoir.CREATIVE;
         for (var meter : meters) for (boolean fill : List.of(true, false)) {
-            String label = meter.label(fill);
-            int amount = fill ? 1000 : 0;
+            if (creative && !fill) returnBucket.run();
+            String label = target.label(meter, fill);
             add(label, () -> {
                 var point = projectedPoint(new DesktopWindowBounds(meter.originalX(), meter.originalY(), 1, 1), -1);
-                mouse("mouseClicked", point[0], point[1], fill ? left() : right(), 0, 0);
-                mouse("mouseReleased", point[0], point[1], fill ? left() : right(), 0, 0);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && meter.matches(currentSession().menu(), amount)
-                    && target.cursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
-            add(label + "-authority", () -> server(() -> meter.matches(serverMenu(), amount)
-                    && target.cursor(player().inventoryMenu.getCarried(), fill)),
+                int button = fill || creative ? left() : right();
+                mouse("mouseClicked", point[0], point[1], button, 0, 0);
+                mouse("mouseReleased", point[0], point[1], button, 0, 0);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && target.matches(currentSession().menu(), meter,
+                    fill, (ItemStack) field(screen(), "sharedCarried")), () -> capture(label), 10);
+            add(label + "-authority", () -> server(() -> target.matches(serverMenu(), meter, fill,
+                    player().inventoryMenu.getCarried()) && (!creative || fill || target.fullBucket(player().getInventory().getItem(9)))),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        add(prefix + "-bucket-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                && carried() == 0 && target.cursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+        if (!creative) returnBucket.run();
     }
 
     private static void addStickOptions(StickFixture network) {

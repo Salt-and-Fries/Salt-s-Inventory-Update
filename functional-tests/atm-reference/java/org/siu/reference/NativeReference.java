@@ -9050,9 +9050,9 @@ final class NativeReference {
             }
         }
         if (name.equals("energy-powered_furnace")) energyFurnace(id);
-        if (name.startsWith("energy-") && EnergizedFixture.version3(plan.minecraft)) {
+        if (name.startsWith("energy-")) {
             for (var target : EnergizedFixture.Reservoir.values())
-                if (name.equals(target.machine)) energyTank(id, target);
+                if (target.active(name, plan.minecraft)) energyTank(id, target);
         }
         if (name.startsWith("energy-") && name.endsWith("auto_crafter")) energyPattern(name, id);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
@@ -10509,21 +10509,23 @@ final class NativeReference {
             p.containerMenu.broadcastFullState();
         }), () -> playerSource(9).getItem().is(target.bucket), 6, () -> {}));
         steps.add(new Step(prefix + "-bucket-pickup", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> target.cursor(mc.player.containerMenu.getCarried(), false), 6, () -> {}));
+                () -> target.fullBucket(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        Step returnBucket = new Step(prefix + "-bucket-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && target.fullBucket(playerSource(9).getItem()),
+                6, () -> {});
+        boolean creative = target == EnergizedFixture.Reservoir.CREATIVE;
         for (var meter : meters) for (boolean fill : List.of(true, false)) {
-            String label = meter.label(fill);
-            int amount = fill ? 1000 : 0;
-            steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(), fill ? 0 : 1),
-                    () -> target.cursor(mc.player.containerMenu.getCarried(), fill)
-                            && meter.matches(mc.player.containerMenu, amount), 10, () -> capture(label, id)));
+            if (creative && !fill) steps.add(returnBucket);
+            String label = target.label(meter, fill);
+            steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(), fill || creative ? 0 : 1),
+                    () -> target.matches(mc.player.containerMenu, meter, fill, mc.player.containerMenu.getCarried()),
+                    10, () -> capture(label, id)));
             steps.add(new Step(label + "-server", () -> server(p -> require(
-                    target.cursor(p.containerMenu.getCarried(), fill)
-                    && meter.matches(p.containerMenu, amount), "Server mismatch for " + label)),
+                    target.matches(p.containerMenu, meter, fill, p.containerMenu.getCarried())
+                    && (!creative || fill || target.fullBucket(p.getInventory().getItem(9))), "Server mismatch for " + label)),
                     () -> true, 3, () -> {}));
         }
-        steps.add(new Step(prefix + "-bucket-return", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && target.cursor(playerSource(9).getItem(), false),
-                6, () -> {}));
+        if (!creative) steps.add(returnBucket);
     }
 
     private void reactionChamber(String id) {

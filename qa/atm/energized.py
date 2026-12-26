@@ -48,6 +48,7 @@ CONTROLS = {"energy-control-" + action: "energizedpower:" + station
             for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore",
                                                            "smelt", "stone")),
                                      ("fluid_tank_small", ("fill", "drain")),
+                                     ("creative_fluid_tank", ("select-water", "clear-water")),
                                      ("stone_solidifier", tuple(f"solidifier-{tank}-{action}"
                                                                 for tank in range(2) for action in ("fill", "drain"))),
                                      ("advanced_fluid_pump", tuple(f"pump-{tank}-{action}"
@@ -89,10 +90,11 @@ def carts(mc):
 def controls(mc):
     if mc not in V2:
         return CONTROLS | PATTERNS
-    # 2.15 has no side I/O view and its fluid meters are display-only.
+    # 2.15 has no side I/O or bucket transfer, but the creative selector is clickable.
     cycles = {label: owner for label, owner in PATTERNS.items() if not label.startswith("energy-elite_")}
     return cycles | {"energy-control-" + key: CONTROLS["energy-control-" + key]
-                     for key in ("redstone", "comparator", "upgrade", "smelt", "stone", "match", "extract", "overflow")}
+                     for key in ("redstone", "comparator", "upgrade", "smelt", "stone", "match", "extract", "overflow",
+                                 "select-water", "clear-water")}
 
 
 def stage_catalog(mc, destination, expected, receipt):

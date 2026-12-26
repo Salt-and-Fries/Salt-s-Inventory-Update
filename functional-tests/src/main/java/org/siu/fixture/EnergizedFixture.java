@@ -238,6 +238,7 @@ public final class EnergizedFixture {
     }
 
     public enum Reservoir {
+        CREATIVE("energy-creative_fluid_tank", "energy-creative", Items.WATER_BUCKET, new Meter(0, 1)),
         TANK("energy-fluid_tank_small", "energy", Items.WATER_BUCKET, new Meter(0, 1)),
         PUMP("energy-advanced_fluid_pump", "energy-pump", Items.WATER_BUCKET,
                 new Meter(0, 4), new Meter(1, 4), new Meter(2, 4), new Meter(3, 4)),
@@ -255,8 +256,34 @@ public final class EnergizedFixture {
             this.meters = List.of(meters);
         }
 
-        public boolean cursor(ItemStack stack, boolean filledTank) {
-            return stack.getCount() == 1 && stack.is(filledTank ? Items.BUCKET : bucket);
+        public boolean active(String label, String minecraft) {
+            return machine.equals(label) && (this == CREATIVE || version3(minecraft));
+        }
+
+        public boolean fullBucket(ItemStack stack) {
+            return stack.getCount() == 1 && stack.is(bucket);
+        }
+
+        public String label(Meter meter, boolean fill) {
+            if (this == CREATIVE) return fill ? "energy-control-select-water" : "energy-control-clear-water";
+            return meter.label(fill);
+        }
+
+        public boolean matches(AbstractContainerMenu menu, Meter meter, boolean fill, ItemStack cursor) {
+            if (this != CREATIVE) {
+                return (fill ? cursor.getCount() == 1 && cursor.is(Items.BUCKET) : fullBucket(cursor))
+                        && meter.matches(menu, fill ? 1000 : 0);
+            }
+            // The creative gauge copies the fluid type. An empty hand clears it.
+            if (!(fill ? fullBucket(cursor) : cursor.isEmpty())) return false;
+            try {
+                var fluid = menu.getClass().getMethod("getFluid", int.class).invoke(menu, 0);
+                boolean empty = (boolean) fluid.getClass().getMethod("isEmpty").invoke(fluid);
+                return fill ? !empty && fluid.getClass().getMethod("getFluid").invoke(fluid)
+                        == net.minecraft.world.level.material.Fluids.WATER : empty;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read EP creative fluid selection", error);
+            }
         }
     }
 
