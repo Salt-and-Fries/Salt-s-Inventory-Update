@@ -47,3 +47,31 @@ The [card handoff](../shared/src/main/java/com/salts_inventory_update/compat/nat
 
 All four handoff pilots at `7bbc4b861` passed with 83 frames. [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899761643) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899754051) each recorded 699 checks. [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899765255) and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899758037) each recorded 698. In `rf-builder-return` the original and desktop 1.21.1 captures show the same installed card and controls. The player slots are in a separate window and there is one Builder. The server confirms the edited setting, no duplicate in the inventory and an intact 2×2 input.
 
+### Replacement, Composer and linked destinations
+
+The expanded [editor and receiver checks](../../functional-tests/src/main/java/org/siu/fixture/RfTool.java) exercise the first Composer input separately from its output. They also replace an open Builder with a new machine holding the same edited card at the same position. The still-visible editor toggles the card back and closes. The server must retain the first setting on the replacement, keep the inventory menu active and return no duplicate card. The desktop must stay closed. This checks the stale update as well as the later request to reopen.
+
+The first [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900631113) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900622984) probes tried to bind the Porter before a placed Matter Receiver had ticked. The fixture now places the receiver during the preceding Space Chamber interaction and uses the ordinary sneaking Porter action once registered. The replacement probe also calls the public inventory contract, since the [Builder override](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900626673) is an inaccessible anonymous class.
+
+| Target | Original, 86 frames | Desktop, 87 frames | Desktop checks | Revision |
+| --- | --- | --- | ---: | --- |
+| NeoForge 1.21.1 | [51901847648](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901847648) | [51901839213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901839213) | 719 | `fe468f338` |
+| NeoForge 26.1.2 | See baseline tracking issue | [51901843643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901843643) | 718 | `fe468f338` |
+| Fabric 26.1.2 | [51901852078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51901852078) | [51902944129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902944129) | 718 | `fe468f338` / `4b09ee5e3` |
+| Forge 1.20.1 | Earlier comparison above | [51902939424](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902939424) | 719 | `4b09ee5e3` |
+
+At 1.21.1, `rf-composer-return` retains all nine rows, the installed white card, the lower direction controls and the two exterior buttons. The preview is centered above the detached inventory. Those controls and card also remain visible on Forge 1.20.1 and both 26.1.2 desktops. The 26.1.2 NeoForge comparison uses the Fabric reference. The small arrow overlaps the end of `None` in the Fabric original and SIU. This is publisher artwork in a fixed control, with no change in hit area. Forge 1.20.1 uses a dash there. The same 26.1.2 captures show `Salt` selected on the Porter and listed on the Probe. Truncated dimension text in the Probe is present on both clients. The native Probe and Porter remain standalone screens. Selecting a second destination or performing the teleport itself is outside this check.
+
+### ATM10 visual comparison
+
+[Frame review 51902935369](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902935369) at `4b09ee5e3` paired all 86 original captures with the desktop captures at `fe468f338`. The desktop also recorded the final world. The [comparison](../../qa/atm/FrameReview.java) aligns the working regions at 1280 × 900 with scale 2 and counts unequal pixels. These are observations for those regions. A row marked `paired` only confirms the image files are available.
+
+| Working region | States | Unequal pixels per aligned region |
+| --- | --- | ---: |
+| Machine Infuser | empty, loaded, reopened, returned | 0 / 47,168 |
+| Builder | empty, loaded, returned | 812 / 47,168 |
+| XNet left list | initial, select, create, name, disable, enable | 642–740 / 148,004 |
+| XNet editor | same six | 0–4 / 95,904 |
+
+Sheet 005 retains the installed card, the two side controls and the same hollow 5 × 5 × 5 editor preview. Sheet 011 shows the translucent channel column, readable first channel number, enabled checkbox and identical `salt` text. Both XNet halves move 62 pixels right. The editor moves 78 pixels less far up because its inventory is separate. Sheet 020 shows the same nine shards after closing and reopening the Infuser. None of these selected pairs shows a cropped or displaced control. This inspection does not characterize all unequal pixels or alternate scales.
+

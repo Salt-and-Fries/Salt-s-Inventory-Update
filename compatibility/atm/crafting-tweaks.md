@@ -274,3 +274,25 @@ targets. The 1.21.1 desktop visibly clipped the wireless heading,
 while the mounted terminal repeated the crafting panel caption.
 The original screens both use AE2's localized “Terminal” above
 the search results and “Crafting Terminal” above the matrix.
+
+The release endpoints at `99bd592ac` also exercised both providers.
+The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903218744)
+retains 7 + 3 after Rotate. The [1.20.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903228440)
+rotates 5 + 5 to the second and third cells, preserves the two wireless
+upgrades, and keeps both native return arrows visible. It passed 303
+checks and recorded 29 frames. The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903214088)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903223816)
+both rotate those five-brick stacks to the same cells. The desktop
+passed 300 checks and recorded 29 frames. The Forge remap receipt now
+includes the two AE2 dependencies alongside both Crafting Tweaks
+inputs, and 26.3 uses the NeoForge minimum required by this AE2 build.
+
+At `2a890f5e9` the [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903864447)
+and [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903868199)
+each passed 316 checks with 29 frames. Both the mounted and wireless
+windows show the short, localized “Terminal” above Search, without an
+ellipsis. All five desktop controls fit before the native hammer. Both
+provider modes check the rendered width, the heading and control
+clearance after dragging. The replacement applies only to unnamed
+base crafting terminals. Add-on subclasses and custom names retain
+their own titles.

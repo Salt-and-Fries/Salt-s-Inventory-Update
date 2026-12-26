@@ -151,8 +151,42 @@ binding instead of fixed GLFW numbers.
 
 | Desktop probe | Revision | Checks | Captures |
 | --- | --- | ---: | ---: |
+| 1.20.1 satchels [51902803115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902803115) | `0de0b8ca5` | 55 | 5 |
+| 1.20.1 spirits and guides [51902806894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902806894) | `0de0b8ca5` | 89 | 10 |
+| 1.20.1 network [51902920415](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902920415) | `4b09ee5e3` | 106 | 13 |
+| 1.21.1 network [51902931341](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902931341) | `4b09ee5e3` | 106 | 13 |
+| 26.3 network [51902916202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902916202) | `4b09ee5e3` | 106 | 13 |
 | 26.2 network [51898971003](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51898971003) | `b68332f02` | 97 | 13 |
 | 26.3 spirits and guides [51900757674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900757674) | `3f0e160f8` | 96 | 11 |
+
+The [original Forge guide](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902015617) at `337d9f06e` recorded eight frames.
+Both `occult-intro` captures retain the two-page spread, close mark, dimmed
+map and category tabs. The two earlier Forge desktop attempts at that
+revision failed before startup on an unrelated Crafting Tweaks mixin.
+
+The [first Forge network run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900778073) projected the later upward-expanding
+item grid onto Forge's fixed-height panel. This left a large blank band
+above the list and cut off the machine tab. The [layout](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/OccultStorageWindow.java)
+now recognizes the positive crafting grid origin. It anchors the tab pair
+at the first crafting row and measures the title before centering the body.
+Against the [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902923886), `occnet-controller` retains the
+complete search strip, both item counts,
+both tabs and the order slot. `occnet-machines` selects the entire furnace
+tab. The partial-capacity check fills the second physical storage slot to
+two below its limit and removes only those fixture items after the test.
+Later builds use the global limit.
+
+On [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900761603), left click withdrew three of seven diamonds.
+The common publisher handler treated SDL left as packet button 1, meaning
+half a stack. The [26.3 translation](../versions/26.3/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/OccultTerminalButtonMixin.java)
+applies to the hosted controller, wormhole and remote, leaving the event
+passed to child widgets intact. Alongside full withdrawals on every route,
+the wormhole now verifies a secondary click withdraws three, a second
+deposits one and the primary click returns the last two. Client and server
+must agree at each step. The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902927242)
+shows the same purple strip, dark body and controls as the hosted terminal.
+In `occnet-filled` the recipe browser and inventory remain separate. Nine
+emeralds are in the grid and fourteen remain on the network.
 
 Keep ports without published receipts open. Dedicated servers and
 simultaneous access need separate evidence.
