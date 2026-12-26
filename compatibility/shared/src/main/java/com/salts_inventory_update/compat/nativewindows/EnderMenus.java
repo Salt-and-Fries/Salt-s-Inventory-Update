@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -36,6 +37,17 @@ enum EnderMenus implements DesktopServerWindowHandler<AbstractContainerMenu, Voi
             if (type == null || !BOUND.add(type)) return;
             NativeMenuSupport.bindNative(type, true);
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> slot.index < menu.slots.size() - 36);
+            if (this == KEY) DesktopItemSources.register(type, (player, menu) -> {
+                // The native menu locks the physical source, not whichever
+                // hotbar cell happens to be selected after the window opens.
+                for (var slot : menu.slots) {
+                    if (slot.container != player.getInventory()
+                            || !slot.getClass().getName().equals("dev.gigaherz.enderthing.gui.LockedSlot")) continue;
+                    int index = slot.getContainerSlot();
+                    return new DesktopItemSources.Source(index, id + "/" + index, slot.getItem());
+                }
+                return null; // A placed key chest sends -1 for the source index.
+            });
             DesktopServerApi.registerWindow(type, this);
         });
     }

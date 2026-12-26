@@ -15360,6 +15360,50 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
         }
 
+        static boolean opened() {
+            if (sessions().size() != 1 || screen() == null) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null;
+        }
+
+        static void sneakWith(String id) {
+            add("link-" + id + "-equip", () -> server(() -> {
+                if (id.equals("key")) serverLevel().setBlockAndUpdate(origin, block("minecraft:ender_chest").defaultBlockState());
+                EnderLink.equip(player(), item("enderthing:" + id));
+                return true;
+            }), () -> taskDone() && mc.level.getBlockState(origin).is(block("minecraft:ender_chest"))
+                    && mc.player.getMainHandItem().is(item("enderthing:" + id)) && EnderLink.saved(mc.player), () -> {}, 6);
+            add("link-" + id + "-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), () -> {}, 6);
+        }
+
+        static void convertChest() {
+            // Sneak-use the key on vanilla's block, then install a matching lock
+            // on that same block. Both routes must reopen the pack's inventory.
+            var vault = EnderLink.VAULT;
+            sneakWith("key");
+            add("link-key-open", () -> vault.use(mc, origin), EnderLinkProbe::opened, () -> {
+                mc.options.keyShift.setDown(false);
+                checkNativeCells("link-key", vault.menu, "native-slots");
+            }, 9);
+            add("link-key-read", () -> server(() -> vault.verified(player(), serverMenu())),
+                    () -> taskDone() && vault.verified(mc.player, currentSession().menu()),
+                    () -> check("link-key-server", Boolean.TRUE.equals(task.join())), 6);
+            add("link-key-take", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carried() == 7 && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 5);
+            add("link-key-return", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carried() == 0 && vault.verified(mc.player, currentSession().menu()), () -> {}, 6);
+            add("link-key-close", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {}, 8);
+            sneakWith("lock");
+            add("link-lock-install", () -> vault.use(mc, origin),
+                    () -> vault.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item) && sessions().isEmpty(),
+                    () -> mc.options.keyShift.setDown(false), 8);
+            add("link-lock-stand", () -> {}, () -> !mc.player.isCrouching(), () -> {}, 6);
+        }
+
         static void schedule() {
             var pack = EnderLink.PACK.source;
             add("link-seed", () -> server(() -> {
@@ -15379,18 +15423,30 @@ public final class InWorldGameplayHarness {
                     () -> editor() == null && sessions().isEmpty() && EnderLink.configured(mc.player), () -> {}, 6);
             for (var route : EnderLink.routes(VERSION)) {
                 var name = route.label;
-                add(name + "-prepare", () -> server(() -> {
+                if (route == EnderLink.VAULT) convertChest();
+                else add(name + "-prepare", () -> server(() -> {
                     route.prepare(player(), serverLevel(), origin, VERSION, EnderLinkProbe::block, EnderLinkProbe::item);
                     return true;
                 }), () -> taskDone() && route.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item), () -> {}, 7);
                 if (route == EnderLink.CHEST) add(name + "-aim",
                         () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)), () -> true, () -> {}, 6);
-                add(name + "-open", () -> route.use(mc, origin), () -> {
-                    if (sessions().size() != 1 || windowKind("INVENTORY") == null) return false;
-                    activeSession = sessions().get(0);
-                    activeWindow = windowSession(activeSession.sessionId());
-                    return activeWindow != null;
-                }, () -> checkNativeCells(name, route.menu, "native-slots"), 9);
+                add(name + "-open", () -> route.use(mc, origin), EnderLinkProbe::opened,
+                        () -> checkNativeCells(name, route.menu, "native-slots"), 9);
+                add(name + "-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null && opened(), () -> {}, 7);
+                if (route == EnderLink.PACK) {
+                    add(name + "-lock", () -> server(() ->
+                            com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                            InWorldGameplayHarness::taskDone, () -> check("link-pack-locks", Boolean.TRUE.equals(task.join())
+                                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
+                    add(name + "-refuse", () -> {
+                        int selected = hudSelected(mc.player.getInventory());
+                        if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + selected);
+                        else clickHud(selected);
+                    }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                            () -> check("link-pack-held", carried() == 0 && mc.player.getMainHandItem().is(item(pack))), 5);
+                }
                 if (route.deposits()) {
                     add(name + "-move", () -> {
                         var point = slotPoint(0, 9, windowKind("INVENTORY"));
@@ -15402,11 +15458,23 @@ public final class InWorldGameplayHarness {
                         () -> taskDone() && carried() == 0 && route.verified(mc.player, currentSession().menu()),
                         () -> {
                             check(name + "-server", Boolean.TRUE.equals(task.join()));
+                            if (route == EnderLink.POUCH || route == EnderLink.OWNED) {
+                                var title = (net.minecraft.network.chat.Component) call(screen(), "apiTitle", activeWindow);
+                                String owner = " (" + mc.player.getName().getString() + ")";
+                                check(name + "-caption", title.getString().endsWith(owner) == (route == EnderLink.OWNED));
+                            }
+                            var bounds = call(screen(), "visibleWindowBounds", activeWindow);
+                            var inventory = call(screen(), "visibleWindowBounds", windowKind("INVENTORY"));
+                            check(name + "-clear", Boolean.FALSE.equals(call(bounds, "intersectsWithGap", inventory, 0)));
                             capture(name);
                         }, 8);
                 add(name + "-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                         () -> {}, 8);
+                if (route == EnderLink.PACK) add(name + "-release", () -> server(() -> EnderLink.saved(player())
+                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check("link-pack-released", Boolean.TRUE.equals(task.join())
+                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 5);
             }
         }
     }

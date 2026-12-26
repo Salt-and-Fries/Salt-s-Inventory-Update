@@ -62,14 +62,29 @@ public enum EnderLink {
     }
 
     public static boolean configured(Player player) {
-        if (player.containerMenu != player.inventoryMenu || player.getInventory().countItem(Items.EMERALD) != 7)
-            return false;
+        return player.getInventory().countItem(Items.EMERALD) == 7 && saved(player);
+    }
+
+    public static boolean saved(Player player) {
+        if (player.containerMenu != player.inventoryMenu) return false;
         try {
             return (long) Class.forName("dev.gigaherz.enderthing.KeyUtils")
                     .getMethod("getKey", ItemStack.class).invoke(null, player.getMainHandItem()) == KEY;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read Enderthing's saved key", failure);
         }
+    }
+
+    public static void equip(ServerPlayer player, Item item) {
+        var stack = new ItemStack(item);
+        try {
+            Class.forName("dev.gigaherz.enderthing.KeyUtils").getMethod("setKey", ItemStack.class, long.class)
+                    .invoke(null, stack, KEY);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prime the Ender Key or Lock", failure);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.inventoryMenu.broadcastFullState();
     }
 
     public boolean deposits() { return this == PACK || this == CHEST; }

@@ -9,7 +9,9 @@ SCREENS = {
     "enderstorage:ender_item_storage": ("codechicken.enderstorage.client.gui.GuiEnderItemStorage", (45, 63, 90)),
 }
 FRAMES = {"link-code", "link-set", "link-pack", "link-vault"}
-CHECKS = {"link-editor", "link-palette", "link-save", "link-label-22", "link-label-35", "link-label-66", "link-label-100"}
+CHECKS = {"link-editor", "link-palette", "link-save", "link-label-22", "link-label-35", "link-label-66", "link-label-100",
+          "link-pack-locks", "link-pack-held", "link-pack-released", "link-key-route", "link-key-server",
+          "link-key-take", "link-key-return", "link-key-close", "link-lock-install"}
 THINGS = {
     "1.20.1": (244421, 4582536, "Enderthing-1.20-1.4.6.jar", 174391,
         "bb0d34484d8216b8a8c117f6914c567ba4ef2652964dae7d4915de478bd0ce1e"

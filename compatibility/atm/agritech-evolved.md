@@ -31,6 +31,8 @@ The original-only comparison now checks that the exact tag has no members and th
 
 The desktop sequence on `2e3852ba` passed on 1.21.1 [51378264195](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378264195) and 26.1.2 [51378272007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378272007). At `f2386fbe`, the original rejection and empty tag were confirmed on 26.2 [51378614123](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378614123) and 26.3 [51378621524](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378621524). With Compatibility installed on both sides the same inputs led to successful range-module insertion on 26.2 [51378629075](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378629075) and 26.3 [51378637029](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51378637029). All four desktop runs protected the final extraction cell, verified the burner's charge increase and checked seed and fertilizer inserts.
 
+The [Forge 1.20.1 desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51380398127) at `992122f10` completed 122 checks with 17 captures. It covers the range module, protected extraction cell and burner interaction on the fifth supported target.
+
 ## Further checks
 
 Run powered planting, collection and spreading across a range boundary with a charged capacitor. Compare the planter and composter progress hotspots with JEI present, test quick transfer and reopen a partly full silo after reconnecting. The artwork and isolated opening checks alone do not establish full-pack behavior.
