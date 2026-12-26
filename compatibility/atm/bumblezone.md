@@ -22,3 +22,16 @@ The original screen shares its catalog, sorted rows, query, sort order and scrol
 Both baselines at `1023f65a1` saw eight distinct sorted list objects across nine observations after a tier change. At `11ed400ca` both clients reused one list across all nine idle observations. Each updated desktop passed 113 checks with 12 frames. This measures list identity, without making a claim about frame rate. `FlowerCatalogTest` separately exercises nested hosts, restoration on a thrown callback and a stable list across 60 idle bindings.
 
 The paired captures show the same tier bar, book, result, search field, single matching row and sorted enchantments. The original pointer sits over Bane of Arthropods in the unfiltered views. The desktop pointer sits outside that list. Both retain the cocoon's two honey-colored rows. The case lid, latches, handle, bee controls and empty cells remain visible before and after reopening. SIU moves the case title to its own bar and separates player inventory from the two block menus.
+
+## Essence HUD and dimension travel
+
+The clients drink Essence of the Bees for the normal 75 ticks with Calming Essence in the offhand. The publisher must report that ability active. The cyan overlay appears along the lower edge and remains visible with Inventory open. The Swap Hands key moves the item into the main hand. The publisher marks it inactive and the cyan overlay clears. SIU keeps the original effect behind Inventory.
+
+Both NeoForge pack profiles then place a hive, invoke the publisher's `runGenericTeleport` entry point and return through `teleportOutOfBz`. The real loading screen shows the honeycomb and “Bumbling into the Bumblezone!” on both original and SIU. The first visit reaches the Bumblezone dimension and leaves no stale desktop sessions. Both clients reopen Inventory in the Overworld after returning. These probes cover the two distinct loading implementations. They do not test triggering the hive with a projectile.
+
+| Implementation | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | --- |
+| 1.21.1 NeoForge, ReceivingLevelScreen | [51926558835](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926558835) | [51926555277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926555277) | 124 / 18 |
+| 26.1.2 NeoForge, LevelLoadingScreen | [51926566409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926566409) | [51926562617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926562617) | 124 / 18 |
+
+Both pairs ran at `234bf76bd`. The ability probe covers Calming Essence. Other essences use the same activity overlay and may add their own world markers or notifications. The cocoon checks use the ordinary block without a Lootr override.
