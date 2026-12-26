@@ -5715,7 +5715,11 @@ public final class InWorldGameplayHarness {
             }, page.menu());
         }
         if (label.equals("rs-pattern_grid")) addRefinedPatterns();
-        if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
+        if (powah) {
+            for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
+            if (label.equals(PowahFixture.REACTOR)) powahReactorEdges();
+            if (label.equals("powah-player_transmitter")) powahCardReturn();
+        }
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
@@ -14423,6 +14427,70 @@ public final class InWorldGameplayHarness {
             storeInPlayer();
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+    }
+
+    private static void powahCardReturn() {
+        var card = PowahFixture.Action.CARD;
+        add("powah-card-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+        add("powah-card-reopen", () -> PowahFixture.useGenerator(mc, origin),
+                () -> singleNativeWindow() && card.applied(currentSession().menu()), () -> {}, 10);
+        add("powah-card-saved", () -> server(() -> card.validTransfer(player(), serverLevel(), serverMenu(),
+                player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                () -> check("powah-card-persisted", Boolean.TRUE.equals(task.join())), 4);
+        add("powah-card-player", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> capture("powah-card-reopened"), 5);
+        add("powah-card-take", () -> powahClick(card, left()), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem(),
+                () -> {}, 6);
+        add("powah-card-return", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 1, () -> {}, 6);
+        add("powah-card-owner", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                && player().inventoryMenu.getCarried().isEmpty()
+                && PowahFixture.bound(player(), serverLevel(), player().getInventory().getItem(9))),
+                InWorldGameplayHarness::taskDone, () -> check("powah-card-returned-bound", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void powahReactorEdges() {
+        var mode = PowahFixture.Action.GENERATION;
+        var power = PowahFixture.Action.FUEL;
+        add("powah-reactor-scale", () -> {
+            if (Boolean.TRUE.equals(field(activeWindow, "locked"))) clickControl("LOCK");
+            mc.options.guiScale().set(3);
+            resizeHudGui();
+        }, () -> singleNativeWindow() && power.applied(currentSession().menu()) && mode.applied(currentSession().menu()),
+                () -> {}, 10);
+        for (boolean on : List.of(false, true)) {
+            String edge = on ? "powah-reactor-right" : "powah-reactor-left";
+            if (on) add("powah-reactor-reload", () -> task = (CompletableFuture<?>) call(mc, "reloadResourcePacks"),
+                    () -> taskDone() && overlay() == null && singleNativeWindow() && power.applied(currentSession().menu())
+                            && !mode.applied(currentSession().menu()), () -> {}, 15);
+            add(edge + "-drag", () -> {
+                int x = number(activeWindow, "x") + 25, y = number(activeWindow, "y") + 6;
+                int distance = on ? 1000 : -1000;
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                check(edge + "-title", field(screen(), "movingWindow") == activeWindow);
+                mouse("mouseDragged", x + distance, y + distance, left(), distance, distance);
+                mouse("mouseReleased", x + distance, y + distance, left(), 0, 0);
+            }, InWorldGameplayHarness::singleNativeWindow, () -> {
+                int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+                int right = mc.getWindow().getGuiScaledWidth() - x - number(activeWindow, "width");
+                int bottom = mc.getWindow().getGuiScaledHeight() - y - number(activeWindow, "height");
+                // Include the full generation and face tabs, not just the window body.
+                check(edge + "-bounds", x >= 14 && right >= 22 && y >= 0 && bottom >= 0
+                        && (on ? x > right && y > bottom : x < right && y < bottom));
+            }, 5);
+            add(edge, () -> powahClick(mode, left()), () -> mode.applied(currentSession().menu()) == on
+                    && power.applied(currentSession().menu()), () -> capture(edge), 8);
+            add(edge + "-mode", () -> server(() -> mode.applied(serverMenu()) == on && power.applied(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(edge + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+        add("powah-reactor-restore", () -> {
+            mc.options.guiScale().set(2);
+            resizeHudGui();
+        }, () -> singleNativeWindow() && mode.applied(currentSession().menu()) && power.applied(currentSession().menu()),
+                () -> {}, 8);
     }
 
     private static void addPowahInteraction(PowahFixture.Action action) {

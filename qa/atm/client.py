@@ -871,6 +871,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled",
                          "powah-reactor-consumed"})
         frames.update(POWAH_FRAMES)
+        frames.update({"powah-card-reopened", "powah-reactor-left", "powah-reactor-right"})
+        required.update({"powah-card-persisted", "powah-card-returned-bound", "powah-reactor-reload",
+                         "powah-reactor-restore"})
+        required.update(f"powah-reactor-{edge}-{detail}" for edge in ("left", "right")
+                        for detail in ("title", "bounds", "server"))
         if mc != "1.20.1":
             frames.update(POWAH_DRAINS)
             required.update(name + suffix for name in POWAH_DRAINS for suffix in ("-extract", "-server"))
