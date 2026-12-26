@@ -5182,13 +5182,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(Workbenches.MASON)) masonBench(position);
         if (label.startsWith("host-")) {
             if (label.equals("host-solder")) solderingRecipe();
-            add(label + "-show-player", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> {
-                check(label + "-inventory", inventoryClearOfActiveWindow()
-                        && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                capture(label + "-player");
-            }, 7);
+            showSeparateInventory(label, expectedMenu);
             workstation(label);
             if (HostFixture.gift(label)) packGift(label, position);
             if (label.equals(HostFixture.CABINET)) {
@@ -27013,7 +27007,18 @@ public final class InWorldGameplayHarness {
         if (target == HostRecipeBook.INFUSER) workstationProduct(HostFixture.TOTEM);
     }
 
+    private static void showSeparateInventory(String label, String expectedMenu) {
+        add(label + "-show-player", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {
+            check(label + "-inventory", inventoryClearOfActiveWindow()
+                    && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+            capture(label + "-player");
+        }, 7);
+    }
+
     private static void fusionAnvil() {
+        showSeparateInventory(CataclysmFixture.ANVIL, CataclysmFixture.MENU);
         add("fusion-layout", () -> checkNativeCells(CataclysmFixture.ANVIL, CataclysmFixture.MENU, "native-fusion-machine"),
                 () -> true, () -> {}, 4);
         for (var move : CataclysmFixture.Move.values()) {
