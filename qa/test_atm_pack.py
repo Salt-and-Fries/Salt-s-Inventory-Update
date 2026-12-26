@@ -80,10 +80,10 @@ class ClientPreparation(unittest.TestCase):
     def test_advancement_tab_shares_character_with_both_pack_panels(self):
         for mc, files, versions in (
                 ("1.21.1", (5850587, 9153039, 9806453, 9006294),
-                 {"neoforge": "21.1.268", "betteradvancements": "0.4.3.21", "curios": "9.6.1",
+                 {"neoforge": "21.1.268", "betteradvancements": "0.4.3.21", "curios": "9.6.1+1.21.1",
                   "apothic_attributes": "2.11.0", "placebo": "9.9.4"}),
                 ("26.1.2", (8569736, 8502256, 10293228, 9076588),
-                 {"neoforge": "26.1.2.130", "betteradvancements": "0.6.0.76", "curios": "15.0.1",
+                 {"neoforge": "26.1.2.130", "betteradvancements": "0.6.0.76", "curios": "15.0.1+26.1.2",
                   "apothic_attributes": "3.1.0", "placebo": "10.0.2"})):
             for original in (True, False):
                 with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
