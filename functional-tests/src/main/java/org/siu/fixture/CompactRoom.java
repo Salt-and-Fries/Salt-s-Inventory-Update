@@ -77,6 +77,18 @@ public final class CompactRoom {
         return mc.level != null && mc.level.dimension() != Level.OVERWORLD;
     }
 
+    public static void mark(ServerPlayer player, ServerLevel level) {
+        if (level.dimension() == Level.OVERWORLD) throw new IllegalStateException("Expected Compact Machine interior");
+        for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var pos = player.blockPosition().relative(direction);
+            if (level.getBlockState(pos).isAir()) {
+                level.setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState());
+                return;
+            }
+        }
+        throw new IllegalStateException("No free room cell for preview marker");
+    }
+
     public static void clearHand(ServerPlayer player) {
         player.getInventory().setItem(11, player.getMainHandItem());
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -89,6 +101,16 @@ public final class CompactRoom {
 
     public static boolean preview(Screen screen) {
         return screen != null && screen.getClass().getSimpleName().equals("MachineRoomScreen");
+    }
+
+    public static void isolatedUpgrades() {
+        try {
+            var binding = Class.forName(ROOT + "client.keybinds.room.RoomUpgradeUIMapping");
+            var mapping = (net.minecraft.client.KeyMapping) binding.getField("MAPPING").get(null);
+            HostedInput.click(mapping, () -> {});
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot trigger Room Upgrades keybinding", failure);
+        }
     }
 
     public static void requestUpgrades(Screen preview) {

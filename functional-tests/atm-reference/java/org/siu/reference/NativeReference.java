@@ -775,6 +775,14 @@ final class NativeReference {
                         && mc.player.getMainHandItem().is(Client.item(CompactRoom.DEVICE)), 8, () -> {}));
         steps.add(new Step("room-enter", () -> CompactRoom.useBlock(mc, origin),
                 () -> CompactRoom.inside(mc) && Client.screen(mc) == null, 24, () -> {}));
+        steps.add(new Step("room-marker", () -> server(p -> CompactRoom.mark(p, Client.level(p))),
+                () -> pending.isDone(), 8, () -> {}));
+        if (!forge) {
+            steps.add(new Step("room-isolated", CompactRoom::isolatedUpgrades,
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu.slots.size() == 45,
+                    9, () -> capture("room-isolated", machine)));
+            close("room-isolated", false);
+        }
         steps.add(new Step("room-exit", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> !CompactRoom.inside(mc) && mc.level != null && Client.screen(mc) == null, 16, () -> {}));
         steps.add(new Step("room-clear", () -> server(CompactRoom::clearHand),

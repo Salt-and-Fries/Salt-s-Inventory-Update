@@ -15521,6 +15521,14 @@ public final class InWorldGameplayHarness {
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
     }
 
+    private static void focusTransferTarget(String label) {
+        // Opening Inventory can make it the transfer destination. Shift-clicking
+        // there moves the sample to the hotbar until the machine has focus.
+        add(label + "-focus", () -> {
+            if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+        }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
+    }
+
     private static final class CompactRoomProbe {
         static net.minecraft.client.gui.screens.Screen page() {
             return (net.minecraft.client.gui.screens.Screen) nativeScreen();
@@ -15530,13 +15538,23 @@ public final class InWorldGameplayHarness {
             return CompactRoom.preview(page()) && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu;
         }
 
+        static boolean opened() {
+            if (sessions().size() != 1 || screen() == null) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null;
+        }
+
         static void open(String name) {
-            add(name + "-open", () -> CompactRoom.requestUpgrades(page()), () -> {
-                if (sessions().size() != 1 || screen() == null) return false;
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
-                return activeWindow != null;
-            }, () -> {
+            var sections = new java.util.concurrent.atomic.AtomicReference<java.util.Map<?, ?>>();
+            add(name + "-scene", () -> {}, () -> {
+                var level = field(page(), "currentLevel");
+                if (level == null) return false;
+                sections.set((java.util.Map<?, ?>) call(level, "sections"));
+                return !sections.get().isEmpty();
+            }, () -> {}, 5);
+            add(name + "-open", () -> CompactRoom.requestUpgrades(page()), CompactRoomProbe::opened, () -> {
+                check(name + "-released", sections.get().isEmpty());
                 checkNativeCells(name, CompactRoom.MENU, "upgrades");
                 check(name + "-arrow", machineLayout().regions().stream().anyMatch(r -> r.id().equals("preview")));
             }, 9);
@@ -15566,6 +15584,19 @@ public final class InWorldGameplayHarness {
             }
             add("room-enter", () -> CompactRoom.useBlock(mc, origin), () -> CompactRoom.inside(mc) && page() == null,
                     () -> {}, 24);
+            add("room-marker", () -> server(() -> {
+                CompactRoom.mark(player(), serverLevel());
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+            if (!forge) {
+                add("room-isolated", CompactRoom::isolatedUpgrades, CompactRoomProbe::opened, () -> {
+                    checkNativeCells("room-isolated", CompactRoom.MENU, "upgrades");
+                    check("room-isolated-standalone", machineLayout().regions().stream().noneMatch(r -> r.id().equals("preview")));
+                    capture("room-isolated");
+                }, 9);
+                add("room-isolated-close", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && page() == null && CompactRoom.inside(mc), () -> {}, 8);
+            }
             add("room-exit", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                     () -> mc.level != null && !CompactRoom.inside(mc) && page() == null, () -> {}, 16);
             add("room-clear", () -> server(() -> {
@@ -15579,6 +15610,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             open("room-upgrades");
+            focusTransferTarget("room-upgrades");
             add("room-invalid", () -> shift(slotPoint(0, 10, windowKind("INVENTORY"))),
                     () -> !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.getInventory().countItem(Items.EMERALD) == 7
@@ -15730,6 +15762,7 @@ public final class InWorldGameplayHarness {
                             () -> check("link-pack-held", carried() == 0 && mc.player.getMainHandItem().is(item(pack))), 5);
                 }
                 if (route.deposits()) {
+                    focusTransferTarget(name);
                     add(name + "-move", () -> {
                         var point = slotPoint(0, 9, windowKind("INVENTORY"));
                         HostedInput.shiftClick(screen(), VERSION, point[0], point[1]);

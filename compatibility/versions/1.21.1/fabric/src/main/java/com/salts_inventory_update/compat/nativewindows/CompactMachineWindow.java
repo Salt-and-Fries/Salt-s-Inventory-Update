@@ -3,11 +3,18 @@ package com.salts_inventory_update.compat.nativewindows;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** The publisher's return arrow exists only when opened from the room preview. */
 final class CompactMachineWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    private static final ResourceLocation FRAME = ResourceLocation.fromNamespaceAndPath(
+            CompactMachineRooms.MOD, "textures/gui/psd_screen_9slice.png");
+    private static final DesktopWindowSurface SURFACE = new DesktopWindowSurface(DesktopSurfaceMode.SALT,
+            new DesktopInsets(7, 17, 7, 7), true, List.of(), DesktopViewportPolicy.CLAMP);
+
     static void install() {
         if (!DesktopEnvironment.isModLoaded(CompactMachineRooms.MOD)) return;
         DesktopClientApi.onClientStarted(client -> CompactMachineRooms.bind());
@@ -16,23 +23,54 @@ final class CompactMachineWindow implements DesktopNativeTemplate<AbstractContai
 
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         // The provider uses an untranslated ID. Match the actual screen label.
-        return Component.literal("Room Upgrades");
+        return Component.translatableWithFallback("compactmachines.ui.room_upgrades", "Room Upgrades");
+    }
+
+    @Override public DesktopWindowSurface surface(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        return SURFACE;
+    }
+
+    @Override public DesktopWindowDecoration<AbstractContainerMenu, Void> decoration(
+            DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        return this::paint;
+    }
+
+    private void paint(DesktopRenderContext<AbstractContainerMenu, Void> context, List<DesktopControlState> controls) {
+        int width = context.windowWidth(), height = context.windowHeight();
+        int x = context.windowX(), y = context.windowY();
+        // The original 32px panel uses 4px fixed edges and a flexible center.
+        for (int row = 0; row < 3; row++) {
+            int v = row == 0 ? 0 : row == 1 ? 4 : 28;
+            int top = row == 0 ? 0 : row == 1 ? 4 : height - 4;
+            for (int column = 0; column < 3; column++) {
+                int u = column == 0 ? 0 : column == 1 ? 4 : 28;
+                int left = column == 0 ? 0 : column == 1 ? 4 : width - 4;
+                context.texture(FRAME, x + left, y + top, u, v,
+                        column == 1 ? width - 8 : 4, row == 1 ? height - 8 : 4,
+                        column == 1 ? 24 : 4, row == 1 ? 24 : 4, 32, 32);
+            }
+        }
+        int right = x + width - 8;
+        for (var state : controls)
+            if (state.control() != DesktopWindowControl.RESIZE_GRIP) right = Math.min(right, state.bounds().x() - 3);
+        context.text(context.trimToWidth(title(context).getString(), Math.max(0, right - x - 8)),
+                x + 8, y + 6, 0xffffffff, false);
+        MockupNativeTemplate.paintControls(context, controls);
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         var view = context.nativeView();
         var slots = view.slotBounds(0, 1, 2, 3, 4, 5, 6, 7, 8).orElseThrow();
         var layout = DesktopNativeLayout.builder();
-        int left = 0;
         for (var control : view.widgets()) {
             var b = control.bounds();
             if (control.visible() && b.x() < 0 && b.width() == 8 && b.height() == 12) {
-                layout.keep("preview", b, 0, (slots.height() - b.height()) / 2);
-                left = b.width() + 4;
+                layout.exterior("preview", b, b.x(), b.y());
                 break;
             }
         }
-        return layout.keep("upgrades", slots, left, 0).build();
+        return NativeBatchLayouts.center(layout.keep("upgrades", slots, 0, 0).build(),
+                context.fontWidth(title(context)) + 30);
     }
 
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> context, MouseButtonEvent event,

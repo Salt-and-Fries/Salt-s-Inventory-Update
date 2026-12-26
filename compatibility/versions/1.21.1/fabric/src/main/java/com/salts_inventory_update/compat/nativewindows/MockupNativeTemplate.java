@@ -28,6 +28,9 @@ public class MockupNativeTemplate<S> extends CompactNativeTemplate<S> {
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3)
             .min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-20)),c.windowX()+20,c.windowY()+5,0xFF404040,false);
+        paintControls(c,controls);
+    }
+    static void paintControls(DesktopRenderContext<?,?> c,List<DesktopControlState> controls) {
         var texture=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
         for(var state:controls) {
             int column=switch(state.control()) {

@@ -14,6 +14,7 @@ def screens(mc):
         return {"room-guide": ROOT + "client.gui.PersonalShrinkingDeviceScreen",
                 "room-preview": ROOT + "room.client.MachineRoomScreen"}
     return {"room-preview": ROOT + "client.room.MachineRoomScreen",
+            "room-isolated": ROOT + "room.ui.upgrades.RoomUpgradeScreen",
             "room-upgrades": ROOT + "room.ui.upgrades.RoomUpgradeScreen"}
 
 

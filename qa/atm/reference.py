@@ -1424,9 +1424,10 @@ def verify(plan, expected, output):
     if plan["scenario"] == "compactrooms":
         required.update(client.compactrooms.screens(plan["minecraft"]))
         if plan["minecraft"] == "1.21.1":
-            frame = report["frames"]["room-upgrades"]
-            if (frame["menu"], frame["slots"]) != (client.compactrooms.MENU, 45):
-                raise RuntimeError(f"Unexpected Compact Machines upgrade menu: {frame}")
+            for name in ("room-isolated", "room-upgrades"):
+                frame = report["frames"][name]
+                if (frame["menu"], frame["slots"]) != (client.compactrooms.MENU, 45):
+                    raise RuntimeError(f"Unexpected Compact Machines upgrade menu: {frame}")
     if plan["scenario"] == "enderlinks":
         for name, (source, menu) in client.enderlinks.routes(plan["minecraft"]).items():
             frame = report["frames"][name]

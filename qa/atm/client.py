@@ -1045,7 +1045,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "compactrooms":
             frames.update(compactrooms.screens(mc))
             if mc == "1.21.1":
-                required.update(("room-upgrades-route", "room-upgrades-server", "room-back", "room-uninstall"))
+                required.update(("room-isolated-route", "room-isolated-standalone", "room-isolated-close",
+                                 "room-upgrades-route", "room-upgrades-released", "room-upgrades-server", "room-invalid",
+                                 "room-back", "room-reopen-released", "room-persisted", "room-uninstall", "room-return-server"))
                 frames.add("room-back")
             else:
                 required.add("room-guide-close")
