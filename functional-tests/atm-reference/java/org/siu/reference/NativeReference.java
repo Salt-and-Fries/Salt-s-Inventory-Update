@@ -9002,18 +9002,16 @@ final class NativeReference {
                         () -> tankReady(mc.player.containerMenu, true), 6, () -> {}));
             }
         }
-        if (prefix.equals("tank")) {
-            for (boolean fill : List.of(true, false)) {
-                String label = "tank-bucket-" + (fill ? "emptied" : "filled");
-                int x = fill ? 40 : 61;
-                steps.add(new Step(label, () -> Client.click(containerScreen(), x, 66),
-                        () -> StorageTankFixture.processed(mc.player.containerMenu, fill), 10, () -> capture(label, id)));
-                steps.add(new Step(label + "-server", () -> server(p ->
-                        require(p.getInventory().getItem(9).isEmpty() && StorageTankFixture.processed(p.containerMenu, fill),
-                                "Server mismatch for " + label)), () -> true, 3, () -> {}));
-                steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), x, 98),
-                        () -> tankReady(mc.player.containerMenu, fill), 6, () -> {}));
-            }
+        for (boolean fill : List.of(true, false)) {
+            String label = prefix + "-bucket-" + (fill ? "emptied" : "filled");
+            int x = fill ? 40 : 61;
+            steps.add(new Step(label, () -> Client.click(containerScreen(), x, 66),
+                    () -> StorageTankFixture.processed(mc.player.containerMenu, fill), 10, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p ->
+                    require(p.getInventory().getItem(9).isEmpty() && StorageTankFixture.processed(p.containerMenu, fill),
+                            "Server mismatch for " + label)), () -> true, 3, () -> {}));
+            steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), x, 98),
+                    () -> tankReady(mc.player.containerMenu, fill), 6, () -> {}));
         }
         steps.add(new Step("tank-return", () -> Client.click(containerScreen(), waterSlot),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),

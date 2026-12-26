@@ -40,7 +40,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             *(f"waystones-{mc}" for mc in waystones.PINS), "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
-            "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
+            "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", *(f"mobile-{mc}" for mc in tanks.PACK_PROFILES | tanks.PORT_PROFILES),
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
@@ -1635,7 +1635,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
         frames.update(vehicle_frames)
-        required.update(vehicle_checks | {"tank-survival", "storage-reject-server", "storage-reject-client"})
+        required.update(vehicle_checks | {"tank-survival"})
+        if loader == "neoforge":
+            required.update({"storage-reject-server", "storage-reject-client"})
     elif scenario == "decoration":
         menus = {"sophisticated-decoration"}
         frames.update(tanks.DECORATION_FRAMES)

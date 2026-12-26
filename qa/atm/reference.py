@@ -14,12 +14,13 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, a
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "create-", "flow-", "adastra-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
-PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-", "ftb-", "essentials-", "esm-", "trashslot-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
-       ("moving-tank", "moving-tank-filled", "moving-tank-drained", "moving-tank-fluid-tooltip")},
+       ("moving-tank", "moving-tank-filled", "moving-tank-drained", "moving-tank-fluid-tooltip",
+        "moving-tank-bucket-emptied", "moving-tank-bucket-filled")},
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}" + ("_settings" if suffix == "-settings" else "")
        for label, menu in (("moving-barrel", "storage"), ("moving-limited", "limited_barrel"))
        for suffix in ("", "-loaded", "-settings", "-returned")},
@@ -1642,7 +1643,7 @@ def verify(plan, expected, output):
                 continue
             required[name] = SCREEN_PACKAGES["powah"]
     elif plan["scenario"] == "tanks":
-        # Stationary checks exercise the four bucket slots and the tier-five pump without In Motion.
+        # Both tank tiers also work on targets without In Motion.
         for name in tanks.FRAMES:
             required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
     elif plan["scenario"] == "mobile":
@@ -2664,8 +2665,7 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
                "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"),
-                                           directory, reference=True)
+    mc, fixture, expected = client.prepare(profile, directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from qa.atm import client, forge, ftb, tanks, waystones
+from qa.atm import client, forge, ftb, reference, tanks, waystones
 
 
 class ForgeFixtureTests(unittest.TestCase):
@@ -270,6 +270,23 @@ class ForgeFixtureTests(unittest.TestCase):
                 if has_tank:
                     _, regular, _ = tanks.stage(version, self.directory)
                     self.assertNotIn("sophisticatedstorageinmotion", regular)
+
+    def test_mobile_profiles_can_run_without_the_stationary_sequence(self):
+        for version in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"):
+            with self.subTest(version=version), patch.object(client.pack, "download"):
+                self.assertIn("mobile-" + version, client.PROFILES)
+                self.assertIn("mobile-" + version, reference.PROFILES)
+                _, mods, _ = tanks.stage(version, self.directory, mobile=True)
+                self.assertEqual(set(mods), {"sophisticatedcore", "sophisticatedstorage", "sophisticatedstorageinmotion"})
+                frames, checks = tanks.mobile_evidence(version)
+                for state in ("emptied", "filled"):
+                    label = "tank-bucket-" + state
+                    self.assertEqual("moving-" + label in frames, version != "1.21.11")
+                    self.assertEqual("moving-" + label + "-authority" in checks, version != "1.21.11")
+                    self.assertIn("moving-" + label, reference.MOBILE_MENUS)
+                    self.assertIn("mounted-" + label, reference.MOUNTED_MENUS)
+                    self.assertIn("mounted-" + label, tanks.MOUNTED_FRAMES)
+                    self.assertIn("mounted-" + label + "-authority", tanks.MOUNTED_CHECKS)
 
     def test_create_uses_only_its_own_addon_and_supported_loader(self):
         with patch.object(client.pack, "download"):

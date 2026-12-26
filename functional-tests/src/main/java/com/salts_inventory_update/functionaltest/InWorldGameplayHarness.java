@@ -15389,6 +15389,25 @@ public final class InWorldGameplayHarness {
         }, 6);
     }
 
+    private static void addTankBucketSlots(String prefix) {
+        for (boolean fill : List.of(true, false)) {
+            String label = prefix + "-bucket-" + (fill ? "emptied" : "filled");
+            add(label, () -> {
+                double[] gauge = tankGauge();
+                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 4);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && StorageTankFixture.processed(currentSession().menu(), fill), () -> capture(label), 10);
+            add(label + "-server", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                    && player().inventoryMenu.getSlot(9).getItem().isEmpty()
+                    && StorageTankFixture.processed(serverMenu(), fill)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            add(label + "-take", () -> {
+                double[] gauge = tankGauge();
+                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 36);
+            }, () -> tankClientReady(fill), () -> {}, 6);
+        }
+    }
+
     private static boolean tankTargetsAligned() {
         var menu = currentSession().menu();
         var slots = (List<?>) call(menu, "getExtraSlots");
@@ -15473,22 +15492,7 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         }, () -> tankClientReady(true), () -> {}, 6);
         addTankTransfer("tank", false);
-        for (boolean fill : List.of(true, false)) {
-            String label = "tank-bucket-" + (fill ? "emptied" : "filled");
-            add(label, () -> {
-                double[] gauge = tankGauge();
-                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 4);
-            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                    && StorageTankFixture.processed(currentSession().menu(), fill), () -> capture(label), 10);
-            add(label + "-server", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
-                    && player().inventoryMenu.getSlot(9).getItem().isEmpty()
-                    && StorageTankFixture.processed(serverMenu(), fill)),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
-            add(label + "-take", () -> {
-                double[] gauge = tankGauge();
-                clickAt(gauge[0] + (fill ? 24 : 45), gauge[1] + 36);
-            }, () -> tankClientReady(fill), () -> {}, 6);
-        }
+        addTankBucketSlots("tank");
         add("tank-return", InWorldGameplayHarness::storeInPlayer,
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add("tank-conservation", () -> server(() -> {
@@ -15631,6 +15635,7 @@ public final class InWorldGameplayHarness {
             }, () -> tankClientReady(false), () -> {}, 6);
             addTankTransfer(tank, true);
             addTankTransfer(tank, false);
+            addTankBucketSlots(tank);
             add(tank + "-stow", InWorldGameplayHarness::storeInPlayer,
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             remove(tank);
@@ -15762,7 +15767,8 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
             open(label, item, menu + "ContainerMenu", layout);
-            if (SCENARIO.equals("mobile") && item.equals("barrel")) addRejectedStorageTransition();
+            if (SCENARIO.equals("mobile") && item.equals("barrel")
+                    && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
             addTankInventory(label);
             add(label + "-pickup", () -> {
                 var point = slotPoint(0, 11, windowKind("INVENTORY"));

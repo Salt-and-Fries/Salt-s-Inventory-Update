@@ -86,9 +86,11 @@ CHECKS = BUCKET_CHECKS | {
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
           "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}
 VEHICLE_MENUS = {"tank", "barrel", "barrel-settings", "barrel-returned", "limited", "limited-settings", "limited-returned"}
-VEHICLE_FRAMES = VEHICLE_MENUS | {"tank-filled", "tank-drained", "barrel-loaded", "limited-loaded"}
+VEHICLE_FRAMES = VEHICLE_MENUS | {"tank-filled", "tank-drained", "tank-bucket-emptied", "tank-bucket-filled",
+                                  "barrel-loaded", "limited-loaded"}
 VEHICLE_CHECKS = {name + "-hosted" for name in VEHICLE_MENUS} | {
-    "tank-fill-authority", "tank-drain-authority", "tank-source-closed", "barrel-source-closed", "limited-source-closed"}
+    "tank-fill-authority", "tank-drain-authority", "tank-bucket-emptied-authority", "tank-bucket-filled-authority",
+    "tank-source-closed", "barrel-source-closed", "limited-source-closed"}
 VEHICLE_CHECKS.update(kind + suffix for kind in ("barrel", "limited") for suffix in ("-load", "-escape", "-authority"))
 MOUNTED_FRAMES = {"mounted-" + name for name in VEHICLE_FRAMES}
 MOUNTED_CHECKS = {"mounted-" + name for name in VEHICLE_CHECKS} | {"tank-survival"}
@@ -176,7 +178,7 @@ def stage(version, game, *, mounted=False, mobile=False, backpack=False, portabl
         elif mounted:
             files = {mod: pin for mod, pin in files.items() if mod != "sophisticatedstorageinmotion"}
             files.update(FORGE_MOUNTED)
-        if mobile:
+        if mobile and "sophisticatedstorageinmotion" not in files:
             files = {**files, "sophisticatedstorageinmotion": PORT_MOBILE[version]}
         releases = {mod: release for mod, (release, *_) in files.items()}
         selection = [{"path": f"mods/{mod}-{version}-{release}.jar", "file": fid, "size": size, "sha512": sha}
