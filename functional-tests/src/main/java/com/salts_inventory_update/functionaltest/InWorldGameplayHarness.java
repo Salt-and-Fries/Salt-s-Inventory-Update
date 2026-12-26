@@ -18260,7 +18260,7 @@ public final class InWorldGameplayHarness {
                     () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", speed)
                             && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> capture(label + "-speed"), 8);
-            reopenAndCheck(label, "actuallyadditions:drill_container", speed, 0, true,
+            reopenAndCheck(label, "actuallyadditions:drill_container", speed, 1, 0, true,
                     () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                     () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", speed)
                             && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "actuallyadditions:drill_blue")
@@ -23578,11 +23578,11 @@ public final class InWorldGameplayHarness {
         if (label.equals("sc-held-disguise_module"))
             add(label + "-rotate", () -> clickProjected(new DesktopWindowBounds(-50, 22, 1, 1), -1),
                     () -> true, () -> {}, 7);
-        reopenAndCheck(label, menuId, insert, target, sneak, open, stored);
+        reopenAndCheck(label, menuId, insert, 1, target, sneak, open, stored);
     }
 
-    private static void reopenAndCheck(String label, String menuId, String insert, int target, boolean sneak, Runnable open,
-                                       BooleanSupplier stored) {
+    private static void reopenAndCheck(String label, String menuId, String insert, int count, int target, boolean sneak,
+                                       Runnable open, BooleanSupplier stored) {
         boolean blade = label.equals("bhc-blade_of_vitality") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         if (blade) bladeSourceSwitch();
         add(label + "-save", InWorldGameplayHarness::closeWindows,
@@ -23601,7 +23601,7 @@ public final class InWorldGameplayHarness {
                 }, 12);
         add(label + "-verify", () -> server(() -> {
             ItemStack stack = serverMenu().getSlot(target).getItem();
-            return stack.getCount() == 1 && stack.getItem() == registryValue("ITEM", insert)
+            return stack.getCount() == count && stack.getItem() == registryValue("ITEM", insert)
                     && player().getInventory().getItem(9).isEmpty()
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
@@ -24379,12 +24379,16 @@ public final class InWorldGameplayHarness {
         });
     }
 
-    private static void carvingActions(boolean team, boolean compact) {
-        String prefix = compact ? "carving-compact-" : "carving-";
-        int input = team ? 54 : 0, variant = team ? 1 : 2;
+    private static void carvingInventory(String prefix) {
         add(prefix + "inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+    }
+
+    private static void carvingActions(boolean team, boolean compact) {
+        String prefix = compact ? "carving-compact-" : "carving-";
+        int input = team ? 54 : 0, variant = team ? 1 : 2;
+        carvingInventory(prefix);
         add(prefix + "take", () -> {
             if (compact) {
                 // The original places the well below the grid, beside player
@@ -24405,6 +24409,20 @@ public final class InWorldGameplayHarness {
                     if (!team) checkCarvingCount(prefix, variant);
                     capture(prefix + "loaded");
                 }, 12);
+        if (team || compact) {
+            // Interrupt with a full input well. Both publishers store the input on
+            // the held tool, so resume by using that same item without reseeding.
+            reopenAndCheck("carving-resume", team ? "chisel:chisel" : "chisel:chisel_screen_handler",
+                    "minecraft:stone", 13, input, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND), () -> {
+                        var menu = currentSession().menu();
+                        var well = menu.getSlot(input).getItem();
+                        return well.is(Items.STONE) && well.getCount() == 13 && menu.getSlot(variant).hasItem()
+                                && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player);
+                    });
+            carvingInventory("carving-resume-");
+        }
         var selected = new ItemStack[1];
         add(prefix + "select", () -> {
             selected[0] = currentSession().menu().getSlot(variant).getItem().copy();

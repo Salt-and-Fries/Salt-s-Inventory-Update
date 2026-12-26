@@ -6,21 +6,26 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Core Lib supplies an empty menu title. Either tier can expose the
  * filtered widget depending on the publisher's collector settings. */
 final class CollectorWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    private Component caption;
+
     static void install() {
         NativeWindowPolish.installTemplate(CollectorControls.MOD, CollectorControls.MENU, CollectorWindow::new);
     }
 
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
-        var pos = (BlockPos) ForeignMenuAccess.invoke(context.model(), CollectorControls.POSITION);
-        var block = context.minecraft().level.getBlockState(pos).getBlock();
-        return Component.translatable("itemcollectors.block." + BuiltInRegistries.BLOCK.getKey(block).getPath());
+        if (caption == null) {
+            // One template per opening. Resolve the publisher's block name once,
+            // keeping the component translatable when the language changes.
+            var pos = (BlockPos) ForeignMenuAccess.invoke(context.model(), CollectorControls.POSITION);
+            caption = context.minecraft().level.getBlockState(pos).getBlock().getName();
+        }
+        return caption;
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
