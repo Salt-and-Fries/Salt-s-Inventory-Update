@@ -25,6 +25,7 @@ SCREENS = {"crafting_on_a_stick:" + path: "net.minecraft.client.gui.screens.inve
 MENUS = {"crafting_on_a_stick:" + path: "minecraft:" + menu for path, (menu, _) in STATIONS.items()}
 FRAMES = set(ITEMS) | {"crafting-output", "stick-offhand-grid"}
 WORN = ("stick-curio-open", "stick-curio-loaded", "stick-curio-reopened")
+ANVIL = {"stick-rename": ITEMS["stick-anvil"], "stick-last-use": ITEMS["stick-damaged_anvil"]}
 WORN_CHECKS = {"stick-curio-lock", "stick-curio-saved", "stick-curio-released", "stick-curio-restored",
                "stick-curio-swapped", "stick-curio-spill", "stick-curio-session-closed"}
 CHECKS = {"crafting-consumes-four-planks", "stick-lock-only-used-copy", "stick-untouched-twin", "stick-offhand-released"}

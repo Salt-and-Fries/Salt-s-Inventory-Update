@@ -1735,6 +1735,48 @@ final class NativeReference {
         close("stick-curio-reopened", false);
         steps.add(new Step("stick-curio-return", () -> server(PortableCrafting::unequip),
                 () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
+        if (List.of("1.20.1", "1.21.1", "26.1.2").contains(plan.minecraft)) {
+            portableAnvil(false);
+            portableAnvil(true);
+        }
+    }
+
+    private void portableAnvil(boolean lastUse) {
+        String name = lastUse ? "stick-last-use" : "stick-rename";
+        String undamaged = "crafting_on_a_stick:anvil";
+        String chipped = "crafting_on_a_stick:chipped_anvil";
+        String id = lastUse ? "crafting_on_a_stick:damaged_anvil" : undamaged;
+        steps.add(new Step(name + "-prepare", () -> server(p -> PortableCrafting.anvil(p, Client.item(id))),
+                () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id))
+                        && mc.player.experienceLevel == 10 && mc.player.getInventory().getItem(9).is(Items.IRON_SWORD),
+                7, () -> {}));
+        steps.add(new Step(name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && mc.player.containerMenu instanceof net.minecraft.world.inventory.AnvilMenu, 10, () -> {}));
+        steps.add(new Step(name + "-place", () -> {
+            Client.click(containerScreen(), playerSource(9));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+        }, () -> mc.player.containerMenu.getSlot(0).hasItem() && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+        steps.add(new Step(name + "-edit", () -> {
+            Client.click(containerScreen(), 130, 29);
+            CreativeInput.type(containerScreen(), "x", true);
+        }, () -> PortableCrafting.renamed(mc.player.containerMenu.getSlot(2).getItem()), 8, () -> capture(name, id)));
+        steps.add(new Step(name + "-take", () -> {
+            if (lastUse) server(p -> PortableCrafting.wear(p, p.containerMenu));
+            else {
+                var view = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(2);
+                HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                        (int) screenField(view, "topPos") + slot.y + 8);
+            }
+        }, () -> (!lastUse || pending.isDone() && mc.player.containerMenu == mc.player.inventoryMenu)
+                && PortableCrafting.anvilResult(mc.player, Client.item(undamaged), Client.item(chipped), lastUse),
+                8, () -> {}));
+        if (!lastUse) close(name, false);
+        steps.add(new Step(name + "-server", () -> server(p -> require(
+                PortableCrafting.anvilResult(p, Client.item(undamaged), Client.item(chipped), lastUse)
+                        && p.containerMenu == p.inventoryMenu, "Wrong portable anvil result")),
+                () -> pending.isDone(), 5, () -> {}));
     }
 
     private void heartCombat(String label, HeartFixture.Combat weapon, boolean loaded) {

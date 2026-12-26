@@ -1545,8 +1545,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "sticks" and loader != "fabric":
             frames.update(sticks.WORN)
             required.update(sticks.WORN_CHECKS)
+        if scenario == "sticks":
             if mc != "1.20.1":
                 required.add("stick-swapped-spill")
+            if mc in ("1.20.1", "1.21.1", "26.1.2") and loader != "fabric":
+                frames.update(sticks.ANVIL)
+                required.update(label + "-server" for label in sticks.ANVIL)
         if scenario == "spirits":
             screens = spirits.guides(mc)
             frames.update(screens)

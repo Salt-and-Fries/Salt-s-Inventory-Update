@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,5 +49,39 @@ public final class PortableCrafting {
         var equipped = GEAR.equipped(player);
         return equipped.is(item) && ItemStack.matches(equipped, new ItemStack(item)) == legacy
                 && player.getInventory().countItem(Items.COBBLESTONE) == (legacy ? 7 : 0);
+    }
+
+    public static void anvil(ServerPlayer player, Item station) {
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(station));
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
+        player.giveExperienceLevels(10 - player.experienceLevel);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean renamed(ItemStack stack) {
+        return stack.is(Items.IRON_SWORD) && stack.getHoverName().getString().contains("x");
+    }
+
+    /** Keep the seed and native result take in the same task so unrelated player ticks cannot use the draw. */
+    public static void wear(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!(menu instanceof AnvilMenu anvil) || !anvil.stillValid(player)
+                || !renamed(menu.getSlot(2).getItem()) || !menu.getSlot(2).mayPickup(player))
+            throw new IllegalStateException("Portable anvil output was not authorized");
+        player.getRandom().setSeed(4096L);
+        if (!renamed(anvil.quickMoveStack(player, 2))) throw new IllegalStateException("Missing renamed output");
+        anvil.broadcastChanges();
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean anvilResult(Player player, Item undamaged, Item chipped, boolean lastUse) {
+        if (player.experienceLevel != 9 || !player.inventoryMenu.getCarried().isEmpty()) return false;
+        var inventory = player.getInventory();
+        if (inventory.countItem(Items.IRON_SWORD) != 1) return false;
+        var held = player.getMainHandItem();
+        if (lastUse ? !held.isEmpty() : !(held.is(undamaged) || held.is(chipped))) return false;
+        for (int i = 0; i < inventory.getContainerSize(); ++i)
+            if (renamed(inventory.getItem(i))) return true;
+        return false;
     }
 }

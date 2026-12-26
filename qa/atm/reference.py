@@ -1438,6 +1438,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
     if plan["scenario"] == "sticks" and "curios" in expected:
         required.update(dict.fromkeys(sticks.WORN, sticks.SCREENS[sticks.ITEMS["stick-crafting_table"]]))
+        if plan["minecraft"] in ("1.20.1", "1.21.1", "26.1.2"):
+            required.update({label: sticks.SCREENS[item] for label, item in sticks.ANVIL.items()})
     if plan["scenario"] == "bhearts":
         provider = client.wearables.native(plan["minecraft"], expected)["wearables-curios"]
         required.update({"worn-" + name: provider for name in client.bhearts.AMULETS})
@@ -2163,6 +2165,8 @@ def verify(plan, expected, output):
             item = requester[label]
         if label in sticks.WORN:
             item = sticks.ITEMS["stick-crafting_table"]
+        if label in sticks.ANVIL:
+            item = sticks.ANVIL[label]
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))

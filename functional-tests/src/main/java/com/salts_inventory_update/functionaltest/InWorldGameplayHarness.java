@@ -10818,8 +10818,13 @@ public final class InWorldGameplayHarness {
                         () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
             }
             duplicateCraftingSticks();
-            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios"))
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios")) {
                 equippedStation();
+                if (List.of("1.20.1", "1.21.1", "26.1.2").contains(VersionInfo.MINECRAFT_VERSION)) {
+                    anvil(false);
+                    anvil(true);
+                }
+            }
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) replacedStation();
             // The Forge release only has a shortcut for a separately equipped Curios item.
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
@@ -10915,6 +10920,48 @@ public final class InWorldGameplayHarness {
                 return safe;
             }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table")),
                     () -> check("stick-curio-spill", Boolean.TRUE.equals(task.join())), 8);
+        }
+
+        private static void anvil(boolean lastUse) {
+            String name = lastUse ? "stick-last-use" : "stick-rename";
+            String station = lastUse ? "damaged_anvil" : "anvil";
+            add(name + "-prepare", () -> server(() -> {
+                PortableCrafting.anvil(player(), item(station));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(station))
+                    && mc.player.experienceLevel == 10 && mc.player.getInventory().getItem(9).is(Items.IRON_SWORD),
+                    () -> {}, 7);
+            add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1, () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    }, 10);
+            add(name + "-pick", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 5);
+            add(name + "-place", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
+            add(name + "-focus", () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35),
+                    () -> screen().isTextInputActive(), () -> {}, 4);
+            add(name + "-edit", () -> CreativeInput.type(screen(), "x", true),
+                    () -> PortableCrafting.renamed(currentSession().menu().getSlot(2).getItem()),
+                    () -> capture(name), 8);
+            add(name + "-take", () -> {
+                if (lastUse) server(() -> {
+                    PortableCrafting.wear(player(), serverMenu());
+                    return null;
+                });
+                else {
+                    var point = slotPoint(2);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }
+            }, () -> (!lastUse || taskDone() && sessions().isEmpty())
+                    && PortableCrafting.anvilResult(mc.player, item("anvil"), item("chipped_anvil"), lastUse),
+                    () -> {}, 8);
+            add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add(name + "-check", () -> server(() -> PortableCrafting.anvilResult(
+                    player(), item("anvil"), item("chipped_anvil"), lastUse)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static void replacedStation() {
