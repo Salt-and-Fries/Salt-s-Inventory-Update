@@ -56,15 +56,27 @@ public final class ElectricOven {
         return stored > 0 && stored < CHARGE && !menu.getSlot(3).hasItem() && KitchenFixture.preview(menu, version);
     }
 
+    // The publisher synchronizes progress via the menu but the gauge via a block update.
+    // Capture the actual native gauge, including a delayed update, and check live power on the server.
+    public static boolean nativePreview(AbstractContainerMenu menu, String version) {
+        int stored = energy(menu, false);
+        return stored >= 0 && stored <= CHARGE && !menu.getSlot(3).hasItem() && KitchenFixture.preview(menu, version);
+    }
+
+    public static int remaining(AbstractContainerMenu menu) {
+        return energy(menu, false);
+    }
+
     public static boolean done(AbstractContainerMenu menu) {
         var output = menu.getSlot(4).getItem();
-        return output.is(Items.BAKED_POTATO) && output.getCount() == 1 && !menu.getSlot(0).hasItem()
+        int stored = remaining(menu);
+        return stored > 0 && stored < CHARGE && output.is(Items.BAKED_POTATO) && output.getCount() == 1 && !menu.getSlot(0).hasItem()
                 && !menu.getSlot(3).hasItem() && !menu.getSlot(7).hasItem();
     }
 
-    public static boolean delivered(AbstractContainerMenu menu, ServerPlayer player) {
+    public static boolean delivered(AbstractContainerMenu menu, ServerPlayer player, int displayed) {
         int stored = energy(menu, false);
-        return stored > 0 && stored < CHARGE && KitchenFixture.ELECTRIC_OVEN.transferred(menu, player)
+        return stored == displayed && stored > 0 && stored < CHARGE && KitchenFixture.ELECTRIC_OVEN.transferred(menu, player)
                 && !menu.getSlot(4).hasItem() && player.getInventory().countItem(Items.BAKED_POTATO) == 1
                 && player.getInventory().countItem(Items.POTATO) == 0 && player.inventoryMenu.getCarried().isEmpty();
     }

@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.util.List;
@@ -67,6 +68,7 @@ public enum KitchenAppliances {
             // Balm opens the newer sink and jar with Unit, whose encoding is zero bytes.
             boolean position = appliance != CHICKEN_SINK && appliance != COOKIE_JAR;
             NativeMenuSupport.bindNative(type, position);
+            if (appliance == OVEN) DesktopServerApi.registerWindow(type, new OvenPower());
             // The oven and chicken sink have non-interchangeable ingredient, tool or output roles.
             boolean sortable = appliance != OVEN && appliance != CHICKEN_SINK;
             DesktopMenuBindings.registerStorage(type, (menu, slot) ->

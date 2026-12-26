@@ -14192,8 +14192,10 @@ public final class InWorldGameplayHarness {
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }, () -> WearablesProbe.settled(0) && !currentSession().menu().getSlot(4).hasItem()
                 && mc.player.getInventory().countItem(Items.BAKED_POTATO) == 1, () -> {}, 5);
-        add(label + "-confirm", () -> server(() -> ElectricOven.delivered(serverMenu(), player())),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-server-power", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-confirm", () -> {
+            int displayed = ElectricOven.remaining(currentSession().menu());
+            server(() -> ElectricOven.delivered(serverMenu(), player(), displayed));
+        }, InWorldGameplayHarness::taskDone, () -> check(label + "-server-power", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void hoverOvenEnergy() {

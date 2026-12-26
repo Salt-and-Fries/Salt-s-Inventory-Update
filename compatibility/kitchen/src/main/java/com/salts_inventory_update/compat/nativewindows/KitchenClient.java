@@ -62,6 +62,10 @@ public final class KitchenClient {
         final void receive(DesktopWindowContext<AbstractContainerMenu, Void> context, String channel, byte[] fragment) {
             var player = context.minecraft().player;
             if (player == null || context.sessionId() != context.model().containerId) return;
+            if (OvenPower.CHANNEL.equals(channel)) {
+                OvenPower.receive(context.model(), context.sessionId(), fragment);
+                return;
+            }
             var message = KitchenReplies.decode(player.registryAccess(), context.model(), stream, channel, fragment);
             if (message == null) return;
             if (message instanceof KitchenFeedbackMessage hint) {

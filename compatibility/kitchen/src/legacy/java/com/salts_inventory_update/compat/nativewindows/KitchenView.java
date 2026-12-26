@@ -16,19 +16,20 @@ public final class KitchenView implements DesktopNativeTemplate<AbstractContaine
     private final SessionFragments stream = new SessionFragments();
 
     public static void initializeClient() {
-        KitchenWindows.initializeClient();
+        KitchenWindows.installStorage();
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
                 KitchenAppliances.MOD, KitchenSessions::install));
+        NativeWindowPolish.installTemplate(KitchenAppliances.MOD, KitchenAppliances.OVEN.menu, KitchenView::new);
         for (String menu : KitchenAppliances.BOOKS)
             NativeWindowPolish.installTemplate(KitchenAppliances.MOD, menu, KitchenView::new);
     }
 
     public static boolean send(Object message) {
         if (message instanceof RequestRecipesMessage select)
-            return DesktopClientApi.sendNativePayload(RecipeBookMenu.class, KitchenSessions.ACTION, () ->
+            return DesktopClientApi.sendNativePayload(RecipeBookMenu.class, KitchenCodecs.ACTION, () ->
                     KitchenSessions.encode(KitchenSessions.SELECT, buf -> RequestRecipesMessage.encode(select, buf)));
         if (message instanceof CraftRecipeMessage craft)
-            return DesktopClientApi.sendNativePayload(RecipeBookMenu.class, KitchenSessions.ACTION, () ->
+            return DesktopClientApi.sendNativePayload(RecipeBookMenu.class, KitchenCodecs.ACTION, () ->
                     KitchenSessions.encode(KitchenSessions.CRAFT, buf -> CraftRecipeMessage.encode(craft, buf)));
         return false;
     }
@@ -38,7 +39,8 @@ public final class KitchenView implements DesktopNativeTemplate<AbstractContaine
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return KitchenWindows.recipes(context.nativeView());
+        return context.model() instanceof RecipeBookMenu ? KitchenWindows.recipes(context.nativeView())
+                : KitchenWindows.compose(KitchenAppliances.OVEN, context.nativeView());
     }
 
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
@@ -47,8 +49,12 @@ public final class KitchenView implements DesktopNativeTemplate<AbstractContaine
 
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
                                         ResourceLocation channel, byte[] fragment) {
+        if (KitchenCodecs.ENERGY.equals(channel)) {
+            OvenPower.receive(context.model(), context.sessionId(), fragment);
+            return;
+        }
         var player = context.minecraft().player;
-        if (!KitchenSessions.SNAPSHOT.equals(channel) || player == null || context.model().getClass() != RecipeBookMenu.class
+        if (!KitchenCodecs.SNAPSHOT.equals(channel) || player == null || context.model().getClass() != RecipeBookMenu.class
                 || context.sessionId() != context.model().containerId) return;
         var bytes = stream.receive(fragment);
         if (bytes == null) return;

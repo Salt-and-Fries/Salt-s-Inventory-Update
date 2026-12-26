@@ -5589,15 +5589,21 @@ final class NativeReference {
         steps.add(new Step(label + "-idle", () -> server(p -> ElectricOven.load(p.containerMenu, p)),
                 () -> pending.isDone() && ElectricOven.idle(mc.player.containerMenu), 12, () -> capture(label + "-idle", id)));
         steps.add(new Step(label + "-charge", () -> server(p -> ElectricOven.charge(p.containerMenu)),
-                () -> pending.isDone() && ElectricOven.active(mc.player.containerMenu, plan.minecraft), 3, () -> {}));
+                () -> pending.isDone() && ElectricOven.nativePreview(mc.player.containerMenu, plan.minecraft), 3, () -> {}));
+        steps.add(new Step(label + "-drawing", () -> server(p -> require(
+                ElectricOven.active(p.containerMenu, plan.minecraft), "Server oven did not draw power during cooking")),
+                () -> pending.isDone(), 3, () -> {}));
         steps.add(new Step(label + "-powered", () -> Client.hover(mc, containerScreen(), 182, 57),
                 () -> true, 6, () -> capture(label + "-powered", id)));
         steps.add(new Step(label + "-baked", () -> {}, () -> ElectricOven.done(mc.player.containerMenu),
                 6, () -> capture(label + "-baked", id)));
         steps.add(new Step(label + "-collect", () -> ovenTransfer(4), () -> !mc.player.containerMenu.getSlot(4).hasItem()
                 && mc.player.getInventory().countItem(Items.BAKED_POTATO) == 1, 5, () -> {}));
-        steps.add(new Step(label + "-confirm", () -> server(p -> require(ElectricOven.delivered(p.containerMenu, p),
-                "Wrong electric oven consumption or result")), () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step(label + "-confirm", () -> {
+            int displayed = ElectricOven.remaining(mc.player.containerMenu);
+            server(p -> require(ElectricOven.delivered(p.containerMenu, p, displayed),
+                    "Wrong electric oven consumption, gauge or result"));
+        }, () -> pending.isDone(), 4, () -> {}));
     }
 
     private void kitchenControls(String label, String id) {

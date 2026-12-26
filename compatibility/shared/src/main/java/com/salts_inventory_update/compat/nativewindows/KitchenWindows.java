@@ -13,12 +13,6 @@ import net.minecraft.network.chat.Component;
 public final class KitchenWindows {
     private KitchenWindows() {}
 
-    public static void initializeClient() {
-        installStorage();
-        NativeWindowPolish.install(KitchenAppliances.MOD, KitchenAppliances.OVEN.menu,
-                view -> compose(KitchenAppliances.OVEN, view));
-    }
-
     static void installStorage() {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
                 KitchenAppliances.MOD, KitchenAppliances::install));

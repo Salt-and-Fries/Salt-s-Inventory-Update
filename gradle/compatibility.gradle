@@ -359,6 +359,12 @@ subprojects { target ->
                    '26.2': [neoforge: 'Bf4mky5K', fabric: 'K5ilzY20'],
                    '26.3': [neoforge: 'eSmZcLWW', fabric: '7yd3ioem']][target.parent.name]?.get(target.name)
     if (kitchen != null) target.afterEvaluate {
+        def balm = ['1.20.1': [forge: 'dDN38ae7', fabric: 'R0jLIYXC'],
+                    '1.21.1': [neoforge: 'b9HO7oBA', fabric: 'miz9Tmdt'],
+                    '1.21.11': [neoforge: 'tKWaiIeW', fabric: '5POKgjJn'],
+                    '26.1.2': [neoforge: 'wBV5FZRc', fabric: 'sJqLDx6z'],
+                    '26.2': [neoforge: 'Wtqz0kdH', fabric: 'Rc8wIC7l'],
+                    '26.3': [neoforge: '7DRZpQu0', fabric: 'Y4W5Ikou']][target.parent.name][target.name]
         def formats = target.parent.name == '1.21.1' ? 'classic' : 'modern'
         def input = target.parent.name.startsWith('1.') ? 'click-type' : 'container-input'
         def parts = target.parent.name == '1.20.1' ? ['legacy', input] : ['main', formats, input]
@@ -367,6 +373,9 @@ subprojects { target ->
         }
         def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
         target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:vJnhuDde:${kitchen}") {
+            transitive = false
+        }
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:MBAkmtvl:${balm}") {
             transitive = false
         }
     }

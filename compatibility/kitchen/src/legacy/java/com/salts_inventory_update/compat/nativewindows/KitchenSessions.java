@@ -13,7 +13,6 @@ import java.util.function.Supplier;
 import net.blay09.mods.cookingforblockheads.menu.RecipeBookMenu;
 import net.blay09.mods.cookingforblockheads.network.message.*;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -22,8 +21,6 @@ import net.minecraft.world.item.ItemStack;
 /** The 1.20.1 Balm API predates typed payloads. Keep the publisher's original
  * codec and handlers behind two menu-local channels on both loaders. */
 public final class KitchenSessions {
-    static final ResourceLocation ACTION = new ResourceLocation("salts_inventory_compat", "kitchen/action");
-    static final ResourceLocation SNAPSHOT = new ResourceLocation("salts_inventory_compat", "kitchen/snapshot");
     static final int SELECT = 0, CRAFT = 1;
     static final int LIST = 0, RECIPES = 1, OVEN = 2;
 
@@ -41,7 +38,7 @@ public final class KitchenSessions {
     static void install() {
         KitchenAppliances.installBooks(true, false, type -> {
             DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> handler = KitchenSessions::handle;
-            DesktopServerApi.registerNativePayload(type, ACTION, handler);
+            DesktopServerApi.registerNativePayload(type, KitchenCodecs.ACTION, handler);
         });
     }
 
@@ -126,7 +123,7 @@ public final class KitchenSessions {
         else if (message instanceof MovedToOvenMessage oven)
             data = encode(OVEN, buf -> MovedToOvenMessage.encode(oven, buf));
         else return false;
-        SessionFragments.send(data, fragment -> DesktopSessions.sendSessionPayload(player, session, SNAPSHOT, fragment));
+        SessionFragments.send(data, fragment -> DesktopSessions.sendSessionPayload(player, session, KitchenCodecs.SNAPSHOT, fragment));
         return true;
     }
 }

@@ -4,9 +4,12 @@ import net.blay09.mods.cookingforblockheads.network.message.*;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 
 final class KitchenCodecs {
     private KitchenCodecs() {}
+
+    static final Identifier ENERGY = Identifier.parse(OvenPower.CHANNEL);
 
     static final StreamCodec<RegistryFriendlyByteBuf, RequestAvailableCraftablesMessage> AVAILABLE =
             RequestAvailableCraftablesMessage.STREAM_CODEC;
