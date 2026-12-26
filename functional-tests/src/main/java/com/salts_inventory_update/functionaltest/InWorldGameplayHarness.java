@@ -13919,7 +13919,8 @@ public final class InWorldGameplayHarness {
         }
 
         private static int selection(ItemStack stack) {
-            return (int) call(ClassFor("net.minecraft.world.item.BundleItem"), "getSelectedItemIndex", stack);
+            String method = VersionInfo.MINECRAFT_VERSION.equals("1.21.11") ? "getSelectedItem" : "getSelectedItemIndex";
+            return (int) call(ClassFor("net.minecraft.world.item.BundleItem"), method, stack);
         }
 
         static void vanilla(String scope) {
@@ -13949,6 +13950,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class EssentialsProbe {
+        private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        private static final boolean FABRIC = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
         private static final Class<?> KEYS = ClassFor("net.blay09.mods.inventoryessentials.client.ModKeyMappings");
         private static final Class<?> BINDING = ClassFor("net.blay09.mods.kuma.api.InputBinding");
         private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
@@ -13962,22 +13965,24 @@ public final class InWorldGameplayHarness {
                 mouse("mouseReleased", pos[0], pos[1], 2, 0, 0);
                 return;
             }
-            // Rebind via Kuma, not SIU. This also covers the normally unbound restock controls.
+            // Use Kuma's binding, including the normally unbound restock controls.
             var mapping = field(KEYS, "key" + name);
             var before = call(mapping, "getBinding");
             var rebound = call(BINDING, "mouse", 5);
-            // The old Kuma API exposes VanillaManagedKeyMapping as read-only. Its actual
-            // binding belongs to NeoForge's KeyMapping, the same one edited in Controls.
+            // Old Kuma exposes a read-only wrapper around the Controls mapping.
+            // Only Forge and NeoForge store a modifier on that mapping.
             var vanilla = mapping.getClass().getName().equals("net.blay09.mods.kuma.VanillaManagedKeyMapping")
                 ? field(mapping, "mapping") : null;
-            var modifier = vanilla == null ? null : call(vanilla, "getKeyModifier");
+            var modifier = vanilla == null || FABRIC ? null : call(vanilla, "getKeyModifier");
             try {
                 if (vanilla == null) call(mapping, "setBinding", rebound);
+                else if (FABRIC) call(vanilla, "setKey", call(rebound, "key"));
                 else call(vanilla, "setKeyModifierAndCode", field(modifier.getClass(), "NONE"), call(rebound, "key"));
                 mouse("mouseClicked", pos[0], pos[1], 5, 0, 0);
                 mouse("mouseReleased", pos[0], pos[1], 5, 0, 0);
             } finally {
                 if (vanilla == null) call(mapping, "setBinding", before);
+                else if (FABRIC) call(vanilla, "setKey", call(before, "key"));
                 else call(vanilla, "setKeyModifierAndCode", modifier, call(before, "key"));
             }
         }
@@ -14165,9 +14170,10 @@ public final class InWorldGameplayHarness {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {
                 context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-                var resource = ClassFor(VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                var resource = ClassFor(LEGACY || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                     ? "net.minecraft.resources.ResourceLocation" : "net.minecraft.resources.Identifier");
-                channel = call(resource, "fromNamespaceAndPath", "salts_inventory_compat", "inventoryessentials/menu");
+                channel = LEGACY ? construct(resource, "salts_inventory_compat", "inventoryessentials/menu")
+                    : call(resource, "fromNamespaceAndPath", "salts_inventory_compat", "inventoryessentials/menu");
             }, 5);
             add("essentials-lock", () -> server(() -> {
                 var owner = player();
@@ -14188,15 +14194,30 @@ public final class InWorldGameplayHarness {
             verify("each", () -> input("BulkTransferSingle", false, 0), 38, 1, 5);
             verify("all", () -> input("BulkTransferAll", false, 0), 0, 39, 5);
             add("essentials-empty-frame", () -> {}, () -> carried() == 0, () -> capture("essentials-empty"), 3);
-            seed("mixed", 62, 5, 3, 4);
-            verify("restock", () -> input("RestockContainer", false, 0), 64, 6, 4);
-            verify("dump", () -> input("DumpToContainer", false, 0), 70, 0, 4);
-            add("essentials-refill-target", () -> server(() -> {
-                player().getInventory().setItem(9, new ItemStack(Items.DIRT, 1));
-                player().inventoryMenu.broadcastChanges();
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1, () -> capture("essentials-mixed"), 6);
-            verify("refill", () -> input("RestockInventory", false, 0), 7, 64, 4);
+            if (LEGACY) {
+                seed("mixed", 7, 60, 4, 4);
+                add("essentials-legacy-actions", () -> server(() -> {
+                    var api = com.salts_inventory_update.api.server.desktop.DesktopServerApi.class;
+                    var handler = (com.salts_inventory_update.api.server.desktop.DesktopStorageAction)
+                        call(api, "findStorageAction", channel);
+                    for (byte op : new byte[]{5, 6, 7})
+                        if (handler.resolve(player(), serverMenu(), new byte[]{op}) != null) return false;
+                    return matches(serverMenu(), player(), 7, 64, 4);
+                }), InWorldGameplayHarness::taskDone, () -> {
+                    check("essentials-legacy-operations-rejected", Boolean.TRUE.equals(task.join()));
+                    capture("essentials-mixed");
+                }, 6);
+            } else {
+                seed("mixed", 62, 5, 3, 4);
+                verify("restock", () -> input("RestockContainer", false, 0), 64, 6, 4);
+                verify("dump", () -> input("DumpToContainer", false, 0), 70, 0, 4);
+                add("essentials-refill-target", () -> server(() -> {
+                    player().getInventory().setItem(9, new ItemStack(Items.DIRT, 1));
+                    player().inventoryMenu.broadcastChanges();
+                    return null;
+                }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1, () -> capture("essentials-mixed"), 6);
+                verify("refill", () -> input("RestockInventory", false, 0), 7, 64, 4);
+            }
             add("essentials-sort-seed", () -> server(() -> {
                 var menu = serverMenu();
                 menu.getSlot(0).set(new ItemStack(Items.DIRT, 3));
@@ -14238,7 +14259,7 @@ public final class InWorldGameplayHarness {
                 && player().getInventory().getItem(0).getCount() == 1 && player().getInventory().getItem(9).getCount() == 4
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("essentials-player-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
-            if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) bundles();
+            if (!LEGACY && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) bundles();
             armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);

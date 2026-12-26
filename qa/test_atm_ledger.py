@@ -77,7 +77,7 @@ class AtmLedgerTest(unittest.TestCase):
         all_versions = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
         groups = [
             (fabric.FEATURES, fabric.CONFIG_PORT),
-            (("quarry", "farming", "cookbook", "kitchen", "corelib", "disposal", "decor", "cc",
+            (("quarry", "farming", "essentials", "cookbook", "kitchen", "corelib", "disposal", "decor", "cc",
               "waystones", "reborn"), all_versions),
             (("dank",), fabric.dank.FABRIC),
             (("refined", "rsroutes", "rsaddons", "rstiers", "steps"), fabric.REFINED),

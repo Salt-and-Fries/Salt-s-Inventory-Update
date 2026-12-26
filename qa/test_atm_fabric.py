@@ -241,6 +241,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertIn("quarry-quarry", routes["blocks"])
                     self.assertNotIn("quarry-quarry_module", routes["blocks"])
                     self.assertEqual(bool(routes["items"]), mc != "1.20.1")
+                elif profile.startswith("essentials-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "inventoryessentials", "balm"})
+                    self.assertEqual(reference.blocks("essentials", mc, loader="fabric"), {"essentials-chest": "minecraft:chest"})
                 elif profile.startswith(("farming-", "kitchen-", "cookbook-")):
                     target = "farmingforblockheads" if profile.startswith("farming-") else "cookingforblockheads"
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})

@@ -1,0 +1,78 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-1.20.1-8.2.19.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "4ed480752fca0fec73e2ee124b95ec255e7fd549a64459e8ac0e45e57706316de8b80857b5beb6375b6e56bce9ec1fe5ad5ed06d17cf1bac719a88a1e06d8001",
+      "version_id": "8Ph4OFyN"
+    },
+    "forge": {
+      "filename": "inventoryessentials-forge-1.20.1-8.2.19.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "99e91e49ddd6f07d3a7f2c8ea0965ed983823dd7ac24959c19220afcd75642a924cdfe7890499f3c88a0861651acdc897e6d0e3d5f33455e738f0d24ea738487",
+      "version_id": "BhuVHyaA",
+      "release": "8.2.19"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-1.21.1-21.1.20.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "4eaeb447b8bddbc746bf9ab1401c724623c487726ec9c6a5e45be653afce779dc4866d80c9905fe19562d9ac77b2980ec75fc7a91c732965db4db6aecb26b160",
+      "version_id": "lKFYMPdR"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-1.21.11-21.11.5.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "ef16d4366b3a5a0d4320117f0c2e80d807b90d06c85f2dc4a675a4dac9a43b49a92825fe9c49ff84daa9ad33c884891db2da018beb3bf78ef390019846a79308",
+      "version_id": "9VYHFaRj"
+    },
+    "neoforge": {
+      "filename": "inventoryessentials-neoforge-1.21.11-21.11.5.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "af56c697557727e7b472d81451dcd0cebaf14bd52380d3cd091b7f201f20087f26c9a9f182e69b7cccf02c29f98393ec3169fd8e6dc14d5b1bc9961a2b33ee0b",
+      "version_id": "mdpNXmB2",
+      "release": "21.11.5"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-26.1.2-26.1.2.8.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "1874f6a9855793db9bd4e2685ec56d476cd359a05108f2f6c718b2e89e0863fb093809799da1f8026cb0dbcd71fa5b550710bc57255a366dbf984c54195308c9",
+      "version_id": "kyosQKRl"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-26.2-26.2.0.7.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "97dee8ab6ff124f990bcd0811a9cfb8af65a012a566d688ab252d0c4ecb6ff497f5058f7ab45156494d44feede63c0a8beea5ee17895d3e44b2bdc78a8070768",
+      "version_id": "4YdGW8d0"
+    },
+    "neoforge": {
+      "filename": "inventoryessentials-neoforge-26.2-26.2.0.7.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "736cd46e0ca09d372185104907579b3ce648dd0bb9fc7b49c775b8e0aeecf2aaed2d0a27179b31492b05daeea79138e12a181d702d4b83a1da598d861209d52e",
+      "version_id": "G8dkgfbC",
+      "release": "26.2.0.7"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "filename": "inventoryessentials-fabric-26.3-26.3.0.6.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "033817eeb82011dea42e3860d2f9e45bfdbc0ac8c1109c71917781a6802d0e552fd93277104aa1785e6360039cca09fee3ff85f2780510342227d0b4fe1f956f",
+      "version_id": "x9zW5XLU"
+    },
+    "neoforge": {
+      "filename": "inventoryessentials-neoforge-26.3-26.3.0.6.jar",
+      "project_id": "Boon8xwi",
+      "sha512": "67a8423f2c08f29407ef26156c0683877886fde5ceaa26ac8a48b530843eb581d397a3ae5dc3d9f1f338a731e47f9ed15dce3bb65c2dd49ec8fa0ee9a33dde5b",
+      "version_id": "t8K8jI2U",
+      "release": "26.3.0.6"
+    }
+  }
+}

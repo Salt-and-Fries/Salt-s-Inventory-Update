@@ -34,6 +34,7 @@ final class EssentialsActions implements DesktopStorageAction {
     private final Method active, sameInventory, armorSet;
     private final Map<Byte, Field> options = new HashMap<>();
     private final Field allowEmpty, armor;
+    private final boolean restock, dump;
     private final Set<?> ignoredSlots, ignoredMenus, ignoredTypes;
     final Equivalence<ItemStack> items;
 
@@ -59,6 +60,10 @@ final class EssentialsActions implements DesktopStorageAction {
         options.put(DROP, config.getField("enableBulkDrop"));
         options.put(DRAG, config.getField("enableShiftDrag"));
         options.put(OUTSIDE, options.get(DROP));
+        // 8.x ships neither operation. The dedicated server has no client
+        // key bindings, so use the publisher's common packet types instead.
+        restock = provides("network.RestockInventoryMessage");
+        dump = provides("network.DumpToContainerMessage");
         armor = config.getField("bulkTransferArmorSets");
         armorSet = type("InventoryUtils").getMethod("findMatchingArmorSetSlots", AbstractContainerMenu.class, Slot.class);
         for (var field : config.getFields()) if (field.getName().equals("enableMiddleClickSort")) options.put(SORT, field);
@@ -79,7 +84,18 @@ final class EssentialsActions implements DesktopStorageAction {
         return (Set<?>) value.get(null);
     }
 
+    private static boolean provides(String operation) {
+        try {
+            type(operation);
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
+    }
+
     boolean enabled(byte operation) throws ReflectiveOperationException {
+        if (operation == RESTOCK || operation == REFILL) return restock;
+        if (operation == DUMP) return dump;
         var field = options.get(operation);
         return field == null || field.getBoolean(active.invoke(null));
     }

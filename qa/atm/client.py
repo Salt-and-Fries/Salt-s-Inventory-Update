@@ -1248,8 +1248,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(relics.SATCHEL_FRAMES)
             frames.add("relics-astral")
             required.update(relics.SATCHEL_CHECKS)
-        if scenario == "essentials" and mc.startswith("26."):
-            required.add("essentials-bundle-server")
+        if scenario == "essentials":
+            required.update(essentials.extra_checks(mc))
         if scenario == "magica":
             for label in magica.items(mc):
                 frames.update((label, label + "-loaded"))
@@ -1264,8 +1264,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                             ("captured-session", "menu-type", "window-size-positive", "session-closed"))
         if scenario == "artifice":
             frames.update({"artifice-chest", "artifice-stored"})
-        if scenario in ("essentials", "artifice") and mc.startswith("26."):
-            required.update(scenario + "-vanilla-wheel-" + suffix for suffix in ("server", "restored"))
+        if scenario == "artifice" and mc.startswith("26."):
+            required.update(("artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"))
         if scenario == "refoxed" and mc != "1.20.1":
             frames.add("refoxed-quick-stacked")
             required.update(refoxed.QUICK_STACK_CHECKS)
