@@ -250,6 +250,10 @@ def selection(mc, scenario):
              "filename": "witchery-fabric-0.3.7.jar", "size": 5422822,
              "sha512": "0e0d65aa8be83310bb9f54548d2b713aa1a4580ef0146eab56d6bf2dc7ffec6c"
                        "a68c8f477b334b9ac5034942c6cffb63ecfc6c51b90469466a3842b683b692ec"},
+            # Witchery's Fabric platform accesses Trinkets and its bundled CCA modules on startup.
+            {"project_id": "5aaWibi9", "version_id": "JagCscwi", "filename": "trinkets-3.10.0.jar",
+             "sha512": "3ea846c945a0559696501ff65b373c8ee8fd9b394604e9910b4ed710c3e07cad"
+                       "c674a615a2c3b385951a42253a418201975df951b3100053ed39afadc70221c9"},
             {"project_id": "419699", "version_id": "9608862", "curseforge": True,
              "filename": "architectury-13.0.12-fabric.jar", "size": 600949,
              "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265"

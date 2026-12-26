@@ -93,7 +93,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
                 elif profile.startswith("coven-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "witchery", "modonomicon",
-                                                     "architectury", "fabric-language-kotlin"})
+                                                     "architectury", "fabric-language-kotlin", "trinkets"})
                     self.assertEqual(len(reference.blocks("coven", mc, loader="fabric")), 4)
                 elif profile.startswith("miaddons-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config"})
