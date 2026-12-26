@@ -10575,6 +10575,24 @@ public final class InWorldGameplayHarness {
                     () -> capture(label + "-loaded"), 6);
             add(label + "-verify", () -> server(() -> FarmingFixture.loaded(serverMenu(), label)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            int output = FarmingFixture.output(label);
+            var result = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
+            add(label + "-wait-output", () -> {}, () -> FarmingFixture.finished(currentSession().menu(), label), () -> {
+                result.set(currentSession().menu().getSlot(output).getItem().copy());
+                capture(label + "-finished");
+            }, 6);
+            add(label + "-verify-output", () -> server(() -> FarmingFixture.finished(serverMenu(), label)
+                            && ItemStack.matches(result.get(), serverMenu().getSlot(output).getItem())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-output", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-collect", () -> {
+                var point = slotPoint(output);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && FarmingFixture.collected(mc.player, currentSession().menu(), label, result.get()) && carried() == 0,
+                    () -> {}, 5);
+            add(label + "-delivery", () -> server(() -> FarmingFixture.collected(player(), serverMenu(), label, result.get())
+                            && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-delivery", Boolean.TRUE.equals(task.join())), 4);
             return;
         }
         add(label + "-list", () -> {}, () -> FarmingFixture.seeds(currentSession().menu()) >= 0, () -> {}, 7);
@@ -10587,8 +10605,34 @@ public final class InWorldGameplayHarness {
                 () -> capture(label + "-filtered"), 7);
         add(label + "-reset", filter, () -> currentSession().menu().getSlot(13).hasItem()
                 && FarmingFixture.seeds(currentSession().menu()) >= 0, () -> {}, 7);
+        boolean hints = VersionInfo.MINECRAFT_VERSION.startsWith("26.")
+                || VersionInfo.MINECRAFT_VERSION.equals("1.21.11");
+        if (hints) {
+            // Keep the emeralds on the cursor, outside the vendor's inventory search.
+            add(label + "-lift-emeralds", () -> pickPlayer(9),
+                    () -> carried() == 12 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(label + "-unpaid", () -> clickSlot(FarmingFixture.seeds(currentSession().menu()), left()),
+                    () -> marketHints().size() == 2, () -> {
+                        var menu = currentSession().menu();
+                        check(label + "-payment-hints", marketHints().containsKey(menu.getSlot(0))
+                                && marketHints().containsKey(menu.getSlot(1)) && !menu.getSlot(0).hasItem()
+                                && !menu.getSlot(1).hasItem() && carried() == 12);
+                        capture(label + "-unpaid");
+                    }, 7);
+            add(label + "-verify-unpaid", () -> server(() -> {
+                var cursor = player().inventoryMenu.getCarried();
+                return cursor.is(Items.EMERALD) && cursor.getCount() == 12
+                        && !serverMenu().getSlot(0).hasItem() && !serverMenu().getSlot(1).hasItem()
+                        && player().getInventory().countItem(Items.WHEAT_SEEDS) == 0;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-unpaid", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-restore-emeralds", () -> pickPlayer(9), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        }
         add(label + "-select", () -> clickSlot(FarmingFixture.seeds(currentSession().menu()), left()),
-                () -> FarmingFixture.selected(currentSession().menu()), () -> capture(label + "-selected"), 8);
+                () -> FarmingFixture.selected(currentSession().menu()), () -> {
+                    if (hints) check(label + "-hints-cleared", marketHints().isEmpty());
+                    capture(label + "-selected");
+                }, 8);
         add(label + "-buy", () -> clickSlot(1, left()),
                 () -> FarmingFixture.purchase((ItemStack) field(screen(), "sharedCarried")), () -> {}, 7);
         add(label + "-deposit", () -> {
@@ -10599,6 +10643,11 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> FarmingFixture.delivered(player(), serverMenu())
                         && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static java.util.Map<?, ?> marketHints() {
+        var owner = field(field(activeWindow, "apiState"), "screen");
+        return (java.util.Map<?, ?>) field(field(owner, "ghostSlots"), "ingredients");
     }
 
     private static void addCuttingBoardControls(String label) {

@@ -17,7 +17,7 @@ def blocks(version):
 
 
 def frames(label):
-    states = ("search", "filtered", "selected", "bought") if label == "farm-market" else ("loaded",)
+    states = ("search", "filtered", "selected", "bought") if label == "farm-market" else ("loaded", "finished")
     return [label + "-" + state for state in states]
 
 

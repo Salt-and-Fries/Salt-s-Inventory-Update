@@ -3856,6 +3856,20 @@ final class NativeReference {
                     6, () -> capture(name + "-loaded", id)));
             steps.add(new Step(name + "-server", () -> server(p -> require(FarmingFixture.loaded(p.containerMenu, name),
                     "Incorrect Farming machine input")), () -> true, 4, () -> {}));
+            int output = FarmingFixture.output(name);
+            var result = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
+            steps.add(new Step(name + "-wait-output", () -> {}, () -> FarmingFixture.finished(mc.player.containerMenu, name),
+                    6, () -> {
+                result.set(mc.player.containerMenu.getSlot(output).getItem().copy());
+                capture(name + "-finished", id);
+            }));
+            steps.add(new Step(name + "-collect", () -> click.accept(output),
+                    () -> ItemStack.matches(result.get(), mc.player.containerMenu.getCarried()), 4, () -> {}));
+            steps.add(new Step(name + "-store", () -> click.accept(FarmingFixture.storageSlots(name)),
+                    () -> FarmingFixture.collected(mc.player, mc.player.containerMenu, name, result.get()), 5, () -> {}));
+            steps.add(new Step(name + "-verify-output", () -> server(p -> require(
+                    FarmingFixture.collected(p, p.containerMenu, name, result.get()),
+                    "Incorrect Farming machine delivery")), () -> true, 4, () -> {}));
             return;
         }
         steps.add(new Step(name + "-list", () -> {}, () -> FarmingFixture.seeds(mc.player.containerMenu) >= 0, 7, () -> {}));

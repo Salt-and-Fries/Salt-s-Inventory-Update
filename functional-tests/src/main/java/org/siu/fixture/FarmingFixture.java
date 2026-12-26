@@ -51,6 +51,29 @@ public final class FarmingFixture {
                 ? stack.is(Items.WHEAT) && stack.getCount() == 32 : stack.is(Items.FISHING_ROD));
     }
 
+    public static int output(String name) {
+        return name.equals("farm-shipping_bin") ? 6 : 1;
+    }
+
+    public static boolean finished(AbstractContainerMenu menu, String name) {
+        var input = menu.getSlot(0).getItem();
+        var result = menu.getSlot(output(name)).getItem();
+        // The stock bin exchanges 32 wheat (4 points each) for one emerald.
+        // A natural catch is random, but each catch wears the unenchanted rod.
+        return name.equals("farm-shipping_bin")
+                ? input.isEmpty() && result.is(Items.EMERALD) && result.getCount() == 1
+                : input.is(Items.FISHING_ROD) && input.getDamageValue() > 0 && !result.isEmpty();
+    }
+
+    public static boolean collected(Player player, AbstractContainerMenu menu, String name, ItemStack result) {
+        if (!menu.getCarried().isEmpty() || menu.getSlot(output(name)).hasItem() || result.isEmpty()) return false;
+        var inventory = player.getInventory();
+        if (inventory.countItem(result.getItem()) != result.getCount()) return false;
+        for (int i = 0; i < inventory.getContainerSize(); i++)
+            if (ItemStack.matches(result, inventory.getItem(i))) return true;
+        return false;
+    }
+
     public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String label) {
         player.getInventory().clearContent();
         level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
@@ -60,6 +83,10 @@ public final class FarmingFixture {
             state = state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
         level.setBlock(pos, state, 3);
         block.setPlacedBy(level, pos, state, player, new ItemStack(block));
+        if (label.equals("farm-fishing_barrel")) {
+            var facing = level.getBlockState(pos).getValue(BlockStateProperties.HORIZONTAL_FACING);
+            level.setBlock(pos.relative(facing).below(), Blocks.WATER.defaultBlockState(), 3);
+        }
         player.getInventory().setItem(9, switch (label) {
             case "farm-market" -> new ItemStack(Items.EMERALD, 12);
             case "farm-fishing_barrel" -> new ItemStack(Items.FISHING_ROD);
