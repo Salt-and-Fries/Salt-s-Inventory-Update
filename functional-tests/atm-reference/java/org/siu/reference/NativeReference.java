@@ -10363,10 +10363,24 @@ final class NativeReference {
         steps.add(new Step("ae2-worn-equip", () -> server(p -> UniversalTerminalFixture.equip(
                 mc.getSingleplayerServer(), p, origin, plan.minecraft, Client::item)),
                 () -> UniversalTerminalFixture.worn(mc.player), 10, () -> {}));
+        // WTLib 26.2.0-beta only searches vanilla inventory. Prove the native miss first,
+        // then use the exact same stack in hand for original artwork and transaction captures.
+        boolean inventoryOnly = plan.minecraft.equals("26.2");
+        if (inventoryOnly) {
+            steps.add(new Step("ae2-worn-native-miss", () -> UniversalTerminalFixture.hotkey(plan.minecraft),
+                    () -> true, 20, () -> require(mc.player.containerMenu == mc.player.inventoryMenu
+                            && UniversalTerminalFixture.worn(mc.player), "Native WTLib now opens from Curios")));
+            steps.add(new Step("ae2-worn-native-hand", () -> server(p -> {
+                require(p.containerMenu == p.inventoryMenu && UniversalTerminalFixture.worn(p),
+                        "Original hotkey found an equipped terminal");
+                UniversalTerminalFixture.exchange(p);
+            }), () -> mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
+        }
         steps.add(new Step("ae2-worn-open", () -> UniversalTerminalFixture.hotkey(plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu
-                        && UniversalTerminalFixture.Switch.CRAFT.ready(view, UniversalTerminalFixture.equipped(mc.player)),
+                        && UniversalTerminalFixture.Switch.CRAFT.ready(view, inventoryOnly
+                                ? mc.player.getMainHandItem() : UniversalTerminalFixture.equipped(mc.player)),
                 10, () -> capture("ae2-worn-open", id)));
         wirelessStock(id);
         boolean legacy = plan.minecraft.equals("1.20.1");
@@ -10386,12 +10400,13 @@ final class NativeReference {
                     5, () -> {
                         capture("ae2-worn-offline", id);
                         server(p -> require(AeNetworkFixture.offline(p.containerMenu) && p.containerMenu.getCarried().isEmpty()
-                                && UniversalTerminalFixture.worn(p) && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin),
+                                && (inventoryOnly ? p.getMainHandItem().is(Client.item(id)) : UniversalTerminalFixture.worn(p))
+                                && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin),
                                 "Disconnected equipped terminal moved items"));
                     }));
             close("ae2-worn-offline", false);
         }
-        steps.add(new Step("ae2-worn-unequip", () -> server(UniversalTerminalFixture::exchange),
+        if (!inventoryOnly) steps.add(new Step("ae2-worn-unequip", () -> server(UniversalTerminalFixture::exchange),
                 () -> mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
     }
 
