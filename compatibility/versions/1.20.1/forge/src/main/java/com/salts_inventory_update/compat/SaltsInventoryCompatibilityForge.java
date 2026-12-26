@@ -20,6 +20,7 @@ public final class SaltsInventoryCompatibilityForge {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             com.salts_inventory_update.compat.nativewindows.IronFurnaceMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.EquipmentMenus.install(ITEM_SLOTS);
+            com.salts_inventory_update.compat.nativewindows.AgritechMenus.install(ITEM_SLOTS);
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
                 CompatibilityRegistrations.register("mffs", () ->
                         com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(ITEM_SLOTS));

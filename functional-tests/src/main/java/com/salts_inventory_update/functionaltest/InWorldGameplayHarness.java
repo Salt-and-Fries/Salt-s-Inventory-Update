@@ -11630,6 +11630,18 @@ public final class InWorldGameplayHarness {
         addTankInventory(name);
         add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
         if (name.equals("ate-silo")) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                add(name + "-handler", () -> server(() -> {
+                    var menu = serverMenu();
+                    var inventory = field(field(menu, "blockEntity"), "inventory");
+                    for (int i = 36; i <= 99; i++) {
+                        var cell = menu.getSlot(i);
+                        if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalOwner(menu, cell) != inventory
+                                || com.salts_inventory_update.api.desktop.DesktopMenuBindings.physicalIndex(menu, cell) != i - 36)
+                            return false;
+                    }
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> check(name + "-identity", Boolean.TRUE.equals(task.join())), 5);
             add(name + "-output", () -> clickSlot(98, left()),
                     () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> check(name + "-output-protected", !currentSession().menu().getSlot(98).hasItem()), 5);

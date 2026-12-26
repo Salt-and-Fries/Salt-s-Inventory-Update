@@ -462,6 +462,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(agritech.BLOCKS)
         frames.update(agritech.ACTIVE)
         required.add("ate-silo-output-protected")
+        if mc in ("1.20.1", "1.21.1"):
+            required.add("ate-silo-identity")
         required.update(label + "-" + side for label in agritech.ACTIVE.values() for side in ("server", "client"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
