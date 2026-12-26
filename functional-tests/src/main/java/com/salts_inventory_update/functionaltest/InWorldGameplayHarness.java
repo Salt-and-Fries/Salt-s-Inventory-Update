@@ -13535,6 +13535,40 @@ public final class InWorldGameplayHarness {
             restore(label);
         }
 
+        private static long clock() {
+            return ((Number) call(serverLevel(), LEGACY ? "getDayTime" : "getOverworldClockTime")).longValue() % 24000;
+        }
+
+        private void toggle(String name, String action, Supplier<Boolean> applied) {
+            String button = "ftblibrary:toggle" + (LEGACY ? "." : "/") + action;
+            String label = "ftb-" + name;
+            hover(label, button);
+            add(label + "-click", () -> {
+                click(button);
+                server(applied);
+            }, () -> {
+                if (!taskDone()) return false;
+                if (Boolean.TRUE.equals(task.join())) return true;
+                // Commands arrive asynchronously. The old rain command also
+                // waits for the weather transition before isRaining changes.
+                server(applied);
+                return false;
+            }, () -> check(label + "-server", nativeScreen() == screen()
+                    && attached().size() == 1 && original.equals(layout(group()))), 3);
+        }
+
+        private void operatorButtons() {
+            add("ftb-operator-start", () -> server(() -> clock() < 12000 && !serverLevel().isRaining()
+                    && !player().isCreative()), InWorldGameplayHarness::taskDone,
+                    () -> check("ftb-operator-baseline", Boolean.TRUE.equals(task.join())), 4);
+            toggle("night", "night", () -> clock() >= 12000);
+            toggle("day", "day", () -> clock() < 12000);
+            toggle("rain", "rain", () -> serverLevel().isRaining());
+            toggle("clear", "rain", () -> !serverLevel().isRaining());
+            toggle("creative", "gamemode", () -> player().isCreative());
+            toggle("survival", "gamemode", () -> !player().isCreative());
+        }
+
         private void trash() {
             add("ftb-trash-seed", () -> server(() -> {
                 if (!player().getInventory().getItem(9).isEmpty() || player().getInventory().countItem(Items.POPPY) != 0)
@@ -13674,6 +13708,8 @@ public final class InWorldGameplayHarness {
                 route("ftb-ultimine", ULTIMINE, "ChooseConfigScreen");
             }
             trash();
+            if ((LEGACY || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
+                    && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) operatorButtons();
             addContainer("ftb-machine", "minecraft:furnace", 0);
         }
 

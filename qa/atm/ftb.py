@@ -28,7 +28,7 @@ PROFILES = {
 ROUTES = {"map", "claims", "teams", "quests", "trash"}
 
 
-def evidence(version):
+def evidence(version, loader):
     frames = {"ftb-native", "ftb-inventory", "ftb-moved", "ftb-return", "ftb-machine",
               "ftb-trash-filled", "ftb-trash-empty"}
     checks = {"ftb-native-controls", "ftb-single-widget", "ftb-matches-native", "ftb-preview-hover",
@@ -46,6 +46,10 @@ def evidence(version):
         checks.add("ftb-legacy-right-click")
     if version == "26.1.2":
         checks.add("ftb-ultimine-caption")
+    if (version, loader) in {("1.20.1", "forge"), ("26.1.2", "neoforge")}:
+        checks.add("ftb-operator-baseline")
+        for toggle in ("night", "day", "rain", "clear", "creative", "survival"):
+            checks.update({f"ftb-{toggle}-hover", f"ftb-{toggle}-server"})
     for route in routes:
         frames.add(f"ftb-{route}")
         checks.update(f"ftb-{route}-{phase}" for phase in ("hover", "open", "return", "restored"))

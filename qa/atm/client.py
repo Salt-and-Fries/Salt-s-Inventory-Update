@@ -1315,7 +1315,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.checks(mc))
     elif scenario == "ftb":
         menus = set()
-        captures, checks = ftb.evidence(mc)
+        captures, checks = ftb.evidence(mc, loader)
         frames.update(captures)
         required.update(checks)
     elif scenario == "esm":
