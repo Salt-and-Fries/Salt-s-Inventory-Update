@@ -3978,6 +3978,8 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
+                if (SCENARIO.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 if (SCENARIO.equals("miaddons") || SCENARIO.equals("fly")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
@@ -4141,6 +4143,8 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+        if (label.equals("fly-stock")) add(label + "-keeper", () -> {},
+                () -> org.siu.fixture.FlyMenu.ready(mc.level, position.get()), () -> {}, 10);
         if (DireFixture.needsStack(label)) add(label + "-seed", () -> server(() -> {
             DireFixture.seed(player());
             return null;

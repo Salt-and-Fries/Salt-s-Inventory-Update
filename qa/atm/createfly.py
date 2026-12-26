@@ -10,6 +10,8 @@ BLOCKS = {
     "fly-table": ("schematic_table", "schematic_table", "schematics.table.SchematicTableScreen"),
     "fly-frog": ("package_frogport", "package_port", "logistics.packagePort.PackagePortScreen"),
     "fly-post": ("red_postbox", "package_port", "logistics.packagePort.PackagePortScreen"),
+    "fly-categories": ("stock_ticker", "stock_keeper_category", "logistics.stockTicker.StockKeeperCategoryScreen"),
+    "fly-stock": ("blaze_burner", "stock_keeper_request", "logistics.stockTicker.StockKeeperRequestScreen"),
     "fly-request": ("redstone_requester", "redstone_requester", "logistics.redstoneRequester.RedstoneRequesterScreen"),
 }
 ITEMS = {

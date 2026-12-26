@@ -5178,6 +5178,8 @@ final class NativeReference {
                         () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
             }
         }
+        if (name.equals("fly-stock")) steps.add(new Step(name + "-keeper", () -> {},
+                () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
         if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
                 () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
         if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
@@ -7431,6 +7433,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
+        if (plan.scenario.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, origin, player, id, Client::block);
         if (plan.scenario.equals("miaddons") || plan.scenario.equals("fly")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
