@@ -66,7 +66,19 @@ final class SecurityCraftWindowsTest {
     @Test void fullSelectorAndPageControlsSurviveTheOriginalInventoryBoundary() {
         for (var device : List.of(SecurityCraftDevice.PROJECTOR, SecurityCraftDevice.DISGUISE)) {
             var layout = layout(device, 176, device == SecurityCraftDevice.PROJECTOR ? 153 : 84);
-            assertEquals(1, layout.placements(new DesktopWindowBounds(-190, 7, 193, 150)).size());
+            for (var control : List.of(new DesktopWindowBounds(-99, 12, 100, 20),
+                    new DesktopWindowBounds(-121, 132, 20, 20), new DesktopWindowBounds(-64, 132, 20, 20))) {
+                var placements = layout.placements(control);
+                assertEquals(1, placements.size());
+                var bounds = placements.get(0).bounds();
+                assertEquals(control.width(), bounds.width());
+                assertEquals(control.height(), bounds.height());
+                var hit = layout.sourceAt(bounds.x() + 1, bounds.y() + 1).orElseThrow();
+                assertEquals(control.x() + 1, hit.x());
+                assertEquals(control.y() + 1, hit.y());
+            }
+            assertTrue(layout.placements(new DesktopWindowBounds(-190, 7, 3, 150)).isEmpty());
+            assertTrue(layout.placements(new DesktopWindowBounds(-186, 154, 186, 3)).isEmpty());
             cell(layout, 79, device == SecurityCraftDevice.PROJECTOR ? 22 : 19);
             assertTrue(layout.placements(new DesktopWindowBounds(7, 152, 18, 18)).isEmpty());
         }

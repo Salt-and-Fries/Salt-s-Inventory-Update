@@ -3901,6 +3901,9 @@ public final class InWorldGameplayHarness {
                 if (blockId.startsWith("securitycraft:")) {
                     OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                    if (label.equals(OwnedDeviceFixture.STORAGE))
+                        OwnedDeviceFixture.storage(p, level, pos, VersionInfo.MINECRAFT_VERSION,
+                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
                 }
                 if (label.startsWith("classic-")) {
@@ -11580,6 +11583,17 @@ public final class InWorldGameplayHarness {
             add(name + "-link", () -> clickProjected(new DesktopWindowBounds(43, 136, 1, 1), -1),
                     () -> transfer.linked(currentSession().menu()), () -> {}, 9);
         }
+        if (name.equals(OwnedDeviceFixture.STORAGE)) {
+            var lens = (net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.LENS);
+            add(name + "-take-lens", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-fit", () -> clickSlot(37, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(37).getItem().is(lens), () -> {}, 7);
+            add(name + "-collect", () -> clickSlot(36, left()), () -> carried() == 2, () -> {}, 6);
+            add(name + "-stash", () -> pickPlayer(11),
+                    () -> OwnedDeviceFixture.collected(currentSession().menu(), mc.player, lens), () -> {}, 6);
+            add(name + "-verify-storage", () -> server(() -> OwnedDeviceFixture.collected(serverMenu(), player(), lens)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-stored", Boolean.TRUE.equals(task.join())), 5);
+        }
         add(name + "-verify", () -> server(() -> transfer.complete(serverMenu(), player())
                         && (!name.equals("sc-keycard_reader") || transfer.linked(serverMenu()))
                         && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
@@ -11601,7 +11615,11 @@ public final class InWorldGameplayHarness {
                     () -> taskDone() && sessions().isEmpty(),
                     () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
         }
-        if (id.equals("securitycraft:inventory_scanner") &&
+        if (name.equals(OwnedDeviceFixture.STORAGE))
+            add(name + "-revoke", () -> server(() -> OwnedDeviceFixture.transferOwnership(player(), serverMenu())),
+                    () -> taskDone() && sessions().isEmpty(),
+                    () -> check(name + "-revoked", Boolean.TRUE.equals(task.join())), 6);
+        if (name.equals("sc-inventory_scanner") &&
                 (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
             addCatalogSample("scanner-sample", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(1),
                     menu -> transfer.delivered(menu) && !menu.getSlot(1).hasItem(),

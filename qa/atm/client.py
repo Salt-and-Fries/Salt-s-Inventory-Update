@@ -484,6 +484,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "security-boat-close", "security-boat-remove"})
         required.update(("security-boat-reopen", "security-boat-release", "sc-keycard_reader-revoked",
                          "sc-keycard_reader-returned", "sc-projector-detached"))
+        required.update(("sc-storage-stored", "sc-storage-revoked"))
         frames.update(label + "-active" for label in security.ACTIVE)
         if mc in ("1.21.1", "26.1.2"):
             frames.update(("scanner-sample-drag", "scanner-sample-applied"))

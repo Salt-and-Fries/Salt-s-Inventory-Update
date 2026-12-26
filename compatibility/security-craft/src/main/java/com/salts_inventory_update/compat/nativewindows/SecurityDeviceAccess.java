@@ -13,6 +13,7 @@ import net.geforcemods.securitycraft.inventory.ProjectorMenu;
 import net.geforcemods.securitycraft.inventory.SecureTradingStationMenu;
 import net.geforcemods.securitycraft.inventory.SingleLensMenu;
 import net.geforcemods.securitycraft.inventory.TrophySystemMenu;
+import net.geforcemods.securitycraft.misc.ModuleType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -54,12 +55,19 @@ public final class SecurityDeviceAccess {
         // interfaces also retain their publisher's per-slot restrictions.
         if (menu instanceof AbstractKeypadFurnaceMenu furnace)
             return live(player, furnace.be) && !furnace.be.isDisabled() && !furnace.be.isDenied(player);
+        // These constructors conditionally add ordinary storage slots for
+        // owners. The slots themselves do not recheck ownership or modules.
         if (menu instanceof SecureTradingStationMenu trade)
-            return live(player, trade.be) && !trade.be.isDisabled() && !trade.be.isDenied(player);
+            return live(player, trade.be) && !trade.be.isDisabled() && !trade.be.isDenied(player)
+                    && trade.hasStorageModule == trade.be.isModuleEnabled(ModuleType.STORAGE)
+                    && trade.withStorageAccess == (trade.hasStorageModule && trade.be.isOwnedBy(player));
         if (menu instanceof InventoryScannerMenu scanner)
-            return live(player, scanner.be) && !scanner.be.isDisabled();
+            return live(player, scanner.be) && !scanner.be.isDisabled()
+                    && (scanner.getSlot(10).container == scanner.be)
+                    == (scanner.be.isOwnedBy(player) && scanner.be.isModuleEnabled(ModuleType.STORAGE));
         if (menu instanceof BlockPocketManagerMenu pocket)
-            return live(player, pocket.be);
+            return live(player, pocket.be) && pocket.isOwner == pocket.be.isOwnedBy(player)
+                    && pocket.hasStorageModule == (pocket.isOwner && pocket.be.isModuleEnabled(ModuleType.STORAGE));
         return false;
     }
 

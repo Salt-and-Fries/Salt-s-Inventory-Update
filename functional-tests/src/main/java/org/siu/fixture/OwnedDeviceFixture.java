@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,6 +21,33 @@ public final class OwnedDeviceFixture {
     private OwnedDeviceFixture() {}
 
     public static final String DISGUISE = "securitycraft:disguise_module";
+    public static final String STORAGE = "sc-storage";
+    public static final String LENS = "securitycraft:lens";
+
+    public static void storage(ServerPlayer player, Level level, BlockPos pos, String version, Function<String, Item> items) {
+        var scanner = level.getBlockEntity(pos);
+        try {
+            scanner.getClass().getMethod("insertModule", ItemStack.class, boolean.class).invoke(scanner,
+                    new ItemStack(items.apply("securitycraft:storage_module")), false);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot fit the scanner's Storage Module", failure);
+        }
+        // Seed a real confiscated stack in the final cell, beyond the ten filters.
+        ((net.minecraft.world.Container) scanner).setItem(36, new ItemStack(Items.GOLD_INGOT, 2));
+        var state = level.getBlockState(pos);
+        level.sendBlockUpdated(pos, state, state, 3);
+        var lens = new ItemStack(items.apply(LENS));
+        dyeLens(lens, version);
+        player.getInventory().setItem(10, lens);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean collected(AbstractContainerMenu menu, Player player, Item lens) {
+        var stack = player.getInventory().getItem(11);
+        return menu.slots.size() == 74 && menu.getSlot(37).getItem().is(lens)
+                && player.getInventory().getItem(10).isEmpty() && !menu.getSlot(36).hasItem()
+                && stack.is(Items.GOLD_INGOT) && stack.getCount() == 2 && menu.getCarried().isEmpty();
+    }
 
     public static boolean savedStairs(AbstractContainerMenu menu) {
         try {
@@ -151,6 +179,7 @@ public final class OwnedDeviceFixture {
             state = camera(state);
         } else if (id.equals("securitycraft:inventory_scanner")) {
             BlockPos peer = pos.east(2);
+            level.setBlock(peer, Blocks.AIR.defaultBlockState(), 3);
             install(player, level, peer, state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         }

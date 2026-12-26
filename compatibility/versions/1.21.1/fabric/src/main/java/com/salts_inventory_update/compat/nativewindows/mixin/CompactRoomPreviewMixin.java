@@ -27,11 +27,13 @@ abstract class CompactRoomPreviewMixin extends Screen {
     private Consumer<Object> siu$installOnClient(Consumer<Object> install) {
         var client = Minecraft.getInstance();
         return scene -> client.execute(() -> {
+            // The earlier 7.0.81 release has no closeable baked-level API.
+            var resource = scene instanceof AutoCloseable owned ? owned : null;
             if (client.screen != this) {
-                siu$release((AutoCloseable) scene);
+                if (resource != null) siu$release(resource);
                 return;
             }
-            siu$scene = (AutoCloseable) scene;
+            siu$scene = resource;
             install.accept(scene);
         });
     }

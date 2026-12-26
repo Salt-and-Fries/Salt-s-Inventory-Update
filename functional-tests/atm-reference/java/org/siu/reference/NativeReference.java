@@ -3041,6 +3041,20 @@ final class NativeReference {
             steps.add(new Step(name + "-link", () -> Client.click(containerScreen(), 43, 136),
                     () -> transfer.linked(mc.player.containerMenu), 9, () -> {}));
         }
+        if (name.equals(OwnedDeviceFixture.STORAGE)) {
+            var lens = Client.item(OwnedDeviceFixture.LENS);
+            steps.add(new Step(name + "-take-lens", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(lens), 5, () -> {}));
+            steps.add(new Step(name + "-fit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(37)),
+                    () -> mc.player.containerMenu.getSlot(37).getItem().is(lens), 7, () -> {}));
+            steps.add(new Step(name + "-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 2, 6, () -> {}));
+            steps.add(new Step(name + "-stash", () -> Client.click(containerScreen(), playerSource(11)),
+                    () -> OwnedDeviceFixture.collected(mc.player.containerMenu, mc.player, lens), 6, () -> {}));
+            steps.add(new Step(name + "-storage", () -> server(p -> require(
+                    OwnedDeviceFixture.collected(p.containerMenu, p, lens), "Scanner storage mismatch")),
+                    () -> true, 5, () -> {}));
+        }
         steps.add(new Step(name + "-verify", () -> server(p -> require(
                 transfer.complete(p.containerMenu, p) && (!name.equals("sc-keycard_reader") || transfer.linked(p.containerMenu)),
                 "Device transfer failed " + name)),
@@ -4898,6 +4912,8 @@ final class NativeReference {
                     Client::item, Client::block)) return;
             if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
             place(p, id);
+            if (name.equals(OwnedDeviceFixture.STORAGE))
+                OwnedDeviceFixture.storage(p, Client.level(p), origin, plan.minecraft, Client::item);
             if (ArsenalFixture.STORAGE.equals(name)) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
                 p.inventoryMenu.broadcastFullState();

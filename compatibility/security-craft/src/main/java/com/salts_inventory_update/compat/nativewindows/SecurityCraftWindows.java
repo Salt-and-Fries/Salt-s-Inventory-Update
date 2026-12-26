@@ -93,13 +93,14 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
         return builder.build();
     }
 
-    // Foreground state controls can extend 190 pixels beyond getGuiLeft().
-    // Preserve the whole in-place selector, including its bottom page buttons.
+    // The selector was attached to the old inventory frame. Its three-sided
+    // outer bevel would float inside the new frame. Keep the controls from
+    // y=12 through the bottom of the page buttons at y=152.
     private static DesktopNativeLayout selector(boolean projector) {
         return DesktopNativeLayout.builder()
-                .keep("selector", box(-190, 7, 193, 150), 0, 0)
+                .keep("selector", box(-186, 11, 189, 142), 0, 0)
                 .keep("editor", box(3, 16, projector ? 169 : 109, projector ? 135 : 66),
-                        193, projector ? 9 : 42).build();
+                        189, projector ? 5 : 38).build();
     }
 
     private static DesktopNativeLayout scanner(boolean storage) {
