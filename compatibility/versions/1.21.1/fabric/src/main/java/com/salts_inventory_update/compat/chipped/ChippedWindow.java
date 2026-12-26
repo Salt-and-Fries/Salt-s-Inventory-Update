@@ -152,7 +152,15 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
             int hovered=resultIndex(c,c.mouseX(),c.mouseY());
             if(hovered>=0&&hovered<list.size()){int bx=x+GRID_X+(hovered%9)*18,by=y+GRID_Y+(hovered/9)*18-(int)s.scroll;c.fill(bx+1,by+1,bx+17,by+17,0x80FFFFFF);}
         });
-        if(s.selected<0||list.isEmpty())c.text(s.selected<0?"Choose a material":"No matching variants",x+98,y+111,0xFFF3E2C7,false);
+        if (s.selected >= 0 && list.isEmpty()) {
+            String message = "No matching variants";
+            int center = x + GRID_X + COLUMNS * CELL / 2;
+            int top = y + GRID_Y + ROWS * CELL / 2 - 9;
+            int half = (c.fontWidth(message) + 11) / 2;
+            c.fill(center - half, top, center + half, top + 18, 0xFF4B341E);
+            c.fill(center - half + 1, top + 1, center + half - 1, top + 17, 0xFF674E30);
+            c.text(message, center - c.fontWidth(message) / 2, top + 5, 0xFFF3E2C7, false);
+        }
         c.fill(x+255,y+64,x+260,y+172,0xFF5C4126);
         int max=maxScroll(list.size()),thumb=thumb(list.size()),top=max==0?0:(int)(s.scroll*(108-thumb)/max);
         c.fill(x+256,y+64+top,x+259,y+64+top+thumb,0xFFDBBF91);
@@ -215,7 +223,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         }
         if(e.button()!=0)return false;
         if(inside(x,y,213,23,47,18)&&!s.pending){s.picker=true;s.search.setFocused(false);return true;}
-        if(s.search.mouseClicked(e.x(),e.y(),e.button())){s.search.setFocused(true);return true;}s.search.setFocused(false);
+        if(s.selected>=0&&s.search.mouseClicked(e.x(),e.y(),e.button())){s.search.setFocused(true);return true;}s.search.setFocused(false);
         if(inside(x,y,10,127,72,18)){
             if(s.selected>=0&&!s.pending&&!ChippedNative.chosen(c.model()).isEmpty()){
                 var b=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.minecraft().player.registryAccess());try{b.writeByte(1);b.writeBoolean(c.shiftDown());ItemStack.OPTIONAL_STREAM_CODEC.encode(b,ChippedNative.chosen(c.model()));s.pending=c.sendPayload(ChippedIntegration.ACTION,bytes(b));}finally{b.release();}
@@ -246,7 +254,10 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
     }
     @Override public boolean charTyped(DesktopInputContext<AbstractContainerMenu,State> c,CharacterEvent e){return c.state().search.isFocused()&&c.state().search.charTyped(e.codepoint(),e.modifiers());}
     @Override public boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu,State> c){return c.state().search.canConsumeInput();}
-    @Override public List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,State> c){return List.of(new DesktopWindowBounds(c.windowX()+111,c.windowY()+49,115,11));}
+    @Override public List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,State> c){
+        if (c.state().selected < 0 || c.state().picker) return List.of();
+        return List.of(new DesktopWindowBounds(c.windowX()+111,c.windowY()+49,115,11));
+    }
     @Override public void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){if(!focused)c.state().search.setFocused(false);}
     @Override public boolean focusNext(DesktopWindowContext<AbstractContainerMenu,State> c,boolean forward){if(c.state().selected<0)return false;c.state().search.setFocused(!c.state().search.isFocused());return true;}
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,State> c,int mx,int my){

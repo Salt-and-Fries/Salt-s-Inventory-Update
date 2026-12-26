@@ -5139,7 +5139,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
-        if (label.equals(Workbenches.MASON)) masonBench();
+        if (label.equals(Workbenches.MASON)) masonBench(position);
         if (label.startsWith("host-")) {
             if (label.equals("host-solder")) solderingRecipe();
             add(label + "-show-player", () -> {
@@ -26483,9 +26483,14 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("host-sawmill-paid-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
-    private static void masonBench() {
+    private static void masonBench(java.util.function.Supplier<BlockPos> position) {
         java.util.function.Supplier<Object> state = () -> field(activeWindow, "apiState");
         var chosen = new ItemStack[1];
+        java.util.function.Supplier<net.minecraft.client.gui.components.EditBox> search =
+                () -> (net.minecraft.client.gui.components.EditBox) field(state.get(), "search");
+        Runnable focus = () -> clickAt(search.get().getX() + 3, search.get().getY() + 3);
+        add("mason-disabled", focus, () -> true,
+                () -> check("mason-no-focus", !search.get().isFocused() && !search.get().canConsumeInput()), 4);
         add("mason-picker", () -> clickAt(number(activeWindow, "x") + 231, number(activeWindow, "y") + 32),
                 () -> Boolean.TRUE.equals(field(state.get(), "picker")), () -> capture("mason-picker"), 7);
         add("mason-select", () -> clickAt(number(activeWindow, "x") + 130, number(activeWindow, "y") + 74),
@@ -26494,9 +26499,29 @@ public final class InWorldGameplayHarness {
             check("mason-owned", carried() == 0 && mc.player.getInventory().countItem(Items.STONE) == 11);
             capture("mason-variants");
         }, 10);
+        add("mason-filter", focus, () -> search.get().canConsumeInput(), () -> {}, 4);
+        add("mason-none", () -> CreativeInput.type(screen(), "zzq", true),
+                () -> search.get().getValue().equals("zzq") && Workbenches.variants(currentSession().menu()).isEmpty(),
+                () -> capture("mason-none"), 6);
+        add("mason-unfilter", () -> {
+            for (int i = 0; i < 3; i++) CreativeInput.tap(screen(), 259, true);
+            CreativeInput.tap(screen(), 256, true);
+        }, () -> search.get().getValue().isEmpty() && !search.get().isFocused()
+                && Workbenches.variants(currentSession().menu()).size() > 54,
+                () -> check("mason-focus-return", number(state.get(), "selected") == Workbenches.SOURCE), 6);
         add("mason-scroll", () -> scroll(number(activeWindow, "x") + 108, number(activeWindow, "y") + 93, -3),
                 () -> number(state.get(), "scroll") > 0, () -> capture("mason-scrolled"), 6);
-        add("mason-restore", () -> scroll(number(activeWindow, "x") + 108, number(activeWindow, "y") + 93, 3),
+        add("mason-bottom", () -> clickAt(number(activeWindow, "x") + 257, number(activeWindow, "y") + 171),
+                () -> number(state.get(), "scroll") == ((Workbenches.variants(currentSession().menu()).size() + 8) / 9 - 6) * 18,
+                () -> capture("mason-bottom"), 6);
+        add("mason-last", () -> {
+            var variants = Workbenches.variants(currentSession().menu());
+            int last = variants.size() - 1;
+            chosen[0] = ((ItemStack) variants.get(last)).copy();
+            clickAt(number(activeWindow, "x") + 100 + last % 9 * 18, number(activeWindow, "y") + 171);
+        }, () -> ((ItemStack) call(currentSession().menu(), "chosenStack")).is(chosen[0].getItem()),
+                () -> check("mason-last-hit", carried() == 0), 6);
+        add("mason-restore", () -> clickAt(number(activeWindow, "x") + 257, number(activeWindow, "y") + 64),
                 () -> number(state.get(), "scroll") == 0, () -> {}, 5);
         add("mason-variant", () -> {
             var variants = Workbenches.variants(currentSession().menu());
@@ -26514,6 +26539,50 @@ public final class InWorldGameplayHarness {
                 () -> capture("mason-crafted"), 9);
         add("mason-check", () -> server(() -> Workbenches.converted(player(), chosen[0]) && serverMenu().getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("mason-paid-server", Boolean.TRUE.equals(task.join())), 5);
+
+        // A real server-side change must invalidate a pending choice before bulk conversion.
+        for (boolean invalidate : List.of(true, false)) {
+            String step = invalidate ? "mason-stale" : "mason-all";
+            add(step + "-stock", () -> server(() -> {
+                player().getInventory().setItem(Workbenches.SOURCE, new ItemStack(Items.STONE, 8));
+                serverMenu().broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.STONE) == 11, () -> {}, 6);
+            add(step + "-picker", () -> clickAt(number(activeWindow, "x") + 231, number(activeWindow, "y") + 32),
+                    () -> Boolean.TRUE.equals(field(state.get(), "picker")), () -> {}, 6);
+            add(step + "-select", () -> clickAt(number(activeWindow, "x") + 130, number(activeWindow, "y") + 74),
+                    () -> number(state.get(), "selected") == Workbenches.SOURCE
+                            && Workbenches.variants(currentSession().menu()).size() > 54, () -> {}, 6);
+            add(step + "-choose", () -> {
+                var variants = Workbenches.variants(currentSession().menu());
+                int slot = ((ItemStack) variants.get(0)).is(Items.STONE) ? 1 : 0;
+                chosen[0] = ((ItemStack) variants.get(slot)).copy();
+                clickAt(number(activeWindow, "x") + 100 + slot * 18, number(activeWindow, "y") + 73);
+            }, () -> ((ItemStack) call(currentSession().menu(), "chosenStack")).is(chosen[0].getItem()), () -> {}, 5);
+            if (invalidate) {
+                add("mason-replace", () -> server(() -> {
+                    player().getInventory().setItem(Workbenches.SOURCE, new ItemStack(Items.DIRT, 8));
+                    serverMenu().broadcastChanges();
+                    return null;
+                }), () -> taskDone() && number(state.get(), "selected") == -1
+                        && mc.player.getInventory().getItem(Workbenches.SOURCE).is(Items.DIRT),
+                        () -> check("mason-invalidated", ((ItemStack) call(currentSession().menu(), "chosenStack")).isEmpty()
+                                && Workbenches.variants(currentSession().menu()).isEmpty()), 7);
+            }
+        }
+        add("mason-all-craft", () -> HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION,
+                        number(activeWindow, "x") + 43, number(activeWindow, "y") + 136),
+                () -> number(state.get(), "selected") == -1 && Workbenches.convertedAll(mc.player, chosen[0]),
+                () -> capture("mason-all"), 9);
+        add("mason-bulk", () -> server(() -> Workbenches.convertedAll(player(), chosen[0]) && serverMenu().getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("mason-all-server", Boolean.TRUE.equals(task.join())), 6);
+        add("mason-remove", () -> server(() -> {
+            var main = serverLevel().getBlockState(position.get());
+            var side = position.get().relative(main.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                    .getClockWise());
+            return serverLevel().getBlockState(side).is(main.getBlock()) && serverLevel().removeBlock(side, false);
+        }), () -> taskDone() && sessions().isEmpty(), () -> check("mason-source-closed",
+                Boolean.TRUE.equals(task.join()) && Workbenches.convertedAll(mc.player, chosen[0])), 8);
     }
 
     private static void packGift(String label, java.util.function.Supplier<BlockPos> position) {

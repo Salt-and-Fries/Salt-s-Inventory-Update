@@ -57,6 +57,15 @@ public final class Workbenches {
                 && player.inventoryMenu.getCarried().isEmpty();
     }
 
+    public static boolean convertedAll(Player player, ItemStack expected) {
+        var inv = player.getInventory();
+        return !expected.isEmpty() && !expected.is(Items.STONE)
+                && inv.getItem(SOURCE).is(expected.getItem()) && inv.getItem(SOURCE).getCount() == 8
+                && inv.getItem(OTHER).is(expected.getItem()) && inv.getItem(OTHER).getCount() == 3
+                && inv.countItem(Items.STONE) == 0 && inv.countItem(expected.getItem()) == 11
+                && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static boolean loaded(AbstractContainerMenu menu) {
         var input = menu.getSlot(0).getItem();
         return input.is(Items.OAK_LOG) && input.getCount() == LOGS;

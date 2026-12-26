@@ -1139,7 +1139,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if workbenches.MASON in surfaces:
                 required.update(label + "-bench" for label in surfaces if label.startswith("bench-"))
                 frames.update("mason-" + name for name in ("picker", "variants", "scrolled", "chosen", "crafted"))
-                required.update(("mason-owned", "mason-paid-server", "mason-mode"))
+                frames.update(("mason-none", "mason-bottom", "mason-all"))
+                required.update(("mason-owned", "mason-paid-server", "mason-mode", "mason-no-focus",
+                                 "mason-focus-return", "mason-last-hit", "mason-invalidated", "mason-all-server",
+                                 "mason-source-closed"))
         if scenario == "pantry":
             surfaces = pantry.routes(mc, loader)
             frames.update(surfaces)
