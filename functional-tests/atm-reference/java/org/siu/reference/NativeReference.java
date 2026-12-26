@@ -7480,7 +7480,7 @@ final class NativeReference {
             Client.screen(mc, DiscoveryTabs.settings(parent[0], cloth));
         }, () -> DiscoveryTabs.settingsOpen(Client.screen(mc), cloth), 12,
                 () -> captureStandalone("moogs-settings", "moogs_structures")));
-        steps.add(new Step("moogs-return", () -> Client.screen(mc).onClose(),
+        steps.add(new Step("moogs-return", () -> DiscoveryTabs.dismissSettings(Client.screen(mc), cloth, plan.minecraft),
                 () -> Client.screen(mc) == parent[0] && DiscoveryTabs.ready(Client.screen(mc)), 8, () -> {}));
         steps.add(new Step("tree-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null, 8, () -> {}));

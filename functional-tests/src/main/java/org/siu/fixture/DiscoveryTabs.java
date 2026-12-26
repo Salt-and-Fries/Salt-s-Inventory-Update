@@ -94,6 +94,23 @@ public final class DiscoveryTabs {
         }
     }
 
+    public static void dismissSettings(Object screen, boolean cloth, String version) {
+        // Cloth's Escape handling belongs to its Cancel control. Calling the
+        // inherited Screen.onClose() directly can dismiss the parent as well.
+        var back = cloth ? net.minecraft.network.chat.CommonComponents.GUI_CANCEL
+                : net.minecraft.network.chat.CommonComponents.GUI_DONE;
+        var settings = (Screen) screen;
+        for (var child : settings.children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                    && widget.active && widget.visible && back.getString().equals(widget.getMessage().getString())) {
+                HostedInput.click(settings, version, widget.getX() + widget.getWidth() / 2.0,
+                        widget.getY() + widget.getHeight() / 2.0);
+                return;
+            }
+        }
+        throw new IllegalStateException("No return button on Moog's settings");
+    }
+
     public static boolean settingsOpen(Object screen, boolean cloth) {
         if (!(screen instanceof Screen settings) || settings.children().isEmpty()) return false;
         return cloth ? screen.getClass().getName().startsWith("me.shedaniel.clothconfig")

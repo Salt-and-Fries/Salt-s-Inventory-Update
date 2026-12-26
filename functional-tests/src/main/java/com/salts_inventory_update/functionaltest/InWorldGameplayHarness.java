@@ -29977,7 +29977,7 @@ public final class InWorldGameplayHarness {
                 setNativeScreen(DiscoveryTabs.settings((net.minecraft.client.gui.screens.Screen) parent[0], cloth));
             }, () -> sessions().isEmpty() && DiscoveryTabs.settingsOpen(nativeScreen(), cloth),
                     () -> capture("moogs-settings"), 12);
-            add("moogs-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+            add("moogs-return", () -> DiscoveryTabs.dismissSettings(nativeScreen(), cloth, version),
                     () -> nativeScreen() == parent[0] && DiscoveryTabs.ready(nativeScreen()), () -> {}, 8);
             add("tree-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
