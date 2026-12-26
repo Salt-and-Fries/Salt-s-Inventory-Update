@@ -3472,10 +3472,12 @@ final class NativeReference {
     }
 
     private void evilInfusion(String id) {
+        boolean ejects = EvilFixture.Infusion.ejectsBucket(plan.minecraft);
         steps.add(new Step("evil-infuse-stock", () -> server(p ->
             EvilFixture.Infusion.supply(p, p.containerMenu, Client::item)),
             () -> EvilFixture.Infusion.stocked(mc.player, Client::item), 6, () -> {}));
         for (var step : EvilFixture.Infusion.values()) {
+            if (step == EvilFixture.Infusion.BUCKET && ejects) continue;
             if (step == EvilFixture.Infusion.OUTPUT) steps.add(new Step("evil-infuse-done", () -> {},
                 () -> EvilFixture.Infusion.finished(mc.player.containerMenu, Client.item(step.id)),
                 22, () -> capture("evil-infuse-done", id)));
@@ -3485,11 +3487,11 @@ final class NativeReference {
             steps.add(new Step(step.label, () -> Client.click(containerScreen(),
                     step.insert ? mc.player.containerMenu.getSlot(step.slot) : playerSource(step.playerSlot)),
                 () -> mc.player.containerMenu.getCarried().isEmpty()
-                    && step.changed(mc.player, mc.player.containerMenu, Client.item(step.id)), 12,
+                    && step.changed(mc.player, mc.player.containerMenu, Client.item(step.id), ejects), 12,
                 () -> { if (step.insert) capture(step.label, id); }));
         }
         steps.add(new Step("evil-infuse-check", () -> server(p ->
-            require(EvilFixture.Infusion.balanced(p, origin, p.containerMenu, Client::item), "Infusion contents changed")),
+            require(EvilFixture.Infusion.balanced(p, origin, p.containerMenu, Client::item, ejects), "Infusion contents changed")),
             () -> true, 6, () -> {}));
     }
 

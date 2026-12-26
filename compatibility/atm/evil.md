@@ -19,7 +19,7 @@ Links identify the tested revision. Passing and frame counts refer to the deskto
 | Minecraft | Loader | EvilCraft | Cyclops Core | Original | Desktop | Passing | Frames |
 | --- | --- | --- | --- | --- | --- | ---: | ---: |
 | 1.20.1 | Forge | 1.3.7 | 1.22.5 | [85d5a71fb](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308449866) | [9cb85d156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318656771) | 162 | 19 |
-| 1.21.1 | NeoForge | 1.2.103 | 1.30.4 | [accaed214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302932132) | [723910369](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316195104) | 162 | 19 |
+| 1.21.1 | NeoForge | 1.2.103 | 1.30.4 | [da23acd34](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902117656) | [da23acd34](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902113769) | 186 | 25 |
 | 1.21.11 | NeoForge | 1.2.62 | 1.25.5 |  |  |  |  |
 | 26.1.2 | NeoForge | 1.2.114 | 1.31.8 | [accaed214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302939794) | [d870727de](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317347973) | 162 | 19 |
 | 26.2 | NeoForge | 1.2.98-1108 | 1.30.0-1143 |  |  |  |  |

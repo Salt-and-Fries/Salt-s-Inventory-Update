@@ -8058,6 +8058,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void evilInfusion() {
+        boolean ejects = EvilFixture.Infusion.ejectsBucket(VersionInfo.MINECRAFT_VERSION);
         addTankInventory(EvilFixture.INFUSER);
         java.util.function.Function<String, net.minecraft.world.item.Item> items =
             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
@@ -8066,6 +8067,7 @@ public final class InWorldGameplayHarness {
             return true;
         }), () -> taskDone() && EvilFixture.Infusion.stocked(mc.player, items), () -> {}, 6);
         for (var step : EvilFixture.Infusion.values()) {
+            if (step == EvilFixture.Infusion.BUCKET && ejects) continue;
             if (step == EvilFixture.Infusion.OUTPUT) add("evil-infuse-done", () -> {},
                 () -> EvilFixture.Infusion.finished(currentSession().menu(), items.apply(step.id)),
                 () -> capture("evil-infuse-done"), 22);
@@ -8077,10 +8079,10 @@ public final class InWorldGameplayHarness {
                 if (step.insert) clickSlot(step.slot, left());
                 else pickPlayer(step.playerSlot);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                    && step.changed(mc.player, currentSession().menu(), items.apply(step.id)),
+                    && step.changed(mc.player, currentSession().menu(), items.apply(step.id), ejects),
                 () -> { if (step.insert) capture(step.label); }, 12);
         }
-        add("evil-infuse-check", () -> server(() -> EvilFixture.Infusion.balanced(player(), origin, serverMenu(), items)),
+        add("evil-infuse-check", () -> server(() -> EvilFixture.Infusion.balanced(player(), origin, serverMenu(), items, ejects)),
             InWorldGameplayHarness::taskDone, () -> check("evil-infuse-server", Boolean.TRUE.equals(task.join())), 6);
     }
 

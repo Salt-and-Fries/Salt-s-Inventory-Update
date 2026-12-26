@@ -42,7 +42,18 @@ public final class EvilFixture {
             this.insert = insert;
         }
 
+        // EmptyFluidContainerInTankTickAction drops a changed container at the
+        // machine after the NeoForge ItemAccess port. FluidUtil kept a single bucket in slot 0.
+        public static boolean ejectsBucket(String version) {
+            return switch (version) {
+                case "1.20.1", "1.21.1" -> false;
+                case "1.21.11", "26.1.2", "26.2", "26.3" -> true;
+                default -> throw new IllegalArgumentException("Unreviewed infuser release " + version);
+            };
+        }
+
         public static void supply(ServerPlayer player, AbstractContainerMenu menu, Function<String, Item> items) {
+            player.getInventory().clearContent();
             for (var step : values()) if (step.insert)
                 player.getInventory().setItem(step.playerSlot, new ItemStack(items.apply(step.id)));
             player.inventoryMenu.broadcastFullState();
@@ -55,9 +66,13 @@ public final class EvilFixture {
             return true;
         }
 
-        public boolean changed(Player player, AbstractContainerMenu menu, Item item) {
+        public boolean changed(Player player, AbstractContainerMenu menu, Item item, boolean ejects) {
             if (!insert) return !menu.getSlot(slot).hasItem() && player.getInventory().getItem(playerSlot).is(item)
                 && (this != REMOVE || !enabled(menu));
+            if (this == FILL && ejects) {
+                var source = player.getInventory().getItem(playerSlot);
+                return (source.isEmpty() || source.is(Items.BUCKET)) && !menu.getSlot(slot).hasItem() && amount(menu) == 1000;
+            }
             if (!player.getInventory().getItem(playerSlot).isEmpty()) return false;
             return switch (this) {
                 case UPGRADE -> menu.getSlot(slot).getItem().is(item) && enabled(menu);
@@ -72,9 +87,16 @@ public final class EvilFixture {
         }
 
         public static boolean balanced(ServerPlayer player, BlockPos pos, AbstractContainerMenu menu,
-                                       Function<String, Item> items) {
+                                       Function<String, Item> items, boolean ejects) {
             var inventory = player.getInventory();
+            int buckets = inventory.countItem(Items.BUCKET);
+            for (var drop : player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    player.getBoundingBox().inflate(6))) {
+                if (drop.getItem().is(Items.BUCKET)) buckets += drop.getItem().getCount();
+            }
+            if (buckets != 1) return false;
             for (var step : values()) if (!step.insert) {
+                if (step == BUCKET && ejects) continue;
                 var stack = inventory.getItem(step.playerSlot);
                 if (!stack.is(items.apply(step.id)) || stack.getCount() != 1) return false;
             }
