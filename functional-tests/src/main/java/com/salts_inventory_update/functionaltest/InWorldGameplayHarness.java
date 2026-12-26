@@ -8851,6 +8851,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         add("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, () -> {}, 1);
+        add("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady, () -> {}, 20);
         var packFrames = new org.siu.fixture.PackFrames();
         add("pack-world-timing", packFrames::begin, packFrames::done,
                 () -> packFrames.finish(output, "world", mc), 0);
@@ -24527,7 +24528,7 @@ public final class InWorldGameplayHarness {
                 // Every full-pack recipe index is rebuilt on world join and resource reload.
                 boolean packLoading = (SCENARIO.equals("atm10") || SCENARIO.equals("atm11"))
                     && switch (active.name()) {
-                        case "desktop-handshake", "world-fixture", "resource-pack-reload" -> true;
+                        case "desktop-handshake", "world-fixture", "pack-recipes-ready", "resource-pack-reload" -> true;
                         default -> false;
                     };
                 long stageLimit=packLoading || active.name().equals("world-create-and-connect")

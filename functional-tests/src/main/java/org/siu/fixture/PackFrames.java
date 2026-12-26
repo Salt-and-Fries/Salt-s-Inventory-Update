@@ -24,6 +24,17 @@ public final class PackFrames {
     private boolean done;
     private Object bus;
 
+    /** JEI can spend a minute indexing on the render thread after the world first appears.
+     * Both locked pack versions expose this optional runtime once the client has started. */
+    public static boolean recipesReady() {
+        try {
+            return ((java.util.Optional<?>) Class.forName("mezz.jei.common.Internal")
+                    .getMethod("getOptionalJeiRuntime").invoke(null)).isPresent();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot observe JEI startup", failure);
+        }
+    }
+
     public void begin() {
         count = 0;
         start = 0;
