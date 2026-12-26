@@ -17416,11 +17416,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderMerchantDetailLabel(GuiGraphicsExtractor graphics, InventoryWindow window, DesktopMerchantAccess menu, int contentX, int contentY) {
-        int traderLevel = clamp(menu.desktopLevel(), 1, VillagerData.MAX_VILLAGER_LEVEL);
-        Component level = Component.translatable("merchant.level." + traderLevel);
         Component customHeading = menu.desktopHeading();
-        String label = customHeading == null ? window.title.getString() + " - " + level.getString() : customHeading.getString();
         int labelMaxWidth = MERCHANT_CONTENT_WIDTH - MERCHANT_PROGRESS_X;
+        String label = (customHeading != null ? customHeading : window.title).getString();
+        int traderLevel = menu.desktopLevel();
+        if (customHeading == null && menu.desktopShowProgress() && traderLevel >= 1
+                && traderLevel <= VillagerData.MAX_VILLAGER_LEVEL) {
+            String level = Component.translatable("merchant.level." + traderLevel).getString();
+            String full = label + " - " + level;
+            // The title bar already names the merchant. Preserve the rank on narrow panels.
+            label = this.font.width(full) <= labelMaxWidth ? full : level;
+        }
         label = this.truncatedTitle(label, labelMaxWidth);
         int x = contentX + MERCHANT_PROGRESS_X + Math.max(0, (labelMaxWidth - this.font.width(label)) / 2) - 3;
         graphics.text(this.font, label, x, contentY + MERCHANT_DETAIL_LABEL_Y, this.uiColor(customHeading == null ? COLOR_WINDOW_TITLE : menu.desktopHeadingColor()), false);
