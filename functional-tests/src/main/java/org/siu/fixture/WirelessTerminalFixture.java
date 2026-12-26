@@ -151,7 +151,7 @@ public final class WirelessTerminalFixture {
         loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"), contents);
     }
 
-    private static Object key() throws ReflectiveOperationException {
+    static Object key() throws ReflectiveOperationException {
         return key(Items.IRON_INGOT);
     }
 
@@ -165,7 +165,7 @@ public final class WirelessTerminalFixture {
                 ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
     }
 
-    private static void stockCell(ItemStack stack, Object resource) throws ReflectiveOperationException {
+    static void stockCell(ItemStack stack, Object resource) throws ReflectiveOperationException {
         var cell = storage(stack);
         var mode = Class.forName("appeng.api.config.Actionable");
         var source = Class.forName("appeng.api.networking.security.IActionSource");

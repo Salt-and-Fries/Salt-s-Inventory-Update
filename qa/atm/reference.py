@@ -1634,7 +1634,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
     if plan["scenario"] in ("aeaddons", "aefabric"):
-        for phase, panel in ae2.powered_panels(plan["blocks"]).items():
+        for phase, panel in ae2.powered_panels(set(plan["blocks"]) | set(plan["items"])).items():
             required[phase] = required[panel]
             snapshot, initial = report["frames"][phase], report["frames"][panel]
             if any(snapshot[field] != initial[field] for field in ("block", "menu", "slots", "screen")):

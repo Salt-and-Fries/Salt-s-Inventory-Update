@@ -250,7 +250,7 @@ def requester_actions(version):
 def powered_panels(menus):
     owners = {}
     for label in ("ae2-mega_interface", "ae2-mega_pattern_provider", "ae2-ex_interface",
-                  "ae2-ex_pattern_provider", "ae2-ex_drive"):
+                  "ae2-ex_pattern_provider", "ae2-ex_drive", "ae2-part-cell_dock"):
         if label in menus:
             owners[label + "-loaded"] = label
             if label == "ae2-ex_interface":

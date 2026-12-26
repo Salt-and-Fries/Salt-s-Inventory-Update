@@ -4008,6 +4008,8 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
+            var panel = AePanelFixture.forMenu(name);
+            if (panel != null) poweredPanel(panel, id);
             if (id.equals(AeArcaneFixture.TERMINAL)) {
                 Runnable inventory = () -> Client.click(containerScreen(), playerSource(AeArcaneFixture.PLAYER_SLOT));
                 steps.add(new Step("ae2-arcane-pick", inventory,

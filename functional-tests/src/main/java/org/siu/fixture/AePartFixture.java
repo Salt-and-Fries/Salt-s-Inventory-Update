@@ -126,8 +126,7 @@ public final class AePartFixture {
      * grid here exercises the addon's storage hooks and asynchronous updates. */
     public static void insertFlow(MinecraftServer server, BlockPos pos, Item item) {
         try {
-            var part = Class.forName("appeng.api.parts.PartHelper").getMethod("getPart", BlockGetter.class,
-                    BlockPos.class, Direction.class).invoke(null, server.overworld(), pos, Direction.WEST);
+            var part = mountedPart(server.overworld(), pos);
             var node = Class.forName("appeng.api.parts.IPart").getMethod("getGridNode").invoke(part);
             var grid = Class.forName("appeng.api.networking.IGridNode").getMethod("getGrid").invoke(node);
             var service = Class.forName("appeng.api.networking.IGrid").getMethod("getStorageService").invoke(grid);
@@ -247,6 +246,11 @@ public final class AePartFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare ME part " + id, failure);
         }
+    }
+
+    static Object mountedPart(BlockGetter level, BlockPos pos) throws ReflectiveOperationException {
+        return Class.forName("appeng.api.parts.PartHelper").getMethod("getPart", BlockGetter.class,
+                BlockPos.class, Direction.class).invoke(null, level, pos, Direction.WEST);
     }
 
     private static boolean contains(BlockGetter level, BlockPos pos, Direction side, Item expected)

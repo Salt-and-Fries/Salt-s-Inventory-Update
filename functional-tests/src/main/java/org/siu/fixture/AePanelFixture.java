@@ -24,7 +24,7 @@ public final class AePanelFixture {
         return switch (label) {
             case "ae2-ex_interface", "ae2-mega_interface" -> new AePanelFixture(label, true, false);
             case "ae2-ex_pattern_provider", "ae2-mega_pattern_provider" -> new AePanelFixture(label, false, false);
-            case "ae2-ex_drive" -> new AePanelFixture(label, false, true);
+            case "ae2-ex_drive", "ae2-part-cell_dock" -> new AePanelFixture(label, false, true);
             default -> null;
         };
     }
@@ -41,8 +41,10 @@ public final class AePanelFixture {
         this.label = label;
         this.ghost = ghost;
         this.drive = drive;
-        samples = new ItemStack[ghost ? (hasSecondPage() ? 19 : 18) : drive ? 2 : 1];
+        samples = new ItemStack[ghost ? (hasSecondPage() ? 19 : 18) : drive && !dock() ? 2 : 1];
     }
+
+    private boolean dock() { return label.equals("ae2-part-cell_dock"); }
 
     public boolean hasSecondPage() { return label.equals("ae2-ex_interface"); }
 
@@ -95,14 +97,16 @@ public final class AePanelFixture {
         player.containerMenu.broadcastChanges();
     }
 
-    private static ItemStack storageCell(Function<String, Item> registry, int index, String version)
+    private ItemStack storageCell(Function<String, Item> registry, int index, String version)
             throws ReflectiveOperationException {
-        var cell = new ItemStack(registry.apply(index == 0 ? "ae2:item_storage_cell_1k" : "ae2:item_storage_cell_4k"));
+        var cell = new ItemStack(registry.apply(dock() ? "megacells:item_storage_cell_1m"
+                : index == 0 ? "ae2:item_storage_cell_1k" : "ae2:item_storage_cell_4k"));
+        if (dock()) WirelessTerminalFixture.stockCell(cell, WirelessTerminalFixture.key());
         if (version.equals("1.20.1")) {
             // AE2 15 reads a blank cell with getOrCreateTag during rendering. Give the
             // specimen a persistent name before copying so full NBT equality survives
             // that first read and detects any replacement with an unnamed empty cell.
-            var name = net.minecraft.network.chat.Component.literal(index == 0 ? "Left bank" : "Right bank");
+            var name = net.minecraft.network.chat.Component.literal(dock() ? "Dock" : index == 0 ? "Left bank" : "Right bank");
             ItemStack.class.getMethod("setHoverName", net.minecraft.network.chat.Component.class).invoke(cell, name);
         }
         return cell;
@@ -145,6 +149,11 @@ public final class AePanelFixture {
 
     private boolean powered(ServerLevel level, BlockPos pos) {
         try {
+            if (dock()) {
+                var part = AePartFixture.mountedPart(level, pos);
+                var node = Class.forName("appeng.api.parts.IPart").getMethod("getGridNode").invoke(part);
+                return node != null && (boolean) Class.forName("appeng.api.networking.IGridNode").getMethod("isActive").invoke(node);
+            }
             var block = level.getBlockEntity(pos);
             var node = block.getClass().getMethod("getMainNode").invoke(block);
             return (boolean) Class.forName("appeng.api.networking.IManagedGridNode").getMethod("isActive").invoke(node);
@@ -156,6 +165,17 @@ public final class AePanelFixture {
     public boolean verify(ServerLevel level, BlockPos pos, ServerPlayer player, AbstractContainerMenu menu,
                           ItemStack cursor, boolean installed, int page) {
         if (!powered(level, pos) || !cursor.isEmpty()) return false;
+        if (dock()) {
+            try {
+                var part = AePartFixture.mountedPart(level, pos);
+                var storage = part.getClass().getMethod("getCellInventory", int.class).invoke(part, 0);
+                if (installed != (storage != null)) return false;
+                if (installed && !WirelessTerminalFixture.hasStock(storage, WirelessTerminalFixture.key(),
+                        WirelessTerminalFixture.STOCK)) return false;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect the mounted MEGA Cell", failure);
+            }
+        }
         if (hasSecondPage() && ExtendedAeFixture.page(menu) != page) return false;
         for (int i = 0; i < count(); i++) {
             if (installed) {

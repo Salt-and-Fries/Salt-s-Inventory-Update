@@ -31291,6 +31291,10 @@ public final class InWorldGameplayHarness {
             insertAndReopen(label, HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION), ready,
                 HeartFixture.INSERT, 0, sneak, () -> HeartFixture.open(mc, itemId));
         }
+        if (mounted) {
+            var panel = AePanelFixture.forMenu(label);
+            if (panel != null) AdvancedAeProbe.poweredPanel(panel);
+        }
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         for (var edit : AePartFixture.flowEdits(itemId)) {
