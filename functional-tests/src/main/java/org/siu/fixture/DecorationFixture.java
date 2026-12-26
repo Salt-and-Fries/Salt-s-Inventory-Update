@@ -39,8 +39,8 @@ public final class DecorationFixture {
             throw new IllegalStateException("Missing decoration result or occupied transfer slots");
         }
         inventory.setItem(8, decorated);
-        inventory.setItem(9, ItemStack.EMPTY);
-        inventory.setItem(10, new ItemStack(Items.DIRT, 3));
+        inventory.setItem(9, new ItemStack(Items.DIRT, 3));
+        inventory.setItem(10, new ItemStack(Items.APPLE, 5));
         MovingStorageFixture.seedBarrel(player);
     }
 
@@ -65,20 +65,47 @@ public final class DecorationFixture {
             return this == (limited ? DEPOSIT : MODE);
         }
 
+        public boolean transfer() {
+            return this == DEPOSIT || this == WITHDRAW;
+        }
+
+        // The ordinary arrows filter by destination contents. Seed one of each accepted
+        // item there. The unrelated stack of cobblestone must stay in the inventory.
+        public void seedDestination(AbstractContainerMenu menu, ServerPlayer player) {
+            var dirt = this == DEPOSIT ? menu.getSlot(0) : player.inventoryMenu.getSlot(9);
+            var apple = this == DEPOSIT ? menu.getSlot(1) : player.inventoryMenu.getSlot(10);
+            if (dirt.hasItem() || apple.hasItem()) throw new IllegalStateException("Occupied transfer destination");
+            dirt.set(new ItemStack(Items.DIRT));
+            apple.set(new ItemStack(Items.APPLE));
+            menu.broadcastChanges();
+            if (menu != player.containerMenu) player.inventoryMenu.broadcastChanges();
+        }
+
+        public boolean seeded(AbstractContainerMenu menu, Player player) {
+            var dirt = this == DEPOSIT ? menu.getSlot(0) : player.inventoryMenu.getSlot(9);
+            var apple = this == DEPOSIT ? menu.getSlot(1) : player.inventoryMenu.getSlot(10);
+            return stack(dirt.getItem(), Items.DIRT, 1) && stack(apple.getItem(), Items.APPLE, 1);
+        }
+
         public boolean matches(AbstractContainerMenu menu, Player player, Item barrel, boolean limited) {
             var inventory = player.getInventory();
-            if (!menu.getCarried().isEmpty() || !inventory.getItem(8).is(barrel)) return false;
+            if (!menu.getCarried().isEmpty() || !inventory.getItem(8).is(barrel)
+                    || !MovingStorageFixture.sample(inventory.getItem(11))) return false;
             var first = menu.getSlot(0).getItem();
             var second = menu.getSlot(1).getItem();
+            // The second barrel reuses the first one's returned items, including its two seeds.
+            int dirt = limited ? 6 : 4;
+            int apples = limited ? 8 : 6;
             if (this == WITHDRAW) {
-                return first.isEmpty() && second.isEmpty() && inventory.getItem(11).isEmpty()
-                        && pair(inventory.getItem(9), inventory.getItem(10));
+                return first.isEmpty() && second.isEmpty() && stack(inventory.getItem(9), Items.DIRT, dirt + 1)
+                        && stack(inventory.getItem(10), Items.APPLE, apples + 1);
             }
-            if (!inventory.getItem(9).isEmpty() || !inventory.getItem(10).isEmpty()
-                    || !inventory.getItem(11).isEmpty() || !pair(first, second)) return false;
+            if (!inventory.getItem(9).isEmpty() || !inventory.getItem(10).isEmpty()) return false;
+            // Dirt goes into the first slot. Name sorting must move apples before it.
+            boolean sorted = this != DEPOSIT;
+            if (!stack(sorted ? second : first, Items.DIRT, dirt)
+                    || !stack(sorted ? first : second, Items.APPLE, apples)) return false;
             if (limited) return true;
-            // Dirt comes before cobblestone in the source inventory. Name sorting must reverse it.
-            if (MovingStorageFixture.sample(first) != (this != DEPOSIT)) return false;
             try {
                 var sort = (Enum<?>) menu.getClass().getMethod("getSortBy").invoke(menu);
                 return sort.name().equals(this == MODE ? "MOD" : "NAME");
@@ -87,9 +114,8 @@ public final class DecorationFixture {
             }
         }
 
-        private static boolean pair(ItemStack a, ItemStack b) {
-            return MovingStorageFixture.sample(a) && b.is(Items.DIRT) && b.getCount() == 3
-                    || MovingStorageFixture.sample(b) && a.is(Items.DIRT) && a.getCount() == 3;
+        private static boolean stack(ItemStack stack, Item item, int count) {
+            return stack.is(item) && stack.getCount() == count;
         }
     }
 

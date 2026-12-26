@@ -9310,6 +9310,9 @@ final class NativeReference {
                                     && MovingStorageFixture.sample(p.getInventory().getItem(11)), "Lost barrel stack at " + name))));
             for (var control : DecorationFixture.BarrelControl.available(limited)) {
                 String step = name + "-" + control.component;
+                if (control.transfer()) steps.add(new Step(step + "-seed",
+                        () -> server(p -> control.seedDestination(p.containerMenu, p)),
+                        () -> control.seeded(mc.player.containerMenu, mc.player), 6, () -> {}));
                 steps.add(new Step(step, () -> {
                     Object button = storageField(control.button());
                     clickWidget(button, (int) read(button, "getWidth") / 2, (int) read(button, "getHeight") / 2);

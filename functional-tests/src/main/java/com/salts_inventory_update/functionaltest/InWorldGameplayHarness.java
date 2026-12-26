@@ -16043,6 +16043,10 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
             for (var control : DecorationFixture.BarrelControl.available(limited)) {
                 String step = label + "-" + control.component;
+                if (control.transfer()) add(step + "-seed", () -> server(() -> {
+                    control.seedDestination(serverMenu(), player());
+                    return null;
+                }), () -> taskDone() && control.seeded(currentSession().menu(), mc.player), () -> {}, 6);
                 add(step, () -> {
                     Object components = call(field(field(activeWindow, "apiState"), "access"), "components");
                     Object button = call(components, control.component);
@@ -16061,9 +16065,7 @@ public final class InWorldGameplayHarness {
         private void barrelContents(String label, String menu, String layout, String settingsLayout) {
             addTankInventory(label);
             add(label + "-pickup", () -> {
-                int source = label.equals(DecorationFixture.LIMITED)
-                        ? (MovingStorageFixture.sample(mc.player.getInventory().getItem(9)) ? 9 : 10) : 11;
-                var point = slotPoint(0, source, windowKind("INVENTORY"));
+                var point = slotPoint(0, 11, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && MovingStorageFixture.sample((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
