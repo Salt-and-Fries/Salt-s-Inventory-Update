@@ -34,6 +34,27 @@ public final class MahouFixture {
         return active.contains("effect.minecraft.speed") && active.contains("effect.mahoutsukai.ba_cooldown");
     }
 
+    /** Forge copies the scroll capability through NBT when publishing both inventories. */
+    public static boolean stableCopies(ItemStack source) {
+        try {
+            var scroll = Class.forName("stepsword.mahoutsukai.util.Utils").getMethod("getScrollMahou", ItemStack.class);
+            var type = Class.forName("stepsword.mahoutsukai.capability.scrollmahou.IScrollMahou");
+            var get = type.getMethod("getCasterName");
+            var set = type.getMethod("setCasterName", String.class);
+            if (source.isEmpty() || !ItemStack.matches(source, source.copy())) return false;
+            for (String expected : new String[] { null, "", "Test Mage" }) {
+                var stack = new ItemStack(source.getItem());
+                if (expected != null) set.invoke(scroll.invoke(null, stack), expected);
+                var copy = stack.copy();
+                if (!ItemStack.matches(stack, copy)
+                    || !java.util.Objects.equals(expected, get.invoke(scroll.invoke(null, copy)))) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Mahou Tsukai scroll capability", failure);
+        }
+    }
+
     public static boolean dirt(Player player, AbstractContainerMenu menu, ItemStack carried, boolean held) {
         var source = player.getInventory().getItem(9);
         var stack = held ? carried : source;

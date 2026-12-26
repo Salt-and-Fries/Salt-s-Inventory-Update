@@ -22599,6 +22599,13 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && MahouFixture.effects(mc.player)
                 && mc.player.getMainHandItem().is(item(MahouFixture.CODE)), () -> {}, 10);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                add("mahou-copy", () -> server(() -> MahouFixture.stableCopies(player().getInventory().getItem(10))),
+                    () -> taskDone() && mc.player.getInventory().getItem(10).is(item(MahouFixture.SCROLL)), () -> {
+                        check("mahou-copy-server", Boolean.TRUE.equals(task.join()));
+                        check("mahou-copy-client", MahouFixture.stableCopies(mc.player.getInventory().getItem(10)));
+                    }, 7);
+            }
             add("mahou-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                 () -> windowKind("CHARACTER") != null, () -> {
                     var effects = com.salts_inventory_update.platform.InventoryEffects.sorted(mc.player.getActiveEffects());
