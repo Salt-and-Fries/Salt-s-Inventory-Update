@@ -261,11 +261,27 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         }
     }
 
+    public static final String NOTE = "// salt";
+    public static final String SAVED = NOTE + "!";
+
+    public static boolean selectedFile(AbstractContainerMenu menu, String text) {
+        try {
+            return menu.getClass().getMethod("getActiveScriptPath").invoke(menu) != null
+                    && text.equals(menu.getClass().getMethod("getActiveScript").invoke(menu));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read active script", failure);
+        }
+    }
+
     public static boolean created(AbstractContainerMenu menu) {
+        return disk(menu, null);
+    }
+
+    public static boolean disk(AbstractContainerMenu menu, String text) {
         try {
             var entries = (java.util.Map<?, ?>) menu.getClass().getMethod("getLastScripts").invoke(menu);
             return entries.size() == 1 && entries.values().iterator().next() instanceof java.util.Map<?, ?> files
-                    && files.size() == 1;
+                    && files.size() == 1 && (text == null || files.containsValue(text));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect connected drive", failure);
         }

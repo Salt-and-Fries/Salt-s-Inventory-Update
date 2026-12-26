@@ -8221,6 +8221,28 @@ final class NativeReference {
                         () -> DynamicsFixture.created(mc.player.containerMenu), 9, () -> capture("idnet-created", id)));
                 steps.add(new Step("idnet-created-server", () -> server(p ->
                         require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
+                boolean classic = CreativeInput.classic(plan.minecraft);
+                steps.add(new Step("idnet-select-file", () -> Client.click(containerScreen(), 40, 22),
+                        () -> DynamicsFixture.selectedFile(mc.player.containerMenu, ""), 6, () -> {}));
+                steps.add(new Step("idnet-edited", () -> {
+                    Client.click(containerScreen(), 110, 42);
+                    CreativeInput.type(containerScreen(), DynamicsFixture.NOTE, classic);
+                }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.NOTE),
+                        6, () -> capture("idnet-edited", id)));
+                close("idnet-edited", false, () -> {
+                    CreativeInput.type(containerScreen(), "!", classic);
+                    require(DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED), "Last edit missing");
+                    containerScreen().onClose();
+                });
+                steps.add(new Step("idnet-open-disk", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && DynamicsFixture.created(mc.player.containerMenu), 9, () -> {}));
+                steps.add(new Step("idnet-saved-server", () -> server(p ->
+                        require(DynamicsFixture.disk(p.containerMenu, DynamicsFixture.SAVED), "Edit not saved on disk")),
+                        () -> true, 3, () -> {}));
+                steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
+                        () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
+                        6, () -> capture("idnet-reopened", id)));
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);

@@ -169,6 +169,14 @@ public final class ArsFixture {
         return target.isPositionEntityTicking(REMOTE);
     }
 
+    // The target world differs from the player's. Forge 1.20.1 also gives the
+    // protected constructor duplicate parameter names in an anonymous subclass.
+    private static final class RemoteUse extends UseOnContext {
+        RemoteUse(ServerLevel target, ServerPlayer player, ItemStack stack, BlockHitResult hit) {
+            super(target, player, InteractionHand.MAIN_HAND, stack, hit);
+        }
+    }
+
     /** Bind using the publisher's actual secondary-use callback in a loaded Nether chunk.
      * The player stays in the Overworld and opens the remote block with ordinary item use. */
     public static void bind(ServerPlayer player, ServerLevel home, Block lectern, Item index) {
@@ -183,7 +191,7 @@ public final class ArsFixture {
         try {
             player.setShiftKeyDown(true);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            stack.getItem().useOn(new UseOnContext(target, player, InteractionHand.MAIN_HAND, stack, hit) {});
+            stack.getItem().useOn(new RemoteUse(target, player, stack, hit));
             player.getInventory().setItem(12, stack.copy());
             player.inventoryMenu.broadcastFullState();
         } finally {

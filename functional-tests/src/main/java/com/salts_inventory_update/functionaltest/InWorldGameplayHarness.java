@@ -8864,6 +8864,33 @@ public final class InWorldGameplayHarness {
             add("idnet-created-owner", () -> server(() -> DynamicsFixture.created(serverMenu())),
                     InWorldGameplayHarness::taskDone,
                     () -> check("idnet-created-server", Boolean.TRUE.equals(task.join())), 5);
+            boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+            var file = new DesktopWindowBounds(39, 21, 2, 2);
+            add("idnet-select-file", () -> clickProjected(file, -1),
+                    () -> DynamicsFixture.selectedFile(currentSession().menu(), ""), () -> {}, 6);
+            add("idnet-edited", () -> {
+                clickProjected(new DesktopWindowBounds(109, 41, 2, 2), -1);
+                CreativeInput.type(screen(), DynamicsFixture.NOTE, classic);
+            }, () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.NOTE),
+                    () -> capture("idnet-edited"), 6);
+            add("idnet-editor-close", () -> {
+                // Close before the next periodic script sync. The last edit must survive too.
+                CreativeInput.type(screen(), "!", classic);
+                check("idnet-last-edit", DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED));
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add("idnet-open-disk", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> screen() != null && sessions().size() == 1
+                    && DynamicsFixture.created(sessions().get(0).menu()), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+            }, 9);
+            add("idnet-saved-owner", () -> server(() -> DynamicsFixture.disk(serverMenu(), DynamicsFixture.SAVED)),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-saved-server", Boolean.TRUE.equals(task.join())), 5);
+            add("idnet-reopened", () -> clickProjected(file, -1),
+                    () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED),
+                    () -> capture("idnet-reopened"), 6);
         }
     }
 

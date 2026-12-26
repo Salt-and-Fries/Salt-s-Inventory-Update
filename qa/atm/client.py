@@ -1070,7 +1070,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"idnet-extracted-server", "idnet-crafting-server", "idnet-result-server",
                          "idnet-selected-slots", "idnet-crafting-slots", "idnet-scaley-slots",
                          "idnet-scalex-slots", "idnet-compact-slots", "idnet-clear"})
-        required.add("idnet-created-server")
+        required.update({"idnet-created-server", "idnet-last-edit", "idnet-saved-server"})
         if "idnet-start" in idnet.pages(mc):
             required.update({"idnet-valid", "idnet-delivered-server", "idnet-queued", "idnet-cancelled-server"})
         required.update(name + suffix for name in idnet.pages(mc) for suffix in ("-replaced", "-authority"))
