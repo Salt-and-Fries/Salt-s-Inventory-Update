@@ -141,6 +141,7 @@ import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.BiblioFixture;
 import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
@@ -3892,6 +3893,11 @@ public final class InWorldGameplayHarness {
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;
                 }
+                if (blockId.startsWith("bibliocraft:")) {
+                    BiblioFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                    return null;
+                }
                 if (blockId.startsWith("securitycraft:")) {
                     OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
@@ -4185,7 +4191,7 @@ public final class InWorldGameplayHarness {
                     () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
             return;
         }
-        boolean crouch = label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = blockId.equals(BiblioFixture.LABEL) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -4446,6 +4452,7 @@ public final class InWorldGameplayHarness {
                 if (label.equals("gg-iron")) verifyGeneratorTerminal();
             }
             if (SCENARIO.equals("furnaces")) IronFurnaceProbe.layout(label, expectedMenu);
+            if (blockId.startsWith("bibliocraft:")) BiblioProbe.layout(label, expectedMenu, expectedSlots);
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("myths")) {
                 checkNativeCells(label, expectedMenu, "machine");
@@ -4491,6 +4498,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
         if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
         if (SCENARIO.equals("myths")) MythProbe.controls(label);
+        if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
         if (label.equals("if-iron")) IronFurnaceProbe.settings();
         if (label.equals("if-copper")) IronFurnaceProbe.smelt();
         if (label.equals("if-heater")) IronFurnaceProbe.heater();
@@ -8001,6 +8009,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var route = entry.split("=");
+                if (route[1].equals(BiblioFixture.BOOK)) addItemIntegration(route[0], route[1], route[2]);
+                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
             return;
         }
         if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces") || SCENARIO.equals("decor")) {
@@ -15073,6 +15089,69 @@ public final class InWorldGameplayHarness {
         check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
                 && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
                 && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+    }
+
+    private static final class BiblioProbe {
+        static void layout(String label, String type, int expectedSlots) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            boolean stand = label.equals("bc-fancy_armor_stand");
+            for (var slot : menu.slots) {
+                // The stand appends the four equipped player slots after
+                // the ordinary inventory. They are part of its actual UI.
+                boolean player = stand ? slot.index >= 4 && slot.index < 40 : slot.index >= expectedSlots - 36;
+                var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+                if (!player) projectedPoint(bounds, slot.index);
+                else if (!plan.placements(bounds).isEmpty())
+                    throw new IllegalStateException("Unexpected player slot in BiblioCraft panel " + slot.index);
+            }
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-route", menu.slots.size() == expectedSlots && menu.getType() == registryValue("MENU", type)
+                    && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
+                    && plan.regions().stream().anyMatch(r -> r.id().equals("machine")));
+        }
+
+        static Object mode(AbstractContainerMenu menu) { return call(call(menu, "getBlockEntity"), "getMode"); }
+        static boolean disabled(AbstractContainerMenu menu) { return (boolean) call(menu, "isSlotDisabled", 0); }
+
+        static void controls(String label, String block) {
+            String source = BiblioFixture.sample(block);
+            if (source == null) {
+                for (boolean disable : new boolean[]{true, false}) {
+                    String action = label + (disable ? "-disable" : "-enable");
+                    add(action, () -> clickSlot(0, left()), () -> disabled(currentSession().menu()) == disable,
+                            () -> capture(action), 8);
+                    add(action + "-check", () -> server(() -> disabled(serverMenu()) == disable
+                            && !serverMenu().getSlot(0).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
+                            InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+                }
+                if (label.equals("bc-printing_table")) {
+                    Object[] before = new Object[1];
+                    add("bc-mode", () -> {
+                        before[0] = mode(currentSession().menu());
+                        clickProjected(new DesktopWindowBounds(81, 6, 82, 20), -1);
+                    }, () -> mode(currentSession().menu()) != before[0], () -> capture("bc-mode"), 8);
+                    add("bc-mode-check", () -> server(() -> mode(serverMenu())), InWorldGameplayHarness::taskDone,
+                            () -> check(label + "-server", task.join() == mode(currentSession().menu())), 6);
+                } else add("bc-grid-ready", () -> server(() -> !disabled(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && !disabled(currentSession().menu())), 6);
+                return;
+            }
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", source);
+            addTankInventory(label);
+            add(label + "-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add(label + "-store", () -> clickSlot(0, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations() && currentSession().menu().getSlot(0).getItem().is(item),
+                    () -> capture(label + "-loaded"), 8);
+            add(label + "-back", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem()
+                    && mc.player.getInventory().countItem(item) == 1, () -> {}, 8);
+            add(label + "-balance", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                    && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(item) == 1),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
     }
 
     private static final class FurnitureProbe {
@@ -22395,6 +22474,7 @@ public final class InWorldGameplayHarness {
                 if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                if (itemId.equals(BiblioFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
                 if (label.equals("tp-wallet")) p.getInventory().setItem(9,
                         TempadFixture.program(p, PeripheralProbe.stack(TempadFixture.CARD)));
                 if (label.equals("logic-array")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
@@ -22572,6 +22652,8 @@ public final class InWorldGameplayHarness {
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
+        if (itemId.equals(BiblioFixture.BOOK)) insertAndReopen(label, heldMenu, ready, "minecraft:diamond", 0, false,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (label.equals("tp-wallet")) insertAndReopen(label, heldMenu, ready, TempadFixture.CARD, 0, false,
                 () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,

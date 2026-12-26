@@ -35,8 +35,12 @@ class Legacy:
     PROFILES: tuple
     pack_pin: bool
     FRAMES = set(BLOCKS) | set(ITEMS) | {BOOK + "-loaded"}
+    FRAMES.update(label + "-loaded" for label in BLOCKS if label not in GRIDS)
+    FRAMES.update(label + "-" + action for label in GRIDS for action in ("disable", "enable"))
+    FRAMES.add("bc-mode")
     CHECKS = {label + "-" + action for label in BLOCKS for action in ("route", "session-closed")}
     CHECKS.update(label + "-server" for label in BLOCKS)
+    CHECKS.update(label + "-" + action + "-server" for label in GRIDS for action in ("disable", "enable"))
     CHECKS.update(BOOK + "-" + action for action in ("client-lock", "server-lock", "released", "menu-type",
                                                     "layout", "restored", "server-restored"))
 

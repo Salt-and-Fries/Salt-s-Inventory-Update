@@ -32,6 +32,7 @@ public final class ReviewedNativeWindows {
         CompactMachineRooms.initialize();
         FishingMenus.initialize();
         MythMenus.initialize(false);
+        BiblioMenus.initialize(false);
         GaloreMenus.initialize();
         TempadMenus.initialize();
         ProductiveMenus.initialize();
@@ -187,6 +188,7 @@ public final class ReviewedNativeWindows {
         CompactMachineWindow.install();
         FishingWindows.install();
         MythWindow.install(false);
+        BiblioWindow.install(false);
         GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(
                 ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "generatorgalore/generators"),
                 0, types, lookup -> true, lookup -> new GaloreWindow()));

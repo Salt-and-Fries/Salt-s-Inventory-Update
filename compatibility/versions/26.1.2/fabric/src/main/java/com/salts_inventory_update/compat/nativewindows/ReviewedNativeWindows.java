@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
         EnderMenus.initialize();
         FishingMenus.initialize();
         MythMenus.initialize(false);
+        BiblioMenus.initialize(true);
         GaloreMenus.initialize();
         ProductiveMenus.initialize();
         ModularBeeMenus.initialize();
@@ -171,6 +172,7 @@ public final class ReviewedNativeWindows {
         EnderWindows.install();
         FishingWindows.install();
         MythWindow.install(false);
+        BiblioWindow.install(true);
         GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "generatorgalore/generators"),
                 0, types, lookup -> true, lookup -> new GaloreWindow()));

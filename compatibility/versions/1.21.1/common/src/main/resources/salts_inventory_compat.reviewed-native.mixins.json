@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "BiblioBookSourceMixin",
     "TackleBoxOpeningMixin",
     "WalletSourceMixin",
     "SilentBookSourceMixin",
@@ -97,6 +98,7 @@
   ],
   "client": [
     "MythLecternViewportMixin",
+    "BiblioGridMixin",
     "MythDragonPortraitMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
