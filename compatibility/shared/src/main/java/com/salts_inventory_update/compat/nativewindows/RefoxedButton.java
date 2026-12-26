@@ -132,8 +132,14 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
         int y = storage ? Math.max(1, Math.min(24, c.windowHeight() - height - 1))
             : top(x, TrashSlotPanel.location(c.windowHandle()));
         if (storage) for (var r : c.surface().regions()) {
-            if (r.y() < y + height && r.y() + r.height() > y && r.x() + r.width() > x)
-                x = r.x() + r.width() + 2;
+            if (r.y() >= y + height || r.y() + r.height() <= y || r.x() + r.width() <= x) continue;
+            // A furnace's gear can flip to the right when the window nears
+            // the left edge. Dock under the tab or against the open drawer.
+            if (RefoxedStorage.furnace(c.model())) {
+                int below = r.y() + r.height() + 2;
+                if (below + height <= c.windowHeight()) y = below;
+                else x = r.x() + r.width();
+            } else x = r.x() + r.width() + 2;
         }
         if (area.size() != count || area.get(0).x() != x || area.get(0).y() != y
                 || count > 1 && area.get(1).y() != y + step) {

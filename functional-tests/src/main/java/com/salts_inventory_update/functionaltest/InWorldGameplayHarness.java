@@ -5528,14 +5528,7 @@ public final class InWorldGameplayHarness {
                 if (legacy) {
                     var p = slotPoint(1);
                     HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
-                } else {
-                    var buttons = (List<?>)field(controls.panel(activeWindow), "area");
-                    var target = (DesktopWindowRegion)buttons.get(buttons.size() - 1);
-                    int x = number(activeWindow, "x") + target.x() + 7;
-                    int y = number(activeWindow, "y") + target.y() + 8;
-                    hudPointerAt(x, y);
-                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x, y);
-                }
+                } else controls.withdrawMachine();
             }, 0, 6);
             add("cc-printer-ink-reclaim", () -> {
                 var p = slotPoint(0);
@@ -16899,9 +16892,13 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && factoryBalance(false, legacy ? 5 : 3, legacy ? 2 : 1), () -> {
                 var panel = controls.panel(activeWindow);
                 boolean sort = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                var regions = (List<?>) field(panel, "area");
                 check("if-factory-controls", (boolean) field(panel, "enabled")
                     && (boolean) field(panel, "visible") == sort && (boolean) field(panel, "quick") == !legacy
-                    && ((List<?>) field(panel, "area")).size() == (legacy ? 1 : sort ? 3 : 2));
+                    && regions.size() == (legacy ? 1 : sort ? 3 : 2)
+                    && regions.stream().map(DesktopWindowRegion.class::cast)
+                        .allMatch(r -> r.x() == number(activeWindow, "width") - 2
+                            && r.y() + r.height() <= number(activeWindow, "height")));
             }, 8);
             if (legacy) factoryAction("if-factory-sorted", () -> controls.chestAction(0, false), 5);
             else factoryAction("if-factory-stacked", () -> controls.chestAction(1, false), 5);
@@ -16910,7 +16907,7 @@ public final class InWorldGameplayHarness {
                     var input = currentSession().menu().slots.subList(7, 13).stream().filter(Slot::hasItem).findFirst().orElseThrow();
                     var point = slotPoint(input.index);
                     HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-                } else controls.chestAction(2, true);
+                } else controls.withdrawMachine();
             }, 0);
         }
 
@@ -21733,6 +21730,16 @@ public final class InWorldGameplayHarness {
                 && player.getSlot(12).getItem().is(Items.STONE) && player.getSlot(12).getItem().getCount() == 4
                 && player.getSlot(36).getItem().is(Items.STONE) && player.getSlot(36).getItem().getCount() == 2
                 && player.getCarried().isEmpty();
+        }
+        // These mixed profiles use real Shift on the hosted display. Only
+        // the isolated ReFoxed profile installs the synthetic Shift mixin.
+        private void withdrawMachine() {
+            var buttons = (List<?>) field(panel(activeWindow), "area");
+            var target = (DesktopWindowRegion) buttons.get(buttons.size() - 1);
+            int x = number(activeWindow, "x") + target.x() + 7;
+            int y = number(activeWindow, "y") + target.y() + 8;
+            hudPointerAt(x, y);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x, y);
         }
         private void chestAction(int command, boolean shift) {
             var panel = panel(activeWindow);
