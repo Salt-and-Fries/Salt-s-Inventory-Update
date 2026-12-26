@@ -56,6 +56,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.InheritedMenus;
+import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
@@ -9505,6 +9506,8 @@ public final class InWorldGameplayHarness {
                 if (fixture == InheritedMenus.COPPER && !loadedMods().containsKey("everythingcopper")) continue;
                 addContainer(fixture.label, fixture.block, 0, fixture.menu, fixture.playerSlot + 36);
             }
+            if (loadedMods().containsKey("everythingcopper")) weathering();
+            for (var sign : InheritedMenus.Sign.values()) aspenSign(sign);
             boats();
             return;
         }
@@ -15892,6 +15895,60 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
     }
 
+    private static void aspenSign(InheritedMenus.Sign sign) {
+        add(sign.label + "-place", () -> server(() -> {
+            sign.place(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block));
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", sign.block)
+                && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+        add(sign.label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(sign.screen),
+                () -> check(sign.label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+        add(sign.label + "-edit", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                "Aspen", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> true, () -> capture(sign.label), 6);
+        add(sign.label + "-finish", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> nativeScreen() == null && sign.saved(mc.level, origin), () -> {}, 7);
+        add(sign.label + "-persist", () -> server(() -> {
+            boolean saved = sign.saved(serverLevel(), origin);
+            serverLevel().removeBlock(origin, false);
+            serverLevel().removeBlock(origin.above(), false);
+            return saved;
+        }), InWorldGameplayHarness::taskDone, () -> check(sign.label + "-saved", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void weathering() {
+        add("copper-seed", () -> server(() -> { InheritedMenus.seedWeathering(player()); return null; }),
+                () -> taskDone() && InheritedMenus.retained(mc.player), () -> {}, 6);
+        add("copper-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 7);
+        add("copper-point", () -> {
+            var at = slotPoint(0, InheritedMenus.WEATHERING_SLOT, windowKind("INVENTORY"));
+            hudPointerAt(at[0], at[1]);
+        }, () -> true, () -> {}, 6);
+        add("copper-lookup", () -> JeiLookup.lookup(mc), () -> windowKind("JEI") != null, () -> {
+            var window = windowKind("JEI");
+            var categories = (List<?>) field(window, "jeiRecipeCategories");
+            var category = categories.stream().filter(c -> InheritedMenus.WEATHERING.equals(call(c, "uid")))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Missing copper weathering JEI tab"));
+            call(screen(), "selectRecipeBrowserCategory", window, category);
+        }, 10);
+        add("copper-layout", () -> hudPointerAt(12, 12), () -> true, () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var visible = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+            check("copper-recipe", InheritedMenus.WEATHERING.equals(call(category, "uid"))
+                    && visible.stream().map(row -> call(row, "recipe")).anyMatch(entry ->
+                            InheritedMenus.weathering(call(entry, "recipe"), call(entry, "layout"))));
+            browserClearance("copper", windowKind("INVENTORY"));
+            capture("copper-jei");
+        }, 8);
+        add("copper-return", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> windowKind("JEI") == null && windowKind("INVENTORY") != null, () -> {}, 8);
+        add("copper-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
+        add("copper-authority", () -> server(() -> InheritedMenus.retained(player())), InWorldGameplayHarness::taskDone,
+                () -> check("copper-server", Boolean.TRUE.equals(task.join()) && InheritedMenus.retained(mc.player)), 6);
+    }
+
     private static boolean boatOpen(int diamonds, int emeralds) {
         if (sessions().size() != 1) return false;
         activeSession = sessions().get(0);
@@ -16122,7 +16179,7 @@ public final class InWorldGameplayHarness {
             capture("sulfur-tooltip");
         }, 8);
         materialModifiers("sulfur", suffix -> TheurgySulfur.tooltip(mc, suffix));
-        add("sulfur-lookup", () -> TheurgySulfur.lookup(mc), () -> windowKind("JEI") != null, () -> {
+        add("sulfur-lookup", () -> JeiLookup.lookup(mc), () -> windowKind("JEI") != null, () -> {
             var window = windowKind("JEI");
             var categories = (List<?>) field(window, "jeiRecipeCategories");
             var category = categories.stream().filter(c -> TheurgySulfur.CATEGORY.equals(call(c, "uid")))

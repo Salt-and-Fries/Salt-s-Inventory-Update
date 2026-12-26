@@ -66,6 +66,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.InheritedMenus;
+import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
@@ -342,6 +343,10 @@ final class NativeReference {
             if (name.equals("det-auto")) automaticTable(id, false);
         });
         if (mcjty) breakProjectors(false);
+        if (plan.scenario.equals("inherited")) {
+            if (loaded.containsKey("everythingcopper")) weathering();
+            for (var sign : InheritedMenus.Sign.values()) aspenSign(sign);
+        }
         if (plan.scenario.equals("hosted")) {
             if (loaded.containsKey("herbsandharvest")) herbsGuide();
             if (loaded.containsKey("undergarden")) undergardenHud();
@@ -1192,6 +1197,50 @@ final class NativeReference {
         }
     }
 
+    private void aspenSign(InheritedMenus.Sign sign) {
+        steps.add(new Step(sign.label + "-place", () -> server(p ->
+                sign.place(p, Client.level(p), origin, Client.block(sign.block))),
+                () -> pending.isDone() && mc.level.getBlockState(origin).getBlock() == Client.block(sign.block)
+                        && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+        steps.add(new Step(sign.label + "-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> Client.screen(mc) != null
+                && Client.screen(mc).getClass().getName().equals(sign.screen), 7, () -> {}));
+        steps.add(new Step(sign.label + "-edit", () -> CreativeInput.type(Client.screen(mc), "Aspen",
+                CreativeInput.classic(plan.minecraft)), () -> true, 6, () -> captureStandalone(sign.label, sign.block)));
+        steps.add(new Step(sign.label + "-finish", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && sign.saved(mc.level, origin), 7, () -> {}));
+        steps.add(new Step(sign.label + "-persist", () -> server(p -> {
+            var level = Client.level(p);
+            require(sign.saved(level, origin), "Server did not save " + sign.label);
+            level.removeBlock(origin, false);
+            level.removeBlock(origin.above(), false);
+        }), () -> pending.isDone(), 6, () -> {}));
+    }
+
+    private void weathering() {
+        steps.add(new Step("copper-seed", () -> server(InheritedMenus::seedWeathering),
+                () -> pending.isDone() && InheritedMenus.retained(mc.player), 8, () -> {}));
+        steps.add(new Step("copper-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("copper-point", () -> {
+            var slot = playerSource(InheritedMenus.WEATHERING_SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(InheritedMenus.WEATHERING_SLOT),
+                8, () -> {}));
+        steps.add(new Step("copper-lookup", () -> JeiLookup.lookup(mc),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), JeiLookup.VIEWER), 8,
+                () -> JeiLookup.select(Client.screen(mc), "cy.jdkdigital.everythingcopper.integration.JeiPlugin",
+                        "WEATHERING_RECIPE_TYPE")));
+        steps.add(new Step("copper-recipe", () -> {}, () -> InheritedMenus.retained(mc.player), 8,
+                () -> captureStandalone("copper-jei", "")));
+        steps.add(new Step("copper-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("copper-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && InheritedMenus.retained(mc.player), 7, () -> {}));
+        steps.add(new Step("copper-server", () -> server(p -> require(InheritedMenus.retained(p), "Copper changed")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void boats() {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         steps.add(new Step("boats-spawn", () -> server(player -> id.set(plan.scenario.equals("inherited")
@@ -1291,9 +1340,10 @@ final class NativeReference {
                     require(TheurgySulfur.tooltip(mc), "Missing sulfur material tooltip");
                     capture("sulfur-tooltip", "");
                 }));
-            steps.add(new Step("sulfur-lookup", () -> TheurgySulfur.lookup(mc),
-                () -> OccultGuide.displayed(mc, Client.screen(mc), TheurgySulfur.VIEWER), 8,
-                () -> TheurgySulfur.select(Client.screen(mc))));
+            steps.add(new Step("sulfur-lookup", () -> JeiLookup.lookup(mc),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), JeiLookup.VIEWER), 8,
+                () -> JeiLookup.select(Client.screen(mc), "com.klikli_dev.theurgy.integration.jei.JeiRecipeTypes",
+                        "LIQUEFACTION")));
             steps.add(new Step("sulfur-recipe", () -> {}, () -> TheurgySulfur.retained(mc.player), 8,
                 () -> captureStandalone("sulfur-jei", "")));
             steps.add(new Step("sulfur-return", () -> Client.screen(mc).onClose(),

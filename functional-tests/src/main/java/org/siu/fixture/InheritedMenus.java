@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 /** Exercise the upstream block's menu on the server and its vanilla menu type on the client. */
 public enum InheritedMenus {
@@ -69,6 +72,62 @@ public enum InheritedMenus {
         for (int i = 0; i < view.slots.size(); ++i)
             if (i != playerSlot && view.getSlot(i).hasItem()) return false;
         return true;
+    }
+
+    public static final String WEATHERING = "everythingcopper:weathering";
+    public static final int WEATHERING_SLOT = 10;
+
+    public static void seedWeathering(ServerPlayer player) {
+        player.getInventory().setItem(WEATHERING_SLOT, new ItemStack(Items.EXPOSED_COPPER));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean retained(Player player) {
+        var sample = player.getInventory().getItem(WEATHERING_SLOT);
+        return sample.is(Items.EXPOSED_COPPER) && sample.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static boolean weathering(Object recipe, Object layout) {
+        try {
+            var input = (ItemStack) recipe.getClass().getMethod("input").invoke(recipe);
+            var output = (ItemStack) recipe.getClass().getMethod("output").invoke(recipe);
+            if (!input.is(Items.COPPER_BLOCK) || !output.is(Items.EXPOSED_COPPER)) return false;
+            var slots = Class.forName("mezz.jei.api.gui.IRecipeLayoutDrawable").getMethod("getRecipeSlotsView").invoke(layout);
+            var find = Class.forName("mezz.jei.api.gui.ingredient.IRecipeSlotsView").getMethod("findSlotByName", String.class);
+            for (String name : List.of("input", "output", "water"))
+                if (((Optional<?>) find.invoke(slots, name)).isEmpty()) return false;
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to read Everything is Copper's weathering layout", failure);
+        }
+    }
+
+    public enum Sign {
+        STANDING("aspen-sign", "aspen_sign", "SignEditScreen"),
+        HANGING("aspen-hanging", "aspen_hanging_sign", "HangingSignEditScreen");
+
+        public final String label, block, screen;
+
+        Sign(String label, String block, String screen) {
+            this.label = label;
+            this.block = "biomeswevegone:" + block;
+            this.screen = "net.minecraft.client.gui.screens.inventory." + screen;
+        }
+
+        public void place(ServerPlayer player, ServerLevel level, BlockPos origin, Block provider) {
+            player.getInventory().clearContent();
+            player.inventoryMenu.broadcastFullState();
+            level.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(origin.above(), (this == HANGING ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+            level.setBlockAndUpdate(origin, provider.defaultBlockState());
+        }
+
+        public boolean saved(Level level, BlockPos pos) {
+            if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return false;
+            String front = sign.getText(true).getMessage(0, false).getString();
+            String back = sign.getText(false).getMessage(0, false).getString();
+            return front.equals("Aspen") && back.isEmpty() || back.equals("Aspen") && front.isEmpty();
+        }
     }
 
     public static int spawnBoat(ServerPlayer player, ServerLevel level, BlockPos origin, String version) {

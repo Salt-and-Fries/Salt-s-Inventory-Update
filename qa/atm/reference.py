@@ -1577,6 +1577,9 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected vehicle page for {label}: {frame}")
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":
+            required.update(client.inherited.SIGNS)
+            if "everythingcopper" in expected:
+                required["copper-jei"] = "mezz.jei.gui.recipes.RecipesGui"
             for name in plan["blocks"]:
                 required[name + "-ready"] = required[name]
         required.update(dict.fromkeys(client.PANELS["boats"].FRAMES,
@@ -1720,6 +1723,9 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label in client.inherited.SIGNS or label == "copper-jei":
+            if (frame["menu"], frame["slots"]) != ("", 0):
+                raise RuntimeError(f"Expected a standalone screen for {label}")
         if label.startswith("inherited-"):
             name = label.removesuffix("-ready")
             if (frame["block"] != plan["blocks"][name]

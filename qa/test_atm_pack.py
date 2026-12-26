@@ -52,9 +52,11 @@ class ClientPreparation(unittest.TestCase):
                 _, _, expected = client.prepare(f"inherited-{mc}", Path(root))
                 self.assertEqual(expected["biomeswevegone"], bwg)
                 self.assertEqual(expected.get("everythingcopper"), copper)
+                self.assertEqual("jei" in expected, bool(copper))
                 self.assertEqual("inherited-copper" in client.inherited.blocks(mc, client.loader_for(mc)), bool(copper))
                 if mc == "1.21.1":
-                    self.assertEqual([call.args[0]["file"] for call in download.call_args_list],
+                    self.assertEqual([call.args[0]["file"] for call in download.call_args_list
+                                      if call.args[0]["project"] not in (238222, 1689768)],
                                      [9839882, 9113612, 9467823, 9939003, 6054947, 6958511])
 
     def test_auto_trader_desktop_exercises_pack_mouse_tweaks(self):

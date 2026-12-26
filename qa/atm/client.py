@@ -1263,6 +1263,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 required.update(("darkmode-hidden", "darkmode-shown"))
         if scenario == "inherited":
+            if "everythingcopper" in expected:
+                frames.add("copper-jei")
+                required.update({"copper-clearance", "copper-recipe", "copper-server"})
             for name in inherited.blocks(mc, loader):
                 frames.update((name, name + "-ready"))
                 required.update(name + "-" + suffix for suffix in (
