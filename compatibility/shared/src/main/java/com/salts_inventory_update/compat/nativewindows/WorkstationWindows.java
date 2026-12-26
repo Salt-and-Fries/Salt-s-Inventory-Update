@@ -9,7 +9,8 @@ final class WorkstationWindows {
     private WorkstationWindows() {}
 
     static void install() {
-        NativeWindowPolish.install("auroral", "auroral:cold_brewing_stand", view -> wells(view, 162));
+        // The bubble sprite reaches y=14, two pixels above the top row of wells.
+        NativeWindowPolish.install("auroral", "auroral:cold_brewing_stand", view -> wells(view, 162, 2));
         NativeWindowPolish.install("undergarden", "undergarden:infuser", view -> DesktopNativeLayout.builder()
                 .keep("machine", new DesktopWindowBounds(5, 16, 166, 57), 0, 0).build());
         NativeWindowPolish.install("trainingdummy", "trainingdummy:dummy", WorkstationWindows::dummy);
@@ -51,16 +52,18 @@ final class WorkstationWindows {
     }
 
     private static void cells(String mod, String... menus) {
-        for (var menu : menus) NativeWindowPolish.install(mod, mod + ":" + menu, view -> wells(view, 126));
+        for (var menu : menus) NativeWindowPolish.install(mod, mod + ":" + menu, view -> wells(view, 126, 0));
     }
 
-    private static DesktopNativeLayout wells(DesktopNativeView view, int minimumWidth) {
+    private static DesktopNativeLayout wells(DesktopNativeView view, int minimumWidth, int extraTop) {
         // Include the cheese wheels between the wells and the tool/soil guide
         // artwork. Reserve header room for window controls on narrow jars.
         var source = DesktopNativeView.union(view.slots().stream()
                 .filter(slot -> !slot.player() && slot.active()).map(DesktopNativeView.Slot::bounds).toList());
         if (source.isEmpty()) return NativeWindowPolish.machine(view);
-        var area = source.get();
+        var slots = source.get();
+        var area = extraTop == 0 ? slots : new DesktopWindowBounds(slots.x(), slots.y() - extraTop,
+                slots.width(), slots.height() + extraTop);
         int width = Math.max(minimumWidth, area.width());
         return DesktopNativeLayout.builder().canvas(width, area.height())
                 .keep("machine", area, (width - area.width()) / 2, 0).build();

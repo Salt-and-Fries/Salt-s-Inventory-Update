@@ -30,7 +30,9 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -9799,6 +9801,11 @@ public final class InWorldGameplayHarness {
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
+            if (SCENARIO.equals("hosted")) {
+                var entries = System.getenv("SIU_QA_STATIONS");
+                if (entries.contains("host-cheese=")) herbsGuide();
+                if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) undergardenHud();
+            }
             return;
         }
         if (SCENARIO.equals("logistics")) {
@@ -25575,6 +25582,62 @@ public final class InWorldGameplayHarness {
         if (fixture != null) workstationProduct(fixture);
     }
 
+    private static void herbsGuide() {
+        var book = (net.minecraft.world.item.Item) registryValue("ITEM", HerbsGuide.ITEM);
+        add("host-guide-prepare", () -> {
+            closeWindows();
+            server(() -> {
+                HerbsGuide.seed(player(), book);
+                return null;
+            });
+        }, () -> taskDone() && nativeScreen() == null && HerbsGuide.retained(mc.player, book), () -> {}, 8);
+        for (var step : HerbsGuide.values()) {
+            add(step.label, () -> {
+                if (step == HerbsGuide.COVER) {
+                    mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                } else {
+                    var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                    var point = step.target(screen);
+                    mouseOn(screen, "mouseClicked", point[0], point[1], left(), 0, 0);
+                    mouseOn(screen, "mouseReleased", point[0], point[1], left(), 0, 0);
+                }
+            }, () -> step.visible(nativeScreen()), () -> {
+                check(step.label + "-reader", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                        && HerbsGuide.retained(mc.player, book));
+                if (step != HerbsGuide.REVISIT && step != HerbsGuide.CLEAR) capture(step.label);
+            }, 8);
+        }
+        add("host-guide-close", () -> {
+            ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose();
+            server(() -> HerbsGuide.retained(player(), book));
+        }, () -> nativeScreen() == null && taskDone() && HerbsGuide.retained(mc.player, book),
+            () -> check("host-guide-retained", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void undergardenHud() {
+        add("host-effects-apply", () -> {
+            closeWindows();
+            server(() -> {
+                UndergardenHud.configure(player(), InWorldGameplayHarness::command, true);
+                return null;
+            });
+        }, () -> nativeScreen() == null && taskDone() && UndergardenHud.matches(mc.player, true),
+            () -> capture("host-effects-hud"), 12);
+        add("host-effects-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+            () -> windowKind("CHARACTER") != null, () -> {
+                check("host-effects-equipped", sessions().isEmpty() && UndergardenHud.matches(mc.player, true));
+                capture("host-effects-inventory");
+            }, 10);
+        add("host-effects-clear", () -> {
+            closeWindows();
+            server(() -> {
+                UndergardenHud.configure(player(), InWorldGameplayHarness::command, false);
+                return UndergardenHud.matches(player(), false);
+            });
+        }, () -> nativeScreen() == null && taskDone() && UndergardenHud.matches(mc.player, false),
+            () -> check("host-effects-cleared", Boolean.TRUE.equals(task.join())), 8);
+    }
+
     private static void workstationProduct(HostFixture fixture) {
         String name = fixture.label;
         java.util.function.Function<String, net.minecraft.world.item.Item> items =
@@ -25583,6 +25646,13 @@ public final class InWorldGameplayHarness {
             fixture.seed(player(), items, InWorldGameplayHarness::command);
             return null;
         }), () -> taskDone() && fixture.ready(mc.player, items), () -> {}, 7);
+        if (fixture == HostFixture.BREWER) add("host-cold-hover", () -> {
+            var point = slotPoint(0, HostFixture.STAND_SLOT, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {
+            check("host-cold-description", fixture.tooltip(mc, VersionInfo.MINECRAFT_VERSION));
+            capture("host-cold-tooltip");
+        }, 9);
         for (int i = 0; i < fixture.inputs.size(); i++) {
             var input = fixture.inputs.get(i);
             int source = 12 + i;

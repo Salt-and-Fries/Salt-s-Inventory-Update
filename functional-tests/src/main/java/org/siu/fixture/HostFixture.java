@@ -50,7 +50,10 @@ public enum HostFixture {
             if (this == INFUSER && i == 0) stack.setDamageValue(7);
             player.getInventory().setItem(12 + i, stack);
         }
-        if (this == BREWER) command.accept("item replace entity @a inventory.3 with minecraft:potion[minecraft:potion_contents={potion:'minecraft:water'}]");
+        if (this == BREWER) {
+            player.getInventory().setItem(STAND_SLOT, new ItemStack(items.apply(STAND)));
+            command.accept("item replace entity @a inventory.3 with minecraft:potion[minecraft:potion_contents={potion:'minecraft:water'}]");
+        }
         player.inventoryMenu.broadcastChanges();
     }
 
@@ -59,7 +62,22 @@ public enum HostFixture {
             var stack = player.getInventory().getItem(12 + i);
             if (!stack.is(items.apply(inputs.get(i).id())) || stack.getCount() != 1) return false;
         }
+        if (this == BREWER) return player.getInventory().getItem(STAND_SLOT).is(items.apply(STAND));
         return this != INFUSER || player.getInventory().getItem(12).getDamageValue() == 7;
+    }
+
+    public static final int STAND_SLOT = 15;
+    private static final String STAND = "auroral:cold_brewing_stand";
+
+    public boolean tooltip(net.minecraft.client.Minecraft mc, String version) {
+        var stack = mc.player.getInventory().getItem(STAND_SLOT);
+        var lines = net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, stack);
+        if (lines.isEmpty() || !lines.get(0).getString().equals(stack.getHoverName().getString())) return false;
+        // The 1.0.4 release predates the translated TooltipEventHandler.
+        if (version.equals("1.21.11")) return true;
+        String key = "tooltip.auroral.cold_brewing_stand.no_nether";
+        String detail = net.minecraft.network.chat.Component.translatable(key).getString();
+        return !key.equals(detail) && lines.stream().filter(line -> line.getString().equals(detail)).count() == 1;
     }
 
     public boolean timed() { return this == BREWER || this == INFUSER; }
@@ -103,6 +121,7 @@ public enum HostFixture {
 
     public boolean claimed(Player player, AbstractContainerMenu menu, Function<String, Item> items, int count) {
         if (count <= 0 || player.getInventory().countItem(items.apply(result)) != count) return false;
+        if (this == BREWER && player.getInventory().countItem(items.apply(STAND)) != 1) return false;
         for (int i = 0; i < menu.slots.size() - 36; i++) {
             var stack = menu.getSlot(i).getItem();
             if ((this == POT || this == HOPPER) && i == 0) {

@@ -1120,6 +1120,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(label + "-action" for label in transfers)
             required.update(label + "-placed-server" for label in transfers)
             required.update(label + "-conserved-server" for label in transfers - {"host-loader"})
+            if "host-cold" in surfaces:
+                required.add("host-cold-description")
+            if "host-cheese" in surfaces:
+                frames.update(hosted.GUIDE_FRAMES)
+                required.update(name + "-reader" for name in hosted.GUIDE_FRAMES)
+                required.update({"host-guide-revisit-reader", "host-guide-unmark-reader", "host-guide-retained"})
+            if "host-infuser" in surfaces or mc == "1.20.1" and loader == "forge":
+                frames.update({"host-effects-hud", "host-effects-inventory"})
+                required.update({"host-effects-equipped", "host-effects-cleared"})
             if "host-infuser" in surfaces:
                 frames.add("infuser-book-open")
                 required.update({"infuser-book-open", "infuser-book-close"})

@@ -15,6 +15,7 @@ MORE_RED = {
                 "be6dcc9720240c5286e4c788359168d575a74d3212ceb5aa5d897c5cd650a78f"),
 }
 FRAMES = CHECKS = ()
+GUIDE_FRAMES = tuple("host-guide-" + step for step in ("cover", "contents", "intro", "bookmark", "back"))
 COMMON = {
     "cold": ("auroral:cold_brewing_stand", "auroral:cold_brewing_stand", "ColdBrewingStandScreen"),
     "collect": ("itemcollectors:advanced_collector", "itemcollectors:filter_collector_container", "WidgetContainerScreen"),
@@ -44,7 +45,9 @@ SLOTS = {
 
 
 def product_frames(label):
-    if label in ("host-cold", "host-infuser"):
+    if label == "host-cold":
+        return (label + "-tooltip", label + "-working", label + "-product")
+    if label == "host-infuser":
         return (label + "-working", label + "-product")
     if label in ("host-cheese", "host-pot", "host-hopper"):
         return (label + "-product",)

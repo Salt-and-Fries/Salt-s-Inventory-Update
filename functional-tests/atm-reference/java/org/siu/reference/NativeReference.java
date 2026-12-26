@@ -40,7 +40,9 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.UndergardenHud;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -338,6 +340,10 @@ final class NativeReference {
             if (name.equals("det-auto")) automaticTable(id, false);
         });
         if (mcjty) breakProjectors(false);
+        if (plan.scenario.equals("hosted")) {
+            if (loaded.containsKey("herbsandharvest")) herbsGuide();
+            if (loaded.containsKey("undergarden")) undergardenHud();
+        }
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
@@ -5771,6 +5777,48 @@ final class NativeReference {
                 12, () -> capture(label, source)));
     }
 
+    private void herbsGuide() {
+        var book = Client.item(HerbsGuide.ITEM);
+        steps.add(new Step("host-guide-prepare", () -> server(p -> HerbsGuide.seed(p, book)),
+                () -> HerbsGuide.retained(mc.player, book), 8, () -> {}));
+        for (var step : HerbsGuide.values()) {
+            steps.add(new Step(step.label, () -> {
+                if (step == HerbsGuide.COVER) {
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                } else {
+                    var screen = Client.screen(mc);
+                    var point = step.target(screen);
+                    Client.clickAbsolute(screen, point[0], point[1]);
+                }
+            }, () -> step.visible(Client.screen(mc)), 8, () -> {
+                require(HerbsGuide.retained(mc.player, book), "Reader consumed the guide");
+                if (step != HerbsGuide.REVISIT && step != HerbsGuide.CLEAR)
+                    captureStandalone(step.label, HerbsGuide.ITEM);
+            }));
+        }
+        steps.add(new Step("host-guide-close", () -> {
+            Client.screen(mc).onClose();
+            server(p -> require(HerbsGuide.retained(p, book), "Server lost the guide"));
+        }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
+    }
+
+    private void undergardenHud() {
+        var integrated = mc.getSingleplayerServer();
+        java.util.function.Consumer<String> command = text -> integrated.getCommands().performPrefixedCommand(
+                integrated.createCommandSourceStack().withSuppressedOutput(), text);
+        steps.add(new Step("host-effects-apply", () -> server(p -> UndergardenHud.configure(p, command, true)),
+                () -> Client.screen(mc) == null && UndergardenHud.matches(mc.player, true), 12, () -> {
+                    frames.put("host-effects-hud", new Frame("", "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("host-effects-hud");
+                }));
+        inventory("host-effects-inventory", 10);
+        steps.add(new Step("host-effects-clear", () -> server(p -> {
+            UndergardenHud.configure(p, command, false);
+            require(UndergardenHud.matches(p, false), "Server retained the equipment or effects");
+        }), () -> pending.isDone() && UndergardenHud.matches(mc.player, false), 8, () -> {}));
+    }
+
     private void workstationProduct(HostFixture fixture, String id) {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
@@ -5778,6 +5826,13 @@ final class NativeReference {
             fixture.seed(p, Client::item, command -> integrated.getCommands().performPrefixedCommand(
                     integrated.createCommandSourceStack().withSuppressedOutput(), command));
         }), () -> fixture.ready(mc.player, Client::item), 7, () -> {}));
+        if (fixture == HostFixture.BREWER) steps.add(new Step("host-cold-hover", () -> {
+            var slot = playerSource(HostFixture.STAND_SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(HostFixture.STAND_SLOT), 9, () -> {
+            require(fixture.tooltip(mc, plan.minecraft), "Missing cold brewing stand tooltip");
+            capture("host-cold-tooltip", id);
+        }));
         for (int i = 0; i < fixture.inputs.size(); i++) {
             var input = fixture.inputs.get(i);
             int source = 12 + i;
@@ -8665,6 +8720,9 @@ final class NativeReference {
         }
         if (entity instanceof Container container) {
             container.clearContent();
+            // These machines are loaded through their input slots after opening.
+            if (plan.scenario.equals("hosted") && plan.blocks.entrySet().stream()
+                    .anyMatch(entry -> id.equals(entry.getValue()) && HostFixture.route(entry.getKey()) != null)) return;
             if (id.startsWith("iceandfire:")) {
                 MythMachine.supply(id, container, Client::item);
             } else if (id.startsWith("ironfurnaces:")) {

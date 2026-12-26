@@ -963,6 +963,13 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Item Collectors route for {label}: {frame}")
     if plan["scenario"] == "hosted":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        if "herbsandharvest" in expected:
+            required.update(dict.fromkeys(client.hosted.GUIDE_FRAMES, "com.mamailes.herbsandharvest.book.HHGuideBookScreen"))
+        if "undergarden" in expected:
+            required["host-effects-hud"] = ""
+            required["host-effects-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            if report["frames"]["host-effects-hud"]["screen"]:
+                raise RuntimeError("Expected unobstructed Undergarden HUD")
         for label, (block, menu, screen) in client.hosted.routes(plan["minecraft"], platform).items():
             frame = report["frames"][label]
             if plan["minecraft"] in ("1.20.1", "1.21.1") and block.startswith("morered:"):
