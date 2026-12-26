@@ -96,11 +96,21 @@ final class FlowerCatalog {
 
     void update(Map<?, ?> entries, Object selected) throws ReflectiveOperationException {
         try (var binding = enter()) {
-            available.set(null, entries);
-            sort.invoke(null);
-            // Match the native handler's reset for a missing selection or one page.
-            var rows = (List<?>) sorted.get(null);
-            if (rows.size() <= 3 || !entries.containsKey(selected)) reset.setBoolean(null, true);
+            // Restoring the outer screen alone would leave this host with the new
+            // map and old rows if the publisher rejected an entry during sorting.
+            var before = new State();
+            before.capture();
+            boolean committed = false;
+            try {
+                available.set(null, entries);
+                sort.invoke(null);
+                // Match the native handler's reset for a missing selection or one page.
+                var rows = (List<?>) sorted.get(null);
+                if (rows.size() <= 3 || selected == null || !entries.containsKey(selected)) reset.setBoolean(null, true);
+                committed = true;
+            } finally {
+                if (!committed) before.install();
+            }
         }
     }
 }

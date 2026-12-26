@@ -20,6 +20,39 @@ class FlowerCatalogTest {
             sorts++;
             enchantmentsAvailableSortedList = enchantmentsAvailable.keySet().stream()
                     .filter(s -> s.contains(searchQuery)).sorted().toList();
+            if (enchantmentsAvailable.containsKey("bad")) {
+                resetScroll = true;
+                throw new IllegalArgumentException("invalid enchantment");
+            }
+        }
+    }
+
+    @Test void noSelectionResetsAnImmutableMultiPageCatalog() throws Exception {
+        var host = new FlowerCatalog(Screen.class);
+        host.update(Map.of("fire", 1, "ice", 2, "power", 3, "fortune", 2), null);
+        try (var rendering = host.enter()) {
+            assertEquals(4, Screen.enchantmentsAvailableSortedList.size());
+            assertTrue(Screen.resetScroll);
+        }
+    }
+
+    @Test void failedPacketRollsBackItsWindowAndPropagatesThePublisherFailure() throws Exception {
+        var host = new FlowerCatalog(Screen.class);
+        var original = Screen.enchantmentsAvailable;
+        var valid = Map.of("fire", 1, "ice", 2, "power", 3, "fortune", 2);
+        host.update(valid, "power");
+        List<?> rows;
+        try (var rendering = host.enter()) {
+            rows = Screen.enchantmentsAvailableSortedList;
+        }
+        var failure = assertThrows(java.lang.reflect.InvocationTargetException.class,
+                () -> host.update(Map.of("bad", 1), "bad"));
+        assertEquals("invalid enchantment", failure.getCause().getMessage());
+        assertSame(original, Screen.enchantmentsAvailable);
+        try (var rendering = host.enter()) {
+            assertSame(valid, Screen.enchantmentsAvailable);
+            assertSame(rows, Screen.enchantmentsAvailableSortedList);
+            assertFalse(Screen.resetScroll);
         }
     }
 

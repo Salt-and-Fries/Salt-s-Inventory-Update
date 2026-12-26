@@ -725,6 +725,44 @@ native-loader releases using only these APIs and the existing menu/session regis
 
 ## Native templates in Core 0.1.7
 
+### Shared publisher state
+
+Some publishers store screen state in static fields. If opening two menus
+would make one overwrite the other's query, sort order or list, implement
+`DesktopNativeTemplate.enterNativeScope(menu)`. Create a distinct state holder
+for each live menu. Core can call this hook before the native screen constructor
+and before desktop state exists. It also wraps initialization, resize, ticking,
+native drawing, input and removal on the client thread.
+
+Save the current values and install this window's state. Return a
+`DesktopNativeTemplate.NativeScope` whose `close()` saves changes back to the
+window and restores the previous values, even if the callback throws. Restore
+any partial changes yourself if entry fails. A nested call can enter another
+window and then return to the first. Return `null` if no binding is needed,
+which is the default. Never keep a scope open across a packet or asynchronous
+callback.
+
+[Crystalline Flower](../../compatibility/shared/src/main/java/com/salts_inventory_update/compat/bumblezone/FlowerCatalog.java)
+binds existing catalog references during native calls. A packet for the hosted
+menu enters its own short scope. An ordinary native screen still receives the
+publisher's original packet handler. Only changes to data, filtering or ordering
+require a new sorted list.
+
+### Action hints while carrying
+
+The desktop normally hides tooltips while the cursor holds a stack. If a
+publisher draws a separate list of mouse-button actions for inserting that
+stack, a template can override `isCarriedActionHint(component)`. Return true
+only for those action components. The default is false. This predicate runs
+during rendering and should be a pure type check.
+
+Core uses the publisher's captured tooltip only when every line qualifies
+and the topmost hovered window owns it. An item name or other ordinary tooltip
+line rejects the whole list. Pointer capture, distribution drags, window moves,
+resizing and modal overlays suppress hints. Empty-cursor tooltips continue
+through `appendTooltip`. The [Refined Storage template](../../compatibility/refined-storage/src/main/java/com/salts_inventory_update/compat/refined/RefinedClient.java)
+opts in only its publisher's mouse glyphs.
+
 ### Embedded built-in subviews and management policies
 
 The additive [built-in subview contracts](builtin-subviews.md) are available on

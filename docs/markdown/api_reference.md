@@ -1243,8 +1243,16 @@ public interface DesktopNativeSlotGeometry {
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTemplate.java).
 
 ```java
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jspecify.annotations.Nullable;
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
+    @FunctionalInterface
+    interface NativeScope extends AutoCloseable {
+        @Override void close();
+    }
+    default @Nullable NativeScope enterNativeScope(T menu);
+    default boolean isCarriedActionHint(ClientTooltipComponent component);
     default boolean supportsGhostIngredients();
     default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
     default void renderNativeUnderlay(DesktopRenderContext<T,S> context);
