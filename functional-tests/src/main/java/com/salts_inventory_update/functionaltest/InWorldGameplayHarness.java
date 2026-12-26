@@ -4140,7 +4140,7 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
+                    } else if (!label.startsWith("host-") && !blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
                             && !blockId.startsWith("stellaris:") && !blockId.equals(DisenchantProbe.TABLE)
                             && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                 }
@@ -4616,6 +4616,7 @@ public final class InWorldGameplayHarness {
                         && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 capture(label + "-player");
             }, 7);
+            workstation(label);
         }
         if (label.startsWith("pipe-md-")) {
             // Opening the player inventory with containers is off by default.
@@ -24269,6 +24270,87 @@ public final class InWorldGameplayHarness {
 
     private static Object solderPanel() {
         return field(field(field(activeWindow, "apiState"), "screen"), "scrollPanel");
+    }
+
+    private static void workstation(String label) {
+        switch (label) {
+            case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
+            case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
+            case "host-cheese" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
+                    registryValue("ITEM", "herbsandharvest:raw_cheddar"));
+            case "host-jar" -> transferMaterial(label, 0, Items.WHEAT);
+            case "host-spice" -> transferMaterial(label, 0, Items.SUGAR);
+            case "host-filter" -> transferMaterial(label, 0, Items.REDSTONE);
+            case "host-multi" -> transferMaterial(label, 26, Items.REDSTONE);
+            case "host-loader" -> transferMaterial(label, 0, Items.REDSTONE);
+            case "host-mill" -> transferMaterial(label, 0, Items.STICK);
+            case "host-infuser" -> {
+                for (boolean open : new boolean[]{true, false}) {
+                    String action = open ? "infuser-book-open" : "infuser-book-close";
+                    add(action, () -> {
+                        var rect = call(screen(), "recipeBookButtonRect", activeWindow);
+                        clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
+                    }, () -> (call(screen(), "visibleRecipeBook", activeWindow) != null) == open,
+                            () -> { if (open) capture(action); }, 6);
+                }
+                transferMaterial(label, 1, (net.minecraft.world.item.Item)
+                        registryValue("ITEM", "undergarden:utherium_crystal"));
+            }
+        }
+    }
+
+    private static void transferMaterial(String label, int slot, net.minecraft.world.item.Item item) {
+        boolean eject = label.equals("host-loader");
+        boolean reject = label.equals("host-mill");
+        var source = 20;
+        var destination = new java.util.concurrent.atomic.AtomicReference<BlockPos>();
+        add(label + "-supply", () -> server(() -> {
+            if (eject) {
+                var level = serverLevel();
+                var state = level.getBlockState(origin);
+                var outlet = origin.relative(state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING));
+                level.setBlockAndUpdate(outlet, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+                destination.set(outlet);
+            }
+            player().getInventory().setItem(source, new ItemStack(item));
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(source).is(item), () -> {}, 6);
+        add(label + "-pickup", () -> pickPlayer(source), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-place", () -> clickSlot(slot, left()), () -> carried() == (reject ? 1 : 0)
+                && !DesktopContainerClient.hasPendingSlotMutations()
+                && (reject || eject || currentSession().menu().getSlot(slot).getItem().is(item)),
+                () -> capture(label + "-action"), 6);
+        add(label + "-placed", () -> server(() -> {
+            var stored = serverMenu().getSlot(slot).getItem();
+            var cursor = player().inventoryMenu.getCarried();
+            if (!player().getInventory().getItem(source).isEmpty()) return false;
+            if (reject) return stored.isEmpty() && cursor.is(item) && cursor.getCount() == 1;
+            if (eject) {
+                var barrel = (Container) serverLevel().getBlockEntity(destination.get());
+                return cursor.isEmpty() && stored.isEmpty() && barrel.countItem(item) == 1;
+            }
+            return cursor.isEmpty() && stored.is(item) && stored.getCount() == 1;
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-placed-server", Boolean.TRUE.equals(task.join())), 6);
+        if (eject) {
+            add(label + "-outlet", () -> server(() -> {
+                ((Container) serverLevel().getBlockEntity(destination.get())).clearContent();
+                serverLevel().removeBlock(destination.get(), false);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            return;
+        }
+        if (!reject) add(label + "-take", () -> clickSlot(slot, left()),
+                () -> carried() == 1 && !currentSession().menu().getSlot(slot).hasItem()
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-return", () -> pickPlayer(source),
+                () -> carried() == 0 && mc.player.getInventory().getItem(source).is(item)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-conserved", () -> server(() -> {
+            var stack = player().getInventory().getItem(source);
+            return stack.is(item) && stack.getCount() == 1 && serverMenu().getSlot(slot).getItem().isEmpty()
+                    && player().inventoryMenu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void solderingRecipe() {

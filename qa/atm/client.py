@@ -1079,6 +1079,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             surfaces = hosted.routes(mc)
             frames.update(surfaces)
             frames.update(label + "-player" for label in surfaces)
+            transfers = set(surfaces) - {"host-solder", "host-collect"}
+            frames.update(label + "-action" for label in transfers)
+            required.update(label + "-placed-server" for label in transfers)
+            required.update(label + "-conserved-server" for label in transfers - {"host-loader"})
+            if "host-infuser" in surfaces:
+                frames.add("infuser-book-open")
+                required.update({"infuser-book-open", "infuser-book-close"})
             frames.update({"solder-result", "solder-scrolled"})
             required.update({"solder-wheel", "solder-top"})
             if mc in ("1.21.11", "26.1.2"):

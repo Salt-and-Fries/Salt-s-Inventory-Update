@@ -10,6 +10,8 @@ final class WorkstationWindows {
 
     static void install() {
         NativeWindowPolish.install("auroral", "auroral:cold_brewing_stand", view -> wells(view, 162));
+        NativeWindowPolish.install("undergarden", "undergarden:infuser", view -> DesktopNativeLayout.builder()
+                .keep("machine", new DesktopWindowBounds(5, 16, 166, 57), 0, 0).build());
         NativeWindowPolish.install("trainingdummy", "trainingdummy:dummy", WorkstationWindows::dummy);
         cells("botanypots", "basic_pot_menu", "hopper_pot_menu");
         cells("herbsandharvest", "cheese_shelf_menu", "jar_menu", "spice_jar_menu");
