@@ -1325,7 +1325,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for provider in {"accessories", "curios"}.intersection(expected):
                 label = "wearables-persistent-" + provider
                 frames.add(label)
-                required.update({label + "-retained", label + "-same-session"})
+                required.update({label + "-retained", label + "-same-session", label + "-dock-clear"})
             if loader == "fabric" and mc == "1.20.1":
                 required.add("wearables-renderer")
             if "curios" in expected:
@@ -1336,6 +1336,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(wearables.ACCESSORY_CHECKS)
                 if "curios" in expected:
                     frames.update(wearables.PAIRED)
+                    required.update({"wearables-position-moved", "wearables-position-kept"})
                     required.update(label + "-single" for label in wearables.PAIRED)
         if scenario == "inherited":
             if "everythingcopper" in expected:
@@ -1702,7 +1703,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "atm10" or "accessories" in expected:
             panels.update({"tabs-accessories", "tabs-back"})
         frames.update(panels | {"pack-character", "pack-jei", "pack-jei-filter"})
-        required.update(label + suffix for label in panels for suffix in ("-joined", "-clearance"))
+        required.update(label + suffix for label in panels
+                        for suffix in ("-joined", "-clearance", "-dock-clear", "-inventory-clearance"))
         required.update({"pack-jei-provider", "pack-jei-default-tab", "pack-jei-filter", "pack-jei-restore",
                          "tabs-type-g", "tabs-type-h", "tabs-input-isolated",
                          "tabs-button-close", "tabs-independent", "tabs-hide-only", "tabs-show-only"})

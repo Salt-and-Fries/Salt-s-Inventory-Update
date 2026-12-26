@@ -7776,6 +7776,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             catch (RuntimeException failure) {
                 DesktopDebug.warn("Attached layout failed: {}", failure.toString()); continue;
             }
+            boolean firstDock = child.apiAttachment == null;
             child.apiAttachment = dock;
             if (dock == null) continue;
             InventoryWindow owner = this.attachmentOwner(child);
@@ -7785,6 +7786,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             this.fitAttachedWindow(owner, child);
             this.commitApiSurface(child);
+            // The child's actual footprint is unknown until it joins its owner.
+            if (firstDock && !child.persistentHidden && !child.companionHidden) {
+                this.fitInventoryAfterGrowth(child, null);
+            }
         }
     }
 
@@ -8562,7 +8567,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     // A page replacement and a live drawer expansion can both cover a
     // previously clear inventory. Only the replacement is still outside the z-order.
-    private void fitInventoryAfterGrowth(InventoryWindow container, DesktopWindowBounds before) {
+    private void fitInventoryAfterGrowth(InventoryWindow container, @Nullable DesktopWindowBounds before) {
         var inventory = this.windowForStateKey("local:inventory");
         if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed
                 && com.salts_inventory_update.layout.InventoryPlacement.grewOver(

@@ -13,6 +13,28 @@ class InventoryPlacementTest {
     private static final DesktopWindowBounds PLAYER = new DesktopWindowBounds(231, 182, 178, 86);
     private static final DesktopWindowBounds GRID = new DesktopWindowBounds(210, 8, 218, 323);
 
+    @Test void newlyDockedPanelCanUseTheFreeColumnBesideCharacterAtScaleThree() {
+        var player = new DesktopWindowBounds(124, 107, 178, 86);
+        var equipment = new DesktopWindowBounds(8, 78, 176, 85);
+        var character = new DesktopWindowBounds(8, 167, 176, 125);
+        assertTrue(InventoryPlacement.grewOver(null, equipment, player));
+        var fitted = InventoryPlacement.fit(player, 427, 300, 8, 8, List.of(equipment, character),
+                DesktopHudLayout.standard(427, 300, 4).slots());
+        assertEquals(new DesktopWindowBounds(192, 107, 178, 86), fitted);
+        assertFalse(InventoryPlacement.grewOver(null, equipment, fitted));
+        assertFalse(InventoryPlacement.grewOver(equipment, equipment, player));
+    }
+
+    @Test void equipmentPlacementReservesTheRecipeBrowserRail() {
+        var player = new DesktopWindowBounds(120, 126, 178, 86);
+        var equipment = new DesktopWindowBounds(8, 70, 176, 162);
+        var character = new DesktopWindowBounds(8, 236, 176, 104);
+        var browser = new DesktopWindowBounds(344, 0, 236, 219);
+        var fitted = InventoryPlacement.fit(player, 588, 400, 8, 8,
+                List.of(character, equipment, browser), List.of());
+        assertEquals(new DesktopWindowBounds(192, 227, 178, 86), fitted);
+    }
+
     @Test void onlyNewOverlapFromAGrowingChildPageTriggersAnotherFit() {
         var module = new DesktopWindowBounds(211, 60, 214, 122);
         var tallerFilter = new DesktopWindowBounds(211, 60, 198, 170);

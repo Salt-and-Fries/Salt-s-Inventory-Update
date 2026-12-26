@@ -585,6 +585,23 @@ public final class InWorldGameplayHarness {
                 change("wearables-curios", true);
                 change("wearables-accessories", false);
                 add("wearables-return-spare", () -> accessoryPlayerClick(20, left()), () -> settled(0), () -> {}, 6);
+                // An explicit placement overrides automatic collision avoidance, even on a new dock.
+                int[] placed = new int[2];
+                add("wearables-position", () -> {
+                    var inventory = DesktopClientApi.currentWorkspace().orElseThrow().windows().stream()
+                        .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                        .findFirst().orElseThrow().handle();
+                    if (inventory.state().locked()) inventory.request(DesktopWindowAction.UNLOCK);
+                    var owner = accessoryCharacter().state();
+                    placed[0] = owner.x() + owner.width() - 10;
+                    placed[1] = number(activeWindow, "y") + 8;
+                    check("wearables-position-moved", inventory.moveTo(placed[0], placed[1]));
+                }, () -> true, () -> {}, 4);
+                add("wearables-switch-dock", () -> button(true), () -> single("CuriosDesktopMenu"), () -> {
+                    activate();
+                    check("wearables-position-kept", joined() && number(windowKind("INVENTORY"), "x") == placed[0]
+                        && number(windowKind("INVENTORY"), "y") == placed[1]);
+                }, 8);
             }
             add("wearables-close-owner", () -> accessoryCharacter().close(), () -> sessions().isEmpty(),
                 () -> check("wearables-owner-close", windowKind("CHARACTER") == null), 6);
@@ -692,6 +709,14 @@ public final class InWorldGameplayHarness {
 
     private static String pendingEquipmentKey;
 
+    private static void equipmentClearance(String label, Object panel) {
+        var inventory = (DesktopWindowBounds)call(screen(), "recipePlacementBounds", windowKind("INVENTORY"));
+        var dock = (DesktopWindowBounds)call(screen(), "recipePlacementBounds", panel);
+        boolean clear = inventory.x() + inventory.width() <= dock.x() || dock.x() + dock.width() <= inventory.x()
+                || inventory.y() + inventory.height() <= dock.y() || dock.y() + dock.height() <= inventory.y();
+        record(label + "-dock-clear", clear ? "PASS" : "FAIL", "inventory=" + inventory + ", panel=" + dock);
+    }
+
     private static void retainedEquipment(String provider, String key, String menu) {
         String label = "wearables-persistent-" + provider;
         Runnable shortcut = () -> pendingEquipmentKey = key;
@@ -709,6 +734,7 @@ public final class InWorldGameplayHarness {
             () -> {
                 check(label + "-same-session", sessions().size() == 1 && sessions().get(0).sessionId() == session[0]
                     && windowKind("JEI") == null && windowKind("CHARACTER") != null && accessoryCharacter().state().visible());
+                equipmentClearance(label, windowSession(session[0]));
                 capture(label);
             }, 10);
         add(label + "-cleanup", () -> {
@@ -10783,6 +10809,8 @@ public final class InWorldGameplayHarness {
                     && "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
                             .access().filterText()));
             browserClearance(label, activeWindow);
+            browserClearance(label + "-inventory", windowKind("INVENTORY"));
+            equipmentClearance(label, activeWindow);
             capture(label);
         }, 12);
     }

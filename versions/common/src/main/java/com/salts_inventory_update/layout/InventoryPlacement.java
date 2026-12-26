@@ -11,9 +11,11 @@ import java.util.List;
 public final class InventoryPlacement {
     private InventoryPlacement() {}
 
-    /** A replacement may add rows or tabs to a window that already fit.
+    /** A new attachment has no previous footprint until it docks.
+     * A replacement may add rows or tabs to a window that already fit.
      * Existing overlaps and page switches that only move a window are intentional. */
     public static boolean grewOver(DesktopWindowBounds previous, DesktopWindowBounds next, DesktopWindowBounds inventory) {
+        if (previous == null) return intersects(next, inventory);
         return (next.height() > previous.height() || next.width() > previous.width())
                 && !intersects(previous, inventory) && intersects(next, inventory);
     }
