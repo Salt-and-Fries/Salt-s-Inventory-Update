@@ -15,6 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
 abstract class ClassicGame {
+    static void resize(Minecraft mc) { mc.resizeDisplay(); }
     static Screen screen(Minecraft mc) { return mc.screen; }
     static void screen(Minecraft mc, Screen screen) { mc.setScreen(screen); }
     static boolean overlay(Minecraft mc) { return mc.getOverlay() != null; }

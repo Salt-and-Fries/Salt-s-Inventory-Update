@@ -1518,7 +1518,6 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
         if scenario in ("corelib", "magnets", "coils"):
             for panel in (("magnet-basic",) if scenario == "coils" else ("magnet-held", "magnet-advanced")):
-                frames.add(panel + "-scale-3")
                 required.update(panel + "-scale-" + scale + "-visible" for scale in ("2", "3"))
         if scenario == "disenchant":
             if mc.startswith("1."):
@@ -1833,7 +1832,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fts.FRAMES)
         required.update(fts.CHECKS)
         magnets.check_pack(loaded)
-        frames.update(magnets.PACK_FRAMES | {"magnet-advanced-scale-3"})
+        frames.update(magnets.PACK_FRAMES)
         required.update(magnets.PACK_CHECKS | {"magnet-advanced-scale-2-visible", "magnet-advanced-scale-3-visible",
                                               "magnet-advanced-slot-count", "magnet-advanced-layout"})
         menus.update({"villager-auto_trader", "evil-blood_infuser", magnets.PACK_COIL})
@@ -1882,6 +1881,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"pack-creative", "creative-tab-search", "pack-creative-filter"})
         required.update({"pack-creative-clear-tabs", "pack-creative-bottom-hit"})
         if scenario == "atm11":
+            if loaded.get("irons_artifice") != "26.1.2-1.2.0":
+                raise RuntimeError("Unexpected Artifice release")
+            frames.update(artifice.FRAMES | {"artifice-chest", "artifice-stored"})
+            required.update(artifice.CHECKS | {"artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"})
             required.update({"pack-theurgy-list_filter", "pack-theurgy-attribute_filter", "pack-theurgy-the_hermetica"})
         required.update({"creative-tab-search-matches-hit", "pack-creative-manual-focus", "pack-creative-result",
                          "pack-creative-right-click", "pack-mode-survival"})

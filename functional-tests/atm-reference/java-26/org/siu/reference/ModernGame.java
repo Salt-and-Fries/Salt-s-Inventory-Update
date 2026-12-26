@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import org.siu.fixture.ForbiddenFixture;
 
 abstract class ModernGame {
+    static void resize(Minecraft mc) { mc.resizeGui(); }
     static ServerLevel level(ServerPlayer player) { return player.level(); }
     static Block block(String id) { return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); }
     static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }

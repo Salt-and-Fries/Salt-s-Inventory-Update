@@ -3062,7 +3062,21 @@ final class NativeReference {
                     () -> panel.confirmed(mc.level, origin, mc.player, restore), 6, () -> {
                 if (!restore) capture(action, id);
             }));
-            if (filtered && !restore) magnetFilter(label, id, held, panel);
+            if (filtered) {
+                if (!restore) magnetFilter(label, id, held, panel);
+                int scale = restore ? 2 : 3;
+                String frame = label + "-scale-" + scale;
+                steps.add(new Step(frame, () -> {
+                    mc.options.guiScale().set(scale);
+                    Client.resize(mc);
+                }, () -> mc.getWindow().getGuiScale() == scale && Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu, 8, () -> {
+                    require(panel.confirmed(mc.level, origin, mc.player, restore)
+                            && !mc.player.containerMenu.getSlot(0).hasItem() && mc.player.containerMenu.getCarried().isEmpty()
+                            && mc.player.getInventory().getItem(9).getCount() == 13, "Lost magnet settings on resize");
+                    if (!restore) capture(frame, id);
+                }));
+            }
         }
     }
 
@@ -4115,7 +4129,7 @@ final class NativeReference {
             if (id.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
             if (plan.scenario.equals("ars"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArsFixture.insert(id))));
-            if (plan.scenario.equals("artifice")) {
+            if (id.startsWith("irons_artifice:")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArtificeFixture.INSERT)));
                 if (name.equals("artifice-musket"))
                     ArtificeFixture.bullets(p, Client.item(ArtificeFixture.BOX), Client.item(ArtificeFixture.AMMO));
@@ -4164,7 +4178,7 @@ final class NativeReference {
             else if (ForceCraftFixture.ROD.equals(id)) ForceCraftFixture.openTool();
             else if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
             else if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
-            else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
+            else if (id.startsWith("irons_artifice:")) ArtificeFixture.open();
             else if (plan.scenario.equals("ars")) ArsFixture.open(mc, id);
             else if (id.equals("fluxnetworks:flux_configurator"))
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin.below()));
@@ -4248,7 +4262,7 @@ final class NativeReference {
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
         var chemical = RouterFixture.Chemical.forItem(id);
         if (chemical != null) chemicalModule(id, chemical);
-        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice")
+        if (plan.scenario.equals("bhearts") || id.startsWith("irons_artifice:")
                 || plan.scenario.equals("magica") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT

@@ -11555,9 +11555,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("artifice")) {
-            for (String item : List.of("flintlock", "musket"))
-                addItemIntegration("artifice-" + item, "irons_artifice:" + item);
-            addContainer("artifice-chest", "minecraft:chest", 0);
+            addArtifice();
             return;
         }
         if (SCENARIO.equals("bhearts")) {
@@ -11991,6 +11989,7 @@ public final class InWorldGameplayHarness {
         addPackMachines();
         if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
         SmartFilterProbe.run();
+        if (SCENARIO.equals("atm11")) addArtifice();
     }
 
     private static void equipmentBrowser(boolean paired) {
@@ -12064,6 +12063,12 @@ public final class InWorldGameplayHarness {
             equipmentClearance(label, activeWindow);
             capture(label);
         }, 12);
+    }
+
+    private static void addArtifice() {
+        for (String item : List.of("flintlock", "musket"))
+            addItemIntegration("artifice-" + item, "irons_artifice:" + item);
+        addContainer("artifice-chest", "minecraft:chest", 0);
     }
 
     private static void addPackMachines() {
@@ -30945,7 +30950,7 @@ public final class InWorldGameplayHarness {
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
         boolean infinity = SCENARIO.equals("infinity");
         boolean hearts = SCENARIO.equals("bhearts");
-        boolean artifice = SCENARIO.equals("artifice");
+        boolean artifice = itemId.startsWith("irons_artifice:");
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;

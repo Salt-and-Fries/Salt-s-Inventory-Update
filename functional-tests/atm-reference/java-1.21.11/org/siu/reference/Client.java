@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /** 1.21.11 has the newer input events and the earlier NeoForge container coordinates. */
 final class Client {
+    static void resize(Minecraft mc) { mc.resizeDisplay(); }
     static Screen screen(Minecraft mc) { return mc.screen; }
     static void screen(Minecraft mc, Screen screen) { mc.setScreen(screen); }
     static boolean overlay(Minecraft mc) { return mc.getOverlay() != null; }

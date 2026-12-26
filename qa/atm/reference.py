@@ -1382,7 +1382,9 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (client.ars.LECTERN, client.ars.LECTERN, 46):
                 raise RuntimeError("Incorrect terminal storage frame " + label)
             required[label] = client.ars.SCREENS["ars-lectern"][0]
-    if plan["scenario"] == "artifice":
+    if plan["scenario"] in ("artifice", "atm11"):
+        if plan["scenario"] == "atm11" and mods.get("irons_artifice") != "26.1.2-1.2.0":
+            raise RuntimeError("Unexpected Artifice release")
         item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
         required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
     if plan["scenario"] == "bhearts":
@@ -1988,9 +1990,10 @@ def verify(plan, expected, output):
         # Relics 0.8 WindowMixin uses calculateScale(0) for its description only.
         # At 1280×900 that is 3. Relics 0.12 rounds an odd auto-scale down to 2.
         # TBScreen asks for scale 16, clamped to 3 here, and restores 2 on close.
-        # Only the three native pages should use this scale, never the return frame.
+        # Filtered magnets explicitly switch to 3, then restore 2 before closing.
         auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1")
-                       or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES))
+                       or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES)
+                       or (label.startswith("magnet-") and label.endswith("-scale-3")))
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if prefix == client.crashui.SCREENS["cu-player"] and (frame["menu"] or frame["slots"] != 82):
@@ -2350,6 +2353,7 @@ def verify(plan, expected, output):
         if plan["scenario"] in ("magnets", "coils", "corelib", "atm10", "atm11") and label.startswith("magnet-"):
             fixture = client.coils if plan["scenario"] == "coils" else client.magnets
             key = label.removesuffix("-changed").removesuffix("-filter").removesuffix("-reopened").removesuffix("-axis")
+            key = key.removesuffix("-scale-3")
             expected_item_menu = fixture.MENUS[key]
             if plan["scenario"] in ("atm10", "atm11") and frame["slots"] != 45:
                 raise RuntimeError(f"Wrong advanced coil slot count for {label}")
@@ -2713,7 +2717,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      dank.ITEMS if scenario == "dank" else
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
-                     client.artifice.ITEMS if scenario == "artifice" else
+                     client.artifice.ITEMS if scenario in ("artifice", "atm11") else
                      client.magica.items(mc) if scenario == "magica" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
