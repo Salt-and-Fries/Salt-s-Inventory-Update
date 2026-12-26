@@ -1621,7 +1621,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("fa-select")
                 required.update(("fa-select-server", "fa-deselect-server"))
         required.update(fixture.CHECKS)
-        if scenario == "rftools" and loader == "neoforge" and mc in rftools.IN_PACK:
+        if scenario == "rftools" and loader != "fabric" and mc in rftools.GRID_JEI:
             for grid in rftools.GRIDS:
                 frames.update((grid + "-jei", grid + "-jei-preview"))
                 required.update(grid + "-jei-" + check for check in ("target", "server", "stale"))

@@ -4552,6 +4552,7 @@ final class NativeReference {
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
+        if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
         if (id.equals("rechiseled:chisel")) {
             chiselKey(id, false);
@@ -8675,6 +8676,7 @@ final class NativeReference {
                                 p.containerMenu.getCarried().getCount()), step.label)), () -> true, 5, () -> {}));
             }
         }
+        if (name.equals("rf-modular_storage") || name.equals("rf-storage_scanner")) rfTransfer(name, id);
         if (name.equals("rf-controller")) {
             for (var step : org.siu.fixture.XNetChannel.values()) {
                 steps.add(new Step(step.frame, () -> {
@@ -9785,6 +9787,22 @@ final class NativeReference {
                         && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
     }
 
+    private void rfTransfer(String owner, String id) {
+        if (!loaded.containsKey("jei")) return;
+        String name = owner + "-jei";
+        steps.add(new Step(name + "-open", () -> NativeJei.show(new ItemStack(Items.IRON_BLOCK)),
+                () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+        steps.add(new Step(name, () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)), 8,
+                () -> captureMenuDialog(name, id)));
+        steps.add(new Step(name + "-preview", () -> NativeJei.click(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && RfStorage.ironPattern(view.getMenu()), 12, () -> capture(name + "-preview", id)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(RfStorage.ironPattern(p.containerMenu)
+                && p.getInventory().countItem(Items.IRON_INGOT) == 0 && p.getInventory().countItem(Items.IRON_BLOCK) == 0
+                && p.containerMenu.getCarried().isEmpty(), "Invalid RFTools Storage pattern in " + owner)),
+                () -> true, 5, () -> {}));
+    }
+
     private void energyTransfer(String machine, String id) {
         int patterns = EnergizedFixture.Crafter.patterns(machine);
         if (patterns > 1) energySelect(machine, 1);
@@ -10739,6 +10757,15 @@ final class NativeReference {
     private void platform(ServerPlayer player) {
         var level = Client.level(player);
         if (plan.scenario.equals("reactors")) ReactorFixture.elevate(player, level);
+        if (plan.scenario.equals("rftools") && plan.minecraft.startsWith("26.") && loaded.containsKey("neoforge")) {
+            // The original NeoForge projectors can lose chunk updates on
+            // placement. Exercise each tier in its own naturally tracked
+            // column, still requiring every later placement and removal.
+            var start = player.blockPosition();
+            int cornerX = Math.floorDiv(start.getX() + 8, 16) * 16;
+            int cornerZ = Math.floorDiv(start.getZ() + 8, 16) * 16;
+            player.teleportTo(cornerX - 0.5, start.getY(), cornerZ + 0.5);
+        }
         // The station's original two barrels flank it to the west and east.
         origin = plan.scenario.equals("stations") ? player.blockPosition().south(2) : player.blockPosition().east(2);
         for (int x = -1; x < 9; x++) for (int z = -2; z < 3; z++) {

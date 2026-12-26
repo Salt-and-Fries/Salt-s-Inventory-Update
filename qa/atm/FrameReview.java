@@ -59,7 +59,8 @@ class FrameReview {
             if (scriptEditor(label)) observation = compareScript(a, b);
             if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
-            if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-"))
+            if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
+                    || label.equals("rf-modular_storage-jei-preview"))
                 observation = compareModularStorage(a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
