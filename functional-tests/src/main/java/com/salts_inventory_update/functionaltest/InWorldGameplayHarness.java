@@ -23433,6 +23433,16 @@ public final class InWorldGameplayHarness {
             add("attributes-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
             add("attributes-character-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                 () -> windowKind("CHARACTER") != null, () -> {
+                    var strength = mc.player.getActiveEffects().stream().filter(effect ->
+                        effect.getDescriptionId().equals("effect.minecraft.strength")).findFirst().orElseThrow();
+                    var title = net.minecraft.network.chat.Component.translatable(strength.getDescriptionId());
+                    var longTitle = title.copy().append(" extended localized effect name");
+                    var level = net.minecraft.network.chat.Component.translatable("enchantment.level.2").getString();
+                    var shortLabel = com.salts_inventory_update.platform.InventoryEffects.name(mc.font, title, strength.getAmplifier(), 84);
+                    var longLabel = com.salts_inventory_update.platform.InventoryEffects.name(mc.font, longTitle, strength.getAmplifier(), 84);
+                    check("attributes-effect-level", strength.isInfiniteDuration() && strength.getAmplifier() == 1
+                        && shortLabel.getString().equals(title.getString() + " " + level)
+                        && longLabel.getString().endsWith(" " + level) && mc.font.width(longLabel) <= 84);
                     check("attributes-inherited", open() && panel() != original && entries() == count);
                     check("attributes-alignment", aligned());
                     original = null;

@@ -17963,8 +17963,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.blitSprite(graphics, INVENTORY_EFFECT_BACKGROUND_SPRITE, x, rowY, CHARACTER_EFFECT_WIDTH, CHARACTER_EFFECT_HEIGHT);
             TextureAtlasSprite effectSprite = this.minecraft.getMobEffectTextures().get(effect.getEffect());
             this.blitSprite(graphics, effectSprite, x + CHARACTER_EFFECT_ICON_X, rowY + CHARACTER_EFFECT_ICON_Y, CHARACTER_EFFECT_ICON_SIZE, CHARACTER_EFFECT_ICON_SIZE);
-            graphics.text(this.font, Component.translatable(effect.getDescriptionId()), x + CHARACTER_EFFECT_TEXT_X, rowY + CHARACTER_EFFECT_NAME_Y, this.uiColor(CHARACTER_EFFECT_NAME_COLOR), false);
-            graphics.text(this.font, effectDurationText(effect), x + CHARACTER_EFFECT_TEXT_X, rowY + CHARACTER_EFFECT_DURATION_Y, this.uiColor(CHARACTER_EFFECT_DURATION_COLOR), false);
+            Component name = com.salts_inventory_update.platform.InventoryEffects.name(this.font,
+                effect.getEffect().value().getDisplayName(), effect.getAmplifier(), CHARACTER_EFFECT_WIDTH - CHARACTER_EFFECT_TEXT_X - 4);
+            Component duration = net.minecraft.world.effect.MobEffectUtil.formatDuration(effect, 1.0F, player.level().tickRateManager().tickrate());
+            graphics.text(this.font, name, x + CHARACTER_EFFECT_TEXT_X, rowY + CHARACTER_EFFECT_NAME_Y, this.uiColor(CHARACTER_EFFECT_NAME_COLOR), false);
+            graphics.text(this.font, duration, x + CHARACTER_EFFECT_TEXT_X, rowY + CHARACTER_EFFECT_DURATION_Y, this.uiColor(CHARACTER_EFFECT_DURATION_COLOR), false);
             rendered++;
         }
 
@@ -18012,15 +18015,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         boolean active = recipeBook != null && recipeBook.isVisible();
         ResourceLocation sprite = RecipeBookComponent.RECIPE_BUTTON_SPRITES.get(true, hovered || active);
         this.blitSprite(graphics, sprite, x, y, RECIPE_BOOK_BUTTON_WIDTH, RECIPE_BOOK_BUTTON_HEIGHT);
-    }
-
-    private static String effectDurationText(MobEffectInstance effect) {
-        if (effect.isInfiniteDuration()) {
-            return "**:**";
-        }
-
-        int seconds = Math.max(0, effect.getDuration() / 20);
-        return seconds / 60 + ":" + String.format("%02d", seconds % 60);
     }
 
     private void renderSlotIfPresent(GuiGraphicsExtractor graphics, AbstractContainerMenu menu, int slotIndex, int x, int y, int mouseX, int mouseY) {

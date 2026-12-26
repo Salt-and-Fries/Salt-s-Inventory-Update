@@ -4,7 +4,7 @@ from . import fabric, forge, pack
 
 PROFILES = {"1.20.1": ("47.4.0", "1.3.7", "8.6.3"), "1.21.1": ("atm10", "2.11.0", "9.9.4"), "26.1.2": ("atm11", "3.1.0", "10.0.2")}
 FRAMES = {"attributes-native", "attributes-character", "attributes-tooltip", "attributes-filtered", "attributes-moved"}
-CHECKS = {"attributes-native-button", "attributes-native-data", "attributes-inherited", "attributes-alignment",
+CHECKS = {"attributes-native-button", "attributes-native-data", "attributes-inherited", "attributes-alignment", "attributes-effect-level",
           "attributes-owner-hover", "attributes-wheel", "attributes-outside-wheel", "attributes-drag",
           "attributes-release", "attributes-filter", "attributes-unfilter", "attributes-move",
           "attributes-collapse", "attributes-closed-wheel", "attributes-expand", "attributes-disabled",
