@@ -36,14 +36,14 @@ POCKETS = {label for label, item in ITEMS.items() if "pocket" in item}
 MULTIPAGE = ITEMS.keys() - POCKETS - {"cc-page"}
 TURTLE_FRAMES = {"cc-turtle-pointer", "cc-turtle-selected", "cc-turtle-equipped"}
 PRINTER_FRAMES = {"cc-printer-printing", "cc-printer-complete"}
-FRAMES = {*BLOCKS, *ITEMS, *PRINTER_FRAMES, *TURTLE_FRAMES, "cc-basic-turtle-equipped", "cc-pointer", "cc-upload", "cc-lectern-pointer",
+FRAMES = {*BLOCKS, *ITEMS, *PRINTER_FRAMES, *TURTLE_FRAMES, "cc-basic-turtle-equipped", "cc-pointer", "cc-upload", "cc-upload-warning", "cc-lectern-pointer",
           *(label + "-typed" for label in POCKETS),
           *(label + "-second" for label in MULTIPAGE)}
 PACK_CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-produced", "cc-printer-collected",
                "cc-printer-reject-output", "cc-disk-media", "cc-disk-held", "cc-printer-restored", "cc-disk-restored",
                "cc-turtle-echo", "cc-turtle-return", "cc-turtle-storage", "cc-turtle-pointer-server",
                "cc-turtle-quick-transfer", "cc-turtle-upgrades"}
-CHECKS = {*PACK_CHECKS, "cc-pointer-server", "cc-upload-server", "cc-lectern-same-cell",
+CHECKS = {*PACK_CHECKS, "cc-pointer-server", "cc-upload-resumed", "cc-upload-server", "cc-lectern-same-cell",
           "cc-basic-turtle-storage", "cc-basic-turtle-quick-transfer", "cc-basic-turtle-upgrades"}
 CHECKS.update(name + suffix for name in BLOCKS.keys() - PACK_BLOCKS.keys()
               for suffix in ("-echo", "-return"))

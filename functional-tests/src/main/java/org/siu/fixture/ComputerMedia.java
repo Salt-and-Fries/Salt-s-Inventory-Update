@@ -1,9 +1,14 @@
 package org.siu.fixture;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -36,6 +41,56 @@ public enum ComputerMedia {
         this.label = "cc-" + label;
         this.id = "computercraft:" + item;
         this.screen = "dan200.computercraft.client.gui." + screen;
+    }
+
+    /** The file-name rejection belongs to the live computer, including when its screen is covered. */
+    public static final class UploadAlert {
+        private Screen terminal;
+        private AbstractContainerMenu owner;
+
+        public boolean powered(AbstractContainerMenu menu) {
+            try {
+                return (boolean) menu.getClass().getMethod("isOn").invoke(menu);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot read computer power", e);
+            }
+        }
+
+        public void drop(Screen screen, AbstractContainerMenu menu) {
+            terminal = screen;
+            owner = menu;
+            try {
+                var directory = Files.createTempDirectory("siu-cc-");
+                var file = directory.resolve("a".repeat(129));
+                try {
+                    Files.writeString(file, "rejected");
+                    screen.onFilesDrop(List.of(file));
+                } finally {
+                    Files.deleteIfExists(file);
+                    Files.delete(directory);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Cannot prepare the long-name upload", e);
+            }
+        }
+
+        public boolean shown(Screen screen, AbstractContainerMenu menu) {
+            if (screen == null || owner != menu || !screen.getClass().getName().equals("dan200.computercraft.client.gui.OptionScreen"))
+                return false;
+            try {
+                var message = screen.getClass().getDeclaredField("message");
+                message.setAccessible(true);
+                return screen.getClass().getMethod("getOriginalScreen").invoke(screen) == terminal
+                        && Component.translatable("gui.computercraft.upload.failed.name_too_long").getString()
+                                .equals(((Component) message.get(screen)).getString());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot inspect CC upload warning", e);
+            }
+        }
+
+        public boolean resumed(Screen screen, AbstractContainerMenu menu) {
+            return screen == terminal && owner == menu && menu.getCarried().isEmpty() && powered(menu);
+        }
     }
 
     public static void beginPage(ServerLevel level, BlockPos origin) {

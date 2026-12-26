@@ -8288,6 +8288,21 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
+        if (name.equals("cc-advanced")) {
+            var alert = new ComputerMedia.UploadAlert();
+            steps.add(new Step("cc-powered", () -> {}, () -> alert.powered(mc.player.containerMenu), 6, () -> {}));
+            steps.add(new Step("cc-reject-file", () -> alert.drop(containerScreen(), mc.player.containerMenu),
+                    () -> alert.shown(Client.screen(mc), mc.player.containerMenu), 7, () -> {
+                var menu = mc.player.containerMenu;
+                frames.put("cc-upload-warning", new Frame(id, Client.screen(mc).getClass().getName(),
+                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("cc-upload-warning");
+            }));
+            steps.add(new Step("cc-dismiss-warning", () -> CreativeInput.tap(Client.screen(mc),
+                    com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, CreativeInput.classic(plan.minecraft)),
+                    () -> alert.resumed(Client.screen(mc), mc.player.containerMenu), 6, () -> {}));
+        }
         if (name.equals("cc-printer")) {
             boolean refoxed = !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
                 || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2")));

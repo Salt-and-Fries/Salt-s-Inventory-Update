@@ -1585,6 +1585,10 @@ def verify(plan, expected, output):
                 required["cc-printer-stacked"] = required["cc-printer-printing"]
     if plan["scenario"] in ("cc", "ccnext"):
         item_screens.update(dict.fromkeys(cc.ITEMS.values(), SCREEN_PACKAGES["computercraft"]))
+        required["cc-upload-warning"] = SCREEN_PACKAGES["computercraft"] + "OptionScreen"
+        warning = report["frames"]["cc-upload-warning"]
+        if (warning["block"], warning["menu"], warning["slots"]) != (cc.BLOCKS["cc-advanced"], "computercraft:computer", 9):
+            raise RuntimeError("CC warning replaced the live advanced computer menu")
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":

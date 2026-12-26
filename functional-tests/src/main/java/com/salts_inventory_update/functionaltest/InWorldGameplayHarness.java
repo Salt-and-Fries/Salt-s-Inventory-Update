@@ -7125,6 +7125,13 @@ public final class InWorldGameplayHarness {
                         () -> capture(label + "-selected"), 6);
                 return;
             }
+            var alert = new ComputerMedia.UploadAlert();
+            add("cc-reject-file", () -> alert.drop((net.minecraft.client.gui.screens.Screen) nativeScreen(), mc.player.containerMenu),
+                    () -> alert.shown((net.minecraft.client.gui.screens.Screen) nativeScreen(), mc.player.containerMenu),
+                    () -> capture("cc-upload-warning"), 7);
+            add("cc-dismiss-warning", () -> key(InputConstants.KEY_ESCAPE),
+                    () -> alert.resumed((net.minecraft.client.gui.screens.Screen) nativeScreen(), mc.player.containerMenu),
+                    () -> check("cc-upload-resumed", sessions().isEmpty() && terminalContains("mouse_scroll:1:6:4")), 6);
             add("cc-paste", () -> {
                 var keyboard = field(mc, "keyboardHandler");
                 var previous = call(keyboard, "getClipboard");
