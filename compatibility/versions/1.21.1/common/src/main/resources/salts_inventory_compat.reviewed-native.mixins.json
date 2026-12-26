@@ -9,6 +9,7 @@
     "WalletSourceMixin",
     "SilentBookSourceMixin",
     "SecurityContainerSourceMixin",
+    "TackleBoxTransferMixin",
     "ForceCardSourceMixin",
     "TheurgyPayloadMixin",
     "StellarVehicleInventory",

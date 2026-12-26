@@ -7,6 +7,7 @@
   "mixins": [
     "SilentBookSourceMixin",
     "SecurityContainerSourceMixin",
+    "TackleBoxTransferMixin",
     "QuarryPositionMixin",
     "QuarryOwnerMixin",
     "QuarryFilterMixin",

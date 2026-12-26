@@ -10,9 +10,9 @@ PROFILES = {"1.20.1": "47.4.0", "1.21.1": "21.1.268", "26.1.2": "26.1.2.130", "2
 MOD = "disenchanting_table"
 TABLE = MOD + ":disenchanting_table"
 MANUAL = MOD + ":disenchanting_menu"
-FRAMES = {"det-manual", "det-prepared", "det-full", "det-transferred"}
+FRAMES = {"det-manual", "det-prepared", "det-full", "det-transferred", "det-cycle-ready", "det-cycle-collected"}
 CHECKS = {"det-manual-captured-session", "det-manual-session-closed", "det-manual-route",
-          "det-no-space", "det-output-conserved"}
+          "det-no-space", "det-output-conserved", "det-cycle-paid", "det-cycle-conserved"}
 
 
 def blocks(version):

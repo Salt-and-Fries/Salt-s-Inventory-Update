@@ -11357,6 +11357,26 @@ public final class InWorldGameplayHarness {
                     () -> capture(name + "-hook"), 7);
             add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-hook-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-spare", () -> pickPlayer(11), () -> carried() == 1, () -> {}, 6);
+            add(name + "-last-cell", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20),
+                    () -> capture(name + "-last-cell"), 7);
+            add(name + "-sort", () -> clickControl("SORT_INVENTORY"),
+                    () -> EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 5),
+                    () -> capture(name + "-sorted"), 7);
+            add(name + "-sorted-state", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, 5)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-sort-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-pick-spare", () -> clickSlot(5, left()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-restore", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20), () -> {}, 7);
+            add(name + "-take-last", () -> {
+                var point = slotPoint(20);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, -1),
+                    () -> capture(name + "-quick-move"), 7);
+            add(name + "-transferred", () -> server(() -> EquipmentFixture.spare(serverMenu(), player(), hook, -1)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-move-server", Boolean.TRUE.equals(task.join())), 5);
             return;
         }
         boolean tank = id.equals(EquipmentFixture.TANK);
@@ -14294,27 +14314,17 @@ public final class InWorldGameplayHarness {
         }
 
         static void controls(String name) {
-            if (!name.equals("det-manual")) return;
+            addTankInventory(name);
+            if (name.equals("det-auto")) {
+                automatic(false);
+                return;
+            }
             if (!VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
                 mode("AUTO");
+                automatic(true);
                 mode("MANUAL");
             }
-            addTankInventory(name);
-            add("det-supply", () -> server(() -> {
-                var p = player();
-                p.getInventory().clearContent();
-                p.getInventory().setItem(9, org.siu.fixture.EnchantedPick.create(p, VersionInfo.MINECRAFT_VERSION));
-                p.getInventory().setItem(10, new ItemStack(Items.BOOK));
-                p.giveExperienceLevels(30);
-                p.inventoryMenu.broadcastFullState();
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).isEnchanted()
-                    && mc.player.getInventory().getItem(10).is(Items.BOOK) && mc.player.experienceLevel >= 30, () -> {}, 8);
-            for (int index : new int[]{0, 1}) {
-                add("det-hold-" + index, () -> pickPlayer(9 + index), () -> carried() == 1, () -> {}, 6);
-                add("det-set-" + index, () -> clickSlot(index, left()), () -> carried() == 0
-                        && currentSession().menu().getSlot(index).hasItem(), () -> {}, 7);
-            }
+            supply("det", ignored -> {});
             add("det-preview", () -> {}, () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
                     () -> capture("det-prepared"), 8);
             var experience = new double[1];
@@ -14358,6 +14368,64 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
             add("det-save", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).is(Items.DIAMOND_PICKAXE), () -> {}, 6);
+        }
+
+        private static void supply(String prefix, java.util.function.DoubleConsumer before) {
+            add(prefix + "-supply", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.getInventory().setItem(9, org.siu.fixture.EnchantedPick.create(p, VersionInfo.MINECRAFT_VERSION));
+                p.getInventory().setItem(10, new ItemStack(Items.BOOK));
+                p.giveExperienceLevels(30);
+                p.inventoryMenu.broadcastFullState();
+                return p.experienceLevel + (double) p.experienceProgress;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).isEnchanted()
+                    && mc.player.getInventory().getItem(10).is(Items.BOOK) && mc.player.experienceLevel >= 30,
+                    () -> before.accept(((Number) task.join()).doubleValue()), 8);
+            for (int i : new int[]{0, 1}) {
+                add(prefix + "-hold-" + i, () -> pickPlayer(9 + i), () -> carried() == 1, () -> {}, 7);
+                add(prefix + "-input-" + i, () -> clickSlot(i, left()), () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations()
+                        && currentSession().menu().getSlot(i).hasItem(), () -> {}, 7);
+            }
+        }
+
+        private static void automatic(boolean modeButton) {
+            double[] experience = new double[2];
+            supply("det-cycle", value -> experience[0] = value);
+            // Let the tile finish at its real speed. The 6.x default is 100 ticks.
+            add("det-cycle-ready", () -> {}, () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK)
+                    && !currentSession().menu().getSlot(1).hasItem()
+                    && !currentSession().menu().getSlot(0).getItem().isEnchanted(), () -> capture("det-cycle-ready"), 8);
+            if (modeButton) {
+                add("det-cycle-toggle", () -> clickProjected(new DesktopWindowBounds(86, 7, 16, 16), -1),
+                        () -> true, () -> {}, 12);
+                add("det-cycle-refused", () -> server(() -> ((Enum<?>) call(serverLevel().getBlockEntity(origin), "getMode"))
+                        .name().equals("AUTO") && serverMenu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK)),
+                        InWorldGameplayHarness::taskDone, () -> check("det-pending-protected", Boolean.TRUE.equals(task.join())
+                        && ((Enum<?>) call(currentSession().menu(), "getMode")).name().equals("AUTO")), 6);
+            }
+            add("det-cycle-charge", () -> server(() -> player().experienceLevel + (double) player().experienceProgress),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        experience[1] = ((Number) task.join()).doubleValue();
+                        check("det-cycle-paid", experience[1] < experience[0]);
+                    }, 5);
+            add("det-cycle-collect", DisenchantProbe::shiftResult, () -> !currentSession().menu().getSlot(2).hasItem()
+                    && mc.player.getInventory().countItem(Items.ENCHANTED_BOOK) == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("det-cycle-collected"), 8);
+            add("det-cycle-verify", () -> server(() -> {
+                var menu = serverMenu();
+                var input = menu.getSlot(0).getItem();
+                return input.is(Items.DIAMOND_PICKAXE) && !input.isEnchanted()
+                        && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem()
+                        && player().getInventory().countItem(Items.ENCHANTED_BOOK) == 1
+                        && player().experienceLevel + (double) player().experienceProgress == experience[1]
+                        && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check("det-cycle-conserved",
+                    Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+            add("det-cycle-pick", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 7);
+            add("det-cycle-save", () -> pickPlayer(9), () -> carried() == 0
                     && mc.player.getInventory().getItem(9).is(Items.DIAMOND_PICKAXE), () -> {}, 6);
         }
 

@@ -9,6 +9,7 @@
     "TackleBoxOpeningMixin",
     "SilentBookSourceMixin",
     "SecurityContainerSourceMixin",
+    "TackleBoxTransferMixin",
     "ForceCardSourceMixin",
     "McJtySourceMixin",
     "CucumberMachineMixin",

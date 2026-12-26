@@ -4,7 +4,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 record EquipmentWindow(EquipmentMenus device) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
@@ -14,6 +16,12 @@ record EquipmentWindow(EquipmentMenus device) implements DesktopNativeTemplate<A
             device.bind();
             NativeWindowPolish.installTemplate(device.mod, device.menu, () -> new EquipmentWindow(device));
         }
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        // ChargingStationScreen draws the block translation instead of the provider's tile name.
+        return device == EquipmentMenus.CHARGER ? Component.translatable("block.charginggadgets.charging_station")
+                : context.originalTitle();
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {

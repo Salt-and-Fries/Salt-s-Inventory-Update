@@ -448,7 +448,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add("eq-dimensional_tablet")
             required.update("eq-dimensional_tablet-" + suffix for suffix in (
                 "bind", "client-lock", "server-lock", "layout", "released", "stored"))
-        required.add("eq-tackle_box-hook-server")
+        frames.add("eq-tackle_box-sorted")
+        required.update("eq-tackle_box-" + action + "-server" for action in ("hook", "sort", "move"))
         required.update(label + "-" + suffix for label in menus if label != "eq-dimensional_tank"
                         for suffix in ("client", "server"))
         required.update(label + "-" + suffix for label in equipment.blocks(mc) if label.startswith("eq-dimensional_")
@@ -1087,7 +1088,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update({"det-auto-route", "det-auto-captured-session", "det-auto-session-closed"})
             else:
                 frames.update({"det-mode-AUTO", "det-mode-MANUAL"})
-                required.update({"det-mode-AUTO-server", "det-mode-MANUAL-server"})
+                required.update({"det-mode-AUTO-server", "det-mode-MANUAL-server", "det-pending-protected"})
         if scenario == "amendments" and mc != "1.20.1":
             required.update(("amendments-protected", "amendments-released"))
         if scenario == "draconic":

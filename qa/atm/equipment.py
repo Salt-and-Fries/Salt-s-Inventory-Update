@@ -82,7 +82,8 @@ def frames(version):
             result[label + "-settings"] = label
             result[label + "-changed"] = label
         if block.endswith(":tackle_box"):
-            result[label + "-hook"] = label
+            for state in ("hook", "last-cell", "quick-move"):
+                result[label + "-" + state] = label
     return result
 
 

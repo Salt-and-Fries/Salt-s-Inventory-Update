@@ -27,6 +27,16 @@ public final class EquipmentFixture {
         return hand.is(tablet) && !ItemStack.matches(hand, new ItemStack(tablet));
     }
 
+    /** One hook remains on the rod. Track the other in the grid or on the player. */
+    public static boolean spare(AbstractContainerMenu menu, Player player, Item hook, int gridSlot) {
+        if (!attached(menu, player, hook)) return false;
+        for (int i = 5; i <= 20; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (i == gridSlot ? !stack.is(hook) || stack.getCount() != 1 : !stack.isEmpty()) return false;
+        }
+        return player.getInventory().countItem(hook) == (gridSlot < 0 ? 1 : 0);
+    }
+
     /** Compare against the physical chest, not the tablet menu's mirrored slots. */
     public static boolean stored(BlockEntity chest, MachineTransfer transfer) {
         try {

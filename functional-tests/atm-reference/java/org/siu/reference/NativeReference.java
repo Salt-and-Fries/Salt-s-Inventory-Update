@@ -2818,6 +2818,23 @@ final class NativeReference {
             steps.add(new Step(name + "-attached", () -> server(p -> require(
                     EquipmentFixture.attached(p.containerMenu, p, Client.item(EquipmentFixture.HOOK)), "Missing iron hook")),
                     () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-spare", () -> Client.click(containerScreen(), playerSource(11)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.HOOK)), 6, () -> {}));
+            steps.add(new Step(name + "-last-cell", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(20)),
+                    () -> EquipmentFixture.spare(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK), 20),
+                    7, () -> capture(name + "-last-cell", id)));
+            // In the original, shift-clicking the last cell moves the hook back into
+            // the box. Its quick-move branch treats slots 16 through 20 as player slots.
+            steps.add(new Step(name + "-original-move", () -> {
+                var owner = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(20);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> EquipmentFixture.spare(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK), 5),
+                    7, () -> capture(name + "-quick-move", id)));
+            steps.add(new Step(name + "-stock-server", () -> server(p -> require(EquipmentFixture.spare(
+                    p.containerMenu, p, Client.item(EquipmentFixture.HOOK), 5), "Unexpected stock transfer boundary")),
+                    () -> true, 5, () -> {}));
             return;
         }
         boolean tank = id.equals(EquipmentFixture.TANK);

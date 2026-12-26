@@ -92,7 +92,11 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             player.getInventory().setItem(10, new ItemStack(items.apply("witchery:jar")));
             player.getInventory().setItem(11, new ItemStack(Items.COAL));
         }
-        if (id.equals(EquipmentFixture.TACKLE)) player.getInventory().setItem(10, new ItemStack(items.apply(EquipmentFixture.HOOK)));
+        if (id.equals(EquipmentFixture.TACKLE)) {
+            var hook = items.apply(EquipmentFixture.HOOK);
+            player.getInventory().setItem(10, new ItemStack(hook));
+            player.getInventory().setItem(11, new ItemStack(hook));
+        }
         var transfer = forDevice(id, items);
         if (transfer != null) player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
         player.inventoryMenu.broadcastFullState();
