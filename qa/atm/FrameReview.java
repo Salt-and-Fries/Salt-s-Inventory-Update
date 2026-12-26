@@ -39,7 +39,7 @@ class FrameReview {
                 if (create != null || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
-                        || label.matches("idnet-(focus|rename|delete)")
+                        || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))

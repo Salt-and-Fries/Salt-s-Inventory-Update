@@ -301,9 +301,32 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     }
 
     public static AbstractWidget scriptDialog(Object screen) {
+        return editorChild(screen, "WidgetDialog");
+    }
+
+    public static AbstractWidget findButton(Object screen) {
+        // The third icon is Find. Measure from Undo after focus-mode layout.
+        var first = editorControl(screen, "buttonUndo");
+        for (var child : ((Screen) screen).children())
+            if (child instanceof AbstractWidget widget && widget.visible && widget.getClass() == first.getClass()
+                    && widget.getY() == first.getY() && widget.getX() == first.getX() + first.getWidth() * 2)
+                return widget;
+        throw new IllegalStateException("Missing script Find button");
+    }
+
+    public static AbstractWidget closeFind(Object screen) {
+        return editorControl(editorChild(screen, "WidgetSearchBar"), "buttonClose");
+    }
+
+    public static boolean scriptSearch(Object screen, String value) {
+        var bar = editorChild(screen, "WidgetSearchBar");
+        return value == null ? bar == null : bar != null && ((EditBox) editorControl(bar, "input")).getValue().equals(value);
+    }
+
+    private static AbstractWidget editorChild(Object screen, String type) {
         for (var child : ((Screen) screen).children())
             if (child instanceof AbstractWidget widget && widget.visible
-                    && widget.getClass().getSimpleName().equals("WidgetDialog")) return widget;
+                    && widget.getClass().getSimpleName().equals(type)) return widget;
         return null;
     }
 

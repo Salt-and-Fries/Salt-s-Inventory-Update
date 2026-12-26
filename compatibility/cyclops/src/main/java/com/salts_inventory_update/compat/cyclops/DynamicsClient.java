@@ -1,8 +1,10 @@
 package com.salts_inventory_update.compat.cyclops;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.OrderedFrames;
@@ -42,6 +44,19 @@ public final class DynamicsClient {
                     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
                         var original = context.originalTitle();
                         return fallback != null && original.getString().isBlank() ? fallback : original;
+                    }
+
+                    @Override public void renderNativeUnderlay(DesktopRenderContext<AbstractContainerMenu, OrderedFrames> context) {
+                        if (!id.equals("integratedscripting:part_terminal_scripting")
+                                || !(context instanceof DesktopNativeContext<?, ?> nativeContext)) return;
+                        for (var panel : nativeContext.nativeView().widgets()) {
+                            if (!panel.id().equals("script/focus")) continue;
+                            // The white filename normally sits on the dimmed
+                            // world, which is outside the native menu capture.
+                            int left = context.contentX(), top = context.contentY();
+                            context.fill(left, top, left + panel.bounds().width(), top + 10, 0xff373f4c);
+                            return;
+                        }
                     }
                 });
     }

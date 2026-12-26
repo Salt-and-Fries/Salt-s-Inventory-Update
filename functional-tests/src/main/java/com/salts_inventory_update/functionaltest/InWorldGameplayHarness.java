@@ -9017,6 +9017,13 @@ public final class InWorldGameplayHarness {
                     CreativeInput.type(screen(), "x", classic);
                 }, () -> DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
                         () -> capture("idnet-focus"), 7);
+                add("idnet-find", () -> press.accept(DynamicsFixture.findButton(editor.get())),
+                        () -> DynamicsFixture.scriptSearch(editor.get(), ""), () -> {}, 7);
+                add("idnet-search", () -> CreativeInput.type(screen(), "salt", classic),
+                        () -> DynamicsFixture.scriptSearch(editor.get(), "salt"),
+                        () -> capture("idnet-search"), 7);
+                add("idnet-search-close", () -> press.accept(DynamicsFixture.closeFind(editor.get())),
+                        () -> DynamicsFixture.scriptSearch(editor.get(), null), () -> {}, 7);
                 add("idnet-restored", toggle, () -> !DynamicsFixture.inFocusMode(editor.get())
                         && DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
                         () -> capture("idnet-restored"), 7);

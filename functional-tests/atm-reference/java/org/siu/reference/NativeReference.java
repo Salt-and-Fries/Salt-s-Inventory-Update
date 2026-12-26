@@ -8501,6 +8501,13 @@ final class NativeReference {
                         CreativeInput.type(containerScreen(), "x", classic);
                     }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
                             7, () -> capture("idnet-focus", id)));
+                    steps.add(new Step("idnet-find", () -> press.accept(DynamicsFixture.findButton(containerScreen())),
+                            () -> DynamicsFixture.scriptSearch(containerScreen(), ""), 7, () -> {}));
+                    steps.add(new Step("idnet-search", () -> CreativeInput.type(containerScreen(), "salt", classic),
+                            () -> DynamicsFixture.scriptSearch(containerScreen(), "salt"),
+                            7, () -> capture("idnet-search", id)));
+                    steps.add(new Step("idnet-search-close", () -> press.accept(DynamicsFixture.closeFind(containerScreen())),
+                            () -> DynamicsFixture.scriptSearch(containerScreen(), null), 7, () -> {}));
                     steps.add(new Step("idnet-restored", toggle,
                             () -> !DynamicsFixture.inFocusMode(containerScreen())
                                     && DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),

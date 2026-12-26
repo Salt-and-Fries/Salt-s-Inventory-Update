@@ -2,7 +2,6 @@ package com.salts_inventory_update.compat.cyclops.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -19,7 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Pseudo
 @Mixin(targets = "org.cyclops.integratedscripting.client.gui.container.ContainerScreenTerminalScripting", remap = false)
 abstract class ScriptEditorMixin extends AbstractContainerScreen<AbstractContainerMenu>
-        implements DesktopNativeModal, DesktopNativeTextInput {
+        implements DesktopNativeModal {
     protected ScriptEditorMixin(AbstractContainerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
@@ -31,12 +30,6 @@ abstract class ScriptEditorMixin extends AbstractContainerScreen<AbstractContain
         var dialog = pendingDialog;
         return dialog == null ? null : new DesktopWindowBounds(dialog.getX() - leftPos,
                 dialog.getY() - topPos, dialog.getWidth(), dialog.getHeight());
-    }
-
-    @Override public boolean desktopNativeTextInputFocused() {
-        // The rename box belongs to the dialog. The screen forwards keys
-        // directly, without giving that EditBox vanilla keyboard focus.
-        return pendingDialog != null;
     }
 
     @Override public void removed() {
