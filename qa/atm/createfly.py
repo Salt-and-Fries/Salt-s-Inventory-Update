@@ -1,0 +1,25 @@
+"""The zurrtum Fabric port has its own menus and network handlers."""
+from pathlib import Path
+import json
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+ROOT = "com.zurrtum.create.client.content."
+BLOCKS = {
+    "fly-toolbox": ("red_toolbox", "toolbox", "equipment.toolbox.ToolboxScreen"),
+    "fly-cannon": ("schematicannon", "schematicannon", "schematics.cannon.SchematicannonScreen"),
+    "fly-table": ("schematic_table", "schematic_table", "schematics.table.SchematicTableScreen"),
+    "fly-frog": ("package_frogport", "package_port", "logistics.packagePort.PackagePortScreen"),
+    "fly-post": ("red_postbox", "package_port", "logistics.packagePort.PackagePortScreen"),
+    "fly-request": ("redstone_requester", "redstone_requester", "logistics.redstoneRequester.RedstoneRequesterScreen"),
+}
+ITEMS = {
+    "fly-filter": ("filter", "filter", "logistics.filter.FilterScreen"),
+    "fly-attribute": ("attribute_filter", "attribute_filter", "logistics.filter.AttributeFilterScreen"),
+    "fly-package": ("package_filter", "package_filter", "logistics.filter.PackageFilterScreen"),
+    "fly-controller": ("linked_controller", "linked_controller", "redstone.link.controller.LinkedControllerScreen"),
+    "fly-schedule": ("schedule", "schedule", "trains.schedule.ScheduleScreen"),
+}
+
+
+def sources(routes):
+    return {label: "create:" + record[0] for label, record in routes.items()}

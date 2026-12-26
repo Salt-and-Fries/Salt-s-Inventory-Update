@@ -1,0 +1,66 @@
+{
+  "1.21.11": [
+    {
+      "project_id": "dKvj0eNn",
+      "version_id": "fn0H9rSj",
+      "filename": "create-fly-1.21.11-6.0.9-5.jar",
+      "sha512": "c6cea5fa765ed8901cbb1ea83d9f58ffcdf99ff70e0912bbfb6ef3cca7c253b4257cbca6e0fc9bcf123a003ea3ea8f9a3654326bc1e243bbcb34a9af47fcc92b"
+    },
+    {
+      "project_id": "1216624",
+      "version_id": "8580405",
+      "filename": "create-dragons-plus-fly-1.21.11-1.11.4-p2.jar",
+      "curseforge": true,
+      "size": 547112,
+      "sha512": "f06b2fd2c5080bcf9f37dfe298a8d7b8ea17baa371eadbef2bd78de1d853b1d5b6328ece24bea18ab7531c568a7cee5260ccea69fffd4c3a2d6153805a819d62"
+    },
+    {
+      "project_id": "688768",
+      "version_id": "8704840",
+      "filename": "create-enchantment-industry-fly-1.21.11-2.5.2-c.jar",
+      "curseforge": true,
+      "size": 885113,
+      "sha512": "ebfda5903c7f48f48fa6f617c7913cb187d1440c601086f557804a76c1cb79d9ca42d00bfa419acf668cc4effb65090e4bc5910b8bec656a895bd001bb00f437"
+    }
+  ],
+  "26.1.2": [
+    {
+      "project_id": "dKvj0eNn",
+      "version_id": "wV5IQLKg",
+      "filename": "create-fly-26.1.2-6.0.9-4.jar",
+      "sha512": "5930cc930a053614b2d5b0340403093af5c08c8524ab5ae3290377f7deb002ebcd2ac1e678f788d52274b1a057f45f204c2890c6ad03d7a3574181ce01efdd34"
+    },
+    {
+      "project_id": "1216624",
+      "version_id": "8673541",
+      "filename": "create-dragons-plus-fly-26.1.2-1.11.4-p1.jar",
+      "curseforge": true,
+      "size": 551793,
+      "sha512": "fd91526172e10bf65465453e2e67273d801837cc290d85ebc2b7696920d39574e0751f6ce50ed578a5c01b4327c57d43ccebb324d1cab67c27ecc553ad717b06"
+    },
+    {
+      "project_id": "688768",
+      "version_id": "8704836",
+      "filename": "create-enchantment-industry-fly-26.1.2-2.5.2-c.jar",
+      "curseforge": true,
+      "size": 882274,
+      "sha512": "3f475a44bb99071490c983c7d290e81b097746907f89bc54d63011a994dac07d65b75ccd474abd2de95eed8075dbfb52656d7c4f47b22178dde1888af561fc7b"
+    }
+  ],
+  "26.2": [
+    {
+      "project_id": "dKvj0eNn",
+      "version_id": "e32XSeJW",
+      "filename": "create-fly-26.2-6.0.9-3.jar",
+      "sha512": "25cb201be76bb3da0894d68c1a7a2118e08f5d7e040163460dcda3e8569a08a42a8df3606d0bddc99e425444e28f1f0de926f22b68759f12b5e404d2a20394f2"
+    }
+  ],
+  "26.3": [
+    {
+      "project_id": "dKvj0eNn",
+      "version_id": "uVANN3XY",
+      "filename": "create-fly-26.3-6.0.9-3.jar",
+      "sha512": "ae22bf2d68ba42a50642b051fd7f6bc4bc39757290a731b66cdb54dab6939ba91b4f722834e2e6b10f8288bf0ae536ab588471b7bf5f638fb175ea520a6bbc39"
+    }
+  ]
+}

@@ -73,6 +73,7 @@ class FabricFixtureTests(unittest.TestCase):
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
                     names = {**ae, "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
+                             "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
@@ -91,6 +92,16 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("fly-"):
+                    mods = {"create", "fabric-api", "fabricloader"}
+                    if mc in ("1.21.11", "26.1.2"):
+                        mods.update(("create_dragons_plus", "create_enchantment_industry"))
+                        self.assertEqual(fabric.createfly.PINS[mc][1]["version_id"],
+                                         {"1.21.11": "8580405", "26.1.2": "8673541"}[mc])
+                    self.assertEqual(set(expected), mods)
+                    plan = reference.capture_plan("fly", mc, "fabric")
+                    self.assertEqual(plan["items"]["fly-controller"], "create:linked_controller")
+                    self.assertEqual(plan["blocks"]["fly-frog"], "create:package_frogport")
                 elif profile.startswith("coven-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "witchery", "modonomicon",
                                                      "architectury", "fabric-language-kotlin", "trinkets"})

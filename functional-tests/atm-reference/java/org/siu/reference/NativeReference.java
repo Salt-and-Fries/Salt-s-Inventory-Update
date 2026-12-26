@@ -2448,7 +2448,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = ForceCraftFixture.CARD.equals(id) || PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = id.equals("create:linked_controller") || ForceCraftFixture.CARD.equals(id) || PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || id.equals("immersiveengineering:revolver")
                 || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
                 || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES) || id.equals("actuallyadditions:drill_blue")
@@ -7165,7 +7165,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
-        if (plan.scenario.equals("miaddons")) return;
+        if (plan.scenario.equals("miaddons") || plan.scenario.equals("fly")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
             return;

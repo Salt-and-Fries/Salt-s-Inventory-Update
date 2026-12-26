@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import aether, amendments, circuitry, fts, classicpipes, dank, pack, uncraft
+from . import aether, amendments, circuitry, fts, classicpipes, createfly, dank, pack, uncraft
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -150,6 +150,7 @@ PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabr
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
+PROFILES += tuple(f"fly-{mc}-fabric" for mc in createfly.PINS)
 PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric", "miaddons-1.20.1-fabric", "coven-1.21.1-fabric")
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
@@ -242,6 +243,12 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "fly":
+        # Enchantment Industry requires an exact Dragons Plus release. Keep them
+        # with their published parent on the two releases which have both.
+        files = createfly.PINS[mc]
+        if mc == "26.1.2":
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "coven":
         if mc != "1.21.1":
             raise ValueError("Witchery's Fabric port requires Minecraft 1.21.1")
