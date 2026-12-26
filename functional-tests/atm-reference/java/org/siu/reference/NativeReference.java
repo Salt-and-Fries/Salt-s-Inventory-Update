@@ -453,7 +453,10 @@ final class NativeReference {
         // The original ATM11 pack can abort Creative population on Theurgy's
         // duplicate stack. Preserve independent block captures and still fail the run.
         if (plan.scenario.equals("atm11")) creativeSearch();
-        if (plan.scenario.equals("theurgy")) theurgyCreative();
+        if (plan.scenario.equals("theurgy")) {
+            theurgyHud();
+            theurgyCreative();
+        }
         // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
         if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
     }
@@ -913,6 +916,37 @@ final class NativeReference {
         close("witchery-creative", false);
         steps.add(new Step("witchery-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void theurgyHud() {
+        var hud = new TheurgyFixture.Hud(Client.item(TheurgyFixture.WAND), Client.block(TheurgyFixture.CATALYST),
+            plan.minecraft.startsWith("26."));
+        steps.add(new Step("wand-setup", () -> server(p -> hud.prepare(p, Client.level(p), origin)),
+            () -> pending.isDone() && Client.screen(mc) == null && hud.held(mc.player), 6, () -> {}));
+        steps.add(new Step("wand-target", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+            () -> hud.targeted(mc, origin), 14, () -> {
+                hud.requireMode(mc);
+                wandFrame("wand-hud");
+            }));
+        steps.add(new Step("wand-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen && hud.held(mc.player), 10,
+            () -> capture("wand-inventory", TheurgyFixture.WAND)));
+        close("wand-inventory", false);
+        steps.add(new Step("wand-return", () -> {}, () -> hud.targeted(mc, origin), 8, () -> hud.requireMode(mc)));
+        steps.add(new Step("wand-away", () -> mc.player.setYRot(0), () -> hud.cleared(mc, origin),
+            9, () -> wandFrame("wand-away")));
+        steps.add(new Step("wand-remove", () -> server(p -> {
+            require(hud.held(p), "Missing Mercurial Wand on server");
+            Client.level(p).removeBlock(origin, false);
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }), () -> mc.level.getBlockState(origin).isAir() && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+    }
+
+    private void wandFrame(String name) {
+        require(Client.screen(mc) == null, "Expected unobstructed Wand HUD");
+        frames.put(name, new Frame(TheurgyFixture.WAND, "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
     }
 
     private void theurgyCreative() {

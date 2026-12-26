@@ -1,13 +1,22 @@
 package org.siu.fixture;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /** Exercise both generations through the published filter UI and inspect the recreated menu. */
 public record TheurgyFixture(boolean list, boolean modern) {
@@ -19,6 +28,65 @@ public record TheurgyFixture(boolean list, boolean modern) {
     public int modeY() { return list ? 83 : 70; }
     public int addX() { return modern ? 198 : 191; }
     public int confirmX() { return list ? 190 : 217; }
+
+    public static final String WAND = "theurgy:mercurial_wand";
+    public static final String CATALYST = "theurgy:mercury_catalyst";
+
+    public record Hud(Item wand, Block catalyst, boolean snapshots) {
+        public void prepare(Player player, Level level, BlockPos pos) {
+            level.setBlockAndUpdate(pos, catalyst.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean held(Player player) {
+            return player.getMainHandItem().is(wand) && player.getMainHandItem().getCount() == 1
+                    && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty();
+        }
+
+        public boolean targeted(Minecraft mc, BlockPos pos) {
+            return held(mc.player) && mc.level.getBlockState(pos).is(catalyst)
+                    && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                    && hit.getBlockPos().equals(pos) && (!snapshots || snapshot(pos));
+        }
+
+        public void requireMode(Minecraft mc) {
+            var lines = new java.util.ArrayList<Component>();
+            try {
+                wand.getClass().getMethod("appendHUDText", Player.class, HitResult.class, ItemStack.class,
+                        Level.class, List.class).invoke(wand, mc.player, mc.hitResult, mc.player.getMainHandItem(),
+                                mc.level, lines);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing Mercurial Wand HUD", failure);
+            }
+            if (lines.stream().noneMatch(line -> !line.getString().isBlank()))
+                throw new IllegalStateException("Missing Mercurial Wand mode");
+        }
+
+        public boolean cleared(Minecraft mc, BlockPos pos) {
+            return held(mc.player) && !(mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos))
+                    && (!snapshots || snapshot(null));
+        }
+
+        // The title is client-only. Wait for the server's flux line, then require the
+        // publisher to drop both the watched position and its snapshot on look-away.
+        private static boolean snapshot(BlockPos expected) {
+            try {
+                var type = Class.forName("com.klikli_dev.theurgy.content.render.inworldhud.InWorldHUD");
+                var hud = type.getMethod("get").invoke(null);
+                var pos = type.getDeclaredField("currentPos");
+                var data = type.getDeclaredField("serverSnapshot");
+                pos.setAccessible(true);
+                data.setAccessible(true);
+                if (!java.util.Objects.equals(expected, pos.get(hud))) return false;
+                var snapshot = data.get(hud);
+                if (expected == null) return (boolean) snapshot.getClass().getMethod("isEmpty").invoke(snapshot);
+                return !((List<?>) snapshot.getClass().getMethod("lines").invoke(snapshot)).isEmpty();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing Theurgy in-world HUD state", failure);
+            }
+        }
+    }
 
     public static List<String> tabItems(String version) {
         // The 26.x tab emits the book after the repeated filter pair.

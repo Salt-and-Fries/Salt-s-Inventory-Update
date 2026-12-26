@@ -9858,7 +9858,10 @@ public final class InWorldGameplayHarness {
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
-            if (SCENARIO.equals("theurgy")) theurgyCreative();
+            if (SCENARIO.equals("theurgy")) {
+                theurgyHud();
+                theurgyCreative();
+            }
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
@@ -13681,6 +13684,38 @@ public final class InWorldGameplayHarness {
                 }, 12);
         add(label + "-verify", () -> server(() -> ForceCraftFixture.edited(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void theurgyHud() {
+        var hud = new TheurgyFixture.Hud(
+            (net.minecraft.world.item.Item) registryValue("ITEM", TheurgyFixture.WAND),
+            (net.minecraft.world.level.block.Block) registryValue("BLOCK", TheurgyFixture.CATALYST),
+            VersionInfo.MINECRAFT_VERSION.startsWith("26."));
+        add("wand-setup", () -> server(() -> {
+            hud.prepare(player(), serverLevel(), origin);
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && hud.held(mc.player), () -> {}, 6);
+        add("wand-target", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
+            () -> hud.targeted(mc, origin), () -> {
+                hud.requireMode(mc);
+                capture("wand-hud");
+            }, 14);
+        add("wand-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {
+                check("wand-inventory-owner", mc.player.getMainHandItem().is(hud.wand()) && carried() == 0 && sessions().isEmpty());
+                capture("wand-inventory");
+            }, 10);
+        add("wand-return", InWorldGameplayHarness::closeWindows,
+            () -> nativeScreen() == null && hud.targeted(mc, origin), () -> hud.requireMode(mc), 8);
+        add("wand-away", () -> mc.player.setYRot(0), () -> hud.cleared(mc, origin),
+            () -> capture("wand-away"), 9);
+        add("wand-remove", () -> server(() -> {
+            serverLevel().removeBlock(origin, false);
+            boolean kept = hud.held(player());
+            player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            return kept;
+        }), () -> taskDone() && mc.level.getBlockState(origin).isAir() && mc.player.getMainHandItem().isEmpty(),
+            () -> check("wand-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void theurgyCreative() {

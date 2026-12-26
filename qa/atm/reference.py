@@ -1201,6 +1201,13 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "theurgy":
         required["filter-tab"] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
+        required["wand-hud"] = required["wand-away"] = ""
+        required["wand-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        for label in ("wand-hud", "wand-inventory", "wand-away"):
+            frame = report["frames"][label]
+            if (frame["screen"], frame["block"], frame["menu"]) != (
+                    required[label], "theurgy:mercurial_wand", "minecraft:inventory"):
+                raise RuntimeError("Incorrect Mercurial Wand HUD owner for " + label)
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "equipment":

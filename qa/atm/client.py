@@ -564,7 +564,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("server-lock", "client-lock", "released"))
     elif scenario == "theurgy":
         menus = set(theurgy.ITEMS)
-        frames.add("filter-tab")
+        frames.update({"filter-tab", "wand-hud", "wand-inventory", "wand-away"})
+        required.update({"wand-inventory-owner", "wand-server"})
         required.update("filter-tab-" + item.split(":")[1] for item in theurgy.ITEMS.values())
         if mc != "1.21.1":
             required.add("filter-tab-the_hermetica")

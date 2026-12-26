@@ -77,8 +77,9 @@ submits both the Mercurial List Filter and Attribute Filter a second time in its
 NeoForge rejects the repeated List Filter first. JEI also reports the failing tab while collecting ingredients.
 No full-pack native Creative frame exists for this exact pin. Keep that upstream result visible.
 
-The 26.1.2 NeoForge Compatibility JAR deduplicates those two exact emissions in Theurgy's generator
-per tab build. The hosted SIU profile requires one of each filter and the following Hermetica item,
+The 26.1.2 and 26.2 NeoForge Compatibility JARs deduplicate those two exact emissions in Theurgy's generator
+per tab build in development. The production loader already accepts the repeats. See the
+[isolated runs](../../compatibility/atm/theurgy.md#creative-tabs). The hosted SIU profile requires one of each filter and the following Hermetica item,
 then exercises the bottom tabs, search focus and input. Do not change the reference pack to make the
 baseline pass. When Theurgy is updated, recheck the generator and retire the mixin when appropriate.
 
