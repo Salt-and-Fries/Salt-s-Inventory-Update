@@ -220,14 +220,15 @@ public final class ControlifyGameplayHarness {
         }
         button("initial-Y-opens-player-workspace", GamepadInputs.NORTH_BUTTON, () -> {
             check("ordinary-inventory-uses-controller-workspace", owner.workspaceActive() && mc.screen instanceof RadialInventoryScreen);
-            check("initial-player-and-character-only", owner.windows().values().stream().noneMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER));
+            check("initial-player-and-character-only", owner.windows().values().stream().allMatch(ControlifyGameplayHarness::permanent));
             check("actual-workspace-input-processor", ScreenProcessorProvider.provide(mc.screen).getClass().getSimpleName().equals("WorkspaceScreenProcessor"));
         });
         openContainer("open-chest-default-pair", () -> chestPos, () -> {
             chestWindow = newestOther();
             check("inventory-focused-by-default", owner.model().focused().equals(owner.model().playerInventory()));
             check("new-chest-selected", owner.model().selected().equals(chestWindow));
-            check("mandatory-inventory-character", owner.windows().values().stream().filter(w -> w.kind() != DesktopWorkspaceWindow.Kind.OTHER).count() == 2);
+            check("chest-storage-role", owner.windows().get(chestWindow).kind() == DesktopWorkspaceWindow.Kind.STORAGE);
+            check("mandatory-inventory-character", owner.windows().values().stream().filter(ControlifyGameplayHarness::permanent).count() == 2);
             check("forced-hud-offhand", (Boolean) field(InventoryDesktopScreen.current(mc), "workspaceHud"));
             capture("01-side-by-side-default");
         });
@@ -396,7 +397,7 @@ public final class ControlifyGameplayHarness {
             driver.buttons.clear();driver.trigger=0;driver.stick(0,0);
             // Even the shortest configurable keyboard hold would take 500 ms.
             check("side-close-without-hold",(firstClosedAt-heldAt)/1_000_000 < 500L);
-            check("close-all-keeps-only-permanent",owner.windows().values().stream().noneMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER));
+            check("close-all-keeps-only-permanent",owner.windows().values().stream().allMatch(ControlifyGameplayHarness::permanent));
             check("close-all-server-sessions-disposed",sessions().values().stream().noneMatch(i -> i.object().title().getString().equals("Chest")));
             capture("10-close-all-gameplay");
         }, 3);
@@ -418,7 +419,11 @@ public final class ControlifyGameplayHarness {
         // Clear the close/select overlap for the remaining native result-slot checks.
         add("restore-default-close-for-results", () ->
                 ControlifyBindings.GUI_BACK.on(controller).setBoundInput(new ButtonInput(GamepadInputs.EAST_BUTTON)), () -> true, () -> {}, 2);
-        openContainer("open-crafting-result", () -> tablePos, () -> tableWindow = newestOther());
+        openContainer("open-crafting-result", () -> tablePos, () -> {
+            tableWindow = newestOther();
+            check("crafting-selected", owner.windows().get(tableWindow).kind() == DesktopWorkspaceWindow.Kind.CRAFTING
+                    && owner.model().selected().equals(tableWindow));
+        });
         add("seed-authenticated-crafting-recipe", () -> server(() -> {
             AbstractContainerMenu menu = serverMenu(CraftingMenu.class);
             // Character includes its crafting grid and offhand. Fill these real destinations so
@@ -861,12 +866,17 @@ public final class ControlifyGameplayHarness {
             var level = player.serverLevel();
             player.openMenu(Objects.requireNonNull(level.getBlockState(pos.get()).getMenuProvider(level, pos.get()))); return null;
         }), () -> serverDone() && owner.workspaceActive() && owner.windows().values().stream()
-                .anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER), verify, 12);
+                .anyMatch(w -> !permanent(w)), verify, 12);
+    }
+
+    private static boolean permanent(DesktopWorkspaceWindow window) {
+        return window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY
+                || window.kind() == DesktopWorkspaceWindow.Kind.CHARACTER;
     }
 
     private static UUID newestOther() {
         UUID result = null;
-        for (var window : owner.windows().values()) if (window.kind() == DesktopWorkspaceWindow.Kind.OTHER) result = window.handle().instanceId();
+        for (var window : owner.windows().values()) if (!permanent(window)) result = window.handle().instanceId();
         return Objects.requireNonNull(result, "Container window");
     }
 
