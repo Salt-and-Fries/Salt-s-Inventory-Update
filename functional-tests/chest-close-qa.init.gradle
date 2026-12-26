@@ -315,12 +315,30 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                     def file = root.file(upstream.path)
                     def upstreamHash = MessageDigest.getInstance('SHA-512').digest(file.bytes).encodeHex().toString()
                     if (upstreamHash != upstream.sha512) throw new GradleException('Upstream fixture hash mismatch: ' + file)
-                    inputs += [file: file, filename: upstream.filename, family: 'upstream']
+                    def entry = [file: file, filename: upstream.filename, family: 'upstream']
+                    if (upstream.loomMod) {
+                        // Already mapped by Loom. A second copy under mods would
+                        // send the same enum extensions through Loader again.
+                        def mapped = classpath.files.findAll { candidate ->
+                            if (!candidate.isFile() || !candidate.name.endsWith('.jar')) return false
+                            new java.util.zip.ZipFile(candidate).withCloseable { zip ->
+                                def metadata = zip.getEntry('fabric.mod.json')
+                                metadata && zip.getInputStream(metadata).withCloseable { stream ->
+                                    new JsonSlurper().parse(stream).id == upstream.loomMod
+                                }
+                            }
+                        }
+                        if (mapped.size() != 1 || mapped.first().canonicalFile == file.canonicalFile)
+                            throw new GradleException("Expected one named runtime for " + upstream.loomMod)
+                        entry.loomRuntime = mapped.first().canonicalPath
+                    }
+                    inputs += entry
                 }
                 new File(output, 'staged-artifacts.json').text = JsonOutput.prettyPrint(JsonOutput.toJson([
                     minecraft: mc, loader: loader, scope: fullGameplay ? 'gameplay-' + fullScenario : browserSearch ? 'ancient-remnants-browser-search' : 'toms-pickup-issue-17',
                     artifacts: inputs.collect { entry -> [family: entry.family, file: entry.file.absolutePath, filename: entry.filename,
-                        sha256: MessageDigest.getInstance('SHA-256').digest(entry.file.bytes).encodeHex().toString()] }]))
+                        sha256: MessageDigest.getInstance('SHA-256').digest(entry.file.bytes).encodeHex().toString()] +
+                        (entry.loomRuntime ? [loomRuntime: entry.loomRuntime] : [:]) }]))
             }
             if (mouseTweaks) new File(output, 'staged-artifacts.json').text = JsonOutput.prettyPrint(JsonOutput.toJson([
                 minecraft: mc, loader: loader, scope: 'mouse-tweaks-core-only', absent: mouseTweaksAbsent,
@@ -344,7 +362,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                     }
                 }
                 println(conversion.standardOutput.asText.get()); conversion.result.get().assertNormalExitValue()
-            } else inputs.each { entry -> root.copy { from(entry.file); into(mods); rename { entry.filename } } }
+            } else inputs.findAll { !it.loomRuntime }.each { entry -> root.copy { from(entry.file); into(mods); rename { entry.filename } } }
             if (loader != 'fabric' && !dedicatedServer) {
                 if (fullGameplay && fullScenario == 'ae2-atlas') {
                     def grouped=new File(workingDir,'qa-launch-mods'); grouped.mkdirs()

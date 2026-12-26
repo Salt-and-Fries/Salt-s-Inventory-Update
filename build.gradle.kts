@@ -443,6 +443,22 @@ subprojects {
         }
     }
 
+    // The Refabricated cooking book extends two enums. Loader's development
+    // remapper cannot analyze their class tweaker, so use Loom's normal named
+    // runtime dependency for the pinned fixture. Published builds never see it.
+    if (coreModule && minecraftVersion == "1.21.11" && name == "fabric") {
+        compatibilityQaManifest?.takeIf {
+            it["minecraft"] == minecraftVersion && it["loader"] == name && it["scenario"] == "pantry"
+        }?.let { snapshot ->
+            val inputs = snapshot["artifacts"] as List<*>
+            val mod = inputs.filterIsInstance<Map<*, *>>().single { it["loomMod"] == "farmersdelight" }
+            val archive = rootProject.file(mod["path"] as String)
+            val hash = MessageDigest.getInstance("SHA-512").digest(archive.readBytes()).joinToString("") { "%02x".format(it) }
+            check(hash == mod["sha512"]) { "Changed Refabricated class tweaker input" }
+            afterEvaluate { dependencies.add("modLocalRuntime", files(archive)) }
+        }
+    }
+
     if (minecraftVersion == "1.21.1" && name == "fabric") {
         // Loom resolves copies of the mod configurations before publishing local
         // remapped artifacts. Select Fabric API's loader at the source. Optional

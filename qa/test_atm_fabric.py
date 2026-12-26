@@ -300,6 +300,8 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         required.update({"supplementaries", "moonlight"})
                     self.assertEqual(set(expected), required)
+                    mapped = [artifact["loomMod"] for artifact in data["artifacts"] if "loomMod" in artifact]
+                    self.assertEqual(mapped, ["farmersdelight"] if mc == "1.21.11" else [])
                     routes = reference.blocks("pantry", mc, loader="fabric")
                     self.assertEqual(routes["host-rice"], "farmersdelight:cooking_pot")
                     self.assertEqual("host-supp-cannon" in routes, "supplementaries" in required)
@@ -466,6 +468,26 @@ class FabricFixtureTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unverified Fabric archive"):
                 fabric.download(pin, target)
             self.assertFalse(target.exists())
+
+    def test_cooking_book_requires_both_mapped_enum_extensions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp).resolve()
+            (game / "mods").mkdir()
+            original = game / "upstream.jar"
+            mapped = game / "named.jar"
+            write_jar(original, "farmersdelight")
+            entry = {"family": "upstream", "filename": original.name, "file": str(original),
+                     "sha256": fabric.sha256(original), "loomRuntime": str(mapped)}
+            report = {"minecraft": "1.21.11", "loadedMods": {"farmersdelight": "1.0"}}
+            write_jar(mapped, "farmersdelight")
+            with ZipFile(mapped, "a") as archive:
+                archive.writestr("farmersdelight.classtweaker",
+                                 "classTweaker v2 named\ntransitive-extend-enum A FARMERSDELIGHT_COOKING\n")
+            with self.assertRaisesRegex(RuntimeError, "Missing named cooking book"):
+                fabric.verify([entry], game, report)
+            write_jar(game / "mods" / original.name, "farmersdelight")
+            with self.assertRaisesRegex(RuntimeError, "unexpected or missing mods"):
+                fabric.verify([entry], game, report)
 
     def test_real_sources_are_required_from_the_isolated_loader(self):
         with tempfile.TemporaryDirectory() as temp:

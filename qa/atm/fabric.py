@@ -566,6 +566,10 @@ def stage(mc, scenario, directory):
         group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
         artifacts.append({"coordinate": f"{group}:{pin['project_id']}:{pin['version_id']}",
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
+        # The v2 class tweaker extends both cooking book enums. Let Loom remap
+        # this dependency once, while Loader still remaps the distributed SIU JARs.
+        if (mc, scenario, mod) == ("1.21.11", "pantry", "farmersdelight"):
+            artifacts[-1]["loomMod"] = mod
     return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
             "scenario": scenario, "artifacts": artifacts}, expected
 
@@ -585,6 +589,8 @@ def native_inputs(game, fixture):
         data = source.read_bytes()
         if hashlib.sha512(data).hexdigest() != entry["sha512"]:
             raise RuntimeError("Changed native Fabric input " + source.name)
+        if entry.get("loomMod"):
+            continue
         with (game / "mods" / source.name).open("xb") as target:
             target.write(data)
 
@@ -592,16 +598,28 @@ def native_inputs(game, fixture):
 def verify(staged, game, report):
     """Check original 26.x JARs directly and the loader's remapped pre-26.x archives."""
     mods = game / "mods"
-    if {p.name for p in mods.glob("*.jar")} != {entry["filename"] for entry in staged}:
+    if {p.name for p in mods.glob("*.jar")} != {e["filename"] for e in staged if "loomRuntime" not in e}:
         raise RuntimeError("Fabric fixture contains unexpected or missing mods")
+    sources = {}
     for entry in staged:
-        original = mods / entry["filename"]
+        original = Path(entry["file"]) if "loomRuntime" in entry else mods / entry["filename"]
         if original.is_symlink() or sha256(original) != entry["sha256"] or sha256(Path(entry["file"])) != entry["sha256"]:
             raise RuntimeError("Changed staged Fabric input " + original.name)
         mod, version = metadata(original)
         if report["loadedMods"].get(mod) != version:
             raise RuntimeError("Fabric did not load the expected " + mod)
-    sources = {}
+        if "loomRuntime" in entry:
+            runtime = Path(entry["loomRuntime"])
+            if ((entry["family"], report["minecraft"], mod) != ("upstream", "1.21.11", "farmersdelight")
+                    or runtime.resolve() == original.resolve() or runtime.is_symlink() or metadata(runtime) != (mod, version)):
+                raise RuntimeError("Unexpected Loom cooking book runtime")
+            with ZipFile(runtime) as jar:
+                lines = jar.read("farmersdelight.classtweaker").decode().splitlines()
+                if (lines[0].split() != ["classTweaker", "v2", "named"] or
+                        sum(line.endswith("FARMERSDELIGHT_COOKING") for line in lines) != 2):
+                    raise RuntimeError("Missing named cooking book enum extensions")
+            sources[mod] = {"original": original.name, "originalSha256": entry["sha256"],
+                            "remapped": runtime.name, "remappedSha256": sha256(runtime)}
     for family, mod in [("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat")]:
         entry, = [r for r in staged if r["family"] == family]
         source = urlsplit(report[family + "CodeSource"])
