@@ -1,0 +1,144 @@
+# Create on 1.20.1 and 1.21.1
+
+These are the three original Create targets. The [newer Fabric ports](create-fly.md)
+use a separate menu registry and network handlers. The hosted `create`
+profiles share world setup and `fly-*` image names with those ports,
+but check each menu against `com.simibubi.create.content` and the game's
+`create:` registry entries. Each [profile](../../qa/atm/create.py) uses the
+publisher JAR rather than a substitute menu.
+
+| Profile | Release | Original run at `6d42999e8` |
+| --- | --- | --- |
+| `create-1.21.1` | ATM10 NeoForge 21.1.268, Create 6.0.10, file 7963363 | [51922821392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922821392) |
+| `create-1.20.1` | Forge, Create 6.0.8, file 7178761 | [51922830586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922830586) |
+| `create-1.20.1-fabric` | Fabric, Create 6.0.8.1 build 1744, version HAqwA6X1 | [51922833784](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922833784) |
+
+Each reference opened the 15 routes below and captured inventory after
+resource reload. The Frogport and Postbox share a menu. The hosted checks
+complement the [older development suite](../../functional-tests/create-window-overhaul/suite.py).
+That suite also covers add-ons, machinery and alternative window sizes.
+Its historical results are separate from these packaged runs.
+
+## Desktop behavior
+
+The adapters retain Create's atlases, native menu and validation code.
+The SIU title strip carries window controls. The toolbox summary, filter
+rules, parcel slots and request selectors remain with their original
+panels. Only the actual parcel slots participate in inventory sorting.
+The [comparison tool](../../qa/atm/FrameReview.java) aligns the controls
+and slots as a group for each opening. It does not align individual cells
+to hide offsets. Separate player windows, title controls, companions,
+reference-only inventory labels and desktop-only actions need visual review.
+
+| Opening | Interaction and server witness |
+| --- | --- |
+| Red Toolbox | Deposit and withdraw a real stack through the visible slots. Check both server transitions. |
+| Schematicannon | Open settings and persist Skip Missing. |
+| Schematic Table | Verify the native table and widgets on opening. No schematic files are uploaded. |
+| Frogport and red Postbox | Use the pencil, type Harbor and confirm each block's saved address. |
+| Stock Ticker | Add a filter and save the Supplies category. |
+| Blaze Burner beside a Stock Ticker | Interact with the active stock keeper to open the request board. |
+| Redstone Requester | Place a ghost reference, scroll from one to four, type Foundry and allow partial requests. Check the saved count, type, policy and destination after menu removal. |
+| Factory Gauge | Place a tuned gauge with its item, select a panel and copy a reference. |
+| Crafting Blueprint | Hang the blueprint with its item and interact with the entity. Check the ghost slot and the full returned stack. |
+| List Filter | Set deny mode, insert a reference and clear it. |
+| Attribute Filter | Add a rule from a sample, verify the server's selected rule count, clear it and verify again. |
+| Package Filter | Edit the destination and read it from the held item after closing. |
+| Linked Controller | Fill all twelve frequency references from three diamonds. Verify the saved bindings, unchanged real stack, empty cursor and released hand slot. |
+| Schedule | Add a Travel to Station instruction, name it Depot, accept and read the station from the held schedule. |
+
+The original package filters and addresses accept legacy character events.
+The first desktop pilots used the later event object in the harness. After
+correcting that input path, [the 1.21.1 pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51923956270)
+and [the Forge pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51923959409) both showed Depot in the
+instruction editor and recovered it from the saved server schedule, but
+timed out checking the text field. The newer port registers that field
+directly on its screen. Here it belongs to the nested editor overlay. The
+client check now reads the overlay and the server check remains independent.
+
+At `00b637046`, [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925152233),
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925157185) and
+[Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925162182) each passed 313 checks with
+38 captures. The compact editor keeps its text and blinking caret between
+the trash and confirm buttons. Accepting restores the timeline with Depot,
+the five-second wait and the add controls. The server read the destination
+after the hand slot was released. The requester also retained its exact
+quantity after closing, when saving a generic ghost rack alone could
+otherwise reduce each count to one.
+
+The aligned opening comparisons on [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925867671),
+[Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925997962) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926001114)
+reported 14 of 15 measured panels identical on each port. In each case
+the schedule differed at four of 181,152 pixels. The aligned request
+board matched all 341,088 sampled pixels, including search, list and
+footer. These counts do not cover the exterior 3D previews.
+
+The side-by-side images exposed a separate defect. The toolbox lid stayed
+closed on the desktop, including during transfer, while the corresponding
+native preview opened. Create's animated container behavior recounts
+only the player's current vanilla menu. It therefore lost detached
+viewers of toolboxes and parcel ports on the next update. The toolbox's
+automatic restock predicate also missed the player editing that toolbox.
+
+[CreateOpenersMixin](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/CreateOpenersMixin.java)
+keeps Create's own player scan and open/close notifications. It increments
+the count once for a nearby player whose visible detached menu has the
+expected class and the very same holder, excluding anyone already counted
+through the active menu. The [toolbox check](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/CreateToolboxMixin.java)
+passes the same ownership information to Create's normal unequip logic.
+No synthetic player menu is installed. Both the player and the physical
+container must remain the same for the session to qualify.
+
+At `2258d1259` the [1.21.1 original Create adapter](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926863810)
+and [26.3 Fly adapter](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926866778) both showed the lid fully
+open alongside the checkmark in `fly-toolbox-open`, with both drawers
+extended outside the panel. The active server counts were one for the
+toolbox and both parcel ports. All returned to zero after closing. The
+toolbox also reported the active viewer during editing and cleared that
+state on release. These two jobs still had separate logistics failures.
+
+## Parcel and order checks
+
+After each empty port capture, the desktop attempts to insert eight iron
+ingots. The ingots must stay on the cursor. A real cardboard parcel then
+moves in and out again. Both server transitions check inventory totals.
+[The first logistics run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925851351) confirmed these
+transactions. The stock board showed Foundry, the Request Sent banner
+and 11 remaining diamonds, but its server package assertion failed.
+A sent banner alone cannot prove that the packager made the requested
+delivery. The probe reads the chest and the packager's complete nine-slot
+parcel and records the actual contents on disagreement.
+
+[The next 1.21.1 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926863810) found all sixteen diamonds in the
+chest and no parcel. Create projects the expected item count locally, even
+if the order never arrives. Desktop handled Create's periodic stock
+polling as a mutation, competing with actual orders. On 1.21.1 polling
+now uses the publisher's own read-only block query. Stock actions keep
+their authenticated order. The older `create:main` channel multiplexes
+polls and orders, so all messages for this menu keep their order there.
+No purchase, item or quantity is inferred from client state.
+
+At `8c3dbfb7b`, [the ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928781002) and
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928784321) each passed 368 checks with 46
+captures. [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51929610186) at `9cc034f6d` matched
+those totals. Its requester showed the Send Diamond x4 tooltip over the
+ghost slot, with the Foundry label and partial-order controls still clear.
+
+Searching for diamond, selecting one and scrolling up four times produced
+one Foundry package of five diamonds.
+Ordering another without removing the first retained the held parcel
+and queued exactly one more with one diamond. The chest still held ten
+diamonds and all eight iron ingots. The address persisted on close.
+The request board's second receipt also showed ten remaining.
+
+The requester writes its ghost inventory on removal. The configuration
+must apply after that write, or the original menu can reset amounts to
+one. The [shared menu hook](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/CreateHolderMixin.java)
+stores the final action on the actual menu. It rejects another target
+position and checks world, chunk and block identity again at removal.
+This replaces two static weak maps and allows the Fabric port to use the
+same ordering. The 1.21.1 package filter uses the publisher's address
+packet directly. Adjacent unsent complete edits may replace each other.
+This removes a synthetic rename channel for that field. The separate
+stock keeper close still saves address and hidden categories together.
+
