@@ -25993,6 +25993,9 @@ public final class InWorldGameplayHarness {
                     ? Long.parseLong(System.getenv().getOrDefault("SIU_QA_WORLD_TIMEOUT_MS","45000"))
                     : (active.name().equals("spatial-manual-review")||active.name().equals("walls-manual")) ? 1800000L
                     : MOUSE_TWEAKS_ONLY && active.name().startsWith("mt-") ? 8000L : 45000L;
+                // Hosted Chisel 3 reloads on 26.3 took 38, 44 and 54 seconds.
+                // Allow two normal stages for its resource rebuild alone.
+                if (SCENARIO.equals("teamchisel") && active.name().equals("resource-pack-reload")) stageLimit = 90_000L;
                 if(System.currentTimeMillis()-stepStarted>stageLimit) throw new IllegalStateException("Stage timed out; screen="+(nativeScreen()==null?"none":nativeScreen().getClass().getName())+", sessions="+sessions().size()+", carried="+carried()
                         + McJtyFixture.describe(mc.level, origin, active.name()));
             }

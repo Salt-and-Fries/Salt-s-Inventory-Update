@@ -106,7 +106,7 @@ final class TeamChisel {
             throws ReflectiveOperationException {
         var codec = (StreamCodec<FriendlyByteBuf, ?>) Class.forName(ROOT + "network." + packet)
                 .getField("STREAM_CODEC").get(null);
-        register.bind(menu, channel, context -> {
+        DesktopServerPayloadHandler<AbstractContainerMenu> handler = context -> {
             var player = context.player();
             if (!context.visible() || player.isSpectator() || !context.menu().stillValid(player)) return;
             Object message;
@@ -124,6 +124,14 @@ final class TeamChisel {
                 }
             });
             context.broadcastChanges();
-        });
+        };
+        // Every search packet carries the complete filter and scroll offset.
+        // Rapid typing or dragging can replace a pending search, but selecting
+        // a variant or template is a transaction and must never be coalesced.
+        if (channel.equals("search")) {
+            register.bind(menu, channel, (DesktopServerPayloadHandler.LatestValue<AbstractContainerMenu>) handler::handle);
+        } else {
+            register.bind(menu, channel, handler);
+        }
     }
 }
