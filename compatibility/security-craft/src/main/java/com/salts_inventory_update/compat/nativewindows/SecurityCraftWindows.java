@@ -63,7 +63,8 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
                     .map(cells -> DesktopNativeLayout.builder().keep("editor", cells, 0, 0).build())
                     .orElseGet(() -> NativeWindowPolish.machine(view));
             case REINFORCER -> face(4, 16, 168, 76);
-            case FURNACE, SMOKER, BLAST -> face(45, 14, 96, 58);
+            // All three use AbstractFurnaceScreen's recipe button at (20, 34).
+            case FURNACE, SMOKER, BLAST -> face(19, 16, 119, 56);
             case MODULES, ENTITY -> modules(view);
             case DISGUISE, PROJECTOR -> selector(device == SecurityCraftDevice.PROJECTOR);
             case TRADE -> face(4, 15, 168, firstPlayerRow(view) - 26);

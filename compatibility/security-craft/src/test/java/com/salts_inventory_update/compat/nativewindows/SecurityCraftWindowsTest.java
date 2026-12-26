@@ -46,6 +46,23 @@ final class SecurityCraftWindowsTest {
         }
     }
 
+    @Test void cookingKeepsTheRecipeButtonFlameAndFullOutputWell() {
+        for (var device : List.of(SecurityCraftDevice.FURNACE, SecurityCraftDevice.SMOKER, SecurityCraftDevice.BLAST)) {
+            var layout = layout(device, 176, 84);
+            cell(layout, 55, 16);
+            cell(layout, 55, 52);
+            for (var area : List.of(new DesktopWindowBounds(20, 34, 20, 18),
+                    new DesktopWindowBounds(56, 36, 14, 14), new DesktopWindowBounds(79, 35, 24, 16),
+                    new DesktopWindowBounds(111, 30, 26, 26))) {
+                var mapped = layout.placements(area);
+                assertEquals(1, mapped.size());
+                assertEquals(area.width(), mapped.get(0).bounds().width());
+                assertEquals(area.height(), mapped.get(0).bounds().height());
+            }
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
+        }
+    }
+
     @Test void fullSelectorAndPageControlsSurviveTheOriginalInventoryBoundary() {
         for (var device : List.of(SecurityCraftDevice.PROJECTOR, SecurityCraftDevice.DISGUISE)) {
             var layout = layout(device, 176, device == SecurityCraftDevice.PROJECTOR ? 153 : 84);

@@ -11335,13 +11335,34 @@ public final class InWorldGameplayHarness {
                 && windowSession(sessions().get(0).sessionId()) != null, () -> {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
-            check(name + "-menu", currentSession().menu().getType() == registryValue("MENU", device.menu())
-                    && mc.player.containerMenu == mc.player.inventoryMenu);
+            check(name + "-captured-session", activeWindow != null && currentSession().menu() != null);
+            check(name + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            check(name + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            check(name + "-menu", currentSession().menu().getType() == registryValue("MENU", device.menu()));
+            check(name + "-player-menu", mc.player.containerMenu == mc.player.inventoryMenu);
             RouterProbe.layout(name, "editor");
             if (device.portable())
                 check(name + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             capture(name);
         }, 8);
+        if (device == KeypadFixture.FURNACE) {
+            for (int scale : new int[]{3, 2}) add(name + "-resize-" + scale, () -> {
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-resize-owner-" + scale, mc.player.containerMenu == mc.player.inventoryMenu);
+            }, 8);
+        }
+        if (!device.portable()) {
+            var toggle = new DesktopWindowBounds(20, 34, 20, 18);
+            add(name + "-book-open", () -> clickProjected(toggle, -1),
+                    () -> call(screen(), "visibleRecipeBook", activeWindow) != null,
+                    () -> capture(name + "-book"), 6);
+            add(name + "-book-close", () -> clickProjected(toggle, -1),
+                    () -> call(screen(), "visibleRecipeBook", activeWindow) == null,
+                    () -> check(name + "-book-owner", mc.player.containerMenu == mc.player.inventoryMenu), 6);
+        }
         addTankInventory(name);
         add(name + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
         add(name + "-insert", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
@@ -11370,8 +11391,11 @@ public final class InWorldGameplayHarness {
                 : device.cooked(serverMenu(), player())), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
         add(name + "-close", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null, () -> check(name + "-released",
-                        !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {
+                    check(name + "-session-closed", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                    check(name + "-released",
+                            !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                }, 7);
     }
 
     private static void securityBoat() {
@@ -15016,6 +15040,59 @@ public final class InWorldGameplayHarness {
         check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
                 && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
                 && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+    }
+
+    private static final class FurnitureProbe {
+        static void storage() {
+            addTankInventory("decor");
+            add("decor-fill", () -> {
+                var first = slotPoint(0);
+                var last = slotPoint(26);
+                check("decor-grid", last[0] - first[0] == 144 && last[1] - first[1] == 36);
+                server(() -> {
+                    serverMenu().getSlot(26).set(new ItemStack(Items.DIRT, 32));
+                    serverMenu().broadcastChanges();
+                    return null;
+                });
+            }, () -> taskDone() && currentSession().menu().getSlot(26).getItem().getCount() == 32, () -> {}, 7);
+            add("decor-sort", () -> clickControl("SORT_INVENTORY"), () ->
+                    currentSession().menu().getSlot(0).getItem().getCount() == 64
+                            && !currentSession().menu().getSlot(26).hasItem(), () -> capture("decor-sorted"), 8);
+            int[] before = new int[1];
+            add("decor-shift", () -> {
+                before[0] = mc.player.getInventory().countItem(Items.DIRT);
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem()
+                    && mc.player.getInventory().countItem(Items.DIRT) == before[0] + 64, () -> {}, 8);
+            add("decor-transfer", () -> server(() -> player().getInventory().countItem(Items.DIRT) == before[0] + 64
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && serverMenu().slots.subList(0, 27).stream().noneMatch(net.minecraft.world.inventory.Slot::hasItem)),
+                    InWorldGameplayHarness::taskDone, () -> check("decor-transfer-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static void smoke() {
+            addTankInventory("decor-oven");
+            add("decor-oven-supply", () -> server(() -> {
+                serverMenu().getSlot(0).set(new ItemStack(Items.BEEF));
+                player().getInventory().setItem(9, new ItemStack(Items.COAL));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.COAL)
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 1, () -> {}, 6);
+            add("decor-oven-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("decor-smoke", () -> clickSlot(1, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(2).getItem().is(Items.COOKED_BEEF), () -> capture("decor-cooked"), 12);
+            add("decor-collect", () -> {
+                var point = slotPoint(2);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.COOKED_BEEF) == 1,
+                    () -> {}, 8);
+            add("decor-oven-balance", () -> server(() -> player().getInventory().countItem(Items.COOKED_BEEF) == 1
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && serverMenu().slots.subList(0, 3).stream().noneMatch(net.minecraft.world.inventory.Slot::hasItem)),
+                    InWorldGameplayHarness::taskDone, () -> check("decor-cooked-server", Boolean.TRUE.equals(task.join())), 6);
+        }
     }
 
     private static final class IronFurnaceProbe {

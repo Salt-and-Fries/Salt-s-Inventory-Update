@@ -6,6 +6,7 @@ import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
+import com.salts_inventory_update.client.RecipeBookMenuScope;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.mixin.client.AutomaticContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
@@ -82,7 +83,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
             if (!(created instanceof AbstractContainerScreen<?> screen)) return null;
             if (template == null) template = NativeProfileFiles.find(menu.getType(), screen.getClass().getName());
             int width = minecraft.getWindow().getGuiScaledWidth(), height = minecraft.getWindow().getGuiScaledHeight();
-            screen.init(minecraft, width, height);
+            RecipeBookMenuScope.initializeDetached(minecraft, () -> screen.init(minecraft, width, height));
             AutomaticContainerLayout layout = layout(minecraft, screen, template == null);
             if (layout == null && template != null) {
                 var bounds = NativeSlotSnapshot.fallback(menu.slots,
@@ -151,7 +152,9 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         State s = c.state();
         int width = c.minecraft().getWindow().getGuiScaledWidth(), height = c.minecraft().getWindow().getGuiScaledHeight();
         if (width != s.screenWidth || height != s.screenHeight) {
-            s.screen.resize(c.minecraft(), width, height); s.screenWidth = width; s.screenHeight = height;
+            RecipeBookMenuScope.initializeDetached(c.minecraft(), () -> s.screen.resize(c.minecraft(), width, height));
+            s.screenWidth = width;
+            s.screenHeight = height;
             s.refreshRecipeButton();
             AutomaticContainerLayout next = layout(c.minecraft(), s.screen, usesAutomaticBars());
             if (next != null) { s.layout = next; s.baseLayout = next; s.pendingLayout = null; }

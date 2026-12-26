@@ -467,9 +467,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(security.KEYPADS)
         frames.update(security.keypad_frames())
         required.update(label + "-" + step for label in menus
-                        for step in ("setup", "confirm", "menu", "layout", "insert", "server", "released"))
+                        for step in ("setup", "confirm", "menu", "player-menu", "layout", "insert", "server", "released"))
         required.update(("lock-briefcase-locked", "lock-briefcase-reopen"))
-        required.update(label + "-cooked" for label in menus if label != "lock-briefcase")
+        required.update("lock-keypad_furnace-resize-owner-" + scale for scale in ("2", "3"))
+        for label in menus - {"lock-briefcase"}:
+            required.update(label + "-" + step for step in ("book-open", "book-close", "book-owner", "cooked"))
+            frames.add(label + "-book")
     elif scenario == "security":
         menus = set(security.BLOCKS) | set(security.ITEMS)
         frames.update({"security-boat", "security-boat-active", "sc-held-disguise_module-loaded"})
