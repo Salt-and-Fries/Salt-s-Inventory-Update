@@ -8340,6 +8340,7 @@ final class NativeReference {
         steps.add(new Step(label + "-supply", () -> server(p ->
                 panel.supply(Client.level(p), p, origin, plan.minecraft, Client::item)),
                 () -> pending.isDone() && panel.supplied(mc.player), 8, () -> {}));
+        steps.add(new Step(label + "-online", () -> {}, panel::online, 4, () -> {}));
         for (int i = 0; i < panel.count(); i++) {
             int index = i;
             String stage = label + "-sample-" + (index + 1);

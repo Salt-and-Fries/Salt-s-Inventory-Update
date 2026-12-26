@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,6 +33,9 @@ public final class AePanelFixture {
     public final boolean ghost;
     private final boolean drive;
     private final ItemStack[] samples;
+    private CompletableFuture<Boolean> grid;
+    private ServerLevel world;
+    private BlockPos station;
 
     private AePanelFixture(String label, boolean ghost, boolean drive) {
         this.label = label;
@@ -43,7 +47,10 @@ public final class AePanelFixture {
     public int count() { return samples.length; }
 
     public void supply(ServerLevel level, ServerPlayer player, BlockPos pos, String version, Function<String, Item> registry) {
-        var power = pos.south();
+        world = level;
+        station = pos.immutable();
+        // The drive's front cannot attach to the grid. Power it from above.
+        var power = pos.above();
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(),
                 "setblock " + power.getX() + " " + power.getY() + " " + power.getZ() + " ae2:creative_energy_cell");
@@ -88,17 +95,27 @@ public final class AePanelFixture {
         return held(slot(menu, i).getItem(), i);
     }
 
-    public boolean verify(ServerLevel level, BlockPos pos, ServerPlayer player, AbstractContainerMenu menu,
-                          ItemStack cursor, boolean installed) {
+    /** Grid boot takes several server ticks. Only the server may read its node. */
+    public boolean online() {
+        if (grid != null && !grid.isDone()) return false;
+        if (grid != null && grid.join()) return true;
+        grid = CompletableFuture.supplyAsync(() -> powered(world, station), world.getServer());
+        return false;
+    }
+
+    private boolean powered(ServerLevel level, BlockPos pos) {
         try {
             var block = level.getBlockEntity(pos);
             var node = block.getClass().getMethod("getMainNode").invoke(block);
-            if (!(boolean) Class.forName("appeng.api.networking.IManagedGridNode").getMethod("isActive").invoke(node))
-                throw new IllegalStateException(label + " is not on a powered grid");
+            return (boolean) Class.forName("appeng.api.networking.IManagedGridNode").getMethod("isActive").invoke(node);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect " + label + " network", failure);
         }
-        if (!cursor.isEmpty()) return false;
+    }
+
+    public boolean verify(ServerLevel level, BlockPos pos, ServerPlayer player, AbstractContainerMenu menu,
+                          ItemStack cursor, boolean installed) {
+        if (!powered(level, pos) || !cursor.isEmpty()) return false;
         for (int i = 0; i < count(); i++) {
             if (installed) {
                 if (!inserted(menu, i)) return false;

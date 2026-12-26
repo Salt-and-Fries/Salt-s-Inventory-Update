@@ -8257,6 +8257,7 @@ public final class InWorldGameplayHarness {
                 panel.supply(serverLevel(), player(), origin, VersionInfo.MINECRAFT_VERSION, AeNetworkProbe::item);
                 return null;
             }), () -> taskDone() && panel.supplied(mc.player), () -> {}, 8);
+            add(label + "-online", () -> {}, panel::online, () -> {}, 4);
             addTankInventory(label + "-power");
             for (int i = 0; i < panel.count(); i++) {
                 int index = i;
