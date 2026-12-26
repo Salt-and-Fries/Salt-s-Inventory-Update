@@ -52,4 +52,23 @@ On `0a46c6bde`, the [ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inv
 
 The 1.20.1 and 1.21.1 first comparisons [51894234709](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894234709) and [51894238125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894238125) rejected the older originals because they lacked the two new asymmetric states. Using matching captures, [51895062546](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895062546) (Forge 1.20.1), [51894886062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894886062) (Fabric 1.21.1) and [51895066386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895066386) (NeoForge 26.3) all found 25 choices and identical 1,600-pixel inputs on the three loaded Rechiseled states. The two older clients had the same 96 arrow pixels in addition to the corrected range captions. See the comparison artifacts for source revisions and frame-by-frame results.
 
-The checks use integrated servers. Two simultaneous coil sessions do not establish synchronization between two different players. Non-default GUI scales, key remaps and unrelated resource-pack combinations remain outside these captures.
+## Persistence and scaling
+
+The strengthened test leaves all six settings changed while copying a 13-dirt sample to one ghost slot. It closes the window, opens the same owner, verifies settings and a single ghost on both sides, clears the ghost and checks that all 13 items remain available. The desktop then changes to GUI scale 3, checks bounds, clicks each restore control at that scale and returns to scale 2. For the handheld magnet it re-enables item and XP collection before clicking either range control. The world block uses X, Y, Z and show-range instead. Both expose whitelist and durability toggles.
+
+The 1.21.1 NeoForge [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944102398) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944099268) at `9a75cb944` show both collection switches off, both ranges at 7, the durability and whitelist controls changed and one dirt sample on reopening. The original keeps its player inventory below the panel. The desktop has separate inventory access. Both desktop scale-3 panels at 1280 × 900 retain the full title, nine ghost cells, toggles and arrows. The same revision also passed [26.1.2 NeoForge with filters enabled on the basic coil only](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944114820) and [26.3 Fabric with Rechiseled](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944105729). These three desktop reports contain 135, 80 and 156 passing steps and checks respectively.
+
+Each additional paired-mod desktop at `760bf6e85` passed 156 steps and checks and supplied 23 frames. Representative frames reviewed from these reports follow.
+
+| Port | Frame reviewed | Observation |
+|---|---|---|
+| [1.20.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945245764) | `magnet-held-scale-3` | Both disabled range controls and their values fit above the filter. |
+| [1.21.11 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945249719) | `magnet-advanced-scale-3` | The title ends before the controls. The arrows and both filter buttons remain distinct. |
+| [1.21.11 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945253360) | `magnet-held-reopened` | The dirt sample and the two disabled range settings survive reopening. |
+| [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945257143) | `magnet-advanced-axis` | X 2, Y 3, Z 3 show 3×5×5. |
+| [26.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945260696) | `magnet-basic-pair` | One window shows 3×3×3 and the other 3×1×3. Both are readable simultaneously. |
+| [26.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945264429) | `magnet-advanced-reopened` | The active area preview stays in the world behind the changed coil and ghost slot. |
+
+The first original captures at this revision cover scale 2. Their frame lists therefore lack the two scale-3 states that the paired reviewer requires. The native driver now also captures the cleared filtered panel at scale 3, restores controls there and switches back before closing.
+
+The checks use integrated servers. Two simultaneous coil sessions do not establish synchronization between two different players. Key remaps and unrelated resource-pack combinations remain outside these captures.

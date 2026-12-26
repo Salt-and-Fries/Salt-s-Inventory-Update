@@ -31,3 +31,7 @@ The packaged runs on `9a75cb944` required the row checks, all inventory and serv
 | NeoForge 26.1.2 | 16 | [51939414194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939414194) | [51944086838](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944086838) | 864 / 134 |
 
 The [original-client notes](../../functional-tests/atm-reference/README.md) describe the Forge Omni Cell failure. It occurs on the final handheld opening. It prevents claiming a complete original run on that loader.
+
+## Layout comparison
+
+The paired reviews on Fabric 1.20.1 ([51944932463](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944932463)), NeoForge 1.21.1 ([51945234432](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945234432)) and NeoForge 26.1.2 ([51945074398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945074398)) show the filled configuration page with two rows of nine samples. The two rows below those samples are still storage. The original amount controls are spanners on Fabric and gears on the pack versions. Moving between pages reverses the left arrow. Only the last slot of the second page contains lapis, while the corresponding first-page slot still contains clay. The player samples are separate from the machine. The management buttons sit below the title and clear of the tab and page labels. Tooltips vary with the pointer position because the player grid has moved.

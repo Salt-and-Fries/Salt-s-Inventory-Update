@@ -25,4 +25,32 @@ The two NeoForge comparisons cover all eleven original surfaces. The Provider fr
 
 The expanded host opens a connected network with 24 ingots. An external change to 17 reaches the open terminal. Opening, incrementing and cancelling the dialog restores the same live session with 17 ingots and ascending order. A right-click request leaves 16 on the server. Geometry and payload-index checks ran separately in [51310956933](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51310956933).
 
-Remaining checks include live runs for 1.21.11, 26.2 and 1.20.1 Fabric, recipe browser transfers, multi-page inventories and simultaneous requesters. These are isolated game runs. They do not establish full-pack throughput or compatibility with every optional addon.
+## Filtering at a page boundary
+
+The expanded fixture connects three provider barrels. Restock 72 coloured items alongside the 16 remaining iron ingots, then click Next. Amount ascending puts the iron on the second page. Typing `e` into the English search field matches all 72 coloured items and excludes the iron. The originals on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939555521) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939571855) at `5690f2604` both show an empty page 2/2. The [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51939552012) reproduced this at `classic-request-page`. This was a count error in the publisher's page calculation.
+
+The [hosted request menu](../classic-pipes/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/ClassicPipePageMixin.java) now divides the last valid matching index by the page size. An empty search result still has page index zero. The normal search, sort order and network stock remain the publisher's responsibility. The desktop must move back to a full 1/1 after filtering. Both clients then type `red carpet` and request one, checking the original four become three on the server and the ingot count stays at 16.
+
+Desktop runs at `222595f9c` on Forge 1.20.1 ([51940896244](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940896244)), NeoForge 1.21.1 ([51940889976](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940889976)) and NeoForge 26.1.2 ([51940893146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940893146)) each passed 123 checks, captured 23 frames and completed this boundary case without a recipe browser.
+
+Paired GitHub reviews [51943298738](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943298738) and [51943302167](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943302167) confirmed the difference on both targets. In the boundary frame exactly 45,976 of 93,312 grid pixels and 252 of 5,928 page pixels changed. The search field and arrow controls matched. After narrowing to red carpet the page indicator matched again and the grid differed by 1,024 pixels. The extended request test now submits a quantity of two from that same terminal and verifies the barrel contains one carpet.
+
+## JEI on the pack releases
+
+The publisher supplies a universal crafting transfer and a ghost handler. Compatibility recognizes its wrapped transfer in the live recipe browser, checks that the inputs and result fit the item pattern, and routes it to the same server-owned recipe module. The first ghost attempts on [51943101176](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943101176) and [51943104508](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943104508) failed before releasing a sample. The Classic Pipes plugin supplies targets only for a starting drag. The [bridge](../shared/src/main/java/com/salts_inventory_update/compat/jei/JeiGhostTargets.java) requests those targets again when validating this particular handler. Its target lookup has no side effects. Only accepting a target sends the update.
+
+At `54e85e732`, NeoForge 1.21.1 ([51943758693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943758693)) and 26.1.2 ([51943762224](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943762224)) each passed 148 checks with 27 frames. The routing module shows the crafting table in its first filter cell with the browser open beside it. The test cancels a drag before applying one, checks the server sample and follows it back to recipes. In the recipe module the nine ingots fill the native three-by-three grid and the iron block appears over its output slot. The test verifies the pattern on the server and rejects the expired transfer after close.
+
+## Remaining released targets
+
+The eight desktop checks without JEI each passed 128 assertions with 23 frames, including the filtered request, quantity change, cancel and submit against the connected network.
+
+| Minecraft | Fabric at `5d9064f5d` | Forge family |
+| --- | --- | --- |
+| 1.20.1 | [51944561474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944561474) | [51944695527](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944695527) at `5246d1102` |
+| 1.21.1 | [51944566299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944566299) | JEI pair above |
+| 1.21.11 | [51944575890](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944575890) | [51944571085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944571085) at `5d9064f5d` |
+| 26.1.2 | [51944580161](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944580161) | JEI pair above |
+| 26.2 | [51944588638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944588638) | [51944584638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944584638) at `5d9064f5d` |
+
+Only the two pack release profiles exercise JEI. Simultaneous requests from multiple players remain unverified. These are isolated game runs. They do not establish full-pack throughput or compatibility with every optional addon.
