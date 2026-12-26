@@ -6674,10 +6674,20 @@ final class NativeReference {
             if (tool == RfTool.SHAPE) steps.add(new Step(label + "-toggle", () -> edit.toggle(Client.screen(mc),
                     (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
                     8, () -> captureStandalone(label + "-toggle", tool.item)));
+            if (tool == RfTool.PORTER) steps.add(new Step(label + "-selected", () -> RfTool.chooseSecond(Client.screen(mc),
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> RfTool.porterSelected(Client.screen(mc), 1),
+                    8, () -> captureStandalone(label + "-selected", tool.item)));
             steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) == null && tool.retained(mc.player, Client.item(tool.item), edit), 7, () -> {}));
             steps.add(new Step(label + "-authority", () -> server(p -> require(tool.retained(p, Client.item(tool.item), edit), label)),
                     () -> true, 5, () -> {}));
+            if (tool == RfTool.PORTER) {
+                steps.add(new Step(label + "-stand", () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
+                steps.add(new Step(label + "-arrived", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                        () -> Client.screen(mc) == null && RfTool.arrived(mc.player, origin, Client.item(tool.item)), 15, () -> {}));
+                steps.add(new Step(label + "-arrival-owner", () -> server(p ->
+                        require(RfTool.arrived(p, origin, Client.item(tool.item)), label + " teleport")), () -> true, 5, () -> {}));
+            }
         }
     }
 

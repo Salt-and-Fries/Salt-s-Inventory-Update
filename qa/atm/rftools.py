@@ -69,7 +69,7 @@ TOOLS = {
     "rf-tool-porter": ("rftoolsutility:advanced_charged_porter", "mcjty.rftoolsutility.modules.teleporter.client.GuiAdvancedPorter"),
     "rf-tool-probe": ("rftoolsutility:teleport_probe", "mcjty.rftoolsutility.modules.teleporter.client.GuiTeleportProbe"),
 }
-READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"]}
+READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"], "rf-tool-porter-selected": TOOLS["rf-tool-porter"]}
 READOUTS.update({source + suffix: (BLOCKS[source], TOOLS["rf-tool-shape"][1])
                  for source in CARD_MACHINES for suffix in ("-edit", "-toggle")})
 FRAMES = set(BLOCKS).union(STATES, ITEMS, READOUTS)
@@ -80,6 +80,7 @@ CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in STATES)
 CHECKS.update(label + suffix for label in TOOLS for suffix in ("-return", "-server"))
+CHECKS.update({"rf-tool-porter-arrived", "rf-tool-porter-teleport-server"})
 CHECKS.update(name + "-grid" for name in CARD_MACHINES)
 CHECKS.update({"rf-builder-replaced", "rf-builder-no-reopen", "rf-builder-stale-rejected"})
 CHECKS.update({"rf-infuser-split", "rf-infuser-loaded"})

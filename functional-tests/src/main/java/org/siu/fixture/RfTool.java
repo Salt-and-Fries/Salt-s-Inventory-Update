@@ -29,7 +29,7 @@ public enum RfTool {
     PORTER("porter", "rftoolsutility:advanced_charged_porter", "GuiAdvancedPorter"),
     PROBE("probe", "rftoolsutility:teleport_probe", "GuiTeleportProbe");
 
-    private static final String RECEIVER = "Salt";
+    private static final List<String> RECEIVERS = List.of("Salt", "Pine");
     public final String label, item;
     private final String screen;
 
@@ -45,16 +45,26 @@ public enum RfTool {
         var stack = new ItemStack(items.apply(item));
         player.setItemInHand(hand, stack);
         if (this == PORTER) {
-            // Both tools must receive the actual destination from the server.
-            var pos = origin.north(3);
-            var receiver = level.getBlockEntity(pos);
             boolean shifted = player.isShiftKeyDown();
             try {
-                receiver.getClass().getMethod("setName", String.class).invoke(receiver, RECEIVER);
                 player.setShiftKeyDown(true);
-                stack.useOn(new UseOnContext(player, hand, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+                for (int i = 0; i < RECEIVERS.size(); i++) {
+                    var pos = receiverPosition(origin, i);
+                    var receiver = level.getBlockEntity(pos);
+                    receiver.getClass().getMethod("setName", String.class).invoke(receiver, RECEIVERS.get(i));
+                    receiver.getClass().getMethod("storeEnergy", long.class).invoke(receiver, 100_000L);
+                    stack.useOn(new UseOnContext(player, hand, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+                }
+                var charge = stack.getItem().getClass().getMethod("receiveEnergyL", ItemStack.class, long.class, boolean.class);
+                long max = capacity(stack);
+                for (long stored = energy(stack); stored < max; ) {
+                    charge.invoke(stack.getItem(), stack, max - stored, false);
+                    long next = energy(stack);
+                    if (next <= stored) throw new IllegalStateException("Porter stopped charging");
+                    stored = next;
+                }
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Unable to name the matter receiver", failure);
+                throw new IllegalStateException("Unable to prepare powered destinations", failure);
             } finally {
                 player.setShiftKeyDown(shifted);
             }
@@ -62,7 +72,8 @@ public enum RfTool {
             // A placed receiver joins the destination network on its first
             // server tick. Allow it to tick while the chamber is inspected.
             var receiver = ((BlockItem) items.apply("rftoolsutility:matter_receiver")).getBlock();
-            McJtyFixture.place(player, level, origin.north(3), receiver, label);
+            for (int i = 0; i < RECEIVERS.size(); i++)
+                McJtyFixture.place(player, level, receiverPosition(origin, i), receiver, label);
 
             // Link a real channel with a known block, avoiding an unbound
             // card or a stale chamber count left over from a prior screen.
@@ -93,26 +104,83 @@ public enum RfTool {
                 && stack.is(source) && stack.getCount() == 1 && (this != SHAPE || edit.saved(stack, source));
     }
 
+    private static BlockPos receiverPosition(BlockPos origin, int index) {
+        return index == 0 ? origin.north(3) : origin.east(2);
+    }
+
+    private static long energy(ItemStack stack) throws ReflectiveOperationException {
+        var item = stack.getItem();
+        return (long) item.getClass().getMethod("getEnergyStoredL", ItemStack.class).invoke(item, stack);
+    }
+
+    private static long capacity(ItemStack stack) throws ReflectiveOperationException {
+        var item = stack.getItem();
+        return (long) item.getClass().getMethod("getMaxEnergyStoredL", ItemStack.class).invoke(item, stack);
+    }
+
+    public static boolean arrived(Player player, BlockPos origin, Item porter) {
+        var pos = receiverPosition(origin, 1);
+        var current = player.blockPosition();
+        if (current.getX() != pos.getX() || current.getZ() != pos.getZ()
+                || current.getY() < pos.getY() || current.getY() > pos.getY() + 2
+                || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty())
+            return false;
+        var stack = player.getMainHandItem();
+        try {
+            return stack.is(porter) && stack.getCount() == 1 && energy(stack) > 0 && energy(stack) < capacity(stack);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing porter energy", failure);
+        }
+    }
+
+    private static Object field(Object gui, String name) throws ReflectiveOperationException {
+        var field = gui.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(gui);
+    }
+
+    public static void chooseSecond(Object gui, BiConsumer<Integer, Integer> click) {
+        try {
+            var row = ((Object[]) field(gui, "panels"))[1];
+            var children = (List<?>) row.getClass().getMethod("getChildren").invoke(row);
+            clickWidget(gui, children.get(1), click); // Destination, Set, Clear
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Set control", failure);
+        }
+    }
+
+    public static boolean porterSelected(Object gui, int index) {
+        if (gui == null || !gui.getClass().getName().equals(PORTER.screen)) return false;
+        try {
+            var fields = (Object[]) field(gui, "destinations");
+            for (int i = 0; i < RECEIVERS.size(); i++) {
+                var text = fields[i];
+                if (text == null || !((String) text.getClass().getMethod("getText").invoke(text)).contains(RECEIVERS.get(i)))
+                    return false;
+            }
+            var ids = (int[]) field(gui, "targets");
+            return ids[0] != ids[1] && (int) field(gui, "target") == ids[index];
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing porter selection", failure);
+        }
+    }
+
     public boolean shown(Object gui) {
         if (gui == null || !gui.getClass().getName().equals(screen)) return false;
         if (this == SHAPE) return true;
         try {
-            if (this == PORTER) {
-                var fields = gui.getClass().getDeclaredField("destinations");
-                fields.setAccessible(true);
-                var first = ((Object[]) fields.get(gui))[0];
-                return first != null && ((String) first.getClass().getMethod("getText").invoke(first)).contains(RECEIVER);
-            }
+            if (this == PORTER) return porterSelected(gui, 0);
             if (this == PROBE) {
                 var list = gui.getClass().getDeclaredField("destinationList");
                 list.setAccessible(true);
                 if (!(list.get(null) instanceof List<?> destinations)) return false;
+                var names = new java.util.HashSet<String>();
                 for (Object info : destinations) {
                     // 1.20 inherits from the destination, later releases wrap it in a record.
                     Object destination = info.getClass().isRecord() ? info.getClass().getMethod("destination").invoke(info) : info;
-                    if (RECEIVER.equals(destination.getClass().getMethod("getName").invoke(destination))) return true;
+                    names.add((String) destination.getClass().getMethod("getName").invoke(destination));
                 }
-                return false;
+                return names.containsAll(RECEIVERS);
             }
             var field = gui.getClass().getDeclaredField("items");
             field.setAccessible(true);
@@ -172,37 +240,40 @@ public enum RfTool {
         }
     }
 
+    private static void clickWidget(Object gui, Object widget, BiConsumer<Integer, Integer> click)
+            throws ReflectiveOperationException {
+        var window = gui.getClass().getMethod("getWindow").invoke(gui);
+        var panel = window.getClass().getMethod("getToplevel").invoke(window);
+        var target = center(panel, widget);
+        if (target == null) throw new IllegalStateException("Missing tool control");
+        click.accept(target.x, target.y);
+    }
+
+    private static Point center(Object widget, Object wanted) throws ReflectiveOperationException {
+        var box = (Rectangle) widget.getClass().getMethod("getBounds").invoke(widget);
+        if (widget == wanted) return new Point(box.x + box.width / 2, box.y + box.height / 2);
+        if (widget.getClass().getSimpleName().equals("Panel")) {
+            for (var child : (List<?>) widget.getClass().getMethod("getChildren").invoke(widget)) {
+                var target = center(child, wanted);
+                if (target != null) {
+                    target.translate(box.x, box.y);
+                    return target;
+                }
+            }
+        }
+        return null;
+    }
+
     public static final class ShapeEdit {
         private boolean expected;
 
         public void toggle(Object gui, BiConsumer<Integer, Integer> click) {
             try {
-                var label = gui.getClass().getDeclaredField("solidLabel");
-                label.setAccessible(true);
-                var window = gui.getClass().getMethod("getWindow").invoke(gui);
-                var panel = window.getClass().getMethod("getToplevel").invoke(window);
-                var target = center(panel, label.get(gui));
-                if (target == null) throw new IllegalStateException("Missing shape mode control");
                 expected = !solid(card(gui));
-                click.accept(target.x, target.y);
+                clickWidget(gui, field(gui, "solidLabel"), click);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot locate shape card controls", failure);
             }
-        }
-
-        private static Point center(Object widget, Object wanted) throws ReflectiveOperationException {
-            var box = (Rectangle) widget.getClass().getMethod("getBounds").invoke(widget);
-            if (widget == wanted) return new Point(box.x + box.width / 2, box.y + box.height / 2);
-            if (widget.getClass().getSimpleName().equals("Panel")) {
-                for (var child : (List<?>) widget.getClass().getMethod("getChildren").invoke(widget)) {
-                    var target = center(child, wanted);
-                    if (target != null) {
-                        target.translate(box.x, box.y);
-                        return target;
-                    }
-                }
-            }
-            return null;
         }
 
         public boolean changed(Object gui) {

@@ -4288,14 +4288,26 @@ public final class InWorldGameplayHarness {
                         if (tool == RfTool.PORTER) mc.options.keyShift.setDown(false);
                         capture(label);
                     }, 10);
-            if (tool == RfTool.SHAPE) add(label + "-toggle", () -> edit.toggle(nativeScreen(), (x, y) -> {
+            java.util.function.BiConsumer<Integer, Integer> click = (x, y) -> {
                 mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
                 mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
-            }), () -> edit.changed(nativeScreen()), () -> capture(label + "-toggle"), 8);
+            };
+            if (tool == RfTool.SHAPE) add(label + "-toggle", () -> edit.toggle(nativeScreen(), click),
+                    () -> edit.changed(nativeScreen()), () -> capture(label + "-toggle"), 8);
+            if (tool == RfTool.PORTER) add(label + "-selected", () -> RfTool.chooseSecond(nativeScreen(), click),
+                    () -> RfTool.porterSelected(nativeScreen(), 1), () -> capture(label + "-selected"), 8);
             add(label + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                     () -> check(label + "-return", sessions().isEmpty() && tool.retained(mc.player, item, edit)), 7);
             add(label + "-authority", () -> server(() -> tool.retained(player(), item, edit)), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            if (tool == RfTool.PORTER) {
+                add(label + "-stand", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
+                add(label + "-arrived", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> nativeScreen() == null && sessions().isEmpty() && RfTool.arrived(mc.player, origin, item),
+                        () -> {}, 15);
+                add(label + "-arrival-owner", () -> server(() -> RfTool.arrived(player(), origin, item)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-teleport-server", Boolean.TRUE.equals(task.join())), 5);
+            }
         }
     }
 
