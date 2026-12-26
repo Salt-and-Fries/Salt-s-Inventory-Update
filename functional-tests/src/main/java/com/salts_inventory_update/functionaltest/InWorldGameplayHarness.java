@@ -21683,10 +21683,12 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(x, y);
             }, 9);
             add("witchery-search", () -> {}, () -> true, () -> {
+                var area = TooltipsProbe.creativeArea();
                 CAPTURE_CHECKS.put("witchery-search", path -> {
                     try {
-                        int blue = TooltipsProbe.area.read(path).color(0x5555ff);
-                        int purple = TooltipsProbe.color(path, 0xaa00aa);
+                        var image = area.read(path);
+                        int blue = image.color(0x5555ff);
+                        int purple = image.color(0xaa00aa);
                         record("witchery-labels", blue > 100 && purple > 100 ? "PASS" : "FAIL",
                             "Creative tab pixels " + blue + ", banner pixels " + purple);
                     } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
@@ -22203,6 +22205,12 @@ public final class InWorldGameplayHarness {
 
         // The framebuffer callback can arrive after the Creative window closes.
         // Keep its coordinates, without retaining or querying a live screen.
+        private static TooltipArea creativeArea() {
+            var window = windowKind("CREATIVE");
+            return new TooltipArea((int) call(screen(), "creativePanelX", window) + 24,
+                    (int) call(screen(), "creativePanelY", window) + 12, mc.getWindow().getGuiScaledWidth());
+        }
+
         private record TooltipArea(int x, int y, int guiWidth) {
             TooltipImage read(Path path) throws java.io.IOException {
                 var image = javax.imageio.ImageIO.read(path.toFile());
@@ -22258,9 +22266,7 @@ public final class InWorldGameplayHarness {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
-                    var window = windowKind("CREATIVE");
-                    var area = new TooltipArea((int) call(screen(), "creativePanelX", window) + 24,
-                            (int) call(screen(), "creativePanelY", window) + 12, mc.getWindow().getGuiScaledWidth());
+                    var area = creativeArea();
                     if (mode.equals("jade")) CAPTURE_CHECKS.put(name, path -> {
                         try {
                             int before = area.read(path.resolveSibling("tooltips-category.png")).color(0x5555ff, 0, 9);
