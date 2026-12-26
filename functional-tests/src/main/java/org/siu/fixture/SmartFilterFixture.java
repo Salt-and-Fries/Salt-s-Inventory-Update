@@ -42,8 +42,17 @@ public final class SmartFilterFixture {
     }
 
     public static boolean shown(Object page, boolean picker) {
-        return page != null && page.getClass().getName().equals(ROOT + "client.gui."
-                + (picker ? "ItemConfigScreen" : "FilterScreen"));
+        if (!(page instanceof Screen screen) || !page.getClass().getName().equals(ROOT + "client.gui."
+                + (picker ? "ItemConfigScreen" : "FilterScreen"))) return false;
+        if (picker) return true;
+        var box = (EditBox) field(screen, "titleEditBox");
+        if (box.visible) return true;
+        // FilterScreen positions the pencil after rendering its children. Its first frame
+        // can still show the initial button at leftPos, on top of the title. Wait for the
+        // published title origin (leftPos + 8, three pixels inside the edit field).
+        var pencil = (AbstractWidget) field(screen, "titleEditBtn");
+        var title = field(screen, "newTitle") instanceof Component edited ? edited : screen.getTitle();
+        return pencil.visible && pencil.getX() == box.getX() + 3 + Minecraft.getInstance().font.width(title);
     }
 
     private static Optional<AbstractWidget> button(Screen screen, String key) {
