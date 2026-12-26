@@ -82,6 +82,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "McJtyInputMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
     "EnderPasscodeLabelsMixin",

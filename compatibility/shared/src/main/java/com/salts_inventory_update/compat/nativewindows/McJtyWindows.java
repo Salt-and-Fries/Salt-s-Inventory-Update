@@ -36,6 +36,16 @@ public record McJtyWindows(String name, int tabletSize) implements DesktopNative
         return true;
     }
 
+    /** Match the publisher's pre-input listener. A popup can own focus
+     * even when the root window's field is clear. */
+    public static boolean textFocused(Object screen, AbstractContainerMenu menu) {
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return false;
+        var window = ForeignMenuAccess.invoke(screen, "getWindow");
+        if (window == null) return false;
+        var manager = ForeignMenuAccess.invoke(window, "getWindowManager");
+        return ForeignMenuAccess.invoke(manager == null ? window : manager, "getTextFocus") != null;
+    }
+
     static void initializeClient(int tabletSize) {
         if (!DesktopEnvironment.isModLoaded("mcjtylib")) return;
         DesktopClientApi.onClientStarted(client -> McJtyMenus.install());

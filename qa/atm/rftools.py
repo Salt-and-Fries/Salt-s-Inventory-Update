@@ -41,6 +41,7 @@ BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() fo
 STATES = {state: "rf-timer" for state in ("rf-timer-paused", "rf-timer-running")}
 STATES.update({"rf-controller-" + action: "rf-controller" for action in
                ("select", "create", "name", "disable", "enable")})
+STATES.update({"rf-infuser-" + action: "rf-machine_infuser" for action in ("loaded", "reopened", "returned")})
 ITEM_SCREENS = {
     "rftoolsbase:crafting_card": "mcjty.rftoolsbase.modules.crafting.client.GuiCraftingCard",
     "rftoolsbase:filter_module": "mcjty.rftoolsbase.modules.filter.client.GuiFilterModule",
@@ -67,6 +68,7 @@ CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
 
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in STATES)
+CHECKS.update({"rf-infuser-split", "rf-infuser-loaded"})
 CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
               for suffix in ("-break", "-server-clear"))
 

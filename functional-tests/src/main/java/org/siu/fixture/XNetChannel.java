@@ -33,6 +33,25 @@ public enum XNetChannel {
         return new Point(parent.x - 80 + area.x + area.width / 2, parent.y + area.y + area.height / 2);
     }
 
+    /** McJtyLib intercepts focused input before vanilla Screen dispatch. The
+     * reference harness calls that handler. The desktop must route it itself. */
+    public void typeReference(Screen screen) {
+        if (this != NAME) return;
+        var window = read(screen, "getWindow");
+        var manager = read(window, "getWindowManager");
+        var focus = read(manager == null ? window : manager, "getTextFocus");
+        if (focus == null || !focus.getClass().getSimpleName().equals("TextField"))
+            throw new IllegalStateException("Missing XNet channel focus");
+        try {
+            var typed = screen.getClass().getMethod("charTypedFromEvent", char.class);
+            for (char ch : "salt".toCharArray()) typed.invoke(screen, ch);
+            screen.getClass().getMethod("keyTypedFromEvent", int.class, int.class)
+                    .invoke(screen, InputConstants.KEY_RETURN, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing McJtyLib input receiver", failure);
+        }
+    }
+
     public void type(Screen screen, String minecraft) {
         if (this == NAME) {
             boolean classic = minecraft.startsWith("1.");

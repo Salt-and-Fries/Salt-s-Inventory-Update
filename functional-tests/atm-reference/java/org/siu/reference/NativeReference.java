@@ -5606,6 +5606,9 @@ final class NativeReference {
                 () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
         if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
                 () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
+        if (name.equals("rf-machine_infuser")) steps.add(new Step("rf-infuser-seed",
+                () -> server(p -> McJtyFixture.seedInfuser(p, Client.item(McJtyFixture.SHARD))),
+                () -> mc.player.getInventory().getItem(9).getCount() == 9, 6, () -> {}));
         if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
                 () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID), Client.item(LaserFixture.CLONER_ID))),
                 () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
@@ -6218,12 +6221,40 @@ final class NativeReference {
             steps.add(new Step("pipe-md-authority", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
         }
+        if (name.equals("rf-machine_infuser")) {
+            var shard = Client.item(McJtyFixture.SHARD);
+            steps.add(new Step("rf-infuser-pickup", () -> Client.click(containerScreen(), 18, 78),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 9, 6, () -> {}));
+            steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32, 1),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 8
+                            && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
+            steps.add(new Step("rf-infuser-loaded", () -> Client.click(containerScreen(), 72, 32),
+                    () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, true),
+                    8, () -> capture("rf-infuser-loaded", id)));
+            steps.add(new Step("rf-infuser-check", () -> server(p -> require(
+                    McJtyFixture.shards(p, p.containerMenu, shard, true), "Failed to load shards")), () -> true, 5, () -> {}));
+            close("rf-infuser-loaded", false);
+            steps.add(new Step("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                    && McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, true),
+                    8, () -> capture("rf-infuser-reopened", id)));
+            steps.add(new Step("rf-infuser-saved", () -> server(p -> require(
+                    McJtyFixture.shards(p, p.containerMenu, shard, true), "Missing reopened shards")), () -> true, 5, () -> {}));
+            steps.add(new Step("rf-infuser-move", () -> {
+                var owner = containerScreen();
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 72,
+                        (int) screenField(owner, "topPos") + 32);
+            }, () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, false),
+                    8, () -> capture("rf-infuser-returned", id)));
+            steps.add(new Step("rf-infuser-conserved", () -> server(p -> require(
+                    McJtyFixture.shards(p, p.containerMenu, shard, false), "Shards lost in transfer")), () -> true, 5, () -> {}));
+        }
         if (name.equals("rf-controller")) {
             for (var step : org.siu.fixture.XNetChannel.values()) {
                 steps.add(new Step(step.frame, () -> {
                     var point = step.target(containerScreen());
                     Client.click(containerScreen(), point.x, point.y);
-                    step.type(containerScreen(), plan.minecraft);
+                    step.typeReference(containerScreen());
                 }, () -> step.displayed(containerScreen()), 10, () -> capture(step.frame, id)));
                 steps.add(new Step(step.frame + "-authority", () -> server(p -> require(
                         step.saved(Client.level(p), origin), step.frame)), () -> true, 5, () -> {}));

@@ -96,6 +96,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "McJtyInputMixin",
     "ComputerLecternWheelMixin",
     "TurtleSortButtonsMixin",
     "CompactRoomKeyMixin",

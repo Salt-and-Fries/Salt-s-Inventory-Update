@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +23,21 @@ public final class McJtyFixture {
     public static final String[] PROJECTORS = {
             "rf-shield_block1", "rf-shield_block2", "rf-shield_block3", "rf-shield_block4"
     };
+
+    public static final String SHARD = "rftoolsbase:dimensionalshard";
+
+    public static void seedInfuser(Player player, Item shard) {
+        player.getInventory().setItem(9, new ItemStack(shard, 9));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean shards(Player player, AbstractContainerMenu menu, Item shard, boolean loaded) {
+        if (menu == player.inventoryMenu || menu.slots.size() != 38 || !menu.getCarried().isEmpty()
+                || !player.inventoryMenu.getCarried().isEmpty() || menu.getSlot(1).hasItem()) return false;
+        var input = menu.getSlot(0).getItem();
+        return loaded ? input.is(shard) && input.getCount() == 9 && player.getInventory().countItem(shard) == 0
+                : input.isEmpty() && player.getInventory().countItem(shard) == 9;
+    }
 
     public static boolean screen(String label) {
         return label.equals("rf-screen") || label.equals("rf-creative_screen");

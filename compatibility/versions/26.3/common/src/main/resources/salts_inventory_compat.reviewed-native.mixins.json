@@ -52,6 +52,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "McJtyInputMixin",
     "ComputerLecternWheelMixin",
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",

@@ -4240,6 +4240,10 @@ public final class InWorldGameplayHarness {
             DireFixture.seed(player());
             return null;
         }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
+        if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
+            McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 9, () -> {}, 6);
         if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
             LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID),
                     (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CLONER_ID));
@@ -4953,6 +4957,37 @@ public final class InWorldGameplayHarness {
                     () -> capture("pipe-md-folded"), 8);
             add("pipe-md-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-md-authority", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (label.equals("rf-machine_infuser")) {
+            var shard = (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD);
+            addTankInventory("rf-infuser");
+            add("rf-infuser-pickup", () -> pickPlayer(9), () -> carried() == 9, () -> {}, 6);
+            add("rf-infuser-split", () -> clickSlot(0, right()), () -> carried() == 8
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 1, () -> {}, 6);
+            add("rf-infuser-loaded", () -> clickSlot(0, left()), () -> carried() == 0
+                    && McJtyFixture.shards(mc.player, currentSession().menu(), shard, true),
+                    () -> capture("rf-infuser-loaded"), 8);
+            add("rf-infuser-check", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
+                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-loaded-server", Boolean.TRUE.equals(task.join())), 5);
+            add("rf-infuser-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, position.get())), () -> screen() != null && sessions().size() == 1
+                    && McJtyFixture.shards(mc.player, sessions().get(0).menu(), shard, true), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                capture("rf-infuser-reopened");
+            }, 9);
+            add("rf-infuser-saved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
+                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-reopened-server", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory("rf-infuser-move");
+            add("rf-infuser-move", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && McJtyFixture.shards(mc.player, currentSession().menu(), shard, false),
+                    () -> capture("rf-infuser-returned"), 8);
+            add("rf-infuser-conserved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, false)),
+                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-returned-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.equals("rf-controller")) {
             java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");
