@@ -19213,8 +19213,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             for (AbstractContainerMenu menu : menus) {
                 for (Slot slot : DesktopMenuBindings.all(menu)) this.capture(slot.container);
-                for (var value : ((com.salts_inventory_update.mixin.accessor.AbstractContainerMenuAccessor) menu).salts_inventory_update$getDataSlots()) {
-                    this.data.put(value, value.get());
+                var values = ((com.salts_inventory_update.mixin.accessor.AbstractContainerMenuAccessor) menu).salts_inventory_update$getDataSlots();
+                for (int i = 0; i < values.size(); i++) {
+                    var value = values.get(i);
+                    this.data.put(value, DesktopMenuBindings.clientDataValue(menu, i, value));
                 }
             }
         }

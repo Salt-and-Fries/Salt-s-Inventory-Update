@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import com.salts_inventory_update.internal.desktop.AutomaticContainerSources;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -94,6 +95,12 @@ public final class DesktopMenuBindings {
         if (access != null && access.snapshotPreparer != null) {
             access.snapshotPreparer.prepare(menu, items);
         }
+    }
+
+    /** Read the current client value before a reversible input preview. */
+    public static int clientDataValue(AbstractContainerMenu menu, int index, DataSlot slot) {
+        Access access = access(menu);
+        return access == null ? slot.get() : access.slots.clientDataValue(menu, index, slot);
     }
 
     public static int size(AbstractContainerMenu menu) {
@@ -314,6 +321,15 @@ public final class DesktopMenuBindings {
     public interface SlotAccess {
         /** The logical size and slot mapping must stay stable during one traversal. */
         int size(AbstractContainerMenu menu);
+
+        /**
+         * Return the value to restore through this slot's setter. Override for
+         * menus whose getter requires a server block entity and whose setter
+         * stores a separate synchronized field on the client.
+         */
+        default int clientDataValue(AbstractContainerMenu menu, int index, DataSlot slot) {
+            return slot.get();
+        }
 
         /**
          * Narrow the template capability of a shared menu type to specific providers.

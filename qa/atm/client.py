@@ -128,7 +128,10 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
-        runtime, expected, receipt = fixture.stage(version, destination)
+        if scenario == "villagers":
+            runtime, expected, receipt = fixture.stage(version, destination, reference=reference)
+        else:
+            runtime, expected, receipt = fixture.stage(version, destination)
         if scenario == "refoxed" and version != "1.21.1":
             receipt["config"] = refoxed.configure_overrides(game)
         if scenario == "energized":
@@ -318,6 +321,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
+    if scenario in pack.LOCKS or (scenario == "villagers" and mc in villagers.MOUSE_TWEAKS):
+        frames.add("villager-auto_trader-sold-out")
+        required.update(villagers.MOUSE_CHECKS)
     if scenario == "mekdevices":
         menus = set(mekanism.DEVICES)
         frames.update(mekanism.DEVICE_PAGES)

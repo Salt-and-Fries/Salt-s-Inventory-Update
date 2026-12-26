@@ -13,6 +13,9 @@ PIGLIN = "easy_piglins"
 PIGLIN_PACKAGE = "de.maxhenkel.easypiglins.gui."
 PACKAGE = "de.maxhenkel.easyvillagers.gui."
 TRADER = "villager-trader"
+MOUSE_TWEAKS = {"1.21.1": "2.26.1", "26.1.2": "2.31"}
+MOUSE_CHECKS = {f"villager-auto_trader-{state}-{check}" for state in ("sold-out", "restocked")
+                for check in ("server", "adapter", "preview", "restored")}
 PRODUCTION = {"villager-" + block for block in ("auto_trader", "incubator", "farmer", "iron_farm")}
 SLOTS = {"auto_trader": 47, "breeder": 44, "converter": 44, "incubator": 44,
          "farmer": 40, "iron_farm": 40, "inventory_viewer": 48, "trader": 39, "barterer": 44}
@@ -50,7 +53,7 @@ def menu(label):
     return "minecraft:merchant" if path(label) == "trader" else MOD + ":" + path(label)
 
 
-def stage(version, game):
+def stage(version, game, *, reference=False):
     if version not in PACKS:
         runtime = "47.4.0"
         if version != "1.20.1":
@@ -65,6 +68,9 @@ def stage(version, game):
     pins = {entry["project"]: entry for entry in lock["files"]}
     files = [pins[400514]]
     expected = {MOD: release}
+    if not reference:
+        files.append(pins[60089])
+        expected["mousetweaks"] = MOUSE_TWEAKS[version]
     receipt = {"source": source, "files": files}
     if source == "atm11":
         files.append(pins[419372])

@@ -68,6 +68,22 @@ public final class EasyVillagerFixture {
         }
     }
 
+    /** Exhaust and restock only the unused starter offer, before any payment is offered. */
+    public static boolean stockLock(AbstractContainerMenu menu, boolean locked) {
+        try {
+            Object trader = menu.getClass().getMethod("getTrader").invoke(menu);
+            var offer = (net.minecraft.world.item.trading.MerchantOffer) trader.getClass().getMethod("getOffer").invoke(trader);
+            if (offer == null || tradeIndex(menu) != 0 || (locked ? offer.getUses() != 0 : !offer.isOutOfStock()))
+                throw new IllegalStateException("Unexpected starting stock at Auto Trader");
+            if (locked) offer.setToOutOfStock();
+            else offer.resetUses();
+            menu.broadcastChanges();
+            return offer.isOutOfStock() == locked && menu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare Auto Trader stock", failure);
+        }
+    }
+
     private ItemStack firstCost;
     private Object offers;
 

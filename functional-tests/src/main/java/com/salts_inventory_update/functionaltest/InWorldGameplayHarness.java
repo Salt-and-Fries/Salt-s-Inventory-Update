@@ -11919,6 +11919,31 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void autoTraderMousePreview(String label) {
+        for (boolean locked : List.of(true, false)) {
+            String phase = label + (locked ? "-sold-out" : "-restocked");
+            add(phase, () -> server(() -> EasyVillagerFixture.stockLock(serverMenu(), locked)),
+                    () -> taskDone() && !DesktopContainerClient.hasPendingSlotMutations()
+                        && (boolean) call(currentSession().menu(), "isLocked") == locked, () -> {
+                var menu = currentSession().menu();
+                var desktop = screen();
+                check(phase + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0);
+                if (locked) capture(phase);
+                check(phase + "-adapter", com.salts_inventory_update.client.DesktopMouseTweaksHooks.class.isInstance(desktop));
+                // A synthetic local change must be rolled back to the actual server
+                // value at the end of the preview, in both directions.
+                desktop.mouseTweaksBegin();
+                try {
+                    menu.setData(0, locked ? 1 : 0);
+                    check(phase + "-preview", (boolean) call(menu, "isLocked") != locked);
+                } finally {
+                    desktop.mouseTweaksEnd();
+                }
+                check(phase + "-restored", (boolean) call(menu, "isLocked") == locked && carried() == 0);
+            }, 6);
+        }
+    }
+
     private static void addVillagerControls(String label) {
         var fixture = new EasyVillagerFixture();
         if (label.equals(EasyVillagerFixture.BARTERER)) {
@@ -11942,6 +11967,8 @@ public final class InWorldGameplayHarness {
             add(label + "-verify", () -> server(() -> fixture.retrieved(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         } else if (label.equals(EasyVillagerFixture.AUTO)) {
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mousetweaks"))
+                autoTraderMousePreview(label);
             for (int index : new int[]{1, 0}) {
                 var name = label + (index == 1 ? "-next" : "-previous");
                 add(name, () -> {

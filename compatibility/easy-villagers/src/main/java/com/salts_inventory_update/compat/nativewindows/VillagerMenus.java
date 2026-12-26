@@ -8,6 +8,8 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import de.maxhenkel.easyvillagers.gui.AutoTraderContainer;
 import java.util.List;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 
 public final class VillagerMenus {
@@ -45,7 +47,18 @@ public final class VillagerMenus {
     private static void bind(String id) {
         var type = NativeMenuSupport.type(id);
         if (type == null || !INSTALLED.add(type)) return;
-        NativeMenuSupport.bindNative(type, VIEWER.equals(id));
+        if (AUTO.equals(id)) {
+            NativeMenuSupport.bindNative(type, false, new DesktopMenuBindings.SlotAccess() {
+                @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+
+                @Override public int clientDataValue(AbstractContainerMenu menu, int index, DataSlot slot) {
+                    // FIELDS.get(0) requires the server trader. FIELDS.set(0, value)
+                    // synchronizes the client lock as value == 0.
+                    if (index == 0 && menu instanceof AutoTraderContainer trader) return trader.isLocked() ? 0 : 1;
+                    return slot.get();
+                }
+            }, null);
+        } else NativeMenuSupport.bindNative(type, VIEWER.equals(id));
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         if (!AUTO.equals(id)) return;
         DesktopServerApi.registerNativePayload(type, VillagerVersion.SELECT, context -> {
