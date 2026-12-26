@@ -8,6 +8,7 @@ aefabric-1.20.1-fabric
 aenet-1.20.1-fabric
 aether-1.20.1-fabric
 aether-1.21.1-fabric
+aeworn-1.20.1-fabric
 amendments-1.20.1-fabric
 amendments-1.21.1-fabric
 amendments-26.1.2-fabric

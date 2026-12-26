@@ -41,6 +41,8 @@ gradle.projectsEvaluated {
     if (!fabric && (scenario in ['wearables', 'cloudcurios', 'aeworn']
             || (scenario in ['advancements', 'cosmetic'] && mc != '1.20.1')))
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))
+    if (fabric && scenario == 'aeworn')
+        observer.resources.srcDir(root.file('functional-tests/accessory-resources/wt-trinkets'))
     if (scenario == 'cloudcurios')
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))
     if (scenario == 'vest') observer.resources.srcDir(root.file('functional-tests/atm-vest/resources'))

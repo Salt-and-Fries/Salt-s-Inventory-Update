@@ -495,15 +495,19 @@ def selection(mc, scenario):
         files = [advancements.PINS[mc]["fabric"]]
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
-    elif scenario in ("aefabric", "aenet", "powah"):
+    elif scenario in ("aefabric", "aenet", "aeworn", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":
                 raise ValueError("Powah Fabric requires Minecraft 1.20.1")
             raise ValueError("AE2 Fabric requires the 1.20.1 port")
-        releases = {"aefabric": AE_RELEASES, "aenet": AE_NETWORK, "powah": POWAH_RELEASES}
+        releases = {"aefabric": AE_RELEASES, "aenet": AE_NETWORK, "powah": POWAH_RELEASES,
+                    "aeworn": (AE_BASE, CLOTH_CONFIG, (
+                        "5aaWibi9", "AHxQGtuC", "trinkets-3.7.2.jar",
+                        "bedf97c87c5e556416410267108ad358b32806448be24ef8ae1a79ac63b78b48"
+                        "b9c851c00c845b8aedfc7805601385420716b9e65326fdab21340e8ba3cc4274"))}
         files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                  for project, release, filename, digest in releases[scenario]]
-        if scenario == "aefabric":
+        if scenario in ("aefabric", "aeworn"):
             files.append(target["integrations"]["ae2-wireless-terminals"])
         if scenario == "aenet":
             files.append(ANALYSER)

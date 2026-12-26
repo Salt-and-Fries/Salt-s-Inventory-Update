@@ -5,7 +5,10 @@ import java.util.UUID;
 import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import appeng.api.implementations.menuobjects.ItemMenuHost;
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopCompanionLease;
 import com.salts_inventory_update.api.server.desktop.DesktopCompanionSpec;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -33,12 +36,9 @@ public final class AE2ServerIntegration {
     public static final net.minecraft.resources.ResourceLocation TOOLBOX_CHANNEL = com.salts_inventory_update.compat.ae2.menu.DesktopProtocol.TOOLBOX_CHANNEL;
     public static final net.minecraft.resources.ResourceLocation CPU_STATE_CHANNEL = com.salts_inventory_update.compat.ae2.menu.DesktopProtocol.CPU_STATE_CHANNEL;
 
-    private static DesktopItemSources.Source itemSource(net.minecraft.world.entity.player.Player player,
-                                                       AbstractContainerMenu menu) {
-        if (!(menu instanceof AEBaseMenu ae)
-                || !(ae.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)
-                || host.getPlayer() != player) return null;
-        return PortableItemSource.resolve(player, host.getSlot(), host.getItemStack());
+    private static ItemMenuHost host(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        return menu instanceof AEBaseMenu ae && ae.getTarget() instanceof ItemMenuHost item
+                && item.getPlayer() == player ? item : null;
     }
 
     private static final class ToolboxState {
@@ -123,14 +123,24 @@ public final class AE2ServerIntegration {
     @SuppressWarnings("unchecked")
     private void registerMenu(MenuType<?> untyped, Object untypedBuilder) {
         var type = (MenuType<AEBaseMenu>) untyped;
-        DesktopItemSources.register(type, AE2ServerIntegration::itemSource);
+        DesktopItemSources.register(type, (player, menu) -> {
+            var item = host(player, menu);
+            return item == null ? null : PortableItemSource.resolve(player, item.getSlot(), item.getItemStack());
+        });
         com.salts_inventory_update.compat.nativewindows.CraftingGridActions.registerTerminal(type, (menu, first) ->
                 menu.desktopSyncId() == null ? null
                         : ((appeng.menu.slot.CraftingMatrixSlot) menu.getSlot(first)).getInventory().toContainer());
-        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2wtlib")) {
+        if (DesktopEnvironment.isModLoaded("ae2wtlib")) {
+            if (DesktopEnvironment.isModLoaded(EquippedTerminal.PROVIDER)) {
+                DesktopExternalItemSources.register(type, (player, menu) -> {
+                    if (!(player instanceof net.minecraft.server.level.ServerPlayer owner)) return null;
+                    var item = host(owner, menu);
+                    return item == null || item.getSlot() != null ? null : EquippedTerminal.acquire(owner, item.getItemStack());
+                });
+            }
             DesktopServerApi.registerPayload(type, WIRELESS_CHANNEL, request -> {
-                if (request.menu().getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host
-                        && host.getPlayer() == request.player()) {
+                var host = host(request.player(), request.menu());
+                if (host != null) {
                     com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.switchTerminal(request, host.getItemStack());
                 } else {
                     request.reject("Wireless terminal owner changed");

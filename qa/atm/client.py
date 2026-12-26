@@ -1762,8 +1762,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         ae2.require_panels(menus, frames, required)
     elif scenario == "aeworn":
         menus = set()
-        frames.update(aeworn.FRAMES)
-        required.update(aeworn.CHECKS)
+        frames.update(aeworn.frames(mc))
+        required.update(aeworn.checks(mc))
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
         frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))

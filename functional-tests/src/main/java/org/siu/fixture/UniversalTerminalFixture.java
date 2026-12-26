@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** One linked WUT with all three standard cards, plus ExtendedAE in the shared-hotkey scenario. */
@@ -17,23 +20,62 @@ public final class UniversalTerminalFixture {
 
     public static final CurioGear GEAR = new CurioGear("curio", 1);
 
-    public static void equip(net.minecraft.server.MinecraftServer server, net.minecraft.server.level.ServerPlayer player,
+    public static void equip(net.minecraft.server.MinecraftServer server, ServerPlayer player,
                              net.minecraft.core.BlockPos origin, String version,
                              java.util.function.Function<String, net.minecraft.world.item.Item> lookup) {
         WirelessTerminalFixture.createGrid(server, origin, lookup);
         WirelessTerminalFixture.prepare(server, player, origin, ITEM, "ae2-worn", version, false, lookup);
-        GEAR.exchange(player);
+        exchange(player);
     }
 
-    public static boolean worn(net.minecraft.world.entity.player.Player owner) {
-        return owner.getMainHandItem().isEmpty() && Switch.CRAFT.selected(GEAR.equipped(owner));
+    // The Fabric profile assigns just one real Trinkets slot, the belt accepted by WTLib.
+    public static Slot belt(Player player) {
+        for (var slot : player.inventoryMenu.slots)
+            if (slot.getClass().getName().equals("dev.emi.trinkets.SurvivalTrinketSlot")) return slot;
+        return null;
     }
 
-    public static void hotkey() {
+    public static ItemStack equipped(Player player) {
+        var slot = belt(player);
+        return slot == null ? GEAR.equipped(player) : slot.getItem();
+    }
+
+    public static void exchange(ServerPlayer player) {
+        var slot = belt(player);
+        if (slot == null) {
+            GEAR.exchange(player);
+            return;
+        }
+        var held = player.getMainHandItem();
+        var previous = slot.getItem();
+        if (held.isEmpty() == previous.isEmpty() || (held.isEmpty() ? !slot.mayPickup(player) : !slot.mayPlace(held)))
+            throw new IllegalStateException("Trinkets refused the wireless terminal exchange");
+        slot.set(held);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, previous);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean replaceWithCopy(ServerPlayer player) {
+        var slot = belt(player);
+        if (slot == null) return GEAR.replaceWithCopy(player);
+        var previous = slot.getItem();
+        if (previous.isEmpty()) throw new IllegalStateException("Missing worn terminal");
+        slot.set(previous.copy());
+        return slot.getItem() != previous && ItemStack.matches(slot.getItem(), previous);
+    }
+
+    public static boolean worn(Player owner) {
+        return owner.getMainHandItem().isEmpty() && Switch.CRAFT.selected(equipped(owner));
+    }
+
+    public static void hotkey(String version) {
         try {
-            var type = Class.forName(DEFINITION);
-            var mode = type.getMethod("of", String.class).invoke(null, "crafting");
-            var name = type.getMethod("hotkeyName").invoke(mode);
+            Object name = "wireless_terminal";
+            if (!version.equals("1.20.1")) {
+                var type = Class.forName(DEFINITION);
+                var mode = type.getMethod("of", String.class).invoke(null, "crafting");
+                name = type.getMethod("hotkeyName").invoke(mode);
+            }
             var keys = Class.forName("appeng.client.Hotkeys");
             var key = keys.getMethod("getHotkeyMapping", String.class).invoke(null, name);
             if (key == null) throw new IllegalStateException("Missing AE2 hotkey " + name);

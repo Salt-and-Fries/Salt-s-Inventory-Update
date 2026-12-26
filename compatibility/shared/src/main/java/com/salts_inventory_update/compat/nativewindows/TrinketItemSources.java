@@ -17,13 +17,18 @@ public final class TrinketItemSources {
         return ACTIVE.locked(slot.container, slot.getContainerSlot());
     }
 
+    public static DesktopExternalItemSources.Lease acquire(Player player, Slot slot, ItemStack original, BooleanSupplier valid) {
+        var owner = slot.container;
+        int index = slot.getContainerSlot();
+        return ACTIVE.acquire(owner, index, () -> index < owner.getContainerSize()
+                && (!(player instanceof net.minecraft.server.level.ServerPlayer) || owner.getItem(index) == original)
+                && valid.getAsBoolean());
+    }
+
     static DesktopExternalItemSources.Lease acquire(Player player, ItemStack original, int index, BooleanSupplier valid) {
         for (var slot : player.inventoryMenu.slots) {
             if (slot.container != player.getInventory() && slot.getContainerSlot() == index && slot.getItem() == original) {
-                var owner = slot.container;
-                return ACTIVE.acquire(owner, index, () -> index < owner.getContainerSize()
-                        && (!(player instanceof net.minecraft.server.level.ServerPlayer) || owner.getItem(index) == original)
-                        && valid.getAsBoolean());
+                return acquire(player, slot, original, valid);
             }
         }
         throw new IllegalStateException("No Trinkets slot for equipped item at index " + index);

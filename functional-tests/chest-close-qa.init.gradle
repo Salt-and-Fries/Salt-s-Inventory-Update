@@ -81,6 +81,8 @@ gradle.projectsEvaluated {
     if (stagedClient && loader != 'fabric' && (fullScenario in ['wearables', 'cloudcurios', 'aeworn']
             || (fullScenario in ['advancements', 'cosmetic'] && mc != '1.20.1')))
         qa.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))
+    if (stagedClient && loader == 'fabric' && fullScenario == 'aeworn')
+        qa.resources.srcDir(root.file('functional-tests/accessory-resources/wt-trinkets'))
     // Aether embeds Curios 5.6.1, which checks item tags instead of slot validators.
     if (stagedClient && fullScenario == 'cloudcurios')
         qa.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))

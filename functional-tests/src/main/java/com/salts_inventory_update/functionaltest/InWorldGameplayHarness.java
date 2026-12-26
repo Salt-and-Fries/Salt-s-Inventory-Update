@@ -8024,43 +8024,58 @@ public final class InWorldGameplayHarness {
         }
 
         private static boolean wornLocked() {
+            var belt = UniversalTerminalFixture.belt(player());
+            if (belt != null) return !belt.mayPickup(player()) && !belt.mayPlace(belt.getItem());
             var gear = UniversalTerminalFixture.GEAR;
             return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
                     "locked", player(), gear.group(), gear.index());
         }
 
+        private static void openWorn(String label) {
+            add(label, () -> UniversalTerminalFixture.hotkey(VersionInfo.MINECRAFT_VERSION),
+                    () -> AdvancedAeProbe.showingContent() && sessions().size() == 1
+                            && UniversalTerminalFixture.Switch.CRAFT.ready(AdvancedAeProbe.content(),
+                                    UniversalTerminalFixture.equipped(mc.player)),
+                    () -> { if (label.equals("ae2-worn-open")) capture(label); }, 10);
+            add(label + "-owner", () -> server(() -> UniversalTerminalFixture.worn(player()) && wornLocked()
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         static void wornTerminal() {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             add("ae2-worn-equip", () -> server(() -> {
                 UniversalTerminalFixture.equip(mc.getSingleplayerServer(), player(), origin,
                         VersionInfo.MINECRAFT_VERSION, AeNetworkProbe::item);
                 return null;
             }), () -> taskDone() && UniversalTerminalFixture.worn(mc.player), () -> {}, 10);
-            add("ae2-worn-open", UniversalTerminalFixture::hotkey,
-                    () -> AdvancedAeProbe.showingContent() && sessions().size() == 1
-                            && UniversalTerminalFixture.Switch.CRAFT.ready(AdvancedAeProbe.content(),
-                                    UniversalTerminalFixture.GEAR.equipped(mc.player)),
-                    () -> capture("ae2-worn-open"), 10);
-            add("ae2-worn-owner", () -> server(() -> UniversalTerminalFixture.worn(player()) && wornLocked()
-                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                    InWorldGameplayHarness::taskDone, () -> check("ae2-worn-open-authority", Boolean.TRUE.equals(task.join())), 4);
+            openWorn("ae2-worn-open");
             AdvancedAeProbe.wirelessStock(false);
+            // Replace while connected, so a radio timeout cannot mask an orphaned session.
+            add("ae2-worn-replace", () -> server(() -> UniversalTerminalFixture.replaceWithCopy(player())),
+                    () -> taskDone() && sessions().isEmpty(), () -> check("ae2-worn-replaced", Boolean.TRUE.equals(task.join())), 7);
+            openWorn("ae2-worn-reopened");
             add("ae2-worn-unplug", () -> server(() -> {
                 AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin);
                 return null;
-            }), () -> taskDone() && sessions().size() == 1 && AeNetworkFixture.offline(currentSession().menu()),
-                    () -> {}, 10);
-            add("ae2-worn-offline", () -> AdvancedAeProbe.aeSlotClick(AdvancedAeProbe.wirelessCell()),
-                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
-                            && AeNetworkFixture.offline(currentSession().menu()), () -> capture("ae2-worn-offline"), 5);
-            add("ae2-worn-stock", () -> server(() -> UniversalTerminalFixture.worn(player()) && wornLocked()
-                            && AeNetworkFixture.offline(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()
+            }), () -> taskDone() && (legacy ? sessions().isEmpty()
+                    : sessions().size() == 1 && AeNetworkFixture.offline(currentSession().menu())), () -> {}, 10);
+            if (!legacy) {
+                add("ae2-worn-offline", () -> AdvancedAeProbe.aeSlotClick(AdvancedAeProbe.wirelessCell()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                                && AeNetworkFixture.offline(currentSession().menu()), () -> capture("ae2-worn-offline"), 5);
+                add("ae2-worn-disconnected", () -> server(() -> wornLocked() && AeNetworkFixture.offline(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("ae2-worn-offline-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("ae2-worn-stock", () -> server(() -> UniversalTerminalFixture.worn(player())
+                            && player().inventoryMenu.getCarried().isEmpty()
                             && AeNetworkFixture.retainedStock(mc.getSingleplayerServer(), origin)),
-                    InWorldGameplayHarness::taskDone, () -> check("ae2-worn-offline-authority", Boolean.TRUE.equals(task.join())), 4);
-            add("ae2-worn-replace", () -> server(() -> UniversalTerminalFixture.GEAR.replaceWithCopy(player())),
-                    () -> taskDone() && sessions().isEmpty(), () -> check("ae2-worn-replaced", Boolean.TRUE.equals(task.join())), 7);
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-worn-stock-safe", Boolean.TRUE.equals(task.join())), 4);
+            if (!legacy) add("ae2-worn-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
             add("ae2-worn-unequip", () -> server(() -> {
                 if (wornLocked() || !UniversalTerminalFixture.worn(player())) return false;
-                UniversalTerminalFixture.GEAR.exchange(player());
+                UniversalTerminalFixture.exchange(player());
                 return UniversalTerminalFixture.Switch.CRAFT.selected(player().getMainHandItem());
             }), InWorldGameplayHarness::taskDone, () -> check("ae2-worn-released", Boolean.TRUE.equals(task.join())), 5);
         }

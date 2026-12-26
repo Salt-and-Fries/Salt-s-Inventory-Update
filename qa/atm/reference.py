@@ -1699,7 +1699,7 @@ def verify(plan, expected, output):
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aeworn":
-        required.update(dict.fromkeys(client.aeworn.FRAMES, ae2.WIRELESS[ae2.UNIVERSAL]))
+        required.update(dict.fromkeys(client.aeworn.frames(plan["minecraft"]), ae2.WIRELESS[ae2.UNIVERSAL]))
     if plan["scenario"] == "aenet":
         required.update(aenet.actions(plan["minecraft"]))
         if "ae2-scan-world" in required:
@@ -2498,7 +2498,7 @@ def verify(plan, expected, output):
                 expected_item_menu = mekanism.DEVICE_PAGES.get(label, item)
             elif item in ("mekanism:personal_chest", "mekanism:personal_barrel"):
                 expected_item_menu = "mekanism:personal_storage_item"
-        if plan["scenario"] == "aeworn" and label in client.aeworn.FRAMES:
+        if plan["scenario"] == "aeworn" and label in client.aeworn.frames(plan["minecraft"]):
             item = ae2.UNIVERSAL
             expected_item_menu = ae2.CRAFTING_MENU
         if plan["scenario"] == "aenet" and label in aenet.remote(plan["minecraft"]):
@@ -2551,7 +2551,7 @@ def verify(plan, expected, output):
             source = label.removesuffix("-edit").removesuffix("-reopen").removesuffix("-personal")
             if (frame["block"], frame["menu"], frame["slots"]) != (aeflux.DRIVES[source], "", 0):
                 raise RuntimeError("Incorrect native frequency selector for " + label)
-        if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
+        if (plan["scenario"] in ("aeaddons", "aefabric", "aeworn") and plan["minecraft"] == "1.20.1" and item
                 and item not in (ae2.OMNI, ae2.OMNI_LARGE, ae2.BASIC) and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
