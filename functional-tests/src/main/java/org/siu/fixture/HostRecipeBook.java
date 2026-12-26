@@ -90,8 +90,10 @@ public enum HostRecipeBook {
         if (this == POT && CreativeInput.classic(version))
             return ((List<?>) read(read(book, "ghostRecipe"), "ingredients")).size() == 3;
         var ingredients = (Map<?, ?>) read(read(book, "ghostSlots"), "ingredients");
-        if (this == POT) return ingredients.size() == 3 && ingredients.containsKey(menu.getSlot(0))
-                && ingredients.containsKey(menu.getSlot(6)) && ingredients.containsKey(menu.getSlot(7));
+        // Classic recipes infer the bowl from the meal's crafting remainder. Refabricated
+        // RecipeDisplay only ghosts an explicit container, absent in the cooked rice JSON.
+        if (this == POT) return ingredients.size() == 2 && ingredients.containsKey(menu.getSlot(0))
+                && ingredients.containsKey(menu.getSlot(6));
         return ingredients.size() == 3 && ingredients.containsKey(menu.getSlot(0))
             && ingredients.containsKey(menu.getSlot(2)) && ingredients.containsKey(menu.getSlot(3));
     }

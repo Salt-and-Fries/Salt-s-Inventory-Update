@@ -128,6 +128,7 @@
     "MeterPaneMixin",
     "MeterSyncMixin",
     "CoreLibPictureMixin",
+    "MoonlightPictureMixin",
     "ScanPreviewMixin",
     "CarvingPictureMixin",
     "JadeCatalogMixin",

@@ -151,6 +151,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowState;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowTasks;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.layout.CharacterEffectsPlacement;
+import com.salts_inventory_update.layout.RecipeBookPosition;
 import com.salts_inventory_update.api.client.desktop.DesktopControllerTarget;
 import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDecoration;
@@ -329,12 +330,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int WIDGET_ARROW_FULL_Y = 14;
     private static final int WIDGET_ARROW_WIDTH = 24;
     private static final int WIDGET_ARROW_HEIGHT = 16;
-    private static final int RECIPE_BOOK_WIDTH = 147;
-    private static final int RECIPE_BOOK_HEIGHT = 166;
-    private static final int RECIPE_BOOK_TAB_LEFT_OVERHANG = 30;
+    private static final int RECIPE_BOOK_WIDTH = RecipeBookPosition.WIDTH;
+    private static final int RECIPE_BOOK_HEIGHT = RecipeBookPosition.HEIGHT;
+    private static final int RECIPE_BOOK_TAB_LEFT_OVERHANG = RecipeBookPosition.TABS;
     private static final int RECIPE_BOOK_BUTTON_WIDTH = 20;
     private static final int RECIPE_BOOK_BUTTON_HEIGHT = 18;
-    private static final int RECIPE_BOOK_GAP = 4;
     private static final int CHARACTER_WINDOW_WIDTH = 176;
     private static final int CHARACTER_BOTTOM_PADDING = 4;
     private static final int CHARACTER_WINDOW_HEIGHT = TOP_BAR_HEIGHT + 82 + CHARACTER_BOTTOM_PADDING;
@@ -9687,42 +9687,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             top=Math.min(top,window.y+region.y());
             bottom=Math.max(bottom,window.y+region.y()+region.height());
         }
-        if (this.externallyPresented()) {
-            // The external presentation fits the combined surface. Keep its attached guide on
-            // a stable side rather than re-positioning it against the untransformed desktop.
-            return new RecipeBookPosition(left - RECIPE_BOOK_WIDTH - RECIPE_BOOK_GAP, window.y);
+        if (this.externallyPresented()) return RecipeBookPosition.external(left, window.y);
+        DesktopWindowBounds inventory = null;
+        DesktopWindowBounds browser = null;
+        for (var other : this.windows) {
+            if (other == window || other.apiDisposed || other.companionHidden || other.persistentHidden) continue;
+            if (other.kind == WindowKind.INVENTORY) inventory = this.recipePlacementBounds(other);
+            if (other.kind == WindowKind.JEI) browser = this.recipePlacementBounds(other);
         }
-        List<RecipeBookPosition> candidates = List.of(
-            new RecipeBookPosition(left - RECIPE_BOOK_WIDTH - RECIPE_BOOK_GAP, window.y),
-            new RecipeBookPosition(right + RECIPE_BOOK_GAP + RECIPE_BOOK_TAB_LEFT_OVERHANG, window.y),
-            new RecipeBookPosition(window.x + RECIPE_BOOK_TAB_LEFT_OVERHANG, top - RECIPE_BOOK_HEIGHT - RECIPE_BOOK_GAP),
-            new RecipeBookPosition(window.x + RECIPE_BOOK_TAB_LEFT_OVERHANG, bottom + RECIPE_BOOK_GAP)
-        );
-        for (RecipeBookPosition candidate : candidates) {
-            if (this.recipeBookFits(candidate)) {
-                return candidate;
-            }
-        }
-
-        return new RecipeBookPosition(
-            clamp(
-                left - RECIPE_BOOK_WIDTH - RECIPE_BOOK_GAP,
-                RECIPE_BOOK_TAB_LEFT_OVERHANG,
-                Math.max(RECIPE_BOOK_TAB_LEFT_OVERHANG, this.desktopWidth() - RECIPE_BOOK_WIDTH)
-            ),
-            clamp(window.y, 0, Math.max(0, this.desktopHeight() - RECIPE_BOOK_HEIGHT))
-        );
-    }
-
-    private boolean recipeBookFits(RecipeBookPosition position) {
-        return recipeBookBoundsX(position) >= 0
-            && position.y() >= 0
-            && recipeBookBoundsX(position) + recipeBookBoundsWidth() <= this.desktopWidth()
-            && position.y() + RECIPE_BOOK_HEIGHT <= this.desktopHeight();
-    }
-
-    private static int recipeBookBoundsX(RecipeBookPosition position) {
-        return position.x() - RECIPE_BOOK_TAB_LEFT_OVERHANG;
+        return RecipeBookPosition.fit(new DesktopWindowBounds(left, top, right - left, bottom - top),
+                window.x, window.y, this.desktopWidth(), this.desktopHeight(), inventory, browser);
     }
 
     private static int recipeBookBoundsWidth() {
@@ -19277,9 +19251,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             int id = DesktopMenuBindings.indexOf(menu, slot);
             return id < 0 ? null : new SlotHit(slot, id, x, y, menu, sessionId);
         }
-    }
-
-    private record RecipeBookPosition(int x, int y) {
     }
 
     private record RecipeBookButtonRect(int x, int y) {

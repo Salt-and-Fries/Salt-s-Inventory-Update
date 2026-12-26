@@ -6220,7 +6220,7 @@ final class NativeReference {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
             var integrated = mc.getSingleplayerServer();
-            fixture.seed(p, Client::item, command -> integrated.getCommands().performPrefixedCommand(
+            fixture.seed(p, Client::item, plan.minecraft, command -> integrated.getCommands().performPrefixedCommand(
                     integrated.createCommandSourceStack().withSuppressedOutput(), command));
         }), () -> fixture.ready(mc.player, Client::item), 7, () -> {}));
         if (fixture == HostFixture.BREWER) steps.add(new Step("host-cold-hover", () -> {

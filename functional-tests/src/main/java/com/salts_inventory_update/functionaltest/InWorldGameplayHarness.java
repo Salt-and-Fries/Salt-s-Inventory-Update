@@ -19141,6 +19141,9 @@ public final class InWorldGameplayHarness {
                 () -> {
                     check("red-merchant-bridge", currentSession().menu() instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess
                             && field(activeWindow, "apiDefinition") == null);
+                    var menu = (com.salts_inventory_update.api.desktop.DesktopMerchantAccess) currentSession().menu();
+                    check("red-merchant-label", net.minecraft.network.chat.Component.translatable("gui.supplementaries.orange_trader.trade")
+                            .equals(menu.desktopHeading()));
                     capture("red-merchant");
                 }, 9);
         addTankInventory("red-merchant");
@@ -26298,7 +26301,19 @@ public final class InWorldGameplayHarness {
             return !layout.placements(new DesktopWindowBounds(144, 29, 1, 1)).isEmpty();
         }, () -> {}, 2);
         add(target.label + "-open", toggle, () -> book.get() != null && (HostRecipeBook.recipe(book.get()) == null) == special,
-                () -> capture(target.label + "-open"), 8);
+                () -> {
+                    if (target == HostRecipeBook.POT) {
+                        var inventory = windowKind("INVENTORY");
+                        int x = number(activeWindow, "recipeBookX") - number(screen(), "RECIPE_BOOK_TAB_LEFT_OVERHANG");
+                        int y = number(activeWindow, "recipeBookY");
+                        check("pot-book-clear", inventory != null && (
+                                x + (int) call(screen(), "recipeBookBoundsWidth") <= number(inventory, "x")
+                                || x >= number(inventory, "x") + number(inventory, "width")
+                                || y + number(screen(), "RECIPE_BOOK_HEIGHT") <= number(inventory, "y")
+                                || y >= number(inventory, "y") + number(inventory, "height")));
+                    }
+                    capture(target.label + "-open");
+                }, 8);
         add(target.label + "-focus", () -> {
             var box = HostRecipeBook.search(book.get());
             clickAt(box.getX() + 5, box.getY() + 5);
@@ -26387,8 +26402,6 @@ public final class InWorldGameplayHarness {
             case "host-supp-pulley_block" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
                     registryValue("ITEM", "supplementaries:rope"));
             case "host-rice" -> hostRecipeBook(HostRecipeBook.POT);
-            case "host-supp-notice_board" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
-                    registryValue("ITEM", "minecraft:writable_book"));
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
@@ -26504,7 +26517,7 @@ public final class InWorldGameplayHarness {
         java.util.function.Function<String, net.minecraft.world.item.Item> items =
                 id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
         add(name + "-stock", () -> server(() -> {
-            fixture.seed(player(), items, InWorldGameplayHarness::command);
+            fixture.seed(player(), items, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::command);
             return null;
         }), () -> taskDone() && fixture.ready(mc.player, items), () -> {}, 7);
         if (fixture == HostFixture.BREWER) add("host-cold-hover", () -> {
@@ -26535,6 +26548,9 @@ public final class InWorldGameplayHarness {
             count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
             capture(name + "-product");
         }, 6);
+        if (fixture == HostFixture.NOTICE) add(name + "-verify", () -> server(() -> fixture.produced(serverMenu(), items)
+                && player().getInventory().getItem(12).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-placed-server", Boolean.TRUE.equals(task.join())), 6);
         if (fixture == HostFixture.INFERIUM) add(name + "-preview", () -> {
             var point = slotPoint(1);
             hudPointerAt(point[0], point[1]);

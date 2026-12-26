@@ -36,6 +36,6 @@ public abstract class RedMerchantAccessMixin implements DesktopMerchantAccess {
     public void desktopSetXp(int xp){setXp(xp);}
     public void desktopSetProgress(boolean show){setShowProgressBar(show);}
     public void desktopSetRestock(boolean restock){setCanRestock(restock);}
-    @Override public net.minecraft.network.chat.Component desktopHeading(){return net.minecraft.network.chat.Component.literal("Trade offer");}
+    @Override public net.minecraft.network.chat.Component desktopHeading(){return net.minecraft.network.chat.Component.translatable("gui.supplementaries.orange_trader.trade");}
     @Override public int desktopHeadingColor(){return 0xFFB52922;}
 }

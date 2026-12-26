@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 
 /** The same workstation contents, progress and balances in the publisher and desktop runs. */
 public enum HostFixture {
+    NOTICE("supp-notice_board", 0, "minecraft:writable_book", new Input(0, "minecraft:writable_book")),
     RICE("rice", 8, "farmersdelight:cooked_rice", new Input(0, "farmersdelight:rice"),
         new Input(7, "minecraft:bowl")),
     BREWER("cold", 2, "minecraft:splash_potion", new Input(2, "minecraft:potion"),
@@ -58,12 +59,17 @@ public enum HostFixture {
         return this == HOPPER ? menu.slots.size() - 36 - 12 : output;
     }
 
-    public void seed(ServerPlayer player, Function<String, Item> items, java.util.function.Consumer<String> command) {
+    public void seed(ServerPlayer player, Function<String, Item> items, String version, java.util.function.Consumer<String> command) {
         player.getInventory().clearContent();
         for (int i = 0; i < inputs.size(); i++) {
             var stack = new ItemStack(items.apply(inputs.get(i).id()));
             if (this == INFUSER && i == 0) stack.setDamageValue(7);
             player.getInventory().setItem(12 + i, stack);
+        }
+        if (this == NOTICE) {
+            String pages = "{pages:['SIU notice']}";
+            String data = version.equals("1.20.1") ? pages : "[minecraft:writable_book_content=" + pages + "]";
+            command.accept("item replace entity @a inventory.3 with minecraft:writable_book" + data);
         }
         if (this == BREWER) {
             player.getInventory().setItem(STAND_SLOT, new ItemStack(items.apply(STAND)));
@@ -77,6 +83,7 @@ public enum HostFixture {
             var stack = player.getInventory().getItem(12 + i);
             if (!stack.is(items.apply(inputs.get(i).id())) || stack.getCount() != 1) return false;
         }
+        if (this == NOTICE) return written(player.getInventory().getItem(12));
         if (this == BREWER) return player.getInventory().getItem(STAND_SLOT).is(items.apply(STAND));
         return this != INFUSER || player.getInventory().getItem(12).getDamageValue() == 7;
     }
@@ -163,9 +170,14 @@ public enum HostFixture {
         }
     }
 
+    private static boolean written(ItemStack stack) {
+        return !stack.isEmpty() && !ItemStack.matches(stack, new ItemStack(stack.getItem()));
+    }
+
     public boolean produced(AbstractContainerMenu menu, Function<String, Item> items) {
         var product = menu.getSlot(output(menu)).getItem();
         if (!product.is(items.apply(result)) || product.isEmpty()) return false;
+        if (this == NOTICE && !written(product)) return false;
         if (this == INFUSER) {
             var original = new ItemStack(product.getItem());
             original.setDamageValue(7);
@@ -176,6 +188,15 @@ public enum HostFixture {
 
     public boolean claimed(Player player, AbstractContainerMenu menu, Function<String, Item> items, int count) {
         if (count <= 0 || player.getInventory().countItem(items.apply(result)) != count) return false;
+        if (this == NOTICE) {
+            var inventory = player.getInventory();
+            boolean retained = false;
+            for (int i = 0; i < 36; i++) {
+                var stack = inventory.getItem(i);
+                if (stack.is(items.apply(result))) retained = written(stack);
+            }
+            if (!retained) return false;
+        }
         if (this == BREWER && player.getInventory().countItem(items.apply(STAND)) != 1) return false;
         for (int i = 0; i < menu.slots.size() - 36; i++) {
             var stack = menu.getSlot(i).getItem();
