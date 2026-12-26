@@ -22397,7 +22397,7 @@ public final class InWorldGameplayHarness {
                 mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
                 try {
                     CreativeInput.replace(page, input, newName, classicKeys);
-                    CreativeInput.key(page, 257, classicKeys);
+                    CreativeInput.key(page, com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, classicKeys);
                 } catch (ReflectiveOperationException failure) {
                     throw new IllegalStateException("Could not edit the Waystones name", failure);
                 }

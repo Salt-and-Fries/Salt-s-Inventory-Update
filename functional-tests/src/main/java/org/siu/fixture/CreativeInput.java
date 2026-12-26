@@ -1,10 +1,13 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Drive the actual focused edit box on both sides of the character-event API change. */
 public final class CreativeInput {
+    private static final int SDL_SCANCODE_RETURN = 40;
+
     private CreativeInput() {}
 
     // Resolve input on the base class. Looking up a method on a mod screen
@@ -14,15 +17,23 @@ public final class CreativeInput {
         if (classic) Screen.class.getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
         else {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
-            var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, 0, 0);
+            // 26.3 uses SDL scancodes for bindings but reads the translated keycode for editing.
+            // Older versions carry the GLFW key in the first field and an optional scan in the second.
+            int code = 0;
+            if (InputConstants.KEY_RETURN == SDL_SCANCODE_RETURN) {
+                code = (int) Class.forName("org.lwjgl.sdl.SDLKeyboard")
+                        .getMethod("SDL_GetKeyFromScancode", int.class, short.class, boolean.class)
+                        .invoke(null, key, (short) 0, true);
+            }
+            var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, code, 0);
             Screen.class.getMethod("keyPressed", type).invoke(screen, event);
         }
     }
 
     public static void replace(Screen screen, EditBox field, String number, boolean classic) throws ReflectiveOperationException {
         int length = field.getValue().length();
-        key(screen, 269, classic); // End
-        for (int i = 0; i < length; ++i) key(screen, 259, classic); // Backspace
+        key(screen, InputConstants.KEY_END, classic);
+        for (int i = 0; i < length; ++i) key(screen, InputConstants.KEY_BACKSPACE, classic);
         type(screen, number, classic);
         if (!field.getValue().equals(number)) throw new IllegalStateException("Text field retained " + field.getValue());
     }
