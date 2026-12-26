@@ -2745,6 +2745,7 @@ public final class InWorldGameplayHarness {
             InventoryDesktopScreen.openOrToggleCharacter(mc);
         }, () -> nativeScreen() instanceof InventoryDesktopScreen, () -> {
             check("movement-binding-default-alt", call(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(), "isDefault").equals(true));
+            walkAndRelease("desktop-cursor");
             dispatchMovementKey("KEY_LALT", "PRESS");
             dispatchMovementKey("KEY_LALT", "RELEASE");
         }, 3);
@@ -2754,6 +2755,7 @@ public final class InWorldGameplayHarness {
         }, 3);
         add("movement-repeat-ignored", () -> {}, () -> true, () -> {
             check("repeat-does-not-toggle-off", screen().isCameraControlActive());
+            walkAndRelease("desktop-camera");
             dispatchMovementKey("KEY_LALT", "PRESS");
             dispatchMovementKey("KEY_LALT", "RELEASE");
         }, 3);
@@ -3235,6 +3237,34 @@ public final class InWorldGameplayHarness {
         call(mc.gameMode,modern?"handleContainerInput":"handleInventoryMouseClick",
             currentSession().menu().containerId,slot,0,
             enumValue("net.minecraft.world.inventory."+(modern?"ContainerInput":"ClickType"),action),mc.player);
+    }
+
+    private static void walkAndRelease(String label) {
+        simulatedHeldKey = mc.options.keyUp.getDefaultKey().getValue();
+        try {
+            dispatchMovementKey("KEY_W", "PRESS");
+            check(label + "-walk", forwardInput());
+        } finally {
+            simulatedHeldKey = -1;
+            dispatchMovementKey("KEY_W", "RELEASE");
+        }
+        check(label + "-released", !forwardInput() && !mc.options.keyUp.isDown());
+    }
+
+    private static boolean forwardInput() {
+        String loader = System.getenv("SIU_FUNCTIONAL_TEST_LOADER");
+        if ("fabric".equals(loader)) {
+            com.salts_inventory_update.client.WindowedInventoryClient.syncMovementKeys(mc, true);
+            return mc.options.keyUp.isDown();
+        }
+        // These loaders gate KeyMapping.isDown by screen context. Inspect the
+        // input which actually moves the player after SIU's movement callback.
+        var input = field(mc.player, "input");
+        String shim = "forge".equals(loader) ? "ForgeClientPlatform" : "NeoForgeClientPlatform";
+        call(ClassFor("com.salts_inventory_update.platform." + shim), "syncDesktopMovementInput", mc, input);
+        if (CreativeInput.classic(VersionInfo.MINECRAFT_VERSION))
+            return (boolean) field(input, "up") && ((Number) field(input, "forwardImpulse")).floatValue() > 0;
+        return (boolean) call(field(input, "keyPresses"), "forward");
     }
 
     private static void dispatchMovementKey(String name, String action) {
@@ -9133,7 +9163,7 @@ public final class InWorldGameplayHarness {
             simulatedHeldKey = scene.key();
             dispatchMovementKey(key, "PRESS");
             scene.requireHeld(mc, VersionInfo.MINECRAFT_VERSION, true);
-            check(label + "-press", !(remap ? mc.options.keyLeft : mc.options.keyUp).isDown());
+            check(label + "-press", !(remap ? mc.options.keyLeft : mc.options.keyUp).isDown() && !forwardInput());
         }, () -> {
             if (nativeScreen() == screen()) hover.run();
             return scene.open(nativeScreen());
@@ -9168,18 +9198,8 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
                 hudPointerAt(point[0], point[1]);
             }
-        }, () -> !catalog || ((ItemStack) call(screen(), "mouseFocusItem")).is(held), () -> {
-            simulatedHeldKey = scene.key();
-            try {
-                dispatchMovementKey("KEY_W", "PRESS");
-                com.salts_inventory_update.client.WindowedInventoryClient.syncMovementKeys(mc, true);
-                check(label + "-walk", mc.options.keyUp.isDown());
-            } finally {
-                simulatedHeldKey = -1;
-                dispatchMovementKey("KEY_W", "RELEASE");
-            }
-            check(label + "-released", !mc.options.keyUp.isDown());
-        }, 3);
+        }, () -> !catalog || ((ItemStack) call(screen(), "mouseFocusItem")).is(held),
+            () -> walkAndRelease(label), 3);
         if (catalog) add(label + "-close", () -> {
             call(screen(), "setJeiSearchText", windowKind("JEI"), "");
             InventoryDesktopScreen.openOrToggleJei(mc);

@@ -390,25 +390,29 @@ public final class WindowedInventoryClient {
 
     public static void syncMovementKeys(Minecraft minecraft, boolean enabled, boolean allowShift) {
         Options options = minecraft.options;
-        syncKey(minecraft, options.keyUp, enabled);
-        syncKey(minecraft, options.keyLeft, enabled);
-        syncKey(minecraft, options.keyDown, enabled);
-        syncKey(minecraft, options.keyRight, enabled);
-        syncKey(minecraft, options.keyJump, enabled);
-        syncKey(minecraft, options.keyShift, enabled && allowShift);
-        syncKey(minecraft, options.keySprint, enabled);
+        syncMovementKey(minecraft, options.keyUp, enabled);
+        syncMovementKey(minecraft, options.keyLeft, enabled);
+        syncMovementKey(minecraft, options.keyDown, enabled);
+        syncMovementKey(minecraft, options.keyRight, enabled);
+        syncMovementKey(minecraft, options.keyJump, enabled);
+        syncMovementKey(minecraft, options.keyShift, enabled && allowShift);
+        syncMovementKey(minecraft, options.keySprint, enabled);
     }
 
-    private static void syncKey(Minecraft minecraft, KeyMapping keyMapping, boolean enabled) {
+    /** Loader movement events need the poll result because in-game mappings can report false in screens. */
+    public static boolean syncMovementKey(Minecraft minecraft, KeyMapping keyMapping, boolean enabled) {
         if (!enabled) {
             keyMapping.setDown(false);
-            return;
+            return false;
         }
 
         InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(keyMapping);
         if (key.getType() == InputConstants.Type.KEYSYM && key.getValue() != InputConstants.UNKNOWN.getValue()) {
-            keyMapping.setDown(focusKeyDown(minecraft, key.getValue()));
+            boolean down = focusKeyDown(minecraft, key.getValue());
+            keyMapping.setDown(down);
+            return down;
         }
+        return keyMapping.isDown();
     }
 
     public static void setCameraMouseGrab(Minecraft minecraft, boolean grabbed) {

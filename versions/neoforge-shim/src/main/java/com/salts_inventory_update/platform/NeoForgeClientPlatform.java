@@ -4,13 +4,11 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.SaltsInventoryRuntime;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.client.WindowedInventoryClient;
 import com.salts_inventory_update.debug.DesktopDebug;
 
-import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
@@ -41,9 +39,6 @@ public final class NeoForgeClientPlatform {
     private static Field minecraftScreenField;
     private static Field minecraftGuiField;
     private static Method guiScreenMethod;
-    private static Method windowHandleMethod;
-    private static Method legacyRawKeyMethod;
-    private static Method sdlRawKeyMethod;
     private static boolean movementInputWarningLogged;
     private static boolean recordMovementShapeLogged;
     private static boolean legacyMovementShapeLogged;
@@ -182,19 +177,18 @@ public final class NeoForgeClientPlatform {
 
         boolean enabled = !desktop.isTextInputActive();
         boolean allowShift = !desktop.hasWindows() || desktop.isCameraControlActive();
-        WindowedInventoryClient.syncMovementKeys(minecraft, enabled, allowShift);
         applyMovementInput(minecraft, desktop, movementInput, enabled, allowShift);
     }
 
     private static void applyMovementInput(Minecraft minecraft, InventoryDesktopScreen desktop, Object movementInput, boolean enabled, boolean allowShift) {
         Options options = minecraft.options;
-        boolean forward = isDown(minecraft, options.keyUp, enabled);
-        boolean backward = isDown(minecraft, options.keyDown, enabled);
-        boolean left = isDown(minecraft, options.keyLeft, enabled);
-        boolean right = isDown(minecraft, options.keyRight, enabled);
-        boolean jump = isDown(minecraft, options.keyJump, enabled);
-        boolean shift = isDown(minecraft, options.keyShift, enabled && allowShift);
-        boolean sprint = isDown(minecraft, options.keySprint, enabled);
+        boolean forward = WindowedInventoryClient.syncMovementKey(minecraft, options.keyUp, enabled);
+        boolean backward = WindowedInventoryClient.syncMovementKey(minecraft, options.keyDown, enabled);
+        boolean left = WindowedInventoryClient.syncMovementKey(minecraft, options.keyLeft, enabled);
+        boolean right = WindowedInventoryClient.syncMovementKey(minecraft, options.keyRight, enabled);
+        boolean jump = WindowedInventoryClient.syncMovementKey(minecraft, options.keyJump, enabled);
+        boolean shift = WindowedInventoryClient.syncMovementKey(minecraft, options.keyShift, enabled && allowShift);
+        boolean sprint = WindowedInventoryClient.syncMovementKey(minecraft, options.keySprint, enabled);
         float forwardImpulse = forward == backward ? 0.0F : (forward ? 1.0F : -1.0F);
         float leftImpulse = left == right ? 0.0F : (left ? 1.0F : -1.0F);
 
@@ -228,48 +222,6 @@ public final class NeoForgeClientPlatform {
                 com.salts_inventory_update.SaltsInventoryUpdate.LOGGER.warn("NeoForge movement input sync failed", exception);
             }
         }
-    }
-
-    private static boolean isDown(Minecraft minecraft, KeyMapping keyMapping, boolean enabled) {
-        if (!enabled) {
-            keyMapping.setDown(false);
-            return false;
-        }
-
-        boolean down = keyMapping.isDown();
-        try {
-            InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(keyMapping);
-            if (key.getValue() != InputConstants.UNKNOWN.getValue()) {
-                if ("KEYBOARD".equals(key.getType().name())) {
-                    if (sdlRawKeyMethod == null) {
-                        sdlRawKeyMethod = InputConstants.class.getMethod("isKeyDown", int.class);
-                    }
-                    down = (boolean) sdlRawKeyMethod.invoke(null, key.getValue());
-                } else if ("KEYSYM".equals(key.getType().name())) {
-                    if (legacyRawKeyMethod == null) {
-                        legacyRawKeyMethod = Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwGetKey", long.class, int.class);
-                    }
-                    down = ((int) legacyRawKeyMethod.invoke(null, windowHandle(minecraft), key.getValue())) != 0;
-                }
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            DesktopDebug.trace("NeoForge movement raw key lookup failed mapping={} reason={}", keyMapping.getName(), ignored.toString());
-        }
-        keyMapping.setDown(down);
-        return down;
-    }
-
-    private static long windowHandle(Minecraft minecraft) {
-        try {
-            Object window = minecraft.getWindow();
-            Object value = windowHandleMethod(window.getClass()).invoke(window);
-            if (value instanceof Number number) {
-                return number.longValue();
-            }
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            DesktopDebug.trace("NeoForge movement window handle lookup failed reason={}", exception.toString());
-        }
-        return 0L;
     }
 
     private static Screen activeScreen(Minecraft minecraft) {
@@ -316,17 +268,6 @@ public final class NeoForgeClientPlatform {
             guiScreenMethod = type.getMethod("screen");
         }
         return guiScreenMethod;
-    }
-
-    private static Method windowHandleMethod(Class<?> type) throws NoSuchMethodException {
-        if (windowHandleMethod == null) {
-            try {
-                windowHandleMethod = type.getMethod("handle");
-            } catch (NoSuchMethodException ignored) {
-                windowHandleMethod = type.getMethod("getWindow");
-            }
-        }
-        return windowHandleMethod;
     }
 
     private static boolean applyRecordMovementInput(
