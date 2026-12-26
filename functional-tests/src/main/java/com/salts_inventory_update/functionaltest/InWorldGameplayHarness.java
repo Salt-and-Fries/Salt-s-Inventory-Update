@@ -16957,15 +16957,21 @@ public final class InWorldGameplayHarness {
 
     private static void supplementaryEditor(SupplementaryEditor editor) {
         var version = VersionInfo.MINECRAFT_VERSION;
-        var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", editor.block(version));
         String label = editor.label;
+        // Moonlight can complete its Fabric block registrations after the harness builds its plan.
+        var block = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.level.block.Block>();
         add(label + "-place", () -> server(() -> {
-            editor.place(player(), serverLevel(), origin, block);
+            String id = editor.block(version);
+            var registered = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+            var value = registered.stream().filter(b -> id.equals(registered.getKey(b).toString())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Missing editor block " + id));
+            editor.place(player(), serverLevel(), origin, value);
+            block.set(value);
             return null;
-        }), () -> taskDone() && editor.ready(mc, origin, block), () -> {}, 6);
+        }), () -> taskDone() && editor.ready(mc, origin, block.get()), () -> {}, 6);
         if (editor == SupplementaryEditor.WAY_SIGN)
             add(label + "-attach", () -> editor.use(mc, origin),
-                    () -> mc.level.getBlockState(origin).is(block) && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+                    () -> mc.level.getBlockState(origin).is(block.get()) && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
         add(label + "-open", () -> editor.use(mc, origin), () -> editor.open(nativeScreen()),
                 () -> check(label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
         add(label + "-input", () -> {
