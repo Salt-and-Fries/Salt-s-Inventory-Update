@@ -1052,6 +1052,10 @@ def verify(plan, expected, output):
             if label == "host-supp-notice_board":
                 required[label + "-product"] = frame["screen"]
             if label == "host-rice":
+                required["host-effects-hud"] = ""
+                required["host-effects-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+                if report["frames"]["host-effects-hud"]["screen"]:
+                    raise RuntimeError("Expected unobstructed Farmer's Delight HUD")
                 for sign, editor in client.pantry.signs(plan["minecraft"]).items():
                     required[sign] = editor
                     actual = report["frames"][sign]

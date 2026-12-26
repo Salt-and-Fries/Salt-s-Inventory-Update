@@ -46,7 +46,7 @@ import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
-import org.siu.fixture.UndergardenHud;
+import org.siu.fixture.HostEffects;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -367,7 +367,7 @@ final class NativeReference {
         if (plan.scenario.equals("hosted")) {
             if (loaded.containsKey("auroral")) guideMe();
             if (loaded.containsKey("herbsandharvest")) herbsGuide();
-            if (loaded.containsKey("undergarden")) undergardenHud();
+            if (loaded.containsKey("undergarden")) hostEffects(HostEffects.UNDERGARDEN);
         }
         if (plan.scenario.equals("aenet") && GuideMeBook.useAe(plan.minecraft) && loaded.containsKey("guideme")) guideMe();
         if (plan.scenario.equals("transmog")) transmogCharacter();
@@ -417,8 +417,10 @@ final class NativeReference {
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
-        if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-rice"))
+        if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-rice")) {
             for (var sign : InheritedMenus.Sign.canvas(plan.minecraft)) nativeSign(sign);
+            hostEffects(HostEffects.DELIGHT);
+        }
         if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-supp-safe")) redMerchant();
         if (plan.scenario.equals("witchtrades")) witchTrades();
         if (plan.scenario.equals("witchmagic")) witchMagic();
@@ -6236,23 +6238,23 @@ final class NativeReference {
         }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
     }
 
-    private void undergardenHud() {
+    private void hostEffects(HostEffects effects) {
         java.util.function.Consumer<String> command = text -> {
             var integrated = mc.getSingleplayerServer();
             integrated.getCommands().performPrefixedCommand(
                     integrated.createCommandSourceStack().withSuppressedOutput(), text);
         };
-        steps.add(new Step("host-effects-apply", () -> server(p -> UndergardenHud.configure(p, command, true)),
-                () -> Client.screen(mc) == null && UndergardenHud.matches(mc.player, true), 12, () -> {
+        steps.add(new Step("host-effects-apply", () -> server(p -> effects.configure(p, command, true)),
+                () -> Client.screen(mc) == null && effects.matches(mc.player, true), 12, () -> {
                     frames.put("host-effects-hud", new Frame("", "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
                             mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                     saveFrame("host-effects-hud");
                 }));
         inventory("host-effects-inventory", 10);
         steps.add(new Step("host-effects-clear", () -> server(p -> {
-            UndergardenHud.configure(p, command, false);
-            require(UndergardenHud.matches(p, false), "Server retained the equipment or effects");
-        }), () -> pending.isDone() && UndergardenHud.matches(mc.player, false), 8, () -> {}));
+            effects.configure(p, command, false);
+            require(effects.matches(p, false), "Server retained the equipment or effects");
+        }), () -> pending.isDone() && effects.matches(mc.player, false), 8, () -> {}));
     }
 
     private void hostRecipeBook(HostRecipeBook target, String id) {

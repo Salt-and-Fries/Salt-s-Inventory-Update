@@ -35,7 +35,7 @@ import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.HostRecipeBook;
-import org.siu.fixture.UndergardenHud;
+import org.siu.fixture.HostEffects;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
@@ -10520,14 +10520,16 @@ public final class InWorldGameplayHarness {
                 theurgyCreative();
             }
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
-            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice="))
+            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice=")) {
                 for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
+                hostEffects(HostEffects.DELIGHT);
+            }
             if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) redMerchant();
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
                 if (entries.contains("host-cold=")) guideMe();
                 if (entries.contains("host-cheese=")) herbsGuide();
-                if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) undergardenHud();
+                if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) hostEffects(HostEffects.UNDERGARDEN);
             }
             return;
         }
@@ -26898,27 +26900,27 @@ public final class InWorldGameplayHarness {
             () -> check("host-guide-retained", Boolean.TRUE.equals(task.join())), 6);
     }
 
-    private static void undergardenHud() {
+    private static void hostEffects(HostEffects effects) {
         add("host-effects-apply", () -> {
             closeWindows();
             server(() -> {
-                UndergardenHud.configure(player(), InWorldGameplayHarness::command, true);
+                effects.configure(player(), InWorldGameplayHarness::command, true);
                 return null;
             });
-        }, () -> nativeScreen() == null && taskDone() && UndergardenHud.matches(mc.player, true),
+        }, () -> nativeScreen() == null && taskDone() && effects.matches(mc.player, true),
             () -> capture("host-effects-hud"), 12);
         add("host-effects-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
             () -> windowKind("CHARACTER") != null, () -> {
-                check("host-effects-equipped", sessions().isEmpty() && UndergardenHud.matches(mc.player, true));
+                check("host-effects-equipped", sessions().isEmpty() && effects.matches(mc.player, true));
                 capture("host-effects-inventory");
             }, 10);
         add("host-effects-clear", () -> {
             closeWindows();
             server(() -> {
-                UndergardenHud.configure(player(), InWorldGameplayHarness::command, false);
-                return UndergardenHud.matches(player(), false);
+                effects.configure(player(), InWorldGameplayHarness::command, false);
+                return effects.matches(player(), false);
             });
-        }, () -> nativeScreen() == null && taskDone() && UndergardenHud.matches(mc.player, false),
+        }, () -> nativeScreen() == null && taskDone() && effects.matches(mc.player, false),
             () -> check("host-effects-cleared", Boolean.TRUE.equals(task.join())), 8);
     }
 
