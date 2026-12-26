@@ -29,8 +29,6 @@ gradle.projectsEvaluated {
     def integrationFixture = tomsPickup || browserSearch || fullGameplay && fullScenario != 'core'
     def keybinds = root.providers.gradleProperty('qaKeybindsOnly').map { it.toBoolean() }.getOrElse(false)
     def mouseTweaks = root.providers.gradleProperty('qaMouseTweaksOnly').map { it.toBoolean() }.getOrElse(false)
-    // Legacy slot gestures query InputConstants directly, even for synthetic mouse events.
-    def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && fullScenario in ['cosmetic','darkmode','refoxed','fuel','hosted','pantry','workbenches','cataclysm','patchouli','modonomicon','derivatives','relics','essentials','sections','categories','refurbished','toolbelt','trashslot','occultism'])
     def mouseTweaksAbsent = root.providers.gradleProperty('qaMouseTweaksAbsent').map { it.toBoolean() }.getOrElse(false)
     def manualMouseTweaks = root.providers.gradleProperty('qaManualMouseTweaks').map { it.toBoolean() }.getOrElse(false)
     def windowControls = mouseTweaks || keybinds || root.providers.gradleProperty('qaWindowControlsOnly').map { it.toBoolean() }.getOrElse(false)
@@ -42,6 +40,9 @@ gradle.projectsEvaluated {
     matrix.each { selected ->
     def mc = selected.minecraft
     def loader = selected.loader
+    // Slot gestures and held tooltip shortcuts poll InputConstants directly.
+    def flyPonder = fullScenario in ['fly', 'flyjei'] && mc in ['1.21.11', '26.1.2']
+    def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && (flyPonder || fullScenario in ['cosmetic','darkmode','refoxed','fuel','hosted','pantry','workbenches','cataclysm','patchouli','modonomicon','derivatives','relics','essentials','sections','categories','refurbished','toolbelt','trashslot','occultism']))
     def runId = root.providers.gradleProperty('qaRunId').getOrElse('window-cleanup')
     if (!(runId ==~ /[a-z0-9-]+/)) throw new GradleException('Invalid chest QA run ID')
     def target = root.project(":${mc}:${loader}")

@@ -1142,6 +1142,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "aetherii-return-screen", "aetherii-back-server"})
     elif scenario == "flyjei":
         menus = set()
+        frames.update(("fly-drain", "fly-goggles"))
+        required.update(("fly-drain-apply", "fly-drain-server", "fly-goggles-equip", "fly-goggles-leave", "fly-goggles-server"))
         frames.update(createfly.JEI)
         for label in createfly.JEI:
             required.update(label + "-" + step for step in ("lookup", "tab", "recipe", "clearance", "back", "server"))

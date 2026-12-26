@@ -54,6 +54,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
@@ -511,7 +512,10 @@ final class NativeReference {
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
         if ((plan.scenario.equals("fly") || plan.scenario.equals("flyjei")) && FlyPonder.supported(plan.minecraft))
             for (var scene : FlyPonder.values()) ponder(scene);
-        if (plan.scenario.equals("flyjei")) for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
+        if (plan.scenario.equals("flyjei")) {
+            for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
+            flyGoggles();
+        }
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),
                     () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.MEAL)), 6, () -> {}));
@@ -644,6 +648,30 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
     }
 
+    private void flyGoggles() {
+        var test = FlyGoggles.resolve(Client::block, Client::item);
+        steps.add(new Step("fly-drain-ready", () -> server(p -> test.prepare(Client.level(p), p, origin)),
+                () -> test.ready(mc, origin), 8, () -> {}));
+        steps.add(new Step("fly-drain-apply", () -> FlyGoggles.install(mc, origin),
+                () -> Client.screen(mc) == null && test.installed(mc.level, mc.player, origin, false)
+                        && !FlyGoggles.visible(origin), 10, () -> flyHudFrame("fly-drain")));
+        steps.add(new Step("fly-drain-cost", () -> server(p -> {
+            require(test.installed(Client.level(p), p, origin, false), "Missing installed grindstone");
+            FlyGoggles.give(p, test.goggles());
+        }), () -> mc.player.getMainHandItem().is(test.goggles()), 5, () -> {}));
+        steps.add(new Step("fly-goggles-equip", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) == null && test.installed(mc.level, mc.player, origin, true)
+                        && FlyGoggles.visible(origin), 16, () -> flyHudFrame("fly-goggles")));
+        steps.add(new Step("fly-goggles-leave", () -> FlyGoggles.lookAway(mc), () -> !FlyGoggles.visible(origin),
+                6, () -> server(p -> require(test.installed(Client.level(p), p, origin, true), "Lost goggles or drain"))));
+    }
+
+    private void flyHudFrame(String label) {
+        frames.put(label, new Frame("create_enchantment_industry:grindstone_drain", "", "minecraft:inventory",
+                mc.player.inventoryMenu.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(label);
+    }
+
     private void flyRecipe(FlyRecipe recipe) {
         String label = recipe.label;
         var item = Client.item(recipe.source);
@@ -676,8 +704,13 @@ final class NativeReference {
             var slot = playerSource(FlyPonder.SLOT);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> FlyPonder.tracking(item), 7, () -> capture(label + "-hover", scene.source)));
-        steps.add(new Step(label + "-hold", () -> FlyPonder.referenceHeldKey = FlyPonder.key(),
-                () -> FlyPonder.open(Client.screen(mc)), 0, () -> FlyPonder.referenceHeldKey = -1));
+        steps.add(new Step(label + "-hold", () -> {
+            FlyPonder.referenceHeldKey = FlyPonder.key();
+            FlyPonder.requireHeld(mc, true);
+        }, () -> FlyPonder.open(Client.screen(mc)), 0, () -> {
+            FlyPonder.referenceHeldKey = -1;
+            FlyPonder.requireHeld(mc, false);
+        }));
         steps.add(new Step(label, () -> {}, () -> scene.playing(Client.screen(mc), item),
                 4, () -> captureStandalone(label, scene.source)));
         steps.add(new Step(label + "-back", () -> FlyPonder.back(Client.screen(mc)),

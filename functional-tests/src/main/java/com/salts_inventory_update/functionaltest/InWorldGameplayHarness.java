@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
@@ -9089,6 +9090,7 @@ public final class InWorldGameplayHarness {
         add(label + "-hold", () -> {
             simulatedHeldKey = FlyPonder.key();
             dispatchMovementKey("KEY_W", "PRESS");
+            FlyPonder.requireHeld(mc, true);
         }, () -> {
             if (nativeScreen() == screen()) hover.run();
             return FlyPonder.open(nativeScreen());
@@ -9096,6 +9098,7 @@ public final class InWorldGameplayHarness {
         add(label + "-play", () -> {
             simulatedHeldKey = -1;
             dispatchMovementKey("KEY_W", "RELEASE");
+            FlyPonder.requireHeld(mc, false);
         }, () -> scene.playing(nativeScreen(), item), () -> capture(label), 4);
         add(label + "-back", () -> FlyPonder.back(nativeScreen()),
             () -> nativeScreen() == screen() && windowKind("INVENTORY") != null
@@ -9106,6 +9109,29 @@ public final class InWorldGameplayHarness {
                 && player().containerMenu == player().inventoryMenu && (!toolbox || serverMenu().getSlot(0).getItem().isEmpty()
                     && player().getInventory().countItem(Items.COPPER_INGOT) == 5)),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void flyGoggles() {
+        var test = FlyGoggles.resolve(id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+        add("fly-drain-ready", () -> server(() -> { test.prepare(serverLevel(), player(), origin); return null; }),
+            () -> taskDone() && test.ready(mc, origin), () -> {}, 8);
+        add("fly-drain-apply", () -> FlyGoggles.install(mc, origin),
+            () -> nativeScreen() == null && test.installed(mc.level, mc.player, origin, false)
+                && !FlyGoggles.visible(origin), () -> capture("fly-drain"), 10);
+        add("fly-drain-cost", () -> server(() -> {
+            if (!test.installed(serverLevel(), player(), origin, false)) return false;
+            FlyGoggles.give(player(), test.goggles());
+            return true;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(test.goggles()),
+            () -> check("fly-drain-server", Boolean.TRUE.equals(task.join())), 5);
+        add("fly-goggles-equip", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            () -> nativeScreen() == null && test.installed(mc.level, mc.player, origin, true)
+                && FlyGoggles.visible(origin), () -> capture("fly-goggles"), 16);
+        add("fly-goggles-leave", () -> FlyGoggles.lookAway(mc), () -> !FlyGoggles.visible(origin), () -> {}, 6);
+        add("fly-goggles-check", () -> server(() -> test.installed(serverLevel(), player(), origin, true)
+                && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
+            () -> check("fly-goggles-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
     }
 
     private static void flyRecipe(FlyRecipe recipe) {
@@ -10717,6 +10743,7 @@ public final class InWorldGameplayHarness {
             for (var scene : FlyPonder.values()) flyPonder(scene);
             for (var recipe : FlyRecipe.values()) flyRecipe(recipe);
             add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            flyGoggles();
             return;
         }
         if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {

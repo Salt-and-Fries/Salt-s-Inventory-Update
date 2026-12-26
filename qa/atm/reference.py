@@ -1192,6 +1192,12 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Unexpected Create Fly scene for {name}: {frame}")
     if plan["scenario"] == "flyjei":
+        for label in ("fly-drain", "fly-goggles"):
+            required[label] = ""
+            frame = report["frames"][label]
+            if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (
+                    "create_enchantment_industry:grindstone_drain", "", "minecraft:inventory", 46):
+                raise RuntimeError(f"Unexpected Fly HUD state for {label}: {frame}")
         for label, source in createfly.JEI.items():
             required[label] = "mezz.jei.gui.recipes.RecipesGui"
             frame = report["frames"][label]

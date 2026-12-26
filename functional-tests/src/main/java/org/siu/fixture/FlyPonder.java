@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -56,6 +57,17 @@ public enum FlyPonder {
             return ((ItemStack) field.get(null)).is(item);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Ponder tooltip tracker", failure);
+        }
+    }
+
+    public static void requireHeld(Minecraft mc, boolean held) {
+        try {
+            var window = mc.getWindow();
+            var method = InputConstants.class.getMethod("isKeyDown", window.getClass(), int.class);
+            if ((boolean) method.invoke(null, window, key()) != held)
+                throw new IllegalStateException("Ponder key state did not reach the publisher's input polling path");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Ponder keyboard input path", failure);
         }
     }
 
