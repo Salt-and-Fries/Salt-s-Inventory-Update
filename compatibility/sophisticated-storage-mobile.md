@@ -254,10 +254,10 @@ remount with an empty hand and check the item on both sides after reopening.
 The SIU profiles always exercise the actual equipment slot. Llamas use the
 separate body slot in both clients. Each 26.x original recorded 26
 frames, including three saddled donkeys and the llama in red carpet.
-Compare `horse-barrel-saddled` on 26.1.2 and `llama-barrel-carpeted` on
-26.3. The desktop shows the same equipped item on the animal and in a
+Compare `horse-barrel-saddled` on [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932065063) and `llama-barrel-carpeted` on
+[26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931696983). The desktop shows the same equipped item on the animal and in a
 recessed cell. Its location beside the tank inputs or below the barrel
-keeps the animal attached to its own storage. Both 26.2
+keeps the animal attached to its own storage. Both [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932060939)
 `moving-tank-bucket-emptied` frames show the result under the left arrow
 and matching water height. Original cart runs include a hover frame.
 The SIU hover check uses the same tank control on the stationary block.
@@ -502,6 +502,18 @@ search, sort and transfer controls sit together under the title. The
 client and server returned to the parent with the child and Inception
 upgrade installed. Stopping the bearing restored the first stack.
 
+The desktop also supports a separate player backpack while the mounted
+one remains open. Both [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933692901) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933696230)
+passed 58 checks with 11 frames at `64644962b`. In `mounted-backpack-pair`
+the upper window retains 64 cobblestone, the child, the Inception
+switch and both tabs. The lower window has an empty upgrade well and
+a highlighted first cell. The player inventory to the right contains
+the second bag. B over this player item opened that independent source
+and locked its slot. B over its empty storage cell closed only the
+second bag and released the slot. Both clients retained the original
+mounted window instance, and both servers kept the mounted contents
+through disassembly. Vanilla has no simultaneous two-window reference.
+
 ### Portable backpack comparisons
 
 The [1.21.1 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168956057)
@@ -667,6 +679,39 @@ by every render context. The stash renderer now uses the interface
 directly. The [focused eight-target suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196704661)
 at `024b231b` ran 141 JUnit cases with no failures, errors or skips.
 
+#### Stash controls across releases
+
+The eight matching Core JARs use the same two offsets in
+`ClientEventHandler.renderStashSign`. The plus sits ten pixels across
+and eight down. The minus sits one across on the top edge. All eight
+use `IStashStorageItem` for the capacity result and contents preview.
+The item transfer implementation differs in `BackpackItem`. The Fabric
+1.20.1 port enters a Fabric transaction. NeoForge 1.21.11 uses a root
+transaction, while 26.x also checks how much the slot allowed the player
+to take. The 26.3 original uses SDL mouse buttons. The driver now sends
+the actual secondary button and dispatches B to the port's own handler.
+
+| Target | Original | Desktop | SIU checks | SIU frames |
+| --- | --- | --- | ---: | ---: |
+| 1.20.1 Fabric | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932582196) | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932579097) | 59 | 13 |
+| 1.21.11 NeoForge | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932588532) | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932585247) | 59 | 13 |
+| 26.3 NeoForge | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932595263) | [26e384778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932591954) | 59 | 13 |
+
+Each original recorded ten frames. In the Fabric 1.20.1 and NeoForge
+1.21.11 `stash-preview` pairs the carried five stone remain visible
+beside the hint and the yellow heading above the three already stored.
+In both 1.21.11 `stash-chest-marker` frames the green minus clears the
+stack count. Both 26.3 `stash-match` frames have a green plus in the
+lower-right corner while carrying five stone.
+
+Forge 1.20.1 and Fabric 1.21.1 use the same direct simulated transfer
+as the tested 1.21.1 NeoForge build. Forge shares its two-argument
+capacity query with Fabric 1.20.1. The others pass the registry lookup.
+26.2 uses the same transfer and mouse path as 26.1.2. The earlier
+per-target backpack checks cover opening and upgrades there. The stash
+conclusions for these three versions rely on that source comparison
+and the corresponding shared interaction runs.
+
 ### Curios back slot
 
 The vanilla inventory lock could not protect an equipped backpack in
@@ -744,6 +789,35 @@ bucket in the player window. The parent lock, child contents, keyboard
 close, mouse close and both equipment releases passed. Both clients warned
 about the publisher's missing particle texture on `sleeping_bag_preview`.
 These captures do not cover that separate model.
+
+In [the side-by-side review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932197262), installing a tank replaces two columns
+with a gauge on both clients. The same low water band appears in
+`backpack-tank-filled` and disappears in `backpack-tank-drained`.
+The desktop probe parks the pointer in the upper-right corner to expose
+the gauge. A recipe toast can cover the carried bucket in this view.
+Both the client and server checks read the actual carried stack.
+
+#### Placed barrel transfer, sort and search
+
+The transfer arrows normally restrict a click to items already present
+on the receiving side. The first [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931459273) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931465426) originals
+sent a filtered click to an empty barrel. The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931456232) behaved the same.
+The fixture now puts one dirt and one apple in each destination before
+each transfer. The first deposit gives four dirt and six apples.
+Click Sort by Name to move the apples to the first slot, then change
+the mode to Mod. Withdrawing gives five dirt and seven apples in the
+inventory. Repeat the two arrows on the limited barrel to finish with
+seven dirt and nine apples. Confirm the full cobblestone stack and
+decorated hotbar barrel remain untouched on both clients and the server.
+
+Both desktop pilots at `a64eebf2b` passed 114 checks with 19 captures.
+Compare `sophisticated-placed-transferred` on 1.21.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932372054) and
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932894915). The M icon sits next to the desktop magnifier, the apples
+precede the dirt and neither transfer arrow covers a slot. Compare
+`sophisticated-limited-transferred` in the 26.3 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932375372) and
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932898427). Both show six dirt above eight apples in the two recessed
+cells. Both rounded percentages are 0%. The desktop moves the arrows
+to the right of the two gauges.
 
 ### Decoration Table
 
@@ -949,7 +1023,8 @@ switch in the left rail, clear of the tabs.
   the bag in Curios, press B from the world and open Curios with G.
   Try taking the back slot before and after closing the bag. Reopen
   it, replace it on the server and check that the old window closes.
-- Compare `stash-` and `reference-stash-` on the same two versions.
+- Compare `stash-` and `reference-stash-` on the six Forge-family targets
+  and both Fabric ports.
   Hold three stone over an empty backpack, check the indicator and
   hover hint and right-click to deposit. Repeat with five more stone.
   Carry the backpack and right-click seven dirt, return the backpack
@@ -958,7 +1033,7 @@ switch in the left rail, clear of the tabs.
   right-click. Confirm the chest is empty and the reopened bag has
   39 dirt. With another window in front of a hosted storage cell, check
   the hint only appears over the frontmost eligible item.
-- On those six targets compare `decoration-` and `reference-decoration-`
+- On the six Forge-family targets compare `decoration-` and `reference-decoration-`
   followed by the version. Insert a barrel, choose the main tint, confirm
   a color, clear it and toggle inheritance off and back on. Supply cobblestone in the top
   material slot. Check the preview and output, then take the barrel and
@@ -967,7 +1042,7 @@ switch in the left rail, clear of the tabs.
   limited barrel settings, Escape, the two contents and the hotbar
   using the [placed barrel procedure](#placed-barrels-and-escape-on-263).
 - For the unofficial Fabric ports, append `-fabric` to the 1.20.1 or
-  1.21.1 backpack and decoration profiles and their native references.
+  1.21.1 backpack, stash and decoration profiles and their native references.
 - Additional manual checks include independent players on a dedicated server,
   linked storage across dimension changes and llama equipment before 26.x.
   In a multi-block Create build, open two barrels on one contraption and

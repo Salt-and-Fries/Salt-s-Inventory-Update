@@ -183,6 +183,27 @@ passed 119 checks with 19 captures on that same revision.
 The [26.1.2 Fabric cookbook](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879347004)
 passed 108 checks with 19 frames at `82a072a6c`.
 
+## Reopening appliances
+
+Both clients closed a populated double fridge and opened the same lower
+block again. The last slot still held three carrots, with no copy in the
+matching slot of the other half. The desktop then quick-transferred that
+stack and checked the server count. Closing an oven during baking also
+created a fresh session on return. That menu received a live result
+preview while the potato was still baking, retained two of the three
+original coal and eventually showed one baked potato in the output.
+
+| Minecraft | Original | SIU | Desktop evidence at `7638c3549` |
+| --- | --- | --- | --- |
+| 1.21.1 | [51933106325](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933106325) | [51933103040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933103040) | 125 checks and 21 frames |
+| 26.1.2 | [51933112963](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933112963) | [51933109458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933109458) | 153 checks and 25 frames |
+
+The reopened captures line up with the originals at the fridge's
+lower-right well and the oven's first processing well. The utensil tray
+remains connected to the left side of the oven. In both electrical
+variants the pointer revealed the publisher's energy count. These runs
+used an empty electrical store and normal fuel for the cooking cycle.
+
 ## Acceptance limits
 
 This is isolated coverage. Keep the two pack sessions,

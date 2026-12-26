@@ -139,9 +139,48 @@ The stock ribbon and keeper, toolbox model and drawers, and table
 choices retain their positions relative to each panel. The separate
 player inventory and desktop controls are outside the pixel comparison.
 The [1.21.11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931472434) at `cea550e82` also covered
-all fifteen openings.
+all fifteen openings. [The paired review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932575632)
+matched fourteen panels exactly. The fifteenth differed in 1,600 of
+341,088 sampled pixels. The stock keeper's “No Packagers Linked”
+caption was fainter on the desktop. The publisher interpolates its
+opacity between empty ticks 10 and 15. Both capture routes now wait
+18 ticks before saving that screen.
 
-The addons load with the pinned Fly releases. Their recipe pages,
-Ponder and wearable overlays need separate interaction checks.
-The newer standalone Dragons Plus pin cannot replace Enchantment Industry's
-exact dependency.
+## Addon checks
+
+The [1.21.11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932359488) and
+[26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932366576) displayed the Hold W tooltip but did
+not register the key hold. Fabric loads the observer's processed
+resources directly. The first fixture only installed the keyboard
+observer in the archive. The desktop [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932355986) and
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932363097) jobs also missed both holds. Their profiles
+had not enabled the input fixture. Both now check the actual key
+poll on press and release. Create Fly still tracks the hovered item,
+measures the hold and opens the scene itself.
+
+At `561a95fb6` both originals passed on
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933399191)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51933402401).
+The titles identify “Dragon's Breath Fluid” on a vanilla dragon's
+breath bottle and “Introduction to Mechanical Grindstone” on the
+Enchantment Industry item. Each check waits for the authored scene
+to play, returns to inventory with Backspace and checks both copies
+of the hovered stack.
+
+The [Fly recipe checks](../../functional-tests/src/main/java/org/siu/fixture/FlyRecipe.java)
+use the normal recipe and uses keys. Both the `flyjei` and `flycolor`
+profiles include
+[a test-only polishing recipe](../../functional-tests/atm-flyjei/data/siu_qa/recipe/polish_andesite.json)
+because those Dragons Plus releases register a sanding category with
+no bundled sanding recipes. Both original and desktop observers load
+that recipe. It is absent from the shipped mods and the `fly` profiles.
+These routes, key holds and Enchantment Industry's
+grindstone drain display still need successful hosted checks.
+
+The [standalone Dragons Plus 1.11.8 pins](../../qa/atm/flycolor.json)
+cannot replace Enchantment Industry's exact dependency. The `flycolor`
+profile exercises the standalone release's additional Automated Coloring
+page alongside Fan Coloring on red wool. Both profiles also request the
+publisher's real apple to chorus fruit conversion and packed ice to blue
+ice recipe. Only `flyjei` can exercise the grindstone scene, grinding
+uses, printing recipes and goggles on an installed grindstone drain.
