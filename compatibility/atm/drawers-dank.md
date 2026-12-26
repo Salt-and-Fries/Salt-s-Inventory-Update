@@ -93,12 +93,12 @@ handler for the entire type would take over the original opening writer.
 
 | Minecraft and loader | File | Original | Desktop |
 | --- | --- | --- | --- |
-| 1.20.1 Forge | 7300650 | [51241511266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241511266) at `b46a6273` | [51247261445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247261445) at `dfde9182`, 109 checks |
-| 1.20.1 Fabric | 7300644 | [51242930625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242930625) at `cf8a28a8` | Pending |
-| 1.21.1 NeoForge | 7539725 | [51240976923](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240976923) at `2184932c` | [51247266574](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247266574) at `dfde9182`, 112 checks |
-| 1.21.1 Fabric | 7539722 | [51248147347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248147347) | Pending |
-| 26.1.2 NeoForge | 9262867 | [51242181819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242181819) at `c3a951db` | [51246581961](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51246581961) at `44bbae6b`, 112 checks |
-| 26.1.2 Fabric | 9262860 | Pending | Pending |
+| 1.20.1 Forge | 7300650 | [51955249420](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955249420) at `335790b56` | [52025960422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025960422) at `79e45ab74`, 134 checks |
+| 1.20.1 Fabric | 7300644 | [51257884652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257884652) at `43fe61109` | [52025963639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025963639) at `79e45ab74`, 134 checks |
+| 1.21.1 NeoForge | 7539725 | [51955252919](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955252919) at `335790b56` | [51955242282](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955242282) at `335790b56`, 151 checks |
+| 1.21.1 Fabric | 7539722 | [51955256310](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955256310) at `335790b56` | [52024112919](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024112919) at `946ab659c`, 151 checks |
+| 26.1.2 NeoForge | 9262867 | [52026320898](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026320898) at `4219ccde0` | [51955246014](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955246014) at `335790b56`, 151 checks |
+| 26.1.2 Fabric | 9262860 | [51955260096](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955260096) at `335790b56` | [52024116507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024116507) at `946ab659c`, 151 checks |
 
 Use each portable tier in survival. On tier one open the inventory and focus the
 bag before shift-clicking the two player stacks. Hover a player slot, press the
@@ -151,13 +151,49 @@ checks require both returned stacks, no remaining contents and no held item.
 Both 1.21.1 clients passed 141 checks in [51257236921](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257236921) and [51257242227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257242227) at
 `19a1caab`. The settings panel now stops at the bag bevel and keeps its
 original Sort and Auto Sort controls. Fabric 26.1.2 desktop [51254626916](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254626916)
-passed the same interaction sequence. Repeat its original comparison after
-the Auto Sort correction.
+passed the same interaction sequence. Its updated original
+[51955260096](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955260096) and desktop [52024116507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024116507) show the same Ascending
+and Auto Sort ON state, the 97-stone lock hint and the unavailable entry.
+The left tray fits both native buttons without the original 1.21.1 panel's
+extra background. The 1.21.1 NeoForge pair also shows the original
+Descending and Auto Sort ON state before clicking either button.
+
+The paired Fabric reviews [52026356357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026356357) on 1.21.1 and
+[52026360045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026360045) on 26.1.2 each matched 19 labels. In the 1.21.1
+dock comparison, the original and desktop show one stack on the cursor,
+then 64 and 33 in the first two player cells with a translucent filter at
+the top left of the empty bag. In the 26.1.2 comparison, Auto Sort changes
+from OFF to ON and the direction from Descending to Ascending. The lock
+tooltip clears the two settings buttons on the left.
+
+### Save and reconnect
+
+The standalone desktop first closes normally and verifies the source is
+released. It then reopens the same item, checks its live source lock,
+disconnects with the window open and rejoins the same save. Require the
+same player, a second server handshake, no stale menu, no item lock or
+cursor and exactly one bag. Dock that surviving bag. Both sides must
+still see 97 stone and the reserved first cell before extraction.
+
+On release 16, [51955238363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955238363) showed all 97 stones in the dock
+after rejoin but no reservation. The [52024105253](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024105253) Forge and
+[52024109288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024109288) Fabric probes compared the live inventory's serialized
+state with `CDankSavedData` *before* disconnect. Both had the right
+physical item count but an empty saved `GhostItems` list. The upstream
+sort writes each physical stack before restoring the matching filter.
+The final filter update has no corresponding save. The
+[1.20.1 menu hook](../versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/DankGhostMixin.java)
+now calls the publisher's change notification once after sorting in an
+open desktop session. The probe checks the publisher's stored value
+against the live snapshot before shutdown and after restart. It never
+writes the snapshot back. At `79e45ab74`, both
+[52025960422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025960422) (Forge) and [52025963639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025963639) (Fabric) passed all
+134 checks. The reopened dock retained both the count and the reservation.
 
 ## Remaining acceptance
 
-Keep the rows open for the extended interactions, full-pack sessions, unusual
-GUI scales, long translations, concurrent players, reconnects and restart
-persistence. None of these runs measures relative frame time or memory.
+The focused restart scenario covers one integrated-server player. Full
+pack sessions, unusual GUI scales, long translations and concurrent
+players need separate evidence. These runs do not measure frame time or memory.
 See [Industrial Foregoing](industrial.md) for the other Titanium providers
 and the ledger for current target-specific results.

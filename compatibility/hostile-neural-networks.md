@@ -81,10 +81,51 @@ The NeoForge queue editor also retains its shadow as the label cycles color.
 | 1.21.1 NeoForge | [51250064907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250064907) | 198 | 49 | [51251650661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251650661) |
 | 26.1.2 NeoForge | [51250071099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250071099) | 198 | 49 | [51251654956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251654956) |
 
-These are isolated clients with an integrated server. They do not certify
-full-pack performance, an operating powered multiblock, remote-server latency,
-all model artwork, every language or every scale. For a manual check, assemble
-and power the Data Center, refill inputs and switch among several populated
-models. Edit and reopen a non-empty queue, move the learner between hands and
-a Curios slot, resize and drag both windows, then reconnect and verify the
-items and settings persisted.
+## Powered Data Center
+
+Both NeoForge profiles at `9e9c57c03` ran the publisher's controller for
+300 processing ticks. On each desktop 215 checks passed and 54 frames were
+saved. The Forge 5.3.3 release has no Data Center. Reviewing its original and
+corrected captures confirmed the Simulation Chamber energy tooltip, offhand
+learner model, two model indicators on the HUD and the second drop page.
+
+| Minecraft | Original | Desktop |
+| --- | --- | --- |
+| 1.21.1 | [52023468373](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023468373) | [52023464278](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023464278) |
+| 26.1.2 | [52023476748](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023476748) | [52023472509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023472509) |
+
+The fixture first opens the unformed controller, changes redstone mode,
+selects the sheep, edits and clears its queue, then selects orange wool twice.
+Back and Escape both return to the same controller. Reopening the editor
+shows both choices. The unformed shell message is visible inside the
+controller window and the desktop editor avoids drawing that status through
+its overlay.
+
+Both initial originals ([51955701392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955701392) and [51955707997](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955707997)) and
+both desktops ([51955698322](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955698322) and [51955704698](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955704698)) correctly
+rejected plain glass. Both JARs' `data_center_wall` tag requires black stained
+glass or one of its listed replacements. With the tagged glass, obsidian
+floor, hollow interior and 7 × 7 × 7 shell, the engine accepts one prediction
+matrix but reports insufficient energy. The UI agrees with the server.
+After 40,000 FE enter through NeoForge's energy interface, the first model
+uses 96 FE per tick. The input disappears, the progress strip advances
+and the 4 × 4 output grid receives exactly one overworld prediction and
+32 orange wool. The server confirms 11,200 FE left and the second queue
+entry selected. The client shows both result stacks in the first two output
+cells on the same background as the original. This charge is under one
+pixel of the gauge's eight-million FE capacity.
+
+At `879e2e430` the 1.21.1 original [52025634712](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025634712) and desktop
+[52025630935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025630935), and the 26.1.2 original [52025641892](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025641892) and desktop
+[52025638545](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025638545), repeated the cycle with 4,000,000 FE. Both pairs show
+the half-height red fill beside the active sheep model and after completion.
+Each desktop passed 215 checks with 54 captures. The engine spent 28,800 FE
+over 300 ticks and retained 3,971,200 FE, with the same outputs and queue
+advance as the low-energy case.
+
+These are isolated clients with an integrated server. Remaining checks include
+full-pack performance, dedicated-server latency, concurrent processing of
+multiple models and alternate artwork, languages and scales. For a manual
+check, refill several models, switch between their queues during processing,
+resize the windows and reconnect. Check that each queue resumes at its own
+entry and the inputs, output stacks and remaining energy persist.

@@ -251,7 +251,8 @@ item transfers and the scope of subsequent media checks.
   108 checks and produced 15 captures, including wheel release and restoring
   seven cobblestone to the center slot on the offhand copy. [Lock tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51154499505)
   cover duplicate activation, replacement by an equal stack and nested failures.
-  Accessory-only sources still depend on the accessory provider.
+  See [the station comparisons](portable-stations.md) for the later Curios
+  opener, exact source replacement checks and paid anvil takes.
 - **Upstream exclusion** for Crafting on a Stick on NeoForge 1.21.11.
   Both Modrinth candidates, [1.21.0.3](https://modrinth.com/mod/Tg5fXO1x/version/N1ySP0g0)
   and [1.21.0.4](https://modrinth.com/mod/Tg5fXO1x/version/1MPqh4Vt), declare
@@ -2036,7 +2037,8 @@ interaction coverage, dedicated-server behavior or performance parity.
 * [Twilight Forest Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329189365), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329182016)
   and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329174371) exercise both wheel directions on
   all three cursors, reject an unfunded disassembly and recover a pickaxe's
-  three ingots for the displayed XP cost. Reassembly and book remain open.
+  three ingots for the displayed XP cost. See [the follow-up](uncrafting.md)
+  for reassembly, crafting and release-specific recipe book checks.
 * [MFFS 1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323220052) crashed while attempting to charge an empty
   socket. [Retest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328073491) after the empty-stack guard from 5.8.39
   passed. The BBL hybrid handoff passed on [ATM10's version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328837666)
@@ -2295,7 +2297,11 @@ ATM10 3.0.4 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update
 
 ### Corail Tombstone
 
-The Compendium, Configuration and Knowledge of Death pages have no item menu to split. Each is opened through the registered key mapping and its post-tick listener. The mod deliberately changes the GUI scale while a page is open. On these runners it uses scale 3 and restores scale 2 when the page closes. Each run checks return to the player's inventory menu. In the ATM10 comparison the grave preview, page navigation, scroll area and alignment scale occupy the same positions in both captures. These checks do not exercise item recovery after death or grave permissions.
+The Compendium, Configuration and Knowledge of Death pages have no item menu to split. Each is opened through the registered key mapping and its post-tick listener. The mod deliberately changes the GUI scale while a page is open. On these runners it uses scale 3 and restores scale 2 when the page closes. Each run checks return to the player's inventory menu. In the ATM10 comparison the grave preview, page navigation, scroll area and alignment scale occupy the same positions in both captures.
+
+The `tombstone` profiles now also cover recovery during a live chest session. At `875311807` the 1.21.1 original [52023828206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023828206) and desktop [52023824442](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023824442), and the 26.1.2 original [52023835499](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023835499) and desktop [52023831689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023831689), reproduced the same key HUD and grave particles. Each desktop passed 38 checks with eight captures. The player's survival death closes the chest. After the real Respawn button, the server resolves the grave from the owner's new key and finds all 11 emeralds and five offhand iron ingots there. The fixture approaches the grave and waits through Corail's first 30 ticks. A normal block interaction consumes the key, removes the grave and returns the exact two stacks with no extra drops. The reopened chest retains all three diamonds. The desktop keeps its inventory window independent before and after recovery. These isolated runs do not exercise a different player's permissions, abandoned graves or cross-dimension recovery.
+
+The same recovery passed on the other three releases at `79e45ab74`. Forge 1.20.1 paired [52025985931](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025985931) with [52025982897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025982897), NeoForge 1.21.11 paired [52025993066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025993066) with [52025989737](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025989737), and NeoForge 26.2 paired [52026000459](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026000459) with [52025996743](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025996743). Each desktop passed 38 checks with eight captures. The standalone pages, key HUD, grave and reopened chest matched the originals, with transient advancement toasts at the upper right on 26.2.
 
 - 1.20.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51371762625), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370536374), [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51373530357)
 - 1.21.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51371743831), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370505001), [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51373537501)
