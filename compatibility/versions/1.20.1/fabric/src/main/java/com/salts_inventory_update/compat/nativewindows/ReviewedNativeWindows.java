@@ -417,6 +417,9 @@ public final class ReviewedNativeWindows {
                 if (storage && DesktopEnvironment.isModLoaded("computercraft"))
                     DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "invtweaks/printer"),
                         DesktopWorkspaceWindow.Kind.OTHER, RefoxedStorage::printer, buttons);
+                if (storage && DesktopEnvironment.isModLoaded("ironfurnaces"))
+                    DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "invtweaks/factory"),
+                        DesktopWorkspaceWindow.Kind.OTHER, RefoxedStorage::furnace, buttons);
             }
         });
         if (DesktopEnvironment.isModLoaded("patchouli")) CompatibilityRegistrations.register("patchouli", () -> {

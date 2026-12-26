@@ -47,9 +47,9 @@ must survive, and closing must release the lock on both sides.
 | NeoForge | SIU-free reference | Desktop | Desktop revision | Checks / captures |
 |---|---|---|---|---|
 | 1.21.1 | [51247256611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51247256611) | [51889819887](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889819887) | `93bce2e88` | 66 / 11 |
-| 26.1.2 | [51235588404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235588404) | [51888350938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888350938) | `370b59e09` | 66 / 11 |
-| 26.2 | Same layout | [51888354358](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888354358) | `370b59e09` | 66 / 11 |
-| 26.3 | [51886335227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886335227) | [51888347368](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888347368) | `370b59e09` | 66 / 11 |
+| 26.1.2 | [51235588404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235588404) | [51891469405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891469405) | `c94db4b4e` | 99 / 16 |
+| 26.2 | Same layout | [51891463169](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891463169) | `c94db4b4e` | 99 / 16 |
+| 26.3 | [51886335227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886335227) | [51891460035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891460035) | `c94db4b4e` | 99 / 16 |
 
 The probe also right-clicks a second handheld variant,
 then tries Shift-click while five matching blocks are locked in another
@@ -66,6 +66,11 @@ The selected choice is highlighted and the HUD stays clear. The dirt
 sample and the stone template both show the red overlay. This fixture checks
 template selection, search and resize. It does not measure machine
 throughput or upgrade combinations.
+
+The hosted 26.3 resource reload took 38, 44 and 54 seconds across
+three launches. The last exceeded the 45-second limit for ordinary
+interactions. Only the Chisel 3 reload now has a 90-second limit.
+The 26.3 run above completed that stage in 48 seconds.
 
 ## Chisel Reborn
 
@@ -112,6 +117,7 @@ five spare stone separately.
 | 1.21.11 NeoForge | [51889805302](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889805302) | `93bce2e88` | 0 / 0 | 53 / 8 |
 | 26.1.2 Fabric | [51889816557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889816557) | `93bce2e88` | 26 / 26 | 53 / 8 |
 | 26.1.2 NeoForge | [51889812950](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889812950) | `93bce2e88` | 26 / 26 | 53 / 8 |
+| 26.2 Fabric | [51891318082](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51891318082) | `75bfa3349` | 26 / 26 | 59 / 9 |
 | 26.2 NeoForge | [51890295586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890295586) | `8d925582e` | 26 / 26 | 59 / 9 |
 | 26.3 Fabric | [51890298911](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51890298911) | `8d925582e` | 26 / 26 | 59 / 9 |
 | 26.3 NeoForge | [51889780896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889780896) | `93bce2e88` | 26 / 26 | 53 / 8 |
