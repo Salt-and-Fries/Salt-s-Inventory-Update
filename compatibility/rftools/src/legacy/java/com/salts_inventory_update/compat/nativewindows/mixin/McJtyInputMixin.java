@@ -21,6 +21,8 @@ abstract class McJtyInputMixin extends AbstractContainerScreen<AbstractContainer
 
     @Shadow public abstract void charTypedFromEvent(char ch);
 
+    // The native keyPressed already forwards the target version's scan
+    // code to WindowManager whenever the desktop exposes this focus.
     @Override public boolean desktopNativeTextInputFocused() {
         return McJtyWindows.textFocused(this, menu);
     }
@@ -30,6 +32,4 @@ abstract class McJtyInputMixin extends AbstractContainerScreen<AbstractContainer
         charTypedFromEvent(ch);
         return true;
     }
-    // The native keyPressed already forwards the target version's scan
-    // code to WindowManager whenever the desktop exposes this focus.
 }

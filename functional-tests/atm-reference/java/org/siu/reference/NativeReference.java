@@ -5175,10 +5175,9 @@ final class NativeReference {
     private void rfTools() {
         for (var tool : RfTool.values()) {
             var label = tool.label;
-            var item = Client.item(tool.item);
             var edit = new RfTool.ShapeEdit();
             steps.add(new Step(label + "-equip", () -> server(p -> tool.equip(p, Client.level(p), origin, Client::item)),
-                    () -> mc.player.getMainHandItem().is(item), 6, () -> {}));
+                    () -> mc.player.getMainHandItem().is(Client.item(tool.item)), 6, () -> {}));
             if (tool == RfTool.PORTER) steps.add(new Step(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                     () -> mc.player.isShiftKeyDown(), 6, () -> {}));
             steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
@@ -5190,8 +5189,8 @@ final class NativeReference {
                     (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
                     8, () -> captureStandalone(label + "-toggle", tool.item)));
             steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
-                    () -> Client.screen(mc) == null && tool.retained(mc.player, item, edit), 7, () -> {}));
-            steps.add(new Step(label + "-authority", () -> server(p -> require(tool.retained(p, item, edit), label)),
+                    () -> Client.screen(mc) == null && tool.retained(mc.player, Client.item(tool.item), edit), 7, () -> {}));
+            steps.add(new Step(label + "-authority", () -> server(p -> require(tool.retained(p, Client.item(tool.item), edit), label)),
                     () -> true, 5, () -> {}));
         }
     }
@@ -5701,6 +5700,10 @@ final class NativeReference {
                 () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
         if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
                 () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
+        if (name.equals("rf-builder")) steps.add(new Step("rf-builder-seed", () -> server(p -> {
+            p.getInventory().setItem(9, new ItemStack(Client.item(RfTool.SHAPE.item)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getInventory().getItem(9).is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
         if (name.equals("rf-machine_infuser")) steps.add(new Step("rf-infuser-seed",
                 () -> server(p -> McJtyFixture.seedInfuser(p, Client.item(McJtyFixture.SHARD))),
                 () -> mc.player.getInventory().getItem(9).getCount() == 9, 6, () -> {}));
@@ -6326,40 +6329,67 @@ final class NativeReference {
             steps.add(new Step("pipe-md-authority", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
         }
+        if (name.equals("rf-builder")) {
+            var edit = new RfTool.ShapeEdit();
+            steps.add(new Step("rf-builder-pickup", () -> Client.click(containerScreen(), 18, 78),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
+            steps.add(new Step("rf-builder-loaded", () -> Client.click(containerScreen(), 108, 18),
+                    () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item(RfTool.SHAPE.item)) && mc.player.containerMenu.getCarried().isEmpty(),
+                    10, () -> capture("rf-builder-loaded", id)));
+            steps.add(new Step("rf-builder-installed", () -> server(p -> require(
+                    p.containerMenu.getSlot(0).getItem().is(Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+                            && p.containerMenu.getCarried().isEmpty(), "Shape Card installation")), () -> true, 5, () -> {}));
+            // The publisher closes only the server menu and opens a standalone
+            // dialog. The client can still hold its previous container reference.
+            java.util.function.Consumer<String> dialog = frame -> {
+                frames.put(frame, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(frame);
+            };
+            steps.add(new Step("rf-builder-edit", () -> Client.click(containerScreen(), 89, 18),
+                    () -> RfTool.SHAPE.shown(Client.screen(mc)), 9, () -> dialog.accept("rf-builder-edit")));
+            steps.add(new Step("rf-builder-toggle", () -> edit.toggle(Client.screen(mc),
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
+                    8, () -> dialog.accept("rf-builder-toggle")));
+            steps.add(new Step("rf-builder-return", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                            && edit.saved(mc.player.containerMenu.getSlot(0).getItem(), Client.item(RfTool.SHAPE.item)),
+                    9, () -> capture("rf-builder-return", id)));
+            steps.add(new Step("rf-builder-saved", () -> server(p -> require(p.containerMenu != p.inventoryMenu
+                    && edit.saved(p.containerMenu.getSlot(0).getItem(), Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+                    && p.containerMenu.getCarried().isEmpty(), "Shape Card persistence")), () -> true, 5, () -> {}));
+        }
         if (name.equals("rf-machine_infuser")) {
-            var shard = Client.item(McJtyFixture.SHARD);
+            java.util.function.Supplier<net.minecraft.world.item.Item> shard = () -> Client.item(McJtyFixture.SHARD);
             steps.add(new Step("rf-infuser-pickup", () -> Client.click(containerScreen(), 18, 78),
                     () -> mc.player.containerMenu.getCarried().getCount() == 9, 6, () -> {}));
             steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32, 1),
                     () -> mc.player.containerMenu.getCarried().getCount() == 8
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
             steps.add(new Step("rf-infuser-split-server", () -> server(p -> require(
-                    p.containerMenu.getSlot(0).getItem().is(shard) && p.containerMenu.getSlot(0).getItem().getCount() == 1
-                            && p.containerMenu.getCarried().getCount() == 8 && p.getInventory().countItem(shard) == 0,
-                    McJtyFixture.infuserState(p, p.containerMenu, shard))), () -> true, 5, () -> {}));
-            steps.add(new Step("rf-infuser-merge", () -> Client.click(containerScreen(), 72, 32),
-                    () -> true, 8, () -> System.out.println(McJtyFixture.infuserState(mc.player, mc.player.containerMenu, shard))));
-            steps.add(new Step("rf-infuser-loaded", () -> server(p -> System.out.println(
-                    McJtyFixture.infuserState(p, p.containerMenu, shard))),
-                    () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, true),
+                    p.containerMenu.getSlot(0).getItem().is(shard.get()) && p.containerMenu.getSlot(0).getItem().getCount() == 1
+                            && p.containerMenu.getCarried().getCount() == 8 && p.getInventory().countItem(shard.get()) == 0,
+                    McJtyFixture.infuserState(p, p.containerMenu, shard.get()))), () -> true, 5, () -> {}));
+            steps.add(new Step("rf-infuser-loaded", () -> Client.click(containerScreen(), 72, 32),
+                    () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
                     8, () -> capture("rf-infuser-loaded", id)));
             steps.add(new Step("rf-infuser-check", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard, true), "Failed to load shards")), () -> true, 5, () -> {}));
+                    McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Failed to load shards")), () -> true, 5, () -> {}));
             close("rf-infuser-loaded", false);
             steps.add(new Step("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
-                    && McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, true),
+                    && McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
                     8, () -> capture("rf-infuser-reopened", id)));
             steps.add(new Step("rf-infuser-saved", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard, true), "Missing reopened shards")), () -> true, 5, () -> {}));
+                    McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Missing reopened shards")), () -> true, 5, () -> {}));
             steps.add(new Step("rf-infuser-move", () -> {
                 var owner = containerScreen();
                 HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 72,
                         (int) screenField(owner, "topPos") + 32);
-            }, () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, false),
+            }, () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), false),
                     8, () -> capture("rf-infuser-returned", id)));
             steps.add(new Step("rf-infuser-conserved", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard, false), "Shards lost in transfer")), () -> true, 5, () -> {}));
+                    McJtyFixture.shards(p, p.containerMenu, shard.get(), false), "Shards lost in transfer")), () -> true, 5, () -> {}));
         }
         if (name.equals("rf-controller")) {
             for (var step : org.siu.fixture.XNetChannel.values()) {

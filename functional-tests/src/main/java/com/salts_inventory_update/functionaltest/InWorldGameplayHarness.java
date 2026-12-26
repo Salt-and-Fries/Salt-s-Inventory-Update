@@ -4275,6 +4275,11 @@ public final class InWorldGameplayHarness {
             DireFixture.seed(player());
             return null;
         }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
+        if (label.equals("rf-builder")) add("rf-builder-seed", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item)));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", RfTool.SHAPE.item), () -> {}, 6);
         if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
             McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
             return null;
@@ -4992,6 +4997,51 @@ public final class InWorldGameplayHarness {
                     () -> capture("pipe-md-folded"), 8);
             add("pipe-md-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-md-authority", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (label.equals("rf-builder")) {
+            var card = (net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item);
+            var edit = new RfTool.ShapeEdit();
+            addTankInventory("rf-builder");
+            add("rf-builder-pickup", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("rf-builder-loaded", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).getItem().is(card), () -> capture("rf-builder-loaded"), 10);
+            add("rf-builder-installed", () -> server(() -> {
+                var p = player();
+                var inventory = p.inventoryMenu;
+                if (inventory.getSlot(1).hasItem()) throw new IllegalStateException("Occupied crafting grid before edit");
+                inventory.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+                inventory.broadcastFullState();
+                return serverMenu().getSlot(0).getItem().is(card) && p.getInventory().countItem(card) == 0
+                        && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG),
+                    () -> check("rf-builder-loaded-server", Boolean.TRUE.equals(task.join())), 6);
+            add("rf-builder-edit", () -> clickProjected(new DesktopWindowBounds(89, 18, 1, 1), -1),
+                    () -> RfTool.SHAPE.shown(nativeScreen()), () -> capture("rf-builder-edit"), 9);
+            add("rf-builder-toggle", () -> edit.toggle(nativeScreen(), (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> edit.changed(nativeScreen()), () -> capture("rf-builder-toggle"), 8);
+            add("rf-builder-return", () -> call(nativeScreen(), "onClose"),
+                    () -> screen() != null && sessions().size() == 1
+                            && sessions().get(0).menu().getType() == registryValue("MENU", blockId)
+                            && edit.saved(sessions().get(0).menu().getSlot(0).getItem(), card), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("rf-builder-grid", mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG)
+                        && mc.player.getInventory().countItem(card) == 0 && carried() == 0);
+                capture("rf-builder-return");
+            }, 9);
+            add("rf-builder-saved", () -> server(() -> {
+                var p = player();
+                var inventory = p.inventoryMenu;
+                boolean retained = edit.saved(serverMenu().getSlot(0).getItem(), card) && p.getInventory().countItem(card) == 0
+                        && p.containerMenu == inventory && inventory.getSlot(1).getItem().is(Items.OAK_LOG)
+                        && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
+                inventory.getSlot(1).set(ItemStack.EMPTY);
+                inventory.broadcastFullState();
+                return retained;
+            }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(1).hasItem(),
+                    () -> check("rf-builder-return-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.equals("rf-machine_infuser")) {
             var shard = (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD);

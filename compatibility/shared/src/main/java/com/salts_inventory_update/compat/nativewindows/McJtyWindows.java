@@ -9,6 +9,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import java.lang.reflect.Method;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jspecify.annotations.Nullable;
 
@@ -40,10 +41,31 @@ public record McJtyWindows(String name, int tabletSize) implements DesktopNative
      * even when the root window's field is clear. */
     public static boolean textFocused(Object screen, AbstractContainerMenu menu) {
         if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return false;
-        var window = ForeignMenuAccess.invoke(screen, "getWindow");
-        if (window == null) return false;
-        var manager = ForeignMenuAccess.invoke(window, "getWindowManager");
-        return ForeignMenuAccess.invoke(manager == null ? window : manager, "getTextFocus") != null;
+        try {
+            var window = Focus.WINDOW.invoke(screen);
+            if (window == null) return false;
+            var manager = Focus.MANAGER.invoke(window);
+            return (manager == null ? Focus.LOCAL.invoke(window) : Focus.ACTIVE.invoke(manager)) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot query McJtyLib text focus", failure);
+        }
+    }
+
+    // Resolve only when a hosted McJty screen asks for focus. Each concrete
+    // machine inherits getWindow and can also reference other optional mods.
+    private static final class Focus {
+        static final Method WINDOW, MANAGER, LOCAL, ACTIVE;
+
+        static {
+            try {
+                WINDOW = Class.forName("mcjty.lib.gui.IKeyReceiver").getMethod("getWindow");
+                MANAGER = WINDOW.getReturnType().getMethod("getWindowManager");
+                LOCAL = WINDOW.getReturnType().getMethod("getTextFocus");
+                ACTIVE = MANAGER.getReturnType().getMethod("getTextFocus");
+            } catch (ReflectiveOperationException failure) {
+                throw new ExceptionInInitializerError(failure);
+            }
+        }
     }
 
     static void initializeClient(int tabletSize) {

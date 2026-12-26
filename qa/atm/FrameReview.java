@@ -36,6 +36,7 @@ class FrameReview {
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (label.startsWith("energy-") || label.startsWith("collector-")
+                        || label.startsWith("rf-") || label.startsWith("laser-node")
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
                 continue;
@@ -45,6 +46,9 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
+                    || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
+                observation = compareShortMachine(a, b);
             if (label.equals("rf-controller") || label.startsWith("rf-controller-"))
                 observation = compareController(a, b);
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
@@ -222,6 +226,15 @@ class FrameReview {
             }
         }
         return new Shift(best, dx, dy);
+    }
+
+    static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("RFTools requires the hosted scale-2 capture");
+        // The 180 x 152 Infuser and Builder both start the player inventory
+        // at y=69. Compare the whole 176 x 67 working area as a unit.
+        var body = align(b, a.getRGB(464, 302, 352, 134, null, 0, 352), 464, 302, 352, 134, -24);
+        return "machine=" + body.pixels + "/" + 352 * 134 + " shift (" + body.dx + " " + body.dy + ")";
     }
 
     static String compareController(BufferedImage a, BufferedImage b) throws IOException {
