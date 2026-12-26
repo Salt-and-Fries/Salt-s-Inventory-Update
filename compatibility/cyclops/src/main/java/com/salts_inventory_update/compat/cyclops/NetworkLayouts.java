@@ -57,8 +57,11 @@ final class NetworkLayouts {
             }
             case DynamicsMenus.PORTABLE -> storage(view, "editor");
             case "integratedscripting:part_terminal_scripting" ->
-                    body(84, 4, 168, firstPlayer - 1)
-                        .hide(new DesktopWindowBounds(84, 4, 100, 11))
+                    // The editor starts at x=80, four units inside the usual
+                    // frame crop. Keep the full line numbers beside the text.
+                    body(80, 4, 172, firstPlayer - 1)
+                        .hide(new DesktopWindowBounds(80, 4, 104, 13))
+                        .hide(new DesktopWindowBounds(80, 134, 4, 24))
                         .exterior("files", new DesktopWindowBounds(0, 0, 79, 240), -79, 0)
                         .build();
             case DynamicsMenus.DRIVE -> body(4, 14, 168, 37).build();
