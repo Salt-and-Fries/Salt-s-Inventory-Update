@@ -603,7 +603,7 @@ public final class DesktopContainerSessions {
     }
 
     public static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider) {
-        return openMenuSession(player, provider, null, true, true);
+        return openMenuSession(player, provider, null, true, true, true);
     }
 
     /** Adopts Forge's already-created native menu. API menus stay on their original opening path. */
@@ -636,7 +636,7 @@ public final class DesktopContainerSessions {
         }
         OPENING_DATA_WRITER.set(openingDataWriter);
         try {
-            return openMenuSession(player, provider);
+            return openMenuSession(player, provider, null, true, true, false);
         } finally {
             OPENING_DATA_WRITER.remove();
         }
@@ -719,7 +719,7 @@ public final class DesktopContainerSessions {
         }
     }
 
-    private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey, boolean toggleExisting, boolean visibleToClient) {
+    private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey, boolean toggleExisting, boolean visibleToClient, boolean nativeInvocation) {
         if (provider == null) {
             DesktopDebug.warn("server capture skipped player={} reason=null-provider", player.getName().getString());
             return OptionalInt.empty();
@@ -821,6 +821,15 @@ public final class DesktopContainerSessions {
             SessionCleanup.discardUnopened(player, menu, false);
             DesktopDebug.warn("server capture skipped player={} title={} source={} reason=invalid-menu", player.getName().getString(), provider.getDisplayName().getString(), sourceKey);
             return OptionalInt.empty();
+        }
+
+        // Capturing ServerPlayer.openMenu bypasses its vanilla close packet and cursor return.
+        // Close the displaced native menu before publishing this session. A desktop callback
+        // can temporarily bind its own menu here and must keep ownership of it.
+        var displaced = player.containerMenu;
+        if (nativeInvocation && transition == null && displaced != player.inventoryMenu && displaced != menu) {
+            Session owner = sessions.sessions.get(displaced.containerId);
+            if (owner == null || owner.menu != displaced) player.closeContainer();
         }
 
         Session session = new Session(
@@ -3840,7 +3849,7 @@ public final class DesktopContainerSessions {
             }
 
             DesktopDebug.log("server linked open player={} source={} title={}", player.getName().getString(), sourceKey, provider.getDisplayName().getString());
-            openMenuSession(player, provider, sourceKey, false, true);
+            openMenuSession(player, provider, sourceKey, false, true, false);
         }
     }
 

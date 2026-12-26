@@ -360,7 +360,7 @@ public final class ReviewedNativeWindows {
                 NativeWindowPolish.install("niftycarts","niftycarts:"+menu,NativeWindowPolish::slots);
         });
         CompatibilityRegistrations.register("waystones", () ->
-            NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
+            NativeWindowPolish.install("waystones","waystones:waystone_modifiers",WaystoneLayout::modifiers));
         if (DesktopEnvironment.isModLoaded("aether_ii")) {
             CompatibilityRegistrations.register("aether_ii", () -> {
                 DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
@@ -675,7 +675,7 @@ public final class ReviewedNativeWindows {
     static boolean covers(DesktopNativeLayout layout, DesktopWindowBounds bounds) { return !layout.placements(bounds).isEmpty(); }
 
     static DesktopNativeLayout compose(Profile p, DesktopNativeView view) {
-        if(p.id.equals("bf-warp-plate")&&(view.screenType().endsWith(".WaystoneContainerScreen")||view.screenType().endsWith(".WarpPlateScreen")))return NativeWindowPolish.waystoneModifiers(view);
+        if(p.id.equals("bf-warp-plate")&&(view.screenType().endsWith(".WaystoneContainerScreen")||view.screenType().endsWith(".WarpPlateScreen")))return WaystoneLayout.modifiers(view);
         if("net.satisfy.vinery.client.gui.FermentationBarrelGui".equals(p.screen)) {
             var fermentation=fermentationLayout(view);
             if(fermentation!=null)return fermentation;

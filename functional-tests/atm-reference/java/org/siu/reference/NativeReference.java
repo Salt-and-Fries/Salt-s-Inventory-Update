@@ -822,6 +822,19 @@ final class NativeReference {
                 10, () -> capture("waystones-editor", "")));
         if (classic) {
             close("waystones-editor", false);
+            steps.add(new Step("waystones-plate-item", () -> server(p ->
+                    WaystoneJourney.supplyPlate(p, Client.item(WaystoneJourney.PLATE))),
+                    () -> pending.isDone() && !mc.player.isShiftKeyDown()
+                            && mc.player.getMainHandItem().is(Client.item(WaystoneJourney.PLATE)), 5, () -> {}));
+            steps.add(new Step("waystones-plate-place", () -> WaystoneJourney.usePlate(mc, origin, true),
+                    () -> mc.player.getMainHandItem().isEmpty(), 4, () -> {}));
+            steps.add(new Step("waystones-plate", () -> WaystoneJourney.usePlate(mc, origin, false),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("WarpPlateScreen"),
+                    6, () -> capture("waystones-plate", WaystoneJourney.PLATE)));
+            steps.add(new Step("waystones-attuned", () -> {},
+                    () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item(WaystoneJourney.SHARD)), 8,
+                    () -> capture("waystones-attuned", WaystoneJourney.PLATE)));
+            close("waystones-plate", false);
             return;
         }
         steps.add(new Step("waystones-modifiers", () -> {

@@ -12,17 +12,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Give the original and desktop launches the same real, server-owned destination. */
 public final class WaystoneJourney {
     public static final String DESTINATION = "Courtyard";
+    public static final String PLATE = "waystones:warp_plate";
+    public static final String SHARD = "waystones:attuned_shard";
     private static final String BASE = "net.blay09.mods.waystones.";
 
     private WaystoneJourney() {}
@@ -75,6 +78,19 @@ public final class WaystoneJourney {
         }
     }
 
+    public static void supplyPlate(ServerPlayer player, Item plate) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(plate));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    /** 1.20.1 creates the shard recipe during placement. A raw block state skips it. */
+    public static void usePlate(Minecraft mc, BlockPos origin, boolean place) {
+        var pos = destination(origin).north();
+        if (place) pos = pos.below();
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(0, .5, 0), Direction.UP, pos, false));
+    }
+
     public static AbstractWidget modifierButton(Screen editor) {
         try {
             var field = editor.getClass().getDeclaredField("modifierButton");
@@ -88,9 +104,11 @@ public final class WaystoneJourney {
         }
     }
 
-    public static boolean activated(Player player) {
+    public static boolean activated(Player player) { return activated(player, DESTINATION); }
+
+    public static boolean activated(Player player, String name) {
         try {
-            return includesDestination(api().getMethod("getActivatedWaystones", Player.class).invoke(null, player));
+            return includesDestination(api().getMethod("getActivatedWaystones", Player.class).invoke(null, player), name);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not read activated waystones", failure);
         }
@@ -98,7 +116,7 @@ public final class WaystoneJourney {
 
     public static boolean listed(AbstractContainerMenu menu) {
         try {
-            return includesDestination(menu.getClass().getMethod("getWaystones").invoke(menu));
+            return includesDestination(menu.getClass().getMethod("getWaystones").invoke(menu), DESTINATION);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not read the Waystones selection", failure);
         }
@@ -110,9 +128,9 @@ public final class WaystoneJourney {
         return name instanceof Component component ? component.getString() : name.toString();
     }
 
-    private static boolean includesDestination(Object list) throws ReflectiveOperationException {
+    private static boolean includesDestination(Object list, String name) throws ReflectiveOperationException {
         for (var stone : (Collection<?>) list) {
-            if (DESTINATION.equals(text(stone.getClass().getMethod("getName").invoke(stone)))) return true;
+            if (name.equals(text(stone.getClass().getMethod("getName").invoke(stone)))) return true;
         }
         return false;
     }

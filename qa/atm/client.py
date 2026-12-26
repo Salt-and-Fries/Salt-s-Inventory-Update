@@ -1348,11 +1348,17 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel",
                          "waystones-uncharged", "waystones-charged", "waystones-cooldown",
                          "waystones-expiry", "waystones-recovered", "waystones-finish"})
-        frames.add("waystones-editor")
-        required.update({"waystones-editor-native", "waystones-editor-close"})
-        if mc != "1.20.1":
-            frames.update({"waystones-modifiers", "waystones-insert"})
-            required.update({"waystones-sockets", "waystones-server-socket", "waystones-remove", "waystones-conserved"})
+        frames.update({"waystones-editor", "waystones-insert"})
+        required.update({"waystones-editor-native", "waystones-editor-close", "waystones-sockets",
+                         "waystones-server-socket", "waystones-remove", "waystones-conserved",
+                         "waystones-editor-title", "waystones-rename", "waystones-server-rename"})
+        if mc == "1.20.1":
+            frames.update({"waystones-plate", "waystones-attuned"})
+            required.update({"waystones-plate-place", "waystones-attuned"})
+        else:
+            frames.add("waystones-modifiers")
+            required.update({"waystones-native-cursor", "waystones-server-handoff", "waystones-client-handoff",
+                             "waystones-clear-hand"})
         required.update(f"waystones-{mode}-{phase}" for mode in ("named", "nearest")
                         for phase in ("button", "target", "action", "position"))
         required.update({"waystones-native-hover", "waystones-launcher-position", "waystones-launcher-hover",

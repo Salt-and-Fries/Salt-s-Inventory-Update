@@ -12,6 +12,23 @@ class NativeWindowPolishTest {
         return new DesktopWindowBounds(x, y, w, h);
     }
 
+    @Test void waystoneNameAndFiveSocketsAreCompleteWithoutTheInventoryOrDuplicateTitle() {
+        var slots = List.of(new DesktopNativeView.Slot(0, rect(79, 44, 18, 18), false, true),
+                new DesktopNativeView.Slot(1, rect(79, 16, 18, 18), false, true),
+                new DesktopNativeView.Slot(2, rect(107, 44, 18, 18), false, true),
+                new DesktopNativeView.Slot(3, rect(79, 72, 18, 18), false, true),
+                new DesktopNativeView.Slot(4, rect(51, 44, 18, 18), false, true),
+                new DesktopNativeView.Slot(5, rect(7, 103, 18, 18), true, true));
+        var frame = rect(0, 0, 176, 196);
+        var layout = WaystoneLayout.modifiers(new DesktopNativeView("WaystoneModifierScreen", frame, frame, slots, List.of()));
+        // In the original window the longest default identifier starts at x = 176 - 5 - 48.
+        assertEquals(1, layout.placements(rect(123, 5, 49, 10)).size());
+        assertTrue(layout.placements(rect(8, 5, 72, 9)).isEmpty());
+        assertTrue(layout.placements(slots.get(5).bounds()).isEmpty());
+        for (var slot : slots.subList(0, 5)) assertEquals(1, layout.placements(slot.bounds()).size());
+        assertEquals(1, layout.placements(rect(51, 16, 74, 74)).size());
+    }
+
     private DesktopNativeView grid(int columns, int rows) {
         var slots = new ArrayList<DesktopNativeView.Slot>();
         for (int i = 0; i < columns * rows; i++) {

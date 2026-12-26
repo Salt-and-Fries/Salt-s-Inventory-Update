@@ -1485,7 +1485,13 @@ def verify(plan, expected, output):
         editor = report["frames"]["waystones-editor"]
         if editor["menu"] != ("waystones:waystone_settings" if classic else "waystones:waystone") or editor["slots"]:
             raise RuntimeError(f"Unexpected Waystones editor: {editor}")
-        if not classic:
+        if classic:
+            for name in ("waystones-plate", "waystones-attuned"):
+                required[name] = prefix + "WarpPlateScreen"
+                plate = report["frames"][name]
+                if (plate["menu"], plate["slots"]) != ("waystones:warp_plate", 41):
+                    raise RuntimeError(f"Unexpected Warp Plate: {plate}")
+        else:
             required["waystones-modifiers"] = prefix + "WaystoneModifierScreen"
             sockets = report["frames"]["waystones-modifiers"]
             if (sockets["menu"], sockets["slots"]) != ("waystones:waystone_modifiers", 41):

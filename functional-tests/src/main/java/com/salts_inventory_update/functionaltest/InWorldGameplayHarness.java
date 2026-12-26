@@ -22069,19 +22069,34 @@ public final class InWorldGameplayHarness {
             add("waystones-after-travel", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                     () -> windowKind("CHARACTER") != null && widget() != null,
                     () -> hudPointerAt(center("X"), center("Y")), 5);
-            add("waystones-blocked", () -> clickAt(center("X"), center("Y")), () -> true, () -> {
-                check("waystones-cooldown", windowKind("CHARACTER") != null && !selector()
-                        && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.experienceLevel == 4);
+            // In Shogi releases the inventory opens normally. The destination row owns the cooldown.
+            boolean timedRow = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+            add("waystones-blocked", () -> clickAt(center("X"), center("Y")), () -> !timedRow || selector(), () -> {
+                boolean blocked = timedRow ? WaystoneJourney.listed(mc.player.containerMenu) && !destinationAvailable()
+                        : windowKind("CHARACTER") != null && !selector() && mc.player.containerMenu == mc.player.inventoryMenu;
+                check("waystones-cooldown", blocked && mc.player.experienceLevel == 4);
                 capture("waystones-cooldown");
             }, 8);
-            // Allow the publisher's ten-second cooldown to expire with the launcher still visible.
+            if (timedRow) {
+                add("waystones-blocked-close", () -> call(nativeScreen(), "onClose"),
+                        () -> !selector() && mc.player.containerMenu == mc.player.inventoryMenu, InWorldGameplayHarness::closeWindows, 5);
+                add("waystones-wait-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                        () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 5);
+            }
             add("waystones-wait", () -> {}, () -> true, () -> {}, 210);
             add("waystones-expiry", () -> clickAt(center("X"), center("Y")), this::selector,
                     () -> check("waystones-recovered", mc.player.containerMenu.getType() == registryValue("MENU", selectorId)
-                            && mc.player.experienceLevel == 4), 8);
+                            && mc.player.experienceLevel == 4 && (!timedRow || destinationAvailable())), 8);
             add("waystones-finish", () -> call(nativeScreen(), "onClose"),
                     () -> !selector() && mc.player.containerMenu == mc.player.inventoryMenu, InWorldGameplayHarness::closeWindows, 5);
             editor();
+        }
+
+        private boolean destinationAvailable() {
+            var entries = (List<?>) call(field(nativeScreen(), "waystoneList"), "children");
+            if (entries.size() != 1) throw new IllegalStateException("Expected just Courtyard in the selector");
+            var button = (net.minecraft.client.gui.components.AbstractWidget) field(entries.get(0), "waystoneButton");
+            return button.visible && button.active;
         }
 
         private void editor() {
@@ -22100,11 +22115,33 @@ public final class InWorldGameplayHarness {
                 capture("waystones-editor");
             }, 10);
             if (classic) {
-                add("waystones-editor-close", () -> call(nativeScreen(), "onClose"),
+                add("waystones-settings-close", () -> call(nativeScreen(), "onClose"),
                         () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
-                return;
+                add("waystones-plate-item", () -> server(() -> {
+                    WaystoneJourney.supplyPlate(player(), (net.minecraft.world.item.Item) registryValue("ITEM", WaystoneJourney.PLATE));
+                    return null;
+                }), () -> taskDone() && !mc.player.isShiftKeyDown()
+                        && mc.player.getMainHandItem().getItem() == registryValue("ITEM", WaystoneJourney.PLATE), () -> {}, 5);
+                add("waystones-plate-place", () -> WaystoneJourney.usePlate(mc, origin, true),
+                        () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 4);
+            } else {
+                // When a native menu hands off to a desktop session vanilla must return its cursor exactly once.
+                add("waystones-native-cursor", () -> server(() -> {
+                    var previous = player().containerMenu;
+                    if (previous == player().inventoryMenu || !previous.getCarried().isEmpty())
+                        throw new IllegalStateException("Expected a native editor with an empty cursor");
+                    previous.setCarried(new ItemStack(Items.GOLD_INGOT, 3));
+                    previous.broadcastChanges();
+                    return null;
+                }), () -> taskDone() && mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
             }
-            add("waystones-modifiers", () -> {
+            String label = classic ? "waystones-plate" : "waystones-modifiers";
+            String menu = classic ? WaystoneJourney.PLATE : "waystones:waystone_modifiers";
+            add(label, () -> {
+                if (classic) {
+                    WaystoneJourney.usePlate(mc, origin, false);
+                    return;
+                }
                 var page = (net.minecraft.client.gui.screens.Screen) nativeScreen();
                 var button = WaystoneJourney.modifierButton(page);
                 int x = button.getX() + button.getWidth() / 2, y = button.getY() + button.getHeight() / 2;
@@ -22113,10 +22150,22 @@ public final class InWorldGameplayHarness {
             }, () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
-                check("waystones-sockets", currentSession().menu().getType() == registryValue("MENU", "waystones:waystone_modifiers")
+                check("waystones-sockets", currentSession().menu().getType() == registryValue("MENU", menu)
                         && currentSession().menu().slots.size() == 41);
-                capture("waystones-modifiers");
-            }, 12);
+                capture(label);
+            }, classic ? 6 : 12);
+            if (!classic) add("waystones-handoff", () -> server(() -> {
+                var p = player();
+                return p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
+                        && serverMenu().getCarried().isEmpty() && p.getInventory().countItem(Items.GOLD_INGOT) == 3;
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check("waystones-server-handoff", Boolean.TRUE.equals(task.join()));
+                check("waystones-client-handoff", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0
+                        && mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 3);
+            }, 6);
+            if (classic) add("waystones-attuned", () -> {},
+                    () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", WaystoneJourney.SHARD),
+                    () -> capture("waystones-attuned"), 8);
             add("waystones-player", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {}, 8);
@@ -22133,10 +22182,50 @@ public final class InWorldGameplayHarness {
             }, () -> !currentSession().menu().getSlot(1).hasItem() && mc.player.getInventory().countItem(Items.DIAMOND) == 1
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
             add("waystones-return", () -> server(() -> !serverMenu().getSlot(1).hasItem()
+                    && (!classic || serverMenu().getSlot(0).getItem().getItem() == registryValue("ITEM", WaystoneJourney.SHARD))
                     && player().getInventory().countItem(Items.DIAMOND) == 1 && serverMenu().getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("waystones-conserved", Boolean.TRUE.equals(task.join())), 5);
             add("waystones-editor-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+            if (!classic) add("waystones-clear-hand", () -> server(() -> {
+                var p = player();
+                if (p.containerMenu != p.inventoryMenu || p.getInventory().countItem(Items.GOLD_INGOT) != 3)
+                    throw new IllegalStateException("Native cursor was lost or duplicated on close");
+                command("clear @a minecraft:gold_ingot");
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.GOLD_INGOT) == 0, () -> {}, 5);
+            rename(name);
+        }
+
+        private void rename(String editor) {
+            String newName = "Atrium";
+            boolean classicKeys = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+            String fieldName = switch (VersionInfo.MINECRAFT_VERSION) {
+                case "1.20.1", "1.21.11" -> "textField";
+                default -> "nameField";
+            };
+            add("waystones-rename-shift", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add("waystones-rename-open", () -> WaystoneJourney.edit(mc, origin),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(editor), () -> {}, 8);
+            add("waystones-rename", () -> {
+                var page = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                var input = (net.minecraft.client.gui.components.EditBox) field(page, fieldName);
+                check("waystones-editor-title", input.getValue().equals(WaystoneJourney.DESTINATION));
+                int x = input.getX() + input.getWidth() / 2, y = input.getY() + input.getHeight() / 2;
+                mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+                try {
+                    CreativeInput.replace(page, input, newName, classicKeys);
+                    CreativeInput.key(page, 257, classicKeys);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Could not edit the Waystones name", failure);
+                }
+            }, () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu
+                    && WaystoneJourney.activated(mc.player, newName), () -> {}, 8);
+            add("waystones-rename-saved", () -> server(() -> WaystoneJourney.activated(player(), newName)
+                    && !WaystoneJourney.activated(player()) && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check("waystones-server-rename", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 

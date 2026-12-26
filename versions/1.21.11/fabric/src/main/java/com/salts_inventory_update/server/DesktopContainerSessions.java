@@ -610,6 +610,15 @@ public final class DesktopContainerSessions {
             return OptionalInt.empty();
         }
 
+        // Capturing ServerPlayer.openMenu bypasses its vanilla close packet and cursor return.
+        // Close the displaced native menu before publishing this session. A desktop callback
+        // can temporarily bind its own menu here and must keep ownership of it.
+        var displaced = player.containerMenu;
+        if (nativeInvocation && transition == null && displaced != player.inventoryMenu && displaced != menu) {
+            Session owner = sessions.sessions.get(displaced.containerId);
+            if (owner == null || owner.menu != displaced) player.closeContainer();
+        }
+
         Session session = new Session(
             menu.containerId,
             menu,
