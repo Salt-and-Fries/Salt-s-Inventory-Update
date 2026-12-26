@@ -9,5 +9,16 @@
     "showTitle": true,
     "preserveAeLayout": true,
     "inventoryCut": 80
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "gui.ae2.DesktopWindow.mega_emc_interface"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    }
   }
 }

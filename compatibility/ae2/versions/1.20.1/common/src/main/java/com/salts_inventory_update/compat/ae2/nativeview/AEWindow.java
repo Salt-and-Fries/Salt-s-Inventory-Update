@@ -172,7 +172,6 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         private void setContent(AEBaseScreen<?> next) {
             WirelessTerminalDesktop.prepare(next);
             ExtendedAeLayout.prepare(next);
-            AddonWidgets.prepareTitle(next);
             if (next.getMenu() instanceof appeng.menu.implementations.SkyChestMenu) {
                 int rows = (next.getMenu().getSlots(SlotSemantics.STORAGE).size() + 8) / 9;
                 next.getStyle().getDesktop().addNativeInventoryRows(rows - 3, 18);
