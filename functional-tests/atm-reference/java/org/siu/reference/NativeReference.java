@@ -45,6 +45,7 @@ import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
+import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -276,6 +277,8 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
+        if (plan.scenario.equals("cataclysm"))
+            mount(CataclysmFixture.PET, p -> CataclysmFixture.spawn(p, Client.level(p), origin), CataclysmFixture::companion, false);
         if (plan.scenario.equals("tamed")) for (var mount : TamedMount.values())
             mount(mount.label, p -> mount.spawn(p, Client.level(p), origin, plan.minecraft), mount::open);
         if (plan.scenario.equals("jewelry")) jewelryGuide();
@@ -1166,10 +1169,15 @@ final class NativeReference {
 
     private void mount(String label, java.util.function.ToIntFunction<ServerPlayer> spawn,
                        java.util.function.Predicate<AbstractContainerMenu> opened) {
+        mount(label, spawn, opened, true);
+    }
+
+    private void mount(String label, java.util.function.ToIntFunction<ServerPlayer> spawn,
+                       java.util.function.Predicate<AbstractContainerMenu> opened, boolean crouch) {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         steps.add(new Step(label + "-spawn", () -> server(player -> id.set(spawn.applyAsInt(player))),
                 () -> mc.level.getEntity(id.get()) != null, 10, () -> {}));
-        steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+        if (crouch) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), 7, () -> {}));
         steps.add(new Step(label + "-use", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
@@ -7013,6 +7021,17 @@ final class NativeReference {
                     6, () -> {}));
             }
         }
+        if (name.equals(CataclysmFixture.ANVIL)) {
+            for (var move : CataclysmFixture.Move.values()) {
+                steps.add(new Step(move.label(), () -> Client.click(containerScreen(),
+                        move.playerCell ? playerSource(move.index) : mc.player.containerMenu.getSlot(move.index)),
+                        () -> move.done(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                        7, () -> { if (move.capture()) capture(move.label(), id); }));
+            }
+            steps.add(new Step("fusion-balance", () -> server(p ->
+                    require(CataclysmFixture.paid(p, p.containerMenu), "Wrong fusion payment or output")),
+                    () -> pending.isDone(), 5, () -> {}));
+        }
         if (name.equals(Workbenches.SAW)) sawmill(id);
         if (name.equals(Workbenches.MASON)) {
             steps.add(new Step("mason-select", () -> Client.click(containerScreen(), playerSource(Workbenches.SOURCE)),
@@ -9360,6 +9379,7 @@ final class NativeReference {
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
         if (id.startsWith("botanypots:")) HostFixture.preparePot(player, level, origin);
+        if (plan.scenario.equals("cataclysm")) CataclysmFixture.stock(player);
         if (plan.scenario.equals("workbenches")) {
             Workbenches.place(player, level, origin, block, id);
             return;
@@ -9513,6 +9533,7 @@ final class NativeReference {
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
                 : screen instanceof CreativeModeInventoryScreen ? "minecraft:creative"
                 : screen.getClass().getName().equals(CrashUtilitiesFixture.VIEWER) ? ""
+                : name.equals(CataclysmFixture.PET) && CataclysmFixture.companion(menu) ? ""
                 : plan.scenario.equals("fly") && name.startsWith("fly-") ? org.siu.fixture.FlyMenu.key(menu)
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),

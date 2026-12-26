@@ -34,6 +34,7 @@ import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
+import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -4522,6 +4523,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (blockId.startsWith("botanypots:")) HostFixture.preparePot(p, level, pos);
+                if (label.equals(CataclysmFixture.ANVIL)) CataclysmFixture.stock(p);
                 if (SCENARIO.equals("workbenches")) {
                     Workbenches.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId);
                     return null;
@@ -5173,6 +5175,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
         if (SCENARIO.equals("aether")) AetherProbe.cycle(label, blockId, position);
+        if (label.equals(CataclysmFixture.ANVIL)) fusionAnvil();
         if (label.equals(Workbenches.MASON)) masonBench(position);
         if (label.startsWith("host-")) {
             if (label.equals("host-solder")) solderingRecipe();
@@ -10144,6 +10147,13 @@ public final class InWorldGameplayHarness {
             addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
             if (!swapped) addItemIntegration("magnet-held", MagnetFixture.ITEM);
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
+            return;
+        }
+        if (SCENARIO.equals("cataclysm")) {
+            entityInventory(CataclysmFixture.PET, "salts_inventory_compat:ministrosity",
+                    () -> CataclysmFixture.spawn(player(), serverLevel(player()), origin),
+                    CataclysmFixture::companion, 14, Items.DIAMOND, CataclysmFixture.CARGO, false, "native-gold-slots");
+            addContainer(CataclysmFixture.ANVIL, "cataclysm:mechanical_fusion_anvil", 0, CataclysmFixture.MENU, 39);
             return;
         }
         if (SCENARIO.equals("tamed")) {
@@ -19363,21 +19373,27 @@ public final class InWorldGameplayHarness {
     private static void entityInventory(String label, String menu, java.util.function.IntSupplier spawn,
                                         java.util.function.Predicate<AbstractContainerMenu> opened,
                                         int slot, net.minecraft.world.item.Item item, int count) {
+        entityInventory(label, menu, spawn, opened, slot, item, count, true, "machine");
+    }
+
+    private static void entityInventory(String label, String menu, java.util.function.IntSupplier spawn,
+                                        java.util.function.Predicate<AbstractContainerMenu> opened,
+                                        int slot, net.minecraft.world.item.Item item, int count, boolean crouch, String region) {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         String version = VersionInfo.MINECRAFT_VERSION;
         add(label + "-spawn", () -> server(() -> {
             id.set(spawn.getAsInt());
             return null;
         }), () -> taskDone() && mc.level.getEntity(id.get()) != null, () -> {}, 10);
-        add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
-        add(label + "-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> {
+        if (crouch) add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+        add(label + (crouch ? "-sneak" : "-use"), () -> HostedInput.interact(mc, id.get(), version), () -> {
             if (sessions().size() != 1 || !opened.test(sessions().get(0).menu())) return false;
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             return activeWindow != null;
         }, () -> {
             mc.options.keyShift.setDown(false);
-            checkNativeCells(label, menu, "machine");
+            checkNativeCells(label, menu, region);
             if (label.equals("iaf-dragon")) verifyDragonStats();
             if (label.startsWith("iaf-hippo")) {
                 boolean chested = label.endsWith("_chest");
@@ -26785,6 +26801,21 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(target.label + "-empty", Boolean.TRUE.equals(task.join())), 5);
         add(target.label + "-close", toggle, () -> book.get() == null, () -> {}, 6);
         if (target == HostRecipeBook.INFUSER) workstationProduct(HostFixture.TOTEM);
+    }
+
+    private static void fusionAnvil() {
+        add("fusion-layout", () -> checkNativeCells(CataclysmFixture.ANVIL, CataclysmFixture.MENU, "native-fusion-machine"),
+                () -> true, () -> {}, 4);
+        for (var move : CataclysmFixture.Move.values()) {
+            add(move.label(), () -> {
+                if (move.playerCell) pickPlayer(move.index);
+                else clickSlot(move.index, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && move.done(mc.player, currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                    () -> { if (move.capture()) capture(move.label()); }, 7);
+        }
+        add("fusion-balance", () -> server(() -> CataclysmFixture.paid(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("fusion-paid-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void sawmill() {
