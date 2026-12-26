@@ -61,8 +61,12 @@ public final class HostedInput {
     }
 
     public static void click(Screen screen, String version, double x, double y) {
+        click(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    static void click(Screen screen, String version, double x, double y, int mouseButton) {
         try {
-            button(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT, 0).run();
+            button(screen, version, x, y, mouseButton, 0).run();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot click a native control", failure);
         }

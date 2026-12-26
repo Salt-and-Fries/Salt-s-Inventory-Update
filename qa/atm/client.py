@@ -768,6 +768,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc in kitchen.PACKS:
             frames.update(kitchen.QUEUE | kitchen.CONNECTED_OVEN | kitchen.PREFERENCES)
             required.update(name + "-server-preferences" for name in kitchen.CRAFTING)
+            frames.update(kitchen.navigation(mc))
+            required.add("cookbook-no_filter_edition-server-history")
             required.update({"cookbook-table-queued-server", "connected-oven-menu", "connected-oven-server"})
         required.update(name + "-localized-title" for name in menus)
         frames.add("cookbook-offhand")

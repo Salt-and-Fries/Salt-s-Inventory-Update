@@ -175,6 +175,7 @@ import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
+import org.siu.fixture.CookbookNavigation;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
@@ -5540,6 +5541,22 @@ final class NativeReference {
                 "Missing saved favorite, changed ingredients or wrong sort order")), () -> pending.isDone(), 4, () -> {}));
     }
 
+    private void cookbookNavigation(String label, String id) {
+        new CookbookNavigation(plan.minecraft) {
+            @Override protected AbstractContainerScreen<?> owner() { return containerScreen(); }
+            @Override protected AbstractContainerMenu menu() { return mc.player.containerMenu; }
+            @Override protected double[] point(int x, int y) {
+                return new double[]{(int) screenField(owner(), "leftPos") + x, (int) screenField(owner(), "topPos") + y};
+            }
+            @Override protected void hover(int x, int y) { Client.hover(mc, containerScreen(), x, y); }
+            @Override protected void schedule(String name, Runnable start, java.util.function.BooleanSupplier done, boolean shot) {
+                steps.add(new Step(name, start, done, 7, () -> { if (shot) capture(name, id); }));
+            }
+        }.addSteps();
+        steps.add(new Step(label + "-unmodified", () -> server(p -> require(CookbookPreferences.untouched(p),
+                "Recipe history changed ingredients")), () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void cookbookControls(String label, String id) {
         steps.add(new Step(label + "-list", () -> {},
                 () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0, 7, () -> {}));
@@ -5548,6 +5565,7 @@ final class NativeReference {
         steps.add(new Step(label + "-select", () -> Client.click(containerScreen(),
                 mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label))),
                 () -> KitchenFixture.selected(mc.player.containerMenu, label), 10, () -> capture(label + "-selected", id)));
+        if (CookbookNavigation.applies(label, plan.minecraft)) cookbookNavigation(label, id);
         if (!KitchenFixture.crafts(label)) return;
         steps.add(new Step(label + "-craft", () -> {
             var owner = containerScreen();

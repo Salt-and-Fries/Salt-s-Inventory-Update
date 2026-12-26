@@ -165,6 +165,7 @@ import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
+import org.siu.fixture.CookbookNavigation;
 import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.ElectricOven;
 import org.siu.fixture.PocketFixture;
@@ -14167,6 +14168,26 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-preferences", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void addCookbookNavigation(String label) {
+        new CookbookNavigation(VersionInfo.MINECRAFT_VERSION) {
+            @Override protected net.minecraft.client.gui.screens.Screen owner() { return screen(); }
+            @Override protected AbstractContainerMenu menu() { return currentSession().menu(); }
+            @Override protected double[] point(int x, int y) {
+                return projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+            }
+            @Override protected void hover(int x, int y) {
+                var p = point(x, y);
+                hudPointerAt(p[0], p[1]);
+                call(owner(), "mouseMoved", p[0], p[1]);
+            }
+            @Override protected void schedule(String name, Runnable start, BooleanSupplier done, boolean shot) {
+                add(name, start, done, () -> { if (shot) capture(name); }, 7);
+            }
+        }.addSteps();
+        add(label + "-unmodified", () -> server(() -> CookbookPreferences.untouched(player())), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server-history", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
     private static void addCookbookControls(String label) {
         add(label + "-list", () -> {}, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0, () -> {
             var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
@@ -14176,6 +14197,7 @@ public final class InWorldGameplayHarness {
         if (CookbookPreferences.applies(label, VersionInfo.MINECRAFT_VERSION)) addCookbookPreferences(label);
         add(label + "-select", () -> clickSlot(KitchenFixture.recipe(currentSession().menu(), label), left()),
                 () -> KitchenFixture.selected(currentSession().menu(), label), () -> capture(label + "-selected"), 10);
+        if (CookbookNavigation.applies(label, VersionInfo.MINECRAFT_VERSION)) addCookbookNavigation(label);
         if (!KitchenFixture.crafts(label)) return;
         add(label + "-craft", () -> {
             var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));

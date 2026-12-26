@@ -41,7 +41,7 @@ public final class CookbookPreferences {
         }
     }
 
-    private static boolean untouched(Player player) {
+    public static boolean untouched(Player player) {
         return player.getInventory().countItem(Items.WHEAT) == 6 && player.getInventory().countItem(Items.BREAD) == 0
                 && player.inventoryMenu.getCarried().isEmpty() && player.containerMenu.getCarried().isEmpty();
     }

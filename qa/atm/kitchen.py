@@ -29,6 +29,13 @@ PREFERENCES = {"cookbook-table-favorite", "cookbook-crafting_book-remembered", "
 CONNECTED_OVEN = {"connected-oven-active", "connected-oven-finished"}
 
 
+def navigation(version):
+    states = {"scrolled", "stew", "next", "ingredient", "history"}
+    if version == "26.1.2":
+        states.update({"locked", "unlocked"})
+    return {"cookbook-no_filter_edition-" + name for name in states}
+
+
 def blocks(version):
     legacy = {"fridge": "fridge", "double_fridge": "fridge", "electric_oven": "oven"} if version == "1.20.1" else {}
     return {"kitchen-" + key: MOD + ":" + legacy.get(key, block) for key, (block, _) in APPLIANCES.items()
