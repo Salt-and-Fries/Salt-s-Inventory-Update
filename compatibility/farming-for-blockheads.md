@@ -59,6 +59,28 @@ On [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/act
 
 The revised 26.3 runs on both loaders observed the actual balloon rise eight blocks above the bin, damaged it through the publisher's server handler and observed the resulting crate fall. Both verified that the server had removed both entities after landing. This exercises the carrier after collecting the emerald. The self-moving entities are separate from the stationary crate spawned by a bin with a covered roof.
 
-## Additional verification
+## Two simultaneous Markets
 
-`qa/atm/farming.py` stages Forge 1.20.1, NeoForge 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3, plus Fabric for all six versions. Treat targets without a hosted result above as unverified. In the full packs, check edited listings and missing-payment hints, two different stalls open together and long localized prices. In ATM11, verify the configured Twilight Forest exclusions against an ordinary stall with the same pack data.
+The first stall reserves one emerald from a stack of 12. Opening a neighboring Market creates another session with an empty payment well. Selecting the same wheat seeds there leaves one emerald in each stall and ten in Inventory. Closing the second returns only its payment. Buying from the original leaves eleven emeralds, one packet of seeds and an empty cursor. Each step uses normal block and window actions. The server checks both reservations and the refund separately.
+
+The first runs at `0489732fa` passed the transactions on [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934477760), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934481155) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934484480). In the 1.20.1 and 26.1.2 captures the second Market appeared to the left. Its category buttons covered the left edge of Inventory. The catalog arrived after placement, so only the body of the Market had reserved space. On 1.21.1 the same controls were already present on opening.
+
+The single-market captures on Fabric 1.20.1 and 1.21.1 retained the one-emerald price below the two wells. After purchase they showed the selected output with a crossed arrow and no payment. Both 1.21.11 loaders and the six 26.x targets cleared the output preview instead. All six 26.x completion captures show the payment in the first sale well and a catch beside the rod, with the remaining grid intact.
+
+The [1.21.11 NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935402303) at `aed9194da` passed 48 checks with ten frames. It showed both the red missing-payment preview and the same late button overlap.
+
+## Room for the category rail
+
+Core now checks the full surface once when a native menu acquires its first visible, interactive, placement-constraining control region. It only fits an automatically placed Inventory if that region newly covers it. Existing regions moving, transient popups, old overlaps, pinned windows and manual placements do not request another fit.
+
+| Target | SIU at `4db11cc77` | Checks and frames | Second Market and Inventory |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [51935805290](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935805290) | 42 and 9 | Market ends at x=243, Inventory starts at x=251 |
+| 1.21.1 NeoForge | [51935812119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935812119) | 42 and 9 | Market starts at x=417, Inventory ends at x=409 |
+| 26.1.2 NeoForge | [51935808907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935808907) | 87 and 16 | Market ends at x=243, Inventory starts at x=251 |
+
+All three `market-both-paid` captures have an eight-pixel gap including the rail. Inventory stays at the chosen position after the refund and purchase. The emerald count remains visible in both columns.
+
+## Pack limits
+
+In the full packs, check edited listings and missing-payment hints, two different stalls open together and long localized prices. In ATM11, verify the configured Twilight Forest exclusions against an ordinary stall with the same pack data.

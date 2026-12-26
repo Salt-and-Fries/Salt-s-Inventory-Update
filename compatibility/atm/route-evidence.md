@@ -63,17 +63,14 @@ do not establish a Minecraft world generation failure.
 
 ## Implications for the original audit
 
-- Explorify and Structory include book references in structure data and
-  vanilla interactive blocks. Inspect the mangrove hut in Explorify and
-  the harvest manor, mansion and vagabond in Structory. Cover reading,
-  closing, inventory return and nearby containers when present.
-- Structory Towers includes workstations and chests. Confirm the actual
-  vanilla opening path in the generated structures.
+- [Publisher structure checks](landmarks.md) cover Explorify, Structory,
+  Structory Towers and Illager Warship. The book, loot and merchant cases
+  have separate release evidence in the progress ledger.
 - Moog's Nether, End, Voyager and Soaring Structures packs and Nullscape
   include displayed advancements. Nullscape also has player-facing commands
   on some releases. Exercise a visible advancement, notifications and chat.
 - The Byzantine style pack contributes blueprints. Check selection and preview
   inside MineColonies with the style installed.
 
-These rows remain open pending interaction evidence. Other negative scans
+Unverified rows remain open pending interaction evidence. Other negative scans
 also require review for inherited menus and shared UI before closure.

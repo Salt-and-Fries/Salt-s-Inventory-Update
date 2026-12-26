@@ -119,3 +119,30 @@ ATM11 inventory median fell by 3.83 ms and p95 by 9.26 ms. GC time rose
 by 112 ms during that window. The measurements predate the later gift,
 cabinet, controller and dark-theme changes. Repeat against the final
 assemblies before drawing release conclusions.
+
+## Storage and attachment follow-up
+
+| Pack | Version of SIU | Original | Desktop | Checks / captures |
+| --- | --- | --- | --- | --- |
+| ATM10 | `342b0230b` | [51932205327](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932205327) | [51932201421](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932201421) | 541 / 84 |
+| ATM11 | `342b0230b` | [51932213160](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932213160) | [51932209537](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932209537) | 274 / 39 |
+| ATM10 | `248eb8f6a` | [51934625413](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934625413) | [51934621879](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934621879) | 566 / 90 |
+| ATM11 | `248eb8f6a` | [51934631886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934631886) | [51934628529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934628529) | Crashed opening the bag |
+
+The first two rows include stationary tank controls. The second pair adds
+the backpack stash exercise. The ATM10 run checks the live source lock,
+contents, release and return to the original inventory. Compare the
+[earlier frame set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51934211573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934211573))
+with the [expanded set](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51936246756](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936246756)).
+Both ATM11 original runs stopped at Theurgy's duplicate Mercurial List
+Filter during Creative initialization. This limits the available baseline.
+
+The ATM11 desktop failure at `stash-open` was separate. With a pending
+TrashSlot hint, Balm dispatched a background event for the desktop after
+a hosted screen had initialized TrashSlot. The publisher checked that
+the screen owned a container before drawing its slot but still tried to
+read the container coordinates for its hint. This caused a class cast in
+`Hint.render`. The Compatibility change in `2ea4b955b` limits the native
+background handler to container screens. It leaves the original pending
+hint, user settings and desktop attachment intact. The older event path
+through 1.21.1 already takes a container event and needs no change.

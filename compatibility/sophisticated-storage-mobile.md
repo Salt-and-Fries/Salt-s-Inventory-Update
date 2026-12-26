@@ -209,6 +209,13 @@ pump buttons visible. Compare `tank-bucket-filled` for the whole item.
 The desktop gauge-only captures park the cursor at the top right to avoid
 covering the controls.
 
+The full ATM10 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932205327) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932201421)
+at `342b0230b` include the bucket transfers and fluid tooltip. In the
+[ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932209537) at the same checkout,
+`tank-fluid-tooltip` shows 1,000 of 8,000 mB while the minimap, FTB
+shortcuts and inventory buttons remain visible. The [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932213160)
+also captured the tank before a later creative-tab failure.
+
 ### Moving and mounted storage
 
 The `mobile-` profiles use the In Motion minecart and riding menus. The
@@ -712,6 +719,20 @@ per-target backpack checks cover opening and upgrades there. The stash
 conclusions for these three versions rely on that source comparison
 and the corresponding shared interaction runs.
 
+#### Packs
+
+The full ATM10 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934625413) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934621879)
+at `248eb8f6a` include all six stash frames. The desktop passed 566
+checks with 90 captures. In `stash-contents` both show eight stone and
+seven dirt in the first two cells with the backpack tooltip below.
+The desktop checks the backpack lock, its release after closing and
+restoration of the player inventory on both client and server.
+
+The [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934631886) reached `stash-contents` before
+a later Theurgy creative-tab error. The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934628529)
+reached the reverse deposit, then crashed on open when TrashSlot's
+world hint tried to cast SIU to a vanilla container screen.
+
 ### Curios back slot
 
 The vanilla inventory lock could not protect an equipped backpack in
@@ -818,6 +839,34 @@ precede the dirt and neither transfer arrow covers a slot. Compare
 [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932898427). Both show six dirt above eight apples in the two recessed
 cells. Both rounded percentages are 0%. The desktop moves the arrows
 to the right of the two gauges.
+
+The extended runs type `dirt` in the magnifier between Sort and the
+mode change. Four dirt occupy the first visible cell. The actual stack
+remains in logical slot 1 and the hidden apples in slot 0. Right-click
+clears the text and restores all 27 hit targets. The desktop test checks
+the first cell's mapping both ways before using the restored controls.
+The expanded field temporarily occupies the toolbar on the desktop.
+The title controls stay accessible above it. In the Fabric 1.20.1 pair,
+the original leaves the sort and mode controls beside the shorter field.
+
+Escape defocuses the field on Forge and NeoForge. On both Fabric ports
+click an empty cell. The [first Fabric reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934208360)
+waited for the screen to forget the last child. The publisher clears
+focus on the widget itself. The corrected driver checks the widget
+before and after the click, followed by the mode and transfer actions.
+Shared originals below use the same NeoForge search and barrel controls.
+Each desktop was tested on the target shown.
+
+| Target | Original | Desktop | Desktop checks | Desktop frames |
+| --- | --- | --- | ---: | ---: |
+| 1.20.1 Forge | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935382550) | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935379098) | 120 | 20 |
+| 1.20.1 Fabric | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935376091) | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935372358) | 120 | 20 |
+| 1.21.1 NeoForge | [65b00b896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934195268) | [65b00b896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934191816) | 120 | 20 |
+| 1.21.1 Fabric | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935368931) | [65b00b896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934204953) | 120 | 20 |
+| 1.21.11 NeoForge | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934195268) | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935385839) | 120 | 20 |
+| 26.1.2 NeoForge | Shared [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934201759) | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935389111) | 120 | 20 |
+| 26.2 NeoForge | Shared [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934201759) | [aed9194da](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935392602) | 120 | 20 |
+| 26.3 NeoForge | [65b00b896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934201759) | [65b00b896](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934198481) | 120 | 20 |
 
 ### Decoration Table
 

@@ -19,21 +19,21 @@ ATM10 8.8 disables the Advanced Quarry, Repeat Tick Module and Remove Bedrock Mo
 
 ## Hosted runs
 
-Entries show the tested revision, passing desktop steps and assertions, and frame count. A blank original means there is no separate reference in this table. The two early pilots precede the six-row extension.
+Entries show the tested revision, passing desktop steps and assertions, and frame count. Each desktop run uses the stated loader and release. A shared original is the same menu family on the indicated Minecraft version. The ten modern archives have the same 18 GUI PNGs (SHA-256 prefix `213febb3e79f` for concatenated PNG bytes sorted by resource path). The menu and screen class names match within each loader. The 1.21.1 Fabric pair shows the fluid checkbox beside its label with the bedrock status on the next line. The control switches both ways. The 26.3 NeoForge `maximum-module-loaded` capture keeps all six rows including the last coal well. The two 1.20.1 loaders have different artwork and menu families and use separate comparisons.
 
 | Minecraft | Loader | QuarryPlus | Original | Desktop | Passing | Frames |
 | --- | --- | --- | --- | --- | ---: | ---: |
 | 1.20.1 | Fabric | 20.1.1556 | [9cc0cd611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894871693) | [9cc0cd611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894868352) | 112 | 22 |
 | 1.20.1 | Forge | 1201.1.136 | [stock failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278065675) | [ba3cc4769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894501936) | 238 | 33 |
-| 1.21.1 | Fabric | 21.1.171 | | [97b889e7c](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894227927) | 183 | 33 |
+| 1.21.1 | Fabric | 21.1.171 | [248eb8f6a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934603943) | [248eb8f6a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934600412) | 234 | 37 |
 | 1.21.1 | NeoForge | 21.1.171 | [ba3cc4769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894513634) | [ba3cc4769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894505740) | 236 | 37 |
-| 1.21.11 | Fabric | 21.11.172 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895421418) | 234 | 37 |
-| 1.21.11 | NeoForge | 21.11.172 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895424875) | 236 | 37 |
-| 26.1.2 | Fabric | 26.12.173 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895428330) | 234 | 37 |
+| 1.21.11 | Fabric | 21.11.172 | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934603943) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895421418) | 234 | 37 |
+| 1.21.11 | NeoForge | 21.11.172 | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894513634) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895424875) | 236 | 37 |
+| 26.1.2 | Fabric | 26.12.173 | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934603943) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895428330) | 234 | 37 |
 | 26.1.2 | NeoForge | 26.12.173 | [ba3cc4769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894517101) | [ba3cc4769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894509974) | 236 | 37 |
-| 26.2 | Fabric | 26.20.174 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895431926) | 234 | 37 |
-| 26.2 | NeoForge | 26.20.174 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895435262) | 236 | 37 |
-| 26.3 | Fabric | 26.30.176 | | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895438806) | 234 | 37 |
-| 26.3 | NeoForge | 26.30.176 | | [97b889e7c](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894231469) | 185 | 33 |
+| 26.2 | Fabric | 26.20.174 | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934603943) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895431926) | 234 | 37 |
+| 26.2 | NeoForge | 26.20.174 | Shared [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894517101) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895435262) | 236 | 37 |
+| 26.3 | Fabric | 26.30.176 | Shared [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934603943) | [0cdb5f156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51895438806) | 234 | 37 |
+| 26.3 | NeoForge | 26.30.176 | Shared [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894517101) | [248eb8f6a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934614878) | 236 | 37 |
 
-These isolated checks exercise representative controls and an integrated server. Separate remote players changing the same machine concurrently, very large debug storage contents, sustained quarry workloads and the full-pack mover cases require their own evidence.
+The full packs also passed the mover sequence at `342b0230b` in the [ATM10 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932205327), [ATM10 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932201421) and [ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932209537). Sheet 10 of the [ATM10 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934211573) shows the pick and quarry flanking the Efficiency button above the two arrows. The label clears when the enchantment moves and the player inventory remains separate. These checks use integrated servers. Concurrent remote players, very large debug lists and sustained quarry workloads need separate coverage.
