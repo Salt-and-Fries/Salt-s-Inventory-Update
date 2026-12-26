@@ -39,6 +39,12 @@ The powered comparison starts with an empty device, seeds precisely half its cap
 
 On NeoForge 26.1.2 at `ac468a98b`, [51875285655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875285655) saved 19 original frames. [51875282124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875282124) passed 134 desktop checks and saved 20 frames. The paired `ate-capacitor_tier3-active` captures show the native striped fill, the complete RF count and percentage. The two images sample a running burner on different ticks at 2,001,250 and 2,001,375 RF. The same revision produced 19 original 1.21.1 frames in [51875279016](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875279016).
 
+## Slot ownership on earlier loaders
+
+The older loader slots use a single placeholder inventory, so equal slot indices in two machines can appear to identify the same stack. Forge 1.20.1 and NeoForge 1.21.1 now register each slot's actual handler. The silo regression checks the backing inventory and individual physical index of each of its 63 extraction cells and the upgrade socket. On 1.21.1 [51875584970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875584970) at `ce6c20c55` passed 136 checks with 20 captures, including all three powered capacitors. The paired `ate-capacitor_tier1-active` frames preserve the meter, RF and percentage readouts.
+
+The same powered sequence and all 64 silo identity checks passed on Forge 1.20.1 at `ce6c20c55`, [51875581029](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875581029) with 136 checks and 20 captures. NeoForge [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876117514) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876121689) at `b73a14cb5` each passed 134 checks and saved 20 frames. These modern devices do not use the older slot handlers. Their capacitor increases, silo output protection and range module insertion were all checked.
+
 ## Further checks
 
 Run powered planting, collection and spreading across a range boundary with a charged capacitor. Compare the planter and composter progress hotspots with JEI present, test quick transfer and reopen a partly full silo after reconnecting. The artwork and isolated opening checks alone do not establish full-pack behavior.

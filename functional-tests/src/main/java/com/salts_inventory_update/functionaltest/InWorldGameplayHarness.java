@@ -5024,6 +5024,7 @@ public final class InWorldGameplayHarness {
                 if (fixture == FurnitureFixture.OVEN) FurnitureProbe.smoke();
             }
         }
+        if (label.equals("fly-toolbox")) flyToolbox();
         if(label.equals("ae2-sky_stone_chest")) {
             add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
                 var actual=server(()->player().inventoryMenu.getCarried().getCount());
@@ -7041,6 +7042,35 @@ public final class InWorldGameplayHarness {
         check(label + "-publisher", org.siu.fixture.FlyMenu.key(menu).equals("create:" + name)
                 && mc.player.containerMenu == mc.player.inventoryMenu);
         RouterProbe.layout(label, "native-panel");
+        var extras = machineLayout().regions().stream().filter(r -> r.id().startsWith("extra-")).toList();
+        record(label + "-artwork", extras.isEmpty() ? "PASS" : "FAIL",
+                extras.isEmpty() ? "No duplicated native pieces" : extras + " " + field(field(activeWindow, "apiDefinition"), "view"));
+    }
+
+    private static void flyToolbox() {
+        addTankInventory("fly-toolbox");
+        add("fly-toolbox-seed", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, 5));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 5, () -> {}, 5);
+        for (boolean deposit : new boolean[]{true, false}) {
+            String step = deposit ? "fly-toolbox-deposit" : "fly-toolbox-withdraw";
+            add(step, () -> {
+                var point = deposit ? slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 9, windowKind("INVENTORY")) : slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> currentSession().menu().getSlot(0).getItem().getCount() == (deposit ? 5 : 0)
+                    && mc.player.getInventory().countItem(Items.COPPER_INGOT) == (deposit ? 0 : 5)
+                    && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(step), 6);
+            add(step + "-sync", () -> server(() -> {
+                var menu = serverMenu();
+                int total = menu.slots.stream().filter(slot -> !(slot.container instanceof net.minecraft.world.entity.player.Inventory))
+                        .map(Slot::getItem).filter(s -> s.is(Items.COPPER_INGOT)).mapToInt(ItemStack::getCount).sum();
+                return total == (deposit ? 5 : 0) && player().getInventory().countItem(Items.COPPER_INGOT) == (deposit ? 0 : 5)
+                        && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void flyFilter() {

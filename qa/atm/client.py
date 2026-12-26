@@ -1001,7 +1001,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "fly":
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
         required.update({"fly-filter-server", "fly-filter-cleared"})
-        frames.add("fly-filter-deny")
+        required.update({"fly-toolbox-deposit-server", "fly-toolbox-withdraw-server"})
+        required.update(label + "-artwork" for label in menus)
+        frames.update({"fly-filter-deny", "fly-toolbox-deposit", "fly-toolbox-withdraw"})
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "layout", "publisher"))
         required.update(label + "-" + suffix for label in createfly.ITEMS

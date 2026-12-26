@@ -36,7 +36,12 @@ final class CreateLayouts {
                 b.hide(s.bounds()).keep("extra-cell/"+s.menuSlotId(),s.bounds(),w+5,extra);extra+=s.bounds().height()+3;layout=b.build();
             }
             int playerTop=v.slots().stream().filter(DesktopNativeView.Slot::player).filter(s->s.bounds().y()>=0).mapToInt(s->s.bounds().y()).min().orElse(Integer.MAX_VALUE);
-            for(var a:v.widgets())if(a.visible()&&!handled.contains(a.id())&&a.bounds().y()<playerTop&&layout.placements(a.bounds()).isEmpty()){
+            // Fly registers each decorative 3D model (including individual toolbox
+            // drawers) as an ElementWidget. Its nominal hit box is not the model's
+            // painted extent. The complete preview is already in native-companion.
+            for(var a:v.widgets())if(a.visible()&&!handled.contains(a.id())&&a.bounds().y()<playerTop
+                    &&!a.type().equals("com.zurrtum.create.client.catnip.gui.widget.ElementWidget")
+                    &&layout.placements(a.bounds()).isEmpty()){
                 b.hide(a.bounds()).keep("extra-"+a.id(),a.bounds(),w+5,extra);extra+=a.bounds().height()+3;layout=b.build();
             }
             return b.build();
