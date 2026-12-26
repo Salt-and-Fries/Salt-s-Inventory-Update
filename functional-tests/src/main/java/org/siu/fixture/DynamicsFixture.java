@@ -405,8 +405,13 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     private static Object partState(ServerLevel level, BlockPos pos, Direction side)
             throws ReflectiveOperationException {
         var parts = Class.forName("org.cyclops.integrateddynamics.core.helper.PartHelpers");
-        var cable = parts.getMethod("getPartContainerChecked", Level.class, BlockPos.class, Direction.class)
-                .invoke(null, level, pos, side);
+        // Forge's first argument is BlockGetter. NeoForge narrows it to Level.
+        var lookup = java.util.Arrays.stream(parts.getMethods())
+                .filter(method -> method.getName().equals("getPartContainerChecked") && method.getParameterCount() == 3)
+                .filter(method -> method.getParameterTypes()[0].isInstance(level)
+                        && method.getParameterTypes()[1] == BlockPos.class && method.getParameterTypes()[2] == Direction.class)
+                .findFirst().orElseThrow(() -> new NoSuchMethodException("Missing level-based part lookup"));
+        var cable = lookup.invoke(null, level, pos, side);
         return Class.forName("org.cyclops.integrateddynamics.api.part.IPartContainer")
                 .getMethod("getPartState", Direction.class).invoke(cable, side);
     }

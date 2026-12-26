@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -131,7 +132,7 @@ public final class ClassicPipeFixture {
             for (var dye : DyeColor.values()) {
                 if (index > 72) break;
                 var item = items.apply("minecraft:" + dye.getSerializedName() + "_" + suffix);
-                barrels.get(index / 27).setItem(index % 27, new ItemStack(item, item == Items.RED_CARPET ? 4 : 1));
+                barrels.get(index / 27).setItem(index % 27, new ItemStack(item, redCarpet(item) ? 4 : 1));
                 index++;
             }
         }
@@ -147,7 +148,11 @@ public final class ClassicPipeFixture {
 
     public static boolean carpet(AbstractContainerMenu menu, int count) {
         var first = cells(menu).get(0).getItem();
-        return page(menu, "red carpet", 0, 0, 1) && first.is(Items.RED_CARPET) && first.getCount() == count;
+        return page(menu, "red carpet", 0, 0, 1) && redCarpet(first.getItem()) && first.getCount() == count;
+    }
+
+    private static boolean redCarpet(Item item) {
+        return "minecraft:red_carpet".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(item)));
     }
 
     public static void findCarpet(net.minecraft.client.gui.screens.Screen screen, boolean classic) {
@@ -157,7 +162,12 @@ public final class ClassicPipeFixture {
 
     public static boolean withdrawn(ServerLevel level, BlockPos pos) {
         var barrel = (Container) level.getBlockEntity(pos.east(2));
-        return stock(level, pos, 16) && barrel.countItem(Items.RED_CARPET) == 3;
+        int count = 0;
+        for (int i = 0; i < barrel.getContainerSize(); i++) {
+            var stack = barrel.getItem(i);
+            if (redCarpet(stack.getItem())) count += stack.getCount();
+        }
+        return stock(level, pos, 16) && count == 3;
     }
 
     @SuppressWarnings("unchecked")
