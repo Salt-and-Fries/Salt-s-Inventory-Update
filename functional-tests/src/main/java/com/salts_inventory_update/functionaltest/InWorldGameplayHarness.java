@@ -589,12 +589,12 @@ public final class InWorldGameplayHarness {
             add("wearables-close-owner", () -> accessoryCharacter().close(), () -> sessions().isEmpty(),
                 () -> check("wearables-owner-close", windowKind("CHARACTER") == null), 6);
             add("wearables-to-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            add("wearables-reopen", () -> net.minecraft.client.KeyMapping.click(
-                    com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.h")),
+            add("wearables-reopen", () -> pendingEquipmentKey = "KEY_H",
                 () -> single("AccessoriesDesktopMenu"), () -> {
                     activate();
                     var menu = currentSession().menu();
-                    check("wearables-return", joined() && visible() && ItemStack.matches(stick, menu.getSlot(normal).getItem())
+                    check("wearables-return", windowKind("JEI") == null && joined() && visible()
+                        && ItemStack.matches(stick, menu.getSlot(normal).getItem())
                         && ItemStack.matches(feather, menu.getSlot(cosmetic).getItem()));
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 }, 12);
@@ -708,7 +708,7 @@ public final class InWorldGameplayHarness {
             && windowSession(session[0]) != null && !(boolean)field(windowSession(session[0]), "persistentHidden"),
             () -> {
                 check(label + "-same-session", sessions().size() == 1 && sessions().get(0).sessionId() == session[0]
-                    && windowKind("CHARACTER") != null && accessoryCharacter().state().visible());
+                    && windowKind("JEI") == null && windowKind("CHARACTER") != null && accessoryCharacter().state().visible());
                 capture(label);
             }, 10);
         add(label + "-cleanup", () -> {
@@ -10074,8 +10074,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("wearables")) {
-            // END runs between SIU's early Curios listener and the publisher's own listener.
-            // Dispatch in START so both see the same physical press in normal priority order.
+            // END injects between competing consumers (Accessories/JEI or SIU/Curios).
+            // Send a physical press in START so every listener sees normal priority order.
             ClientTickEvents.START_CLIENT_TICK.register(client -> {
                 if (pendingEquipmentKey == null) return;
                 String key = pendingEquipmentKey;
