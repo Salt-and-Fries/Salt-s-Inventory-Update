@@ -2451,6 +2451,7 @@ public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> ex
     Identifier channel();
     byte[] data();
     boolean pickupCraftingResult(int slotIndex);
+    void withNativeCursor(Runnable receiver);
     default void reject(String reason);
 }
 ```

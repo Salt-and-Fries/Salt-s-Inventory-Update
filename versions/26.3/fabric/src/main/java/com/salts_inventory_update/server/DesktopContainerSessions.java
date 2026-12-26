@@ -923,7 +923,7 @@ public final class DesktopContainerSessions {
 
     // Native menus may broadcast inside clicked(), before the shared cursor is committed.
     private static final ThreadLocal<AbstractContainerMenu> CURSOR_MUTATION_MENU = new ThreadLocal<>();
-    private static void withCursorMutation(AbstractContainerMenu menu, Runnable action) {
+    static void withCursorMutation(AbstractContainerMenu menu, Runnable action) {
         AbstractContainerMenu previous = CURSOR_MUTATION_MENU.get();
         CURSOR_MUTATION_MENU.set(menu);
         try { action.run(); }
@@ -5700,6 +5700,12 @@ public final class DesktopContainerSessions {
         @Override
         public byte[] data() {
             return this.payload.data();
+        }
+
+        @Override
+        public void withNativeCursor(Runnable receiver) {
+            if (CURSOR_MUTATION_MENU.get() != null) throw new IllegalStateException("Nested native cursor action");
+            NativeMenuCursor.apply(this, receiver);
         }
 
         @Override

@@ -108,11 +108,14 @@ final class EnergizedPowerActions {
                 if (data.isReadable()) { c.reject("Trailing machine action data"); return; }
             } finally { data.release(); }
             DesktopSessions.withSessionTransition(c.player(), c.sessionId(), () -> {
-                if (meters > 0) menu.setCarried(c.carriedStack());
-                try { NativePayloads.dispatch(packet, c.player()); }
-                finally { if (meters > 0) c.setCarriedStack(menu.getCarried()); }
+                if (meters > 0) {
+                    // The 1.21.1 NeoForge receiver broadcasts after replacing the bucket.
+                    c.withNativeCursor(() -> NativePayloads.dispatch(packet, c.player()));
+                } else {
+                    NativePayloads.dispatch(packet, c.player());
+                    c.broadcastChanges();
+                }
             });
-            c.broadcastChanges();
         });
     }
 

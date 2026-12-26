@@ -4889,6 +4889,18 @@ public final class DesktopContainerSessions {
         }
 
         @Override
+        public void withNativeCursor(Runnable receiver) {
+            if (CURSOR_MUTATION_MENU.get() != null) throw new IllegalStateException("Nested native cursor action");
+            requireCursorContext(this.player, this.sessions, this.session);
+            withCanonicalCarried(this.player, this.sessions, this.session.menu, () -> {
+                receiver.run();
+                requireCursorContext(this.player, this.sessions, this.session);
+                return null;
+            });
+            broadcastChanges();
+        }
+
+        @Override
         public boolean pickupCraftingResult(int slotIndex) {
             requireCursorContext(this.player, this.sessions, this.session);
             var menu = this.session.menu;

@@ -103,19 +103,7 @@ public final class ArsLectern {
         // Space deposits every main inventory stack. No underlying Ars path knows
         // about other desktop windows' locked portable devices.
         if (all && DesktopItemSources.hasLockedSourceInRange(context.player(), 9, 36)) return;
-        var menu = context.menu();
-        var previous = menu.getCarried();
-        menu.setCarried(context.carriedStack());
-        net.minecraft.world.item.ItemStack result;
-        try {
-            action.run();
-            result = menu.getCarried();
-        } finally {
-            menu.setCarried(previous);
-        }
-        // Commit last. Forge mirrors this result into every open menu, while
-        // NeoForge clears each detached cursor after changing the shared one.
-        context.setCarriedStack(result);
-        context.broadcastChanges();
+        // onInteract can enter quickMoveStack, which broadcasts mid-receiver.
+        context.withNativeCursor(action);
     }
 }
