@@ -44,7 +44,11 @@ ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
     ("wireless_autocrafting_monitor", "creative_wireless_autocrafting_monitor"),
 )}
 PATTERNS = {"rs-pattern-" + mode: "pattern_grid" for mode in ("processing", "stonecutter", "smithing", "crafting")}
-FRAMES = {**PATTERNS, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
+GRID_GESTURES = {"rs-grid-" + action: "grid" for action in (
+    "search", "clear", "half", "insert-one", "stow", "wheel-send", "wheel-take", "repick",
+    "restore", "wheel-cursor", "wheel-return",
+)}
+FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",
           "rs-priority-edit": "1k_storage_block"}
 

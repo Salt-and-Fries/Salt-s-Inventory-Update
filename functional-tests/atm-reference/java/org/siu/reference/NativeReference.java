@@ -137,6 +137,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
@@ -10018,10 +10019,29 @@ final class NativeReference {
                             && p.containerMenu.getCarried().getCount() == cursor
                             && p.getInventory().getItem(9).isEmpty(), "Network mismatch at " + name)),
                     () -> true, 3, () -> {}));
+            if (deposit && plan.scenario.equals("refined")) gridGestures(id);
         }
         steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
+    }
+
+    private void gridGestures(String id) {
+        for (var gesture : RefinedGrid.values()) {
+            int[] point = new int[2];
+            steps.add(new Step(gesture.label + "-hover", () -> {
+                var owner = containerScreen();
+                point[0] = (int) screenField(owner, "leftPos") + (gesture.playerSlot() ? playerSource(9).x + 8 : gesture.x());
+                point[1] = (int) screenField(owner, "topPos") + (gesture.playerSlot() ? playerSource(9).y + 8 : gesture.y());
+                pointer(mc, owner, point[0], point[1]);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step(gesture.label, () -> gesture.perform(containerScreen(), plan.minecraft, point[0], point[1]),
+                    () -> gesture.client(containerScreen(), mc.player.containerMenu.getCarried(), mc.player.getInventory().getItem(9)),
+                    8, () -> capture(gesture.label, id)));
+            steps.add(new Step(gesture.label + "-authority", () -> server(p -> require(
+                    gesture.server(p, Client.level(p), origin, p.containerMenu.getCarried()),
+                    "Incorrect grid, cursor or inventory after " + gesture.label)), () -> pending.isDone(), 3, () -> {}));
+        }
     }
 
     private void powahInteraction(PowahFixture.Action action, String id) {

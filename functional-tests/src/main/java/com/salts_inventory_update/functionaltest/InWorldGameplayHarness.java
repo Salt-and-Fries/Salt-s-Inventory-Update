@@ -127,6 +127,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
@@ -15923,12 +15924,43 @@ public final class InWorldGameplayHarness {
                     && player().inventoryMenu.getCarried().getCount() == cursor
                     && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+            if (deposit && SCENARIO.equals("refined")) GridGestures.addAll();
         }
         add(label + "-return", () -> {
             focusRefinedInventory();
             storeInPlayer();
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+    }
+
+    private static final class GridGestures {
+        static void addAll() {
+            for (var gesture : RefinedGrid.values()) {
+                double[] point = new double[2];
+                add(gesture.label + "-hover", () -> {
+                    if (gesture.playerSlot()) {
+                        focusRefinedInventory();
+                        var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                        point[0] = slot[0];
+                        point[1] = slot[1];
+                    } else {
+                        Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                        point[0] = ((Number) call(context, "contentX")).intValue() + gesture.x();
+                        point[1] = ((Number) call(context, "contentY")).intValue() + gesture.y();
+                    }
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {}, 5);
+                add(gesture.label, () -> gesture.perform(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations() && gesture.client(
+                                (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                                        field(field(activeWindow, "apiState"), "screen"),
+                                (ItemStack) field(screen(), "sharedCarried"), mc.player.getInventory().getItem(9)),
+                        () -> capture(gesture.label), 8);
+                add(gesture.label + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()),
+                        origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                        () -> check(gesture.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
     }
 
     private static void powahCardReturn() {
