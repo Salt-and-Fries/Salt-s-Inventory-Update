@@ -1217,6 +1217,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "trashslot" and mc not in ("1.20.1", "1.21.1"):
+            frames.add("trashslot-hosted")
+            required.add("trashslot-host-hint")
         if scenario == "decor":
             surfaces = decor.routes(mc, loader)
             frames.update(surfaces)

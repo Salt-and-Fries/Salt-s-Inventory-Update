@@ -48,6 +48,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",

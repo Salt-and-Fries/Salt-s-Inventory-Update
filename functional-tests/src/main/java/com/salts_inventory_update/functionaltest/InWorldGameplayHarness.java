@@ -17438,6 +17438,20 @@ public final class InWorldGameplayHarness {
             add("trashslot-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
             add("trashslot-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                 () -> { check("trashslot-visible", active() && stored() == 0); captureEmpty(); }, 12);
+            if (!LEGACY && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                // Reproduce a hosted container initializing its native controls behind
+                // the desktop while a publisher hint still belongs to the container.
+                add("trashslot-host-init", () -> {
+                    call(HANDLER, "onScreenInit", new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                    call(HANDLER, "showHint", "toggleOn", net.minecraft.network.chat.Component.literal("TrashSlot"), 5000, true);
+                }, () -> field(HANDLER, "currentHint") != null
+                        && (boolean) call(field(HANDLER, "currentContainerSettings"), "isEnabled"), () -> {
+                    check("trashslot-host-hint", nativeScreen() instanceof InventoryDesktopScreen && active()
+                            && "toggleOn".equals(call(field(HANDLER, "currentHint"), "getId")));
+                    capture("trashslot-hosted");
+                    call(HANDLER, "onScreenInit", nativeScreen());
+                }, 10);
+            }
             add("trashslot-pickup", () -> point(9, true), () -> carried() == 4, () -> {
                 var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"),
                     null, Integer.MIN_VALUE, Integer.MIN_VALUE);

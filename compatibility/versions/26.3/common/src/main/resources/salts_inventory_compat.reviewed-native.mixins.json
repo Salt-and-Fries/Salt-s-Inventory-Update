@@ -59,6 +59,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "TrashSlotBackgroundMixin",
     "McJtyInputMixin",
     "ComputerLecternWheelMixin",
     "ComputerOptionInsetMixin",
