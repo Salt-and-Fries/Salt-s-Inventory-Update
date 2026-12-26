@@ -8737,6 +8737,12 @@ public final class InWorldGameplayHarness {
                         var heading = net.minecraft.network.chat.Component.translatable("gui.ae2.Terminal");
                         check(label + "-native-heading", title.getString().equals(heading.getString()));
                     }
+                    if (SCENARIO.equals("aeemc")) {
+                        String path = label.replace("ae2-part-", "").replace("ae2-", "").replace("_part", "");
+                        String key = "gui.ae2.DesktopWindow." + path;
+                        check(label + "-emc-name", net.minecraft.locale.Language.getInstance().has(key)
+                                && title.getString().equals(net.minecraft.network.chat.Component.translatable(key).getString()));
+                    }
                     if (label.startsWith("ae2-part-essentia_") && !label.endsWith("_level_emitter")) {
                         String key = "gui.ae2.DesktopWindow." + label.substring("ae2-part-".length());
                         check(label + "-essentia-name", net.minecraft.locale.Language.getInstance().has(key)

@@ -51,7 +51,8 @@ final class DesktopResourceFidelityTest {
         for (var key : manifest.getAsJsonArray("translationKeys")) expected.add(key.getAsString());
         for (var title : Set.of("wireless_requester_terminal", "portable_mana_cell", "arcane_terminal",
                 "wireless_arcane_terminal", "arcane_inscriber", "essentia_terminal", "portable_essentia_cell",
-                "wireless_essentia_terminal", "essentia_storage_bus", "essentia_import_bus", "essentia_export_bus"))
+                "wireless_essentia_terminal", "essentia_storage_bus", "essentia_import_bus", "essentia_export_bus",
+                "mega_emc_interface", "ex_emc_interface", "ex_emc_import_bus", "ex_emc_export_bus"))
             expected.add("gui.ae2.DesktopWindow." + title);
         for (var control : Set.of("title", "inventory", "hotbar", "head", "chest", "legs", "feet",
                 "all", "bar", "toggle", "cycle", "filter"))

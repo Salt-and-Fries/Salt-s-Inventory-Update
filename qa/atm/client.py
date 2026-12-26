@@ -1719,7 +1719,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "aeemc":
         menus = set(aeemc.blocks(mc)) | set(aeemc.items(mc))
         required.update(name + "-item-menu" for name in aeemc.items(mc))
-        required.update(name + suffix for name in menus for suffix in ("-full-title", "-title-clearance"))
+        required.update(name + suffix for name in menus for suffix in ("-emc-name", "-full-title", "-title-clearance"))
         ae2.require_panels(menus, frames, required)
     elif scenario == "aenet":
         menus = set(aenet.BLOCKS)
