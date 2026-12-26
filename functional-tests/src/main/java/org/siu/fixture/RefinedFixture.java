@@ -84,17 +84,21 @@ public final class RefinedFixture {
         }
         var machine = lookup.apply(block);
         if (block.equals(menu("rs-interdimensional"))) {
-            // Only the support face connects. The default state points north,
-            // away from our controller. Place on its exposed north face.
-            var hit = new BlockHitResult(Vec3.atCenterOf(pos.south()), Direction.NORTH, pos.south(), false);
-            var click = new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit);
-            var state = machine.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(click));
-            if (state == null) throw new IllegalStateException("Could not attach transmitter to controller");
-            level.setBlock(pos, state, 3);
-            machine.setPlacedBy(level, pos, state, player, new ItemStack(machine.asItem()));
+            attachTransmitter(player, level, pos, machine);
         } else {
             place(player, level, pos, machine);
         }
+    }
+
+    private static void attachTransmitter(ServerPlayer player, ServerLevel level, BlockPos pos, Block machine) {
+        // Only the support face connects. The default state points north,
+        // away from our controller. Place on its exposed north face.
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos.south()), Direction.NORTH, pos.south(), false);
+        var click = new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit);
+        var state = machine.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(click));
+        if (state == null) throw new IllegalStateException("Could not attach transmitter to controller");
+        level.setBlock(pos, state, 3);
+        machine.setPlacedBy(level, pos, state, player, new ItemStack(machine.asItem()));
     }
 
     /** RS1 tests the connector shape, not just the block. These ports were
@@ -340,6 +344,10 @@ public final class RefinedFixture {
     static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
         if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing Refined Storage block");
         if (level.getBlockState(pos).is(block)) return;
+        if (block.getClass().getName().equals("com.refinedmods.refinedstorage.common.networking.WirelessTransmitterBlock")) {
+            attachTransmitter(player, level, pos, block);
+            return;
+        }
         if (block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {
             // RS 1.12.4 discovers new network nodes in Forge's EntityPlaceEvent.
             // Direct setBlock bypasses that event, leaving a disconnected manager.
