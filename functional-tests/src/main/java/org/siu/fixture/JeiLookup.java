@@ -5,11 +5,29 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Focused lookup through JEI 15 and 19 on Forge 1.20.1 and NeoForge 1.21.1. */
+/** Observe the real JEI screen and drive legacy lookup controls. */
 public final class JeiLookup {
     public static final String VIEWER = "mezz.jei.gui.recipes.RecipesGui";
 
     private JeiLookup() {}
+
+    private static Object logic(Object screen) throws ReflectiveOperationException {
+        var field = screen.getClass().getDeclaredField("logic");
+        field.setAccessible(true);
+        return field.get(screen);
+    }
+
+    /** Read the selected tab without driving a selection or altering the current focus. */
+    public static boolean selected(Object screen, String categoryClass) {
+        if (screen == null || !VIEWER.equals(screen.getClass().getName())) return false;
+        try {
+            Object category = Class.forName("mezz.jei.gui.recipes.IRecipeGuiLogic")
+                    .getMethod("getSelectedRecipeCategory").invoke(logic(screen));
+            return category != null && categoryClass.equals(category.getClass().getName());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the active JEI category", failure);
+        }
+    }
 
     /** Send the ordinary recipe key through the game's keyboard handler so vanilla JEI receives its real input event. */
     public static void lookup(Minecraft mc) {
@@ -28,9 +46,7 @@ public final class JeiLookup {
     /** Use JEI's published category instance, preserving JEI's item focus. */
     public static void select(Screen screen, String owner, String fieldName) {
         try {
-            var field = screen.getClass().getDeclaredField("logic");
-            field.setAccessible(true);
-            var logic = field.get(screen);
+            var logic = logic(screen);
             var api = Class.forName("mezz.jei.gui.recipes.IRecipeGuiLogic");
             var category = Class.forName("mezz.jei.api.recipe.category.IRecipeCategory");
             var target = Class.forName(owner).getField(fieldName).get(null);

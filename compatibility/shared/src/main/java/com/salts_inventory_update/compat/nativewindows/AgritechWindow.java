@@ -22,7 +22,9 @@ record AgritechWindow(AgritechMenus machine) implements DesktopNativeTemplate<Ab
         // The two automation menus share a 9 x 7 grid with a side socket.
         var face = switch (machine) {
             case BASIC -> new DesktopWindowBounds(7, 17, 162, 55);
-            case ADVANCED, COMPOSTER -> new DesktopWindowBounds(7, 18, 162, 54);
+            // Their JEI hit tests include the last row past the painted progress bars.
+            case ADVANCED -> new DesktopWindowBounds(7, 18, 162, 56);
+            case COMPOSTER -> new DesktopWindowBounds(7, 18, 162, 55);
             case BURNER -> new DesktopWindowBounds(76, 14, 93, 54);
             case CAPACITOR -> new DesktopWindowBounds(7, 18, 162, 36);
             case SILO, SPREADER -> new DesktopWindowBounds(7, 18, 186, 126);

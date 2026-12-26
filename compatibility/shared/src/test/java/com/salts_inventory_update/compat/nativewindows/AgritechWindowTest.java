@@ -23,8 +23,8 @@ final class AgritechWindowTest {
 
     @Test void specialTargetsIncludeProgressHotspotsAndFullHeightEnergyBar() {
         inside(AgritechMenus.BASIC, 40, 18, 7, 54);
-        inside(AgritechMenus.ADVANCED, 31, 18, 6, 54);
-        inside(AgritechMenus.COMPOSTER, 85, 18, 6, 54);
+        inside(AgritechMenus.ADVANCED, 31, 18, 7, 56);
+        inside(AgritechMenus.COMPOSTER, 85, 18, 7, 55);
         inside(AgritechMenus.BURNER, 76, 28, 24, 24);
         inside(AgritechMenus.BURNER, 163, 14, 6, 54);
         inside(AgritechMenus.CAPACITOR, 8, 19, 160, 34);

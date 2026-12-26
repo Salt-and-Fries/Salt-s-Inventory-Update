@@ -16305,6 +16305,21 @@ public final class InWorldGameplayHarness {
             cycle.start(player(), serverMenu(), key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key), items);
             return null;
         }), () -> taskDone() && cycle.running(currentSession().menu()), () -> capture(name + "-running"), 6);
+        var recipe = cycle.recipe(VersionInfo.MINECRAFT_VERSION);
+        if (recipe != null) {
+            add(name + "-recipe", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(recipe.x(), recipe.y(), 1, 1), -1);
+                // The basic planter compares exact doubles, including y == 71.
+                HostedInput.click(screen(), VersionInfo.MINECRAFT_VERSION, Math.floor(point[0]), Math.floor(point[1]));
+            }, () -> recipe.selected(nativeScreen()), () -> {
+                check(name + "-jei-category", recipe.selected(nativeScreen()));
+                capture(name + "-jei");
+            }, 9);
+            add(name + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
+                    () -> check(name + "-jei-returned", windowSession(activeSession.sessionId()) == activeWindow
+                            && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
+        }
         int[] amount = new int[1];
         add(name + "-work", () -> {}, () -> cycle.completed(currentSession().menu(), items), () -> {
             amount[0] = cycle.output(currentSession().menu(), items);

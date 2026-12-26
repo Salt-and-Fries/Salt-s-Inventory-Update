@@ -4965,6 +4965,17 @@ final class NativeReference {
         }
         steps.add(new Step(name + "-power", () -> server(p -> cycle.start(p, p.containerMenu, Client::block, Client::item)),
                 () -> pending.isDone() && cycle.running(mc.player.containerMenu), 6, () -> capture(name + "-running", id)));
+        var recipe = cycle.recipe(plan.minecraft);
+        if (recipe != null) {
+            var owner = new AbstractContainerScreen<?>[1];
+            steps.add(new Step(name + "-recipe", () -> {
+                owner[0] = containerScreen();
+                Client.click(owner[0], recipe.x(), recipe.y());
+            }, () -> recipe.selected(Client.screen(mc)), 9, () -> captureStandalone(name + "-jei", "")));
+            steps.add(new Step(name + "-return", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu()
+                            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+        }
         int[] amount = new int[1];
         steps.add(new Step(name + "-work", () -> {}, () -> cycle.completed(mc.player.containerMenu, Client::item), 6, () -> {
             amount[0] = cycle.output(mc.player.containerMenu, Client::item);

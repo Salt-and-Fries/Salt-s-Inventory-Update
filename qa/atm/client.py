@@ -162,6 +162,7 @@ def prepare(profile, directory, *, reference=False):
         )
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
         if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
+                or (scenario == "agritech" and version in agritech.JEI)
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
@@ -544,6 +545,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "agritech":
         menus = set(agritech.BLOCKS)
         frames.update(agritech.FRAMES)
+        if mc in agritech.JEI:
+            frames.update(agritech.RECIPES)
+            required.update(frame + suffix for frame in agritech.RECIPES for suffix in ("-category", "-returned"))
         required.update(("ate-silo-output-protected", "ate-silo-module-retained"))
         required.update(name + "-cycle-server" for name in agritech.CYCLES)
         required.update(name + "-quick-server" for name in agritech.HARVESTS)

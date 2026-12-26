@@ -35,6 +35,23 @@ public enum AgritechCycle {
     // The advanced planter places two upgrade sockets between its soil and fertilizer.
     private int fertilizer() { return this == ADVANCED ? 40 : 38; }
 
+    public record Recipe(int x, int y, String category) {
+        public boolean selected(Object screen) {
+            return JeiLookup.selected(screen, "com.misterd.agritechevolved.compat.jei." + category + "RecipeCategory");
+        }
+    }
+
+    /** Exercise the bottom clickable pixel, including the inclusive powered-machine bounds. */
+    public Recipe recipe(String version) {
+        if (!version.equals("1.21.1") && !version.equals("26.1.2")) return null;
+        return switch (this) {
+            case BASIC -> new Recipe(43, 71, "Planter");
+            case ADVANCED -> new Recipe(34, 73, "Planter");
+            case COMPOSTER -> new Recipe(88, 72, "Compost");
+            default -> null;
+        };
+    }
+
     public int[] inputs() { return this == BASIC || this == ADVANCED ? new int[]{37, fertilizer()} : new int[0]; }
 
     public int source(int slot) { return slot == 37 ? 10 : 11; }
