@@ -24662,6 +24662,16 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static double luminance(int rgb) {
+        double l = 0;
+        for (int i = 0; i < 3; i++) {
+            double s = (rgb >> (i * 8) & 255) / 255.0;
+            double linear = s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+            l += linear * (i == 0 ? 0.0722 : i == 1 ? 0.7152 : 0.2126);
+        }
+        return l;
+    }
+
     private static final class OverlayProbe {
         private static Object browser() { return windowKind("JEI"); }
         private static com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay overlay() {
@@ -24756,13 +24766,13 @@ public final class InWorldGameplayHarness {
                     int floor = (int) ((y + 8.5) * scale);
                     int plate = image.getRGB((int) ((x + .5) * scale), floor);
                     int outside = image.getRGB((int) ((x + columns + 4.5) * scale), floor);
-                    double base = DarkModeProbe.luminance(plate) + .05;
+                    double base = luminance(plate) + .05;
                     double contrast = Double.POSITIVE_INFINITY;
                     int strokes = 0;
                     for (int dx = 0; dx < columns; dx++) for (int dy = 0; dy < 8; dy++) {
                         int pixel = image.getRGB((int) ((x + dx + .5) * scale), (int) ((y + dy + .5) * scale));
                         if (pixel == plate) continue;
-                        double ink = DarkModeProbe.luminance(pixel) + .05;
+                        double ink = luminance(pixel) + .05;
                         contrast = Math.min(contrast, Math.max(base, ink) / Math.min(base, ink));
                         strokes++;
                     }
@@ -26043,16 +26053,6 @@ public final class InWorldGameplayHarness {
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Cannot read native shader config", failure);
             }
-        }
-
-        private static double luminance(int rgb) {
-            double l = 0;
-            for (int i = 0; i < 3; i++) {
-                double s = (rgb >> (i * 8) & 255) / 255.0;
-                double linear = s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-                l += linear * (i == 0 ? 0.0722 : i == 1 ? 0.7152 : 0.2126);
-            }
-            return l;
         }
 
         private static void iconContrast(java.awt.image.BufferedImage image, double scale, String label,
