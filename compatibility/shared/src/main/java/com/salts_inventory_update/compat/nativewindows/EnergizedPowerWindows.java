@@ -1,15 +1,18 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 /** The tiered generators, tanks and processors share a family of native menu frames. */
@@ -35,7 +38,16 @@ final class EnergizedPowerWindows {
     // replace the player grid. The active slot count alone cannot identify the rail.
     static MockupNativeTemplate<Void> create(Class<?> menu) {
         Controls controls = controls(menu);
-        return new MockupNativeTemplate<>(view -> layout(view, controls));
+        return new MockupNativeTemplate<>(view -> layout(view, controls)) {
+            @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+                if (context.model() instanceof NativeCraftingOwner target && context instanceof DesktopNativeContext<?, ?> owner)
+                    target.siu$recipeOwner(owner);
+            }
+
+            @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+                if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
+            }
+        };
     }
 
     enum Controls {

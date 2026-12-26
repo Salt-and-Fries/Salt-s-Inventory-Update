@@ -102,6 +102,18 @@ public final class EnergizedFixture {
             return stack.is(Items.OAK_LOG) && stack.getCount() == 1;
         }
 
+        public static boolean emeraldPattern(AbstractContainerMenu menu) {
+            var result = slot(menu, "PatternResultSlot").getItem();
+            if (!result.is(Items.EMERALD_BLOCK) || result.getCount() != 1) return false;
+            int cells = 0;
+            for (var slot : menu.slots) {
+                if (!slot.isActive() || !slot.getClass().getSuperclass().getSimpleName().equals("PatternSlot")) continue;
+                if (!slot.getItem().is(Items.EMERALD) || slot.getItem().getCount() != 1) return false;
+                cells++;
+            }
+            return cells == 9;
+        }
+
         public boolean matches(AbstractContainerMenu menu, boolean cycled) {
             if (!log(input(menu).getItem())) return false;
             var result = slot(menu, "PatternResultSlot").getItem();

@@ -121,6 +121,8 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
+        if scenario == "energized" and not reference:
+            energized.stage_catalog(version, destination, expected, receipt)
         if scenario == "galore" and not reference:
             battery_runtime, modules, files = powah_fixture(version, destination)
             if battery_runtime != runtime:
@@ -839,6 +841,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(energized.controls(mc))
         frames.update(energized.GUIDE)
         required.add("energy-book-return")
+        if "jei" in expected:
+            for case in (menu + "-jei" for menu in menus if menu.endswith("auto_crafter")):
+                frames.update((case, case + "-preview"))
+                required.update((case + "-target", case + "-server"))
         required.update(name + "-server" for name in energized.controls(mc))
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)

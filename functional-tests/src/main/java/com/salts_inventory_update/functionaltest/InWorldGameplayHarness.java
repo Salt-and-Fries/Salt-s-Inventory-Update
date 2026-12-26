@@ -4680,6 +4680,8 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (label.startsWith("energy-") && label.endsWith("auto_crafter")
+                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) addEnergyTransfer(label);
         if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid();
@@ -9224,6 +9226,21 @@ public final class InWorldGameplayHarness {
         add("energy-book-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("energy-book-return", sessions().isEmpty() && mc.player.getMainHandItem().is(book)
                         && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
+    }
+
+    private static void addEnergyTransfer(String machine) {
+        String name = machine + "-jei";
+        var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        var point = nativeCraftingButton(name, Items.EMERALD_BLOCK, true, action);
+        add(name + "-fill", () -> clickAt(point[0], point[1]),
+                () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && EnergizedFixture.Crafter.emeraldPattern(currentSession().menu()),
+                () -> capture(name + "-preview"), 12);
+        add(name + "-authority", () -> server(() -> EnergizedFixture.Crafter.emeraldPattern(serverMenu())
+                && EnergizedFixture.Crafter.log(player().getInventory().getItem(9))
+                && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+        add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
     private static void addEnergyPattern(String label) {

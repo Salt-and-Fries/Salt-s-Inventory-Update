@@ -122,6 +122,7 @@
     "OccultScreenMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",
+    "EnergizedPatternMixin",
     "RebornChiselScreenMixin",
     "CoreLibTextMixin",
     "ChiselRecipeMixin",

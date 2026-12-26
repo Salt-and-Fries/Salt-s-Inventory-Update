@@ -31,6 +31,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.compat.CompatibilityLog;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
@@ -343,6 +344,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess, RecipeBro
     }
 
     @Override
+    public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
+        return NativeCraftingJei.supports(menu);
+    }
+
+    @Override
     public RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu) {
         if (recipe == null || menu == null) {
             this.debugTransfer("plan-null-input", "plan skipped reason=null-input recipe={} menu={}", recipe == null ? "null" : recipe.uid(), this.describeMenu(menu));
@@ -363,6 +369,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess, RecipeBro
             return null;
         }
 
+        if (supportsNativeTransfer(menu)) return NativeCraftingJei.plan(menu, layout, handler);
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);
