@@ -11933,6 +11933,7 @@ public final class InWorldGameplayHarness {
         equipmentBrowser(SCENARIO.equals("atm10"));
         addPackCreativeSearch();
         addPackMachines();
+        if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
     }
 
     private static void equipmentBrowser(boolean paired) {
@@ -19859,6 +19860,12 @@ public final class InWorldGameplayHarness {
     private static final class AmendmentsProbe {
         static void run() {
             String version = VersionInfo.MINECRAFT_VERSION;
+            boolean pack = SCENARIO.equals("atm10");
+            if (pack) add("amendments-gameplay", () -> {
+                check("amendments-cursor-empty", carried() == 0 && mc.player.containerMenu.getCarried().isEmpty());
+                closeWindows();
+            }, () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                    && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 8);
             for (var book : AmendmentsFixture.Book.cases(version)) {
                 String prefix = book.prefix;
                 add(prefix + "setup", () -> server(() -> {
@@ -19885,7 +19892,13 @@ public final class InWorldGameplayHarness {
                     }
                 }
             }
-            if (!version.equals("1.20.1")) {
+            if (pack) {
+                // Use the shipped settings, with no temporary item source or second-hand preference.
+                add("amendments-pickup", () -> server(() -> {
+                    AmendmentsFixture.Held.SHULKER.equip(player());
+                    return released(version);
+                }), InWorldGameplayHarness::taskDone, () -> check("amendments-released", Boolean.TRUE.equals(task.join())), 6);
+            } else if (!version.equals("1.20.1")) {
                 add("amendments-lock", () -> server(() -> {
                     register();
                     AmendmentsFixture.Held.SHULKER.equip(player());

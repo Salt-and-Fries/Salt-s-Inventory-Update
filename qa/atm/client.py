@@ -1829,6 +1829,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "atm10":
             if loaded.get("botanypotsmystical") != "21.1.12":
                 raise RuntimeError("Unexpected Mystical Agriculture crop provider")
+            if loaded.get("amendments") != amendments.PROFILES[mc][1]:
+                raise RuntimeError("Unexpected Amendments lectern release")
+            frames.update(amendments.FRAMES)
+            required.update(amendments.CHECKS | {"amendments-cursor-empty", "amendments-released"})
             pantry.check_pack(loaded)
             pantry.shared_evidence(pantry.PACK, frames, required)
             menus.update(pantry.PACK)

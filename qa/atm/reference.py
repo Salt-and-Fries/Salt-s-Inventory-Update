@@ -1039,7 +1039,9 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (client.fts.ITEM, "", 0):
                 raise RuntimeError(f"Wrong FTB Smart Filter route for {label}: {frame}")
-    if plan["scenario"] == "amendments":
+    if plan["scenario"] in ("amendments", "atm10"):
+        if plan["scenario"] == "atm10" and mods.get("amendments") != client.amendments.PROFILES[plan["minecraft"]][1]:
+            raise RuntimeError("Unexpected Amendments lectern release")
         for label in client.amendments.FRAMES:
             frame = report["frames"][label]
             required[label] = (client.amendments.SIGNER if label == "amendments-title"

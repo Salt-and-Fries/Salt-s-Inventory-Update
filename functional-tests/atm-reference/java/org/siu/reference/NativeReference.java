@@ -537,6 +537,7 @@ final class NativeReference {
             }));
             close("gems-flavor", false);
         }
+        if (plan.scenario.equals("atm10")) amendments();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -2383,7 +2384,7 @@ final class NativeReference {
                 require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.OFFHAND, plan.minecraft),
                         "Original bundle pickup failed");
             }
-            if (loaded.containsKey("neoforge")) {
+            if (plan.scenario.equals("amendments") && loaded.containsKey("neoforge")) {
                 AmendmentsFixture.Held.BOTH.equip(p);
                 require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.OFFHAND, plan.minecraft),
                         "Original offhand priority failed");
