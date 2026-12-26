@@ -37,6 +37,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
+                        || label.startsWith("transmog-")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
@@ -48,6 +49,7 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
+            if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
                     || label.equals("rf-builder") || label.equals("rf-builder-loaded") || label.equals("rf-builder-return"))
                 observation = compareShortMachine(a, b);
@@ -264,7 +266,34 @@ class FrameReview {
         var above = align(b, art, x, y, w, h, -24);
         var beside = align(b, art, x + 372, y, w, h, -24);
         var shift = above.pixels <= beside.pixels ? above : new Shift(beside.pixels, beside.dx + 372, beside.dy);
-        return "apparatus=" + shift.pixels + "/" + w * h + " shift (" + shift.dx + " " + shift.dy + ")";
+        String report = "apparatus=" + shift.pixels + "/" + w * h + " shift (" + shift.dx + " " + shift.dy + ")";
+        // Follow the native glyphs through the same translation as the apparatus.
+        // The 1.20.1 sensor has a separate low-contrast checkbox label.
+        if (label.equals("gis-length") || label.equals("gis-gravity_normalizer"))
+            report += " energy" + readout(a, b, 660, 458, 144, shift);
+        if (label.equals("gis-invert") || label.equals("gis-rocket_sensor")) {
+            report += " signal" + readout(a, b, 480, 596, 196, shift);
+            report += " checkbox" + readout(a, b, 504, 562, 136, shift);
+        }
+        return report;
+    }
+
+    static String readout(BufferedImage a, BufferedImage b, int x, int y, int width, Shift shift) {
+        int nativeInk = 0, lightInk = 0;
+        for (int r = y; r < y + 16; r++) for (int c = x; c < x + width; c++) {
+            if ((a.getRGB(c, r) & 0xffffff) != 0x303030) continue;
+            nativeInk++;
+            if ((b.getRGB(c + shift.dx, r + shift.dy) & 0xffffff) == 0xdfdbe3) lightInk++;
+        }
+        return nativeInk == 0 ? " unchanged palette" : " lightened=" + lightInk + "/" + nativeInk;
+    }
+
+    static String compareTransmog(BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Transmog requires the hosted scale-2 capture");
+        // Charge meter and four slots, including the plus and arrow, as one rigid group.
+        var shift = align(b, a.getRGB(484, 316, 304, 88, null, 0, 304), 484, 316, 304, 88, -24);
+        return "table=" + shift.pixels + "/" + (304 * 88) + " shift (" + shift.dx + " " + shift.dy + ")";
     }
 
     static String compareShortMachine(BufferedImage a, BufferedImage b) throws IOException {

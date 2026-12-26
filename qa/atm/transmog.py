@@ -16,7 +16,8 @@ FRAMES = MODES | set(BLOCKS) | TABLE_STATES
 CHECKS = {"transmog-table-captured-session", "transmog-table-session-closed", "transmog-registered",
           "transmog-owner", "transmog-output-slot", "transmog-preview-server", "transmog-output-server", "transmog-return-server",
           "transmog-equipped-server", "transmog-recovered", "transmog-closed", "transmog-model-change",
-          "transmog-persist-server", "transmog-strip-server", "transmog-shift-server", "transmog-finish"}
+          "transmog-persist-server", "transmog-strip-server", "transmog-target-sent", "transmog-target-server",
+          "transmog-shift-server", "transmog-finish"}
 
 
 def stage(version, game):

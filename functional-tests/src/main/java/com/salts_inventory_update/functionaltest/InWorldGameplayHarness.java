@@ -23364,6 +23364,14 @@ public final class InWorldGameplayHarness {
                 () -> capture("transmog-strip"), 8);
             add("transmog-strip-sync", () -> server(() -> TransmogFixture.removal(serverMenu(), player(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("transmog-strip-server", Boolean.TRUE.equals(task.join())), 4);
+            // A toolbar or stale client trying to force a generic destination must
+            // never bypass the table's payment. Wait for the reply before Shift-click.
+            add("transmog-target", () -> check("transmog-target-sent", DesktopContainerClient.quickMoveSlot(
+                    activeSession.sessionId(), 3, DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, DesktopPackets.PLAYER_MENU_SESSION)),
+                () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && TransmogFixture.removal(currentSession().menu(), mc.player, false), () -> {}, 7);
+            add("transmog-target-sync", () -> server(() -> TransmogFixture.removal(serverMenu(), player(), false)),
+                InWorldGameplayHarness::taskDone, () -> check("transmog-target-server", Boolean.TRUE.equals(task.join())), 4);
             add("transmog-shift", () -> {
                 var point = slotPoint(3);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);

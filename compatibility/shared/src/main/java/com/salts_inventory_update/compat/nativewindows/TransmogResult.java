@@ -15,6 +15,7 @@ final class TransmogResult extends Slot {
     private final Slot original;
 
     static void register(MenuType<?> type) {
+        TransmogOpening.bind(type);
         DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
             var menu = type.create(id, player.getInventory());
             if (data.length == 1 && data[0] == OUTPUT
