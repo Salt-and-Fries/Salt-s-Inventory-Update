@@ -8,6 +8,9 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    if (target.parent.name == '1.21.1' && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/create/src/art/java'))
+    }
     def xy = ['1.20.1': [forge: ['forge', 4788862]], '1.21.1': [neoforge: ['neo', 6872525]],
               '26.1.2': [neoforge: ['volumetrics', 8201469]]][target.parent.name]?.get(target.name)
     if (xy) target.afterEvaluate {
@@ -209,6 +212,14 @@ subprojects { target ->
     if (dimensional != null) target.afterEvaluate {
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/dimstorage/src/${part}/java"))
+        }
+        // From 26.1.2 the publisher validates live menus and derives private
+        // frequency owners from the sender. The previous wire formats differ.
+        if (target.parent.name in ['1.20.1', '1.21.1', '1.21.11']) {
+            def format = target.name == 'forge' ? 'forge' : 'profiles'
+            target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dimstorage/src/legacy/java'))
+            if (format == 'profiles') target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dimstorage/src/profiles/java'))
+            target.sourceSets.main.resources.srcDir(rootProject.file("compatibility/dimstorage/src/${format}/resources"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/dimstorage/src/test/java'))
         def mods = ['dimstorage-353882': dimensional[0], 'edivadlib-638508': dimensional[1]]

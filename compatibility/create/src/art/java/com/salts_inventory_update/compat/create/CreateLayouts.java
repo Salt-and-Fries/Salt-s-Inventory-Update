@@ -43,7 +43,7 @@ final class CreateLayouts {
         }
     }
     private static Plan panel(DesktopNativeView v,int sx,int sy,int w,int h){return new Plan(v,w,h).keep("native-panel",sx,sy,w,h,0,0);}
-    static DesktopNativeLayout build(CreateWindows.Kind kind,DesktopNativeView v,AbstractContainerMenu menu,CreateWindows.State state){
+    static DesktopNativeLayout build(CreatePresentation.Kind kind,DesktopNativeView v,AbstractContainerMenu menu,CreatePresentation.State state){
         var screen=CreateNativeAccess.screen(menu);
         return switch(kind){
             case TOOLBOX->nativeToolbox(v);
@@ -83,7 +83,7 @@ final class CreateLayouts {
         p.h=157;p.widget(185,147,155,133);
         return p.finish();
     }
-    static DesktopNativeLayout cannon(DesktopNativeView v,CreateWindows.State state){
+    static DesktopNativeLayout cannon(DesktopNativeView v,CreatePresentation.State state){
         state.settings=v.widgets().stream().anyMatch(w->w.visible()&&w.bounds().x()==33&&w.bounds().y()==111);
         // Fuel caps, printer, indicators, playback and inline settings stay together.
         var p=panel(v,0,SchematicannonChrome.BODY_TOP,213,141-SchematicannonChrome.BODY_TOP)
@@ -106,7 +106,7 @@ final class CreateLayouts {
         // Complete arrow and native overlapping result pair, without reslicing.
         return nativePanel(v,0,14,179,95,179,45,90,100).finish();
     }
-    static DesktopNativeLayout frogport(DesktopNativeView v,Object screen,CreateWindows.State state){
+    static DesktopNativeLayout frogport(DesktopNativeView v,Object screen,CreatePresentation.State state){
         var address=v.widgets().stream().filter(w->w.bounds().height()==10&&w.bounds().y()<0).findFirst().orElse(null);
         state.renaming=CreateNativeAccess.field(screen,"addressBox") instanceof net.minecraft.client.gui.components.EditBox box&&box.isFocused();
         int header=Boolean.FALSE.equals(CreateNativeAccess.field(screen,"frogMode"))?24:17;
@@ -117,7 +117,7 @@ final class CreateLayouts {
         }
         return p.finish();
     }
-    static DesktopNativeLayout categories(DesktopNativeView v,Object screen,CreateWindows.State state){
+    static DesktopNativeLayout categories(DesktopNativeView v,Object screen,CreatePresentation.State state){
         state.editing=CreateNativeAccess.field(screen,"editingItem")!=null;
         var p=state.editing?panel(v,0,13,200,71):panel(v,0,18,200,113);
         if(state.editing){
@@ -135,13 +135,13 @@ final class CreateLayouts {
         p.b.region(new DesktopNativeRegion("native-companion",box(-75,height-140,78,145),-60,height-140,false,List.of(),true)).scrollable(false);
         return p.finish();
     }
-    static DesktopNativeLayout attribute(DesktopNativeView v,Object screen,CreateWindows.State state){
+    static DesktopNativeLayout attribute(DesktopNativeView v,Object screen,CreatePresentation.State state){
         state.ruleCount=Math.max(0,CreateNativeAccess.list(screen,"selectedAttributes").size()-1);
         // The flat parchment fits before x=320; the remaining old capture
         // margin was transparent. Keep the full native frame at small GUI sizes.
         return nativePanel(v,0,14,241,71,241,0,79,110).finish();
     }
-    static DesktopNativeLayout schedule(DesktopNativeView v,Object screen,CreateWindows.State state){
+    static DesktopNativeLayout schedule(DesktopNativeView v,Object screen,CreatePresentation.State state){
         state.editing=CreateNativeAccess.field(screen,"editingDestination")!=null||CreateNativeAccess.field(screen,"editingCondition")!=null;
         if(!state.editing)return nativePanel(v,0,14,256,212,256,140,64,95).finish();
         // Native editor wings and rails. Its bottom seven pixels overlap the

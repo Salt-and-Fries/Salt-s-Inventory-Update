@@ -3,7 +3,6 @@ package com.salts_inventory_update.compat.create;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 /** Original Create title strips, with manager-owned controls in the same hit rectangles. */
 enum CreateNativeFrame {
@@ -31,15 +30,15 @@ enum CreateNativeFrame {
     static final DesktopWindowSurface SURFACE=new DesktopWindowSurface(DesktopSurfaceMode.SALT,
         new DesktopInsets(0,TITLE_HEIGHT,0,0),true,List.of(),DesktopViewportPolicy.CLAMP);
     static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(TITLE_HEIGHT,6,4,11,11,3,10,2,0);
-    final ResourceLocation texture;final int u,v,width,height,color,textY;final boolean shadow;
+    final CreatePlatform.Atlas texture;final int u,v,width,height,color,textY;final boolean shadow;
     CreateNativeFrame(String asset,int u,int v,int width,int color){
         this("create",asset,u,v,width,TITLE_HEIGHT,color,4,false);
     }
     CreateNativeFrame(String namespace,String asset,int u,int v,int width,int height,int color,int textY,boolean shadow){
-        texture=ResourceLocation.fromNamespaceAndPath(namespace,"textures/gui/"+asset+".png");
+        texture=new CreatePlatform.Atlas(namespace,"textures/gui/"+asset+".png");
         this.u=u;this.v=v;this.width=width;this.height=height;this.color=color;this.textY=textY;this.shadow=shadow;
     }
-    static CreateNativeFrame of(CreateWindows.Kind kind){return switch(kind){
+    static CreateNativeFrame of(CreatePresentation.Kind kind){return switch(kind){
         case TOOLBOX,MOUNTED_TOOLBOX->TOOLBOX;case SCHEMATIC_TABLE->TABLE;case BLUEPRINT->BLUEPRINT;
         case FILTER->FILTER;case ATTRIBUTE->ATTRIBUTE;case FROGPORT->PORT;case REQUESTER->REQUESTER;
         case CATEGORIES->CATEGORIES;case STOCK->STOCK;case GAUGE->GAUGE;case PACKAGE_FILTER->PACKAGE_FILTER;
@@ -47,10 +46,10 @@ enum CreateNativeFrame {
         case TIMED_FUZE,INERTIA_FUZE,IMPACT_FUZE->TIMED_FUZE;case PROXIMITY_FUZE->PROXIMITY_FUZE;
         case SCHEMATICANNON->null;
     };}
-    static CreateNativeFrame of(CreateWindows.Kind kind,CreateWindows.State state,net.minecraft.world.inventory.AbstractContainerMenu menu){
-        if(kind==CreateWindows.Kind.FROGPORT)return Boolean.FALSE.equals(CreateNativeAccess.field(CreateNativeAccess.screen(menu),"frogMode"))?POSTBOX:PORT;
-        if(kind==CreateWindows.Kind.SCHEDULE&&state!=null&&state.editing)return SCHEDULE_EDITOR;
-        if(kind==CreateWindows.Kind.AMMO&&Boolean.TRUE.equals(CreateNativeAccess.invoke(menu,"isCreativeContainer")))return CREATIVE_AMMO;
+    static CreateNativeFrame of(CreatePresentation.Kind kind,CreatePresentation.State state,net.minecraft.world.inventory.AbstractContainerMenu menu){
+        if(kind==CreatePresentation.Kind.FROGPORT)return Boolean.FALSE.equals(CreateNativeAccess.field(CreateNativeAccess.screen(menu),"frogMode"))?POSTBOX:PORT;
+        if(kind==CreatePresentation.Kind.SCHEDULE&&state!=null&&state.editing)return SCHEDULE_EDITOR;
+        if(kind==CreatePresentation.Kind.AMMO&&Boolean.TRUE.equals(CreateNativeAccess.invoke(menu,"isCreativeContainer")))return CREATIVE_AMMO;
         return of(kind);
     }
     DesktopWindowSurface surface(){return new DesktopWindowSurface(DesktopSurfaceMode.SALT,new DesktopInsets(0,height,0,0),true,List.of(),DesktopViewportPolicy.CLAMP);}
@@ -69,18 +68,16 @@ enum CreateNativeFrame {
     void paint(DesktopRenderContext<?,?> c,List<DesktopControlState> controls,Component title){
         int x=c.windowX(),y=c.windowY();
         // Includes the exact native bevel and transparent margin above the footer point.
-        c.texture(texture,x,y,u,v,width,height,width,height,256,256);
+        c.texture(texture.id(),x,y,u,v,width,height,width,height,256,256);
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP)
             .mapToInt(s->s.bounds().x()-3).min().orElse(x+width-14);
-        if((this==PORT||this==POSTBOX)&&c.state() instanceof CreateWindows.State state){
+        if((this==PORT||this==POSTBOX)&&c.state() instanceof CreatePresentation.State state){
             if(state.renaming&&CreateNativeAccess.field(CreateNativeAccess.screen((net.minecraft.world.inventory.AbstractContainerMenu)c.model()),"addressBox") instanceof net.minecraft.client.gui.components.EditBox box){
                 c.withClip(x+12,y+height-11,110,10,()->{
-                    var g=c.nativeGraphics();g.pose().pushPose();
-                    try{g.pose().translate(x+12-box.getX(),y+height-11-box.getY(),0);box.render(g,-10000,-10000,0);}
-                    finally{g.pose().popPose();}
+                    CreatePlatform.address(c, box, x+12, y+height-11);
                 });
             }else c.text(title(c,title.getString(),106),x+12,y+textY,0xFF000000|color,false);
-            c.texture(texture,x+124,y+height-14,230,3,13,13,13,13,256,256);
+            c.texture(texture.id(),x+124,y+height-14,230,3,13,13,13,13,256,256);
         }else{
             var metrics=metrics();
             c.text(title(c,title.getString(),Math.max(0,right-x-metrics.titleLeftPadding())),

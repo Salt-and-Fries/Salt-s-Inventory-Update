@@ -8,6 +8,14 @@ The tackle box has sixteen storage cells and five other slots. Slot 0 holds the 
 
 Compare the 1.21.1 `eq-tackle_box-hook` frames. The iron rod activates its sockets, the iron hook appears on the rod and the remaining silhouettes are visible. The interaction check requires the rod and hook to persist on both sides and the player's source slot and cursor to be empty.
 
+### Sorting and Shift-click
+
+The publisher used the 4 × 4 storage size for the first player index in three places. With five additional equipment positions, the last five storage cells were treated as player inventory. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870577697) and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51870571082) original runs at `7211637bc` confirmed that Shift-clicking the last cell moved a spare hook to the first storage cell.
+
+`TackleBoxTransferMixin` corrects the three boundaries together when the original menu has the verified equipment, grid and player arrangement. The publisher still manages placement and the physical rod inventory. Compatibility belongs on the authoritative server. Compare `eq-tackle_box-quick-move` in the 26.2 reference and [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871274601) at `7bbf34955`. The desktop kept the fitted hook on the rod and transferred exactly one spare to the hotbar. Before the transfer, sorting moved that spare to the first cell and the test restored it to the last.
+
+The [1.21.1 sort](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871270844) initially failed because the older loaders give several slot handlers the same placeholder container. Core rejected a sort containing what appeared to be duplicate physical slots. The loader bindings now identify the real handler for each slot. The test checks that all sixteen tackle cells are distinct from one another and from every attachment.
+
 ## Charging Gadgets
 
 The power column extends beyond both slots. Keep all 162 × 72 pixels of the machine face, hiding just the original caption. The desktop title uses the block's localized name, as the original client does. The block entity supplies a different title ending in “Tile” in English.

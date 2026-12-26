@@ -446,6 +446,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(equipment.frames(mc))
         if "eq-dimensional_tablet" in menus:
             frames.add("eq-dimensional_tablet")
+            required.add("eq-dimensional_tank-detached")
             required.update("eq-dimensional_tablet-" + suffix for suffix in (
                 "bind", "client-lock", "server-lock", "layout", "released", "stored"))
         frames.add("eq-tackle_box-sorted")

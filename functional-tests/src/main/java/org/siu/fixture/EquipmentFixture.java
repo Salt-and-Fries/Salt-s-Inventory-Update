@@ -58,4 +58,16 @@ public final class EquipmentFixture {
             throw new IllegalStateException("Cannot read dimensional device settings", failure);
         }
     }
+
+    public static boolean removeTank(AbstractContainerMenu menu, Player player) {
+        try {
+            var owner = (BlockEntity) menu.getClass().getField("owner").get(menu);
+            var level = player.level();
+            var pos = owner.getBlockPos();
+            if (level.getBlockEntity(pos) != owner || !menu.stillValid(player)) return false;
+            return level.removeBlock(pos, false) && level.getBlockEntity(pos) == null && !menu.stillValid(player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot remove the active dimensional tank", failure);
+        }
+    }
 }

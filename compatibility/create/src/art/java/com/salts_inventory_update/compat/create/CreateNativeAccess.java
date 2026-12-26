@@ -20,37 +20,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class CreateNativeAccess {
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final Map<Object,Integer> HEIGHTS=new WeakHashMap<>();
-    private static final Map<Object,String> STOCK_CLOSES=new WeakHashMap<>();
     private CreateNativeAccess() { }
     public static void register(AbstractContainerScreen<?> screen) { SCREENS.put(screen.getMenu(),new WeakReference<>(screen)); }
     static AbstractContainerScreen<?> screen(AbstractContainerMenu menu) { var ref=SCREENS.get(menu);return ref==null?null:ref.get(); }
     static void forget(AbstractContainerMenu menu) { var screen=screen(menu);SCREENS.remove(menu);if(screen!=null)HEIGHTS.remove(screen); }
-    static void closeStock(com.salts_inventory_update.api.client.desktop.DesktopWindowContext<AbstractContainerMenu,?> c){
-        var screen=screen(c.model());
-        if(!(field(screen,"addressBox") instanceof EditBox address)
-            ||!(field(screen,"hiddenCategories") instanceof Set<?> hidden)
-            ||!(field(c.model(),"contentHolder") instanceof net.minecraft.world.level.block.entity.BlockEntity owner))return;
-        var indices=new ArrayList<Integer>();for(Object value:hidden){
-            if(!(value instanceof Integer index))throw new IllegalStateException("Unsupported native category index");indices.add(index);
-        }
-        Collections.sort(indices);
-        var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        try{
-            buffer.writeBlockPos(owner.getBlockPos());buffer.writeUtf(address.getValue(),32767);buffer.writeVarInt(indices.size());
-            for(int index:indices)buffer.writeVarInt(index);
-            byte[] data=new byte[buffer.readableBytes()];buffer.readBytes(data);
-            String value=Base64.getEncoder().encodeToString(data);
-            if(value.length()>32767)throw new IllegalArgumentException("Native stock settings exceed text limit");
-            STOCK_CLOSES.put(screen,value);
-        }finally{buffer.release();}
-    }
-    public static void flushStockClose(Object screen){
-        String value=STOCK_CLOSES.get(screen);if(value==null)return;
-        var connection=net.minecraft.client.Minecraft.getInstance().getConnection();
-        if(connection!=null)connection.send(new net.minecraft.network.protocol.game.ServerboundRenameItemPacket(value));
-    }
-    public static boolean suppressStockClose(Object screen){return STOCK_CLOSES.containsKey(screen);}
-    public static void finishStockClose(Object screen){STOCK_CLOSES.remove(screen);}
     public static int compactHeight(Object screen,int original) { return Math.min(original,HEIGHTS.getOrDefault(screen,original)); }
     static void prepare(AbstractContainerMenu menu,net.minecraft.client.Minecraft mc) {
         var screen=screen(menu);
@@ -61,7 +34,7 @@ public final class CreateNativeAccess {
             // Upstream's refresh-from-empty path creates the selector but omits
             // its filename label. Rebuild the original screen so both native
             // widgets are registered together, exactly as on a normal reopen.
-            screen.resize(mc,mc.getWindow().getGuiScaledWidth(),mc.getWindow().getGuiScaledHeight());
+            CreatePlatform.resize(screen, mc);
         }
         if(screen!=null&&screen.getClass().getName().endsWith(".SchematicTableScreen")
             &&field(screen,"schematicsArea") instanceof AbstractWidget selector){

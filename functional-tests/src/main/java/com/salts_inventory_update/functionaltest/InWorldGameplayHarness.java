@@ -11525,6 +11525,9 @@ public final class InWorldGameplayHarness {
                     check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
                     capture(name + "-changed");
                 }, 8);
+        if (tank) add(name + "-remove", () -> server(() -> EquipmentFixture.removeTank(serverMenu(), player())),
+                () -> taskDone() && sessions().isEmpty(),
+                () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void witcheryOven() {
