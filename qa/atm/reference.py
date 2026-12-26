@@ -1612,6 +1612,10 @@ def verify(plan, expected, output):
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
         required.update(aenet.actions(plan["minecraft"]))
+        if "ae2-scan-world" in required:
+            frame = report["frames"]["ae2-scan-world"]
+            if frame["screen"] or frame["menu"] != "minecraft:inventory":
+                raise RuntimeError("Expected an unobstructed network analyser overlay")
     if plan["scenario"] == "steps":
         required.update(dict.fromkeys(refined.STEP_GRID, SCREEN_PACKAGES["refinedstorage"]))
         required.update(dict.fromkeys(refined.STEP_NAMES | refined.STEP_PATTERN,

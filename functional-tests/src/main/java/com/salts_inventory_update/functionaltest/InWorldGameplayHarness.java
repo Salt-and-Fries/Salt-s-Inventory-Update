@@ -7959,6 +7959,17 @@ public final class InWorldGameplayHarness {
                 player().inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().is(item(id)), () -> {}, 6);
+            if (id.equals(AeNetworkFixture.ANALYSER)) {
+                add("ae2-scan-aim", () -> AeNetworkFixture.aim(mc, origin), () -> mc.player.isCrouching(), () -> {}, 6);
+                add("ae2-scan-bind", () -> AeNetworkFixture.bind(mc, origin),
+                        () -> nativeScreen() == null && AeNetworkFixture.scanned(origin),
+                        () -> mc.options.keyShift.setDown(false), 15);
+                add("ae2-scan-world", () -> {}, () -> !mc.player.isCrouching() && AeNetworkFixture.scanned(origin), () -> {
+                    check("ae2-scan-linked", sessions().isEmpty() && nativeScreen() == null
+                            && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture("ae2-scan-world");
+                }, 5);
+            }
             add(name, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                     () -> AeNetworkFixture.nativeScreen(nativeScreen(), name), () -> {
                         check(name + "-native", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu);

@@ -4117,6 +4117,16 @@ final class NativeReference {
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
+        if (id.equals(AeNetworkFixture.ANALYSER)) {
+            steps.add(new Step("ae2-scan-aim", () -> AeNetworkFixture.aim(mc, origin),
+                    () -> mc.player.isCrouching(), 6, () -> {}));
+            steps.add(new Step("ae2-scan-bind", () -> AeNetworkFixture.bind(mc, origin),
+                    () -> Client.screen(mc) == null && AeNetworkFixture.scanned(origin),
+                    15, () -> mc.options.keyShift.setDown(false)));
+            steps.add(new Step("ae2-scan-world", () -> {}, () -> Client.screen(mc) == null
+                    && !mc.player.isCrouching() && AeNetworkFixture.scanned(origin),
+                    5, () -> worldFrame("ae2-scan-world")));
+        }
         if (id.equals(DynamicsFixture.PORTABLE)) {
             steps.add(new Step("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
                     () -> true, 6, () -> {}));

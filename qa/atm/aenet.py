@@ -52,6 +52,8 @@ def remote(version):
 def actions(version):
     frames = dict.fromkeys(STATES, "appeng.client.gui.implementations.WirelessAccessPointScreen")
     frames.update(dict.fromkeys(remote(version), ae2.WIRELESS[ae2.BASIC]))
+    if "ae2-analyser" in items(version):
+        frames["ae2-scan-world"] = ""
     if version in ANALYSER_VERSIONS:
         frames["ae2-color"] = DIAGNOSTICS + "sub.GuiColorConfig"
         frames["ae2-color-return"] = SCREENS[ANALYSER]
@@ -66,6 +68,8 @@ def checks(version):
                    "ae2-radio-source-held", "ae2-radio-protected"}
                 | {label + "-native" for label in items(version)}
                 | {label + "-closed" for label in items(version)})
+    if "ae2-analyser" in items(version):
+        required.add("ae2-scan-linked")
     if version in ANALYSER_VERSIONS:
         required.update({"ae2-stick-tooltip", "ae2-stick-authority", "ae2-stick-native", "ae2-stick-persisted"})
     if version == "1.21.1":

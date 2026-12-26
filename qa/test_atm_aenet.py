@@ -173,6 +173,8 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(files.get(961856), analyser)
                 self.assertNotIn("ae2wtlib", expected)
                 self.assertEqual("ae2netanalyser" in expected, bool(analyser))
+                self.assertEqual("ae2-scan-world" in aenet.actions(version), "ae2-analyser" in aenet.items(version))
+                self.assertEqual("ae2-scan-linked" in aenet.checks(version), "ae2-analyser" in aenet.items(version))
                 self.assertEqual("ae2-profiler" in aenet.items(version), version in {"1.21.1", "26.1.2"})
                 self.assertEqual("ae2-color" in aenet.actions(version), version in {"1.21.1", "26.1.2"})
                 self.assertTrue(all(len(item["sha512"]) == 128 for item in receipt["files"]))

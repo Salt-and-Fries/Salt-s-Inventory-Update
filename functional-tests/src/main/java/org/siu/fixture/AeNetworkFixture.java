@@ -97,6 +97,33 @@ public final class AeNetworkFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static void aim(net.minecraft.client.Minecraft client, BlockPos pos) {
+        HostedInput.aim(client, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        client.options.keyShift.setDown(true);
+    }
+
+    public static void bind(net.minecraft.client.Minecraft client, BlockPos pos) {
+        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, HostedInput.hit(client, pos));
+    }
+
+    public static boolean scanned(BlockPos access) {
+        try {
+            var owner = Class.forName("com.glodblock.github.ae2netanalyser.client.render.NetworkDataHandler");
+            var data = owner.getMethod("pullData").invoke(null);
+            if (data == null) return false;
+            var nodes = (Object[]) data.getClass().getField("nodes").get(data);
+            var links = (Object[]) data.getClass().getField("links").get(data);
+            if (nodes == null || links == null || links.length < 2) return false;
+            var positions = new java.util.HashSet<BlockPos>();
+            for (var node : nodes) {
+                positions.add((BlockPos) node.getClass().getMethod("pos").invoke(node));
+            }
+            return positions.contains(access) && positions.contains(access.south()) && positions.contains(access.south(2));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the analyser's network overlay", failure);
+        }
+    }
+
     public static boolean nativeScreen(Object screen, String name) {
         String expected = switch (name) {
             case "ae2-analyser", "ae2-color-return" -> "GuiAnalyser";
