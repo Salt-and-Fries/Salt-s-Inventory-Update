@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
-                             "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                             "1080592": "eternal_starlight", "nU0bVIaL": "patchouli", "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -314,6 +314,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("starlight-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "eternal_starlight"})
+                    self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
+                    self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
                 elif profile.startswith("patchouli-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "patchouli"})
                     config = json.loads((root / "game/config/patchouli.json5").read_bytes())

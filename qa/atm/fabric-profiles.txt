@@ -159,6 +159,7 @@ rsroutes-1.21.1-fabric
 rsroutes-26.1.2-fabric
 rstiers-1.21.1-fabric
 rstiers-26.1.2-fabric
+starlight-1.21.1-fabric
 stellarcraft-1.21.1-fabric
 stellarcraft-26.1.2-fabric
 stellaris-1.21.1-fabric

@@ -92,7 +92,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("stellaris", "stellarcraft"), ("1.21.1", "26.1.2")),
             (("disenchant",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
             (("flow", "tempad", "aefabric", "aenet", "powah", "miaddons"), ("1.20.1",)),
-            (("lantern", "oritech", "oriparts", "coven"), ("1.21.1",)),
+            (("lantern", "oritech", "oriparts", "coven", "starlight"), ("1.21.1",)),
             (("rftools",), fabric.MCJTY_API),
             (("aether",), fabric.aether.FABRIC),
             (("circuitry",), fabric.circuitry.FABRIC),

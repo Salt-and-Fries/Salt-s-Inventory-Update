@@ -401,6 +401,11 @@ def selection(mc, scenario):
     elif scenario == "collectors":
         from . import collectors
         files = collectors.libraries(mc, "fabric") + [collectors.PINS[mc]["fabric"]]
+    elif scenario == "starlight":
+        from . import starlight
+        files = [starlight.FABRIC]
+        # This port requires Fabric API >= 0.116.6, one patch above the shared runtime.
+        target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
     elif scenario == "patchouli":
         from . import patchouli
         files = [patchouli.PINS[mc]["fabric"]]

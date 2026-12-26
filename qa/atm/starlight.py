@@ -3,6 +3,12 @@
 from . import pack
 
 PROFILES = {"1.21.1": "atm10"}
+FABRIC = {
+    "project_id": "1080592", "version_id": "9932328", "curseforge": True,
+    "filename": "eternalstarlight-0.9.2-hotfix-1.21.1-fabric.jar", "size": 59590534,
+    "sha512": "3287238d0e60627abb4fc7820342b21cdbf089bfbe27cbce97303e5f09d540be"
+              "e99d1e3d45d515f5da985030cd0ddc02b1ee636fdf6f09e4ce3b042b6e23a208",
+}
 BLOCKS = {"starlight-" + label: "eternal_starlight:" + block for label, block in (
     ("crate", "golem_steel_crate"), ("catalyst", "crystalborn_catalyst"), ("alloy", "alloy_furnace"),
     ("waxed", "waxed_alloy_furnace"), ("oxidized", "oxidized_alloy_furnace"))}
