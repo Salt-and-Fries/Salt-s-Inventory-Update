@@ -57,12 +57,27 @@ public final class ClassicPipeWindows {
         }
     }
 
+    public interface RequestPages {
+        void siu$setHosted(boolean hosted);
+    }
+
     abstract static class Terminal extends Editor {
         private final SessionFragments stream = new SessionFragments();
 
         Terminal() { super("request"); }
 
-        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) { stream.clear(); }
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof RequestMenu menu) {
+                ((RequestPages) menu).siu$setHosted(true);
+                // The publisher computed the initial list in the menu constructor.
+                if (menu.getMaxPage() > 0) menu.updateSearch();
+            }
+        }
+
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            stream.clear();
+            if (context.model() instanceof RequestPages menu) menu.siu$setHosted(false);
+        }
 
         final void receive(DesktopWindowContext<AbstractContainerMenu, Void> context, byte[] fragment) {
             var player = context.minecraft().player;

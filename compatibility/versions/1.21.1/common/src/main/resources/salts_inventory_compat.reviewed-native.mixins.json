@@ -126,6 +126,7 @@
     "SilentBlueprintInput",
     "ForceCardMenuMixin",
     "ClassicPipeAmountMixin",
+    "ClassicPipePageMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",
     "AuraCacheMixin",

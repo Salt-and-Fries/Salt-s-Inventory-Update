@@ -71,6 +71,7 @@
     "SilentBlueprintInput",
     "SilentMachineTextMixin",
     "ClassicPipeAmountMixin",
+    "ClassicPipePageMixin",
     "KitchenScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",
