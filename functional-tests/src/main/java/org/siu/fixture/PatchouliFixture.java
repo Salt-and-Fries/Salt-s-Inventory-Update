@@ -1,0 +1,71 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/** A publisher-provided book and its recipe lookup with the packs' unmodified Patchouli settings. */
+public final class PatchouliFixture {
+    public static final String GUIDE = "patchouli:guide_book";
+    public static final String LASER = "laserio:laseriobook";
+    public static final String NODE = "laserio:laser_node";
+    public static final String BUTTON = "vazkii.patchouli.client.gui.GuiButtonInventoryBook";
+    public static final String LANDING = "vazkii.patchouli.client.book.gui.GuiBookLanding";
+    public static final String ENTRY = "vazkii.patchouli.client.book.gui.GuiBookEntry";
+
+    private PatchouliFixture() {}
+
+    static ItemStack stack(String version, String namespace, String path) {
+        try {
+            var key = Class.forName(version.startsWith("26.") ? "net.minecraft.resources.Identifier"
+                    : "net.minecraft.resources.ResourceLocation");
+            var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance(namespace, path)
+                    : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, namespace, path);
+            var api = Class.forName("vazkii.patchouli.api.PatchouliAPI");
+            return (ItemStack) Class.forName(api.getName() + "$IPatchouliAPI").getMethod("getBookStack", key)
+                    .invoke(api.getMethod("get").invoke(null), id);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot prepare " + namespace + ":" + path, error);
+        }
+    }
+
+    public static void seed(ServerPlayer player, String version, Item node) {
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack(version, "laserio", "laseriobook"));
+        player.getInventory().setItem(9, new ItemStack(node));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean ready(Player player, Item guide, Item node) {
+        var sample = player.getInventory().getItem(9);
+        return player.getMainHandItem().is(guide) && player.getMainHandItem().getCount() == 1
+                && sample.is(node) && sample.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty()
+                && player.containerMenu == player.inventoryMenu;
+    }
+
+    public static boolean opened(Object page, boolean lookup) {
+        if (page == null || !page.getClass().getName().equals(lookup ? ENTRY : LANDING)) return false;
+        try {
+            var book = page.getClass().getField("book").get(page);
+            if (!LASER.equals(book.getClass().getField("id").get(book).toString())) return false;
+            if (!lookup) return true;
+            var field = page.getClass().getDeclaredField("entry");
+            field.setAccessible(true);
+            var entry = field.get(page);
+            return NODE.equals(entry.getClass().getMethod("getId").invoke(entry).toString());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the current Patchouli entry", failure);
+        }
+    }
+
+    public static void control(boolean down) {
+        try {
+            HostedInput.hold(InputConstants.KEY_LCONTROL, down);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot change hosted Control state", failure);
+        }
+    }
+}

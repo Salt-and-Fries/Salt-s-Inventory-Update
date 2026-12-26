@@ -12,6 +12,19 @@ FRAMES = {"patchouli-inventory", "patchouli-hover", "patchouli-book", "patchouli
 CHECKS = {"patchouli-button", "patchouli-deny-cursor", "patchouli-return", "patchouli-lookup",
           "patchouli-key-release", "patchouli-item-conservation"}
 
+PACK_SCREENS = {
+    "laser-guide-book": ("vazkii.patchouli.client.book.gui.GuiBookLanding", "laserio:laseriobook", "", 0),
+    "laser-guide-tooltip": ("net.minecraft.client.gui.screens.inventory.InventoryScreen", "", "minecraft:inventory", 46),
+    "laser-guide-entry": ("vazkii.patchouli.client.book.gui.GuiBookEntry", "laserio:laser_node", "", 0),
+}
+PACK_CHECKS = {"laser-guide-default", "laser-guide-entry-id", "laser-guide-return", "laser-guide-server"}
+
+
+def check_pack(version, mods):
+    if (mods.get("patchouli") != PACKS[version][1]
+            or mods.get("laserio") != {"1.21.1": "1.9.11", "26.1.2": "1.10.2"}[version]):
+        raise RuntimeError("Unexpected Patchouli or LaserIO release")
+
 
 def stage(version, game):
     if version == "1.20.1":

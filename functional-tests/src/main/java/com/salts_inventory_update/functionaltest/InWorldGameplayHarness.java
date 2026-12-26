@@ -56,6 +56,7 @@ import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
+import org.siu.fixture.PatchouliFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.DraconicFixture;
@@ -11992,6 +11993,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
         SmartFilterProbe.run();
         if (SCENARIO.equals("atm11")) addArtifice();
+        new PatchouliProbe().pack();
     }
 
     private static void equipmentBrowser(boolean paired) {
@@ -26068,7 +26070,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class PatchouliProbe {
-        private static final Class<?> BUTTON = ClassFor("vazkii.patchouli.client.gui.GuiButtonInventoryBook");
+        private static final Class<?> BUTTON = ClassFor(PatchouliFixture.BUTTON);
         private static final Class<?> GUIDE = ClassFor("vazkii.patchouli.client.book.gui.GuiBook");
         private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.PatchouliButton");
         private Object retained;
@@ -26082,13 +26084,42 @@ public final class InWorldGameplayHarness {
 
         private static int center(String axis) { return (int) call(widget(), "get" + axis) + 10; }
         private static boolean ready() { return BUTTON.isInstance(widget()); }
+
+        void pack() {
+            var node = (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.NODE);
+            var guide = (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.GUIDE);
+            add("laser-guide-seed", () -> server(() -> {
+                PatchouliFixture.seed(player(), VersionInfo.MINECRAFT_VERSION, node);
+                return null;
+            }), () -> taskDone() && PatchouliFixture.ready(mc.player, guide, node), () -> {}, 8);
+            add("laser-guide-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> PatchouliFixture.opened(nativeScreen(), false), () -> capture("laser-guide-book"), 12);
+            add("laser-guide-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 8);
+            add("laser-guide-target", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {
+                retained = windowKind("INVENTORY");
+                check("laser-guide-default", widget() == null && PatchouliFixture.ready(mc.player, guide, node));
+                var point = slotPoint(0, 9, retained);
+                hudPointerAt(point[0], point[1]);
+            }, 10);
+            add("laser-guide-hover", () -> {}, () -> true, () -> capture("laser-guide-tooltip"), 10);
+            add("laser-guide-control", () -> PatchouliFixture.control(true), () -> GUIDE.isInstance(nativeScreen()), () -> {
+                PatchouliFixture.control(false);
+                check("laser-guide-entry-id", PatchouliFixture.opened(nativeScreen(), true));
+                capture("laser-guide-entry");
+            }, 15);
+            returnToInventory("laser-guide", false);
+            add("laser-guide-authority", () -> server(() -> PatchouliFixture.ready(player(), guide, node)),
+                    InWorldGameplayHarness::taskDone, () -> check("laser-guide-server", Boolean.TRUE.equals(task.join())), 6);
+            add("laser-guide-end", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
         private static void point() { hudPointerAt(center("X"), center("Y")); }
 
-        private void returnToInventory(String name) {
+        private void returnToInventory(String name, boolean buttonExpected) {
             add(name + "-exit", () -> call(nativeScreen(), "onClose"), () -> !GUIDE.isInstance(nativeScreen()), () -> {}, 8);
             add(name + "-reopen", () -> {
                 if (nativeScreen() == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> nativeScreen() == screen() && ready(), () ->
+            }, () -> screen() != null && nativeScreen() == screen() && ready() == buttonExpected, () ->
                 check(name + "-return", windowKind("INVENTORY") == retained && carried() == 0), 8);
         }
 
@@ -26118,7 +26149,7 @@ public final class InWorldGameplayHarness {
             add("patchouli-restore", () -> {}, () -> carried() == 0, () -> {}, 5);
             add("patchouli-open", () -> mouse("mouseClicked", center("X"), center("Y"), left(), 0, 0),
                 () -> GUIDE.isInstance(nativeScreen()), () -> capture("patchouli-book"), 10);
-            returnToInventory("patchouli");
+            returnToInventory("patchouli", true);
             add("patchouli-hover-slot", () -> {
                 var point = slotPoint(0, 9, retained);
                 hudPointerAt(point[0], point[1]);
@@ -26130,7 +26161,7 @@ public final class InWorldGameplayHarness {
             }, 15);
             add("patchouli-release", () -> setNativeViewShift(false), () -> true, () ->
                 check("patchouli-key-release", !syntheticShiftHeld()), 3);
-            returnToInventory("patchouli-entry");
+            returnToInventory("patchouli-entry", true);
             add("patchouli-authority", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
                     && player().getInventory().getItem(9).is(Items.CRAFTING_TABLE)
                     && player().getInventory().getItem(9).getCount() == 1 && !player().getInventory().getItem(0).isEmpty()),

@@ -768,6 +768,12 @@ def verify(plan, expected, output):
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
         required.update(dict.fromkeys(fixture.FRAMES, item_screens[fixture.ITEM]))
     if plan["scenario"] in ("atm10", "atm11"):
+        client.patchouli.check_pack(plan["minecraft"], mods)
+        for label, (screen, source, menu, slots) in client.patchouli.PACK_SCREENS.items():
+            frame = report["frames"][label]
+            required[label] = screen
+            if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
+                raise RuntimeError(f"Unexpected LaserIO book state for {label}: {frame}")
         client.magnets.check_pack(mods)
         required.update(dict.fromkeys(client.magnets.PACK_FRAMES, SCREEN_PACKAGES["simplemagnets"]))
     if plan["scenario"] in ("magnets", "coils", "corelib"):

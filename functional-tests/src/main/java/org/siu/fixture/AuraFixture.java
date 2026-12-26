@@ -76,17 +76,7 @@ public final class AuraFixture {
     }
 
     public static void book(ServerPlayer player, String version) {
-        try {
-            var key = Class.forName("net.minecraft.resources.ResourceLocation");
-            var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance("naturesaura", "book")
-                    : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, "naturesaura", "book");
-            var api = Class.forName("vazkii.patchouli.api.PatchouliAPI");
-            var stack = Class.forName(api.getName() + "$IPatchouliAPI").getMethod("getBookStack", key)
-                    .invoke(api.getMethod("get").invoke(null), id);
-            player.setItemInHand(InteractionHand.MAIN_HAND, (ItemStack) stack);
-            player.inventoryMenu.broadcastFullState();
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot prepare the Book of Natural Aura", error);
-        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, PatchouliFixture.stack(version, "naturesaura", "book"));
+        player.inventoryMenu.broadcastFullState();
     }
 }

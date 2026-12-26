@@ -163,10 +163,14 @@ public final class HostedInput {
 
     /** Hold or release an existing binding across a hosted capture. */
     static void hold(KeyMapping mapping, boolean down) throws ReflectiveOperationException {
-        requireHostedDisplay();
         var key = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        hold(key.getValue(), down);
+    }
+
+    static void hold(int key, boolean down) throws ReflectiveOperationException {
+        requireHostedDisplay();
         var glfw = Class.forName("org.lwjgl.glfw.GLFW");
-        try (var control = Modifier.open(glfw, key.getValue())) {
+        try (var control = Modifier.open(glfw, key)) {
             control.set(down);
             glfw.getMethod("glfwPollEvents").invoke(null);
         }

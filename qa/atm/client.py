@@ -1833,6 +1833,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             raise RuntimeError("Unexpected FTB Filter System release")
         frames.update(fts.FRAMES)
         required.update(fts.CHECKS)
+        patchouli.check_pack(mc, loaded)
+        frames.update(patchouli.PACK_SCREENS)
+        required.update(patchouli.PACK_CHECKS)
         magnets.check_pack(loaded)
         frames.update(magnets.PACK_FRAMES)
         required.update(magnets.PACK_CHECKS | {"magnet-advanced-scale-2-visible", "magnet-advanced-scale-3-visible",

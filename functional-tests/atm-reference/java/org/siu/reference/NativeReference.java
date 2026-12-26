@@ -67,6 +67,7 @@ import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
+import org.siu.fixture.PatchouliFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.DraconicFixture;
@@ -541,6 +542,7 @@ final class NativeReference {
             close("gems-flavor", false);
         }
         if (plan.scenario.equals("atm10")) amendments();
+        if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -742,7 +744,7 @@ final class NativeReference {
     private net.minecraft.client.gui.components.Button patchouliButton() {
         for (var child : containerScreen().children())
             if (child instanceof net.minecraft.client.gui.components.Button button
-                && child.getClass().getName().equals("vazkii.patchouli.client.gui.GuiButtonInventoryBook")) return button;
+                && child.getClass().getName().equals(PatchouliFixture.BUTTON)) return button;
         throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
     }
 
@@ -963,6 +965,35 @@ final class NativeReference {
             org.siu.fixture.TooltipFixture.mode(mc, "reset");
             server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
         }, () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void laserGuide() {
+        var node = Client.item(PatchouliFixture.NODE);
+        var guide = Client.item(PatchouliFixture.GUIDE);
+        steps.add(new Step("laser-guide-seed", () -> server(p -> PatchouliFixture.seed(p, plan.minecraft, node)),
+                () -> PatchouliFixture.ready(mc.player, guide, node), 8, () -> {}));
+        steps.add(new Step("laser-guide-book", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> PatchouliFixture.opened(Client.screen(mc), false), 12,
+                () -> captureStandalone("laser-guide-book", PatchouliFixture.LASER)));
+        steps.add(new Step("laser-guide-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null,
+                8, () -> {}));
+        steps.add(new Step("laser-guide-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {
+            require(containerScreen().children().stream().noneMatch(c -> c.getClass().getName().equals(PatchouliFixture.BUTTON)),
+                    "Unexpected inventory guide under default settings");
+            var slot = playerSource(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }));
+        steps.add(new Step("laser-guide-hover", () -> {}, () -> true, 10, () -> capture("laser-guide-tooltip", "")));
+        steps.add(new Step("laser-guide-control", () -> PatchouliFixture.control(true),
+                () -> !(Client.screen(mc) instanceof InventoryScreen), 15, () -> {
+            PatchouliFixture.control(false);
+            require(PatchouliFixture.opened(Client.screen(mc), true), "Unexpected Laser Node entry");
+            captureStandalone("laser-guide-entry", PatchouliFixture.NODE);
+        }));
+        steps.add(new Step("laser-guide-exit", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && PatchouliFixture.ready(mc.player, guide, node),
+                8, () -> server(p -> require(PatchouliFixture.ready(p, guide, node), "Laser guide changed inventory"))));
     }
 
     private void patchouli() {
