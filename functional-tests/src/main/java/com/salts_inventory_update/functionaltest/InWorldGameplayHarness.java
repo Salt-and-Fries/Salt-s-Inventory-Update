@@ -13909,6 +13909,7 @@ public final class InWorldGameplayHarness {
         add(name + "-installed", () -> clickProjected(new DesktopWindowBounds(80, 40, 1, 1), -1),
                 () -> carried() == 0 && GadgetFixture.upgraded(currentSession().menu(), true),
                 () -> capture(name + "-installed"), 8);
+        gadgetResize(name, () -> GadgetFixture.upgraded(currentSession().menu(), true));
         var icon = new DesktopWindowBounds(12, 18, 1, 1);
         add(name + "-hover", () -> {
             var point = projectedPoint(icon, -1);
@@ -13926,6 +13927,17 @@ public final class InWorldGameplayHarness {
                                                  java.util.function.Supplier<Object> owner) {
         var second = new DesktopContainerSession[1];
         var label = GadgetFixture.TEMPLATE;
+        var emptyRevision = new Object[1];
+        // Remove and replace a populated template. An empty manager should reset
+        // its viewport once, then leave the publisher's shared mesh revision alone.
+        add(label + "-lift-design", () -> clickSlot(1, left()),
+                () -> carried() == 1 && !currentSession().menu().getSlot(1).hasItem(),
+                () -> emptyRevision[0] = field(owner.get(), "copyPasteUUIDCache"), 8);
+        add(label + "-idle", () -> {}, () -> carried() == 1 && !currentSession().menu().getSlot(1).hasItem(),
+                () -> check(label + "-stable", emptyRevision[0] != null
+                        && emptyRevision[0].equals(field(owner.get(), "copyPasteUUIDCache"))), 8);
+        add(label + "-replace-design", () -> clickSlot(1, left()),
+                () -> carried() == 0 && TemplateTransfer.preview(currentSession().menu()), () -> {}, 8);
         add(label + "-neighbor", () -> server(() -> {
             var level = serverLevel();
             var pos = position.get().south();
@@ -13933,8 +13945,10 @@ public final class InWorldGameplayHarness {
             level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             level.setBlock(pos, block.defaultBlockState(), 3);
             block.setPlacedBy(level, pos, level.getBlockState(pos), player(), new ItemStack(block));
+            GadgetFixture.neighbor(level, player());
             return null;
-        }), () -> taskDone() && mc.level.getBlockState(position.get().south()).is(
+        }), () -> taskDone() && mc.player.getInventory().getItem(13).getCount() == 1
+                && mc.level.getBlockState(position.get().south()).is(
                 mc.level.getBlockState(position.get()).getBlock()), () -> {}, 6);
         add(label + "-open-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                 HostedInput.hit(mc, position.get().south())), () -> sessions().size() == 2, () -> {
@@ -13955,11 +13969,38 @@ public final class InWorldGameplayHarness {
             check(label + "-isolated", "".equals(call(field(blank, "nameField"), "getValue")));
             capture(label + "-both");
         }, 10);
+        add(label + "-pick-other", () -> pickPlayer(13), () -> carried() == 1, () -> {}, 6);
+        add(label + "-other", () -> {
+            int id = second[0].sessionId();
+            var slot = slotPoint(id, 1, windowSession(id));
+            clickAt(slot[0], slot[1]);
+        }, () -> carried() == 0 && TemplateTransfer.neighborPreview(second[0].menu())
+                && TemplateTransfer.preview(currentSession().menu())
+                && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")), () -> capture(label + "-designs"), 9);
+        add(label + "-paired", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel(),
+                serverMenu(second[0].sessionId()))), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-designs-server", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-close-second", () -> clickWindowControl(windowSession(second[0].sessionId()), "CLOSE"),
                 () -> sessions().size() == 1 && windowSession(second[0].sessionId()) == null && carried() == 0
                         && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")), () -> {}, 7);
+        gadgetResize(label, () -> TemplateTransfer.preview(currentSession().menu())
+                && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")));
         add(label + "-unchanged", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-intact", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void gadgetResize(String name, BooleanSupplier retained) {
+        for (int scale : new int[]{3, 2}) {
+            String label = name + "-scale-" + scale;
+            add(label, () -> {
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+                activeWindow = windowSession(activeSession.sessionId());
+                check(label + "-retained", retained.getAsBoolean() && carried() == 0);
+                capture(label);
+            }, 8);
+        }
     }
 
     private static void addQuarryControls(String name) {

@@ -5,21 +5,26 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import java.util.UUID;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "com.direwolf20.buildinggadgets2.client.screen.TemplateManagerGUI", remap = false)
 abstract class GadgetNameFieldMixin {
     @Shadow public static UUID gadgetUUID;
     @Shadow public static UUID templateUUID;
+    @Shadow private int renderSlot;
     @Unique private static final UUID siu$emptySlot = new UUID(0, 0);
     @Unique private UUID siu$seenGadget;
     @Unique private UUID siu$seenTemplate;
+    @Unique private boolean siu$emptyPanel;
 
     // The publisher compares both slots with the last rendered manager. With two
     // managers open, that comparison otherwise erases unsaved edits every frame.
@@ -37,9 +42,24 @@ abstract class GadgetNameFieldMixin {
             update.call();
             siu$seenGadget = gadgetUUID;
             siu$seenTemplate = templateUUID;
+            siu$emptyPanel = siu$slotEmpty();
         } finally {
             gadgetUUID = previousGadget;
             templateUUID = previousTemplate;
+        }
+    }
+
+    @Unique private boolean siu$slotEmpty() {
+        return !((AbstractContainerScreen<?>) (Object) this).getMenu().getSlot(renderSlot).hasItem();
+    }
+
+    // Let an empty transition reset the camera and materials once. Repeating it
+    // randomizes the shared mesh revision, forcing the other editor to rebuild
+    // all vertex buffers every frame. Populated editors still use the real cache.
+    @Inject(method = "updatePanelIfNeeded", at = @At("HEAD"), cancellable = true)
+    private void siu$keepEmptyPanel(CallbackInfoReturnable<Boolean> result) {
+        if (siu$emptyPanel && siu$slotEmpty() && DesktopNativeRenderTarget.current().isPresent()) {
+            result.setReturnValue(false);
         }
     }
 

@@ -720,8 +720,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for name, actions in gadgets.ACTIONS.items():
             frames.update(name + "-" + action for action in actions)
             required.add(name + "-menu-type")
-        frames.update(("gadget-template-renamed", "gadget-template-both"))
-        required.update("gadget-template-" + suffix for suffix in ("clipboard-server", "independent", "isolated", "intact"))
+            for scale in (3, 2):
+                frames.add(f"{name}-scale-{scale}")
+                required.add(f"{name}-scale-{scale}-retained")
+        frames.update(("gadget-template-renamed", "gadget-template-both", "gadget-template-designs"))
+        required.update("gadget-template-" + suffix for suffix in
+                        ("clipboard-server", "stable", "independent", "isolated", "designs-server", "intact"))
         required.update(("gadget-table-server", "gadget-template-renamed-server", "gadget-template-server"))
     elif scenario == "quarry":
         menus = set(quarry.blocks(mc, loader)) | set(quarry.items(mc, loader))

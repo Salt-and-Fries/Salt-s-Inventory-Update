@@ -35,7 +35,8 @@ public final class GadgetFixture {
         if (name.equals(TEMPLATE)) {
             var secondTemplate = new ItemStack(supply.getItem());
             var secondGadget = new ItemStack(tool.getItem());
-            sample((net.minecraft.server.level.ServerLevel) level, tool, supply, secondTemplate, secondGadget);
+            sample((net.minecraft.server.level.ServerLevel) level, tool, Blocks.STONE, Blocks.OAK_PLANKS,
+                    supply, secondTemplate, secondGadget);
             player.getInventory().setItem(11, secondTemplate);
             player.getInventory().setItem(12, secondGadget);
         }
@@ -46,7 +47,15 @@ public final class GadgetFixture {
 
     private static final String BUILDING = "com.direwolf20.buildinggadgets2.";
 
-    private static void sample(net.minecraft.server.level.ServerLevel level, ItemStack gadget, ItemStack... blanks) {
+    public static void neighbor(net.minecraft.server.level.ServerLevel level, ServerPlayer player) {
+        var template = new ItemStack(player.getInventory().getItem(10).getItem());
+        sample(level, template, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK);
+        player.getInventory().setItem(13, template);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    private static void sample(net.minecraft.server.level.ServerLevel level, ItemStack gadget,
+                               Block bottom, Block top, ItemStack... blanks) {
         try {
             var nbt = Class.forName(BUILDING + "util.GadgetNBT");
             var uuid = nbt.getMethod("setUUID", ItemStack.class);
@@ -56,8 +65,8 @@ public final class GadgetFixture {
             var state = Class.forName(BUILDING + "util.datatypes.StatePos").getConstructor(
                     net.minecraft.world.level.block.state.BlockState.class, BlockPos.class);
             var shape = new java.util.ArrayList<>();
-            shape.add(state.newInstance(Blocks.STONE.defaultBlockState(), BlockPos.ZERO));
-            shape.add(state.newInstance(Blocks.OAK_PLANKS.defaultBlockState(), BlockPos.ZERO.above()));
+            shape.add(state.newInstance(bottom.defaultBlockState(), BlockPos.ZERO));
+            shape.add(state.newInstance(top.defaultBlockState(), BlockPos.ZERO.above()));
             var data = Class.forName(BUILDING + "common.worlddata.BG2Data");
             var world = data.getMethod("get", net.minecraft.server.level.ServerLevel.class)
                     .invoke(null, level.getServer().overworld());

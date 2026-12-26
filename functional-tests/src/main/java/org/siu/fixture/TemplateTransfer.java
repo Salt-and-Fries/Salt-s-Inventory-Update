@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /** Both clients move the same saved two-block design through the manager's real clipboard controls. */
@@ -127,30 +128,43 @@ public abstract class TemplateTransfer {
         return (UUID) Class.forName(ROOT + "util.GadgetNBT").getMethod("getUUID", ItemStack.class).invoke(null, stack);
     }
 
-    private static boolean preview(AbstractContainerMenu menu) {
+    public static boolean preview(AbstractContainerMenu menu) {
+        return preview(menu, Blocks.STONE, Blocks.OAK_PLANKS);
+    }
+
+    public static boolean neighborPreview(AbstractContainerMenu menu) {
+        return preview(menu, Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK);
+    }
+
+    private static boolean preview(AbstractContainerMenu menu, Block bottom, Block top) {
         var stack = menu.getSlot(1).getItem();
         if (!hasCopy(stack)) return false;
         try {
             return shape((List<?>) Class.forName(ROOT + "common.worlddata.BG2DataClient")
-                    .getMethod("getLookupFromUUID", UUID.class).invoke(null, identity(stack)));
+                    .getMethod("getLookupFromUUID", UUID.class).invoke(null, identity(stack)), bottom, top);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect client template data", failure);
         }
     }
 
-    private static boolean shape(List<?> shape) throws ReflectiveOperationException {
+    private static boolean shape(List<?> shape, Block bottom, Block top) throws ReflectiveOperationException {
         if (shape == null || shape.size() != 2) return false;
         var state = shape.get(0).getClass().getField("state");
         var position = shape.get(0).getClass().getField("pos");
-        boolean stone = false, oak = false;
+        boolean base = false, above = false;
         for (var entry : shape) {
-            stone |= state.get(entry) == Blocks.STONE.defaultBlockState() && BlockPos.ZERO.equals(position.get(entry));
-            oak |= state.get(entry) == Blocks.OAK_PLANKS.defaultBlockState() && BlockPos.ZERO.above().equals(position.get(entry));
+            base |= state.get(entry) == bottom.defaultBlockState() && BlockPos.ZERO.equals(position.get(entry));
+            above |= state.get(entry) == top.defaultBlockState() && BlockPos.ZERO.above().equals(position.get(entry));
         }
-        return stone && oak;
+        return base && above;
     }
 
     public static boolean conserved(AbstractContainerMenu menu, ServerPlayer player, ServerLevel level) {
+        return conserved(menu, player, level, null);
+    }
+
+    public static boolean conserved(AbstractContainerMenu menu, ServerPlayer player, ServerLevel level,
+                                    AbstractContainerMenu neighbor) {
         var inventory = player.getInventory();
         if (!menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
                 || !inventory.getItem(11).isEmpty() || !inventory.getItem(12).isEmpty()) return false;
@@ -166,8 +180,17 @@ public abstract class TemplateTransfer {
                 for (var stack : List.of(original, imported)) {
                     if (stack.getCount() != 1 || !hasCopy(stack)) return false;
                     var id = identity(stack);
-                    if (!ids.add(id) || !shape((List<?>) blocks.invoke(data, id, false))) return false;
+                    if (!ids.add(id) || !shape((List<?>) blocks.invoke(data, id, false), Blocks.STONE, Blocks.OAK_PLANKS))
+                        return false;
                 }
+            }
+            if (neighbor != null) {
+                var template = neighbor.getSlot(1).getItem();
+                if (neighbor.getSlot(0).hasItem() || !neighbor.getCarried().isEmpty() || !inventory.getItem(13).isEmpty()
+                        || template.getCount() != 1 || !template.is(menu.getSlot(1).getItem().getItem()) || !hasCopy(template))
+                    return false;
+                var id = identity(template);
+                return ids.add(id) && shape((List<?>) blocks.invoke(data, id, false), Blocks.GOLD_BLOCK, Blocks.DIAMOND_BLOCK);
             }
             return true;
         } catch (ReflectiveOperationException failure) {
