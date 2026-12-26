@@ -1219,6 +1219,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "craftingtweaks" in expected:
                 frames.update(stations.TWEAK_FRAMES)
                 required.update(name + "-server" for name in stations.TWEAK_FRAMES)
+        if scenario == "modonomicon" and loader == "forge":
+            frames.update(modonomicon.MATERIAL_FRAMES)
+            required.update(modonomicon.MATERIAL_CHECKS)
         if scenario in ("occultism", "satchels", "sticks", "modonomicon"):
             captures, checks = fixture.coverage(mc)
             frames.update(captures)

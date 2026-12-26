@@ -9,18 +9,24 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(PINS)
 ROOT = "com.klikli_dev.modonomicon.client.gui.book."
 FRAMES = {"book-overview", "book-entry"}
+MATERIAL_FRAMES = {"sulfur-tooltip", "sulfur-jei"}
+MATERIAL_CHECKS = {"sulfur-material", "sulfur-recipe", "sulfur-server"}
 CHECKS = {"book-native", "book-reader", "book-back", "book-escape", "book-conservation"}
 
 
-def screens(version):
+def screens(version, fabric=False):
     legacy = version == "1.20.1"
+    entry = ROOT + ("BookContentScreen" if legacy else "entry.BookEntryDoublePageScreen")
+    if fabric and not legacy:
+        name = "MultiLayerScreen" if version in ("26.2", "26.3") else "FabricMultiLayerScreen"
+        entry = "com.klikli_dev.modonomicon.gui." + name
     return {"book-overview": ROOT + ("BookOverviewScreen" if legacy else "node.BookParentNodeScreen"),
-            "book-entry": ROOT + ("BookContentScreen" if legacy else "entry.BookEntryDoublePageScreen")}
+            "book-entry": entry}
 
 
 def coverage(version):
     if version in ("26.1.2", "26.3"):
-        return {"book-tooltip", "book-linked"}, {"book-associated", "book-release"}
+        return {"book-tooltip", "book-linked"}, {"book-hold-key", "book-associated", "book-release"}
     return set(), set()
 
 
@@ -37,9 +43,9 @@ def stage(version, game):
               "size": pin["size"], "sha512": pin["sha512"]} for pin in pins]
     if version == "1.20.1":
         legacy = json.loads(Path(__file__).with_name("occultism.json").read_bytes())[version]
-        gecko, = [pin for pin in legacy["files"] if pin["project"] == 388172]
-        files.append(gecko)
-        expected.update(theurgy="1.31.0", geckolib=legacy["mods"]["geckolib"])
+        files.extend(pin for pin in legacy["files"] if pin["project"] in (388172, 238222, 1689768))
+        expected.update({name: legacy["mods"][name] for name in ("geckolib", "jei", "mezz_config")})
+        expected["theurgy"] = "1.31.0"
     for pin in files:
         pack.download(pin, game)
     return runtime[version], expected, {"source": "curseforge", "files": files}

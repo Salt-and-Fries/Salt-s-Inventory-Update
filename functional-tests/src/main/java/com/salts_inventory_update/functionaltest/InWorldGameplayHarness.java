@@ -55,6 +55,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
@@ -15833,17 +15834,25 @@ public final class InWorldGameplayHarness {
             var tracker = ClassFor("com.klikli_dev.modonomicon.client.gui.book.associated.AssociatedHoverTracker");
             add("book-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 8);
-            add("book-hover", () -> {
+            Runnable hover = () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 hudPointerAt(point[0], point[1]);
-            }, () -> field(tracker, "hoveredStack") instanceof ItemStack stack && stack.is(Items.CRAFTING_TABLE),
+            };
+            add("book-hover", hover, () -> field(tracker, "hoveredStack") instanceof ItemStack stack && stack.is(Items.CRAFTING_TABLE),
                 () -> capture("book-tooltip"), 10);
             add("book-hold", () -> {
                 var keys = ClassFor("com.klikli_dev.modonomicon.client.ModonomiconKeys");
                 simulatedHeldKey = ((net.minecraft.client.KeyMapping) field(keys, "OPEN_ASSOCIATED_ENTRY")).getDefaultKey().getValue();
-            }, () -> book.reader(mc, nativeScreen()), () -> {
+                check("book-hold-key", (boolean) call(keys, "isOpenAssociatedEntryDown"));
+            }, () -> {
+                // The tracker expires after 250 ms without a tooltip. Keep the pointer
+                // over this physical cell for the full configured hold interval.
+                if (nativeScreen() == screen() && windowKind("INVENTORY") != null) hover.run();
+                return book.reader(mc, nativeScreen());
+            }, () -> {
                 simulatedHeldKey = -1;
-                check("book-associated", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                check("book-associated", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                    && Boolean.TRUE.equals(field(tracker, "openedForCurrentHold")));
                 capture("book-linked");
             }, 12);
             add("book-release-key", () -> {
@@ -15853,8 +15862,43 @@ public final class InWorldGameplayHarness {
                 check("book-release", book.retained(mc.player) && sessions().isEmpty()), 8);
             add("book-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
+        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("theurgy")) theurgySulfur();
         add("book-server", () -> server(() -> book.retained(player())), InWorldGameplayHarness::taskDone,
             () -> check("book-conservation", Boolean.TRUE.equals(task.join()) && book.retained(mc.player)), 6);
+    }
+
+    private static void theurgySulfur() {
+        add("sulfur-seed", () -> server(() -> { TheurgySulfur.seed(player(), serverLevel()); return null; }),
+            () -> taskDone() && TheurgySulfur.retained(mc.player), () -> {}, 8);
+        add("sulfur-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {}, 8);
+        add("sulfur-point", () -> {
+            var point = slotPoint(0, TheurgySulfur.SLOT, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {
+            check("sulfur-material", TheurgySulfur.tooltip(mc));
+            capture("sulfur-tooltip");
+        }, 8);
+        add("sulfur-lookup", () -> TheurgySulfur.lookup(mc), () -> windowKind("JEI") != null, () -> {
+            var window = windowKind("JEI");
+            var categories = (List<?>) field(window, "jeiRecipeCategories");
+            var category = categories.stream().filter(c -> TheurgySulfur.CATEGORY.equals(call(c, "uid")))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing iron sulfur JEI tab"));
+            call(screen(), "selectRecipeBrowserCategory", window, category);
+        }, 10);
+        add("sulfur-layout", () -> {}, () -> true, () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var visible = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+            check("sulfur-recipe", TheurgySulfur.CATEGORY.equals(call(category, "uid"))
+                && visible.stream().anyMatch(row -> TheurgySulfur.RECIPE.equals(call(call(row, "recipe"), "recipeId"))));
+            capture("sulfur-jei");
+        }, 8);
+        add("sulfur-return", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+            () -> windowKind("JEI") == null && windowKind("INVENTORY") != null, () -> {}, 8);
+        add("sulfur-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
+        add("sulfur-authority", () -> server(() -> TheurgySulfur.retained(player())), InWorldGameplayHarness::taskDone,
+            () -> check("sulfur-server", Boolean.TRUE.equals(task.join()) && TheurgySulfur.retained(mc.player)), 6);
     }
 
     private static void occultGuide(OccultGuide book) {

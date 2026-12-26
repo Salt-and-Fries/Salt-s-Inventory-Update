@@ -70,11 +70,26 @@ public final class ModonomiconGuide {
         }
     }
 
+    // Fabric presents child screens through a stack. Keep sending input to
+    // the host screen, but identify the actual reader at the top of the stack.
+    private static Object visible(Object screen) {
+        if (screen == null) return null;
+        var name = screen.getClass().getName();
+        if (!name.equals(ROOT + "gui.FabricMultiLayerScreen") && !name.equals(ROOT + "gui.MultiLayerScreen")) return screen;
+        try {
+            var layers = (java.util.Stack<?>) screen.getClass().getField("guiLayers").get(screen);
+            return layers.isEmpty() ? null : layers.peek();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Modonomicon screen stack", failure);
+        }
+    }
+
     public boolean overview(Minecraft mc, Object screen) {
-        return OccultGuide.DICTIONARY.isOpen(mc, screen, version) && retained(mc.player);
+        return OccultGuide.DICTIONARY.isOpen(mc, visible(screen), version) && retained(mc.player);
     }
 
     public boolean reader(Minecraft mc, Object screen) {
+        screen = visible(screen);
         if (!OccultGuide.displayed(mc, screen, OccultGuide.intro(version)) || !retained(mc.player)) return false;
         try {
             return read(read(screen, "getEntry"), "getId").toString().equals(entry);
@@ -86,7 +101,7 @@ public final class ModonomiconGuide {
     // Transform the published node's actual grid position through the current pan and zoom.
     public int[] node(Object overview) {
         try {
-            var view = read(overview, "getCurrentCategoryScreen");
+            var view = read(visible(overview), "getCurrentCategoryScreen");
             var target = find(read(read(view, "getCategory"), "getEntries"), entry).getValue();
             var zoomField = view.getClass().getDeclaredField("currentZoom");
             zoomField.setAccessible(true);

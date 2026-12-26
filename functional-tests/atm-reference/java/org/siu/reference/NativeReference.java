@@ -65,6 +65,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
+import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
@@ -1204,6 +1205,31 @@ final class NativeReference {
             () -> book.overview(mc, Client.screen(mc)), 8, () -> {}));
         steps.add(new Step("book-escape", () -> book.escape(Client.screen(mc)),
             () -> Client.screen(mc) == null && book.retained(mc.player), 8, () -> {}));
+        if (loaded.containsKey("theurgy")) {
+            steps.add(new Step("sulfur-seed", () -> server(p -> TheurgySulfur.seed(p, Client.level(p))),
+                () -> pending.isDone() && TheurgySulfur.retained(mc.player), 8, () -> {}));
+            steps.add(new Step("sulfur-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+            steps.add(new Step("sulfur-point", () -> {
+                var slot = playerSource(TheurgySulfur.SLOT);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(TheurgySulfur.SLOT),
+                8, () -> {
+                    require(TheurgySulfur.tooltip(mc), "Missing sulfur material tooltip");
+                    capture("sulfur-tooltip", "");
+                }));
+            steps.add(new Step("sulfur-lookup", () -> TheurgySulfur.lookup(mc),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), TheurgySulfur.VIEWER), 8,
+                () -> TheurgySulfur.select(Client.screen(mc))));
+            steps.add(new Step("sulfur-recipe", () -> {}, () -> TheurgySulfur.retained(mc.player), 8,
+                () -> captureStandalone("sulfur-jei", "")));
+            steps.add(new Step("sulfur-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+            steps.add(new Step("sulfur-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && TheurgySulfur.retained(mc.player), 8, () -> {}));
+            steps.add(new Step("sulfur-server", () -> server(p -> require(TheurgySulfur.retained(p), "Sulfur changed")),
+                () -> pending.isDone(), 6, () -> {}));
+        }
         steps.add(new Step("book-conservation", () -> server(p -> require(book.retained(p), "Book contents changed")),
             () -> pending.isDone(), 6, () -> {}));
     }

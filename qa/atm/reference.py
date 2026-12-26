@@ -1524,7 +1524,10 @@ def verify(plan, expected, output):
         for name in client.PANELS["tooltips"].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"] == "modonomicon":
-        required.update(client.PANELS["modonomicon"].screens(plan["minecraft"]))
+        required.update(client.PANELS["modonomicon"].screens(plan["minecraft"], "fabricloader" in expected))
+        if "theurgy" in expected:
+            required["sulfur-tooltip"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            required["sulfur-jei"] = "mezz.jei.gui.recipes.RecipesGui"
     elif plan["scenario"] == "patchouli":
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
@@ -1684,7 +1687,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Tool Belt storage " + label)
         if label == "toolbelt-slot" and (frame["menu"], frame["slots"]) != ("toolbelt:belt_slot_container", 47):
             raise RuntimeError("Unexpected Tool Belt equipment " + label)
-        if plan["scenario"] == "modonomicon" and label.startswith("book-") and (frame["menu"], frame["slots"]) != ("", 0):
+        if label == "sulfur-tooltip" and (frame["menu"], frame["slots"]) != ("minecraft:inventory", 46):
+            raise RuntimeError("Native sulfur tooltip requires the player inventory")
+        if plan["scenario"] == "modonomicon" and (label.startswith("book-") or label == "sulfur-jei") and (frame["menu"], frame["slots"]) != ("", 0):
             raise RuntimeError("Native Modonomicon opened an unexpected container " + label)
         if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):
             raise RuntimeError("Unexpected Occultism terminal " + label)

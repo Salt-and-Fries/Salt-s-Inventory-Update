@@ -64,6 +64,30 @@ class ClientPreparation(unittest.TestCase):
                 run.assert_called_once()
 
 
+class BookPins(unittest.TestCase):
+    def test_modonomicon_reader_and_forge_materials(self):
+        book = client.PANELS["modonomicon"]
+        releases = {"1.20.1": 7446143, "1.21.1": 10412313, "1.21.11": 7925575,
+                    "26.1.2": 10525651, "26.2": 8806201, "26.3": 10120974}
+        for version, release in releases.items():
+            with self.subTest(version=version), patch.object(pack, "download") as download:
+                self.assertIn("modonomicon-" + version, reference.PROFILES)
+                _, expected, receipt = book.stage(version, Path("game"))
+                files = [call.args[0] for call in download.call_args_list]
+                self.assertEqual(files, receipt["files"])
+                pins = {538392: release}
+                modules = {"modonomicon"}
+                if version == "1.20.1":
+                    pins.update({430636: 9530571, 388172: 9842853, 238222: 9882487, 1689768: 10459375})
+                    modules.update(("theurgy", "geckolib", "jei", "mezz_config"))
+                self.assertEqual(modules, set(expected))
+                self.assertEqual(len(files), len(pins))
+                self.assertEqual(pins, {f["project"]: f["file"] for f in files})
+                self.assertTrue(all(len(f["sha512"]) == 128 and f["size"] > 0 for f in files))
+                self.assertEqual(book.FRAMES, set(book.screens(version)))
+                self.assertEqual("book-linked" in book.coverage(version)[0], version in ("26.1.2", "26.3"))
+
+
 class EquipmentPins(unittest.TestCase):
     def test_tool_and_heart_profiles_share_exact_curios_release(self):
         # Tool Belt, Baubley Heart Canisters, Curios. Verify the requested
