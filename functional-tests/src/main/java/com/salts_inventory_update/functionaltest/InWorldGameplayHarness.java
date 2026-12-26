@@ -38,6 +38,7 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
+import org.siu.fixture.UncraftingFixture;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
@@ -4744,11 +4745,7 @@ public final class InWorldGameplayHarness {
                             new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ShellFixture.sample(forge))),
                             forge, VersionInfo.MINECRAFT_VERSION);
                 }
-                if (label.equals("tf-uncraft")) {
-                    p.giveExperienceLevels(-p.experienceLevel);
-                    p.getInventory().setItem(9, new ItemStack(Items.IRON_PICKAXE));
-                    p.inventoryMenu.broadcastFullState();
-                }
+                if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
                 if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
                     p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                     p.inventoryMenu.broadcastFullState();
@@ -13320,9 +13317,8 @@ public final class InWorldGameplayHarness {
                 () -> {}, 8);
         int[] cost = new int[1];
         add("tf-check-cost", () -> server(() -> {
-            cost[0] = (int) call(serverMenu(), "getUncraftingCost");
-            boolean refused = cost[0] > 0 && player().experienceLevel == 0
-                    && serverMenu().getSlot(0).getItem().is(Items.IRON_PICKAXE) && serverMenu().getCarried().isEmpty();
+            cost[0] = UncraftingFixture.cost(serverMenu());
+            boolean refused = UncraftingFixture.refused(player(), serverMenu());
             player().giveExperienceLevels(30);
             return refused;
         }), () -> taskDone() && mc.player.experienceLevel == 30,
@@ -13331,15 +13327,46 @@ public final class InWorldGameplayHarness {
                 && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 7);
         add("tf-return", () -> pickPlayer(9), () -> carried() == 0
                 && mc.player.getInventory().getItem(9).is(Items.IRON_INGOT), () -> {}, 6);
-        add("tf-charge", () -> server(() -> {
-            int ingots = player().getInventory().countItem(Items.IRON_INGOT);
-            for (int index = 11; index < 20; index++) {
-                var stack = serverMenu().getSlot(index).getItem();
-                if (stack.is(Items.IRON_INGOT)) ingots += stack.getCount();
-            }
-            return player().experienceLevel == 30 - cost[0] && ingots == 3
-                    && serverMenu().getSlot(0).getItem().isEmpty() && serverMenu().getCarried().isEmpty();
-        }), InWorldGameplayHarness::taskDone, () -> check("tf-charge", Boolean.TRUE.equals(task.join())), 5);
+        add("tf-charge", () -> server(() -> UncraftingFixture.paid(player(), serverMenu(), cost[0])),
+                InWorldGameplayHarness::taskDone, () -> check("tf-charge", Boolean.TRUE.equals(task.join())), 5);
+        add("tf-reuse", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add("tf-assemble", () -> clickSlot(11, left()), () -> carried() == 0
+                && UncraftingFixture.assembled(currentSession().menu(), Items.IRON_PICKAXE), () -> capture("tf-rebuilt"), 8);
+        collectUncrafted(cost, false);
+        java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
+        Runnable toggle = () -> clickProjected(new DesktopWindowBounds(145, 7, 20, 18), -1);
+        add("tf-book-grant", () -> server(() -> {
+            command(UncraftingFixture.GRANT);
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+        add("tf-book-open", toggle, () -> book.get() != null && HostRecipeBook.recipe(book.get()) != null,
+                () -> capture("tf-book"), 8);
+        add("tf-book-focus", () -> {
+            var box = HostRecipeBook.search(book.get());
+            clickAt(box.getX() + 5, box.getY() + 5);
+        }, () -> HostRecipeBook.search(book.get()).isFocused(), () -> {}, 5);
+        add("tf-book-search", () -> CreativeInput.type(screen(), UncraftingFixture.QUERY,
+                        CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                () -> HostRecipeBook.search(book.get()).getValue().equals(UncraftingFixture.QUERY)
+                        && HostRecipeBook.recipe(book.get()) != null, () -> capture("tf-search"), 7);
+        add("tf-book-select", () -> {
+            var button = HostRecipeBook.recipe(book.get());
+            clickAt(button.getX() + 10, button.getY() + 10);
+        }, () -> UncraftingFixture.assembled(currentSession().menu(), Items.CRAFTING_TABLE),
+                () -> capture("tf-placed"), 8);
+        add("tf-book-hide", toggle, () -> book.get() == null, () -> {}, 6);
+        collectUncrafted(cost, true);
+    }
+
+    private static void collectUncrafted(int[] cost, boolean table) {
+        String label = table ? "tf-table" : "tf-pickaxe";
+        int destination = table ? 10 : 9;
+        var item = table ? Items.CRAFTING_TABLE : Items.IRON_PICKAXE;
+        add(label + "-take", () -> clickSlot(1, left()), () -> carried() == 1, () -> {}, 6);
+        add(label + "-return", () -> pickPlayer(destination), () -> carried() == 0
+                && mc.player.getInventory().getItem(destination).is(item), () -> {}, 6);
+        add(label + "-check", () -> server(() -> UncraftingFixture.conserved(player(), serverMenu(), cost[0], table)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void extendedRecipe(ExtendedCraftingCase sample) {

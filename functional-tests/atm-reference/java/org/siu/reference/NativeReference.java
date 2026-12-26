@@ -49,6 +49,7 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
+import org.siu.fixture.UncraftingFixture;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
@@ -7541,6 +7542,73 @@ final class NativeReference {
         }), () -> pending.isDone() && effects.matches(mc.player, false), 8, () -> {}));
     }
 
+    private void uncraft(String id) {
+        int[] cost = new int[1];
+        steps.add(new Step("tf-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.IRON_PICKAXE), 5, () -> {}));
+        steps.add(new Step("tf-preview", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.containerMenu.getSlot(2).getItem().is(Items.IRON_INGOT), 8, () -> capture("tf-preview", id)));
+        Runnable first = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(11));
+        steps.add(new Step("tf-unfunded", first, () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+        steps.add(new Step("tf-check-cost", () -> server(p -> {
+            cost[0] = UncraftingFixture.cost(p.containerMenu);
+            require(UncraftingFixture.refused(p, p.containerMenu), "Free disassembly at zero XP");
+            p.giveExperienceLevels(30);
+        }), () -> pending.isDone() && mc.player.experienceLevel == 30, 7, () -> {}));
+        steps.add(new Step("tf-recover", first, () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
+                && !mc.player.containerMenu.getSlot(0).hasItem(), 7, () -> {}));
+        steps.add(new Step("tf-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Items.IRON_INGOT),
+                6, () -> {}));
+        steps.add(new Step("tf-charge", () -> server(p -> require(UncraftingFixture.paid(p, p.containerMenu, cost[0]),
+                "Wrong disassembly cost or materials")), () -> pending.isDone(), 5, () -> {}));
+        steps.add(new Step("tf-reuse", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT), 6, () -> {}));
+        steps.add(new Step("tf-assemble", first, () -> UncraftingFixture.assembled(mc.player.containerMenu, Items.IRON_PICKAXE),
+                7, () -> capture("tf-rebuilt", id)));
+        collectUncrafted(cost, false);
+        java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
+        Runnable toggle = () -> Client.click(containerScreen(), 155, 16);
+        steps.add(new Step("tf-book-grant", () -> server(p -> {
+            var integrated = mc.getSingleplayerServer();
+            integrated.getCommands().performPrefixedCommand(integrated.createCommandSourceStack().withSuppressedOutput(),
+                    UncraftingFixture.GRANT);
+        }), () -> pending.isDone(), 8, () -> {}));
+        steps.add(new Step("tf-book-open", toggle,
+                () -> HostRecipeBook.open(book.get()) && HostRecipeBook.recipe(book.get()) != null,
+                8, () -> capture("tf-book", id)));
+        steps.add(new Step("tf-book-focus", () -> {
+            var box = HostRecipeBook.search(book.get());
+            Client.clickAbsolute(containerScreen(), box.getX() + 5, box.getY() + 5);
+        }, () -> HostRecipeBook.search(book.get()).isFocused(), 6, () -> {}));
+        steps.add(new Step("tf-book-search", () -> CreativeInput.type(containerScreen(), UncraftingFixture.QUERY,
+                CreativeInput.classic(plan.minecraft)),
+                () -> HostRecipeBook.search(book.get()).getValue().equals(UncraftingFixture.QUERY)
+                        && HostRecipeBook.recipe(book.get()) != null, 7, () -> capture("tf-search", id)));
+        steps.add(new Step("tf-book-select", () -> {
+            var button = HostRecipeBook.recipe(book.get());
+            Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
+        }, () -> UncraftingFixture.assembled(mc.player.containerMenu, Items.CRAFTING_TABLE),
+                8, () -> capture("tf-placed", id)));
+        steps.add(new Step("tf-book-hide", toggle, () -> !HostRecipeBook.open(book.get()), 6, () -> {}));
+        collectUncrafted(cost, true);
+    }
+
+    private void collectUncrafted(int[] cost, boolean table) {
+        int destination = table ? 10 : 9;
+        String label = table ? "tf-table" : "tf-pickaxe";
+        var item = table ? Items.CRAFTING_TABLE : Items.IRON_PICKAXE;
+        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+        steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(destination)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(destination).getItem().is(item),
+                6, () -> {}));
+        steps.add(new Step(label + "-check", () -> server(p -> require(
+                UncraftingFixture.conserved(p, p.containerMenu, cost[0], table), "Wrong materials or XP after " + label)),
+                () -> pending.isDone(), 5, () -> {}));
+    }
+
     private void hostRecipeBook(HostRecipeBook target, String id) {
         java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
         Runnable toggle = () -> Client.click(containerScreen(), 15, 43);
@@ -7857,6 +7925,7 @@ final class NativeReference {
                     ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
                 return;
             }
+            if (name.equals("tf-uncraft")) UncraftingFixture.seed(p);
             if (name.equals("logic-table")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
             if (plan.scenario.equals("fieldnet") || plan.scenario.equals("fieldchem")) {
                 FieldNetworkFixture.place(p, Client.level(p), origin, name, plan.scenario.equals("fieldchem"),
@@ -8872,6 +8941,7 @@ final class NativeReference {
                     control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                     "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
         }
+        if (name.equals("tf-uncraft")) uncraft(id);
         if (PipeFixture.EXTRACTOR.equals(name)) {
             steps.add(new Step("pipe-md-upgrade", () -> {
                 var owner = containerScreen();

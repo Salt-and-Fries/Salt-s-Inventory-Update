@@ -26,12 +26,14 @@ FABRIC = {
 }
 PROFILES = (*PACKS, *PINS)
 BLOCKS = {"tf-uncraft": "twilightforest:uncrafting_table"}
-FRAMES = set(BLOCKS)
+STATES = {"tf-preview", "tf-rebuilt", "tf-book", "tf-search", "tf-placed"}
+FRAMES = set(BLOCKS) | STATES
 CHECKS = {"tf-uncraft-" + suffix for suffix in
           ("menu-type", "api-definition", "captured-session", "session-closed", "slots")}
 CHECKS.update(f"tf-{control}-{direction}-{action}" for control in ("disassemble", "part", "assemble")
               for direction in ("next", "prev") for action in ("authority", "wheel"))
-CHECKS.update({"tf-unfunded", "tf-charge"})
+CHECKS.update({"tf-unfunded", "tf-charge", "tf-pickaxe-server", "tf-book-open", "tf-book-focus",
+               "tf-book-search", "tf-book-select", "tf-book-hide", "tf-table-server"})
 
 
 def stage(version, game):
