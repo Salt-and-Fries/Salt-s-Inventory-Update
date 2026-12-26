@@ -42,6 +42,8 @@ The follow-up fixture now waits for a complete tile cycle with an enchanted pick
 | 26.3 NeoForge | [875bdb040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871836739) | 59 | 10 |
 | 26.3 Fabric | [875bdb040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871851063) | 59 | 10 |
 
+In the 1.20.1 Fabric `det-auto` pair, the book, two ghost books, rune circle and purple lower edge stay above the detached inventory. Compare the 26.3 NeoForge original `det-manual` to the desktop `det-cycle-ready`. The purple automatic symbol replaces the red X to the right of the book, with the enchanted result and green 25-point cost fully visible.
+
 All eight reports have zero failures. [An intervening QA revision](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51871371855) failed to import the new furniture profile before a game could start. The reruns above include the missing module. The integrated-server scope still applies.
 
 ## 26.2 availability
