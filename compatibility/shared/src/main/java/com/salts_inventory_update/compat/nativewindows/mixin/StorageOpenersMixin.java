@@ -14,6 +14,8 @@ import org.spongepowered.asm.mixin.Pseudo;
     "vectorwing.farmersdelight.common.block.entity.CabinetBlockEntity$1",
     "net.mehvahdjukaar.supplementaries.common.block.tiles.OpeneableContainerBlockEntity$ContainerCounter",
     "net.mehvahdjukaar.moonlight.api.block.OpenableContainerBlockTile$ContainerCounter",
+    "twilightforest.block.entity.SkullChestBlockEntity$1",
+    "twilightforest.block.entity.KeepsakeCasketBlockEntity$1",
     "noobanidus.mods.lootr.common.block.entity.LootrChestBlockEntity$1",
     "noobanidus.mods.lootr.common.block.entity.LootrBarrelBlockEntity$1",
     "noobanidus.mods.lootr.block.entities.LootrChestBlockEntity$1",
@@ -28,7 +30,7 @@ public abstract class StorageOpenersMixin {
         if (!(player instanceof ServerPlayer)) return false;
 
         // Only the synchronous ownership check sees the detached menu. Lootr matches
-        // per-player storage, cabinets compare their ChestMenu tile and Moonlight
+        // per-player storage, cabinets and caskets compare their ChestMenu tile and Moonlight
         // checks its IContainerProvider, including the 1.20.1 Supplementaries variant.
         return DesktopSessions.hasOpenSessionMatching(player, menu -> {
             if (menu == player.containerMenu) return false;

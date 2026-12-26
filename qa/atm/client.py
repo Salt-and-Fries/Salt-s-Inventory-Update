@@ -1286,6 +1286,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
+            frames.update(uncraft.storage(mc))
+            required.update(name + "-" + check for name in uncraft.storage(mc) for check in (
+                "menu-type", "captured-session", "pickup", "move", "open-lid", "open-server",
+                "session-closed", "closed-lid", "closed-server"))
             required.update(uncraft.GRID_CHECKS if mc == "1.20.1" else uncraft.BOOK_CHECKS)
         if scenario == "trashslot" and mc not in ("1.20.1", "1.21.1"):
             frames.add("trashslot-hosted")

@@ -7719,6 +7719,14 @@ final class NativeReference {
         }), () -> pending.isDone() && effects.matches(mc.player, false), 8, () -> {}));
     }
 
+    private void twilightOpeners(String name, boolean open) {
+        String stage = name + (open ? "-open" : "-closed");
+        steps.add(new Step(stage + "-lid", () -> {}, () -> UncraftingFixture.lid(mc.level, origin, open), 5, () -> {}));
+        steps.add(new Step(stage + "-count", () -> server(p -> require(
+                UncraftingFixture.stored(Client.level(p), origin, p, open, plan.minecraft),
+                "Wrong contents or opener count for " + stage)), () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void uncraft(String id) {
         int[] cost = new int[1];
         steps.add(new Step("tf-take", () -> Client.click(containerScreen(), playerSource(9)),
@@ -8315,6 +8323,7 @@ final class NativeReference {
                 return;
             }
             place(p, id);
+            if (UncraftingFixture.storage(name)) UncraftingFixture.stock(Client.level(p), origin);
             if (OwnedDeviceFixture.storage(name))
                 OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
             if (ArsenalFixture.STORAGE.equals(name)) {
@@ -9141,6 +9150,16 @@ final class NativeReference {
                     "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
         }
         if (name.equals("tf-uncraft")) uncraft(id);
+        if (UncraftingFixture.storage(name)) {
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(44)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 5
+                            && !mc.player.containerMenu.getSlot(44).hasItem(), 6, () -> {}));
+            steps.add(new Step(name + "-move", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIAMOND)
+                            && mc.player.containerMenu.getSlot(0).getItem().getCount() == 5, 18, () -> {}));
+            twilightOpeners(name, true);
+        }
         if (PipeFixture.EXTRACTOR.equals(name)) {
             steps.add(new Step("pipe-md-upgrade", () -> {
                 var owner = containerScreen();
@@ -9594,6 +9613,7 @@ final class NativeReference {
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
         if (name.equals("sfm-tunnel")) factoryLabel();
+        if (UncraftingFixture.storage(name)) twilightOpeners(name, false);
         if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
         if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
             var level = Client.level(p);

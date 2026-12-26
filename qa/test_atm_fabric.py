@@ -318,7 +318,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(len(data["artifacts"]), 1)
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:227639:"))
                     plan = reference.capture_plan("uncraft", mc, "fabric")
-                    self.assertEqual(plan["blocks"], {"tf-uncraft": "twilightforest:uncrafting_table"})
+                    self.assertEqual(plan["blocks"], {
+                        "tf-uncraft": "twilightforest:uncrafting_table",
+                        "tf-casket": "twilightforest:keepsake_casket",
+                        "tf-skull": "twilightforest:skull_chest",
+                    })
                 elif profile.startswith("classicpipes-"):
                     self.assertEqual(set(expected), {"classicpipes", "fabric-api", "fabricloader"})
                     routes = reference.capture_plan("classicpipes", mc, "fabric")

@@ -356,8 +356,10 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.lantern.BLOCKS
     if scenario == "framing":
         return client.framing.blocks(minecraft)
-    if scenario in ("framingae", "uncraft"):
-        return client.PANELS[scenario].BLOCKS
+    if scenario == "framingae":
+        return client.framingae.BLOCKS
+    if scenario == "uncraft":
+        return client.uncraft.BLOCKS | client.uncraft.storage(minecraft)
     if scenario in ("extcraft",):
         return client.PANELS[scenario].BLOCKS
     if scenario in ("shell",):
@@ -579,6 +581,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.PANELS[plan["scenario"]].STATES, SCREEN_PACKAGES["framedblocks"]))
     if plan["scenario"] == "uncraft":
         required.update(dict.fromkeys(client.uncraft.states(plan["minecraft"]), SCREEN_PACKAGES["twilightforest"]))
+        required.update(dict.fromkeys(client.uncraft.storage(plan["minecraft"]),
+                                      "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     if plan["scenario"] == "extcraft":
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
@@ -2773,6 +2777,8 @@ def verify(plan, expected, output):
                 "fb-encoder": ("framedblocks:framing_saw", "FramingSawWithEncoderScreen", 43),
                 "fb-powered": ("framedblocks:powered_framing_saw", "PoweredFramingSawScreen", 41),
                 "tf-uncraft": ("twilightforest:uncrafting", "UncraftingScreen", 56),
+                "tf-casket": ("minecraft:generic_9x5", "ContainerScreen", 81),
+                "tf-skull": ("minecraft:generic_9x5", "ContainerScreen", 81),
             }[route]
             if (frame["menu"] != expected_menu or frame["slots"] != count or not frame["screen"].endswith("." + screen)
                     or frame["block"] != plan["blocks"][route]):

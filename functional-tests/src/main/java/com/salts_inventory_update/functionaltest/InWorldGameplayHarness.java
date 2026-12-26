@@ -4771,6 +4771,7 @@ public final class InWorldGameplayHarness {
                             forge, VersionInfo.MINECRAFT_VERSION);
                 }
                 if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
+                if (UncraftingFixture.storage(label)) UncraftingFixture.stock(level, pos);
                 if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
                     p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                     p.inventoryMenu.broadcastFullState();
@@ -5736,6 +5737,17 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("shell-")) shellProduction(label);
         if (label.equals("tf-uncraft")) uncrafting();
+        if (UncraftingFixture.storage(label)) {
+            add(label + "-pickup", () -> {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu) && menu.slots.size() == 81);
+                clickSlot(44, left());
+            }, () -> carried() == 5 && !currentSession().menu().getSlot(44).hasItem(), () -> {}, 6);
+            add(label + "-move", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).getItem().is(Items.DIAMOND)
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 5, () -> {}, 18);
+            twilightOpeners(label, true);
+        }
         if (PipeFixture.EXTRACTOR.equals(label)) {
             addTransferFocus("pipe-md");
             add("pipe-md-upgrade", () -> {
@@ -6159,6 +6171,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
                 () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
+        if (UncraftingFixture.storage(label)) twilightOpeners(label, false);
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
                 InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
@@ -11653,6 +11666,9 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("uncraft")) {
             addContainer("tf-uncraft", "twilightforest:uncrafting_table", 0, "twilightforest:uncrafting");
+            addContainer("tf-casket", "twilightforest:keepsake_casket", 0, "minecraft:generic_9x5");
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer("tf-skull", "twilightforest:skull_chest", 0, "minecraft:generic_9x5");
             return;
         }
         if (SCENARIO.equals("flow")) {
@@ -13622,6 +13638,14 @@ public final class InWorldGameplayHarness {
         },
                 InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 5);
         addTransferFocus(label);
+    }
+
+    private static void twilightOpeners(String label, boolean open) {
+        String stage = label + (open ? "-open" : "-closed");
+        add(stage + "-lid", () -> {}, () -> UncraftingFixture.lid(mc.level, origin, open), () -> {}, 5);
+        add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && UncraftingFixture.stored(serverLevel(), origin, player(), open, VersionInfo.MINECRAFT_VERSION)),
+                InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void uncrafting() {

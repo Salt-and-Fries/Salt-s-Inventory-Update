@@ -1,11 +1,16 @@
 package org.siu.fixture;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 
 /** Twilight's first two cells are input and result, 2..10 are ghosts and 11..19 are physical. */
 public final class UncraftingFixture {
@@ -13,6 +18,40 @@ public final class UncraftingFixture {
     public static final String QUERY = "crafting table";
 
     private UncraftingFixture() {}
+
+    public static boolean storage(String label) {
+        return label.equals("tf-skull") || label.equals("tf-casket");
+    }
+
+    public static void stock(Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof Container chest) || chest.getContainerSize() != 45 || !chest.isEmpty())
+            throw new IllegalStateException("Expected an empty five-row Twilight Forest chest");
+        chest.setItem(44, new ItemStack(Items.DIAMOND, 5));
+    }
+
+    public static boolean lid(Level level, BlockPos pos, boolean open) {
+        return level.getBlockEntity(pos) instanceof LidBlockEntity lid && lid.getOpenNess(1) == (open ? 1 : 0);
+    }
+
+    public static boolean stored(Level level, BlockPos pos, ServerPlayer player, boolean open, String minecraft) {
+        if (!(level.getBlockEntity(pos) instanceof Container chest) || chest.getContainerSize() != 45) return false;
+        try {
+            int count;
+            if (minecraft.equals("1.20.1")) {
+                var field = chest.getClass().getDeclaredField("numPlayersUsing");
+                field.setAccessible(true);
+                count = field.getInt(chest);
+            } else {
+                var counter = (ContainerOpenersCounter) chest.getClass().getMethod("getOpenersCounter").invoke(chest);
+                count = counter.getOpenerCount();
+            }
+            return count == (open ? 1 : 0) && chest.getItem(44).isEmpty() && chest.countItem(Items.DIAMOND) == 5
+                    && chest.getItem(0).is(Items.DIAMOND) && chest.getItem(0).getCount() == 5
+                    && player.containerMenu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read Twilight Forest chest opener count", error);
+        }
+    }
 
     public static void seed(ServerPlayer player) {
         player.giveExperienceLevels(-player.experienceLevel);
