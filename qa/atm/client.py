@@ -793,7 +793,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         worn = set(refined.gear_items(mc))
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())
         if mc == "1.21.1":
-            frames.update(label + "-gauge" for label in refined.CHEMICAL)
+            frames.update(refined.CHEMICAL_ACTIONS)
+            required.update(label + suffix for label in refined.CHEMICAL
+                            for suffix in ("-network-stored", "-capacity", "-filter-server", "-clear-server"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
         required.update(name + "-bound" for name in worn if "wireless" in name)
@@ -802,7 +804,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.GEAR_MOVES)
         frames.update({"rs-hint-idle", "rs-hint-cover", "rs-hint-drag"})
         required.update("rs-hint-" + state for state in (
-            "visible", "covered", "restored", "drag-hidden", "recovered", "mixed-rejected"))
+            "visible", "move", "covered", "return", "position", "restored", "drag-hidden", "recovered", "mixed-rejected"))
         required.update(name + "-server" for name in refined.GEAR_MOVES)
     elif scenario == "rstiers":
         menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_TIER_ITEMS if loader == "forge" else refined.UNIVERSAL)
@@ -1126,8 +1128,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(label + "-" + role for role in ("reject", "insert-server", "withdraw-server"))
             frames.add(label + "-insert")
         required.update({"fly-stock-network", "fly-stock-search", "fly-stock-order", "fly-stock-adjust",
-                         "fly-stock-submit", "fly-stock-package"})
-        frames.update({"fly-stock-filled", "fly-stock-search", "fly-stock-address", "fly-stock-sent"})
+                         "fly-stock-submit", "fly-stock-package", "fly-stock-next", "fly-stock-repeat-submit",
+                         "fly-stock-repeat-package", "fly-stock-saved"})
+        frames.update({"fly-stock-filled", "fly-stock-search", "fly-stock-address", "fly-stock-sent",
+                       "fly-stock-repeat-sent"})
         required.update({"fly-request-server", "fly-request-amount", "fly-request-saved", "fly-package-saved",
                          "fly-controller-server", "fly-controller-saved", "fly-attribute-server",
                          "fly-attribute-rule-server", "fly-attribute-clear-server"})

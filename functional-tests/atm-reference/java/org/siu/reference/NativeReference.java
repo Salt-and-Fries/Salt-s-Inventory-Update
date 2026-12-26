@@ -129,6 +129,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
@@ -7039,6 +7040,10 @@ final class NativeReference {
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+        if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
+                RefinedChemical.seed(p, Client.level(p), origin, Client.item(RefinedChemical.TANK)),
+                "Could not fill chemical storage for " + name)),
+                () -> pending.isDone() && mc.player.getInventory().getItem(9).getCount() == 1, 5, () -> {}));
         if (placeConnector) {
             steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
                     () -> mc.player.isShiftKeyDown(), 6, () -> {}));
@@ -8043,7 +8048,12 @@ final class NativeReference {
         }
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
-        if (name.equals("rs-detector")) refinedDetector(id);
+        if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-gauge",
+                () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
+                    require(RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong chemical gauge " + name);
+                    capture(name + "-gauge", id);
+                }));
+        if (name.equals("rs-detector") || name.startsWith("rs-chemical-")) refinedFilter(name, id);
         if (name.equals("rs-step_crafter")) {
             stepName(id);
             stepEditor(id, StepCrafterFixture.Device.CRAFTER);
@@ -8541,21 +8551,24 @@ final class NativeReference {
                 "Step editor changed the carried stock or thresholds")), () -> true, 4, () -> {}));
     }
 
-    private void refinedDetector(String id) {
+    private void refinedFilter(String label, String id) {
+        boolean chemical = label.startsWith("rs-chemical-");
         for (boolean set : new boolean[] {true, false}) {
-            String name = set ? "rs-detector-filter" : "rs-detector-clear";
-            int count = set ? 32 : 0;
+            String name = label + (set ? "-filter" : "-clear");
+            int count = set ? (chemical ? 1 : 32) : 0;
             steps.add(new Step(name + "-cursor", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == count, 5, () -> {}));
-            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 124, 55),
+            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), chemical ? 88 : 124, chemical ? 89 : 55),
                     () -> true, 5, () -> {}));
             steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> RefinedFixture.filter(mc.player.containerMenu, set)
+                    () -> (chemical ? RefinedChemical.filter(mc.player.containerMenu, set)
+                            : RefinedFixture.filter(mc.player.containerMenu, set))
                             && mc.player.containerMenu.getCarried().getCount() == count, 8, () -> capture(name, id)));
             steps.add(new Step(name + "-server", () -> server(p -> require(
-                    RefinedFixture.filter(p.containerMenu, set) && p.containerMenu.getCarried().getCount() == count
-                            && p.getInventory().getItem(9).getCount() == 32 - count, "Detector mismatch at " + name)),
-                    () -> true, 3, () -> {}));
+                    chemical ? RefinedChemical.valid(p, Client.level(p), origin, p.containerMenu, p.containerMenu.getCarried(), set)
+                            : RefinedFixture.filter(p.containerMenu, set) && p.containerMenu.getCarried().getCount() == count
+                            && p.getInventory().getItem(9).getCount() == 32 - count, "Filter mismatch at " + name)),
+                    () -> pending.isDone(), 3, () -> {}));
         }
     }
 

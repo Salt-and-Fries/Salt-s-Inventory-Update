@@ -119,6 +119,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
@@ -4732,6 +4733,11 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
+        if (label.startsWith("rs-chemical-")) add(label + "-seed", () -> server(() ->
+                RefinedChemical.seed(player(), serverLevel(), position.get(),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", RefinedChemical.TANK))),
+                () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1,
+                () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
         if (TransportFixture.matches(label)) {
             add(label + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, position.get(), label), () -> {}, 5);
             add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
@@ -5317,7 +5323,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
-        if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-detector")) addRefinedFilter(label);
         if (label.equals("rs-step_crafter")) {
             addStepName();
             addStepEditor(StepCrafterFixture.Device.CRAFTER);
@@ -5462,12 +5468,18 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
-        if (label.startsWith("rs-chemical-")) add(label + "-gauge", () -> {
-            double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
-            double y = number(activeWindow, "y") + 107;
-            hudPointerAt(x, y);
-            call(screen(), "mouseMoved", x, y);
-        }, () -> true, () -> capture(label + "-gauge"), 8);
+        if (label.startsWith("rs-chemical-")) {
+            add(label + "-gauge", () -> {
+                double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
+                double y = number(activeWindow, "y") + 107;
+                hudPointerAt(x, y);
+                call(screen(), "mouseMoved", x, y);
+            }, () -> true, () -> {
+                check(label + "-capacity", RefinedChemical.gauge(currentSession().menu(), label));
+                capture(label + "-gauge");
+            }, 8);
+            addRefinedFilter(label);
+        }
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
@@ -14270,13 +14282,14 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(prefix + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
-    private static void addRefinedDetector() {
-        add("rs-detector-inventory", () -> {
+    private static void addRefinedFilter(String label) {
+        boolean chemical = label.startsWith("rs-chemical-");
+        add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
         for (boolean set : new boolean[] {true, false}) {
-            String name = set ? "rs-detector-filter" : "rs-detector-clear";
-            int count = set ? 32 : 0;
+            String name = label + (set ? "-filter" : "-clear");
+            int count = set ? (chemical ? 1 : 32) : 0;
             add(name + "-cursor", () -> {
                 focusRefinedInventory();
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
@@ -14285,9 +14298,12 @@ public final class InWorldGameplayHarness {
             add(name, () -> {
                 var point = slotPoint(0);
                 clickAt(point[0], point[1]);
-            }, () -> carried() == count && RefinedFixture.filter(currentSession().menu(), set)
+            }, () -> carried() == count && (chemical ? RefinedChemical.filter(currentSession().menu(), set)
+                    : RefinedFixture.filter(currentSession().menu(), set))
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
-            add(name + "-authority", () -> server(() -> RefinedFixture.filter(serverMenu(), set)
+            add(name + "-authority", () -> server(() -> chemical
+                    ? RefinedChemical.valid(player(), serverLevel(), origin, serverMenu(), player().inventoryMenu.getCarried(), set)
+                    : RefinedFixture.filter(serverMenu(), set)
                     && player().inventoryMenu.getCarried().getCount() == count
                     && player().getInventory().getItem(9).getCount() == 32 - count), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
@@ -14330,11 +14346,13 @@ public final class InWorldGameplayHarness {
         add("rs-hint-uncover", () -> {
             var inventory = refinedInventory();
             check("rs-hint-return", inventory.moveTo(home[0].x(), home[0].y()));
+            // With resetLockedWindows, locking intentionally replaces this position with the default.
+            var returned = inventory.state();
+            check("rs-hint-position", returned.x() == home[0].x() && returned.y() == home[0].y());
             if (home[0].locked()) check("rs-hint-relock", inventory.request(DesktopWindowAction.LOCK));
         }, () -> true, () -> {
             var restored = refinedInventory().state();
             check("rs-hint-restored", restored.locked() == home[0].locked()
-                    && restored.x() == home[0].x() && restored.y() == home[0].y()
                     && refinedHint(point, activeWindow, true));
         }, 5);
         // Leave the cursor over the grid while two inventory slots are in a real split gesture.

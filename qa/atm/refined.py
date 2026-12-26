@@ -178,6 +178,7 @@ CHEMICAL = {"rs-chemical-" + name: mod + ":" + name + "_chemical_storage_block"
             for mod, name in (("refinedstorage_mekanism_integration", "64b"),
                               ("refinedstorage_mekanism_integration", "creative"),
                               ("extradisks", "65536b"), ("extradisks", "infinite"))}
+CHEMICAL_ACTIONS = {label + suffix: label for label in CHEMICAL for suffix in ("-gauge", "-filter", "-clear")}
 
 
 GEAR_MOVES = {"rs-worn-grid-deposit", "rs-worn-grid-extract", "rs-worn-blocked-deposit"}
