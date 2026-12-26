@@ -8571,10 +8571,14 @@ final class NativeReference {
         }
         checkPoweredPanel(panel, source, true);
         if (!panel.ghost) {
-            steps.add(new Step(label + "-remove", () -> Client.click(containerScreen(), panel.slot(mc.player.containerMenu, 0)),
-                    () -> panel.held(mc.player.containerMenu.getCarried(), 0), 6, () -> {}));
-            steps.add(new Step(label + "-replace", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, 0), 5, () -> {}));
+            for (int i = 0; i < panel.count(); i++) {
+                int index = i;
+                String stage = label + "-sample-" + (index + 1);
+                steps.add(new Step(stage + "-remove", () -> Client.click(containerScreen(), panel.slot(mc.player.containerMenu, index)),
+                        () -> panel.held(mc.player.containerMenu.getCarried(), index), 6, () -> {}));
+                steps.add(new Step(stage + "-replace", () -> Client.click(containerScreen(), playerSource(9 + index)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, index), 5, () -> {}));
+            }
             checkPoweredPanel(panel, source, false);
         }
     }

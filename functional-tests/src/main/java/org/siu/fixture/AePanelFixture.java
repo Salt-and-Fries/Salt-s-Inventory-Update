@@ -41,7 +41,7 @@ public final class AePanelFixture {
         this.label = label;
         this.ghost = ghost;
         this.drive = drive;
-        samples = new ItemStack[ghost ? SAMPLES.size() : 1];
+        samples = new ItemStack[ghost ? SAMPLES.size() : drive ? 2 : 1];
     }
 
     public int count() { return samples.length; }
@@ -59,15 +59,28 @@ public final class AePanelFixture {
         try {
             for (int i = 0; i < count(); i++) {
                 samples[i] = ghost ? new ItemStack(SAMPLES.get(i)) : drive
-                        ? new ItemStack(registry.apply("ae2:item_storage_cell_1k"))
+                        ? storageCell(registry, i, version)
                         : AeCraftingTreeFixture.processingPattern(version);
                 inventory.setItem(9 + i, samples[i].copy());
             }
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Could not encode the provider pattern", failure);
+            throw new IllegalStateException("Could not prepare " + label + " items", failure);
         }
         player.inventoryMenu.broadcastFullState();
         player.containerMenu.broadcastChanges();
+    }
+
+    private static ItemStack storageCell(Function<String, Item> registry, int index, String version)
+            throws ReflectiveOperationException {
+        var cell = new ItemStack(registry.apply(index == 0 ? "ae2:item_storage_cell_1k" : "ae2:item_storage_cell_4k"));
+        if (version.equals("1.20.1")) {
+            // AE2 15 reads a blank cell with getOrCreateTag during rendering. Give the
+            // specimen a persistent name before copying so full NBT equality survives
+            // that first read and detects any replacement with an unnamed empty cell.
+            var name = net.minecraft.network.chat.Component.literal(index == 0 ? "Left bank" : "Right bank");
+            ItemStack.class.getMethod("setHoverName", net.minecraft.network.chat.Component.class).invoke(cell, name);
+        }
+        return cell;
     }
 
     public boolean supplied(Player player) {
@@ -86,7 +99,7 @@ public final class AePanelFixture {
         // pages have different AE semantics, and the player slots can move between releases.
         var type = ghost ? "FakeSlot" : "RestrictedInputSlot";
         var cells = menu.slots.stream().filter(s -> s.getClass().getSimpleName().equals(type)).toList();
-        int target = ghost ? i : drive ? 19 : 17;
+        int target = ghost ? i : drive ? (i == 0 ? 0 : 19) : 17;
         if (cells.size() <= target) throw new IllegalStateException(label + " only exposed " + cells.size() + " " + type);
         return cells.get(target);
     }

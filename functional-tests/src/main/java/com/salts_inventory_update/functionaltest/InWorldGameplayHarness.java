@@ -8327,11 +8327,15 @@ public final class InWorldGameplayHarness {
             }
             checkPoweredPanel(panel, true);
             if (!panel.ghost) {
-                add(label + "-remove", () -> aeSlotClick(panel.slot(currentSession().menu(), 0)),
-                        () -> !DesktopContainerClient.hasPendingSlotMutations()
-                                && panel.held((ItemStack) field(screen(), "sharedCarried"), 0), () -> {}, 6);
-                add(label + "-replace", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && carried() == 0 && panel.inPack(mc.player, 0), () -> {}, 4);
+                for (int i = 0; i < panel.count(); i++) {
+                    int index = i;
+                    String step = label + "-sample-" + (index + 1);
+                    add(step + "-remove", () -> aeSlotClick(panel.slot(currentSession().menu(), index)),
+                            () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                    && panel.held((ItemStack) field(screen(), "sharedCarried"), index), () -> {}, 6);
+                    add(step + "-replace", () -> pickPlayer(9 + index), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && carried() == 0 && panel.inPack(mc.player, index), () -> {}, 4);
+                }
                 checkPoweredPanel(panel, false);
             }
         }
