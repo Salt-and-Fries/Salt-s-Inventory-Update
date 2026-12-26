@@ -744,6 +744,9 @@ gradle.projectsEvaluated {
                 default:
                     sources += ['modern', 'identifier', 'network-extended', 'editor-extended']
             }
+            if (extension.parent.name in ['1.20.1', '1.21.1', '1.21.11']) {
+                sources += ['book-origin']
+            }
             sources.each { path ->
                 extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${path}/java"))
             }

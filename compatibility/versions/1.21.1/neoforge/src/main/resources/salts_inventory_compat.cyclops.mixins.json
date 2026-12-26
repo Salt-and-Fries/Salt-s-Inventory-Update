@@ -8,6 +8,6 @@
     "PortableOwnerMixin", "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick", "TerminalRequest",
     "ScriptSelection", "ScriptRename", "ScriptFile", "ScriptSyncMixin"
   ],
-  "client": ["InfoBookMixin", "GaugeGlassMixin", "EvilGaugeGlassMixin", "TerminalReplyMixin"],
+  "client": ["InfoBookOriginMixin", "InfoBookMixin", "GaugeGlassMixin", "EvilGaugeGlassMixin", "TerminalReplyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -16,16 +16,11 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Older Cyclops books compute their own origin after vanilla init and draw
- * the mirrored page with untransformed vertices. Newer versions use GuiGraphics. */
+/** Older Cyclops books draw the mirrored page with untransformed vertices. */
 @Pseudo
 @Mixin(targets = "org.cyclops.cyclopscore.infobook.ScreenInfoBook", remap = false)
 abstract class InfoBookMixin extends AbstractContainerScreen<ContainerExtended> {
-    @Shadow private int left;
-    @Shadow private int top;
     @Shadow @Final protected ResourceLocation texture;
 
     protected InfoBookMixin(ContainerExtended menu, Inventory inventory, Component title) {
@@ -34,20 +29,6 @@ abstract class InfoBookMixin extends AbstractContainerScreen<ContainerExtended> 
 
     @Unique private boolean siu$hostedBook() {
         return DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
-    }
-
-    @Inject(method = {"init", "m_7856_"}, at = @At("TAIL"))
-    private void siu$bookOrigin(CallbackInfo ci) {
-        // Forge builds the initial native view before its session snapshot is
-        // published. Align vanilla's rectangle with the final parchment on
-        // these two books even on first init. Native buttons and all original
-        // painting use the book's own left/top, which remain untouched.
-        String owner = menu.getClass().getName();
-        if (owner.equals("org.cyclops.integrateddynamics.inventory.container.ContainerOnTheDynamicsOfIntegration")
-                || owner.equals("org.cyclops.evilcraft.inventory.container.ContainerOriginsOfDarkness")) {
-            leftPos = left;
-            topPos = top;
-        }
     }
 
     @WrapOperation(method = {"render", "m_88315_"}, at = @At(value = "INVOKE",
