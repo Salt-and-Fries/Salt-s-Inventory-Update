@@ -23021,7 +23021,7 @@ public final class InWorldGameplayHarness {
         void schedule() {
             addContainer(name, block, 0);
             openers("first", true);
-            add(name + "-authority", () -> server(() -> LootrFixture.real(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
+            add(name + "-authority", () -> server(() -> LootrFixture.ownedBy(player(), serverMenu(), VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone, () -> {
                 check(name + "-menu", Boolean.TRUE.equals(task.join()));
                 check(name + "-client-marker", LootrFixture.marked(mc.level, origin, mc.player.getUUID()));
                 snapshot.remember(currentSession().menu());
@@ -23047,7 +23047,8 @@ public final class InWorldGameplayHarness {
             openers("reopen", true);
             add(name + "-persist", () -> server(() -> {
                 var menu = serverMenu();
-                if (!LootrFixture.real(menu)) return "Not a player-specific container";
+                if (!LootrFixture.ownedBy(player(), menu, VersionInfo.MINECRAFT_VERSION))
+                    return "Wrong player-specific container after reopening";
                 if (!player().inventoryMenu.getCarried().isEmpty()) return "Server cursor still occupied";
                 var stored = player().inventoryMenu.getSlot(playerSlot).getItem();
                 if (!snapshot.matches(stored)) return "Player slot " + playerSlot + " has " + stored;

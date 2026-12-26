@@ -7155,7 +7155,8 @@ final class NativeReference {
                 require(LootrFixture.marked(mc.level, origin, mc.player.getUUID()), "Missing client open marker " + name);
                 server(p -> {
                     var level = Client.level(p);
-                    require(LootrFixture.real(p.containerMenu) && LootrFixture.openers(level, origin) == 1,
+                    require(LootrFixture.ownedBy(p, p.containerMenu, plan.minecraft)
+                                    && LootrFixture.openers(level, origin) == 1,
                             "Wrong active Lootr inventory or physical opener count " + name);
                     if (name.equals(LootrFixture.TRAPPED))
                         require(LootrFixture.powered(level, origin, true), "Missing Lootr trapped chest signal");

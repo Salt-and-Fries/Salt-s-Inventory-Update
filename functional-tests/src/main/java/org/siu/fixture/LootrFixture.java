@@ -2,9 +2,11 @@ package org.siu.fixture;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -82,14 +84,31 @@ public final class LootrFixture {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
-    public static boolean real(AbstractContainerMenu menu) {
+    public static boolean ownedBy(ServerPlayer player, AbstractContainerMenu menu, String version) {
         if (!(menu instanceof ChestMenu chest) || chest.getContainer().getContainerSize() != 27) return false;
-        return switch (chest.getContainer().getClass().getName()) {
-            case "noobanidus.mods.lootr.common.data.LootrInventory",
-                 "noobanidus.mods.lootr.data.SpecialChestInventory",
-                 "net.zestyblaze.lootr.data.SpecialChestInventory" -> true;
-            default -> false;
-        };
+        var inventory = chest.getContainer();
+        var type = inventory.getClass();
+        try {
+            Object store;
+            switch (type.getName()) {
+                case "noobanidus.mods.lootr.common.data.LootrInventory" ->
+                    store = type.getMethod(version.startsWith("1.") ? "getInfo" : "getInventoryStore").invoke(inventory);
+                case "noobanidus.mods.lootr.data.SpecialChestInventory", "net.zestyblaze.lootr.data.SpecialChestInventory" -> {
+                    var data = type.getDeclaredField("newChestData");
+                    data.setAccessible(true);
+                    store = data.get(inventory);
+                }
+                default -> { return false; }
+            }
+            // This lookup never creates a second loot inventory. Check both the authenticated
+            // player's store and an unopened UUID after the first open and again after taking loot.
+            var lookup = store.getClass().getMethod("getInventory", UUID.class);
+            var playerId = player.getUUID();
+            var unopened = new UUID(playerId.getMostSignificantBits(), playerId.getLeastSignificantBits() ^ 1L);
+            return lookup.invoke(store, playerId) == inventory && lookup.invoke(store, unopened) == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect per-player Lootr inventory", failure);
+        }
     }
 
     public void remember(AbstractContainerMenu menu) {
