@@ -90,6 +90,29 @@ public final class DankFixture {
         }
     }
 
+    /** In release 16, the live inventory and the last value handed to SavedData can differ. */
+    public record Snapshot(int frequency, Object contents) {
+        public static Snapshot of(AbstractContainerMenu menu) {
+            return new Snapshot((int) read(menu, "frequency"), read(menu, "save"));
+        }
+
+        public void verify(net.minecraft.server.MinecraftServer server) {
+            try {
+                var data = Class.forName("tfar.dankstorage.DankStorage")
+                        .getMethod("getData", int.class, net.minecraft.server.MinecraftServer.class)
+                        .invoke(null, frequency, server);
+                var storage = data.getClass().getDeclaredField("storage");
+                storage.setAccessible(true);
+                Object saved = storage.get(data);
+                if (!contents.equals(saved)) {
+                    throw new IllegalStateException("Dank " + frequency + " expected " + contents + " but saved " + saved);
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Unable to inspect release 16 Dank SavedData", failure);
+            }
+        }
+    }
+
     public static boolean persisted(ServerPlayer player, AbstractContainerMenu menu) {
         return contains(menu, 97) && locked(menu)
                 && player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(10).isEmpty();

@@ -295,6 +295,7 @@ final class NativeReference {
             if (loaded.containsKey("curios")) equippedStation();
             portableAnvil(false);
             portableAnvil(true);
+            if (!plan.minecraft.equals("1.20.1")) stationWheel();
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories") || plan.scenario.equals("refurbished")) creativeCategories();
@@ -1777,6 +1778,41 @@ final class NativeReference {
         close("stick-curio-reopened", false);
         steps.add(new Step("stick-curio-return", () -> server(PortableCrafting::unequip),
                 () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id)), 6, () -> {}));
+    }
+
+    private void stationWheel() {
+        String id = PortableCrafting.ID;
+        String loom = "crafting_on_a_stick:loom";
+        boolean classic = CreativeInput.classic(plan.minecraft);
+        String type = "com.ofekn.crafting_on_a_stick.client." + (classic ? "COAS" : "Coas");
+        steps.add(new Step("stick-wheel-seed", () -> server(p -> {
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
+            p.getInventory().setItem(9, new ItemStack(Client.item(loom)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> pending.isDone() && mc.player.getMainHandItem().is(Client.item(id))
+                && mc.player.getInventory().getItem(9).is(Client.item(loom)), 8, () -> {}));
+        steps.add(new Step("stick-wheel", () -> {
+            // A click without a held key opens the first option directly.
+            stationBinding(type).setDown(true);
+            wearableKey("v");
+        }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(type + "WheelScreen"),
+                10, () -> captureStandalone("stick-wheel", id)));
+        steps.add(new Step("stick-wheel-crafting", () -> {
+            stationBinding(type).setDown(false);
+            CreativeInput.tap(Client.screen(mc), com.mojang.blaze3d.platform.InputConstants.KEY_V, classic);
+        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.getMainHandItem().is(Client.item(id))
+                && BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()).toString().equals("minecraft:crafting"),
+                10, () -> capture("stick-wheel-crafting", id)));
+        close("stick-wheel", false);
+    }
+
+    private static net.minecraft.client.KeyMapping stationBinding(String type) {
+        try {
+            return (net.minecraft.client.KeyMapping) Class.forName(type + "KeyMappings").getField("OPEN_CURIOS_KEY").get(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Crafting on a Stick wheel binding", failure);
+        }
     }
 
     private void portableAnvil(boolean lastUse) {

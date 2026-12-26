@@ -1451,6 +1451,13 @@ def verify(plan, expected, output):
         if "curios" in expected:
             required.update(dict.fromkeys(sticks.WORN, sticks.SCREENS[sticks.ITEMS["stick-crafting_table"]]))
         required.update({label: sticks.SCREENS[item] for label, item in sticks.ANVIL.items()})
+        if plan["minecraft"] != "1.20.1":
+            wheel = "COAS" if plan["minecraft"] == "1.21.1" else "Coas"
+            required["stick-wheel"] = "com.ofekn.crafting_on_a_stick.client." + wheel + "WheelScreen"
+            required["stick-wheel-crafting"] = sticks.SCREENS[sticks.ITEMS["stick-crafting_table"]]
+            frame = report["frames"]["stick-wheel"]
+            if (frame["block"], frame["menu"], frame["slots"]) != (sticks.ITEMS["stick-crafting_table"], "", 0):
+                raise RuntimeError("Expected the original standalone Crafting on a Stick wheel")
     if plan["scenario"] == "bhearts":
         provider = client.wearables.native(plan["minecraft"], expected)["wearables-curios"]
         required.update({"worn-" + name: provider for name in client.bhearts.AMULETS})
@@ -2178,7 +2185,7 @@ def verify(plan, expected, output):
             "energized", "endfilter", "security", "securitydevices") else label)
         if label in requester:
             item = requester[label]
-        if label in sticks.WORN:
+        if label in sticks.WORN or label == "stick-wheel-crafting":
             item = sticks.ITEMS["stick-crafting_table"]
         if label in sticks.ANVIL:
             item = sticks.ANVIL[label]

@@ -12983,8 +12983,15 @@ public final class InWorldGameplayHarness {
                             .normalize().getFileName().toString();
                     activeSession = sessions().get(0);
                 }, 12);
-        add("dank-restart-lock", () -> server(() -> DankFixture.persisted(player(), serverMenu())
-                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+        var saved = new DankFixture.Snapshot[1];
+        add("dank-restart-lock", () -> server(() -> {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                saved[0] = DankFixture.Snapshot.of(serverMenu());
+                saved[0].verify(mc.getSingleplayerServer());
+            }
+            return DankFixture.persisted(player(), serverMenu())
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+        }),
                 InWorldGameplayHarness::taskDone, () -> check("dank-live-lock", Boolean.TRUE.equals(task.join())), 5);
         add("dank-disconnect", () -> {
             if (mc.player == null || mc.getSingleplayerServer() == null || sessions().size() != 1)
@@ -13015,6 +13022,7 @@ public final class InWorldGameplayHarness {
                 check("dank-reconnected", owner[0].equals(mc.player.getUUID()) && sessions().isEmpty()
                         && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 15);
         add("dank-rejoin-verify", () -> server(() -> {
+            if (saved[0] != null) saved[0].verify(mc.getSingleplayerServer());
             var player = player();
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", DankFixture.ITEM);
             var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player);
@@ -13125,13 +13133,15 @@ public final class InWorldGameplayHarness {
                     activeWindow = windowSession(activeSession.sessionId());
                     check("dank-dock-type", activeSession.menu().getType() == registryValue("MENU", DankFixture.ITEM));
                 }, 13);
+        add("dank-dock-authority", () -> server(() -> {
+            if (!DankFixture.contains(serverMenu(), 97)) throw new IllegalStateException("Wrong stack after docking");
+            if (!DankFixture.locked(serverMenu())) throw new IllegalStateException("Lost ghost after docking");
+            return DankFixture.persisted(player(), serverMenu()) && player().getMainHandItem().isEmpty()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+        }), InWorldGameplayHarness::taskDone, () -> check("dank-dock-server", Boolean.TRUE.equals(task.join())), 5);
         add("dank-dock-contents", () -> {},
                 () -> DankFixture.contains(activeSession.menu(), 97) && DankFixture.locked(activeSession.menu()),
                 () -> capture("dank-dock"), 4);
-        add("dank-dock-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())
-                        && player().getMainHandItem().isEmpty()
-                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                InWorldGameplayHarness::taskDone, () -> check("dank-dock-server", Boolean.TRUE.equals(task.join())), 5);
         add("dank-dock-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
