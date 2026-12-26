@@ -14,6 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 
 /** Read the actual publisher template through Minecraft, including data fixing.
@@ -57,7 +58,14 @@ public enum Landmark {
 
     public boolean matches(Level level, BlockPos pos) {
         if (!lectern()) return level.getBlockState(pos).is(Blocks.BARREL);
-        return level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().is(Items.WRITABLE_BOOK);
+        // The client receives HAS_BOOK. The actual stack is sent when the menu opens.
+        return hasBook(level, pos, true) && (!(level instanceof ServerLevel)
+                || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().is(Items.WRITABLE_BOOK));
+    }
+
+    private static boolean hasBook(Level level, BlockPos pos, boolean present) {
+        var state = level.getBlockState(pos);
+        return state.is(Blocks.LECTERN) && state.getValue(LecternBlock.HAS_BOOK) == present;
     }
 
     public static void use(Minecraft mc, BlockPos target) {
@@ -82,7 +90,8 @@ public enum Landmark {
 
     public static boolean taken(Player player, Level level, BlockPos pos) {
         return player.containerMenu == player.inventoryMenu && player.getInventory().countItem(Items.WRITABLE_BOOK) == 1
-                && level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().isEmpty();
+                && hasBook(level, pos, false) && (!(level instanceof ServerLevel)
+                || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().isEmpty());
     }
 
     public static int lootSlot(AbstractContainerMenu menu) {
