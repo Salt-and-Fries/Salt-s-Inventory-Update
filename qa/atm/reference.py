@@ -789,11 +789,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(frames, item_screens[fixture.ITEM]))
     if plan["scenario"] in ("atm10", "atm11"):
         client.patchouli.check_pack(plan["minecraft"], mods)
-        for label, (screen, source, menu, slots) in client.patchouli.PACK_SCREENS.items():
-            frame = report["frames"][label]
-            required[label] = screen
-            if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
-                raise RuntimeError(f"Unexpected LaserIO book state for {label}: {frame}")
+        required.update({label: spec[0] for label, spec in client.patchouli.PACK_SCREENS.items()})
         client.magnets.check_pack(mods)
         required.update(dict.fromkeys(client.magnets.PACK_FRAMES, SCREEN_PACKAGES["simplemagnets"]))
     if plan["scenario"] in ("magnets", "coils", "corelib"):
@@ -2379,7 +2375,11 @@ def verify(plan, expected, output):
             expected_source = client.dire.BLOCKS.get(owner, item)
             if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):
                 raise RuntimeError(f"Wrong Just Dire Things editor {label}: {frame}")
-        if label.startswith("laser-"):
+        if label in client.patchouli.PACK_SCREENS:
+            screen, source, menu, slots = client.patchouli.PACK_SCREENS[label]
+            if (frame["screen"], frame["block"], frame["menu"], frame["slots"]) != (screen, source, menu, slots):
+                raise RuntimeError(f"Unexpected LaserIO book state for {label}: {frame}")
+        elif label.startswith("laser-"):
             owner = "laser-node" if label in client.laserio.NODE_FRAMES else client.laserio.FRAMES.get(label, label)
             item = plan["items"].get(owner, item)
             editor = "laser-card_item" if label == "laser-node-card" else owner
