@@ -5129,6 +5129,10 @@ public final class InWorldGameplayHarness {
                 capture(label + "-player");
             }, 7);
             workstation(label);
+            if (label.equals("host-supp-cannon")) add("cannon-power", () ->
+                    clickProjected(new DesktopWindowBounds(23, 37, 1, 1), -1),
+                    () -> number(field(field(field(activeWindow, "apiState"), "screen"), "powerSelector"), "power") == 3,
+                    () -> capture("cannon-power"), 7);
         }
         if (label.startsWith("pipe-md-")) {
             // Opening the player inventory with containers is off by default.
@@ -5818,6 +5822,9 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("host-supp-cannon")) add("cannon-verify",
+                () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
+                InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
         if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
                 () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
@@ -26443,13 +26450,27 @@ public final class InWorldGameplayHarness {
     }
 
     private static void workstation(String label) {
+        if (label.equals("host-supp-pulley_block") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+            add("supp-slot-icons", () -> {
+                var atlas = call(call(mc, "getAtlasManager"), "getAtlasOrThrow",
+                        field(ClassFor("net.minecraft.data.AtlasIds"), "GUI"));
+                for (String icon : List.of("rope", "chain", "map", "banner_pattern", "book")) {
+                    var sprite = call(ClassFor("net.minecraft.resources.Identifier"), "parse",
+                            "supplementaries:item/gui_slots/empty_slot_" + icon);
+                    if (call(atlas, "getSprite", sprite) == call(atlas, "missingSprite"))
+                        throw new IllegalStateException("Missing Supplementaries GUI sprite " + sprite);
+                }
+            }, () -> true, () -> {}, 4);
+        }
         switch (label) {
             case Workbenches.SAW -> sawmill();
             case "host-supp-safe", "host-supp-sack", "host-supp-present", "host-supp-trapped_present" ->
                     transferMaterial(label, 0, Items.DIRT);
             case "host-supp-lunch_basket" -> transferMaterial(label, 0, Items.CARROT);
+            // Supplementaries 4.0.4 can delegate rope to Farmer's Delight via #c:ropes.
             case "host-supp-pulley_block" -> transferMaterial(label, 0, (net.minecraft.world.item.Item)
-                    registryValue("ITEM", "supplementaries:rope"));
+                    Objects.requireNonNullElseGet(registryValue("ITEM", "supplementaries:rope"),
+                            () -> registryValue("ITEM", "farmersdelight:rope")));
             case "host-rice" -> hostRecipeBook(HostRecipeBook.POT);
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
             case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);

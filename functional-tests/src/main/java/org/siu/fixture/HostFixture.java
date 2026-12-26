@@ -124,6 +124,15 @@ public enum HostFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static int cannonPower(Level level, BlockPos origin) {
+        var cannon = level.getBlockEntity(origin);
+        try {
+            return ((Number) cannon.getClass().getMethod("getPowerLevel").invoke(cannon)).intValue();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Cannon power", failure);
+        }
+    }
+
     public static int mysticalTicks(Level level, BlockPos origin, boolean server) {
         var pot = level.getBlockEntity(origin);
         try {

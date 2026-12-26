@@ -1039,6 +1039,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1]) != (block, menu, screen):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
             required[label] = frame["screen"]
+            if label == "host-supp-cannon":
+                required["cannon-power"] = frame["screen"]
             if label == "host-supp-notice_board":
                 required[label + "-product"] = frame["screen"]
             if label == "host-rice":

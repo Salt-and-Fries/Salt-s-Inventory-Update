@@ -6809,6 +6809,8 @@ final class NativeReference {
         if (name.startsWith("host-")) {
             var fixture = HostFixture.route(name);
             if (fixture == HostFixture.INFUSER) hostRecipeBook(HostRecipeBook.INFUSER, id);
+            if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-power",
+                    () -> Client.click(containerScreen(), 23, 37), () -> true, 7, () -> capture("cannon-power", id)));
             if (fixture == HostFixture.RICE) hostRecipeBook(HostRecipeBook.POT, id);
             if (fixture != null) workstationProduct(fixture, id);
         }
@@ -7617,6 +7619,9 @@ final class NativeReference {
         }
         if (name.equals("if-netherite")) ironFactory(id);
         else close(name, true);
+        if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-verify", () -> server(p ->
+                require(HostFixture.cannonPower(Client.level(p), origin) == 3, "Cannon did not persist power level 3")),
+                () -> pending.isDone(), 6, () -> {}));
         if (name.equals("table-workbench") && loaded.containsKey("ae2")) craftingTerminals();
         if (name.startsWith("appliance-")) steps.add(new Step(name + "-released",
             () -> server(p -> require(ApplianceFixture.release(Client.level(p), origin), "Still open " + id)),
