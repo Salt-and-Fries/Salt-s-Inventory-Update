@@ -50,10 +50,21 @@ a stock ticker for categories and its adjacent smouldering blaze burner
 for requests. The [first SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51879650943) exposed an unsupported
 `BlazeBurnerRenderState` on the request board. This state owns the keeper's
 world, heat, goggles and animation. The added picture adapter preserves that
-data and clips only the moved copy. Follow-up visual acceptance is pending.
+data and clips only the moved copy. The [26.1.2 follow-up](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880378511)
+keeps the keeper at the lower left with the address, order strip, search
+and Send button in their original positions relative to the board.
 
-Still open are blueprint entity use, factory gauge item selection, populated
-order and schedule editing, stock request submission, cannon settings, and
+The [26.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881404164) and [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881400501) at `61baf9e30`
+reached all fifteen openings. The [paired captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882224453) include
+the factory gauge item selector opened on a tuned quarter and the crafting
+blueprint placed on a wall and clicked as an entity. The same route set on
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882539187) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882535995) at `8e2c12303` opened
+the schedule editor using the plus control, accepted the initial Travel to
+Station instruction, showed the five-second wait, and checked that one
+entry persisted in the held item on the server after closing.
+
+Still open are selecting a gauge item, editing blueprint contents, populated
+orders, named destinations, stock request submission, cannon settings, and
 multiplayer ownership. The addons load with the pinned Fly releases. Their
 recipe pages, Ponder and wearable overlays need separate interaction checks.
 The newer standalone Dragons Plus pin cannot replace Enchantment Industry's

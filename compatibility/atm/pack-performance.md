@@ -66,3 +66,38 @@ Frame collection retains the original ten-second minimum. Jobs report
 `report/performance.json` and per-client interval data. The first client
 can warm disk and compiler caches. Verify sustained play, crowded worlds,
 shaders and high-resolution settings separately.
+
+### First comparisons on one machine per pack
+
+The [ATM11 pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878847804) on `23ad59159` completed JEI startup at least
+eight seconds before each world sample. The [ATM10 pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880118521) on
+`ddd67cdf9` included the explicit JEI wait. Both jobs also completed the SIU
+gameplay sequence. Each client had a three-second warmup in each scene.
+
+| Pack | Client | Scene | Intervals | Median ms | p95 ms | Heap MiB start → end | GC ms |
+|---|---|---|---:|---:|---:|---:|---:|
+| ATM10 | Original | World | 150 | 65.43 | 92.82 | 4615 → 4911 | 39 |
+| ATM10 | Original | Inventory | 118 | 84.33 | 112.89 | 5179 → 4864 | 98 |
+| ATM10 | SIU | World | 113 | 84.64 | 126.32 | 5325 → 5608 | 0 |
+| ATM10 | SIU | Inventory | 97 | 103.27 | 129.44 | 4604 → 4955 | 58 |
+| ATM11 | Original | World | 125 | 74.11 | 112.29 | 3691 → 4043 | 47 |
+| ATM11 | Original | Inventory | 118 | 83.29 | 102.92 | 4307 → 4707 | 0 |
+| ATM11 | SIU | World | 125 | 76.44 | 108.51 | 4452 → 3052 | 109 |
+| ATM11 | SIU | Inventory | 115 | 83.46 | 118.81 | 3237 → 3756 | 0 |
+
+ATM10 shows a roughly 19 ms increase in median frame interval in both
+scenes. ATM11 shows 0.17 ms more at the inventory median and 15.89 ms more
+at p95, including one frame of 232.96 ms. Neither ATM11 inventory sample
+included a reported garbage collection. One short sample per scene leaves
+considerable uncertainty about ongoing world loading, CPU scheduling and
+software rendering. These results do not establish how much time SIU uses.
+
+From `5cdda0a69`, the paired jobs allow twelve seconds to settle, then
+sample for at least twenty seconds. They also measure render thread CPU
+and allocated bytes per frame. The [observer](../../functional-tests/src/main/java/org/siu/fixture/PackProfile.java)
+keeps aggregate Java Flight Recorder samples for the render and server
+threads. Each sample can count once by leaf method and once by its first
+recognizable SIU frame. Native and Java events have different sampling
+periods. Counts help locate work but cannot be summed to estimate CPU
+percentages. The recording itself is discarded. Ordinary pack runs
+continue to use the shorter unprofiled intervals.
