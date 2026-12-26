@@ -46,6 +46,10 @@ public final class KitchenClient {
             else context.scaledText(text.getString(), x, y, 0xFFFFFFFF, true, (float) available / width);
         }
 
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            return KitchenWindows.recipeTitle(context.originalTitle());
+        }
+
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             if (context.model() instanceof KitchenMenu) return KitchenWindows.recipes(context.nativeView());
             return KitchenWindows.compose(KitchenAppliances.OVEN, context.nativeView());

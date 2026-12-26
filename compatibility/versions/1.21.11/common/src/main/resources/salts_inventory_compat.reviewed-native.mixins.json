@@ -20,6 +20,8 @@
     "KitchenNetworkMixin",
     "KitchenBookMixin",
     "KitchenProviderMixin",
+    "KitchenTableProviderMixin",
+    "KitchenTableMenuMixin",
     "ChargerTickMixin",
     "HeartCanisterSourceMixin",
     "LootrOpenersMixin",

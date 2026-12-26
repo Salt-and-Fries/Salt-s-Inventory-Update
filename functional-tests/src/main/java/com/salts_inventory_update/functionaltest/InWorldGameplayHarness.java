@@ -4654,6 +4654,21 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("farm-")) addFarmControls(label);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
+        if (label.equals("cookbook-table")) {
+            add(label + "-replace", () -> server(() -> {
+                var menu = serverMenu();
+                var level = serverLevel();
+                var pos = position.get();
+                var table = level.getBlockEntity(pos);
+                if (table == null || !menu.stillValid(player())) return false;
+                var state = level.getBlockState(pos);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, state, 3);
+                var next = level.getBlockEntity(pos);
+                return next != null && next != table && !menu.stillValid(player());
+            }), () -> taskDone() && sessions().isEmpty(),
+                    () -> check(label + "-replaced-closed", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
         if (label.equals("xy-fabricator")) {
@@ -7106,6 +7121,11 @@ public final class InWorldGameplayHarness {
 
     private static void flyToolbox() {
         addTankInventory("fly-toolbox");
+        // The newly opened inventory owns focus by default. Select the toolbox
+        // as the destination using the same title-bar control a player uses.
+        add("fly-toolbox-focus", () -> {
+            if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+        }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
         add("fly-toolbox-seed", () -> server(() -> {
             player().getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, 5));
             player().inventoryMenu.broadcastFullState();
@@ -8523,6 +8543,7 @@ public final class InWorldGameplayHarness {
             addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
             for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
                 addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
+            addOffhandCookbook();
             return;
         }
         if (SCENARIO.equals("kitchen")) {
@@ -10599,8 +10620,43 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-delivery", Boolean.TRUE.equals(task.join())), 5);
     }
 
+    private static void addOffhandCookbook() {
+        var off = net.minecraft.world.InteractionHand.OFF_HAND;
+        String id = "cookingforblockheads:crafting_book";
+        add("cookbook-twins", () -> server(() -> {
+            var owner = player();
+            KitchenFixture.ingredients(owner);
+            var copy = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id));
+            owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, copy);
+            owner.setItemInHand(off, copy.copy());
+            owner.inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
+                && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off)), () -> {}, 8);
+        add("cookbook-offhand", () -> mc.gameMode.useItem(mc.player, off), () -> sessions().size() == 1
+                && KitchenFixture.recipe(sessions().get(0).menu(), "cookbook-crafting_book") >= 0, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("cookbook-offhand-client", activeSession.menu().getType() == registryValue("MENU", id)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture("cookbook-offhand");
+        }, 10);
+        add("cookbook-source", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("cookbook-offhand-server", Boolean.TRUE.equals(task.join())), 5);
+        add("cookbook-close-offhand", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                () -> check("cookbook-offhand-released",
+                        !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)
+                                && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off))), 6);
+    }
+
     private static void addCookbookControls(String label) {
-        add(label + "-list", () -> {}, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0, () -> {}, 7);
+        add(label + "-list", () -> {}, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0, () -> {
+            var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+            check(label + "-localized-title", !title.getString().isBlank() && !title.getString().contains("cookingforblockheads"));
+        }, 7);
         addCatalogSearch(label, 0, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0);
         add(label + "-select", () -> clickSlot(KitchenFixture.recipe(currentSession().menu(), label), left()),
                 () -> KitchenFixture.selected(currentSession().menu(), label), () -> capture(label + "-selected"), 10);

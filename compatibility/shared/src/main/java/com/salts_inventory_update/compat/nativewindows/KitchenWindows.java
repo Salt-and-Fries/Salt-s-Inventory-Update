@@ -6,6 +6,8 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
 
 /** Cut at the native slot wells. Keep oven artwork and the original utensil rail. */
 public final class KitchenWindows {
@@ -36,6 +38,23 @@ public final class KitchenWindows {
         for (var slot : view.slots())
             if (!slot.player() && layout.placements(slot.bounds()).isEmpty()) return NativeWindowPolish.machine(view);
         return layout;
+    }
+
+    // The original recipe screen does not draw its provider title. Several
+    // releases therefore ship only a block/item name and the edition subtitle.
+    static Component recipeTitle(Component original) {
+        String key = original.getString();
+        return switch (key) {
+            case "container.cookingforblockheads.cooking_table" -> Component.translatable(
+                    Language.getInstance().has("block.cookingforblockheads.cooking_table")
+                            ? "block.cookingforblockheads.cooking_table" : "item.cookingforblockheads.cooking_table");
+            case "container.cookingforblockheads.recipe_book", "container.cookingforblockheads.crafting_book",
+                    "container.cookingforblockheads.no_filter_edition" ->
+                    Component.translatable("tooltip." + key.substring("container.".length()));
+            case "cookingforblockheads:recipe_book", "cookingforblockheads:crafting_book",
+                    "cookingforblockheads:no_filter_edition" -> Component.translatable("tooltip." + key);
+            default -> original;
+        };
     }
 
     static DesktopNativeLayout recipes(DesktopNativeView view) {

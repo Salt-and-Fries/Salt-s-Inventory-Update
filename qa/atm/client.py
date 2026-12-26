@@ -672,6 +672,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
         required.update(name + "-" + suffix for name in kitchen.BOOKS for suffix in ("client-lock", "server-lock", "released"))
         required.update(name + "-server-bread" for name in kitchen.CRAFTING)
+        required.add("cookbook-table-replaced-closed")
+        required.update(name + "-localized-title" for name in menus)
+        frames.add("cookbook-offhand")
+        required.update("cookbook-offhand-" + suffix for suffix in ("client", "server", "released"))
         if mc != "1.20.1":
             frames.update({kitchen.BOARD, kitchen.BOARD + "-result"})
             required.update(kitchen.BOARD + "-" + key for key in ("captured-session", "menu-type", "window-size-positive",
