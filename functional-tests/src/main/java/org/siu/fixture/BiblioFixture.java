@@ -73,13 +73,16 @@ public final class BiblioFixture {
                                            : client.player.getMainHandItem().isEmpty());
         }
 
+        public boolean useBlock(Minecraft client, BlockPos pos) {
+            var state = client.level.getBlockState(pos);
+            var side = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(side.getStepX() * 0.25, 0, side.getStepZ() * 0.25), side, pos, false);
+            return client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit).consumesAction();
+        }
+
         public void use(Minecraft client, BlockPos pos) {
-            if (block) {
-                var state = client.level.getBlockState(pos);
-                var side = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-                var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(side.getStepX() * 0.25, 0, side.getStepZ() * 0.25), side, pos, false);
-                client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
-            } else client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+            if (block) useBlock(client, pos);
+            else client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
         }
 
         public boolean shown(Object view, String version) {

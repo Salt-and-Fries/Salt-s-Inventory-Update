@@ -8054,6 +8054,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext") || SCENARIO.equals("bibliowood")) {
+            if (SCENARIO.equals("biblionext")) BiblioProbe.editor(BiblioFixture.Editor.TYPEWRITER);
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
                 if (route[1].equals(BiblioFixture.BOOK)) addItemIntegration(route[0], route[1], route[2]);
@@ -15286,12 +15287,34 @@ public final class InWorldGameplayHarness {
                 var writer = serverLevel().getBlockEntity(origin);
                 return tray(writer, 0).getCount() == 1 && tray(writer, 1).is(pageItem);
             }), InWorldGameplayHarness::taskDone, () -> check("bc-output-server", Boolean.TRUE.equals(task.join())), 6);
+            add("bc-pack", () -> server(() -> {
+                for (int slot = 0; slot < 36; slot++) player().getInventory().setItem(slot, new ItemStack(Items.STICK, 64));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.STICK) == 36 * 64, () -> {}, 8);
+            int[] attempt = new int[1];
+            add("bc-no-space", () -> {
+                attempt[0] = elapsedTicks;
+                check("bc-use-filled", editor.useBlock(mc, origin));
+            }, () -> elapsedTicks - attempt[0] >= 5 && standalone() && nativeScreen() == null
+                    && tray(mc.level.getBlockEntity(origin), 1).is(pageItem), () -> {}, 8);
+            add("bc-unpack", () -> server(() -> {
+                var inventory = player().getInventory();
+                var writer = serverLevel().getBlockEntity(origin);
+                boolean retained = inventory.countItem(Items.STICK) == 36 * 64 && inventory.countItem(pageItem) == 0
+                        && tray(writer, 1).is(pageItem) && tray(writer, 0).getCount() == 1;
+                inventory.setItem(10, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return retained;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).isEmpty(),
+                    () -> check("bc-retained-server", Boolean.TRUE.equals(task.join())), 8);
             add("bc-collect", () -> editor.use(mc, origin), () -> standalone() && nativeScreen() == null
                     && mc.player.getInventory().countItem(pageItem) == 1, () -> {}, 9);
             add("bc-balance", () -> server(() -> {
                 var writer = serverLevel().getBlockEntity(origin);
                 return tray(writer, 0).is(Items.PAPER) && tray(writer, 0).getCount() == 1 && tray(writer, 1).isEmpty()
-                        && player().getInventory().countItem(pageItem) == 1 && player().getInventory().countItem(Items.PAPER) == 0;
+                        && player().getInventory().countItem(pageItem) == 1 && player().getInventory().getItem(10).is(pageItem)
+                        && player().getInventory().countItem(Items.STICK) == 35 * 64 && player().getInventory().countItem(Items.PAPER) == 0;
             }), InWorldGameplayHarness::taskDone, () -> check("bc-balance-server", Boolean.TRUE.equals(task.join())), 6);
         }
 

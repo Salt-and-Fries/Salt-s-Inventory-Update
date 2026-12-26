@@ -511,6 +511,8 @@ gradle.projectsEvaluated {
         if (extension.parent.name in ['1.21.1', '26.1.2']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/stellaris/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/biblio/src/main/java'))
+            if (extension.name == 'neoforge')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/biblio/src/neoforge/java'))
         }
         if (extension.parent.name in ['1.20.1', '1.21.1', '26.1.2']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/myths/src/main/java'))

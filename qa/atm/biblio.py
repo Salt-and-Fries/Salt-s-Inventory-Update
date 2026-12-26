@@ -69,7 +69,15 @@ class Legacy:
 
 
 DEFAULT = Legacy(("1.21.1", "26.1.2"), True)
-LATEST = Legacy(("1.21.1",), False)
+TYPEWRITER = {"bc-typed-server", "bc-output-server", "bc-use-filled", "bc-retained-server", "bc-balance-server"}
+
+
+class Latest(Legacy):
+    FRAMES = Legacy.FRAMES | {"bc-typewriter", "bc-typed", "bc-reopen"}
+    CHECKS = Legacy.CHECKS | TYPEWRITER
+
+
+LATEST = Latest(("1.21.1",), False)
 
 
 class Forms:
@@ -80,7 +88,7 @@ class Forms:
                             "oak_fancy_sign", "typewriter")}
     SCREENS.update({"bc-oak_fancy_clock": "ClockScreen", "bc-trigger": "ClockTriggerEditScreen"})
     FRAMES = set(SCREENS) | {"bc-typed", "bc-reopen"}
-    CHECKS = {label + "-return" for label in SCREENS} | {"bc-typed-server", "bc-output-server", "bc-balance-server"}
+    CHECKS = {label + "-return" for label in SCREENS} | TYPEWRITER
 
 
 EDITORS = Forms()
