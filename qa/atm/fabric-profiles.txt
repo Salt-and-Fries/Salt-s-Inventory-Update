@@ -200,6 +200,12 @@ sticks-26.3-fabric
 tamed-1.20.1-fabric
 tamed-1.21.1-fabric
 tempad-1.20.1-fabric
+transmog-1.20.1-fabric
+transmog-1.21.1-fabric
+transmog-1.21.11-fabric
+transmog-26.1.2-fabric
+transmog-26.2-fabric
+transmog-26.3-fabric
 trashslot-1.20.1-fabric
 trashslot-1.21.1-fabric
 trashslot-1.21.11-fabric

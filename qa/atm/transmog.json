@@ -1,0 +1,102 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "5285006",
+      "filename": "transmog-fabric-1.3.0+1.20.jar",
+      "size": 89849,
+      "sha512": "ef7ebc1f294aa0eb9e027b22212efd711cc5b64592e2d9a81c5014c4e935dc4adbe581472ddffb914ca55b3948917ef87678912eaa1ed3cfad9da606b8f41466",
+      "curseforge": true
+    },
+    "forge": {
+      "project_id": "848032",
+      "version_id": "5285008",
+      "filename": "transmog-forge-1.3.0+1.20.jar",
+      "size": 104088,
+      "sha512": "2d8a3f5aa12ac60880663c6559b7f7bbd5761b57483b720cc47f4fdba049ef671778b9e9e1a30bf18d5aecbd08eadf9863ca0c5d6edbeb1df96d744a12b296e5",
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "6010592",
+      "filename": "transmog-fabric-1.6.0+1.21.1.jar",
+      "size": 91768,
+      "sha512": "ae7a142f068be003b70492a171521487aff71deb6c002be01c9ac22b01e9b8acf6bbb3948df6659952dded1bf15a74d5c6f421db69856646c199d26c0778a8c4",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "848032",
+      "version_id": "6010596",
+      "filename": "transmog-neoforge-1.6.0+1.21.1.jar",
+      "size": 90605,
+      "sha512": "88e22ab0edc0ea2b5f8d3399ede18a2975bbec4c1b8b02aa99a709136e34304e4cdc8ce6e02c425fcade75229f651f1e65d9213158c10ad485499b45e7927ba7",
+      "curseforge": true
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "7589731",
+      "filename": "transmog-fabric-1.7.2+1.21.11.jar",
+      "size": 92910,
+      "sha512": "fd06d88488b78911ec2821d5138464cb8f5d03ca7af92a4cac8dbfcc97b9bf17f36f4ce3796b6b2c9b6e8cc8bef724b81988e84451616ac4b4c95451ebadfc10",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "848032",
+      "version_id": "7589736",
+      "filename": "transmog-neoforge-1.7.2+1.21.11.jar",
+      "size": 92713,
+      "sha512": "f6b68153b4055cf60c1580b82123c2ade5e34663aa1107505e9ff0a1f9ecbb9053e66a1a9e9a77b3e1b65ee5e3ec2ad7eb2cd1a576d0d963acb3314a71a7d4aa",
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "8125266",
+      "filename": "transmog-fabric-1.8.0+26.1.jar",
+      "size": 90961,
+      "sha512": "fbcc2b0af0729460ee6bd9661474c18e47994d0565f592d678e94a4704dcf815d5f576745e1d25696a6e39033040f00f36632beaaea4dff7f3ede9ea5497f151",
+      "curseforge": true
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "8840369",
+      "filename": "transmog-fabric-1.8.1+26.2.jar",
+      "size": 90829,
+      "sha512": "4ac89ca6759b624a99a94b76d39494c17e39035a8b561e7ed21fea4efb2af3527ae26810f65e91039b9a85f7d74dd0d38463a9e3f87d6728d0a9c268bf8ae949",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "848032",
+      "version_id": "8840365",
+      "filename": "transmog-neoforge-1.8.1+26.2.jar",
+      "size": 91067,
+      "sha512": "fceb169c449685c768963347eb73b64e37f5071322636c05cc1b052b67c00330c1cbd2f5391449f4c24d219a036b2cca4e72b16e30212e8d4a2326d205342a44",
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "848032",
+      "version_id": "10019992",
+      "filename": "transmog-fabric-1.8.1-26.3.jar",
+      "size": 91507,
+      "sha512": "261ec489872931f1fdd73d95fb2f36d9c13f5af9a17ba1164c23c208cd6483d03c208bf9345c9d1ea3c178a8ce9cba3afb86dc6bb43727c2363bb8300f968ecf",
+      "curseforge": true
+    },
+    "neoforge": {
+      "project_id": "848032",
+      "version_id": "10019999",
+      "filename": "transmog-neoforge-1.8.1-26.3.jar",
+      "size": 90847,
+      "sha512": "3e20c5ef00bdc4022a327208258dbbc638b503fce5bc971c6de50f4775fa2e9a832aac91d0f67ee331da487d6c778d70d0326b2ae23e923fb2aedfbed4031308",
+      "curseforge": true
+    }
+  }
+}

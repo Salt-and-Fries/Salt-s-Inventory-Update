@@ -437,6 +437,11 @@ def selection(mc, scenario):
         from . import stations
         files = stations.inputs(mc, "fabric", target["integrations"]["jei"])
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=f"{stations.FABRIC_API[mc]}+{mc}")
+    elif scenario == "transmog":
+        from . import transmog
+        files = [transmog.PINS[mc]["fabric"]]
+        if mc == "26.3":
+            target["qa_runtime"]["fabric_loader"] = "0.20.1"
     elif scenario == "modonomicon":
         from . import modonomicon
         files = [modonomicon.PINS[mc]["fabric"]]

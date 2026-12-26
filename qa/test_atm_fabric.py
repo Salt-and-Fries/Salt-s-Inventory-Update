@@ -239,6 +239,14 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("reborn-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "chisel", "cryonicconfig", "architectury"})
                     self.assertTrue(all(entry["coordinate"].startswith("curseforge:") for entry in data["artifacts"]))
+                elif profile.startswith("transmog-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "transmog"})
+                    self.assertEqual(reference.blocks("transmog", mc, loader="fabric"),
+                                     {"transmog-table": "transmog:transmogrification_table"})
+                    self.assertEqual(len(data["artifacts"]), 1)
+                    self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:848032:"))
+                    if mc == "26.3":
+                        self.assertEqual(expected["fabricloader"], "0.20.1")
                 elif profile.startswith("adastra-"):
                     storage = "botarium" if mc == "1.20.1" else "common_storage_lib"
                     self.assertEqual(set(expected), {"ad_astra", "ad_astra_giselle_addon", storage,

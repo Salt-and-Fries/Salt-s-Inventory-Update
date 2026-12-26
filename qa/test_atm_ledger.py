@@ -93,7 +93,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("refined", "rsroutes", "rsaddons", "rstiers", "steps"), fabric.REFINED),
             (("fts",), fabric.fts.PROFILES),
             (("ftb",), ftb.PROFILES),
-            (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays"), all_versions),
+            (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays", "transmog"), all_versions),
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry",), all_versions),
             (("uncraft",), fabric.uncraft.FABRIC),
