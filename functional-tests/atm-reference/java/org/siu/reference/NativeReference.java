@@ -2056,6 +2056,30 @@ final class NativeReference {
                         require(mc.player.containerMenu.slots.isEmpty(), "Expected a standalone " + label);
                         capture(label, id);
                     }));
+            if (mat) {
+                var painting = new WorkshopFixture.Painting();
+                steps.add(new Step("workshop-mat-draw", () -> painting.draw(containerScreen(),
+                        (x, y) -> Client.click(containerScreen(), x, y)), () -> true, 6,
+                    () -> capture("workshop-mat-painted", id)));
+                steps.add(new Step("workshop-mat-save", () -> Client.click(containerScreen(), 100, 87),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8,
+                    () -> server(p -> require(p.containerMenu == p.inventoryMenu && painting.saved(Client.level(p), origin),
+                        "Door mat design lost"))));
+                continue;
+            }
+            steps.add(new Step("workshop-computer-boot", () -> {},
+                () -> WorkshopFixture.computerReady(Client.screen(mc), false), 6,
+                () -> capture("workshop-computer-ready", id)));
+            for (boolean open : new boolean[]{true, false}) {
+                String action = open ? "workshop-computer-launch" : "workshop-computer-exit";
+                steps.add(new Step(action, () -> {
+                    var button = WorkshopFixture.computerButton(containerScreen(), !open);
+                    Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+                }, () -> WorkshopFixture.computerReady(Client.screen(mc), open), 8,
+                    () -> { if (open) capture("workshop-computer-program", id); }));
+                steps.add(new Step(action + "-server", () -> server(p -> require(p.containerMenu != p.inventoryMenu
+                        && WorkshopFixture.smartHome(Client.level(p).getBlockEntity(origin), open), action)), () -> true, 6, () -> {}));
+            }
             close(label, false);
         }
         steps.add(new Step("mailbox-create", () -> server(p ->

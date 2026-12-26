@@ -1665,9 +1665,8 @@ def verify(plan, expected, output):
             if frame["block"] != fixture.BLOCKS[name] or (frame["menu"], frame["slots"]) != fixture.MENUS[name]:
                 raise RuntimeError("Unexpected Occultism menu " + label)
         if label.startswith("workshop-") and label != "workshop-name":
-            kind = {"workshop-mat": "door_mat", "workshop-computer": "computer",
-                    "workshop-workbench": "workbench", "workshop-search": "workbench",
-                    "workshop-crafted": "workbench"}.get(label, "post_box")
+            kind = {"DoorMatScreen": "door_mat", "ComputerScreen": "computer",
+                    "WorkbenchScreen": "workbench", "PostBoxScreen": "post_box"}[client.PANELS["workshop"].SCREENS[label]]
             expected_menu = "refurbished_furniture:" + kind
             if (frame["block"], frame["menu"]) != (expected_menu, expected_menu):
                 raise RuntimeError("Incorrect furniture tool or workstation for " + label)

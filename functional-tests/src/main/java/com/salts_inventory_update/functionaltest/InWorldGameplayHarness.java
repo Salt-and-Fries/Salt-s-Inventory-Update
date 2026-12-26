@@ -20552,6 +20552,29 @@ public final class InWorldGameplayHarness {
                 add(label + "-server", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", id)
                     && player().containerMenu.slots.isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-owner", Boolean.TRUE.equals(task.join())), 4);
+                if (mat) {
+                    var painting = new WorkshopFixture.Painting();
+                    add("workshop-mat-draw", () -> painting.draw(nativeScreen(), WorkshopProbe::toolClick),
+                        () -> true, () -> capture("workshop-mat-painted"), 6);
+                    add("workshop-mat-save", () -> toolClick(100, 87),
+                        () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
+                    add("workshop-mat-persist", () -> server(() -> painting.saved(serverLevel(), origin)
+                            && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
+                        () -> check("workshop-mat-saved", Boolean.TRUE.equals(task.join())), 5);
+                    continue;
+                }
+                add("workshop-computer-boot", () -> {}, () -> WorkshopFixture.computerReady(nativeScreen(), false),
+                    () -> capture("workshop-computer-ready"), 6);
+                for (boolean open : new boolean[]{true, false}) {
+                    String action = open ? "workshop-computer-launch" : "workshop-computer-exit";
+                    add(action, () -> toolWidget(WorkshopFixture.computerButton(nativeScreen(), !open)),
+                        () -> WorkshopFixture.computerReady(nativeScreen(), open), () -> {
+                            if (open) capture("workshop-computer-program");
+                        }, 8);
+                    add(action + "-read", () -> server(() -> WorkshopFixture.smartHome(serverLevel().getBlockEntity(origin), open)
+                            && player().containerMenu.getType() == registryValue("MENU", id)), InWorldGameplayHarness::taskDone,
+                        () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+                }
                 add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
             }
@@ -20562,14 +20585,24 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && nativeScreen() != null
                 && nativeScreen().getClass().getName().equals(WorkshopFixture.SCREEN + "TextInputScreen"),
                 () -> capture("workshop-name"), 8);
-            add("workshop-accept", () -> {
-                var panel = nativeScreen();
-                var button = WorkshopFixture.nameMailbox(panel);
-                for (var event : List.of("mouseClicked", "mouseReleased"))
-                    mouseOn(panel, event, button.getX() + 5, button.getY() + 5, left(), 0, 0);
-            }, () -> nativeScreen() == null, () -> check("workshop-naming", sessions().isEmpty()), 8);
+            add("workshop-accept", () -> toolWidget(WorkshopFixture.nameMailbox(nativeScreen())),
+                () -> nativeScreen() == null, () -> check("workshop-naming", sessions().isEmpty()), 8);
             addContainer("workshop-workbench", WorkshopFixture.TABLE, 0);
             addContainer("workshop-post_box", WorkshopFixture.POST, 0);
+        }
+
+        private static void toolClick(int x, int y) {
+            var panel = nativeScreen();
+            toolClick(panel, number(panel, "leftPos") + x, number(panel, "topPos") + y);
+        }
+
+        private static void toolWidget(net.minecraft.client.gui.components.AbstractWidget widget) {
+            toolClick(nativeScreen(), widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
+        }
+
+        private static void toolClick(Object panel, int x, int y) {
+            for (var event : List.of("mouseClicked", "mouseReleased"))
+                mouseOn(panel, event, x, y, left(), 0, 0);
         }
 
         static void controls(String name, boolean bench) {

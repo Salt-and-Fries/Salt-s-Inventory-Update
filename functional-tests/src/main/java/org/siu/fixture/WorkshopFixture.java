@@ -1,13 +1,16 @@
 package org.siu.fixture;
 
+import java.util.BitSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -126,6 +129,47 @@ public final class WorkshopFixture {
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing furniture getter " + name, error);
         }
+    }
+
+    public static final class Painting {
+        private BitSet pixels;
+
+        public void draw(Object screen, BiConsumer<Integer, Integer> click) {
+            // The native pencil paints 4x4 cells on a 14x10 canvas. Draw a tick.
+            var data = image(member(screen, "image"));
+            if (!data.isEmpty()) throw new IllegalStateException("Door mat already has a design");
+            int x = 3;
+            for (int y : new int[]{5, 6, 7, 6, 5, 4, 3, 2}) click.accept(41 + 4 * x++, 6 + 4 * y);
+            pixels = (BitSet) image(member(screen, "image")).clone();
+            if (pixels.cardinality() != 8) throw new IllegalStateException("Expected eight pencil marks");
+        }
+
+        private static BitSet image(Object image) { return (BitSet) read(image, "getData"); }
+
+        public boolean saved(Level level, BlockPos pos) {
+            var mat = level.getBlockEntity(pos);
+            return !(boolean) read(mat, "isEditable") && pixels.equals(image(read(mat, "getImage")));
+        }
+    }
+
+    public static boolean smartHome(Object computer, boolean open) {
+        var program = read(computer, "getProgram");
+        return open ? program != null && program.getClass().getName()
+            .equals("com.mrcrayfish.furniture.refurbished.computer.app.HomeControl") : program == null;
+    }
+
+    public static boolean computerReady(Object screen, boolean open) {
+        return screen != null && (int) member(screen, "loading") == 0
+            && (member(screen, "window") != null) == open && smartHome(read(screen, "getComputer"), open);
+    }
+
+    public static AbstractWidget computerButton(Object screen, boolean close) {
+        if (close) return (AbstractWidget) read(member(screen, "window"), "getCloseButton");
+        var title = Component.translatable("computer_program.refurbished_furniture.home_control").getString();
+        var shortcuts = (List<?>) read(member(screen, "desktop"), "getShortcuts");
+        return shortcuts.stream().map(AbstractWidget.class::cast)
+            .filter(widget -> widget.active && widget.visible && widget.getMessage().getString().equals(title))
+            .findFirst().orElseThrow(() -> new IllegalStateException("Missing Smart Home shortcut"));
     }
 
     public static AbstractWidget nameMailbox(Object screen) {
