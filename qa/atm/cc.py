@@ -76,9 +76,11 @@ def verify_source(report, mc, loader):
         if path.parent.name != "processedMods" or fabric.metadata(path) != ("computercraft", PINS[mc][loader]["version"]):
             raise RuntimeError("Unexpected remapped CC code source " + source)
         return
-    filename = OVERRIDE if mc == "1.21.1" and loader == "neoforge" and report["loadedMods"]["computercraft"] == "1.120.2" \
-        else PINS[mc][loader]["filename"]
-    if filename not in source:
+    atm10 = (mc == "1.21.1" and loader == "neoforge"
+             and report["loadedMods"]["computercraft"] == "1.120.2")
+    filename = OVERRIDE if atm10 else PINS[mc][loader]["filename"]
+    # ModLauncher union URLs end in a percent-encoded #index!/ suffix.
+    if Path(source.partition("#")[0].partition("!")[0]).name != filename:
         raise RuntimeError("Unexpected CC code source " + source)
 
 

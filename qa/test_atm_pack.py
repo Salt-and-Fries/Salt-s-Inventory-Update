@@ -65,6 +65,26 @@ class ClientPreparation(unittest.TestCase):
 
 
 class CapturePlan(unittest.TestCase):
+    def test_cc_uses_actual_screen_origin_with_both_atm10_candidates(self):
+        original, = (f for f in pack.read_lock("atm10")["files"] if f["project"] == 282001)
+        report = {"loadedMods": {"computercraft": "1.120.2"}}
+        for filename in (Path(original["path"]).name, "old-" + client.cc.OVERRIDE, client.cc.OVERRIDE + ".old"):
+            with self.subTest(filename=filename), self.assertRaises(RuntimeError):
+                report["ccCodeSource"] = f"union:/game/mods/{filename}%231081!/"
+                client.cc.verify_source(report, "1.21.1", "neoforge")
+        report["ccCodeSource"] = f"union:/game/mods/{client.cc.OVERRIDE}%231081!/"
+        client.cc.verify_source(report, "1.21.1", "neoforge")
+
+    def test_cc_held_routing_is_isolated_from_pack_probes(self):
+        for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2"), ("cc", "1.21.1"), ("ccnext", "1.21.1")):
+            with self.subTest(scenario=scenario):
+                plan = reference.capture_plan(scenario, version, "neoforge")
+                blocks = {k: v for k, v in plan["blocks"].items() if k.startswith("cc-")}
+                expected = {"atm10": client.cc.PACK_BLOCKS, "atm11": {}}.get(scenario, client.cc.BLOCKS)
+                self.assertEqual(blocks, expected)
+                self.assertEqual({k: v for k, v in plan["items"].items() if k.startswith("cc-")},
+                                 client.cc.ITEMS if scenario.startswith("cc") else {})
+
     def test_gson_round_trip_includes_false_primitive_fields(self):
         for scenario, loader, expected in (("appliances", "neoforge", False),
                                            ("rsroutes", "neoforge", True),
