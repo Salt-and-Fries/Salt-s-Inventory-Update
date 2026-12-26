@@ -1,5 +1,5 @@
-"""All fifteen Extended Crafting menu families with their matching Cucumber releases."""
-from . import mystical, pack
+"""Extended Crafting's fifteen menus, including the eight Crafting Tweaks table providers."""
+from . import craftingtweaks, forge, mystical, pack
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 MOD = "extendedcrafting"
@@ -47,4 +47,11 @@ def stage(version, game):
         files = [pins[272335], STANDALONE[version] if ten else pins[268387]]
     for entry in files:
         pack.download(entry, game)
-    return runtime, {"cucumber": library, MOD: release}, {"files": files}
+    tweak_runtime, expected, tweaks = craftingtweaks.stage(version, game)
+    if runtime != tweak_runtime:
+        raise ValueError("Extended Crafting and Crafting Tweaks require different runtimes")
+    expected.update({"cucumber": library, MOD: release})
+    receipt = {"files": files + tweaks.get("files", [])}
+    if "artifacts" in tweaks:
+        receipt["artifacts"] = forge.artifacts(game, files) + tweaks["artifacts"]
+    return runtime, expected, receipt

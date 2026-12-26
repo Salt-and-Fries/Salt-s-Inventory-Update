@@ -71,9 +71,7 @@ def module_pages(mc, loader):
 
 
 def changes(mc, loader):
-    controls = CONTROLS
-    if loader == "fabric":
-        controls = ("remote_placer", "y_setter", "quarry") if mc == "1.20.1" else CONTROLS + ("quarry",)
+    controls = CONTROLS + ("quarry", "marker16", "flex_marker")
     return {"quarry-" + name + "-" + suffix: screen for name, screen in screens(mc, loader).items()
             if name in controls for suffix in ("changed", "restored")}
 

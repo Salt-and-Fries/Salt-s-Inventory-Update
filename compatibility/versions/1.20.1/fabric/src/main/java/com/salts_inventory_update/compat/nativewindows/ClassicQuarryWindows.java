@@ -29,7 +29,14 @@ public final class ClassicQuarryWindows {
                     .keep("modes", new DesktopWindowBounds(91, 7, 78, 40), 42, 0)
                     .keep("materials", new DesktopWindowBounds(7, 71, 162, 54), 0, 46).build();
             case "adv_quarry" -> surface(7, 15, 162, forge ? 90 : 56);
-            case "flex_marker" -> readout(7, 203, 119, 90, 15);
+            // Fabric uses 20px buttons. The Down row ends at y=126 and
+            // its distance shares the next line with the inventory caption.
+            case "flex_marker" -> forge ? readout(7, 203, 119, 90, 15)
+                    : DesktopNativeLayout.builder()
+                        .keep("machine", new DesktopWindowBounds(7, 6, 203, 120), 0, 0)
+                        .hide(new DesktopWindowBounds(7, 6, 83, 9))
+                        .keep("distance-down", new DesktopWindowBounds(84, 126, 48, 10), 77, 120)
+                        .build();
             case "marker16" -> readout(37, 142, 69, 90, 15);
             case "y_setter" -> DesktopNativeLayout.builder().canvas(104, 53)
                     .keep("level", new DesktopWindowBounds(67, 15, 42, 53), 31, 0).build();

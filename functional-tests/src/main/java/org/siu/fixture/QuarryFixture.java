@@ -121,6 +121,9 @@ public final class QuarryFixture {
                 }
                 case "quarry-remote_placer" -> ((BlockPos) field(field(menu, "tile"), "targetPos")).getX();
                 case "quarry-chunk_marker" -> (int) field(field(menu, "entity"), "size");
+                case "quarry-marker16" -> (int) field(classicMarker(menu), "size");
+                case "quarry-flex_marker" -> ((BlockPos) field(classicMarker(menu), "min")).getY();
+                case "quarry-range" -> (int) field(field(field(menu, "quarry"), "area"), "minZ");
                 case "quarry-flexible_marker" -> ((BlockPos) field(field(menu, "entity"), "max")).getY();
                 case "quarry-adv_pump" -> (boolean) field(field(menu, "pump"), "placeFrame") ? 1 : 0;
                 case "quarry-adv_quarry" -> (boolean) field(field(field(menu, "quarry"), "workConfig"), "placeAreaFrame") ? 1 : 0;
@@ -134,10 +137,19 @@ public final class QuarryFixture {
         }
     }
 
+    private static Object classicMarker(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        var player = (net.minecraft.world.entity.player.Player) field(menu, "player");
+        return player.level().getBlockEntity((BlockPos) field(menu, "pos"));
+    }
+
     public static Control control(String name, String version, boolean fabric) {
         if (version.equals("1.20.1")) {
             if (name.equals("quarry-remote_placer")) return new Control(name, 160, 25, 105, 25, 1);
-            if (name.equals("quarry-adv_quarry") && fabric) return null;
+            if (name.equals("quarry-marker16")) return new Control(name, 108, 25, 108, 58, 16);
+            // Click low in the Down row, including the seven pixels that used to be clipped on Fabric.
+            if (name.equals("quarry-flex_marker")) return fabric ? new Control(name, 114, 123, 102, 123, -1)
+                    : new Control(name, 118, 104, 98, 104, -1);
+            if (name.equals("quarry-adv_quarry") && fabric) return new Control("quarry-range", 103, 20, 73, 20, -16);
         }
         return switch (name) {
             case "quarry-quarry" -> new Control(name, 13, 25, 13, 25, 0);

@@ -43,6 +43,15 @@ final class ClassicQuarryWindowsTest {
         retain("filler", 7, 71, 162, 54);
     }
 
+    @Test void fabricFlexibleMarkerKeepsFullLowerButtonsAndDistanceOnly() {
+        var layout = ClassicQuarryWindows.layout("flex_marker", false, 0);
+        assertEquals(1, layout.placements(new DesktopWindowBounds(84, 106, 48, 20)).size());
+        assertEquals(1, layout.placements(new DesktopWindowBounds(96, 128, 24, 8)).size());
+        assertTrue(layout.placements(new DesktopWindowBounds(8, 126, 52, 9)).isEmpty());
+        assertTrue(layout.placements(new DesktopWindowBounds(29, 138, 162, 18)).isEmpty());
+        assertEquals(new DesktopNativeLayout.Point("machine", 114, 125), layout.sourceAt(107, 119).orElseThrow());
+    }
+
     @Test void noDuplicateLegendOrPlayerWells() {
         for (String name : ClassicQuarryMenus.NAMES)
             assertTrue(ClassicQuarryWindows.layout(name, true, 2)
