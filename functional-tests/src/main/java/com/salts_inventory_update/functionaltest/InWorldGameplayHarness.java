@@ -13879,11 +13879,17 @@ public final class InWorldGameplayHarness {
 
     private static double[] catalogSampleOrigin(net.minecraft.world.item.Item sampleItem) {
         Object browser = windowKind("JEI");
-        double x = (int) call(screen(), "jeiGridX", browser) + 8;
-        double y = (int) call(screen(), "jeiGridY", browser) + 8;
-        for (int column = 0; column < 10; column++, x += 18) {
+        int columns = number(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS");
+        int rows = number(InventoryDesktopScreen.class, "JEI_GRID_ROWS");
+        int first = number(browser, "jeiScrollRow") * columns;
+        var entries = (List<?>) call(screen(), "jeiVisibleEntries", browser);
+        for (int offset = 0; offset < rows * columns && first + offset < entries.size(); offset++) {
+            var candidate = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entries.get(first + offset);
+            if (!searchItem(candidate).is(sampleItem)) continue;
+            double x = (int) call(screen(), "jeiGridX", browser) + 8 + offset % columns * 18;
+            double y = (int) call(screen(), "jeiGridY", browser) + 8 + offset / columns * 18;
             Object hit = call(screen(), "jeiEntryAt", browser, x, y);
-            if (hit == null) break;
+            if (hit == null) continue;
             var entry = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) call(hit, "entry");
             if (searchItem(entry).is(sampleItem)) return new double[]{x, y};
         }
@@ -23694,12 +23700,8 @@ public final class InWorldGameplayHarness {
         }
 
         private static boolean showsTable() {
-            int cells = number(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS")
-                * number(InventoryDesktopScreen.class, "JEI_GRID_ROWS");
             return selected(false) && number(browser(), "jeiScrollRow") == 0
-                && ((List<?>) call(screen(), "jeiVisibleEntries", browser())).stream().limit(cells)
-                    .anyMatch(entry -> searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entry)
-                        .is(Items.CRAFTING_TABLE));
+                && catalogSampleOrigin(Items.CRAFTING_TABLE) != null;
         }
 
         private static void defaults() {
@@ -28927,7 +28929,19 @@ public final class InWorldGameplayHarness {
             var selected=access.tabs().stream().filter(t->t.uid().equals(field(windowKind("JEI"),"jeiSelectedTabUid"))).findFirst().orElseThrow();
             check("recipe-search-nonempty",!access.filteredEntries(selected).isEmpty());capture("recipe-search");
             var entry=access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
-            check("recipe-entry-present",entry!=null);call(screen(),"enterJeiRecipeView",windowKind("JEI"),entry,com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            check("recipe-entry-present",entry!=null);
+            if (SCENARIO.equals("browser-jei")) {
+                double[] cell = catalogSampleOrigin(Items.CRAFTING_TABLE);
+                if (cell == null) throw new IllegalStateException("Filtered crafting table has no visible hit");
+                clickAt(cell[0], cell[1]);
+                var browser = windowKind("JEI");
+                check("recipe-clicked-table", field(browser, "jeiMode") == com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES
+                    && field(browser, "jeiFocusEntry") instanceof com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry focus
+                    && searchItem(focus).is(Items.CRAFTING_TABLE) && !((List<?>) field(browser, "jeiRecipeEntries")).isEmpty());
+            } else {
+                call(screen(), "enterJeiRecipeView", windowKind("JEI"), entry,
+                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            }
         },10);
         add("recipe-view",()->{},()->true,()->{
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
