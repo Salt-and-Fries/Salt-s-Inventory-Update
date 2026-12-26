@@ -26,6 +26,7 @@ public final class WirelessTerminalFixture {
     public static final String EXTENDED = "extendedae:wireless_ex_pat";
     public static final String EXPANDED = "expandedae:wireless_exp_encoding_terminal";
     public static final String OMNI = "ae2omnicells:portable_omni_cell_1k";
+    public static final String OMNI_LARGE = "ae2omnicells:portable_omni_cell_256k";
     private static final String LEGACY_EXTENDED = "expatternprovider:wireless_ex_pat";
     private static final String LEGACY_CRAFTING = "expatternprovider:wireless_ex_ct";
     private static final String LEGACY_PART = "expatternprovider:ex_crafting_terminal";
@@ -48,7 +49,7 @@ public final class WirelessTerminalFixture {
         return switch (version) {
             case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, AeCardFixture.ITEM, OMNI);
             case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, AeCardFixture.ITEM, OMNI);
-            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, AeCardFixture.ITEM, OMNI);
+            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, AeCardFixture.ITEM, OMNI, OMNI_LARGE);
             default -> List.of(CRAFTING, ENCODING, ACCESS, universal, OMNI);
         };
     }
@@ -57,7 +58,7 @@ public final class WirelessTerminalFixture {
         if (AeFluxFixture.PORTABLE.equals(item))
             return version.equals("1.20.1") ? "ae2:portable_fe_cell" : "appflux:portable_fe_cell";
         if (AeCardFixture.ITEM.equals(item)) return "ae2:wirelessterm";
-        if (OMNI.equals(item)) return "ae2:portable_universal_cell";
+        if (OMNI.equals(item) || OMNI_LARGE.equals(item)) return "ae2:portable_universal_cell";
         if (UniversalTerminalFixture.ITEM.equals(item)) item = CRAFTING;
         if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
             return "ae2:" + (item.equals(LEGACY_EXTENDED) || item.equals(EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
@@ -86,8 +87,11 @@ public final class WirelessTerminalFixture {
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
         try {
-            if (OMNI.equals(item) || AeKeyFixture.portable(item)) {
-                stockCell(terminal, OMNI.equals(item) ? key() : AeKeyFixture.key(item));
+            if (OMNI.equals(item) || OMNI_LARGE.equals(item)) {
+                stockCell(terminal, key());
+                if (OMNI_LARGE.equals(item)) player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+            } else if (AeKeyFixture.portable(item)) {
+                stockCell(terminal, AeKeyFixture.key(item));
             } else {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
@@ -210,6 +214,60 @@ public final class WirelessTerminalFixture {
     public static Slot firstCell(List<?> slots) {
         return slots.stream().filter(s -> s.getClass().getName().equals("appeng.client.gui.me.common.RepoSlot"))
                 .map(Slot.class::cast).findFirst().orElseThrow();
+    }
+
+    /** Right-click to drain a water bucket, then left-click water to refill that same bucket. */
+    public enum OmniFluid {
+        DEPOSIT("ae2-omni-drain", Items.BUCKET), WITHDRAW("ae2-omni-fill", Items.WATER_BUCKET);
+
+        public final String label;
+        private final Item result;
+
+        OmniFluid(String label, Item result) {
+            this.label = label;
+            this.result = result;
+        }
+
+        private static Object water() throws ReflectiveOperationException {
+            return Class.forName("appeng.api.stacks.AEFluidKey").getMethod("of", net.minecraft.world.level.material.Fluid.class)
+                    .invoke(null, net.minecraft.world.level.material.Fluids.WATER);
+        }
+
+        private static Slot waterCell(List<?> slots) {
+            try {
+                Object water = water();
+                for (Object slot : slots) {
+                    if (!slot.getClass().getName().equals("appeng.client.gui.me.common.RepoSlot")) continue;
+                    var entry = slot.getClass().getMethod("getEntry").invoke(slot);
+                    if (entry != null && water.equals(entry.getClass().getMethod("getWhat").invoke(entry))
+                            && (long) slot.getClass().getMethod("getStoredAmount").invoke(slot) > 0)
+                        return (Slot) slot;
+                }
+                return null;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect stored water", failure);
+            }
+        }
+
+        public Slot target(List<?> slots) {
+            return this == DEPOSIT ? firstCell(slots) : java.util.Objects.requireNonNull(waterCell(slots), "No stored water");
+        }
+
+        public boolean applied(List<?> slots, ItemStack held) {
+            return held.is(result) && held.getCount() == 1 && (waterCell(slots) != null) == (this == DEPOSIT);
+        }
+
+        public boolean stored(ServerPlayer player, ItemStack held) {
+            try {
+                Object fluid = water();
+                int amount = this == DEPOSIT ? fluid.getClass().getField("AMOUNT_BUCKET").getInt(null) : 0;
+                Object inventory = storage(player.getMainHandItem());
+                return held.is(result) && held.getCount() == 1 && player.getInventory().getItem(9).isEmpty()
+                        && hasStock(inventory, key(), STOCK) && hasStock(inventory, fluid, amount);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect portable cell inventory", failure);
+            }
+        }
     }
 
     public static boolean transferState(Slot cell, ItemStack carried, boolean withdrawn) {

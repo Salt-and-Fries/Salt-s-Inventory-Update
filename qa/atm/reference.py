@@ -666,6 +666,7 @@ def verify(plan, expected, output):
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **(ae2.FORGE_WIRELESS if plan["minecraft"] == "1.20.1" else ae2.WIRELESS),
+        ae2.OMNI_LARGE: ae2.WIRELESS[ae2.OMNI],
         **(ae2.FORGE_PARTS if plan["minecraft"] == "1.20.1" else ae2.PARTS),
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",

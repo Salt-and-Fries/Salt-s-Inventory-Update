@@ -7365,6 +7365,7 @@ public final class InWorldGameplayHarness {
             }
             if (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.OMNI))
                 wirelessStock(item.equals(WirelessTerminalFixture.OMNI));
+            if (item.equals(WirelessTerminalFixture.OMNI_LARGE)) omniFluid();
             for (var action : WirelessTerminalFixture.actions(item, AE_FABRIC)) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
                         () -> showingContent() && action.ready(content(), currentSession().menu()),
@@ -7679,6 +7680,29 @@ public final class InWorldGameplayHarness {
             }, () -> AeKeyFixture.listed(wirelessCell(), item), () -> capture(label + "-hover"), 8);
             add(label + "-server", () -> server(() -> AeKeyFixture.stored(mc.getSingleplayerServer(), player(), origin, item)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void omniFluid() {
+            addTankInventory("ae2-omni");
+            add("ae2-omni-hold", () -> pickPlayer(9),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && ((ItemStack) field(screen(), "sharedCarried")).is(Items.WATER_BUCKET),
+                    () -> {}, 8);
+            for (var action : WirelessTerminalFixture.OmniFluid.values()) {
+                add(action.label, () -> {
+                    var cell = action.target((List<?>) call(content(), "desktopSlots"));
+                    int x = (int) call(content(), "getGuiLeft") + cell.x + 8;
+                    int y = (int) call(content(), "getGuiTop") + cell.y + 8;
+                    int button = action == WirelessTerminalFixture.OmniFluid.DEPOSIT ? right() : left();
+                    mouse("mouseClicked", x, y, button, 0, 0);
+                    mouse("mouseReleased", x, y, button, 0, 0);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(
+                        (List<?>) call(content(), "desktopSlots"), (ItemStack) field(screen(), "sharedCarried")),
+                        () -> capture(action.label), 10);
+                add(action.label + "-server", () -> server(() -> action.stored(player(), player().inventoryMenu.getCarried())),
+                        InWorldGameplayHarness::taskDone, () -> check(action.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+            add("ae2-omni-stow", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET), () -> {}, 8);
         }
 
         static void wirelessStock(boolean portable) {

@@ -10,6 +10,18 @@ from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, craftingtweaks,
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_omni_fluid_uses_a_separate_high_capacity_cell(self):
+        for mc in ae2.PINS:
+            with self.subTest(mc=mc):
+                self.assertIn(ae2.OMNI, ae2.items(mc).values())
+                self.assertEqual(ae2.OMNI_LARGE in ae2.items(mc).values(), mc == "26.1.2")
+                for action in ("ae2-omni-drain", "ae2-omni-fill"):
+                    self.assertEqual(action in ae2.frames(mc), mc == "26.1.2")
+                    self.assertEqual(action + "-authority" in ae2.checks(mc), mc == "26.1.2")
+                    if mc == "26.1.2":
+                        self.assertEqual(ae2.wireless_actions(mc)[action], (
+                            ae2.OMNI_LARGE, ae2.OMNI_MENU, ae2.WIRELESS[ae2.OMNI]))
+
     def test_tweaks_uses_exact_ae2_menus_without_wireless_addons(self):
         for mc in craftingtweaks.PROFILES:
             with self.subTest(mc=mc), patch.object(pack, "download"), patch.object(fabric, "artifact"):

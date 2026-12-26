@@ -3446,6 +3446,7 @@ final class NativeReference {
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
         }
         if (id.equals(WirelessTerminalFixture.CRAFTING) || id.equals(WirelessTerminalFixture.OMNI)) wirelessStock(id);
+        if (id.equals(WirelessTerminalFixture.OMNI_LARGE)) omniFluid(id);
         if (id.equals("extendedae:void_cell")) {
             steps.add(new Step("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
@@ -7399,6 +7400,23 @@ final class NativeReference {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot move the native cursor", failure);
         }
+    }
+
+    private void omniFluid(String id) {
+        steps.add(new Step("ae2-omni-hold", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 8, () -> {}));
+        for (var action : WirelessTerminalFixture.OmniFluid.values()) {
+            steps.add(new Step(action.label, () -> {
+                var cell = action.target(mc.player.containerMenu.slots);
+                Client.click(containerScreen(), cell.x + 8, cell.y + 8, action == WirelessTerminalFixture.OmniFluid.DEPOSIT ? 1 : 0);
+            }, () -> action.applied(mc.player.containerMenu.slots, mc.player.containerMenu.getCarried()),
+                    10, () -> capture(action.label, id)));
+            steps.add(new Step(action.label + "-authority", () -> server(p -> require(
+                    action.stored(p, p.containerMenu.getCarried()), "Wrong cell or cursor after " + action.label)), () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("ae2-omni-stow", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET),
+                8, () -> {}));
     }
 
     private void wirelessStock(String id) {

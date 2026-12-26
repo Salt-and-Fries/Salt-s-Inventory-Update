@@ -42,6 +42,7 @@ ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
 EXTENDED = "extendedae:wireless_ex_pat"
 EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 OMNI = "ae2omnicells:portable_omni_cell_1k"
+OMNI_LARGE = "ae2omnicells:portable_omni_cell_256k"
 UNIVERSAL = "ae2wtlib:wireless_universal_terminal"
 OMNI_MENU = "ae2:portable_universal_cell"
 PORTABLE_RUNTIME = {"26.2": "26.2.0.90", "26.3": "26.3.0.100"}
@@ -79,7 +80,7 @@ FORGE_WIRELESS = {
 }
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal",
-              OMNI: OMNI_MENU, UNIVERSAL: CRAFTING_MENU, BASIC: BASIC_MENU}
+              OMNI: OMNI_MENU, OMNI_LARGE: OMNI_MENU, UNIVERSAL: CRAFTING_MENU, BASIC: BASIC_MENU}
 PARTS = {
     **{"extendedae:" + name: "com.glodblock.github.extendedae.client.gui.Gui" + screen for name, screen in {
         "mod_export_bus": "ModExportBus", "mod_storage_bus": "ModStorageBus",
@@ -142,6 +143,7 @@ WIRELESS_ACTIONS = {
     "ae2-wut-access": (UNIVERSAL, ACCESS, WIRELESS[ACCESS]),
     "ae2-wut-crafting": (UNIVERSAL, CRAFTING_MENU, WIRELESS[CRAFTING]),
     **{"ae2-omni-" + action: (OMNI, OMNI_MENU, WIRELESS[OMNI]) for action in ("withdraw", "deposit")},
+    **{"ae2-omni-" + action: (OMNI_LARGE, OMNI_MENU, WIRELESS[OMNI]) for action in ("drain", "fill")},
     **{"ae2-wt-" + action: (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING]) for action in ("withdraw", "deposit")},
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
     "ae2-wt-magnet": (CRAFTING, "ae2wtlib:magnet", WT + "wct.magnet_card.MagnetScreen"),
@@ -259,7 +261,8 @@ def checks(version):
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
-    return CHECKS | card_checks | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
+    return CHECKS | card_checks | WUT_LAYOUT | {"ae2-omni-drain-authority", "ae2-omni-fill-authority", "ae2-omni-stow",
+                                  "ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
                                   "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
 
@@ -517,6 +520,8 @@ def items(version):
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
     tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS
                   if item != EXPANDED or "expandedae" in PINS[version][1]})
+    if version == "26.1.2":
+        tools["ae2-portable_omni_cell_256k"] = OMNI_LARGE
     tools["ae2-block-picker-terminal"] = BASIC
     quantum = "quantum_crafter_terminal" if version == "1.21.1" else "quantum_crafter_terminal_part"
     for item in PARTS:
