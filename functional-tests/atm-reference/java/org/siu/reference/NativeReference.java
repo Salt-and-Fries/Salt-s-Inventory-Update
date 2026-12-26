@@ -4603,17 +4603,21 @@ final class NativeReference {
             steps.add(new Step(name + "-last-cell", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(20)),
                     () -> EquipmentFixture.spare(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK), 20),
                     7, () -> capture(name + "-last-cell", id)));
-            // In the original, shift-clicking the last cell moves the hook back into
-            // the box. Its quick-move branch treats slots 16 through 20 as player slots.
+            // Stock quick-move treats cells 16 through 20 as player slots. Forge's merge
+            // pass uses the placeholder handler's stack limit before trying a free cell.
+            int spare = plan.minecraft.equals("1.20.1") ? 1 : 5;
             steps.add(new Step(name + "-original-move", () -> {
                 var owner = containerScreen();
-                var slot = mc.player.containerMenu.getSlot(20);
+                var box = mc.player.containerMenu;
+                var slot = box.getSlot(20);
                 HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                         (int) screenField(owner, "topPos") + slot.y + 8);
-            }, () -> EquipmentFixture.spare(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK), 5),
+                System.out.println("ATM_REFERENCE_TACKLE hook=" + box.getSlot(1).getItem() + " first="
+                        + box.getSlot(5).getItem() + " last=" + slot.getItem() + " cursor=" + box.getCarried());
+            }, () -> EquipmentFixture.spare(mc.player.containerMenu, mc.player, Client.item(EquipmentFixture.HOOK), spare),
                     7, () -> capture(name + "-quick-move", id)));
             steps.add(new Step(name + "-stock-server", () -> server(p -> require(EquipmentFixture.spare(
-                    p.containerMenu, p, Client.item(EquipmentFixture.HOOK), 5), "Unexpected stock transfer boundary")),
+                    p.containerMenu, p, Client.item(EquipmentFixture.HOOK), spare), "Unexpected stock transfer boundary")),
                     () -> true, 5, () -> {}));
             for (var part : EquipmentFixture.Accessory.values()) {
                 steps.add(new Step(name + "-pick-" + part.socket, () -> Client.click(containerScreen(), playerSource(part.source)),
@@ -4622,7 +4626,7 @@ final class NativeReference {
                         () -> part.installed(mc.player.containerMenu, mc.player, Client.item(part.item)), 7, () -> {}));
             }
             steps.add(new Step(name + "-rig", () -> server(p -> require(EquipmentFixture.restored(p.containerMenu, p,
-                    Client::item, 5), "Missing rod parts")), () -> pending.isDone(), 6, () -> capture(name + "-rigged", id)));
+                    Client::item, spare), "Missing rod parts")), () -> pending.isDone(), 6, () -> capture(name + "-rigged", id)));
             steps.add(new Step(name + "-lift", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.ROD)), 6, () -> {}));
             steps.add(new Step(name + "-stow", () -> Client.click(containerScreen(), playerSource(EquipmentFixture.ROD_SLOT)),
@@ -4633,10 +4637,10 @@ final class NativeReference {
             steps.add(new Step(name + "-unpack", () -> Client.click(containerScreen(), playerSource(EquipmentFixture.ROD_SLOT)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(EquipmentFixture.ROD)), 6, () -> {}));
             steps.add(new Step(name + "-reinsert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> EquipmentFixture.restored(mc.player.containerMenu, mc.player, Client::item, 5),
+                    () -> EquipmentFixture.restored(mc.player.containerMenu, mc.player, Client::item, spare),
                     8, () -> capture(name + "-restored", id)));
             steps.add(new Step(name + "-check-rod", () -> server(p -> require(EquipmentFixture.restored(p.containerMenu,
-                    p, Client::item, 5), "Missing rod parts after reinsertion")), () -> pending.isDone(), 6, () -> {}));
+                    p, Client::item, spare), "Missing rod parts after reinsertion")), () -> pending.isDone(), 6, () -> {}));
             return;
         }
         boolean tank = id.equals(EquipmentFixture.TANK);

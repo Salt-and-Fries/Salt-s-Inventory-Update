@@ -44,8 +44,12 @@ public final class EquipmentFixture {
     private EquipmentFixture() {}
 
     public static boolean attached(AbstractContainerMenu menu, Player player, Item item) {
+        return attached(menu, player, item, 1);
+    }
+
+    private static boolean attached(AbstractContainerMenu menu, Player player, Item item, int count) {
         return menu.getSlot(0).hasItem() && menu.getSlot(1).isActive() && menu.getSlot(1).getItem().is(item)
-                && menu.getSlot(1).getItem().getCount() == 1 && player.getInventory().getItem(10).isEmpty()
+                && menu.getSlot(1).getItem().getCount() == count && player.getInventory().getItem(10).isEmpty()
                 && menu.getCarried().isEmpty();
     }
 
@@ -69,14 +73,14 @@ public final class EquipmentFixture {
         return true;
     }
 
-    /** One hook remains on the rod. Track the other in the grid or on the player. */
-    public static boolean spare(AbstractContainerMenu menu, Player player, Item hook, int gridSlot) {
-        if (!attached(menu, player, hook)) return false;
+    /** Exact location of the spare. Stock Forge can merge it with the first hook on the rod. */
+    public static boolean spare(AbstractContainerMenu menu, Player player, Item hook, int spareSlot) {
+        if (!attached(menu, player, hook, spareSlot == 1 ? 2 : 1)) return false;
         for (int i = 5; i <= 20; i++) {
             var stack = menu.getSlot(i).getItem();
-            if (i == gridSlot ? !stack.is(hook) || stack.getCount() != 1 : !stack.isEmpty()) return false;
+            if (i == spareSlot ? !stack.is(hook) || stack.getCount() != 1 : !stack.isEmpty()) return false;
         }
-        return player.getInventory().countItem(hook) == (gridSlot < 0 ? 1 : 0);
+        return player.getInventory().countItem(hook) == (spareSlot < 0 ? 1 : 0);
     }
 
     /** Compare against the physical chest, not the tablet menu's mirrored slots. */
