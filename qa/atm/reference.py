@@ -34,6 +34,7 @@ PACK_BLOCKS = {
     "ae2-drive": "ae2:drive",
     "sophisticated-barrel": "sophisticatedstorage:barrel",
     "powah-furnator": "powah:furnator_basic",
+    "quarry-mover": "quarryplus:mover",
 }
 SCREEN_PACKAGES = {
     "auroral": "com.breakinblocks.auroral.",
@@ -1529,6 +1530,10 @@ def verify(plan, expected, output):
         for name in client.PANELS["tabfocus"].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"].startswith("atm"):
+        if mods.get(quarry.MOD) != quarry.PACK_RELEASES[plan["scenario"]]:
+            raise RuntimeError("Unexpected pack QuarryPlus release")
+        for suffix in ("", "-ready", "-moved"):
+            required["quarry-mover" + suffix] = quarry.PACKAGE + quarry.SCREENS["mover"]
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)

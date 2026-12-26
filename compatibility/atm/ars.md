@@ -15,6 +15,8 @@ The native screen combines a storage catalogue, side ribbons, search, a scroll t
 
 Normal menu traffic assumes one current screen and one active player menu. The desktop binds broadcasts, settings, text filtering and mutations to the actual lectern session. The Forge receiver updates the owning screen’s visible list when a snapshot arrives. Each fixture checks actual entries, filters for amethyst, withdraws and returns seven shards, expands and collapses, then uses the JEI transfer control and takes the crafted amethyst block. Checks cover both the shared cursor and the authoritative stock.
 
+The lectern now runs the native storage interaction through `withNativeCursor`, which protects the result if a quick move broadcasts before the receiver returns. At `b2a76d9fe`, NeoForge 1.21.1 [51892903512](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51892903512) completed 263 checks and 35 frames across the entire profile. Forge 1.20.1 [51892907072](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51892907072) refused both withdrawals and failed both stock checks. Forge already mirrors the cursor for the entire payload handler. Treating that mirror as a nested native receiver blocked the first action. The Forge guard now tracks actual receiver recursion per player and clears it in a `finally` block. The repeat at `268d63f73` [51894060057](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51894060057) completed all 256 checks and 34 captures, including the two withdrawals and authoritative stock readings.
+
 | Access | Proof and lifetime |
 | --- | --- |
 | Direct | Normal block, range and server validity rules. |

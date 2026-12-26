@@ -1449,7 +1449,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "waystones-server-menu", "waystones-dismiss", "waystones-creative-offset",
                          "waystones-disabled", "waystones-reenabled", "waystones-survival"})
     else:
-        menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
+        menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator", "quarry-mover"}
+        if loaded.get(quarry.MOD) != quarry.PACK_RELEASES[scenario]:
+            raise RuntimeError("Unexpected pack QuarryPlus release")
+        frames.update({"quarry-mover-ready", "quarry-mover-moved"})
+        required.update({"quarry-mover-menu-type", "quarry-mover-moved-server"})
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
             menus.update({"cc-printer", "cc-disk"})

@@ -9453,6 +9453,7 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+        addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
             addItemIntegration("pack-chipped", "rechiseled:chisel");

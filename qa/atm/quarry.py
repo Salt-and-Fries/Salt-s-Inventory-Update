@@ -4,6 +4,7 @@ from pathlib import Path
 from . import pack
 
 MOD = "quarryplus"
+PACK_RELEASES = {"atm10": "21.1.171", "atm11": "26.12.173"}
 PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
 PACKAGE = "com.yogpc.qp.machine."
 FILTER = "quarryplus:filter_module"
@@ -98,7 +99,8 @@ def stage(version, game):
         files = pins(version, loader)
         return runtime, {MOD: files[0]["release"]}, {
             "source": "modrinth", "artifacts": [fabric.artifact(pin, game) for pin in files]}
-    source, release = ("atm10", "21.1.171") if version == "1.21.1" else ("atm11", "26.12.173")
+    source = "atm10" if version == "1.21.1" else "atm11"
+    release = PACK_RELEASES[source]
     lock = pack.read_lock(source)
     published = {entry["project"]: entry for entry in lock["files"]}
     files = [published[320926], published[282837]]
