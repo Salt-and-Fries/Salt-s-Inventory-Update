@@ -10,6 +10,8 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -42,8 +44,14 @@ public final class ClassicPipeFixture {
         if (id.equals("classicpipes:request_pipe")) {
             level.setBlock(pos.east(2), Blocks.BARREL.defaultBlockState(), 3);
             ((Container) level.getBlockEntity(pos.east(2))).setItem(0, new ItemStack(Items.IRON_INGOT, 24));
-            attach(player, level, pos.east(2), block.apply("classicpipes:provider_pipe"));
-            attach(player, level, pos.east(), block.apply(id));
+            var provider = block.apply("classicpipes:provider_pipe");
+            attach(player, level, pos.east(2), Direction.WEST, provider);
+            for (var side : List.of(Direction.NORTH, Direction.SOUTH)) {
+                var anchor = pos.relative(side, 2);
+                level.setBlock(anchor, Blocks.BARREL.defaultBlockState(), 3);
+                attach(player, level, anchor, side.getOpposite(), provider);
+            }
+            attach(player, level, pos.east(), Direction.WEST, block.apply(id));
         } else {
             var pipe = block.apply(id);
             level.setBlock(pos, pipe.defaultBlockState(), 3);
@@ -51,13 +59,13 @@ public final class ClassicPipeFixture {
         }
     }
 
-    private static void attach(ServerPlayer player, ServerLevel level, BlockPos anchor, Block pipe) {
-        var hit = new BlockHitResult(Vec3.atCenterOf(anchor), Direction.WEST, anchor, false);
+    private static void attach(ServerPlayer player, ServerLevel level, BlockPos anchor, Direction face, Block pipe) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(anchor), face, anchor, false);
         var click = new UseOnContext(player, InteractionHand.MAIN_HAND, hit);
         var state = pipe.getStateForPlacement(new BlockPlaceContext(click));
         if (state == null) throw new IllegalStateException("Cannot attach " + pipe);
-        level.setBlock(anchor.west(), state, 3);
-        pipe.setPlacedBy(level, anchor.west(), state, player, new ItemStack(pipe.asItem()));
+        level.setBlock(anchor.relative(face), state, 3);
+        pipe.setPlacedBy(level, anchor.relative(face), state, player, new ItemStack(pipe.asItem()));
     }
 
     private static Object inspect(Object target, String method) {
@@ -109,10 +117,55 @@ public final class ClassicPipeFixture {
     }
 
     public static boolean listed(AbstractContainerMenu menu, int count) {
+        var first = cells(menu).get(0).getItem();
+        return first.is(Items.IRON_INGOT) && first.getCount() == count;
+    }
+
+    // All 72 colour variants match "e" in the English client. The ingots
+    // are the 73rd entry and sort onto page two with Amount ascending.
+    public static void colours(ServerLevel level, BlockPos pos, Function<String, Item> items) {
+        var barrels = List.of((Container) level.getBlockEntity(pos.east(2)),
+                (Container) level.getBlockEntity(pos.north(2)), (Container) level.getBlockEntity(pos.south(2)));
+        int index = 1;
+        for (var suffix : List.of("carpet", "concrete", "terracotta", "concrete_powder", "stained_glass")) {
+            for (var dye : DyeColor.values()) {
+                if (index > 72) break;
+                var item = items.apply("minecraft:" + dye.getSerializedName() + "_" + suffix);
+                barrels.get(index / 27).setItem(index % 27, new ItemStack(item, item == Items.RED_CARPET ? 4 : 1));
+                index++;
+            }
+        }
+        barrels.forEach(Container::setChanged);
+    }
+
+    public static boolean page(AbstractContainerMenu menu, String search, int index, int last, int shown) {
+        return search.equals(inspect(menu, "getSearch")) && ascending(menu)
+                && Integer.valueOf(index).equals(inspect(menu, "getPage"))
+                && Integer.valueOf(last).equals(inspect(menu, "getMaxPage"))
+                && cells(menu).stream().filter(Slot::hasItem).count() == shown;
+    }
+
+    public static boolean carpet(AbstractContainerMenu menu, int count) {
+        var first = cells(menu).get(0).getItem();
+        return page(menu, "red carpet", 0, 0, 1) && first.is(Items.RED_CARPET) && first.getCount() == count;
+    }
+
+    public static void findCarpet(net.minecraft.client.gui.screens.Screen screen, boolean classic) {
+        CreativeInput.tap(screen, com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE, classic);
+        CreativeInput.type(screen, "red carpet", classic);
+    }
+
+    public static boolean withdrawn(ServerLevel level, BlockPos pos) {
+        var barrel = (Container) level.getBlockEntity(pos.east(2));
+        return stock(level, pos, 16) && barrel.countItem(Items.RED_CARPET) == 3;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Slot> cells(AbstractContainerMenu menu) {
         try {
-            var slots = (List<?>) menu.getClass().getField("displaySlots").get(menu);
-            var first = ((Slot) slots.get(0)).getItem();
-            return slots.size() == 72 && first.is(Items.IRON_INGOT) && first.getCount() == count;
+            var slots = (List<Slot>) menu.getClass().getField("displaySlots").get(menu);
+            if (slots.size() != 72) throw new IllegalStateException("Unexpected pipe cell count " + slots.size());
+            return slots;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect request network", failure);
         }

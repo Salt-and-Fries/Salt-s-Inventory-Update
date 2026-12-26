@@ -681,7 +681,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(classicpipes.BLOCKS)
         frames.update(classicpipes.FRAMES)
         required.update(("classic-request-list", "classic-provider-server", "classic-request-server",
-                         "classic-request-sort", "classic-request-return"))
+                         "classic-request-sort", "classic-request-return", "classic-request-carpet-server"))
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "dire":
         menus = set(dire.BLOCKS) | set(dire.ITEMS)

@@ -13579,6 +13579,31 @@ public final class InWorldGameplayHarness {
         }, () -> ClassicPipeFixture.listed(currentSession().menu(), 16), () -> capture("classic-request-one"), 14);
         add("classic-request-verify", () -> server(() -> ClassicPipeFixture.stock(serverLevel(), origin, 16)),
                 InWorldGameplayHarness::taskDone, () -> check("classic-request-server", Boolean.TRUE.equals(task.join())), 5);
+        add("classic-request-stock", () -> server(() -> {
+            ClassicPipeFixture.colours(serverLevel(), origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return null;
+        }), () -> taskDone() && ClassicPipeFixture.page(currentSession().menu(), "", 0, 1, 72),
+                () -> capture("classic-request-stock"), 12);
+        add("classic-request-next", () -> clickProjected(new DesktopWindowBounds(140, 184, 1, 1), -1),
+                () -> ClassicPipeFixture.page(currentSession().menu(), "", 1, 1, 1)
+                        && ClassicPipeFixture.listed(currentSession().menu(), 16),
+                () -> capture("classic-request-next"), 7);
+        boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+        add("classic-request-page", () -> {
+            clickProjected(new DesktopWindowBounds(40, 26, 1, 1), -1);
+            CreativeInput.type(screen(), "e", classic);
+        }, () -> ClassicPipeFixture.page(currentSession().menu(), "e", 0, 0, 72),
+                () -> capture("classic-request-page"), 7);
+        add("classic-request-search", () -> ClassicPipeFixture.findCarpet(screen(), classic),
+                () -> ClassicPipeFixture.carpet(currentSession().menu(), 4),
+                () -> capture("classic-request-search"), 7);
+        add("classic-request-filtered", () -> {
+            var point = projectedPoint(first, -1);
+            mouse("mouseClicked", point[0], point[1], right(), 0, 0);
+            mouse("mouseReleased", point[0], point[1], right(), 0, 0);
+        }, () -> ClassicPipeFixture.carpet(currentSession().menu(), 3), () -> capture("classic-request-filtered"), 14);
+        add("classic-request-count", () -> server(() -> ClassicPipeFixture.withdrawn(serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("classic-request-carpet-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void laserNodeControls() {

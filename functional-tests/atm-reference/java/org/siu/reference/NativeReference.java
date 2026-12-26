@@ -5203,6 +5203,29 @@ final class NativeReference {
             capture("classic-request-one", id);
             server(p -> require(ClassicPipeFixture.stock(Client.level(p), origin, 16), "Expected one ingot extracted"));
         }));
+        steps.add(new Step("classic-request-stock", () -> server(p ->
+                ClassicPipeFixture.colours(Client.level(p), origin, Client::item)),
+                () -> ClassicPipeFixture.page(mc.player.containerMenu, "", 0, 1, 72),
+                12, () -> capture("classic-request-stock", id)));
+        steps.add(new Step("classic-request-next", () -> Client.click(containerScreen(), 140, 184),
+                () -> ClassicPipeFixture.page(mc.player.containerMenu, "", 1, 1, 1)
+                        && ClassicPipeFixture.listed(mc.player.containerMenu, 16),
+                7, () -> capture("classic-request-next", id)));
+        boolean classic = CreativeInput.classic(plan.minecraft);
+        steps.add(new Step("classic-request-page", () -> {
+            Client.click(containerScreen(), 40, 26);
+            CreativeInput.type(containerScreen(), "e", classic);
+        // The publisher divides the filtered count by 72 and leaves page two blank.
+        }, () -> ClassicPipeFixture.page(mc.player.containerMenu, "e", 1, 1, 0),
+                7, () -> capture("classic-request-page", id)));
+        steps.add(new Step("classic-request-search", () -> ClassicPipeFixture.findCarpet(containerScreen(), classic),
+                () -> ClassicPipeFixture.carpet(mc.player.containerMenu, 4),
+                7, () -> capture("classic-request-search", id)));
+        steps.add(new Step("classic-request-filtered", () -> Client.click(containerScreen(), 16, 44, 1),
+                () -> ClassicPipeFixture.carpet(mc.player.containerMenu, 3), 14, () -> {
+            capture("classic-request-filtered", id);
+            server(p -> require(ClassicPipeFixture.withdrawn(Client.level(p), origin), "Wrong filtered stock"));
+        }));
     }
 
     private void classicAmount(int x, int y) {

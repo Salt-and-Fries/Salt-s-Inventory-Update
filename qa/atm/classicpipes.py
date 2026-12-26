@@ -45,7 +45,8 @@ CELLS = {"diamond": 90, "diamond_fluid": 90, "advanced_copper": 45, "advanced_co
          "recipe": 46, "request": 0}
 BLOCKS = {"classic-" + key: f"{MOD}:{key}_pipe" for key in CELLS}
 FRAMES = {"classic-provider-sample": "classic-provider",
-          **{"classic-request-" + state: "classic-request" for state in ("updated", "amount", "return", "one")}}
+          **{"classic-request-" + state: "classic-request" for state in
+             ("updated", "amount", "return", "one", "stock", "next", "page", "search", "filtered")}}
 
 
 def route(label):
