@@ -34,6 +34,29 @@ public final class DesktopClientApi {
     }
 
     /**
+     * Route a menu-bound play packet emitted inside a hosted screen callback. Some
+     * mods use plain game packets instead of custom payloads and provide no screen
+     * to their send hook. The current screen must own a live session and have an
+     * explicit registration for this channel. The encoder runs only after those
+     * checks. Only UNHOSTED permits the packet to continue to vanilla.
+     */
+    public static DesktopNativePayload routeNativePacket(Identifier channel, java.util.function.Supplier<byte[]> encoder) {
+        var frame = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
+        if (frame == null) return DesktopNativePayload.UNHOSTED;
+        if (frame.rendering() != null || !net.minecraft.client.Minecraft.getInstance().isSameThread())
+            return DesktopNativePayload.REFUSED;
+        var menu = frame.screen().getMenu();
+        int id = menu.containerId;
+        if (com.salts_inventory_update.client.DesktopContainerClient.hostedMenu(id) != menu
+                || com.salts_inventory_update.api.server.desktop.DesktopServerApi
+                        .findPayloadHandler(menu.getType(), channel) == null)
+            return DesktopNativePayload.REFUSED;
+        // removed() can send a final update after ordinary input has closed.
+        return com.salts_inventory_update.client.DesktopContainerClient.sendCustomPayload(id, channel, encoder.get())
+                ? DesktopNativePayload.QUEUED : DesktopNativePayload.REFUSED;
+    }
+
+    /**
      * Resolve a clientbound native update addressed to a hosted menu. Only the currently authorized
      * desktop instance with the given container id and exact menu type is returned. Call on the
      * client thread and discard the result after handling the update. This grants no server access.

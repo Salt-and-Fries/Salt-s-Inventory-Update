@@ -7042,6 +7042,35 @@ public final class InWorldGameplayHarness {
         RouterProbe.layout(label, "native-panel");
     }
 
+    private static void flyFilter() {
+        addTankInventory("fly-filter");
+        add("fly-filter-seed", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.DIAMOND), () -> {}, 6);
+        add("fly-filter-deny", () -> clickProjected(new DesktopWindowBounds(18, 75, 18, 18), -1),
+                () -> (boolean) field(currentSession().menu(), "blacklist"), () -> {}, 6);
+        add("fly-filter-take", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add("fly-filter-copy", () -> clickSlot(36, left()),
+                () -> carried() == 3 && currentSession().menu().getSlot(36).getItem().is(Items.DIAMOND),
+                () -> {}, 6);
+        add("fly-filter-return", () -> pickPlayer(9), () -> carried() == 0,
+                () -> capture("fly-filter-deny"), 6);
+        add("fly-filter-check", () -> server(() -> {
+            var menu = serverMenu();
+            var source = player().getInventory().getItem(9);
+            return (boolean) field(menu, "blacklist") && menu.getSlot(36).getItem().is(Items.DIAMOND)
+                    && source.is(Items.DIAMOND) && source.getCount() == 3 && menu.getCarried().isEmpty()
+                    && player().containerMenu == player().inventoryMenu;
+        }), InWorldGameplayHarness::taskDone, () -> check("fly-filter-server", Boolean.TRUE.equals(task.join())), 5);
+        add("fly-filter-clear", () -> clickProjected(new DesktopWindowBounds(152, 75, 18, 18), -1),
+                () -> !currentSession().menu().getSlot(36).hasItem(), () -> {}, 6);
+        add("fly-filter-reset", () -> server(() -> !serverMenu().getSlot(36).hasItem()
+                        && player().getInventory().getItem(9).getCount() == 3),
+                InWorldGameplayHarness::taskDone, () -> check("fly-filter-cleared", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static final class RouterProbe {
         private static net.minecraft.world.item.Item module() {
             return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
@@ -22995,6 +23024,7 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (label.equals("fly-filter")) flyFilter();
         if (itemId.equals(EquipmentFixture.TABLET)) machineControls(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())

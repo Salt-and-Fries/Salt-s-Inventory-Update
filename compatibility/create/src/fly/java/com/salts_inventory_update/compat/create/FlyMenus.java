@@ -49,6 +49,7 @@ public final class FlyMenus {
             TYPES.put(name, type);
             bind(name, type);
         }
+        FlyActions.initialize();
     }
 
     private static void bind(String name, MenuType<AbstractContainerMenu> type) {
