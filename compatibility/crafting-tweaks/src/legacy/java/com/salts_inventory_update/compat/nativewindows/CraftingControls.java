@@ -18,8 +18,7 @@ final class CraftingControls extends CraftingButtons {
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new CraftingControls(bindings, channel, atlas));
         DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/character"),
                 DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CraftingControls(bindings, channel, atlas));
-        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("extendedcrafting")
-                || com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2"))
+        if (hasAdditionalTables())
             DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/additional"),
                     DesktopWorkspaceWindow.Kind.OTHER, CraftingButtons::additionalTable,
                     () -> new CraftingControls(bindings, channel, atlas));

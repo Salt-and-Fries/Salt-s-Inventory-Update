@@ -1216,6 +1216,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(("darkmode-hidden", "darkmode-shown"))
         if scenario == "stations":
             frames.update(stations.TRANSFER_FRAMES)
+            if "craftingtweaks" in expected:
+                frames.update(stations.TWEAK_FRAMES)
+                required.update(name + "-server" for name in stations.TWEAK_FRAMES)
         if scenario in ("occultism", "satchels", "sticks", "modonomicon"):
             captures, checks = fixture.coverage(mc)
             frames.update(captures)

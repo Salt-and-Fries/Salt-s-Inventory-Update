@@ -28,7 +28,7 @@ final class StationLayout {
             var b = w.bounds();
             if (!tabs.isEmpty() && b.x() >= panelX && b.x() < panelX + PANEL_WIDTH && b.y() >= 180) {
                 footer = true;
-            } else if (w.type().endsWith(".IconButton")) {
+            } else if (w.type().endsWith(".IconButton") || w.type().startsWith(CraftingGridActions.ROOT)) {
                 // Button rows, spacing and offsets are independently configurable. Preserve
                 // those positions without pulling the player slots under an offset button.
                 controls.add(b);

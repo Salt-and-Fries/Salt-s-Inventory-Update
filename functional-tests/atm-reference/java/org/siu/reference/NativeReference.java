@@ -5216,6 +5216,20 @@ final class NativeReference {
             steps.add(new Step("station-rediscovered-server", () -> server(p -> require(
                 StationFixture.rediscovered(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                 "Station did not reselect a remaining barrel")), () -> true, 6, () -> {}));
+            if (loaded.containsKey("craftingtweaks")) {
+                steps.add(new Step("station-tweak-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),
+                        () -> CraftingTweakFixture.seeded(mc.player.containerMenu, mc.player), 8, () -> {}));
+                for (var action : CraftingTweakFixture.values()) {
+                    String label = action.label.replace("table-", "station-tweak-");
+                    steps.add(new Step(label, () -> {
+                        var first = mc.player.containerMenu.getSlot(1);
+                        Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
+                    }, () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(label, id)));
+                    steps.add(new Step(label + "-server", () -> server(p -> require(
+                            action.matches(p.containerMenu, p) && StationFixture.rediscovered(p.containerMenu),
+                            "Crafting Tweaks changed the wrong station inventory after " + label)), () -> true, 4, () -> {}));
+                }
+            }
         }
     }
 
@@ -6077,7 +6091,8 @@ final class NativeReference {
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
-                    : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
+                    : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-")
+                            || name.startsWith("xy-") || name.startsWith("station-") ? HostedInput.hit(mc, origin)
                     : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
@@ -8309,7 +8324,8 @@ final class NativeReference {
     private void platform(ServerPlayer player) {
         var level = Client.level(player);
         if (plan.scenario.equals("reactors")) ReactorFixture.elevate(player, level);
-        origin = player.blockPosition().offset(2, 0, 0);
+        // The station's original two barrels flank it to the west and east.
+        origin = plan.scenario.equals("stations") ? player.blockPosition().south(2) : player.blockPosition().east(2);
         for (int x = -1; x < 9; x++) for (int z = -2; z < 3; z++) {
             level.setBlock(origin.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
             for (int y = 0; y < 5; y++) level.setBlock(origin.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);

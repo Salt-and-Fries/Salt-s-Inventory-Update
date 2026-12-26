@@ -2,11 +2,13 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.nativewindows.CraftingGridActions.Action;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -97,9 +99,15 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     CraftingButtons(Bindings bindings) { this.bindings = bindings; }
 
-    static boolean extended(AbstractContainerMenu menu) { return CraftingGridActions.extendedSize(menu) > 0; }
+    static boolean hasAdditionalTables() {
+        return DesktopEnvironment.isModLoaded("extendedcrafting") || DesktopEnvironment.isModLoaded("ae2")
+                || DesktopEnvironment.isModLoaded(CraftingGridActions.STATIONS);
+    }
+
+    private static boolean nativeTable(AbstractContainerMenu menu) { return CraftingGridActions.nativeTableSize(menu) > 0; }
+
     static boolean additionalTable(AbstractContainerMenu menu) {
-        return extended(menu) || CraftingGridActions.terminalGrid(menu, net.minecraft.client.Minecraft.getInstance().player) != null;
+        return nativeTable(menu) || CraftingGridActions.terminalGrid(menu, net.minecraft.client.Minecraft.getInstance().player) != null;
     }
 
     protected final boolean acceptsTable(AbstractContainerMenu menu) {
@@ -107,14 +115,14 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
         if (!additionalTable(menu)) return false;
         // A key pressed over the detached bag originates from the Minecraft
         // attachment. Its mode cannot override the focused add-on's opt-out.
-        var mode = bindings.mode(extended(menu) ? "extendedcrafting" : "ae2");
+        var mode = bindings.mode(BuiltInRegistries.MENU.getKey(menu.getType()).getNamespace());
         return mode.equals("DEFAULT") || mode.equals("HOTKEYS");
     }
 
     /** Keep the publisher's own widgets on native tables. Only their network destination changes. */
     public static boolean nativeButton(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
                                        Object tweak) {
-        if (screen == null || !extended(screen.getMenu())) return false;
+        if (screen == null || !nativeTable(screen.getMenu())) return false;
         for (var action : Action.ALL) {
             if (action.button() && action.name.equals(((Enum<?>) tweak).name()))
                 return DesktopClientApi.routeNativePayload(screen, ReviewedNativeWindows.CRAFTING_TWEAKS,
@@ -127,9 +135,9 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
         player = c.model() instanceof InventoryMenu;
         boolean table = c.model() instanceof CraftingMenu;
         terminal = CraftingGridActions.terminalStart(c.model());
-        String mode = bindings.mode(player || table ? "minecraft" : terminal >= 0 ? "ae2" : "extendedcrafting");
+        String mode = bindings.mode(player || table ? "minecraft" : BuiltInRegistries.MENU.getKey(c.model().getType()).getNamespace());
         // The publisher hides every button on the player's 2x2 grid and
-        // creates the actual controls itself on hosted Extended Crafting screens.
+        // creates the actual controls itself on hosted native table screens.
         buttons = (table || terminal >= 0) && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
         if (buttons && terminal >= 0)
             terminalButtons = TerminalButton.read(CraftingGridActions.terminalGrid(c.model(), c.minecraft().player));

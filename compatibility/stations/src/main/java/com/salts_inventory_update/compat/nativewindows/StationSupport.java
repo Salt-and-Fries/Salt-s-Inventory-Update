@@ -4,6 +4,7 @@ import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -14,7 +15,7 @@ import net.minecraft.world.inventory.MenuType;
 
 /** The station owns discovery, filter versions, view requests, origin refunds and recipe filling. */
 final class StationSupport {
-    static final String MOD = "justenoughcraftingtables";
+    static final String MOD = CraftingGridActions.STATIONS;
     static final String ID = MOD + ":crafting_station";
     static final String ROOT = "com.breakinblocks.justenoughcraftingtables.";
     static final String MENU = ROOT + "menu.StationMenu";
@@ -38,6 +39,10 @@ final class StationSupport {
                 catch (ReflectiveOperationException failure) { throw new IllegalStateException("Station opening data", failure); }
             });
             StationPackets.register(type);
+            DesktopServerPayloadHandler<?> tweaks = DesktopServerApi.findPayloadHandler(
+                    MenuType.CRAFTING, ReviewedNativeWindows.CRAFTING_TWEAKS);
+            if (tweaks instanceof CraftingGridActions grids)
+                DesktopServerApi.registerNativePayload(type, ReviewedNativeWindows.CRAFTING_TWEAKS, grids::handleTable);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unsupported crafting station protocol", failure);
         }

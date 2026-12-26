@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, overlays, pack
+from . import craftingtweaks, fabric, kitchen, overlays, pack
 
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -18,6 +18,7 @@ MENU = MOD + ":crafting_station"
 BLOCKS = {"station-full": MENU, "station-slab": MENU + "_slab"}
 FRAMES = {*BLOCKS, "station-east", "station-reopened", "station-six", "station-cleared", "station-north", "station-rediscovered"}
 TRANSFER_FRAMES = {"station-jei-missing", "station-jei-ready", "station-jei-filled"}
+TWEAK_FRAMES = {"station-tweak-balance", "station-tweak-rotate", "station-tweak-clear"}
 CHECKS = {key + "-" + suffix for key in BLOCKS for suffix in ("captured-session", "menu", "hosted", "server", "closed")}
 CHECKS.update({"station-persisted", "station-reopened-identity", "station-two"})
 CHECKS.update(f"station-side-{side}-{check}" for side in ("down", "up", "north", "south", "west", "east")
@@ -58,4 +59,10 @@ def stage(version, game):
     expected = {"jei": "19.76.1.484", "mezz_config": "0.7.5"} if version == "1.21.1" else {
         "jei": "29.54.0.123", "mezz_config": "0.7.6"}
     expected[MOD] = version + "-1.0.4"
+    # Use the pack's station provider and CT/Balm pair without adding the separate AE2 fixture.
+    runtime, tweaks, receipt = kitchen.stage_pair(version, game, "craftingtweaks", craftingtweaks.PACKS, craftingtweaks.pins)
+    if runtime != lock["neoforge"]:
+        raise ValueError("Station and Crafting Tweaks runtimes must agree")
+    expected.update(tweaks)
+    files.extend(receipt["files"])
     return lock["neoforge"], expected, {"source": PACKS[version], "files": files}

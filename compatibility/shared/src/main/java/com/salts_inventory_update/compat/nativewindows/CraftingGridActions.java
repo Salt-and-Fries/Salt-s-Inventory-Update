@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 /** Resolve the grid on the server from the authorized menu, never from a client-provided ID. */
 public final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingMenu> {
     static final String ROOT = "net.blay09.mods.craftingtweaks.";
+    static final String STATIONS = "justenoughcraftingtables";
     enum Action {
         ROTATE("Rotate", "rotate", 16), BALANCE("Balance", "balance", 48), CLEAR("Clear", "clear", 32),
         REVERSE("RotateCounterClockwise", "rotate", 64), SPREAD("Spread", "spread", 96),
@@ -209,7 +210,21 @@ public final class CraftingGridActions implements DesktopServerPayloadHandler<Cr
         c.broadcastChanges();
     }
 
-    static int extendedSize(AbstractContainerMenu menu) {
+    static int nativeTableSize(AbstractContainerMenu menu) {
+        if (menu.getClass().getName().equals("com.breakinblocks.justenoughcraftingtables.menu.StationMenu")) {
+            var id = BuiltInRegistries.MENU.getKey(menu.getType());
+            if (id == null || !id.getNamespace().equals(STATIONS) || !id.getPath().equals("crafting_station")
+                    || menu.slots.size() != 100) return 0;
+            // The first nine inputs belong to the station. Never treat the
+            // adjacent inventory or the player's cells as crafting inputs.
+            var grid = menu.getSlot(1).container;
+            if (!(grid instanceof net.minecraft.world.inventory.CraftingContainer) || grid.getContainerSize() != 9) return 0;
+            for (int i = 0; i < 9; i++) {
+                var slot = menu.getSlot(1 + i);
+                if (slot.container != grid || slot.getContainerSlot() != i) return 0;
+            }
+            return 9;
+        }
         if (!menu.getClass().getName().startsWith("com.blakebr0.extendedcrafting.container.")) return 0;
         var id = BuiltInRegistries.MENU.getKey(menu.getType());
         if (id == null || !id.getNamespace().equals("extendedcrafting")) return 0;
@@ -245,7 +260,7 @@ public final class CraftingGridActions implements DesktopServerPayloadHandler<Cr
                             DesktopServerPayloadContext<? extends AbstractContainerMenu> table) throws ReflectiveOperationException {
         int terminal = terminalStart(menu);
         if (terminal >= 0 && action == Action.CRAFT_STACK) return false;
-        int expected = table == null ? 4 : terminal >= 0 || menu instanceof CraftingMenu ? 9 : extendedSize(menu);
+        int expected = table == null ? 4 : terminal >= 0 || menu instanceof CraftingMenu ? 9 : nativeTableSize(menu);
         var grid = ((Optional<?>) lookup.invoke(null, menu)).orElse(null);
         if (grid == null || expected == 0 || (int) first.invoke(grid, player, menu) != (terminal >= 0 ? terminal : 1)
                 || (int) size.invoke(grid, player, menu) != expected

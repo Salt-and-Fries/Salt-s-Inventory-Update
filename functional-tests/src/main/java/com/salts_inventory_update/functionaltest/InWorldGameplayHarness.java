@@ -262,7 +262,8 @@ public final class InWorldGameplayHarness {
             var p = player();
             var level = serverLevel(p);
             if (SCENARIO.equals("reactors")) ReactorFixture.elevate(p, level);
-            origin = p.blockPosition().offset(2, 0, 0);
+            // Stand north of the station so neither side barrel blocks the player's ray.
+            origin = SCENARIO.equals("stations") ? p.blockPosition().south(2) : p.blockPosition().east(2);
             Object stone = field(ClassFor("net.minecraft.world.level.block.Blocks"), "STONE");
             Object air = field(ClassFor("net.minecraft.world.level.block.Blocks"), "AIR");
             for (int x=-1; x<9; x++) for (int z=-2; z<3; z++) {
@@ -4409,7 +4410,8 @@ public final class InWorldGameplayHarness {
                         : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
                         : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
-                        : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
+                        : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
+                                || label.startsWith("xy-") || label.startsWith("station-") ? HostedInput.hit(mc, pos)
                         : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
@@ -21330,6 +21332,18 @@ public final class InWorldGameplayHarness {
                     () -> check("station-two", carried() == 0), 9);
         }
 
+        private static void craftingTweaks() {
+            add("station-tweak-seed", () -> server(() -> {
+                CraftingTweakFixture.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && CraftingTweakFixture.seeded(currentSession().menu(), mc.player), () -> {}, 8);
+            for (var action : CraftingTweakFixture.values()) {
+                String label = action.label.replace("table-", "station-tweak-");
+                CraftingTweakProbe.verify(label, () -> CraftingTweakProbe.nativeButton(label, 3, action.row),
+                        (menu, owner) -> action.matches(menu, owner) && StationFixture.rediscovered(menu), true);
+            }
+        }
+
         private static boolean trapdoor(AbstractContainerMenu menu) {
             int iron = 0;
             for (int index = 1; index <= 9; index++) {
@@ -21417,6 +21431,7 @@ public final class InWorldGameplayHarness {
                 add("station-rediscovered-authority", () -> server(() ->
                     StationFixture.rediscovered(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("station-rediscovered-server", Boolean.TRUE.equals(task.join())), 5);
+                if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks")) craftingTweaks();
                 var east = net.minecraft.core.Direction.EAST;
                 add("station-restore-east", () -> {
                     if (!StationFixture.side(currentSession().menu(), east)) button(east);

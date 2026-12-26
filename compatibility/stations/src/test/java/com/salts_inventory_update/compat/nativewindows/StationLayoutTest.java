@@ -35,6 +35,27 @@ final class StationLayoutTest {
         assertEquals(0, plan.placements(repeat.bounds()).get(0).bounds().x());
     }
 
+    @Test void craftingTweaksKeepsThePublisherColumnBesideTheGridAndClearOfTheBarrel() {
+        var tab = widget("SideTabButton", -23, -22, 22, 28, true);
+        var controls = new DesktopNativeView.Widget[4];
+        controls[0] = tab;
+        for (int i = 0; i < 3; i++) {
+            controls[i + 1] = new DesktopNativeView.Widget("tweak/" + i,
+                    "net.blay09.mods.craftingtweaks.api.impl.InternalClientMethodsImpl$1", null,
+                    new DesktopWindowBounds(11, 17 + i * 18, 16, 16), true, true);
+        }
+        var plan = layout(controls);
+        assertTrue(plan.placements(tab.bounds()).get(0).exterior());
+        for (int i = 0; i < 3; i++) {
+            var hits = plan.placements(controls[i + 1].bounds());
+            assertEquals(1, hits.size());
+            var hit = hits.get(0);
+            assertTrue(hit.interactive() && !hit.exterior());
+            assertEquals(new DesktopWindowBounds(0, 2 + i * 18, 16, 16), hit.bounds());
+        }
+        assertEquals(19, plan.placements(new DesktopWindowBounds(30, 17, 16, 16)).get(0).bounds().x());
+    }
+
     @Test void westAndEastTabsShareSeamAndKeepUnoccupiedHeaderClickThrough() {
         var east = widget("SideTabButton", -23, -22, 22, 28, true);
         var west = widget("SideTabButton", -44, -22, 22, 28, true);

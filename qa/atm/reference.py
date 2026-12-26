@@ -1494,6 +1494,8 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "stations":
         stations = client.PANELS["stations"]
         required.update(dict.fromkeys(stations.FRAMES, SCREEN_PACKAGES[stations.MOD]))
+        if "craftingtweaks" in expected:
+            required.update(dict.fromkeys(stations.TWEAK_FRAMES, SCREEN_PACKAGES[stations.MOD]))
     elif plan["scenario"] == "darkmode":
         required.update(dict.fromkeys(("darkmode-native", "darkmode-native-dark"),
                                       "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
