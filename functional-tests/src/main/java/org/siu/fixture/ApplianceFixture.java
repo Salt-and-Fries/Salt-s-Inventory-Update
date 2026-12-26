@@ -110,15 +110,27 @@ public enum ApplianceFixture {
         }
     }
 
-    private static Object read(AbstractContainerMenu menu, String name) {
+    private static Object read(Object source, String name) {
         try {
-            return menu.getClass().getMethod(name).invoke(menu);
+            return source.getClass().getMethod(name).invoke(source);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing appliance state " + name, error);
         }
     }
 
     public static boolean enabled(AbstractContainerMenu menu) { return (boolean) read(menu, "isEnabled"); }
+    /** The screen copies the synced menu flag into the switch during render. Under
+     * load the menu can change several client ticks before the switch is redrawn. */
+    public static boolean powerDisplayed(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen, boolean expected) {
+        if (enabled(screen.getMenu()) != expected) return false;
+        for (var child : screen.children()) {
+            if (child.getClass().getName().equals("com.mrcrayfish.furniture.refurbished.client.gui.widget.OnOffSlider"))
+                return child instanceof net.minecraft.client.gui.components.AbstractWidget button
+                    && button.visible && button.active && (boolean) read(button, "isEnabled") == expected;
+        }
+        throw new IllegalStateException("Missing appliance power slider");
+    }
+
     public static int recycled(AbstractContainerMenu menu) { return (int) read(menu, "getRecycledCount"); }
 
     public boolean balanced(AbstractContainerMenu menu, ItemStack cursor, boolean held) {

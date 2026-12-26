@@ -2825,7 +2825,7 @@ final class NativeReference {
             steps.add(new Step(action, () -> {
                 if (switched) initial[0] = ApplianceFixture.enabled(mc.player.containerMenu);
                 Client.click(containerScreen(), 159, 11);
-            }, () -> ApplianceFixture.enabled(mc.player.containerMenu) == (initial[0] ^ switched), 9, () -> {
+            }, () -> ApplianceFixture.powerDisplayed(containerScreen(), initial[0] ^ switched), 9, () -> {
                 if (switched) capture(action, fixture.block);
                 server(p -> require(ApplianceFixture.enabled(p.containerMenu) == (initial[0] ^ switched)
                     && ApplianceFixture.openers(Client.level(p), origin) == 1

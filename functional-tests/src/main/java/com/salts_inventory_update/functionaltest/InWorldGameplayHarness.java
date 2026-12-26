@@ -24085,15 +24085,18 @@ public final class InWorldGameplayHarness {
             }, 7);
             for (boolean switched : new boolean[]{true, false}) {
                 String action = name + (switched ? "-switched" : "-restored");
-                add(action, () -> click(159, 11),
-                    () -> ApplianceFixture.enabled(currentSession().menu()) == (initial[0] ^ switched), () -> {
-                        if (switched) capture(action);
-                    }, 9);
+                BooleanSupplier displayed = () -> ApplianceFixture.powerDisplayed(
+                    (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) field(field(activeWindow, "apiState"), "screen"),
+                    initial[0] ^ switched);
+                add(action, () -> click(159, 11), displayed, () -> {}, 9);
                 add(action + "-authority", () -> server(() ->
                     ApplianceFixture.enabled(serverMenu()) == (initial[0] ^ switched)
                         && ApplianceFixture.openers(serverLevel(), origin) == 1
                         && fixture.balanced(serverMenu(), player().inventoryMenu.getCarried(), false)),
-                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+                    () -> taskDone() && displayed.getAsBoolean(), () -> {
+                        check(action + "-server", Boolean.TRUE.equals(task.join()));
+                        if (switched) capture(action);
+                    }, 6);
             }
             if (fixture.recipes() && "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
                 add(name + "-port", () -> {}, () -> activeWindow != null, () -> {
