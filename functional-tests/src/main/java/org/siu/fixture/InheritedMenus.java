@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -76,22 +77,28 @@ public enum InheritedMenus {
 
     public static final String WEATHERING = "everythingcopper:weathering";
     public static final int WEATHERING_SLOT = 10;
+    private static final String EXPOSED = "minecraft:exposed_copper";
 
     public static void seedWeathering(ServerPlayer player) {
-        player.getInventory().setItem(WEATHERING_SLOT, new ItemStack(Items.EXPOSED_COPPER));
+        // The two Copper releases use individual item IDs. 26.3 groups the Java fields by oxidation state.
+        var items = BuiltInRegistries.ITEM;
+        var exposed = items.stream().filter(item -> EXPOSED.equals(String.valueOf(items.getKey(item)))).findFirst().orElseThrow();
+        player.getInventory().setItem(WEATHERING_SLOT, new ItemStack(exposed));
         player.inventoryMenu.broadcastFullState();
     }
 
     public static boolean retained(Player player) {
         var sample = player.getInventory().getItem(WEATHERING_SLOT);
-        return sample.is(Items.EXPOSED_COPPER) && sample.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
+        return EXPOSED.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(sample.getItem())))
+                && sample.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
     }
 
     public static boolean weathering(Object recipe, Object layout) {
         try {
             var input = (ItemStack) recipe.getClass().getMethod("input").invoke(recipe);
             var output = (ItemStack) recipe.getClass().getMethod("output").invoke(recipe);
-            if (!input.is(Items.COPPER_BLOCK) || !output.is(Items.EXPOSED_COPPER)) return false;
+            if (!"minecraft:copper_block".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(input.getItem())))
+                    || !EXPOSED.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(output.getItem())))) return false;
             var slots = Class.forName("mezz.jei.api.gui.IRecipeLayoutDrawable").getMethod("getRecipeSlotsView").invoke(layout);
             var find = Class.forName("mezz.jei.api.gui.ingredient.IRecipeSlotsView").getMethod("findSlotByName", String.class);
             for (String name : List.of("input", "output", "water"))
@@ -124,9 +131,18 @@ public enum InheritedMenus {
 
         public boolean saved(Level level, BlockPos pos) {
             if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return false;
-            String front = sign.getText(true).getMessage(0, false).getString();
-            String back = sign.getText(false).getMessage(0, false).getString();
-            return front.equals("Aspen") && back.isEmpty() || back.equals("Aspen") && front.isEmpty();
+            // BWG targets the boolean face API. Newer Minecraft also compiles the shared fixture.
+            try {
+                var getText = SignBlockEntity.class.getMethod("getText", boolean.class);
+                var front = getText.invoke(sign, true);
+                var back = getText.invoke(sign, false);
+                var line = front.getClass().getMethod("getMessage", int.class, boolean.class);
+                String first = ((net.minecraft.network.chat.Component) line.invoke(front, 0, false)).getString();
+                String second = ((net.minecraft.network.chat.Component) line.invoke(back, 0, false)).getString();
+                return first.equals("Aspen") && second.isEmpty() || second.equals("Aspen") && first.isEmpty();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Unable to inspect Aspen sign text", failure);
+            }
         }
     }
 
