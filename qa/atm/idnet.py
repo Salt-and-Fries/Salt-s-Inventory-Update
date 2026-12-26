@@ -43,8 +43,7 @@ def items(mc):
 
 def pages(mc):
     result = dict(PAGES)
-    if mc != "1.20.1":  # Only the later releases ship a recipe-card factory.
-        result.update(PLANNER)
+    result.update(PLANNER)
     if mc not in EARLY:
         result["idnet-attuned-offsets"] = (CRAFT + "part_interface_crafting_attuned_offsets",
             "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingAttunedOffsets")
@@ -79,21 +78,19 @@ def routes(mc):
     # Retain the disconnected layouts. Both the terminal tabs and the script
     # editor depend on actual resources on the attached cable network.
     result["idnet-stocked"] = result["idnet-integratedterminals-part_terminal_storage"]
-    if mc != "1.20.1":
-        result["idnet-request"] = result["idnet-stocked"]
-        result["idnet-jobs"] = result["idnet-integratedterminals-part_terminal_crafting_job"]
+    result["idnet-request"] = result["idnet-stocked"]
+    result["idnet-jobs"] = result["idnet-integratedterminals-part_terminal_crafting_job"]
     result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
     return result
 
 
-def interactions(mc):
+def interactions():
     result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting",
                             "idnet-scaley", "idnet-scalex", "idnet-compact",
                             "idnet-recipe", "idnet-result"), "idnet-stocked")
-    if mc != "1.20.1":
-        result["idnet-options"] = "idnet-request"
-        result["idnet-delivered"] = "idnet-request"
-        result["idnet-listed"] = "idnet-jobs"
+    result["idnet-options"] = "idnet-request"
+    result["idnet-delivered"] = "idnet-request"
+    result["idnet-listed"] = "idnet-jobs"
     result.update(dict.fromkeys(("idnet-created", "idnet-edited", "idnet-reopened"), "idnet-disk"))
     return result
 

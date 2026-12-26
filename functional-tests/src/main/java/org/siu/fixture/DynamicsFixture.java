@@ -196,7 +196,10 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
      * ingredients from a processing interface without producing a chest. */
     public static boolean queue(ServerPlayer player, AbstractContainerMenu menu) {
         try {
-            var network = (java.util.Optional<?>) menu.getClass().getMethod("getNetwork").invoke(menu);
+            var holder = menu.getClass().getMethod("getNetwork").invoke(menu);
+            // Forge returns LazyOptional, NeoForge returns Optional directly.
+            var network = holder instanceof java.util.Optional<?> value ? value
+                    : (java.util.Optional<?>) holder.getClass().getMethod("resolve").invoke(holder);
             var craft = Class.forName("org.cyclops.integratedcrafting.core.CraftingHelpers");
             // Use the only recipe published by the interface. Some releases have
             // the card factory but no separate createRecipeDefinition helper.
@@ -347,26 +350,56 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
             mount(player, pos, Direction.EAST, "integratedtunnels:part_interface_item", items);
         if (card) {
             mount(player, pos, Direction.NORTH, "integratedcrafting:part_interface_crafting", items);
-            prepareChestCard(level, pos);
+            prepareChestCard(level, pos, items);
         }
         // The cable itself opens nothing. The client must raycast the west face.
         mount(player, pos, Direction.WEST, itemId, items);
     }
 
-    private static void prepareChestCard(ServerLevel level, BlockPos pos) {
+    private static void prepareChestCard(ServerLevel level, BlockPos pos, Function<String, Item> items) {
         try {
-            // Build the same recipe card as the upstream fixture. The cable,
-            // interface and workbench still have to expose it through the network.
-            var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
-            var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
-            var card = (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
-                    .invoke(null, level, RecipeType.CRAFTING, id);
+            var card = chestCard(level, items);
+            if (card.isEmpty()) throw new IllegalStateException("Chest recipe card is empty");
             var state = partState(level, pos, Direction.NORTH);
             var inventory = state.getClass().getMethod("getInventoryVariables").invoke(state);
             ((Container) inventory).setItem(0, card);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not seed crafting interface", failure);
         }
+    }
+
+    private static ItemStack chestCard(ServerLevel level, Function<String, Item> items)
+            throws ReflectiveOperationException {
+        var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
+        Class<?> helper;
+        try {
+            helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
+        } catch (ClassNotFoundException noFactory) {
+            // Forge 1.20.1 predates the factory. Use the actual shaped recipe,
+            // including its empty centre and all accepted plank alternatives.
+            var recipes = Level.class.getMethod("getRecipeManager").invoke(level);
+            var entry = (java.util.Optional<?>) recipes.getClass().getMethod("byKey", id.getClass()).invoke(recipes, id);
+            var converter = Class.forName("org.cyclops.commoncapabilities.modcompat.vanilla.capability.recipehandler.VanillaRecipeTypeRecipeHandler");
+            var definition = converter.getMethod("recipeToRecipeDefinition",
+                    Class.forName("net.minecraft.world.item.crafting.Recipe"), Level.class)
+                    .invoke(null, entry.orElseThrow(), level);
+            String mod = "org.cyclops.integrateddynamics.";
+            var types = Class.forName(mod + "core.evaluate.variable.ValueTypes");
+            var recipe = Class.forName(mod + "core.evaluate.variable.ValueObjectTypeRecipe$ValueRecipe")
+                    .getMethod("of", Class.forName("org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeDefinition"))
+                    .invoke(null, definition);
+            var facade = Class.forName(mod + "core.item.ValueTypeVariableFacade")
+                    .getConstructor(boolean.class, Class.forName(mod + "api.evaluate.variable.IValueType"),
+                            Class.forName(mod + "api.evaluate.variable.IValue"))
+                    .newInstance(true, types.getField("OBJECT_RECIPE").get(null), recipe);
+            var registry = Class.forName(mod + "core.item.VariableFacadeHandlerRegistry");
+            return (ItemStack) registry.getMethod("writeVariableFacadeItem", ItemStack.class,
+                            Class.forName(mod + "api.item.IVariableFacade"), Class.forName(mod + "api.item.IVariableFacadeHandler"))
+                    .invoke(registry.getMethod("getInstance").invoke(null), new ItemStack(items.apply("integrateddynamics:variable")),
+                            facade, types.getField("REGISTRY").get(null));
+        }
+        return (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
+                .invoke(null, level, RecipeType.CRAFTING, id);
     }
 
     private static Object partState(ServerLevel level, BlockPos pos, Direction side)
