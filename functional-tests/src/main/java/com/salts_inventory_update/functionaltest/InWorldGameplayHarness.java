@@ -15681,6 +15681,26 @@ public final class InWorldGameplayHarness {
                     check(name + "-settings-server", Boolean.TRUE.equals(task.join()));
                     capture(name + "-changed");
                 }, 8);
+        if (tank) for (int channel : new int[]{42, 1}) {
+            var step = name + "-channel-" + channel;
+            var version = VersionInfo.MINECRAFT_VERSION;
+            add(step + "-edit", () -> {
+                clickProjected(new DesktopWindowBounds(214, 105, 1, 1), -1);
+                var owner = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                EquipmentFixture.typeChannel(screen(), owner, version, channel);
+            }, () -> true, () -> {}, 5);
+            add(step, () -> clickProjected(new DesktopWindowBounds(214, 127, 1, 1), -1),
+                    () -> sessions().size() == 1 && sessions().get(0).menu() != activeSession.menu()
+                            && EquipmentFixture.channel(sessions().get(0).menu(), mc.player, version, channel), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check(step + "-replacement", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu
+                                && activeSession.menu().getType() == registryValue("MENU", id));
+                        capture(step);
+                    }, 10);
+            add(step + "-verify", () -> server(() -> EquipmentFixture.channel(serverMenu(), player(), version, channel)),
+                    InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (tank) add(name + "-remove", () -> server(() -> EquipmentFixture.removeTank(serverMenu(), player())),
                 () -> taskDone() && sessions().isEmpty(),
                 () -> check(name + "-detached", Boolean.TRUE.equals(task.join())), 6);

@@ -513,6 +513,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add("eq-dimensional_tablet")
             required.add("eq-dimensional_tank-detached")
             required.add("eq-dimensional_tank-water-server")
+            required.update(f"eq-dimensional_tank-channel-{channel}-{action}"
+                            for channel in (42, 1) for action in ("replacement", "server"))
             required.update("eq-dimensional_tablet-" + suffix for suffix in (
                 "bind", "client-lock", "server-lock", "layout", "released", "stored"))
         frames.add("eq-tackle_box-sorted")

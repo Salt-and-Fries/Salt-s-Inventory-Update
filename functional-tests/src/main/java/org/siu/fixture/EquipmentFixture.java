@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -74,6 +76,34 @@ public final class EquipmentFixture {
     }
 
     public static boolean filled(AbstractContainerMenu menu, Player player) {
+        return liquid(menu, player, true);
+    }
+
+    public static void typeChannel(Screen input, Screen owner, String version, int channel) {
+        var field = owner.children().stream().filter(widget -> widget instanceof EditBox box && box.visible
+                && widget.getClass().getSimpleName().equals("FrequencyText")).map(EditBox.class::cast)
+                .findFirst().orElseThrow(() -> new IllegalStateException("Tank frequency field unavailable"));
+        try {
+            CreativeInput.replace(input, field, Integer.toString(channel), CreativeInput.classic(version));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit tank channel", failure);
+        }
+    }
+
+    /** The original channel retains the bucket. The alternate channel has never been filled. */
+    public static boolean channel(AbstractContainerMenu menu, Player player, String version, int channel) {
+        try {
+            var owner = menu.getClass().getField("owner").get(menu);
+            var frequency = owner.getClass().getMethod("getFrequency").invoke(owner);
+            String getter = version.equals("1.20.1") ? "getChannel" : "channel";
+            return (int) frequency.getClass().getMethod(getter).invoke(frequency) == channel
+                    && configured(menu, true) && liquid(menu, player, channel == 1);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read dimensional tank frequency", failure);
+        }
+    }
+
+    private static boolean liquid(AbstractContainerMenu menu, Player player, boolean fullBucket) {
         if (!player.getInventory().getItem(10).is(Items.BUCKET)
                 || player.getInventory().countItem(Items.WATER_BUCKET) != 0) return false;
         try {
@@ -81,6 +111,7 @@ public final class EquipmentFixture {
             var state = owner.getClass().getField("liquidState").get(owner);
             // The server samples storage and syncs serverLiquid to the screen's clientLiquid.
             var stack = state.getClass().getField(player instanceof ServerPlayer ? "serverLiquid" : "clientLiquid").get(state);
+            if (!fullBucket) return (boolean) stack.getClass().getMethod("isEmpty").invoke(stack);
             return stack.getClass().getMethod("getFluid").invoke(stack) == Fluids.WATER
                     && (int) stack.getClass().getMethod("getAmount").invoke(stack) == 1000;
         } catch (ReflectiveOperationException failure) {

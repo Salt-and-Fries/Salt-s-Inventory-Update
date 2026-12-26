@@ -89,6 +89,8 @@ def frames(version):
             result[label + "-returned"] = label
         if block.endswith(":dimensional_tank"):
             result[label + "-filled"] = label
+            result[label + "-channel-42"] = label
+            result[label + "-channel-1"] = label
     return result
 
 
