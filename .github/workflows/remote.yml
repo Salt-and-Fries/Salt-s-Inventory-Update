@@ -90,13 +90,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
-      - name: Launch isolated game
+      - name: Run packaged profile
         timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 68 || 34 }}
         env:
           PROFILE: ${{ inputs.profile }}
           LP_NUM_THREADS: '2'
         run: |
-          if [[ "$PROFILE" == timing-* ]]; then
+          if [[ "$PROFILE" == inspect-ui ]]; then
+            python -B -m qa.atm.inspect_ui
+          elif [[ "$PROFILE" == timing-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.paired "$PROFILE"
           elif [[ "$PROFILE" == reference-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.reference --profile="${PROFILE#reference-}"
