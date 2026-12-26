@@ -12,8 +12,9 @@ public final class CuriosCompatBootstrap {
     public static void initialize(IEventBus bus) {
         var mod = ModList.get().getModContainerById("curios");
         if (mod.isEmpty()) return;
-        if (!mod.get().getModInfo().getVersion().toString().equals("17.0.0-beta.3+26.3")) {
-            CompatibilityLog.log("Curios desktop adapter supports 17.0.0-beta.3+26.3; native UI retained for {}", mod.get().getModInfo().getVersion());
+        String version = mod.get().getModInfo().getVersion().toString();
+        if (!version.equals("17.0.0-beta.3+26.3") && !version.equals("17.0.2+26.3")) {
+            CompatibilityLog.log("Curios desktop adapter supports 17.0.0-beta.3+26.3 and 17.0.2+26.3. Native UI retained for {}", version);
             return;
         }
         CuriosIntegration.register(bus);
