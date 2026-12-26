@@ -128,24 +128,50 @@ public final class AmendmentsFixture {
         }
     }
 
-    public static void hold(ServerPlayer player) {
-        player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Blocks.SHULKER_BOX));
-        player.inventoryMenu.broadcastFullState();
+    public enum Held {
+        SHULKER, BUNDLE, BOTH;
+
+        public void equip(ServerPlayer player) {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.OFF_HAND,
+                    this == BUNDLE ? new ItemStack(Items.BUNDLE) : new ItemStack(Blocks.SHULKER_BOX));
+            if (this == BOTH) player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.SHULKER_BOX));
+            player.inventoryMenu.broadcastFullState();
+        }
     }
 
-    /** Exercise the upstream ItemEntity pickup hook with and without a
-     * held-source lock. A rejected container should leave the normal player
-     * pickup path available. */
-    public static boolean pickup(ServerPlayer player, ServerLevel level, boolean locked) {
-        var before = player.getOffhandItem().copy();
-        if (!before.is(Blocks.SHULKER_BOX.asItem())) return false;
+    private static int stored(ItemStack held, String version) {
+        boolean bundle = held.is(Items.BUNDLE);
+        if (!bundle && !held.is(Blocks.SHULKER_BOX.asItem())) return 0;
+        try {
+            var type = Class.forName("net.minecraft.core.component.DataComponents")
+                    .getField(bundle ? "BUNDLE_CONTENTS" : "CONTAINER");
+            Object data = ItemStack.class.getMethod("get", type.getType()).invoke(held, type.get(null));
+            if (data == null) return 0;
+            String method = bundle ? "itemCopyStream" : version.equals("26.1.2") ? "nonEmptyItemCopyStream" : "nonEmptyStream";
+            var stacks = (java.util.stream.Stream<?>) data.getClass().getMethod(method).invoke(data);
+            return stacks.map(ItemStack.class::cast).filter(s -> s.is(Items.EMERALD)).mapToInt(ItemStack::getCount).sum();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect held container contents", failure);
+        }
+    }
+
+    public enum Destination { INVENTORY, OFFHAND, MAIN }
+
+    /** Exercise the ItemEntity pickup callback, counting the exact contents on all three routes. */
+    public static boolean pickup(ServerPlayer player, ServerLevel level, Destination destination, String version) {
+        var offhand = player.getOffhandItem().copy();
+        var main = player.getMainHandItem().copy();
         int old = player.getInventory().countItem(Items.EMERALD);
         var entity = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), new ItemStack(Items.EMERALD, 3));
         level.addFreshEntity(entity);
         entity.playerTouch(player);
-        int count = player.getInventory().countItem(Items.EMERALD);
-        return entity.isRemoved() && count == old + (locked ? 3 : 0)
-                && ItemStack.matches(before, player.getOffhandItem()) == locked;
+        boolean off = destination == Destination.OFFHAND;
+        boolean primary = destination == Destination.MAIN;
+        return entity.isRemoved() && player.getInventory().countItem(Items.EMERALD) == old + (off || primary ? 0 : 3)
+                && (off || ItemStack.matches(offhand, player.getOffhandItem()))
+                && (primary || main.isEmpty() || ItemStack.matches(main, player.getMainHandItem()))
+                && stored(player.getOffhandItem(), version) == stored(offhand, version) + (off ? 3 : 0)
+                && stored(player.getMainHandItem(), version) == stored(main, version) + (primary ? 3 : 0);
     }
 }

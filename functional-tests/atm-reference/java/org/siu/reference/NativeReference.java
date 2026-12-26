@@ -2361,8 +2361,22 @@ final class NativeReference {
             }));
         }
         if (!plan.minecraft.equals("1.20.1")) steps.add(new Step("amendments-pickup", () -> server(p -> {
-            AmendmentsFixture.hold(p);
-            require(AmendmentsFixture.pickup(p, Client.level(p), false), "Original offhand pickup failed");
+            AmendmentsFixture.Held.SHULKER.equip(p);
+            require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.OFFHAND, plan.minecraft),
+                    "Original offhand pickup failed");
+            if (plan.minecraft.equals("26.1.2")) {
+                AmendmentsFixture.Held.BUNDLE.equip(p);
+                require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.OFFHAND, plan.minecraft),
+                        "Original bundle pickup failed");
+            }
+            if (loaded.containsKey("neoforge")) {
+                AmendmentsFixture.Held.BOTH.equip(p);
+                require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.OFFHAND, plan.minecraft),
+                        "Original offhand priority failed");
+                p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                require(AmendmentsFixture.pickup(p, Client.level(p), AmendmentsFixture.Destination.MAIN, plan.minecraft),
+                        "Original main hand pickup failed");
+            }
         }), () -> true, 8, () -> {}));
     }
 

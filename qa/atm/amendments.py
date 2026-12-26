@@ -29,4 +29,11 @@ def stage(version, game):
         records = pins(version)
     for record in records:
         pack.download(record, game)
-    return runtime, {"amendments": mod, "moonlight": core}, {"source": source, "files": records}
+    receipt = {"source": source, "files": records}
+    # Exercise the opt-in main hand on isolated NeoForge. Fabric and full packs retain their defaults.
+    if version != "1.20.1":
+        config = game / "config/amendments-common.toml"
+        config.parent.mkdir(exist_ok=True, parents=True)
+        config.write_text('[misc.container_pickup]\nheld_container_pickup = "BOTH"\n', encoding="utf-8")
+        receipt["held_container_pickup"] = "BOTH"
+    return runtime, {"amendments": mod, "moonlight": core}, receipt

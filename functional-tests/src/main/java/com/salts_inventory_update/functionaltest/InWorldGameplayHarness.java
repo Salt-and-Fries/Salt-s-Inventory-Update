@@ -19799,30 +19799,72 @@ public final class InWorldGameplayHarness {
                 }
             }
             if (!version.equals("1.20.1")) {
-                add("amendments-lock", () -> server(AmendmentsProbe::locked), InWorldGameplayHarness::taskDone,
-                        () -> check("amendments-protected", Boolean.TRUE.equals(task.join())), 6);
-                add("amendments-pickup", () -> server(() ->
-                                !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
-                                        && AmendmentsFixture.pickup(player(), serverLevel(), false)),
+                add("amendments-lock", () -> server(() -> {
+                    register();
+                    AmendmentsFixture.Held.SHULKER.equip(player());
+                    try (var lease = lock(314)) {
+                        return protectedPickup(lease, version);
+                    }
+                }), InWorldGameplayHarness::taskDone, () -> check("amendments-protected", Boolean.TRUE.equals(task.join())), 6);
+                add("amendments-pickup", () -> server(() -> released(version)),
                         InWorldGameplayHarness::taskDone, () -> check("amendments-released", Boolean.TRUE.equals(task.join())), 6);
+                if (version.equals("26.1.2")) add("amendments-bundle", () -> server(() -> {
+                    AmendmentsFixture.Held.BUNDLE.equip(player());
+                    try (var lease = lock(314)) {
+                        if (!protectedPickup(lease, version)) return false;
+                    }
+                    return released(version);
+                }), InWorldGameplayHarness::taskDone, () -> check("amendments-bundle-released", Boolean.TRUE.equals(task.join())), 6);
+                if (loadedMods().containsKey("neoforge")) add("amendments-pair", () -> server(() -> {
+                    AmendmentsFixture.Held.BOTH.equip(player());
+                    try (var off = lock(314)) {
+                        try (var main = lock(315)) {
+                            if (!com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                                    || !protectedPickup(off, version) || !main.isValid()) return false;
+                        }
+                        if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                                || !AmendmentsFixture.pickup(player(), serverLevel(), AmendmentsFixture.Destination.MAIN, version)
+                                || !off.isValid()) return false;
+                    }
+                    return released(version);
+                }), InWorldGameplayHarness::taskDone, () -> check("amendments-pair-released", Boolean.TRUE.equals(task.join())), 6);
             }
         }
 
-        private static boolean locked() {
-            var owner = player();
-            AmendmentsFixture.hold(owner);
-            var menu = (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
-                    "threeRows", 314, owner.getInventory());
-            com.salts_inventory_update.api.desktop.DesktopItemSources.register(menu.getType(), (p, current) ->
-                    current.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
-                            net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, "qa-amendments", p.getOffhandItem()) : null);
-            var lock = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, menu);
-            try {
-                return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(owner)
-                        && AmendmentsFixture.pickup(owner, serverLevel(), true);
-            } finally {
-                lock.close();
-            }
+        private static net.minecraft.client.gui.screens.Screen page() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        private static AbstractContainerMenu menu(int id) {
+            return (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
+                    "threeRows", id, player().getInventory());
+        }
+
+        private static void register() {
+            com.salts_inventory_update.api.desktop.DesktopItemSources.register(menu(314).getType(), (p, current) ->
+                    switch (current.containerId) {
+                        case 314 -> new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                                net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, "qa-amendments-off", p.getOffhandItem());
+                        case 315 -> new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                                hudSelected(p.getInventory()), "qa-amendments-main", p.getMainHandItem());
+                        default -> null;
+                    });
+        }
+
+        private static com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lock(int id) {
+            return com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(player(), menu(id));
+        }
+
+        private static boolean protectedPickup(com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease,
+                                                 String version) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                    && AmendmentsFixture.pickup(player(), serverLevel(), AmendmentsFixture.Destination.INVENTORY, version)
+                    && lease.isValid();
+        }
+
+        private static boolean released(String version) {
+            return !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                    && AmendmentsFixture.pickup(player(), serverLevel(), AmendmentsFixture.Destination.OFFHAND, version);
         }
     }
 

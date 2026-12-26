@@ -1507,6 +1507,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update({"det-mode-AUTO-server", "det-mode-MANUAL-server", "det-pending-protected"})
         if scenario == "amendments" and mc != "1.20.1":
             required.update(("amendments-protected", "amendments-released"))
+            if mc == "26.1.2":
+                required.add("amendments-bundle-released")
+            if loader == "neoforge":
+                required.add("amendments-pair-released")
         if scenario == "draconic":
             frames.add("de-generator-charged")
             required.update(("de-generator-synced", "de-generator-pixels", "de-generator-charged-pixels"))
