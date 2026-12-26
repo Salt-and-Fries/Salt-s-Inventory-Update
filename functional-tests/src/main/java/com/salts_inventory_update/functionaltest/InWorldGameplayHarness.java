@@ -10168,6 +10168,49 @@ public final class InWorldGameplayHarness {
 
         private static int coord(String method) { return (int)call(button(), method); }
 
+        private static void guidebookReturn() {
+            add("aetherii-reopen-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && AetherIIControls.returned(mc.player, false), () -> {}, 6);
+            Runnable open = () -> clickAt(coord("getX") + 50, coord("getY") + 11);
+            add("aetherii-carry", () -> pickPlayer(9), () -> WearablesProbe.settled(1),
+                    () -> check("aetherii-disabled", !(boolean) field(button(), "active")), 6);
+            add("aetherii-block-carry", open, () -> true, () -> {
+                check("aetherii-no-drop", nativeScreen() == screen() && WearablesProbe.settled(1));
+                capture("aetherii-block-carry");
+            }, 6);
+            add("aetherii-put-back", () -> pickPlayer(9), () -> WearablesProbe.settled(0)
+                    && (boolean) field(button(), "active"), () -> {}, 5);
+            add("aetherii-button-hover", () -> {
+                double x = coord("getX") + 50, y = coord("getY") + 11;
+                hudPointerAt(x, y);
+                call(screen(), "mouseMoved", x, y);
+            }, () -> true, () -> {
+                check("aetherii-hovered", (boolean) call(button(), "isHovered"));
+                capture("aetherii-button-hover");
+            }, 8);
+            add("aetherii-resumed", open, () -> nativeScreen() != null
+                    && nativeScreen().getClass().getSimpleName().equals("GuidebookEquipmentScreen")
+                    && mc.player.containerMenu != mc.player.inventoryMenu && AetherIIControls.equipped(mc.player, false),
+                    () -> capture("aetherii-resumed"), 8);
+            add("aetherii-info", () -> {
+                var info = AetherIIControls.alphaInfo((net.minecraft.client.gui.screens.Screen) nativeScreen());
+                hudPointerAt(info.getX() + 11, info.getY() + 11);
+            }, () -> true, () -> {
+                check("aetherii-info-hovered", AetherIIControls.alphaInfo(
+                        (net.minecraft.client.gui.screens.Screen) nativeScreen()).isHovered());
+                capture("aetherii-info");
+            }, 10);
+            add("aetherii-back", () -> AetherIIControls.button(nativeScreen(), VersionInfo.MINECRAFT_VERSION,
+                    "GuidebookButton", 0), () -> AetherIIControls.returned(mc.player, false), () -> {
+                check("aetherii-return-screen", nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen);
+                capture("aetherii-back");
+            }, 8);
+            add("aetherii-back-check", () -> server(() -> AetherIIControls.returned(player(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-back-server", Boolean.TRUE.equals(task.join())), 4);
+            add("aetherii-back-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
+        }
+
         void schedule() {
             add("aetherii-gloves", () -> server(() -> {
                 AetherIIControls.seedGloves(player(), AetherProbe::item);
@@ -10205,6 +10248,7 @@ public final class InWorldGameplayHarness {
             add("aetherii-dismiss", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && (nativeScreen() == null || screen() != null),
                     () -> check("aetherii-guidebook-close", sessions().isEmpty()), 8);
+            guidebookReturn();
             for (String block : List.of("skyroot_crafting_table", "holystone_furnace", "holystone_smoker",
                     "amber_hourglass", "altar", "artisans_bench", "arkenium_forge", "alkahest_purifier"))
                 addContainer("aetherii-" + block, "aether_ii:" + block, 0);

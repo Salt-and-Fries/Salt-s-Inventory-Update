@@ -47,6 +47,20 @@ public final class AetherIIControls {
                 && one(equipped ? target : source, GLOVES);
     }
 
+    public static boolean returned(Player player, boolean carrying) {
+        var cursor = player.inventoryMenu.getCarried();
+        var slot = player.getInventory().getItem(9);
+        return player.containerMenu == player.inventoryMenu && (carrying ? slot : cursor).isEmpty()
+                && one(carrying ? cursor : slot, GLOVES)
+                && player.getInventory().countItem((carrying ? cursor : slot).getItem()) == (carrying ? 0 : 1);
+    }
+
+    public static AbstractWidget alphaInfo(Screen screen) {
+        return screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(button -> "Alpha Info".equals(button.getMessage().getString()))
+                .findFirst().orElseThrow();
+    }
+
     public static void seedForge(ServerPlayer player, AbstractContainerMenu menu, Function<String, Item> items) {
         if (menu.getSlot(0).hasItem() || !player.getInventory().getItem(CHARM_SLOT).isEmpty())
             throw new IllegalStateException("Arkenium Forge fixture requires an empty input and charm source");

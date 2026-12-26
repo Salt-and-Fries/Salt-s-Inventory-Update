@@ -1137,6 +1137,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+        frames.update({"aetherii-block-carry", "aetherii-button-hover", "aetherii-resumed", "aetherii-info", "aetherii-back"})
+        required.update({"aetherii-disabled", "aetherii-no-drop", "aetherii-hovered", "aetherii-info-hovered",
+                         "aetherii-return-screen", "aetherii-back-server"})
     elif scenario == "flyjei":
         menus = set()
         frames.update(createfly.JEI)
