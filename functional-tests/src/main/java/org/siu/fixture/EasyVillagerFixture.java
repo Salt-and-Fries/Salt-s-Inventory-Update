@@ -1,8 +1,10 @@
 package org.siu.fixture;
 
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -92,6 +94,76 @@ public final class EasyVillagerFixture {
         return !merchant.getOffers().isEmpty() && merchant.getOffers() != offers;
     }
 
+    private static boolean matches(ItemStack actual, ItemStack expected) {
+        return actual.is(expected.getItem()) && actual.getCount() == expected.getCount();
+    }
+
+    public static final class Production {
+        public final int input;
+        public final int output;
+        private ItemStack payment;
+        private ItemStack product;
+
+        private Production(int input, int output, ItemStack product) {
+            this.input = input;
+            this.output = output;
+            this.product = product;
+        }
+
+        public static Production forBlock(String label) {
+            return switch (label) {
+                case AUTO -> new Production(3, 7, ItemStack.EMPTY);
+                case "villager-incubator" -> new Production(0, 4, ItemStack.EMPTY);
+                case "villager-farmer" -> new Production(-1, 3, new ItemStack(Items.WHEAT, 8));
+                case "villager-iron_farm" -> new Production(-1, 3, new ItemStack(Items.IRON_INGOT, 5));
+                default -> null;
+            };
+        }
+
+        public void stock(ServerPlayer player, AbstractContainerMenu menu) {
+            if (menu.getSlot(output).hasItem()) throw new IllegalStateException("Occupied machine output");
+            if (input < 0) {
+                // Test the last output cell without waiting for a crop or iron golem.
+                menu.getSlot(output).set(product.copy());
+                payment = ItemStack.EMPTY;
+            } else if (input == 0) {
+                // The incubator accepts adult villagers too and releases them after 20 ticks.
+                payment = player.getInventory().getItem(9).copy();
+                product = payment.copy();
+            } else {
+                payment = menu.getSlot(0).getItem().copy();
+                product = menu.getSlot(2).getItem().copy();
+                if (menu.getSlot(1).hasItem()) throw new IllegalStateException("Unexpected second trade price");
+            }
+            if (product.isEmpty() || input >= 0 && payment.isEmpty()) throw new IllegalStateException("Missing production stock");
+            player.getInventory().setItem(9, payment.copy());
+            player.inventoryMenu.broadcastFullState();
+            menu.broadcastChanges();
+        }
+
+        public boolean ready(Player player, AbstractContainerMenu menu) {
+            return input < 0 ? produced(menu) && player.getInventory().getItem(9).isEmpty()
+                : matches(player.getInventory().getItem(9), payment);
+        }
+
+        public boolean produced(AbstractContainerMenu menu) {
+            return (input < 0 || !menu.getSlot(input).hasItem()) && matches(menu.getSlot(output).getItem(), product);
+        }
+
+        public boolean stored(Player player) {
+            return matches(player.getInventory().getItem(9), product);
+        }
+
+        public boolean completed(ServerPlayer player, AbstractContainerMenu menu) {
+            if (!stored(player) || !menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
+                    || menu.getSlot(output).mayPlace(product)) return false;
+            for (int i = input < 0 ? 0 : input; i < menu.slots.size() - 36; i++)
+                if (menu.getSlot(i).hasItem()) return false;
+            return (payment.isEmpty() || product.is(payment.getItem()) || player.getInventory().countItem(payment.getItem()) == 0)
+                && player.getInventory().countItem(product.getItem()) == product.getCount();
+        }
+    }
+
     /** First offers are randomized. Pay the price the actual novice farmer rolled. */
     public static final class Purchase {
         private ItemStack price;
@@ -108,10 +180,6 @@ public final class EasyVillagerFixture {
             player.getInventory().setItem(9, price.copy());
             player.inventoryMenu.broadcastFullState();
             menu.broadcastChanges();
-        }
-
-        private static boolean matches(ItemStack actual, ItemStack expected) {
-            return actual.is(expected.getItem()) && actual.getCount() == expected.getCount();
         }
 
         public boolean stocked(Player player) {
@@ -151,17 +219,38 @@ public final class EasyVillagerFixture {
                 && player.getInventory().getItem(10).is(Items.STONE) && !menu.getSlot(4).hasItem() && !menu.getSlot(0).hasItem();
     }
 
+    public static boolean trader(String name) { return name.equals(AUTO) || name.equals(TRADER); }
+
+    public static void equip(ServerPlayer player, Item item) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void install(Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    }
+
+    public static boolean installed(Level level, BlockPos pos, boolean workstation) {
+        var trader = level.getBlockEntity(pos);
+        if (trader == null) return false;
+        try {
+            return (boolean) trader.getClass().getMethod("hasVillager").invoke(trader)
+                && (boolean) trader.getClass().getMethod("hasWorkstation").invoke(trader) == workstation
+                && (!workstation || trader.getClass().getMethod("getWorkstation").invoke(trader) == Blocks.COMPOSTER);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect trader after item use", failure);
+        }
+    }
+
     public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, Item inhabitant, String name) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
         boolean barter = name.equals(BARTERER);
-        if (barter || name.equals(AUTO) || name.equals(TRADER) || name.equals("villager-inventory_viewer")) {
+        if (barter || name.equals("villager-inventory_viewer")) {
             var owner = level.getBlockEntity(pos);
             if (owner == null) throw new IllegalStateException("No Easy Villagers block entity at " + pos);
             try {
-                if (!barter && !name.equals("villager-inventory_viewer"))
-                    owner.getClass().getMethod("setWorkstation", Block.class).invoke(owner, Blocks.COMPOSTER);
                 owner.getClass().getMethod(barter ? "setPiglin" : "setVillager", ItemStack.class)
                         .invoke(owner, new ItemStack(inhabitant));
             } catch (ReflectiveOperationException ex) {
@@ -173,7 +262,7 @@ public final class EasyVillagerFixture {
             case BARTERER -> new ItemStack(Items.GOLD_INGOT);
             case "villager-breeder" -> new ItemStack(Items.BREAD, 4);
             case "villager-inventory_viewer" -> new ItemStack(Items.IRON_HELMET);
-            case "villager-converter" -> new ItemStack(inhabitant);
+            case "villager-converter", "villager-incubator" -> new ItemStack(inhabitant);
             default -> new ItemStack(Items.EMERALD, 12);
         });
         player.inventoryMenu.broadcastFullState();

@@ -4351,6 +4351,22 @@ public final class InWorldGameplayHarness {
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (EasyVillagerFixture.trader(label)) {
+            for (boolean job : new boolean[]{false, true}) {
+                var action = label + (job ? "-composter" : "-villager");
+                var item = (net.minecraft.world.item.Item) registryValue("ITEM", job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
+                add(action + "-hold", () -> server(() -> {
+                    EasyVillagerFixture.equip(player(), item);
+                    return true;
+                }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 6);
+                add(action + "-use", () -> EasyVillagerFixture.install(mc, position.get()),
+                    () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, position.get(), job),
+                    () -> {}, 8);
+                add(action + "-check", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && player().getMainHandItem().isEmpty() && EasyVillagerFixture.installed(serverLevel(), origin, job)),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-installed", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
         if (ProductiveFixture.inactive(label, VersionInfo.MINECRAFT_VERSION)) {
             add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                             ProductiveFixture.hit(position.get())),
@@ -11748,6 +11764,31 @@ public final class InWorldGameplayHarness {
                             villager[0]) && player().getInventory().getItem(9).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+        var run = EasyVillagerFixture.Production.forBlock(label);
+        if (run == null) return;
+        addTankInventory(label);
+        add(label + "-stock", () -> server(() -> {
+            run.stock(player(), serverMenu());
+            return true;
+        }), () -> taskDone() && run.ready(mc.player, currentSession().menu()), () -> {}, 7);
+        if (run.input >= 0) {
+            add(label + "-input", () -> pickPlayer(9),
+                () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        }
+        add(label + "-wait", () -> {
+            if (run.input >= 0) clickSlot(run.input, left());
+        }, () -> carried() == 0 && run.produced(currentSession().menu()),
+            () -> capture(label + "-product"), 9);
+        add(label + "-collect", () -> clickSlot(run.output, left()),
+            () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(label + "-return", () -> clickSlot(run.output, left()),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check(label + "-output-locked",
+                carried() > 0 && !currentSession().menu().getSlot(run.output).hasItem()), 6);
+        add(label + "-store", () -> pickPlayer(9),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations() && run.stored(mc.player),
+            () -> {}, 6);
+        add(label + "-summary", () -> server(() -> run.completed(player(), serverMenu())),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-output-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void addTradeCycle(String label, EasyVillagerFixture fixture) {

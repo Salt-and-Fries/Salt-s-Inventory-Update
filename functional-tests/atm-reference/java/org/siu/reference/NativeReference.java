@@ -4435,7 +4435,7 @@ final class NativeReference {
                 8, () -> capture(name + "-ready", id)));
             steps.add(new Step(name + "-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
                 () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
-            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(6)),
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(12)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && purchase.stored(mc.player, mc.player.containerMenu),
                 7, () -> capture(name + "-bought", id)));
             steps.add(new Step(name + "-transaction", () -> server(p ->
@@ -4455,6 +4455,26 @@ final class NativeReference {
                             && p.getInventory().getItem(9).isEmpty(), "Villager input not committed " + name)),
                     () -> true, 4, () -> {}));
         }
+        var run = EasyVillagerFixture.Production.forBlock(name);
+        if (run == null) return;
+        steps.add(new Step(name + "-stock", () -> server(p -> run.stock(p, p.containerMenu)),
+            () -> run.ready(mc.player, mc.player.containerMenu), 7, () -> {}));
+        if (run.input >= 0) steps.add(new Step(name + "-input",
+            () -> Client.click(containerScreen(), playerSource(9)), () -> !mc.player.containerMenu.getCarried().isEmpty(),
+            6, () -> {}));
+        steps.add(new Step(name + "-wait", () -> {
+            if (run.input >= 0) Client.click(containerScreen(), mc.player.containerMenu.getSlot(run.input));
+        }, () -> mc.player.containerMenu.getCarried().isEmpty() && run.produced(mc.player.containerMenu),
+            9, () -> capture(name + "-product", id)));
+        steps.add(new Step(name + "-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(run.output)),
+            () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(run.output)),
+            () -> true, 6, () -> require(!mc.player.containerMenu.getCarried().isEmpty()
+                && !mc.player.containerMenu.getSlot(run.output).hasItem(), "Accepted return into output " + name)));
+        steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> mc.player.containerMenu.getCarried().isEmpty() && run.stored(mc.player), 6, () -> {}));
+        steps.add(new Step(name + "-summary", () -> server(p -> require(run.completed(p, p.containerMenu),
+            "Unbalanced machine transfer " + name)), () -> true, 6, () -> {}));
     }
 
     private void farmControls(String name, String id) {
@@ -5842,6 +5862,18 @@ final class NativeReference {
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
+        if (EasyVillagerFixture.trader(name)) {
+            for (boolean job : new boolean[]{false, true}) {
+                String action = name + (job ? "-composter" : "-villager");
+                var item = Client.item(job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
+                steps.add(new Step(action + "-hold", () -> server(p -> EasyVillagerFixture.equip(p, item)),
+                    () -> mc.player.getMainHandItem().is(item), 6, () -> {}));
+                steps.add(new Step(action + "-use", () -> EasyVillagerFixture.install(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, origin, job), 8,
+                    () -> server(p -> require(p.containerMenu == p.inventoryMenu && p.getMainHandItem().isEmpty()
+                        && EasyVillagerFixture.installed(Client.level(p), origin, job), action))));
+            }
+        }
         if (name.equals("fa-forge") && plan.minecraft.equals("1.21.1")) {
             // This release activates a newly built pattern on first use and
             // checks the previous state before opening the menu.

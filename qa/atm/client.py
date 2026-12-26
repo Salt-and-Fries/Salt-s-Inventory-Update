@@ -442,11 +442,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(villagers.blocks(mc)) - {villagers.TRADER}
         frames.update((villagers.TRADER, villagers.TRADER + "-key"))
         frames.update(frame for name in villagers.blocks(mc) for frame in villagers.frames(name))
-        for name in menus:
-            if name == "villager-auto_trader":
-                required.update(name + suffix for suffix in ("-next-server", "-previous-server"))
-            elif villagers.frames(name):
+        for name in (villagers.TRADER, "villager-auto_trader"):
+            required.update(name + suffix for suffix in ("-composter-installed", "-villager-installed"))
+        for name in villagers.PRODUCTION:
+            required.update(name + suffix for suffix in ("-output-locked", "-output-server"))
+        for name in menus - villagers.PRODUCTION:
+            if villagers.frames(name):
                 required.add(name + "-server")
+        required.update("villager-auto_trader" + suffix for suffix in ("-next-server", "-previous-server"))
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("cycle-server", "key-held", "key-server", "text-focus", "active-lock", "trade-server"))
         required.add("villager-barterer-rejected")

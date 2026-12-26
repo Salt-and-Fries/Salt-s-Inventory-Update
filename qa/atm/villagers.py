@@ -13,6 +13,7 @@ PIGLIN = "easy_piglins"
 PIGLIN_PACKAGE = "de.maxhenkel.easypiglins.gui."
 PACKAGE = "de.maxhenkel.easyvillagers.gui."
 TRADER = "villager-trader"
+PRODUCTION = {"villager-" + block for block in ("auto_trader", "incubator", "farmer", "iron_farm")}
 SLOTS = {"auto_trader": 47, "breeder": 44, "converter": 44, "incubator": 44,
          "farmer": 40, "iron_farm": 40, "inventory_viewer": 48, "trader": 39, "barterer": 44}
 
@@ -25,7 +26,10 @@ def blocks(version):
 def frames(label):
     states = {"barterer": ("bartered", "retrieved"), "auto_trader": ("next", "previous"), "trader": ("cycle", "ready", "bought"),
               "breeder": ("loaded",), "converter": ("loaded",), "inventory_viewer": ("loaded",)}
-    return [label + "-" + state for state in states.get(label.split("-")[1], ())]
+    views = [label + "-" + state for state in states.get(label.split("-")[1], ())]
+    if label in PRODUCTION:
+        views.append(label + "-product")
+    return views
 
 
 def path(label):
