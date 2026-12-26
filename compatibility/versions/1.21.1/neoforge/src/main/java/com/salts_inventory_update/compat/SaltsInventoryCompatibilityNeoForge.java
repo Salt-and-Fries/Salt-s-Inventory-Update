@@ -17,6 +17,7 @@ public final class SaltsInventoryCompatibilityNeoForge {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.salts_inventory_update.compat.forge.ReviewedWolfOpening::opened);
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            com.salts_inventory_update.compat.nativewindows.IronFurnaceMenus.install(ITEM_SLOTS);
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("routers")) {
                 CompatibilityRegistrations.register("routers", com.salts_inventory_update.compat.fieldnet.BblMenus::bind);
             }
@@ -39,6 +40,8 @@ public final class SaltsInventoryCompatibilityNeoForge {
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",
                 "initialize", com.salts_inventory_update.api.integration.DesktopEnvironment::isModLoaded)));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
+                com.salts_inventory_update.compat.nativewindows.IronFurnaceWindow.install(false)));
         com.salts_inventory_update.compat.sophisticated.SophisticatedCompatBootstrap.initialize(bus);
         com.salts_inventory_update.compat.curios.CuriosCompatBootstrap.initialize(bus);
     }

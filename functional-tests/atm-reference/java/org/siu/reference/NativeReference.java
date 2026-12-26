@@ -91,6 +91,7 @@ import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
+import org.siu.fixture.EnderLink;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -336,6 +337,7 @@ final class NativeReference {
             steps.add(new Step("cu-verify", () -> server(p -> require(CrashUtilitiesFixture.conserved(p),
                     "Viewer altered inventory")), () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 6, () -> {}));
         }
+        if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
@@ -756,6 +758,39 @@ final class NativeReference {
         close(label, false);
         steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
+    }
+
+    private void enderLinks() {
+        var pack = EnderLink.PACK.source;
+        steps.add(new Step("link-seed", () -> server(p -> EnderLink.seed(p, Client.item(pack))),
+                () -> mc.player.getMainHandItem().is(Client.item(pack))
+                        && mc.player.getInventory().countItem(Items.EMERALD) == 7, 5, () -> {}));
+        steps.add(new Step("link-editor", () -> EnderLink.PACK.use(mc, origin),
+                () -> EnderLink.editing(Client.screen(mc)), 7, () -> {}));
+        steps.add(new Step("link-code", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> EnderLink.selected(Client.screen(mc), false), 7, () -> capture("link-code", pack)));
+        steps.add(new Step("link-set", () -> EnderLink.type(Client.screen(mc), plan.minecraft),
+                () -> EnderLink.selected(Client.screen(mc), true), 7, () -> capture("link-set", pack)));
+        steps.add(new Step("link-save", () -> Client.click(containerScreen(), 187, 105),
+                () -> Client.screen(mc) == null && EnderLink.configured(mc.player), 6, () -> {}));
+        for (var route : EnderLink.routes(plan.minecraft)) {
+            var label = route.label;
+            steps.add(new Step(label + "-prepare", () -> server(p ->
+                    route.prepare(p, Client.level(p), origin, plan.minecraft, Client::block, Client::item)),
+                    () -> pending.isDone() && route.ready(mc, origin, Client::block, Client::item), 7, () -> {}));
+            steps.add(new Step(label + "-open", () -> route.use(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 9, () -> {}));
+            if (route.deposits()) {
+                steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 7, 5, () -> {}));
+                steps.add(new Step(label + "-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> route.verified(mc.player, mc.player.containerMenu), 7, () -> {}));
+            }
+            steps.add(new Step(label, () -> server(p -> require(route.verified(p, p.containerMenu), label + " server stack")),
+                    () -> pending.isDone() && route.verified(mc.player, mc.player.containerMenu), 8,
+                    () -> capture(label, route.source)));
+            close(label, false);
+        }
     }
 
     private void boats() {

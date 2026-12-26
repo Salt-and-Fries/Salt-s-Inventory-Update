@@ -4433,6 +4433,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("galore")) checkNativeCells(label, expectedMenu, "machine");
+            if (SCENARIO.equals("furnaces")) IronFurnaceProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("myths")) {
                 checkNativeCells(label, expectedMenu, "machine");
@@ -4478,6 +4479,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
         if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
         if (SCENARIO.equals("myths")) MythProbe.controls(label);
+        if (label.equals("if-iron")) IronFurnaceProbe.settings();
+        if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
+        if (label.equals("if-netherite")) IronFurnaceProbe.upgrade("factory", 9);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
@@ -14841,6 +14845,84 @@ public final class InWorldGameplayHarness {
         check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
                 && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
                 && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+    }
+
+    private static final class IronFurnaceProbe {
+        static void layout(String label, String id) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            int cells = label.equals("if-heater") ? 1 : 19;
+            for (var slot : menu.slots) {
+                boolean player = com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                        menu, slot, mc.player.getInventory());
+                var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+                if (player != (slot.index >= cells) || (player && !plan.placements(bounds).isEmpty()))
+                    throw new IllegalStateException("Wrong Iron Furnaces slot owner " + slot.index);
+                if (!player && slot.isActive()) projectedPoint(bounds, slot.index);
+            }
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-route", menu.getType() == registryValue("MENU", id)
+                    && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
+                    && plan.regions().stream().anyMatch(r -> r.id().equals(cells == 1 ? "heater" : "settings")));
+        }
+
+        static void click(int x, int y) {
+            var point = projectedPoint(new DesktopWindowBounds(x, y, 2, 2), -1);
+            clickAt(point[0], point[1]);
+        }
+
+        static boolean expanded() {
+            return machineLayout().regions().stream().anyMatch(r -> r.id().equals("settings") && r.source().x() == -56);
+        }
+
+        static boolean flag(String getter) { return (boolean) call(currentSession().menu(), getter); }
+
+        static void change(String label, int x, int y, String getter) {
+            Object[] before = new Object[1];
+            add(label, () -> {
+                before[0] = call(currentSession().menu(), getter);
+                click(x, y);
+            }, () -> !before[0].equals(call(currentSession().menu(), getter)), () -> capture(label), 8);
+            add(label + "-verify", () -> server(() -> call(serverMenu(), getter)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server",
+                            task.join().equals(call(currentSession().menu(), getter))), 6);
+        }
+
+        static void settings() {
+            int offset = VersionInfo.MINECRAFT_VERSION.equals("26.1.2") ? 4 : 0;
+            add("if-settings", () -> click(-9, 10), IronFurnaceProbe::expanded, () -> capture("if-settings"), 8);
+            change("if-input", -41, 18 - offset, "getAutoInput");
+            change("if-output", -23, 18 - offset, "getAutoOutput");
+            change("if-up", -28, 35 - offset, "getSettingTop");
+            change("if-redstone", -25, 76 - offset, "getRedstoneMode");
+            add("if-collapse", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
+        }
+
+        static void upgrade(String mode, int active) {
+            String label = "if-" + mode;
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:augment_" + mode);
+            change(label + "-augment", 165, 8, "getAugmentGUI");
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(item));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item), () -> {}, 8);
+            add(label + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add(label + "-install", () -> clickSlot(5, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations()
+                    && currentSession().menu().getSlot(5).getItem().is(item), () -> capture(label + "-installed"), 8);
+            add(label, () -> click(165, 8), () -> !flag("getAugmentGUI")
+                    && currentSession().menu().getSlot(active).isActive(), () -> {
+                var slot = currentSession().menu().getSlot(active);
+                projectedPoint(new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18), active);
+                capture(label);
+            }, 8);
+            add(label + "-verify", () -> server(() -> serverMenu().getSlot(active).isActive()
+                    && serverMenu().getSlot(5).getItem().is(item) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            if (mode.equals("factory")) change("if-split", 15, 62, "isAutoSplit");
+        }
     }
 
     private static final class MythProbe {

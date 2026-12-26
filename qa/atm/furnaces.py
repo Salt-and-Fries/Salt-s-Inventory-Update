@@ -14,8 +14,10 @@ ROUTES = {
                     + "Block" + metal.title() + "FurnaceScreen", 55) for metal in METALS
 }
 ROUTES["if-heater"] = (BLOCKS["if-heater"], PREFIX + "BlockWirelessEnergyHeaterScreen", 37)
-FRAMES = set(ROUTES)
-CHECKS = {label + "-route" for label in ROUTES}
+ACTIONS = {"if-input", "if-output", "if-up", "if-redstone", "if-factory", "if-generator",
+           "if-generator-augment", "if-factory-augment", "if-split"}
+FRAMES = set(ROUTES) | ACTIONS | {"if-settings", "if-factory-installed", "if-generator-installed"}
+CHECKS = {label + "-route" for label in ROUTES} | {label + "-server" for label in ACTIONS}
 
 
 def stage(version, game):
