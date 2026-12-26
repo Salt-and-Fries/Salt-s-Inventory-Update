@@ -2349,6 +2349,9 @@ def verify(plan, expected, output):
                 expected_item_menu = mekanism.DEVICE_PAGES.get(label, item)
             elif item in ("mekanism:personal_chest", "mekanism:personal_barrel"):
                 expected_item_menu = "mekanism:personal_storage_item"
+        if plan["scenario"] == "aenet" and label in aenet.REMOTE:
+            item = ae2.BASIC
+            expected_item_menu = ae2.BASIC_MENU
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
         if label in (stick_links.APPLIED | stick_links.REFINED) and (

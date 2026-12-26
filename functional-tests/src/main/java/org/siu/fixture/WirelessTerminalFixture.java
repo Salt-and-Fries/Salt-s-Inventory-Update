@@ -96,18 +96,9 @@ public final class WirelessTerminalFixture {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
                 if (AeCardFixture.ITEM.equals(item)) AeCardFixture.install(terminal, label, version, lookup);
-                var registry = Class.forName("appeng.api.features.GridLinkables");
-                var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
-                var link = Class.forName("appeng.api.features.IGridLinkableHandler");
-                if (handler == null || !(boolean) link.getMethod("canLink", ItemStack.class).invoke(handler, terminal))
-                    throw new IllegalStateException("Cannot link " + item);
-                link.getMethod("link", ItemStack.class, GlobalPos.class)
-                        .invoke(handler, terminal, GlobalPos.of(server.overworld().dimension(), access));
+                link(server, access, terminal);
             }
-            var mode = Class.forName("appeng.api.config.Actionable");
-            var power = Class.forName("appeng.api.implementations.items.IAEItemPowerStorage");
-            power.getMethod("injectAEPower", ItemStack.class, double.class, mode)
-                    .invoke(terminal.getItem(), terminal, 1_000_000d, mode.getField("MODULATE").get(null));
+            charge(terminal);
             if (magnet && CRAFTING.equals(item)) {
                 var upgrades = terminal.getItem().getClass().getMethod("getUpgrades", ItemStack.class)
                         .invoke(terminal.getItem(), terminal);
@@ -121,6 +112,23 @@ public final class WirelessTerminalFixture {
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, terminal);
         player.inventoryMenu.broadcastFullState();
+    }
+
+    static void link(MinecraftServer server, BlockPos access, ItemStack terminal) throws ReflectiveOperationException {
+        var registry = Class.forName("appeng.api.features.GridLinkables");
+        var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
+        var link = Class.forName("appeng.api.features.IGridLinkableHandler");
+        if (handler == null || !(boolean) link.getMethod("canLink", ItemStack.class).invoke(handler, terminal))
+            throw new IllegalStateException("Cannot link " + terminal.getItem());
+        link.getMethod("link", ItemStack.class, GlobalPos.class)
+                .invoke(handler, terminal, GlobalPos.of(server.overworld().dimension(), access));
+    }
+
+    static void charge(ItemStack terminal) throws ReflectiveOperationException {
+        var mode = Class.forName("appeng.api.config.Actionable");
+        var power = Class.forName("appeng.api.implementations.items.IAEItemPowerStorage");
+        power.getMethod("injectAEPower", ItemStack.class, double.class, mode)
+                .invoke(terminal.getItem(), terminal, 1_000_000d, mode.getField("MODULATE").get(null));
     }
 
     public static boolean startsGrid(String item) {

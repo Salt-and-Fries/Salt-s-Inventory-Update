@@ -7833,6 +7833,48 @@ public final class InWorldGameplayHarness {
                     }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 }
             }
+            var card = AeNetworkFixture.DIMENSION;
+            add("ae2-radio-retrieve", () -> {
+                var point = slotPoint(0, card.index(), windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("ae2-radio-equip", () -> clickSlot(AeNetworkFixture.booster(currentSession().menu()).index, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && card.matches(currentSession().menu(), item(card.id()), true), () -> {}, 6);
+        }
+
+        static void remoteTerminal() {
+            add("ae2-radio-nether", () -> server(() -> {
+                AeNetworkFixture.travel(mc.getSingleplayerServer(), player(), origin, item(AeCardFixture.ITEM));
+                return null;
+            }), () -> taskDone() && mc.level != null && mc.player != null
+                    && mc.level.dimension().equals(net.minecraft.world.level.Level.NETHER)
+                    && mc.player.getMainHandItem().is(item(AeCardFixture.ITEM)) && overlay() == null
+                    && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(), () -> {}, 20);
+            add("ae2-radio-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null,
+                    () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check("ae2-radio-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                    }, 8);
+            AdvancedAeProbe.wirelessStock(false);
+            add("ae2-radio-disconnect", () -> server(() -> {
+                AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin);
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
+                    () -> check("ae2-radio-released", carried() == 0), 7);
+            add("ae2-radio-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
+            add("ae2-radio-return", () -> server(() -> {
+                if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        || !AeNetworkFixture.returnHome(mc.getSingleplayerServer(), player(), origin, item(AeCardFixture.ITEM)))
+                    throw new IllegalStateException("Broken radio retained terminal lock, cursor or server stock");
+                return null;
+            }), () -> taskDone() && mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+                    && mc.player != null && mc.player.getMainHandItem().is(item(AeCardFixture.ITEM)) && overlay() == null
+                    && DesktopContainerClient.canUseServerSessions(),
+                    () -> check("ae2-radio-home", sessions().isEmpty()), 18);
         }
 
         static void linkStick() {
@@ -10742,6 +10784,7 @@ public final class InWorldGameplayHarness {
             }
             if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)
                     && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("guideme")) guideMe();
+            AeNetworkProbe.remoteTerminal();
             return;
         }
         if (AE_FABRIC) {

@@ -20,7 +20,46 @@ public final class AeNetworkFixture {
     public static final String PROFILER = "ae2netanalyser:tick_analyser";
     private static final String GUI = "com.glodblock.github.ae2netanalyser.client.gui.";
 
-    public static final List<Card> CARDS = List.of(new Card("infinity_card", 9), new Card("dimension_card", 10));
+    public static final Card DIMENSION = new Card("dimension_card", 10);
+    public static final List<Card> CARDS = List.of(new Card("infinity_card", 9), DIMENSION);
+
+    public static void travel(MinecraftServer server, ServerPlayer player, BlockPos access, Item item) {
+        // Both sides travel with the same ordinary AE2 terminal, without WTLib or import cards.
+        var terminal = new ItemStack(item);
+        try {
+            WirelessTerminalFixture.link(server, access, terminal);
+            WirelessTerminalFixture.charge(terminal);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot link the access point", failure);
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, terminal);
+        player.inventoryMenu.broadcastFullState();
+        var commands = server.getCommands();
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        // A dimension card extends range. It does not load the network chunks.
+        commands.performPrefixedCommand(source, "forceload add " + access.getX() + " " + access.getZ()
+                + " " + access.getX() + " " + (access.getZ() + 2));
+        commands.performPrefixedCommand(source, "execute in minecraft:the_nether run tp @a 8.5 128 8.5");
+    }
+
+    public static void breakRadio(MinecraftServer server, BlockPos pos) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " minecraft:air destroy");
+        if (!server.overworld().isEmptyBlock(pos)) throw new IllegalStateException("Access point stayed in the world");
+    }
+
+    public static boolean returnHome(MinecraftServer server, ServerPlayer player, BlockPos pos, Item item) {
+        if (!player.getMainHandItem().is(item) || player.containerMenu != player.inventoryMenu
+                || !player.inventoryMenu.getCarried().isEmpty()
+                || !WirelessTerminalFixture.serverStock(server, pos, WirelessTerminalFixture.STOCK)) return false;
+        var commands = server.getCommands();
+        var source = server.createCommandSourceStack().withSuppressedOutput();
+        commands.performPrefixedCommand(source, "execute in minecraft:overworld run tp @a "
+                + (pos.getX() + 0.5) + " " + pos.getY() + " " + (pos.getZ() + 0.5));
+        commands.performPrefixedCommand(source, "forceload remove " + pos.getX() + " " + pos.getZ()
+                + " " + pos.getX() + " " + (pos.getZ() + 2));
+        return true;
+    }
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access, Function<String, Item> lookup,
                                String version) {

@@ -159,6 +159,10 @@ class AeNetworkFixtures(unittest.TestCase):
                     extra.add(1528432)
                 self.assertEqual(set(files), {223794, 1173950, 559313} | ({957920, 961856} if analyser else set()) | extra)
                 self.assertEqual(files.get(1452253), {"1.21.1": 8587998, "26.1.2": 8642543}.get(version))
+                for state in ("ae2-wt-withdraw", "ae2-wt-deposit"):
+                    self.assertEqual(aenet.actions(version)[state], ae2.WIRELESS[ae2.BASIC])
+                    self.assertIn(state + "-authority", aenet.checks(version))
+                self.assertTrue({"ae2-radio-locked", "ae2-radio-released", "ae2-radio-home"} <= aenet.checks(version))
                 self.assertEqual("ae2-stick-persisted" in aenet.checks(version), stick)
                 self.assertEqual("ae2-stick-reopen" in aenet.actions(version), stick)
                 self.assertEqual("ae2-stick-fuzzy-search" in aenet.checks(version), version == "1.21.1")

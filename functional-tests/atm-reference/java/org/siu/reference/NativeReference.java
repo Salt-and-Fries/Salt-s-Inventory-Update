@@ -439,6 +439,7 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("aenet")) remoteTerminal();
         if (mcjty) rfTools();
         if (plan.scenario.equals("energized"))
             standaloneItem("energy-book", EnergizedFixture.BOOK, "EnergizedPowerBookScreen");
@@ -8813,6 +8814,12 @@ final class NativeReference {
                 }), () -> true, 3, () -> {}));
             }
         }
+        var dimension = AeNetworkFixture.DIMENSION;
+        steps.add(new Step("ae2-radio-retrieve", () -> Client.click(containerScreen(), playerSource(dimension.index())),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(dimension.id())), 4, () -> {}));
+        steps.add(new Step("ae2-radio-equip", () -> Client.click(containerScreen(), AeNetworkFixture.booster(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && dimension.matches(mc.player.containerMenu, Client.item(dimension.id()), true), 6, () -> {}));
         if (!StickFixture.available(plan.minecraft)) return;
         Runnable inventory = () -> Client.click(containerScreen(), playerSource(StickFixture.SOURCE));
         steps.add(new Step("ae2-stick-pick", () -> {
@@ -9258,6 +9265,30 @@ final class NativeReference {
         steps.add(new Step("ae2-omni-stow", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET),
                 8, () -> {}));
+    }
+
+    private void remoteTerminal() {
+        String id = AeCardFixture.ITEM;
+        steps.add(new Step("ae2-radio-nether", () -> server(p -> AeNetworkFixture.travel(
+                mc.getSingleplayerServer(), p, origin, Client.item(id))),
+                () -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.NETHER)
+                        && mc.player != null && mc.player.getMainHandItem().is(Client.item(id))
+                        && Client.screen(mc) == null && !Client.overlay(mc), 20, () -> {}));
+        steps.add(new Step("ae2-radio-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu,
+                8, () -> {}));
+        wirelessStock(id);
+        steps.add(new Step("ae2-radio-disconnect", () -> server(p ->
+                AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin)),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                7, () -> {}));
+        steps.add(new Step("ae2-radio-return", () -> server(p -> require(
+                AeNetworkFixture.returnHome(mc.getSingleplayerServer(), p, origin, Client.item(id)),
+                "Unbalanced inventory or terminal still active after removing the access point")),
+                () -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+                        && mc.player != null && mc.player.getMainHandItem().is(Client.item(id))
+                        && Client.screen(mc) == null && !Client.overlay(mc), 18, () -> {}));
     }
 
     private void wirelessStock(String id) {
