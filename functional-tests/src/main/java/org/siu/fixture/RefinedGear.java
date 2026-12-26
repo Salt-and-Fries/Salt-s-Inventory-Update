@@ -31,6 +31,10 @@ public final class RefinedGear {
         GEAR.exchange(player);
     }
 
+    public static boolean replaceWithCopy(ServerPlayer player) {
+        return GEAR.replaceWithCopy(player);
+    }
+
     public static String kind(String name) {
         if (name.equals(EMPTY_GRID)) return "wireless_grid";
         return name.substring(name.startsWith("rs-worn-powered-") ? "rs-worn-powered-".length() : "rs-worn-".length());
@@ -118,17 +122,24 @@ public final class RefinedGear {
         }
 
         public boolean transferred(ServerPlayer player, ServerLevel level, boolean deposit) {
-            if (!empty()) {
-                try {
-                    long debit = cost(deposit ? "Insert" : "Extract");
-                    if (debit <= 0) throw new IllegalStateException("Unexpected wireless grid cost " + debit);
-                    expected -= debit;
-                } catch (ReflectiveOperationException failure) {
-                    throw new IllegalStateException("Missing " + name + " energy costs", failure);
-                }
-            }
+            if (!empty()) debit(deposit ? "Insert" : "Extract");
             verify(equipped(player));
             return RefinedFixture.stored(level, observer, deposit && !empty() ? 32 : 0);
+        }
+
+        private void debit(String action) {
+            try {
+                long debit = cost(action);
+                if (debit <= 0) throw new IllegalStateException("Unexpected wireless grid cost " + debit);
+                expected -= debit;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing " + name + " energy costs", failure);
+            }
+        }
+
+        public void reopened(ServerPlayer player) {
+            debit("Open");
+            verify(equipped(player));
         }
 
         public boolean retained(ServerPlayer player, ServerLevel level) {

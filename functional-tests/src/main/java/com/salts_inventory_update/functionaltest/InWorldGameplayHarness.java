@@ -11830,6 +11830,27 @@ public final class InWorldGameplayHarness {
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
+        if (power != null && power.grid() && !power.empty()) {
+            add("rs-rewear", () -> server(() -> {
+                RefinedGear.exchange(player());
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                    && RefinedGear.equipped(mc.player).is((net.minecraft.world.item.Item) registryValue("ITEM", id)), () -> {}, 8);
+            add("rs-reopen", () -> RefinedGear.open(label), () -> refinedMenu(RefinedFixture.menu(label))
+                    && gearLocked(mc.player, RefinedGear.INDEX), () -> {}, 12);
+            add("rs-replace", () -> server(() -> {
+                power.reopened(player());
+                return gearLocked(player(), RefinedGear.INDEX) && RefinedGear.replaceWithCopy(player());
+            }), () -> taskDone() && sessions().isEmpty() && !gearLocked(mc.player, RefinedGear.INDEX),
+                    () -> check("rs-swapped-closed", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+            add("rs-swap-recover", () -> server(() -> {
+                if (gearLocked(player(), RefinedGear.INDEX)) return false;
+                RefinedGear.exchange(player());
+                return power.retained(player(), serverLevel(player())) && RefinedFixture.bound(player().getMainHandItem())
+                        && player().inventoryMenu.getCarried().isEmpty() && player().containerMenu == player().inventoryMenu;
+            }), () -> taskDone() && RefinedGear.equipped(mc.player).isEmpty(),
+                    () -> check("rs-swapped-released", Boolean.TRUE.equals(task.join())), 8);
+        }
     }
 
     private static boolean refinedMenu(String id) {

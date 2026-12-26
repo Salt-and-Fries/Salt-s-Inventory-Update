@@ -18,6 +18,22 @@ public final class RefinedSources {
     public interface Equipped {
         String identifier();
         int index();
+        Host siu$host();
+        void siu$track(Host host);
+    }
+
+    /** A lease keeps its host alive. Only the publisher's energy writer may
+     * advance the exact stack identity associated with this slot reference. */
+    public static final class Host {
+        private ItemStack stack;
+
+        private Host(ItemStack stack) { this.stack = stack; }
+
+        public boolean owns(ItemStack candidate) { return candidate == stack; }
+
+        public void replaced(ItemStack previous, ItemStack replacement) {
+            if (owns(previous)) stack = replacement;
+        }
     }
 
     public interface Owner {
@@ -27,10 +43,15 @@ public final class RefinedSources {
     public static DesktopExternalItemSources.Lease acquire(Player player, Equipped location, Supplier<ItemStack> source) {
         var original = source.get();
         if (original.isEmpty()) throw new IllegalStateException("Missing Refined Storage Curio");
-        return CurioItemSources.acquire(player, location.identifier(), location.index(), () -> {
-            var current = source.get();
-            return !current.isEmpty() && (player instanceof ServerPlayer ? current == original : current.is(original.getItem()));
-        });
+        if (!(player instanceof ServerPlayer)) {
+            var item = original.getItem();
+            return CurioItemSources.acquire(player, location.identifier(), location.index(), () -> source.get().is(item));
+        }
+        var existing = location.siu$host();
+        var host = existing != null && existing.owns(original) ? existing : new Host(original);
+        location.siu$track(host);
+        return CurioItemSources.acquire(player, location.identifier(), location.index(),
+                () -> !host.stack.isEmpty() && host.owns(source.get()));
     }
 
     /** These three upstream fields have package-private owner types and no

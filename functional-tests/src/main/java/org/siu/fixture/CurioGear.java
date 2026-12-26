@@ -34,6 +34,19 @@ public record CurioGear(String group, int index) {
         }
     }
 
+    /** Simulate a server-side equipment replacement outside the open menu. */
+    public boolean replaceWithCopy(ServerPlayer player) {
+        var before = equipped(player);
+        if (before.isEmpty()) throw new IllegalStateException("Missing replacement source");
+        try {
+            stackType().getMethod("setStackInSlot", int.class, ItemStack.class).invoke(slots(player), index, before.copy());
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot replace Curios item", ex);
+        }
+        var after = equipped(player);
+        return after != before && ItemStack.matches(before, after);
+    }
+
     public void exchange(ServerPlayer player) {
         try {
             var held = player.getMainHandItem();
