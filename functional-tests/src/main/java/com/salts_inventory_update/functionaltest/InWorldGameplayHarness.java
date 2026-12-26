@@ -14340,6 +14340,7 @@ public final class InWorldGameplayHarness {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
             if (action == PowahFixture.Action.EXTEND) {
+                focusTransferTarget(action.label);
                 long[] capacity = {0};
                 add(action.label + "-prepare", () -> server(() -> PowahFixture.extension(player(), serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> {
