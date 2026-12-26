@@ -34,13 +34,14 @@ OVERRIDE_CHECKS = {menu + suffix for menu in OVERRIDE_MENUS for suffix in
 def configure_overrides(game):
     # The two standalone profiles use a real GUI-specific range and a
     # menu-specific opt-out. Leave the ATM10 export and mixed profiles intact.
+    # Forge 1.2.2 requires both endpoints even for a single slot (3-3).
     config = Path("config/invtweaks-client.toml")
     (game / config).parent.mkdir(parents=True, exist_ok=True)
     (game / config).write_text("""[[sorting.containerOverrides]]
 containerClass = "net.minecraft.client.gui.screens.inventory.HopperScreen"
 x = 151
 y = 20
-sortRange = "3,1-2"
+sortRange = "3-3,1-2"
 
 [[sorting.containerOverrides]]
 containerClass = "net.minecraft.world.inventory.DispenserMenu"

@@ -2,11 +2,13 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.lang.reflect.Method;
+import java.util.function.BiFunction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.InteractionHand;
@@ -33,13 +35,19 @@ final class TeamChisel {
             var tool = NativeMenuSupport.type(CarvingControls.TEAM);
             if (tool != null && REGISTERED.add(tool)) {
                 var hand = Class.forName(ROOT + "menu.ChiselContainer").getField("hand");
-                CarvingControls.lock(tool, CarvingControls.TEAM, (player, menu) -> {
+                BiFunction<Player, AbstractContainerMenu, InteractionHand> source = (player, menu) -> {
                     try {
                         return (InteractionHand) hand.get(menu.getSlot(54).container);
                     } catch (IllegalAccessException failure) {
                         throw new IllegalStateException("Cannot identify the chisel hand", failure);
                     }
-                });
+                };
+                CarvingControls.lock(tool, CarvingControls.TEAM, source);
+                // The publisher writes the hand into the server constructor, but
+                // SimpleMenuProvider sends no bytes to its client factory. Without
+                // this flag the client always protects the selected hotbar slot.
+                DesktopServerApi.registerOpeningData(tool, (player, menu, data) ->
+                        data.writeBoolean(source.apply(player, menu) == InteractionHand.MAIN_HAND));
                 var menu = Class.forName(ROOT + "menu.ChiselMenu");
                 var select = menu.getMethod("selectVariant", Player.class, int.class, boolean.class);
                 var family = Class.forName(ROOT + "menu.ChiselSelectionInventory").getField("family");

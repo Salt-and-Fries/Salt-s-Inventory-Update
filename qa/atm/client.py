@@ -1178,6 +1178,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
             frames.add("carving-bulk")
+            frames.add("carving-offhand")
+            required.update({"carving-offhand-client", "carving-offhand-server", "carving-offhand-released"})
             required.update({"carving-bulk-different", "carving-bulk-locked", "carving-bulk-refused", "carving-bulk-server"})
             frames.update({"carving-preview", "carving-scroll", "carving-filter"})
             required.update({"carving-mode", "carving-zoom", "carving-rotation", "carving-scroll-server",

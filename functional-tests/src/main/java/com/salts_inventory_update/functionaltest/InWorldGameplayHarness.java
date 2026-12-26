@@ -8606,8 +8606,10 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("reborn") || SCENARIO.equals("teamchisel")) {
             boolean team = SCENARIO.equals("teamchisel");
             addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
-            if (team) addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
-            else addItemIntegration(RebornFixture.COMPACT, "chisel:chisel");
+            if (team) {
+                offhandCarving();
+                addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
+            } else addItemIntegration(RebornFixture.COMPACT, "chisel:chisel");
             return;
         }
         if (SCENARIO.equals("chisel")) {
@@ -24530,6 +24532,41 @@ public final class InWorldGameplayHarness {
             add("carving-bulk-confirm", () -> server(() -> intact(serverMenu(), player(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("carving-bulk-server", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static boolean offhandCarvingState(net.minecraft.world.entity.player.Player owner, AbstractContainerMenu menu) {
+        var extra = owner.getInventory().getItem(10);
+        var well = menu.getSlot(54).getItem();
+        return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(owner)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner)
+                && owner.getMainHandItem().is(Items.STICK) && extra.getCount() == 5 && !extra.is(Items.STONE)
+                && well.getCount() == 13 && well.is(extra.getItem()) && menu.getCarried().isEmpty();
+    }
+
+    private static void offhandCarving() {
+        var hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        add("carving-offhand-equip", () -> server(() -> {
+            var owner = player();
+            var tool = owner.getMainHandItem();
+            owner.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            owner.setItemInHand(hand, tool);
+            owner.inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(Items.STICK)
+                && mc.player.getOffhandItem().getItem() == registryValue("ITEM", "chisel:chisel_iron"), () -> {}, 8);
+        add("carving-offhand", () -> mc.gameMode.useItem(mc.player, hand), () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("carving-offhand-client", offhandCarvingState(mc.player, currentSession().menu()));
+            capture("carving-offhand");
+        }, 12);
+        add("carving-offhand-sync", () -> server(() -> offhandCarvingState(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("carving-offhand-server", Boolean.TRUE.equals(task.join())), 5);
+        add("carving-offhand-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("carving-offhand-release", () -> server(() ->
+                        !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("carving-offhand-released", Boolean.TRUE.equals(task.join())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 5);
     }
 
     private static final class CarvingPreviewProbe {

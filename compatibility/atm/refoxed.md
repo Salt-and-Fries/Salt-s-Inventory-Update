@@ -32,6 +32,12 @@ The two modern runs submitted a stale menu state with a valid occupied anchor an
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888337890) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888341146) runs on `370b59e09` each passed 112 checks with 13 frames. The two 3×3 layouts show three and five stone side by side with a pressure plate preview. Pressing the drop shortcut on the title and the external sort key on a grid input preserved the recipe. The drop shortcut on a real input removed exactly eight stone, cleared the preview and left the first crafter cell disabled. Both locked player slots kept their original counts.
 
+## Explicit overrides and protected drops
+
+The [1.21.1 pack configuration](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889458322) passed 118 checks with 13 frames on `5eef25ade`. The [26.1.2 custom configuration](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889455233) passed 140 with 17 frames. Both verified a held cursor and a locked anchor before the valid gesture. Selecting the locked source left both otherwise eligible matching stacks in place.
+
+The custom file uses a hopper **screen** override to enable its controls and order the selected cells as `3-3,1-2`. The earlier `3,1-2` shorthand works on 1.4.0. On [Forge 1.2.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51889451957) the publisher’s range parser threw while loading this shorthand and discarded both rules. Use both endpoints even when they match. Only the two selected dirt stacks merged. The server reported eight in slot 3 and unchanged stacks of two and six on the outer edges. An empty range for the dispenser **menu** disabled controls, shortcuts and transfers. Its four stacks stayed separate. The pre-fix hopper frame showed the bottom arrow hanging below the one-row window. The attachment now moves the controls up and closes their vertical gaps when needed. The original 14×16 hit areas remain intact.
+
 ## Boundaries
 
 Original 1.4.0 `ClientEvents.onScreenEventInit` excludes crafting containers when counting eligible cells for sorting. Both vanilla 3×3 grids therefore have no external sort controls. The throw action checks pickup permission and excludes the preview and disabled cells. The crafting table has its result at ID 0 and the crafter at ID 45. A machine that can accept one action stays outside generic storage unless its own binding explicitly declares storage slots.
