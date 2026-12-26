@@ -507,6 +507,14 @@ public final class InWorldGameplayHarness {
         add(label+"-restore",InWorldGameplayHarness::curiosToggleRightmost,
             InWorldGameplayHarness::curiosRightmostVisible,()->{},8);
     }
+    private static void accessoryRenderer(boolean expectSodium) {
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || !loadedMods().containsKey("fabricloader")) return;
+        var consumer = ClassFor("io.wispforest.accessories.client.MPOATVConstructingVertexConsumer");
+        boolean writer = java.util.Arrays.stream(consumer.getInterfaces()).anyMatch(
+            type -> type.getName().equals("net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter"));
+        check("wearables-renderer", writer == expectSodium && loadedMods().containsKey("sodium") == expectSodium);
+    }
+
     /** Compare native provider inventories independently of the desktop's snapshot slots. */
     private static final class WearablesProbe {
         private String group;
@@ -521,6 +529,7 @@ public final class InWorldGameplayHarness {
             }, () -> windowKind("CHARACTER") != null, () -> {}, 8);
             add("wearables-button", () -> button(false), () -> single("AccessoriesDesktopMenu"), () -> {
                 activate();
+                accessoryRenderer(false);
                 Object first = cells().get(0), second = cells().get(1);
                 Object n = field(first, "model"), c = field(second, "model");
                 group = (String) call(field(n, "group"), "name");
@@ -9084,6 +9093,7 @@ public final class InWorldGameplayHarness {
             add("cloud-character", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null,
                 () -> capture("cloud-inventory"), 8);
             add("cloud-button", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu"), () -> {
+                accessoryRenderer(true);
                 var menu = currentSession().menu();
                 slot = menu.slots.stream().filter(s -> s.mayPlace(mc.player.getInventory().getItem(9)))
                     .findFirst().orElseThrow().index;

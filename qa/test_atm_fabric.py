@@ -205,7 +205,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "redstonepen"})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:461710:"))
                 elif profile.startswith("aether-"):
-                    extras = {"accessories", "cloth-config"} if mc == "1.20.1" else {"owo"}
+                    extras = {"accessories", "cloth-config", "sodium", "indium"} if mc == "1.20.1" else {"owo"}
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "aether", *extras})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:255308:"))
                 elif profile.startswith("dank-"):

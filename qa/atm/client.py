@@ -1067,6 +1067,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
         frames.update({"cloud-inventory", "cloud-open", "cloud-ring", "cloud-provider"})
+        if loader == "fabric" and mc == "1.20.1":
+            required.add("wearables-renderer")
         required.update({"cloud-embedded", "cloud-owned", "cloud-provider-shared", "cloud-return", "cloud-conserved"})
         required.update(name + "-menu-type" for name in menus)
         required.update({"aether-lore-insert-server", "aether-lore-conserved"})
@@ -1292,6 +1294,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 required.update(("darkmode-hidden", "darkmode-shown"))
         if scenario == "wearables":
+            if loader == "fabric" and mc == "1.20.1":
+                required.add("wearables-renderer")
             if "curios" in expected:
                 frames.update(wearables.CURIO_FRAMES)
                 required.update(wearables.CURIO_CHECKS)

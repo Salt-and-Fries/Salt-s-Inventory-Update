@@ -5,7 +5,14 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
+    private static final String WRITER = "net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter";
+    private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
+
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".AccessoriesVertexConsumerMixin")) {
+            return present(target) && present("io.wispforest.accessories.fabric.client.AccessoriesClientFabric")
+                && !present(WRITER);
+        }
         if (mixin.endsWith(".CraftingTweaksMatrixMixin")) {
             try { MixinService.getService().getBytecodeProvider().getClassNode("appeng.menu.me.items.CraftingTermMenu"); }
             catch (ClassNotFoundException | IOException absent) { return false; }
@@ -45,5 +52,14 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public void acceptTargets(Set<String> mine,Set<String> others){}
     @Override public List<String> getMixins(){return null;}
     @Override public void preApply(String t,ClassNode n,String m,IMixinInfo i){}
-    @Override public void postApply(String t,ClassNode n,String m,IMixinInfo i){}
+    @Override public void postApply(String target,ClassNode node,String mixin,IMixinInfo info) {
+        if (!mixin.endsWith(".AccessoriesVertexConsumerMixin")) return;
+        // Fabric beta49 ships an optional Sodium adapter but its mixin JSON omits
+        // AccessoriesFabricMixinPlugin. Without Sodium the JVM cannot define the
+        // consumer at all. Keep every vanilla VertexConsumer method intact.
+        String writer = WRITER.replace('.', '/');
+        if (node.interfaces.contains(writer) && node.methods.removeIf(m -> m.name.equals("push") && m.desc.equals(PUSH))) {
+            node.interfaces.remove(writer);
+        }
+    }
 }

@@ -152,6 +152,7 @@
     "AlexTransmutationScreenMixin",
     "AlexTransmutationChoiceMixin",
     "AccessoriesLauncherMixin",
+    "AccessoriesVertexConsumerMixin",
     "BumblezoneFlowerPacketMixin",
     "DoApiTextInputMixin",
     "GalleryTextInputMixin",

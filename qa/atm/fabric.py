@@ -307,6 +307,7 @@ def selection(mc, scenario):
             project, release, filename, digest = CLOTH_CONFIG
             files.extend([aether.ACCESSORIES, {"project_id": project, "version_id": release,
                                               "filename": filename, "sha512": digest}])
+            files.extend(aether.RENDERER)
         else:
             files.append(OWO)  # The 1.21.1 release bundles Accessories.
     elif scenario == "dank":

@@ -20,6 +20,18 @@ ACCESSORIES = {"project_id": "jtmvUHXj", "version_id": "mee7rWXz",
                          "854816927b8865fe7c29100110a16b460dba2d6218c3202b150ff75515425ce6"}
 
 
+# The standalone wearables profile has no optional renderer. Aether exercises
+# the other side of the Fabric beta49 integration with Sodium and Indium.
+RENDERER = [
+    {"project_id": "AANobbMI", "version_id": "OihdIimA", "filename": "sodium-fabric-0.5.13+mc1.20.1.jar",
+     "sha512": "81c64f9c2d3402dfa43ee54d8f5a054f5243bfb08984e3addcab9fe885073c79"
+               "c43c1c8c41e8f30b625d26a656f82a8e5f370bbbbf222ff1c08f4b324edb7ea4"},
+    {"project_id": "Orvt0mRa", "version_id": "nQHYSjxO", "filename": "indium-1.0.36+mc1.20.1.jar",
+     "sha512": "7c5a1851f1fc08ae69318e151d07151fabba6cda2a24616c9251e1a4e5b96945"
+               "3e88b97d60f926271d60e3511bfc6fa05a64a108466efb7f29bec4519547e0c9"},
+]
+
+
 def stage_forge(directory):
     # This release's name says NeoForge, but its manifest uses Forge 47 and bundles Curios.
     pin = {"project": 255308, "file": 6134920, "path": "mods/aether-1.20.1-1.5.2-neoforge.jar",
