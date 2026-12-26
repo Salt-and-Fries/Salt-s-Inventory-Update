@@ -124,6 +124,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
+import org.siu.fixture.AgritechCapacitor;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.KeypadFixture;
@@ -3070,6 +3071,17 @@ final class NativeReference {
     }
 
     private void machineControls(String name, String id) {
+        if (name.startsWith("ate-capacitor_tier")) {
+            int tier = Integer.parseInt(name.substring("ate-capacitor_tier".length()));
+            steps.add(new Step(name + "-fuel", () -> server(p -> AgritechCapacitor.fuel(p, p.containerMenu,
+                    Client.block(AgritechCapacitor.BURNER), new ItemStack(Client.item(AgritechCapacitor.FUEL)))),
+                    () -> AgritechCapacitor.charging(mc.player.containerMenu, tier), 10,
+                    () -> capture(name + "-active", id)));
+            steps.add(new Step(name + "-verify", () -> server(p -> require(
+                    AgritechCapacitor.charging(p.containerMenu, tier), "Capacitor is not charging")),
+                    () -> true, 6, () -> {}));
+            return;
+        }
         if (name.equals("sc-laser_block")) {
             steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
                     () -> OwnedDeviceFixture.downDisabled(mc.player.containerMenu, false), 8,

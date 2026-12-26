@@ -113,6 +113,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
+import org.siu.fixture.AgritechCapacitor;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.KeypadFixture;
@@ -11600,6 +11601,22 @@ public final class InWorldGameplayHarness {
     }
 
     private static void machineControls(String name, String id) {
+        if (name.startsWith("ate-capacitor_tier")) {
+            int tier = Integer.parseInt(name.substring("ate-capacitor_tier".length()));
+            add(name + "-fuel", () -> server(() -> {
+                AgritechCapacitor.fuel(player(), serverMenu(),
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", AgritechCapacitor.BURNER),
+                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", AgritechCapacitor.FUEL)));
+                return null;
+            }), () -> taskDone() && AgritechCapacitor.charging(currentSession().menu(), tier),
+                    () -> capture(name + "-active"), 10);
+            add(name + "-verify", () -> server(() -> AgritechCapacitor.charging(serverMenu(), tier)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(name + "-server", Boolean.TRUE.equals(task.join()));
+                        check(name + "-client", AgritechCapacitor.charging(currentSession().menu(), tier));
+                    }, 6);
+            return;
+        }
         if (name.equals("sc-laser_block")) {
             add(name + "-down", () -> clickProjected(new DesktopWindowBounds(50, 35, 1, 1), -1),
                     () -> OwnedDeviceFixture.downDisabled(currentSession().menu(), false),
@@ -15156,8 +15173,9 @@ public final class InWorldGameplayHarness {
 
     private static void nativeClick(int x, int y) {
         var view = nativeScreen();
-        double px = (int) call(view, "getGuiLeft") + x;
-        double py = (int) call(view, "getGuiTop") + y;
+        // Use the menu's origin directly. NeoForge 26.3 no longer exposes getGuiLeft/Top.
+        double px = number(view, "leftPos") + x;
+        double py = number(view, "topPos") + y;
         mouseOn(view, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
     }
@@ -15440,13 +15458,15 @@ public final class InWorldGameplayHarness {
             add("if-edge-close", () -> click(-7, 11), () -> !expanded(), () -> {}, 8);
         }
 
-        static void insert(String label, int slot, ItemStack stack) {
+        static void insert(String label, int slot, net.minecraft.world.item.Item item, int count) {
+            // Item components are not bound yet when NeoForge registers the stages.
             add(label + "-supply", () -> server(() -> {
-                player().getInventory().setItem(9, stack.copy());
+                player().getInventory().setItem(9, new ItemStack(item, count));
                 player().inventoryMenu.broadcastFullState();
                 return null;
-            }), () -> taskDone() && ItemStack.matches(mc.player.getInventory().getItem(9), stack), () -> {}, 8);
-            add(label + "-pick", () -> pickPlayer(9), () -> carried() == stack.getCount(), () -> {}, 6);
+            }), () -> taskDone() && ItemStack.matches(mc.player.getInventory().getItem(9), new ItemStack(item, count)),
+                    () -> {}, 8);
+            add(label + "-pick", () -> pickPlayer(9), () -> carried() == count, () -> {}, 6);
             add(label + "-insert", () -> clickSlot(slot, left()), () -> carried() == 0
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
         }
@@ -15471,7 +15491,7 @@ public final class InWorldGameplayHarness {
 
         static void smelt() {
             addTankInventory("if-copper");
-            insert("if-coal", 1, new ItemStack(Items.COAL, 2));
+            insert("if-coal", 1, Items.COAL, 2);
             verify("if-burning", m -> (boolean) call(m, "isBurning") && m.getSlot(1).getItem().getCount() == 1);
             verify("if-ingot", m -> m.getSlot(2).getItem().is(Items.IRON_INGOT) && !m.getSlot(0).hasItem());
             collect("if-ingot", 2, Items.IRON_INGOT);
@@ -15480,7 +15500,7 @@ public final class InWorldGameplayHarness {
         static void heater() {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:item_heater");
             addTankInventory("if-heater");
-            insert("if-link", 0, new ItemStack(item));
+            insert("if-link", 0, item, 1);
             verify("if-link", m -> m.getSlot(0).getItem().is(item));
             collect("if-link", 0, item);
         }
@@ -15490,7 +15510,7 @@ public final class InWorldGameplayHarness {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "ironfurnaces:augment_" + mode);
             change(label + "-augment", 165, 8, "getAugmentGUI");
             addTankInventory(label);
-            insert(label, 5, new ItemStack(item));
+            insert(label, 5, item, 1);
             add(label + "-install", () -> {}, () -> currentSession().menu().getSlot(5).getItem().is(item),
                     () -> capture(label + "-installed"), 8);
             add(label, () -> click(165, 8), () -> !flag("getAugmentGUI")
@@ -15504,11 +15524,11 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
             if (mode.equals("factory")) {
                 change("if-split", 15, 62, "isAutoSplit");
-                insert("if-ore", active, new ItemStack(Items.RAW_IRON, 12));
+                insert("if-ore", active, Items.RAW_IRON, 12);
                 verify("if-ore", m -> m.slots.subList(7, 13).stream().mapToInt(s ->
                         s.getItem().is(Items.RAW_IRON) ? s.getItem().getCount() : 0).sum() == 12);
             } else {
-                insert("if-charge", active, new ItemStack(Items.COAL, 2));
+                insert("if-charge", active, Items.COAL, 2);
                 verify("if-charge", m -> (int) call(m, "getEnergy") > 0 && m.getSlot(active).getItem().getCount() == 1);
             }
         }

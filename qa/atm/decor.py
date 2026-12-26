@@ -21,7 +21,7 @@ DELIGHT = {"delight": "oak_drawer", "cabinet": "glass_oak_cabinet",
            "delight-door": "oak_drawer_with_door", "delight-books": "oak_drawer_with_books",
            "delight-small": "small_oak_drawers", "delight-shelf": "oak_bookshelf_with_door",
            "delight-counter": "oak_cabinet_with_polished_andesite_countertop",
-           "delight-pantry": "oak_pantry_cabinet", "delight-single": "oak_single_door_cabinet",
+           "delight-single": "oak_single_door_cabinet",
            "delight-glass": "oak_cabinet_with_glass_doors"}
 
 
