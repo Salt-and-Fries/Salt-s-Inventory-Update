@@ -16,6 +16,14 @@ def write_jar(path, mod, version="1.0"):
 
 
 class FabricFixtureTests(unittest.TestCase):
+    def test_storage_delight_matches_fabric_loader_date_format(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "decor.jar"
+            for declared, loaded in (("26.07.01-1.21.11-fabric", "26.7.1-1.21.11-fabric"),
+                                     ("26.10.05-26.3-fabric", "26.10.5-26.3-fabric")):
+                write_jar(path, "storagedelight", declared)
+                self.assertEqual(fabric.metadata(path), ("storagedelight", loaded))
+
     def test_infinity_booster_uses_modrinth_release_filename(self):
         _, files = fabric.selection("1.20.1", "aenet")
         booster, = [pin for pin in files if pin["project_id"] == "VQhDBNs8"]

@@ -427,7 +427,13 @@ def selection(mc, scenario):
 def metadata(path):
     with ZipFile(path) as archive:
         manifest = json.loads(archive.read("fabric.mod.json"), strict=False)
-    return manifest["id"], manifest["version"]
+    mod, version = manifest["id"], manifest["version"]
+    # Fabric Loader formats the numeric date in Storage Delight's version
+    # as integers. Keep the Minecraft and loader suffix exactly as declared.
+    if mod == "storagedelight":
+        release, dash, qualifier = version.partition("-")
+        version = ".".join(str(int(part)) for part in release.split(".")) + dash + qualifier
+    return mod, version
 
 
 def artifact(pin, game):
