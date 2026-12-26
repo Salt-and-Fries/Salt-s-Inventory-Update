@@ -4526,7 +4526,8 @@ public final class InWorldGameplayHarness {
                     Workbenches.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId);
                     return null;
                 }
-                if (SCENARIO.equals("pantry")) HostFixture.preparePantry(p, level, pos, blockId);
+                if (SCENARIO.equals("pantry") || label.equals(HostFixture.RICE.label) || HostFixture.gift(label))
+                    HostFixture.preparePantry(p, level, pos, blockId);
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
                     return null;
@@ -4937,6 +4938,8 @@ public final class InWorldGameplayHarness {
                 if (expectedMenu.startsWith("botanypots:")) {
                     check(label + "-api-definition", field(activeWindow, "apiDefinition")
                             instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow);
+                } else if (label.equals(HostFixture.RICE.label) || HostFixture.gift(label)) {
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 }
                 // Probe the desktop's real mouse hit map, including automatic windows
                 // with no registered DesktopNativeTemplate.
@@ -10873,6 +10876,8 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
             addContainer(HostFixture.INFERIUM.label, "botanypots:terracotta_botany_pot", 0, "botanypots:basic_pot_menu");
+            addContainer(HostFixture.RICE.label, "farmersdelight:cooking_pot", 0, "farmersdelight:cooking_pot");
+            addContainer(HostFixture.PRESENT, "supplementaries:present", 0, "supplementaries:present");
             addItemIntegration("pack-chipped", "rechiseled:chisel");
             addItemIntegration("pack-create", "rechiseled:chisel");
         }

@@ -1159,6 +1159,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                  "mason-source-closed"))
         if scenario == "pantry":
             surfaces = pantry.routes(mc, loader)
+            pantry.shared_evidence(surfaces, frames, required)
             frames.update(surfaces)
             notice = "host-supp-notice_board"
             actions = set(surfaces) - {"host-rice", notice}
@@ -1170,12 +1171,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update({"cabinet-open", "cabinet-description", "cabinet-closed"})
             if "host-supp-safe" in surfaces:
                 frames.update(("red-merchant", "red-merchant-pay", "cannon-power"))
-                frames.update(("gift-note", "gift-reopened"))
                 frames.update(pantry.EDITORS)
                 required.update(label + suffix for label in pantry.EDITORS for suffix in ("-native", "-saved"))
-                required.update(("gift-unwrapped-server", "host-supp-present-kept-inventory",
-                                 "host-supp-trapped_present-kept-inventory"))
-                required.update(("cannon-saved", "host-supp-present-packed-server", "host-supp-trapped_present-packed-server"))
+                required.update(("cannon-saved", "host-supp-trapped_present-kept-inventory",
+                                 "host-supp-trapped_present-packed-server"))
                 if mc == "26.1.2":
                     required.add("supp-slot-icons")
                 required.update("red-merchant-" + key for key in (
@@ -1187,8 +1186,6 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update({"host-effects-hud", "host-effects-inventory"})
                 required.update({"host-effects-equipped", "host-effects-cleared"})
                 required.update(sign + suffix for sign in pantry.CANVAS for suffix in ("-native", "-saved"))
-                frames.update(("host-rice-working", "host-rice-product", "pot-book-open", "pot-book-ghost"))
-                required.update({"pot-meal-rim", "pot-book-open", "pot-book-clear", "pot-book-query", "pot-book-close", "pot-book-empty", "host-rice-claimed-server"})
             frames.update(label + "-player" for label in surfaces)
             required.update(label + "-" + check for label in surfaces for check in (
                 "menu-type", "inventory", "targets", "captured-session", "window-size-positive", "session-closed"))
@@ -1683,6 +1680,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "atm10":
             if loaded.get("botanypotsmystical") != "21.1.12":
                 raise RuntimeError("Unexpected Mystical Agriculture crop provider")
+            pantry.check_pack(loaded)
+            pantry.shared_evidence(pantry.PACK, frames, required)
+            menus.update(pantry.PACK)
+            frames.update(label + "-player" for label in pantry.PACK)
+            frames.add("host-supp-present-action")
+            required.update(label + "-" + step for label in pantry.PACK for step in ("menu-type", "inventory", "targets"))
+            required.update(("host-supp-present-placed-server", "host-supp-present-conserved-server"))
             menus.add("host-inferium")
             frames.update({"host-inferium-player", "host-inferium-product", "host-inferium-preview"})
             required.update("host-inferium-" + step for step in (

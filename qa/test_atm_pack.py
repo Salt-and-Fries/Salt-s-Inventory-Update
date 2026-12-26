@@ -282,6 +282,14 @@ class CapturePlan(unittest.TestCase):
                 crops = {k: v for k, v in blocks.items() if v.startswith("botanypots:")}
                 self.assertEqual(crops, {"host-inferium": "botanypots:terracotta_botany_pot"} if pack_name == "atm10" else {})
 
+    def test_only_atm10_includes_the_cooking_pot_and_gift(self):
+        for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            with self.subTest(scenario=scenario):
+                blocks = reference.capture_plan(scenario, version, "neoforge")["blocks"]
+                self.assertEqual({k: v for k, v in blocks.items() if v.startswith(("farmersdelight:", "supplementaries:"))},
+                                 {"host-rice": "farmersdelight:cooking_pot",
+                                  "host-supp-present": "supplementaries:present"} if scenario == "atm10" else {})
+
     def test_packs_exercise_the_available_quarry_mover(self):
         for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
             with self.subTest(scenario=scenario):

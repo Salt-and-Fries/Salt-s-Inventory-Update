@@ -476,6 +476,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     machines = PACK_BLOCKS
     if scenario == "atm10":
         machines = machines | cc.PACK_BLOCKS | {"host-inferium": client.hosted.ATM10["pot"][0]}
+        machines.update({label: block for label, (block, _, _) in client.pantry.atm10().items()})
     return {**machines, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
@@ -1033,8 +1034,13 @@ def verify(plan, expected, output):
                 required.update(dict.fromkeys((label + "-recipes", label + "-selected", label + "-result"), screen))
             elif label == client.workbenches.MASON:
                 required["mason-variants"] = screen
-    if plan["scenario"] == "pantry":
+    if plan["scenario"] in ("pantry", "atm10"):
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        if plan["scenario"] == "atm10":
+            client.pantry.check_pack(mods)
+            pantry_routes = client.pantry.atm10()
+        else:
+            pantry_routes = client.pantry.routes(plan["minecraft"], platform)
         if "host-supp-safe" in plan["blocks"]:
             for label, screen in client.pantry.EDITORS.items():
                 key = label.removeprefix("edit-")
@@ -1046,7 +1052,7 @@ def verify(plan, expected, output):
                     raise RuntimeError(f"Unexpected Supplementaries editor for {label}: {actual}")
             required.update(dict.fromkeys(("red-merchant", "red-merchant-pay"),
                                           "net.mehvahdjukaar.supplementaries.client.screens.RedMerchantScreen"))
-        for label, (block, menu, screen) in client.pantry.routes(plan["minecraft"], platform).items():
+        for label, (block, menu, screen) in pantry_routes.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1]) != (block, menu, screen):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
@@ -1063,7 +1069,7 @@ def verify(plan, expected, output):
                 required.update(dict.fromkeys(("host-cabinet-action", "cabinet-tooltip"), frame["screen"]))
                 if frame["slots"] != 63:
                     raise RuntimeError(f"Unexpected native cabinet grid: {frame}")
-            if label == "host-rice":
+            if label == "host-rice" and plan["scenario"] == "pantry":
                 required["host-effects-hud"] = ""
                 required["host-effects-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
                 if report["frames"]["host-effects-hud"]["screen"]:
@@ -1073,6 +1079,7 @@ def verify(plan, expected, output):
                     actual = report["frames"][sign]
                     if (actual["menu"], actual["slots"], actual["block"]) != ("", 0, client.pantry.CANVAS[sign]):
                         raise RuntimeError(f"Unexpected native canvas sign for {sign}: {actual}")
+            if label == "host-rice":
                 required.update(dict.fromkeys(("host-rice-working", "host-rice-product", "pot-book-open",
                                               "pot-book-ghost"), frame["screen"]))
     if plan["scenario"] == "hosted":

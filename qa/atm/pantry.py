@@ -47,6 +47,30 @@ def routes(mc, loader):
     return entries
 
 
+PACK = ("host-rice", "host-supp-present")
+
+
+def atm10():
+    surfaces = routes("1.21.1", "neoforge")
+    return {label: surfaces[label] for label in PACK}
+
+
+def shared_evidence(surfaces, frames, required):
+    if "host-rice" in surfaces:
+        frames.update(("host-rice-working", "host-rice-product", "pot-book-open", "pot-book-ghost"))
+        required.update({"pot-meal-rim", "pot-book-open", "pot-book-clear", "pot-book-query", "pot-book-close",
+                         "pot-book-empty", "host-rice-claimed-server"})
+    if "host-supp-present" in surfaces:
+        frames.update(("gift-note", "gift-reopened"))
+        required.update(("gift-unwrapped-server", "host-supp-present-kept-inventory", "host-supp-present-packed-server"))
+
+
+def check_pack(mods):
+    for mod, release in {"farmersdelight": "1.3.4", "supplementaries": "1.21.1-4.1.7"}.items():
+        if mods.get(mod) != release:
+            raise RuntimeError(f"Unexpected ATM10 {mod} release, expected {release}")
+
+
 def pins(key):
     files = list(PINS[key])
     if key == "1.21.1":

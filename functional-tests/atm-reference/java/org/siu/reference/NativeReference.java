@@ -9364,7 +9364,8 @@ final class NativeReference {
             Workbenches.place(player, level, origin, block, id);
             return;
         }
-        if (plan.scenario.equals("pantry")) {
+        if (plan.scenario.equals("pantry") || id.equals(plan.blocks.get(HostFixture.RICE.label))
+                || id.equals(plan.blocks.get(HostFixture.PRESENT))) {
             HostFixture.preparePantry(player, level, origin, id);
             level.setBlockAndUpdate(origin, block.defaultBlockState());
             return;
