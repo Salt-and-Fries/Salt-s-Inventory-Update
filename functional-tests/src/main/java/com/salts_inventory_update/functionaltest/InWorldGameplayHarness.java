@@ -4872,8 +4872,10 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
-        if (label.startsWith("magnet-")) magnetActions(label, false);
-        if (label.equals("magnet-advanced")) magnetFilter(label);
+        if (label.startsWith("magnet-")) {
+            magnetActions(label, false);
+            if ("simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu)) magnetFilter(label);
+        }
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -8616,10 +8618,13 @@ public final class InWorldGameplayHarness {
             addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
-        if (SCENARIO.equals("magnets") || SCENARIO.equals("corelib")) {
-            addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, "simplemagnets:demagnetization_coil_container");
-            addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, "simplemagnets:filtered_demagnetization_coil_container");
-            addItemIntegration("magnet-held", MagnetFixture.ITEM);
+        if (SCENARIO.equals("magnets") || SCENARIO.equals("corelib") || SCENARIO.equals("coils")) {
+            boolean swapped = SCENARIO.equals("coils");
+            String plain = "simplemagnets:demagnetization_coil_container";
+            String filtered = "simplemagnets:filtered_demagnetization_coil_container";
+            addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, swapped ? filtered : plain);
+            addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
+            if (!swapped) addItemIntegration("magnet-held", MagnetFixture.ITEM);
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
@@ -24765,7 +24770,11 @@ public final class InWorldGameplayHarness {
         for (boolean restore : new boolean[]{false, true}) {
             String action = restore ? "restore" : "change";
             add(label + "-" + action, () -> {
-                if (!restore) before[0] = MagnetFixture.value(mc.level, origin, mc.player, held);
+                if (!restore) {
+                    check(label + "-title", translatedTitle(held ? "simplemagnets.gui.magnet.title"
+                            : "simplemagnets.block." + label.substring("magnet-".length()) + "_demagnetization_coil"));
+                    before[0] = MagnetFixture.value(mc.level, origin, mc.player, held);
+                }
                 machineClick(MagnetFixture.x(held), MagnetFixture.y(held, restore));
             }, () -> (MagnetFixture.value(mc.level, origin, mc.player, held) == before[0]) == restore, () -> {
                 if (!restore) capture(label + "-changed");
@@ -24801,6 +24810,23 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> serverMenu().getSlot(0).getItem().is(Items.DIRT)
                 && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-filter-server", Boolean.TRUE.equals(task.join())), 5);
+        if (SCENARIO.equals("coils")) {
+            add(label + "-dismiss", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add(label + "-reopen", () -> mc.gameMode.useItemOn(mc.player,
+                    net.minecraft.world.InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+                    () -> screen() != null && sessions().size() == 1
+                            && sessions().get(0).menu().getSlot(0).getItem().is(Items.DIRT), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                capture(label + "-reopened");
+            }, 10);
+            add(label + "-sync-filter", () -> server(() -> serverMenu().getSlot(0).getItem().is(Items.DIRT)
+                    && serverMenu().getSlot(0).getItem().getCount() == 1 && serverMenu().getCarried().isEmpty()
+                    && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-persisted", Boolean.TRUE.equals(task.join()) && carried() == 0
+                            && mc.player.getInventory().getItem(9).getCount() == 13), 5);
+        }
         add(label + "-clear", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && !currentSession().menu().getSlot(0).hasItem(), () -> {}, 6);
         add(label + "-verify-clear", () -> server(() -> !serverMenu().getSlot(0).hasItem()

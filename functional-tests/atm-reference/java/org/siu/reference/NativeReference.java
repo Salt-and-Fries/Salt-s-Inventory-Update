@@ -2167,6 +2167,14 @@ final class NativeReference {
             capture(name + "-filter", id);
         }));
         steps.add(new Step(name + "-return", sample, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        if (plan.scenario.equals("coils")) {
+            close(name + "-dismiss", false);
+            steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu && view.getMenu().getSlot(0).getItem().is(Items.DIRT)
+                    && view.getMenu().getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 13,
+                    10, () -> capture(name + "-reopened", id)));
+        }
         steps.add(new Step(name + "-clear", filter, () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6, () ->
                 server(p -> require(p.getInventory().getItem(9).getCount() == 13 && !p.containerMenu.getSlot(0).hasItem(),
                         "Filter did not clear cleanly"))));
@@ -6255,7 +6263,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("magnet-")) magnet(name, id, false);
-        if (name.equals("magnet-advanced")) magnetFilter(name, id);
+        if (name.equals(plan.scenario.equals("coils") ? "magnet-basic" : "magnet-advanced")) magnetFilter(name, id);
         for (var page : MekanismStructures.pages(name)) {
             machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }
