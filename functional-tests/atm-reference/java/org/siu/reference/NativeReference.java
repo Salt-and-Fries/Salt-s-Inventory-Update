@@ -5398,8 +5398,7 @@ final class NativeReference {
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (name.startsWith("furniture-")) {
-            var fixture = java.util.Arrays.stream(FurnitureFixture.values())
-                    .filter(f -> f.label.equals(name)).findFirst().orElseThrow();
+            var fixture = FurnitureFixture.forLabel(name);
             for (boolean held : new boolean[]{true, false}) {
                 String action = name + (held ? "-pickup" : "-return");
                 steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),

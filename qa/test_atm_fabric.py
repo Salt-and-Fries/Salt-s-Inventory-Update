@@ -71,7 +71,7 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    names = {**ae, "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                    names = {**ae, "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
@@ -226,6 +226,14 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("disenchant-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "disenchanting_table", "monolib"})
                     self.assertEqual(reference.blocks("disenchant", mc, loader="fabric"), client.disenchant.blocks(mc))
+                elif profile.startswith("decor-"):
+                    mods = {"fabric-api", "fabricloader", "mcwfurnitures"}
+                    if mc in ("1.20.1", "1.21.1"):
+                        mods.update({"handcrafted", "resourcefullib"})
+                    self.assertEqual(set(expected), mods)
+                    blocks = reference.blocks("decor", mc, loader="fabric")
+                    self.assertEqual(blocks["furniture-macaw"], "mcwfurnitures:oak_drawer_counter")
+                    self.assertEqual("furniture-oven" in blocks, "handcrafted" in mods)
                 elif profile.startswith("disposal-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})

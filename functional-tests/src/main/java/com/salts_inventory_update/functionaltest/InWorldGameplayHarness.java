@@ -4979,10 +4979,10 @@ public final class InWorldGameplayHarness {
             if(label.equals("toms-level_emitter"))addTomLegacyEmitterControls();
         }
         if (label.startsWith("furniture-")) {
-            var fixture = java.util.Arrays.stream(FurnitureFixture.values())
-                    .filter(f -> f.label.equals(label)).findFirst().orElseThrow();
+            var fixture = FurnitureFixture.forLabel(label);
+            String type = expectedMenu != null ? expectedMenu : fixture.menu;
             add(label + "-menu", () -> {}, () -> fixture.matches(currentSession().menu().getSlot(0).getItem()),
-                    () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", fixture.menu)), 6);
+                    () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", type)), 6);
             for (boolean held : new boolean[] {true, false}) {
                 String action = label + (held ? "-pickup" : "-return");
                 add(action, () -> clickSlot(0, left()), () -> carried() == (held ? 32 : 0)
@@ -4991,6 +4991,10 @@ public final class InWorldGameplayHarness {
                     fixture.assertServer(serverMenu(), player().inventoryMenu.getCarried(), held);
                     return true;
                 }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (SCENARIO.equals("decor")) {
+                if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage();
+                if (fixture == FurnitureFixture.OVEN) FurnitureProbe.smoke();
             }
         }
         if(label.equals("ae2-sky_stone_chest")) {
@@ -7990,7 +7994,7 @@ public final class InWorldGameplayHarness {
             DisposalProbe.run();
             return;
         }
-        if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces")) {
+        if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces") || SCENARIO.equals("decor")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
                 if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);

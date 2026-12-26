@@ -1,0 +1,198 @@
+{
+  "1.20.1": {
+    "forge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7255630",
+        "filename": "mcw-furniture-3.4.1-mc1.20.1forge.jar",
+        "size": 2174615,
+        "sha512": "8f15825b2a7dbee68f9fde4f6c6d56b0064365832459ac526e8bdf5d00bf5a5348cc19540dc89f2e78b1746941357cc4382ffa409dacca47fe1877a486af60db"
+      },
+      {
+        "curseforge": true,
+        "project_id": "538214",
+        "version_id": "5118729",
+        "filename": "handcrafted-forge-1.20.1-3.0.6.jar",
+        "size": 7111059,
+        "sha512": "d3c2eb6fad0c274d4ce9e121749252bcbc19a1b0ff5b619255a08f22e3aade51d3f3fd454712de5b1cb8242e78c2f320ab99d2c94f96f372b4089dbc66a8d78e"
+      },
+      {
+        "curseforge": true,
+        "project_id": "570073",
+        "version_id": "5659871",
+        "filename": "resourcefullib-forge-1.20.1-2.1.29.jar",
+        "size": 432753,
+        "sha512": "8dbe951d431545a7d18081a8b11a52a248e6d8ff9862ae6462b0f5a6f57ff523af12704c3adb071ae99a7c5c1dd895bd7875dea59f9c4956c1597a668b6e8820"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7255678",
+        "filename": "mcw-furniture-3.4.1-mc1.20.1fabric.jar",
+        "size": 2102784,
+        "sha512": "a5b1dd7487434abebd0a0876aedab69279d243c9d073156f19ffbf44768f9e991dcef87dd645c77eb89295444e7801e970a7ab74d338d3b64f51a21459a226bf"
+      },
+      {
+        "curseforge": true,
+        "project_id": "538214",
+        "version_id": "5118730",
+        "filename": "handcrafted-fabric-1.20.1-3.0.6.jar",
+        "size": 7106384,
+        "sha512": "92c3b47c635196d0991831ce64e2c47bd9d666ee6213bbba87b8f0214cccbba626a564ad130ec0336e94936568dce462d1ff6ca726a81134518795709632602e"
+      },
+      {
+        "curseforge": true,
+        "project_id": "570073",
+        "version_id": "5659872",
+        "filename": "resourcefullib-fabric-1.20.1-2.1.29.jar",
+        "size": 431646,
+        "sha512": "d3fcf5440c9359ee84cdec6ab198a6b2e10e5b1939995d2b12837ffdaa1f82d3caa80b14107cf02380718c65f20672b1faca3a498d2b41d79c79de34b2f7189b"
+      }
+    ]
+  },
+  "1.21.1": {
+    "neoforge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7255584",
+        "filename": "mcw-furniture-3.4.1-mc1.21.1neoforge.jar",
+        "size": 2080436,
+        "sha512": "93103f868a6a7b4fa613dbe908bcf83c4aaabf4719057d484d1636c98e6e3defa00d550a8988ff91d4d0a090463c25b898336e675da52c19bd3bd0ce37e053e4"
+      },
+      {
+        "curseforge": true,
+        "project_id": "538214",
+        "version_id": "6330030",
+        "filename": "handcrafted-neoforge-1.21.1-4.0.3.jar",
+        "size": 7132842,
+        "sha512": "4ff5fb2aa9582b886d03f647fe9b8c12a828d29a1787e9c9b463be18192ea798e6a4ac83479623042791bce0bacbf6e3e2c2e9ef086640aeeb6970d3404e7ee4"
+      },
+      {
+        "curseforge": true,
+        "project_id": "570073",
+        "version_id": "5973188",
+        "filename": "resourcefullib-neoforge-1.21-3.0.12.jar",
+        "size": 484332,
+        "sha512": "a9d20e345faa9bcb297bd95ac9524205834804d1bb13518397dd4f7f62b352b08c3339ee7f7870d3669078ceeb33d5c31ea527aecce4b31d62ec1ff7d8b562c8"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7255687",
+        "filename": "mcw-furniture-3.4.1-mc1.21.1fabric.jar",
+        "size": 2087232,
+        "sha512": "474883fff7751c570dd28135e9754a925fc4ad318cfbcd8797f50b5931d9d0819e78790f64ab659db6e3085d4266a0f799baa5049b53af31870f253401948acc"
+      },
+      {
+        "curseforge": true,
+        "project_id": "538214",
+        "version_id": "6330032",
+        "filename": "handcrafted-fabric-1.21.1-4.0.3.jar",
+        "size": 7127377,
+        "sha512": "6274aa51bec1076faf9eef9783c676ab2a12cd87eaf9beb72258c50bf0478d702d9ea6a21e8f1fa6e4ba5084698f0aa0f7edcfe631d64b683c23e4db884c187f"
+      },
+      {
+        "curseforge": true,
+        "project_id": "570073",
+        "version_id": "5973189",
+        "filename": "resourcefullib-fabric-1.21-3.0.12.jar",
+        "size": 485586,
+        "sha512": "df8a9586eaa0e2f8e1e6a5651ba79ff6c95327b0ab89cdab4708cc6ed51c3da6829d00e8f176e7e7b7b37d4af8c5bd9e3df047f3a8a04fd1af925d80c774185b"
+      }
+    ]
+  },
+  "1.21.11": {
+    "neoforge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7596188",
+        "filename": "mcw-furniture-3.4.2-mc1.21.11neoforge.jar",
+        "size": 2271043,
+        "sha512": "94cfd8fe16b317ff3dd303ebb0fa27ca165a7cc282a9afe3dff913bbf0a9cb5e7a240caf1e19b7064f824f64d3c2b5b48958b2851a25745d67b8d36682d648e7"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7493728",
+        "filename": "mcw-furniture-3.4.2-mc1.21.11fabric.jar",
+        "size": 2184868,
+        "sha512": "f984bff2ab79c62220b62268e26b2829467331ffbc2e558126068b5cacdb81925babc0dea82d0a9d6a7981d1b5255f983d3ebc6de88a233c0d4c80cb4baa82a6"
+      }
+    ]
+  },
+  "26.1.2": {
+    "neoforge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7809936",
+        "filename": "mcw-furniture-3.4.2-mc26.1neoforge.jar",
+        "size": 2271355,
+        "sha512": "3b7bfade4819497a9a4da72afe67fd6927c3293cb2b8af144dbdb580ce8440f4deaefe13c44dcd4bec19a9229d2fb702d4cb6f9c9faaa3acd766f47f48e6ce78"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "7925139",
+        "filename": "mcw-furniture-3.4.2-mc26.1fabric.jar",
+        "size": 2386998,
+        "sha512": "a5e160057af83025645f9cd51009cb2bd2a94f89a672e3afb54f447bf6eb980d8dde57baef21bd49c42f6f47a55a60e64181edeaf0dbcbf04f06e1f0202a2dcf"
+      }
+    ]
+  },
+  "26.2": {
+    "neoforge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "8286572",
+        "filename": "mcw-furniture-3.4.2-mc26.2neoforge.jar",
+        "size": 2271288,
+        "sha512": "3dc8ad41b7c294486a01c7fde924c4b546d82990615aaedd5cc5a436ad226124cd0a63bc7a412b702dd4f1ddd80afb3182f5700cfb55d3492de1fc834fedec3b"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "8286494",
+        "filename": "mcw-furniture-3.4.2-mc26.2fabric.jar",
+        "size": 2386965,
+        "sha512": "ed39b132609eb31ad7205d667f844097ef04d66a44982f260216cab049f42ebc9458ffd27f251cd67294aa36ba84eaab9bab763e1e6db92f645c51b776ac31d5"
+      }
+    ]
+  },
+  "26.3": {
+    "neoforge": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "9007573",
+        "filename": "mcw-furniture-3.4.2-mc26.3neoforge.jar",
+        "size": 2450372,
+        "sha512": "0bd481f1c29ec86a82a366fcdc63118eacd952638637142f62d98afa1be65cef903878aadb8ef99fd1b93b04a4a3b0af33e6395b6fa9c510b17574849c520fa5"
+      }
+    ],
+    "fabric": [
+      {
+        "curseforge": true,
+        "project_id": "359540",
+        "version_id": "9007571",
+        "filename": "mcw-furniture-3.4.2-mc26.3fabric.jar",
+        "size": 2351343,
+        "sha512": "90030a9f642c254ea954588b66c78ae4c65246a8c14148b23cde144d031d24dff09f4e14271ca9de78af9210165536d51b306144f442d75c2efa27517a083e0e"
+      }
+    ]
+  }
+}

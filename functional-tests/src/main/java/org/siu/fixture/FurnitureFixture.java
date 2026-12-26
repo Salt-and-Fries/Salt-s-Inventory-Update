@@ -6,7 +6,8 @@ import net.minecraft.world.item.Items;
 
 /** Real pack block uses. Each block must support pickup and return in the same menu. */
 public enum FurnitureFixture {
-    // The registered example_chest is not used by StorageTileEntity.createMenu in either pack.
+    // Both packs use the vanilla chest. Fabric's FurniturekEntity creates
+    // mcwfurnitures:furnitures, a separate menu with the same 27 cells.
     MACAW("macaw", "mcwfurnitures:oak_drawer_counter", "minecraft:generic_9x3"),
     DRAWER("handcrafted", "handcrafted:oak_drawer", "minecraft:generic_9x3"),
     OVEN("oven", "handcrafted:oven", "minecraft:smoker"),
@@ -21,6 +22,12 @@ public enum FurnitureFixture {
         this.label = "furniture-" + name;
         this.block = block;
         this.menu = menu;
+    }
+
+    public static FurnitureFixture forLabel(String label) {
+        if (label.equals("furniture-macaw-drawer") || label.equals("furniture-macaw-cupboard")) return MACAW;
+        for (var fixture : values()) if (fixture.label.equals(label)) return fixture;
+        throw new IllegalArgumentException(label);
     }
 
     public static ItemStack sample(String id) {
