@@ -112,6 +112,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
@@ -7932,6 +7933,10 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("security")) securityBoat();
+        if (SCENARIO.equals("keypads")) {
+            for (var device : KeypadFixture.values()) keypad(device);
+            return;
+        }
         if (SCENARIO.equals("boats")) {
             boats();
             return;
@@ -11303,6 +11308,62 @@ public final class InWorldGameplayHarness {
                             && player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static void keypad(KeypadFixture device) {
+        String name = device.label;
+        String version = VersionInfo.MINECRAFT_VERSION;
+        add(name + "-prepare", () -> server(() -> {
+            device.prepare(player(), serverLevel(player()), origin,
+                    id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                    id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), version);
+            return null;
+        }), () -> taskDone() && device.ready(mc, origin), () -> {}, 10);
+        add(name + "-setup", () -> device.use(mc, origin),
+                () -> sessions().isEmpty() && device.prompt(nativeScreen(), true), () -> capture(name + "-setup"), 8);
+        add(name + "-confirm", () -> device.confirm(nativeScreen(), version),
+                () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> capture(name + "-confirm"), 10);
+        add(name + "-access", () -> device.confirm(nativeScreen(), version), () -> sessions().size() == 1
+                && windowSession(sessions().get(0).sessionId()) != null, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(name + "-menu", currentSession().menu().getType() == registryValue("MENU", device.menu())
+                    && mc.player.containerMenu == mc.player.inventoryMenu);
+            RouterProbe.layout(name, "editor");
+            if (device.portable())
+                check(name + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture(name);
+        }, 8);
+        addTankInventory(name);
+        add(name + "-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+        add(name + "-insert", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && device.inserted(currentSession().menu(), mc.player), () -> capture(name + "-loaded"), 6);
+        if (device.portable()) {
+            add(name + "-close-first", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add(name + "-return", () -> device.use(mc, origin),
+                    () -> sessions().isEmpty() && device.prompt(nativeScreen(), false), () -> {}, 8);
+            add(name + "-reopen", () -> device.confirm(nativeScreen(), version),
+                    () -> sessions().size() == 1 && device.inserted(sessions().get(0).menu(), mc.player), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 8);
+        } else {
+            add(name + "-pick-fuel", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add(name + "-ignite", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && device.inserted(currentSession().menu(), mc.player) && !currentSession().menu().getSlot(1).hasItem(),
+                    () -> capture(name + "-lit"), 10);
+            add(name + "-cooked", () -> {}, () -> device.cooked(currentSession().menu(), mc.player),
+                    () -> capture(name + "-cooked"), 6);
+        }
+        add(name + "-verify", () -> server(() -> device.portable()
+                ? device.inserted(serverMenu(), player())
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                : device.cooked(serverMenu(), player())), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+        add(name + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> check(name + "-released",
+                        !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
     }
 
     private static void securityBoat() {

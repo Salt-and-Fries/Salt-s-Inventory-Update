@@ -26,6 +26,21 @@ TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", 
 ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
+KEYPADS = {"lock-" + path: "securitycraft:" + path for path in (
+    "briefcase", "keypad_furnace", "keypad_smoker", "keypad_blast_furnace")}
+
+
+def keypad_frames():
+    frames = {}
+    for label, device in KEYPADS.items():
+        case = device == "securitycraft:briefcase"
+        for state in ("setup", "confirm"):
+            name = "BriefcasePasscodeScreen" if case else ("SetPasscodeScreen" if state == "setup" else "CheckPasscodeScreen")
+            frames[label + "-" + state] = (device, ROOT + name, "", 0)
+        for suffix in (("", "-loaded") if case else ("", "-loaded", "-lit", "-cooked")):
+            frames[label + suffix] = (device, ROOT + "ItemInventoryScreen$Briefcase" if case else screen(device),
+                                      "securitycraft:briefcase_inventory" if case else device, 48 if case else 39)
+    return frames
 
 
 def menu(source):

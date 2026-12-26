@@ -123,6 +123,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.EquipmentFixture;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
@@ -222,6 +223,7 @@ final class NativeReference {
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("security")) securityBoat();
+        if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
@@ -2785,6 +2787,43 @@ final class NativeReference {
                         require(editor.saved(p) && p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
                                 "ForceCraft standalone action failed " + name))));
         }
+    }
+
+    private void keypad(KeypadFixture device) {
+        String name = device.label;
+        steps.add(new Step(name + "-prepare", () -> server(p -> device.prepare(p, Client.level(p), origin,
+                Client::block, Client::item, plan.minecraft)), () -> device.ready(mc, origin), 10, () -> {}));
+        steps.add(new Step(name + "-setup", () -> device.use(mc, origin), () -> device.prompt(Client.screen(mc), true),
+                8, () -> captureStandalone(name + "-setup", device.id)));
+        steps.add(new Step(name + "-confirm", () -> device.confirm(Client.screen(mc), plan.minecraft),
+                () -> device.prompt(Client.screen(mc), false), 10, () -> captureStandalone(name + "-confirm", device.id)));
+        steps.add(new Step(name + "-access", () -> device.confirm(Client.screen(mc), plan.minecraft),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu && Client.screen(mc) instanceof AbstractContainerScreen<?>,
+                8, () -> capture(name, device.id)));
+        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(device.input()), 6, () -> {}));
+        steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> device.inserted(mc.player.containerMenu, mc.player), 6, () -> capture(name + "-loaded", device.id)));
+        if (device.portable()) {
+            close(name, false);
+            steps.add(new Step(name + "-return", () -> device.use(mc, origin),
+                    () -> device.prompt(Client.screen(mc), false), 8, () -> {}));
+            steps.add(new Step(name + "-reopen", () -> device.confirm(Client.screen(mc), plan.minecraft),
+                    () -> mc.player.containerMenu != mc.player.inventoryMenu && device.inserted(mc.player.containerMenu, mc.player),
+                    8, () -> server(p -> require(device.inserted(p.containerMenu, p), "Lost briefcase contents"))));
+        } else {
+            steps.add(new Step(name + "-pick-fuel", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.COAL), 6, () -> {}));
+            steps.add(new Step(name + "-ignite", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> device.inserted(mc.player.containerMenu, mc.player) && !mc.player.containerMenu.getSlot(1).hasItem(),
+                    10, () -> capture(name + "-lit", device.id)));
+            steps.add(new Step(name + "-cooked", () -> {}, () -> device.cooked(mc.player.containerMenu, mc.player),
+                    6, () -> {
+                        capture(name + "-cooked", device.id);
+                        server(p -> require(device.cooked(p.containerMenu, p), "Missing result from " + name));
+                    }));
+        }
+        close(name, false);
     }
 
     private void securityBoat() {
