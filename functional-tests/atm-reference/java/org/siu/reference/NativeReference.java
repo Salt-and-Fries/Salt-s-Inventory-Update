@@ -9449,6 +9449,7 @@ final class NativeReference {
                                     && MovingStorageFixture.sample(p.getInventory().getItem(11)), "Lost barrel stack at " + name))));
             for (var control : DecorationFixture.BarrelControl.available(limited)) {
                 String step = name + "-" + control.component;
+                if (control == DecorationFixture.BarrelControl.MODE) barrelSearch(name, source);
                 if (control.transfer()) steps.add(new Step(step + "-seed",
                         () -> server(p -> control.seedDestination(p.containerMenu, p)),
                         () -> control.seeded(mc.player.containerMenu, mc.player), 6, () -> {}));
@@ -9462,6 +9463,29 @@ final class NativeReference {
                         require(control.matches(p.containerMenu, p, decorationBarrel(), limited), "Native transfer failed at " + step)),
                         () -> true, 3, () -> {}));
             }
+        }
+
+        private void barrelSearch(String name, String source) {
+            steps.add(new Step(name + "-magnifier", () -> clickWidget(storageField("searchBox"), 4, 4),
+                    () -> containerScreen().getFocused() == storageField("searchBox"), 7, () -> {}));
+            steps.add(new Step(name + "-search", () -> CreativeInput.type(containerScreen(), "dirt",
+                    CreativeInput.classic(plan.minecraft)), () -> "dirt".equals(read(storageField("searchBox"), "getValue"))
+                    && (int) storageField("visibleSlotsCount") == 1
+                    && mc.player.containerMenu.getSlot(0).x < 0 && mc.player.containerMenu.getSlot(1).x >= 0,
+                    8, () -> capture(name + "-search", source)));
+            steps.add(new Step(name + "-clear", () -> {
+                Object box = storageField("searchBox");
+                Client.click(containerScreen(), (int) read(box, "getX") - (int) screenField(containerScreen(), "leftPos") + 4,
+                        (int) read(box, "getY") - (int) screenField(containerScreen(), "topPos") + 4,
+                        com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            }, () -> "".equals(read(storageField("searchBox"), "getValue"))
+                    && (int) storageField("visibleSlotsCount") == 27, 6, () -> {}));
+            steps.add(new Step(name + "-unfocus", () -> {
+                // The older Fabric ports have no Escape handler for an active search.
+                if (loaded.containsKey("fabricloader")) Client.click(containerScreen(), mc.player.containerMenu.getSlot(2));
+                else Client.escape(containerScreen());
+            }, () -> showing("StorageContainerMenu") && containerScreen().getFocused() != storageField("searchBox"),
+                    8, () -> {}));
         }
 
         private void barrelContents(String name, String source, String menu) {

@@ -16304,6 +16304,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
             for (var control : DecorationFixture.BarrelControl.available(limited)) {
                 String step = label + "-" + control.component;
+                if (control == DecorationFixture.BarrelControl.MODE) barrelSearch(label);
                 if (control.transfer()) add(step + "-seed", () -> server(() -> {
                     control.seedDestination(serverMenu(), player());
                     return null;
@@ -16321,6 +16322,44 @@ public final class InWorldGameplayHarness {
                         && player().inventoryMenu.getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(step + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
+        }
+
+        private static Object barrelScreen() {
+            return field(field(activeWindow, "apiState"), "screen");
+        }
+
+        private static void clickBarrelSearch(int button) {
+            var box = field(barrelScreen(), "searchBox");
+            int x = (int) call(box, "getX") + 4, y = (int) call(box, "getY") + 4;
+            mouse("mouseClicked", x, y, button, 0, 0);
+            mouse("mouseReleased", x, y, button, 0, 0);
+        }
+
+        private void barrelSearch(String label) {
+            double[] first = new double[2];
+            add(label + "-magnifier", () -> {
+                var point = slotPoint(0);
+                first[0] = point[0];
+                first[1] = point[1];
+                clickBarrelSearch(left());
+            }, () -> call(barrelScreen(), "getFocused") == field(barrelScreen(), "searchBox"), () -> {}, 7);
+            add(label + "-search", () -> CreativeInput.type(screen(), "dirt", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
+                    () -> "dirt".equals(call(field(barrelScreen(), "searchBox"), "getValue"))
+                            && (int) field(barrelScreen(), "visibleSlotsCount") == 1, () -> {
+                // The filtered first cell now points at the second logical slot. Never shift the actual contents.
+                check(label + "-filtered-hit", java.util.Arrays.equals(first, slotPoint(1))
+                        && currentSession().menu().getSlot(1).getItem().is(Items.DIRT)
+                        && currentSession().menu().getSlot(0).getItem().is(Items.APPLE));
+                capture(label + "-search");
+            }, 8);
+            add(label + "-clear", () -> clickBarrelSearch(right()),
+                    () -> "".equals(call(field(barrelScreen(), "searchBox"), "getValue"))
+                            && (int) field(barrelScreen(), "visibleSlotsCount") == 27, () -> {}, 6);
+            add(label + "-unfocus", () -> {
+                if ("fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) clickSlot(2, left());
+                else pressEscape();
+            }, () -> showing("StorageContainerMenu") && call(barrelScreen(), "getFocused") != field(barrelScreen(), "searchBox"),
+                    () -> check(label + "-restored-hit", java.util.Arrays.equals(first, slotPoint(0))), 8);
         }
 
         private void barrelContents(String label, String menu, String layout, String settingsLayout) {

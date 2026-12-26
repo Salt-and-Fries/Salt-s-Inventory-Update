@@ -83,6 +83,7 @@ BARREL_FRAMES = {
     for label, (block, screen, menu, settings) in BARRELS.items()
     for suffix in ("", "-loaded", "-settings", "-returned", "-transferred")
 }
+BARREL_FRAMES["sophisticated-placed-search"] = BARREL_FRAMES["sophisticated-placed"]
 PUMP_FRAMES = {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled", "tank-filter-water"}
 FRAMES = NATIVE_FRAMES | PUMP_FRAMES
 BUCKET_CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
