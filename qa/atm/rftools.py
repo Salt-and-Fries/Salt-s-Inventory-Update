@@ -61,13 +61,21 @@ ITEM_SCREENS.update({
     "rftoolsutility:tablet_screen": "mcjty.rftoolsutility.modules.screen.client.GuiTabletScreen",
     "rftoolsutility:tablet_redstone": ITEM_SCREENS["rftoolsutility:redstone_information"],
 })
-FRAMES = set(BLOCKS).union(STATES, ITEMS)
+TOOLS = {
+    "rf-tool-shape": ("rftoolsbuilder:shape_card_def", "mcjty.rftoolsbuilder.modules.builder.client.GuiShapeCard"),
+    "rf-tool-chamber": ("rftoolsbuilder:space_chamber_card", "mcjty.rftoolsbuilder.modules.builder.client.GuiChamberDetails"),
+    "rf-tool-porter": ("rftoolsutility:advanced_charged_porter", "mcjty.rftoolsutility.modules.teleporter.client.GuiAdvancedPorter"),
+    "rf-tool-probe": ("rftoolsutility:teleport_probe", "mcjty.rftoolsutility.modules.teleporter.client.GuiTeleportProbe"),
+}
+READOUTS = {**TOOLS, "rf-tool-shape-toggle": TOOLS["rf-tool-shape"]}
+FRAMES = set(BLOCKS).union(STATES, ITEMS, READOUTS)
 CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
 
 
 CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in STATES)
+CHECKS.update(label + suffix for label in TOOLS for suffix in ("-return", "-server"))
 CHECKS.update({"rf-infuser-split", "rf-infuser-loaded"})
 CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
               for suffix in ("-break", "-server-clear"))

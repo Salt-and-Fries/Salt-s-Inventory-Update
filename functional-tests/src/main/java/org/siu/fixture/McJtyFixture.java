@@ -31,6 +31,12 @@ public final class McJtyFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static String infuserState(Player player, AbstractContainerMenu menu, Item shard) {
+        return "Infuser " + menu.containerId + " slots " + menu.slots.size() + " input " + menu.getSlot(0).getItem()
+                + " machine " + menu.getSlot(1).getItem() + " inventory " + player.getInventory().countItem(shard)
+                + " menu cursor " + menu.getCarried() + " player cursor " + player.inventoryMenu.getCarried();
+    }
+
     public static boolean shards(Player player, AbstractContainerMenu menu, Item shard, boolean loaded) {
         if (menu == player.inventoryMenu || menu.slots.size() != 38 || !menu.getCarried().isEmpty()
                 || !player.inventoryMenu.getCarried().isEmpty() || menu.getSlot(1).hasItem()) return false;

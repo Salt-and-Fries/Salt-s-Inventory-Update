@@ -133,6 +133,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
+import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -3701,6 +3702,34 @@ public final class InWorldGameplayHarness {
         }
         check(label + "-separation", playerCells == (menu.slots.isEmpty() ? 0 : 36)
                 && plan.regions().stream().anyMatch(r -> r.id().equals("help-style") && r.exterior()));
+    }
+
+    private static void rfTools() {
+        for (var tool : RfTool.values()) {
+            var label = tool.label;
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", tool.item);
+            var edit = new RfTool.ShapeEdit();
+            add(label + "-equip", () -> server(() -> {
+                tool.equip(player(), serverLevel(), origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 6);
+            if (tool == RfTool.PORTER) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add(label + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> tool.shown(nativeScreen()) && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {
+                        if (tool == RfTool.PORTER) mc.options.keyShift.setDown(false);
+                        capture(label);
+                    }, 10);
+            if (tool == RfTool.SHAPE) add(label + "-toggle", () -> edit.toggle(nativeScreen(), (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> edit.changed(nativeScreen()), () -> capture(label + "-toggle"), 8);
+            add(label + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                    () -> check(label + "-return", sessions().isEmpty() && tool.retained(mc.player, item, edit)), 7);
+            add(label + "-authority", () -> server(() -> tool.retained(player(), item, edit)), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void breakProjectors() {
@@ -8484,7 +8513,10 @@ public final class InWorldGameplayHarness {
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
-            if (SCENARIO.equals("rftools")) breakProjectors();
+            if (SCENARIO.equals("rftools")) {
+                breakProjectors();
+                rfTools();
+            }
             if (SCENARIO.equals("mekdevices")) {
                 addModuleTweaker();
                 addRobit();

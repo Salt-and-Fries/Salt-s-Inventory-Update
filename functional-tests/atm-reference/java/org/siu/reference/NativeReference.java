@@ -143,6 +143,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
+import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
@@ -334,6 +335,7 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (mcjty) rfTools();
         if (plan.scenario.equals("energized"))
             standaloneItem("energy-book", EnergizedFixture.BOOK, "EnergizedPowerBookScreen");
         if (plan.items.containsKey("logic-array")) noteBoard();
@@ -5145,6 +5147,30 @@ final class NativeReference {
                 7, () -> {}));
     }
 
+    private void rfTools() {
+        for (var tool : RfTool.values()) {
+            var label = tool.label;
+            var item = Client.item(tool.item);
+            var edit = new RfTool.ShapeEdit();
+            steps.add(new Step(label + "-equip", () -> server(p -> tool.equip(p, Client.level(p), origin, Client::item)),
+                    () -> mc.player.getMainHandItem().is(item), 6, () -> {}));
+            if (tool == RfTool.PORTER) steps.add(new Step(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+            steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> tool.shown(Client.screen(mc)), 10, () -> {
+                        if (tool == RfTool.PORTER) mc.options.keyShift.setDown(false);
+                        captureStandalone(label, tool.item);
+                    }));
+            if (tool == RfTool.SHAPE) steps.add(new Step(label + "-toggle", () -> edit.toggle(Client.screen(mc),
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
+                    8, () -> captureStandalone(label + "-toggle", tool.item)));
+            steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && tool.retained(mc.player, item, edit), 7, () -> {}));
+            steps.add(new Step(label + "-authority", () -> server(p -> require(tool.retained(p, item, edit), label)),
+                    () -> true, 5, () -> {}));
+        }
+    }
+
     private void breakProjectors(boolean baseline) {
         steps.add(new Step("rf-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 6, () -> {}));
@@ -6282,7 +6308,14 @@ final class NativeReference {
             steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32, 1),
                     () -> mc.player.containerMenu.getCarried().getCount() == 8
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
-            steps.add(new Step("rf-infuser-loaded", () -> Client.click(containerScreen(), 72, 32),
+            steps.add(new Step("rf-infuser-split-server", () -> server(p -> require(
+                    p.containerMenu.getSlot(0).getItem().is(shard) && p.containerMenu.getSlot(0).getItem().getCount() == 1
+                            && p.containerMenu.getCarried().getCount() == 8 && p.getInventory().countItem(shard) == 0,
+                    McJtyFixture.infuserState(p, p.containerMenu, shard))), () -> true, 5, () -> {}));
+            steps.add(new Step("rf-infuser-merge", () -> Client.click(containerScreen(), 72, 32),
+                    () -> true, 8, () -> System.out.println(McJtyFixture.infuserState(mc.player, mc.player.containerMenu, shard))));
+            steps.add(new Step("rf-infuser-loaded", () -> server(p -> System.out.println(
+                    McJtyFixture.infuserState(p, p.containerMenu, shard))),
                     () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard, true),
                     8, () -> capture("rf-infuser-loaded", id)));
             steps.add(new Step("rf-infuser-check", () -> server(p -> require(
