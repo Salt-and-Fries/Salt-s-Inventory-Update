@@ -1643,8 +1643,11 @@ def _run_gradle(command, log):
     with log.open("xb") as writer, log.open("rb") as reader, subprocess.Popen(
             ["timeout", "--kill-after=30s", "29m", *command],
             stdout=writer, stderr=subprocess.STDOUT) as process:
-        # A failed Forge lifecycle can leave a modal error screen open indefinitely.
-        fatal = (b"#@!@# Game crashed!", b"java.lang.Exception: Mod Loading has failed",
+        # A failed Forge lifecycle can leave a modal error open. SIU also logs
+        # driver setup errors and continues to the title screen without a test.
+        harness = (b"Functional test harness failed to initialize",
+                   b"Functional tests requested, but test sources were not included.")
+        fatal = (*harness, b"#@!@# Game crashed!", b"java.lang.Exception: Mod Loading has failed",
                  b"-- Mod loading issue for: ",
                  b"ModLoader/LOADING]: Failed to complete lifecycle event")
         overlap = max(map(len, fatal)) - 1
@@ -1657,6 +1660,8 @@ def _run_gradle(command, log):
                 if any(marker in chunk for marker in fatal):
                     process.terminate()
                     process.wait()
+                    if any(marker in chunk for marker in harness):
+                        raise RuntimeError("Functional test harness unavailable. See launch.log.")
                     raise RuntimeError("Minecraft crashed. See startup.log and launch.log.")
                 tail = chunk[-overlap:]
                 continue

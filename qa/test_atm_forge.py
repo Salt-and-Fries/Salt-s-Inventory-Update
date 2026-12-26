@@ -108,10 +108,19 @@ class ForgeFixtureTests(unittest.TestCase):
                 remap.verify_resources(archive(retained), archive(retained))
 
     def test_neoforge_modal_dependency_failure_stops_client_even_across_log_reads(self):
-        log = self.directory / "launch.log"
+        self.assert_client_stops("launch.log", b"startup\n-- Mod load", b"ing issue for: ctm --\n", "Minecraft crashed")
+
+    def test_harness_setup_failure_stops_the_title_screen(self):
+        self.assert_client_stops("driver.log", b"[ERROR] Functional test harness failed to ini",
+                                 b"tialize\njava.lang.reflect.InvocationTargetException\n", "harness unavailable")
+        self.assert_client_stops("missing.log", b"[WARN] Functional tests requested, but test sources ",
+                                 b"were not included. Re-run with -PincludeFunctionalTests=true.\n", "harness unavailable")
+
+    def assert_client_stops(self, filename, first, second, message):
+        log = self.directory / filename
         with patch.object(client.subprocess, "Popen") as start:
             process = start.return_value.__enter__.return_value
-            parts = iter((b"startup\n-- Mod load", b"ing issue for: ctm --\n"))
+            parts = iter((first, second))
 
             def wait(timeout=None):
                 if timeout is None:
@@ -121,7 +130,7 @@ class ForgeFixtureTests(unittest.TestCase):
                 raise subprocess.TimeoutExpired("game", timeout)
 
             process.wait.side_effect = wait
-            with self.assertRaisesRegex(RuntimeError, "Minecraft crashed"):
+            with self.assertRaisesRegex(RuntimeError, message):
                 client.run_client(["game"], log)
             process.terminate.assert_called_once_with()
 
