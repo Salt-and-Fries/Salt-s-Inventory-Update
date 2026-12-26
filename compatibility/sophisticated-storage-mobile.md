@@ -735,6 +735,16 @@ and close checks then failed. The same mixin now corrects the three
 comparisons. Use B on this original release to return from a child. SIU
 must return with Escape and retain the source lock, child and upgrade.
 
+At `4ab7745c6` the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931675068) recorded 12 frames and the
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931671205) passed all 98 checks with 15 frames. Both
+`backpack-parent` images show the Inception upgrade, its enabled switch and
+the iron backpack in the second cell. The desktop also shows the item
+tooltip under the stationary pointer and keeps the tank upgrade and water
+bucket in the player window. The parent lock, child contents, keyboard
+close, mouse close and both equipment releases passed. Both clients warned
+about the publisher's missing particle texture on `sleeping_bag_preview`.
+These captures do not cover that separate model.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)

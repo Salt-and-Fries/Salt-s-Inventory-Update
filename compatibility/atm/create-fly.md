@@ -91,8 +91,57 @@ packaged mods without the test client fixture. Also exercised were
 [Core on both sides](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884309683), [client only](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884313717)
 and [server only](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884317368) in separate jobs without Fly.
 
-Remaining scenarios include populated orders, submitting stock requests
-and linked controller bindings. The addons load with the pinned Fly releases. Their
-recipe pages, Ponder and wearable overlays need separate interaction checks.
+## Parcel, requester and controller transactions
+
+The [26.3 pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926866778) showed the toolbox lid and
+drawers open, confirmed the correct viewer count on all three animated
+menus, and packed five diamonds for Foundry. Two final edits failed.
+The package filter sent one mutation per keystroke and could lose the
+last characters while another edit awaited acknowledgment.
+[FlyActions](../create/src/fly/java/com/salts_inventory_update/compat/create/FlyActions.java)
+now marks the package address as a complete value. Other filter actions
+remain distinct. The requester applied amounts before the menu wrote
+the ghost rack. [Create's shared menu hook](create.md) defers that
+configuration until the rack is saved and rechecks the block identity.
+
+At `f8c450f5c`, [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930004246) passed 368 checks and
+captured 46 frames. The requester persisted a diamond reference with
+count four, the Foundry address and the partial-order setting. The
+package filter retained all seven letters. The linked controller stored
+all twelve bindings without consuming the three real diamonds. Both
+parcel ports rejected ingots, accepted a real parcel and returned it.
+The stock network packed five diamonds and then queued one more
+separately. The checks read the source chest, every slot in both parcels,
+the queue count and the persisted destination.
+
+The [first 26.1.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930007681) passed those same checks but
+missed the gauge, as did the [26.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930406539).
+The failure capture shows the gauge in a different
+quarter from the intended click. The publisher chooses the quarter with
+a separate server-side raycast. [The fixture](../../functional-tests/src/main/java/org/siu/fixture/FlyMenu.java)
+now waits for a synchronized active panel and uses the publisher's
+rotation mapping to aim at and click its occupied quarter.
+At `5067186e0`, the [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930937945) opened all
+fifteen menus and the [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930934634) passed all
+368 checks with 46 captures. [Create on NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930940956)
+also passed all 368 on the same revision.
+
+The [26.3 run at `8c3dbfb7b`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51928788091) recorded all
+368 assertions and 46 captures, then exceeded its 20-minute Gradle
+timeout during shutdown. The last log entry was Flywheel stopping
+its worker threads. This job failed. The [rerun at `4ab7745c6`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931692867)
+completed, including shutdown. The [26.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931469353) at
+`cea550e82` passed too. Both had 368 checks and 46 captures.
+
+The [26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931701444) found zero differing panel
+pixels across all fifteen openings after aligning the panel bodies.
+The stock ribbon and keeper, toolbox model and drawers, and table
+choices retain their positions relative to each panel. The separate
+player inventory and desktop controls are outside the pixel comparison.
+The [1.21.11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931472434) at `cea550e82` also covered
+all fifteen openings.
+
+The addons load with the pinned Fly releases. Their recipe pages,
+Ponder and wearable overlays need separate interaction checks.
 The newer standalone Dragons Plus pin cannot replace Enchantment Industry's
 exact dependency.

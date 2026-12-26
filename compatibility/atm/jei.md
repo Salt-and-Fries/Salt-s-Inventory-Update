@@ -129,6 +129,49 @@ including occlusion, refresh, drag, selection, shader reset and 6.16 to 1
 contrast on the close glyph in all four modes. These runs do not exercise
 the optional JEI controls checked above.
 
+## Search field contrast and keyboard handling
+
+In [26.3 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925785884), the search hint used pale blue
+against a mid-gray inset. Typed letters were white on the same inset.
+The browser now uses dark hint ink, title ink for the query, a translucent
+blue selection and a separate caret. The theme can transform the text
+while preserving the original field beneath the selection.
+
+The first runs on [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930403239),
+[NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930393550) and
+[NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930396646) failed when the fixture used
+Escape to erase text. Escape dismisses the workspace. The fixture now
+clears the query with Ctrl+A and Backspace. A separate Escape check
+requires a focused persistent browser to hide, then return with the
+same query and window when inventory reopens.
+The [26.3 Fabric pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51930399987) also found that reading the
+screenshot initialized the absent theme mod. The contrast calculation
+is now independent of that optional dependency.
+
+The following minimum contrast ratios compare each non-background glyph
+pixel to its local field color. A passing capture needs at least 40 strokes
+and a minimum ratio of 4.5 to 1. The hint covered 78 samples, `diamond`
+covered 89 and `crafting table` covered 150. Selection must change the
+field color under the text while leaving adjacent space unchanged.
+
+| Run | Theme | Hint | Typed | Selected |
+| --- | --- | ---: | ---: | ---: |
+| [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931762390) | Light Mode | 4.78 | 5.54 | 6.37 |
+| [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931762390) | Perfect Dark | 17.14 | 17.14 | 6.33 |
+| [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931766036) | Light Mode | 4.78 | 5.54 | 6.37 |
+| [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931766036) | Perfect Dark | 17.14 | 17.14 | 6.33 |
+| [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931769549) | Light Mode | 4.78 | 5.54 | 6.37 |
+| [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931769549) | Perfect Dark | 17.58 | 17.58 | 10.07 |
+| [Fabric 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931126795) | No theme mod | 4.78 | 5.54 | 6.37 |
+
+The three themed JEI jobs at `f3c70aa78` passed 85, 87 and 87 checks
+respectively, including query clearing and the return from Escape.
+Each retained 16 captures. The theme ran without JEI at that revision
+on [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931773146) and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51931776358),
+with 54 passes and ten captures each. Fabric 26.3 ran JEI with More
+Overlays at `3c70c4dc6`, with 64 passes and eleven captures. That case
+exercises selection and deselection using SDL and does not check Escape.
+
 ## Overlay comparisons
 
 Each comparison aligns the translated 9-by-3 player grid, including the
