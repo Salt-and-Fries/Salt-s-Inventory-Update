@@ -15139,6 +15139,28 @@ public final class InWorldGameplayHarness {
     private static final class EnderLinkProbe {
         private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
 
+        static void capturePasscode() {
+            int left = number(editor(), "leftPos"), top = number(editor(), "topPos");
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put("link-set", path -> {
+                try {
+                    var frame = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = frame.getWidth() / (double) width;
+                    // Exclude the input's white border, preview item and Set button.
+                    for (int row : new int[]{22, 35, 66, 100}) {
+                        int glyphs = 0;
+                        for (int y = top + row; y < top + row + 8; ++y)
+                            for (int x = left + 10; x < left + 120; ++x) {
+                                int rgb = frame.getRGB((int) (x * scale), (int) (y * scale));
+                                if ((rgb & 255) > 190 && (rgb >> 8 & 255) > 190 && (rgb >> 16 & 255) > 190) glyphs++;
+                            }
+                        record("link-label-" + row, glyphs > 16 ? "PASS" : "FAIL", glyphs + " bright glyph pixels");
+                    }
+                } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+            });
+            capture("link-set");
+        }
+
         static net.minecraft.client.gui.screens.Screen editor() {
             return (net.minecraft.client.gui.screens.Screen) nativeScreen();
         }
@@ -15165,7 +15187,7 @@ public final class InWorldGameplayHarness {
             add("link-code", () -> nativeClick(34, 144), () -> EnderLink.selected(editor(), false),
                     () -> capture("link-code"), 7);
             add("link-set", () -> EnderLink.type(editor(), VERSION), () -> EnderLink.selected(editor(), true),
-                    () -> capture("link-set"), 7);
+                    EnderLinkProbe::capturePasscode, 7);
             add("link-save", () -> nativeClick(187, 105),
                     () -> editor() == null && sessions().isEmpty() && EnderLink.configured(mc.player), () -> {}, 6);
             for (var route : EnderLink.routes(VERSION)) {
@@ -15174,6 +15196,8 @@ public final class InWorldGameplayHarness {
                     route.prepare(player(), serverLevel(), origin, VERSION, EnderLinkProbe::block, EnderLinkProbe::item);
                     return true;
                 }), () -> taskDone() && route.ready(mc, origin, EnderLinkProbe::block, EnderLinkProbe::item), () -> {}, 7);
+                if (route == EnderLink.CHEST) add(name + "-aim",
+                        () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)), () -> true, () -> {}, 6);
                 add(name + "-open", () -> route.use(mc, origin), () -> {
                     if (sessions().size() != 1 || windowKind("INVENTORY") == null) return false;
                     activeSession = sessions().get(0);

@@ -43,6 +43,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "DimPanelMenuMixin",

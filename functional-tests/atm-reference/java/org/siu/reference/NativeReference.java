@@ -778,6 +778,9 @@ final class NativeReference {
             steps.add(new Step(label + "-prepare", () -> server(p ->
                     route.prepare(p, Client.level(p), origin, plan.minecraft, Client::block, Client::item)),
                     () -> pending.isDone() && route.ready(mc, origin, Client::block, Client::item), 7, () -> {}));
+            // CodeChickenLib retraces the server player's view for sub-hits on the lid.
+            if (route == EnderLink.CHEST) steps.add(new Step(label + "-aim",
+                    () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)), () -> true, 6, () -> {}));
             steps.add(new Step(label + "-open", () -> route.use(mc, origin),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 9, () -> {}));
             if (route.deposits()) {

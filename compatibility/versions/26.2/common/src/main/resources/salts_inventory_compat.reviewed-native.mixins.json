@@ -54,6 +54,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "SilentBlueprintInput",

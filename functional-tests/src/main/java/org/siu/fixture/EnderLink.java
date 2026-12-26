@@ -84,11 +84,13 @@ public enum EnderLink {
         try {
             if (block()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                level.setBlockAndUpdate(pos, blocks.apply(source).defaultBlockState());
+                var block = blocks.apply(source);
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
                 if (this == VAULT) {
                     var vault = level.getBlockEntity(pos);
                     vault.getClass().getMethod("setKey", long.class).invoke(vault, KEY);
                 } else {
+                    block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
                     player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
                 }
             } else {

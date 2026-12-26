@@ -1023,7 +1023,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update((label + "-drag", label + "-applied"))
         if scenario == "enderlinks":
             frames.update(enderlinks.routes(mc))
-            required.update(label + "-server" for label in enderlinks.routes(mc) if label not in ("link-code", "link-set"))
+            required.update(label + suffix for label in enderlinks.routes(mc) if label not in ("link-code", "link-set")
+                            for suffix in ("-route", "-server", "-close"))
         if scenario == "epitaphs" and mc == "26.1.2":
             frames.add("ep-preview")
             required.add("ep-preview-native")
