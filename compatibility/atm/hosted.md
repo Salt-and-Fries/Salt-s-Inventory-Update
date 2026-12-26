@@ -42,7 +42,7 @@ Each link identifies the checked commit in a GitHub-hosted Minecraft run. Counts
 | 1.20.1 Forge | [158d16188](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910592978) | [60e4180ce](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51911512340) | 94 | 16 |
 | 1.20.1 Fabric | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909820763) | [cc2a8f271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916376351) | 69 | 10 |
 | 1.21.1 Fabric | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910407695) | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910404056) | 69 | 10 |
-| 1.21.1 NeoForge | [cac40e9e3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914566939) | [6b8779c49](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51917970518) | 276 | 51 |
+| 1.21.1 NeoForge | [cac40e9e3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914566939) | [ada6fd692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51925328229) | 276 | 51 |
 | 1.21.11 NeoForge | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910400163) | [30befc81b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910396083) | 139 | 25 |
 | 26.1.2 NeoForge | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912214044) | [8724b3fb5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912210820) | 200 | 37 |
 | 26.3 NeoForge | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909816423) | [4db9b09c5](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909812809) | 45 | 8 |
@@ -54,6 +54,8 @@ The [1.20.1 Forge pre-adjustment desktop](https://github.com/Salt-and-Fries/Salt
 ### Infuser recipe book
 
 [HostRecipeBook](../../functional-tests/src/main/java/org/siu/fixture/HostRecipeBook.java) distinguishes two publisher policies. On 26.1.2 an unlocked Mysterious Totem is searchable. Clicking its recipe while missing the ingredients shows three ghost stacks in the original and the desktop. The real server menu stays empty. In 1.21.1 The Undergarden implements `InfusingRecipe.isSpecial()` and excludes this recipe from the list. An earlier [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910790801) timed out waiting for a button that the publisher never offers. Use the empty search result and the actual manual conversion as separate checks on that version.
+
+In the 26.1.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912214044) the blue catalyst sits above the empty well graphic. The [earlier desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912210820) drew a dark outline on top of it. [InfuserScreenMixin](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/InfuserScreenMixin.java) lets the publisher render the empty Utherium and Rogdorium wells at their initial layer. Recipe previews and disabled-side overlays then follow the original draw order. The desktop retains actual stacks and clicks.
 
 ### ATM10 addon
 
