@@ -82,6 +82,7 @@ import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
+import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
@@ -21670,36 +21671,11 @@ public final class InWorldGameplayHarness {
         private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
         private final String selectorId = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
                 ? "waystones:waystone_selection" : "waystones:inventory_selection";
-        private static final String DESTINATION = "Courtyard";
-        private final Class<?> api = ClassFor("net.blay09.mods.waystones.api.WaystonesAPI");
-        private final Class<?> manager = ClassFor("net.blay09.mods.waystones.core.PlayerWaystoneManager");
         private Object original;
         private String originalMode;
         private Object previousButton;
 
-        private BlockPos destination() { return origin.offset(11, 0, 0); }
-
-        private boolean activate() {
-            var pos = destination();
-            var level = serverLevel();
-            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
-            var stoneType = VersionInfo.MINECRAFT_VERSION.startsWith("26.")
-                    ? field(ClassFor("net.blay09.mods.waystones.api.WaystoneTypes"), "ANDESITE")
-                    : field(ClassFor("net.blay09.mods.waystones.api.WaystoneStyles"), "DEFAULT");
-            var stone = ((java.util.Optional<?>) call(api, "placeWaystone", level, pos, stoneType)).orElseThrow();
-            call(stone, "setName", VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? DESTINATION
-                    : net.minecraft.network.chat.Component.literal(DESTINATION));
-            call(manager, "activateWaystone", player(), stone);
-            return includesDestination(call(api, "getActivatedWaystones", player()));
-        }
-
-        private static String text(Object name) {
-            return name instanceof net.minecraft.network.chat.Component component ? component.getString() : name.toString();
-        }
-
-        private static boolean includesDestination(Object list) {
-            return ((java.util.Collection<?>) list).stream().anyMatch(stone -> DESTINATION.equals(text(call(stone, "getName"))));
-        }
+        private BlockPos destination() { return WaystoneJourney.destination(origin); }
 
         private Object widget() {
             var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
@@ -21748,7 +21724,7 @@ public final class InWorldGameplayHarness {
             add(label + "-open", () -> clickAt(center("X"), center("Y")),
                     () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("InventoryButtonReturnConfirmScreen"),
                     () -> {
-                        check(label + "-target", text(field(nativeScreen(), "waystoneName")).contains(DESTINATION));
+                        check(label + "-target", WaystoneJourney.text(field(nativeScreen(), "waystoneName")).contains(WaystoneJourney.DESTINATION));
                         capture(label);
                     }, 9);
             add(label + "-action", () -> {
@@ -21770,8 +21746,9 @@ public final class InWorldGameplayHarness {
         }
 
         private void schedule() {
-            add("waystones-activate", () -> server(this::activate),
-                    () -> taskDone() && includesDestination(call(api, "getActivatedWaystones", mc.player)),
+            add("waystones-activate", () -> server(() ->
+                        WaystoneJourney.activate(VersionInfo.MINECRAFT_VERSION, player(), serverLevel(), origin)),
+                    () -> taskDone() && WaystoneJourney.activated(mc.player),
                     () -> check("waystones-activated", Boolean.TRUE.equals(task.join())), 5);
             add("waystones-native-inventory", () ->
                 setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
@@ -21805,7 +21782,7 @@ public final class InWorldGameplayHarness {
             add("waystones-launch", () -> clickAt(center("X"), center("Y")), this::selector, () -> {
                 check("waystones-native-menu", mc.player.containerMenu.getType() == registryValue("MENU", selectorId)
                     && sessions().isEmpty());
-                check("waystones-destination", includesDestination(call(mc.player.containerMenu, "getWaystones")));
+                check("waystones-destination", WaystoneJourney.listed(mc.player.containerMenu));
                 capture("waystones-selection");
             }, 12);
             add("waystones-authority", () -> server(() -> player().containerMenu.getType()
@@ -21824,7 +21801,7 @@ public final class InWorldGameplayHarness {
                 }, 12);
             add("waystones-disabled", () -> setting(""), () -> widget() == null, () -> {}, 4);
             add("waystones-reenabled", () -> setting(originalMode), () -> widget() != null && position(52, 54), () -> {}, 4);
-            confirm("waystones-named", DESTINATION, false);
+            confirm("waystones-named", WaystoneJourney.DESTINATION, false);
             add("waystones-reopen-after-cancel", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                     () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 7);
             confirm("waystones-nearest", originalNearestMode(), true);

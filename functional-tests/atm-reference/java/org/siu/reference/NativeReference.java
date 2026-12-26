@@ -93,6 +93,7 @@ import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
+import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
 import org.siu.fixture.EpitaphFixture;
@@ -357,6 +358,7 @@ final class NativeReference {
         if (plan.scenario.equals("compactrooms")) compactRooms();
         if (plan.scenario.equals("witchtrades")) witchTrades();
         if (plan.scenario.equals("witchmagic")) witchMagic();
+        if (plan.scenario.equals("waystones")) waystones();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
@@ -777,6 +779,36 @@ final class NativeReference {
         close(label, false);
         steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
+    }
+
+    private net.minecraft.client.gui.components.Button waystoneButton() {
+        for (var child : containerScreen().children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button &&
+                    child.getClass().getName().equals("net.blay09.mods.waystones.client.gui.widget.WaystoneInventoryButton"))
+                return button;
+        }
+        throw new IllegalStateException("Missing native Waystones inventory button");
+    }
+
+    private void waystones() {
+        steps.add(new Step("waystones-activate", () -> server(p ->
+                require(WaystoneJourney.activate(plan.minecraft, p, Client.level(p), origin), "Waystone not activated")),
+                () -> pending.isDone() && WaystoneJourney.activated(mc.player), 5, () -> {}));
+        steps.add(new Step("waystones-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 12, () -> {}));
+        steps.add(new Step("waystones-native", () -> {
+            var button = waystoneButton();
+            pointer(mc, containerScreen(), button.getX() + 8, button.getY() + 8);
+        }, () -> waystoneButton().isHoveredOrFocused(), 10, () -> capture("waystones-native", "")));
+        steps.add(new Step("waystones-selection", () -> {
+            var button = waystoneButton();
+            Client.clickAbsolute(containerScreen(), button.getX() + 8, button.getY() + 8);
+        }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("WaystoneSelectionScreen"),
+                12, () -> {
+            require(WaystoneJourney.listed(mc.player.containerMenu), "Missing destination in the original selector");
+            capture("waystones-selection", "");
+        }));
+        close("waystones-selection", false);
     }
 
     private void witchMagic() {

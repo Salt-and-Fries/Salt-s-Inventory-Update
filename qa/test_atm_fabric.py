@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -118,6 +119,14 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config"})
                     self.assertEqual(set(reference.blocks("miaddons", mc, loader="fabric")),
                                      {"mi-hammer", "mi-furnace", "mi-bronze"})
+                elif profile.startswith("waystones-"):
+                    extras = {"shogi"} if mc.startswith("26.") else set()
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "waystones", "balm", *extras})
+                    self.assertEqual(reference.blocks("waystones", mc, loader="fabric"), {})
+                    config = tomllib.loads((root / "game/config/waystones-common.toml").read_text())["inventoryButton"]
+                    mode = "ANY" if mc in ("1.20.1", "1.21.1") else "any"
+                    key = "warpButton" if mc == "1.20.1" else "inventoryButton"
+                    self.assertEqual((config["inventoryButton"], config[key + "X"], config[key + "Y"]), (mode, 58, 60))
                 elif profile.startswith("tempad-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "tempad", "resourcefullib",
                                                      "resourcefulconfig"})
