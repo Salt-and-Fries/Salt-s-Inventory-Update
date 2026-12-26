@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.util.List;
@@ -9,6 +10,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import static com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess.invoke;
 
@@ -41,7 +43,9 @@ final class ArkeniumForgeActions {
                 var message = Class.forName(ROOT + "network.packet.serverbound.Forge" + action + "Packet");
                 var channel = ((CustomPacketPayload.Type<?>) message.getField("TYPE").get(null)).id();
                 var codec = (StreamCodec<?, ?>) message.getField("STREAM_CODEC").get(null);
-                DesktopServerApi.registerNativePayload(type, channel, c -> {
+                // One hammer click can emit all four messages. The client previews the tier
+                // immediately, but only the server can spend materials and open a real socket.
+                DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> handler = c -> {
                     var menu = c.menu();
                     if (!owner.isInstance(menu) || !menu.stillValid(c.player()) || !menu.getSlot(0).hasItem()) return;
                     var packet = NativePayloads.decode(codec, c.data(), c.player());
@@ -69,7 +73,8 @@ final class ArkeniumForgeActions {
                         }
                     });
                     c.broadcastChanges();
-                });
+                };
+                DesktopServerApi.registerNativePayload(type, channel, handler);
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Aether II forge packets unavailable", failure);

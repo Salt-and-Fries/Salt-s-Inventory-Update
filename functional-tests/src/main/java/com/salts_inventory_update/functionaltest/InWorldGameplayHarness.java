@@ -10060,6 +10060,8 @@ public final class InWorldGameplayHarness {
             Runnable forge = () -> clickProjected(new DesktopWindowBounds(130, 63, 20, 20), -1);
             add("aetherii-forge-upgrade", forge, () -> WearablesProbe.settled(0)
                     && AetherIIControls.upgraded(currentSession().menu()), () -> capture("aetherii-forge-upgrade"), 10);
+            add("aetherii-forge-upgraded", () -> server(() -> AetherIIControls.acceptsCharm(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("aetherii-forge-tier-server", Boolean.TRUE.equals(task.join())), 3);
             add("aetherii-forge-pick", () -> pickPlayer(AetherIIControls.CHARM_SLOT),
                     () -> WearablesProbe.settled(1), () -> {}, 5);
             add("aetherii-forge-insert", () -> clickSlot(3, left()),

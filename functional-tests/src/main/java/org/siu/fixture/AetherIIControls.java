@@ -80,6 +80,12 @@ public final class AetherIIControls {
                 && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem();
     }
 
+    public static boolean acceptsCharm(ServerPlayer player, AbstractContainerMenu menu) {
+        var charm = player.getInventory().getItem(CHARM_SLOT);
+        return upgraded(menu) && one(charm, CHARM) && !menu.getSlot(3).hasItem() && menu.getSlot(3).mayPlace(charm)
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static boolean locked(Player player, AbstractContainerMenu menu) {
         return upgraded(menu) && one(menu.getSlot(3).getItem(), CHARM) && !menu.getSlot(3).mayPickup(player)
                 && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty()

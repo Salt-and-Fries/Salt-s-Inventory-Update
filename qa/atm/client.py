@@ -1123,7 +1123,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(aetherii.CYCLES)
         frames.update(aetherii.FORGE)
         frames.update(aetherii.BOOK)
-        required.update({"aetherii-equip-server", "aetherii-return-server", "aetherii-forge-lock-server",
+        required.update({"aetherii-equip-server", "aetherii-return-server", "aetherii-forge-tier-server", "aetherii-forge-lock-server",
                          "aetherii-forge-server", "aetherii-guidebook-server"})
         required.update(name + suffix for name in aetherii.PROCESSING for suffix in ("-recipe-server", "-cycle-server"))
         frames.update({"aetherii-bench-choices", "aetherii-bench-result"})

@@ -3606,6 +3606,8 @@ final class NativeReference {
                 () -> AetherIIControls.tierThree(containerScreen()), 6, () -> capture("aetherii-forge-tier", id)));
         steps.add(new Step("aetherii-forge-upgrade", () -> Client.click(containerScreen(), 140, 73),
                 () -> AetherIIControls.upgraded(mc.player.containerMenu), 10, () -> capture("aetherii-forge-upgrade", id)));
+        steps.add(new Step("aetherii-forge-upgraded", () -> server(p -> require(AetherIIControls.acceptsCharm(p, p.containerMenu),
+                "Server did not spend Forge materials and open the weapon socket")), () -> pending.isDone(), 3, () -> {}));
         steps.add(new Step("aetherii-forge-pick", () -> Client.click(containerScreen(), playerSource(AetherIIControls.CHARM_SLOT)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
         steps.add(new Step("aetherii-forge-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(3)),
