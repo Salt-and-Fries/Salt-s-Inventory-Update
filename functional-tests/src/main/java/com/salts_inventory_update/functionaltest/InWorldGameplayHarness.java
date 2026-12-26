@@ -7808,6 +7808,32 @@ public final class InWorldGameplayHarness {
                             && player().getInventory().getItem(9).is(card) && player().getInventory().getItem(10).is(card)
                             && AutomationFixture.owner(serverLevel(), origin, version, null)),
                     InWorldGameplayHarness::taskDone, () -> check("ap-clear-server", Boolean.TRUE.equals(task.join())), 4);
+            addTransferFocus("ap-transfer");
+            add("ap-shift-in", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> carried() == 0 && activeSession.menu().getSlot(slot).getItem().is(card)
+                    && mc.player.getInventory().countItem(card) == 1, () -> {}, 7);
+            add("ap-shift-out", () -> {
+                var point = slotPoint(slot);
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> carried() == 0 && !activeSession.menu().getSlot(slot).hasItem()
+                    && mc.player.getInventory().countItem(card) == 2, () -> {}, 7);
+            add("ap-shift-verify", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
+                            && player().getInventory().countItem(card) == 2 && player().getInventory().getItem(10).is(card)
+                            && AutomationFixture.owner(serverLevel(), origin, version, null)),
+                    InWorldGameplayHarness::taskDone, () -> check("ap-shift-server", Boolean.TRUE.equals(task.join())), 5);
+            // The publisher's menu stays valid unconditionally. Verify SIU also owns the block identity.
+            add("ap-replace", () -> server(() -> {
+                var level = serverLevel();
+                var previous = level.getBlockEntity(origin);
+                var state = level.getBlockState(origin);
+                level.removeBlock(origin, false);
+                level.setBlockAndUpdate(origin, state);
+                return previous != null && previous.isRemoved() && level.getBlockEntity(origin) != null
+                        && level.getBlockEntity(origin) != previous;
+            }), () -> taskDone() && sessions().isEmpty(),
+                    () -> check("ap-replaced-closed", Boolean.TRUE.equals(task.join())), 6);
         }
 
         static void equip(String label, String item) {

@@ -27,6 +27,7 @@ MixinConfigs: salts_inventory_compat.simplyswords.mixins.json,
  salts_inventory_compat.draconic.mixins.json,
  salts_inventory_compat.apotheosis.mixins.json,
  salts_inventory_compat.mahou.mixins.json,
+ salts_inventory_compat.advancedperipherals.mixins.json,
  salts_inventory_compat.extended-ae.mixins.json,
  salts_inventory_compat.ae2-legacy-network.mixins.json
 

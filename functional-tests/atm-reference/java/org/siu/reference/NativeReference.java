@@ -4144,6 +4144,20 @@ final class NativeReference {
                 AutomationFixture.owner(Client.level(p), origin, plan.minecraft, null)
                         && p.getInventory().getItem(9).is(card) && p.getInventory().getItem(10).is(card)
                         && !p.containerMenu.getSlot(36).hasItem(), "Manager retained a card or owner")), () -> true, 5, () -> {}));
+        for (boolean insert : new boolean[]{true, false}) {
+            steps.add(new Step(insert ? "ap-shift-in" : "ap-shift-out", () -> {
+                var owner = containerScreen();
+                var slot = owner.getMenu().getSlot(insert ? 0 : 36);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.containerMenu.getSlot(36).getItem().is(card) == insert
+                    && mc.player.getInventory().countItem(card) == (insert ? 1 : 2), 8, () -> {}));
+        }
+        steps.add(new Step("ap-shift-server", () -> server(p -> require(!p.containerMenu.getSlot(36).hasItem()
+                && p.getInventory().countItem(card) == 2 && p.getInventory().getItem(10).is(card)
+                && AutomationFixture.owner(Client.level(p), origin, plan.minecraft, null),
+                "Manager shift transfer changed ownership or card count")), () -> true, 5, () -> {}));
     }
 
     private void chiselScale(int scale) {

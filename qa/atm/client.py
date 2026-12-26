@@ -1114,7 +1114,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("sfm-subscribed", "sfm-unsubscribed", "sfm-restored", "sfm-labelled"))
         if "ap-inventory" in menus:
             frames.update(automation.CARD_STATES)
-            required.update(("ap-owner-server", "ap-clear-server"))
+            required.update(("ap-owner-server", "ap-clear-server", "ap-shift-server", "ap-replaced-closed"))
             required.update(("ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored", "ap-owners"))
         if automation.items(mc):
             frames.update(("ap-glasses", *automation.GLASSES_STATES, *automation.KEYBOARD_STATES))
