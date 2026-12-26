@@ -19,19 +19,21 @@ def stage(version, game):
     source, pins = ae2.PINS[version]
     runtime, provider, receipt = curios.resolve(version)
     names = ("ae2", "ae2wtlib", "guideme")
-    if source != "forge":
-        names += ("ae2wtlib_api",)
+    names += ("architectury", "cloth_config") if source == "forge" else ("ae2wtlib_api",)
     expected = {name: pins[name] for name in names}
     expected["curios"] = provider
+    projects = (223794, 1173950, 459929)
+    if source == "forge":
+        projects += (419699, 348521)
     if source in ("portable", "forge"):
         if source == "portable":
             runtime = ae2.PORTABLE_RUNTIME[version]
         receipt["files"].extend(dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
                                 for project, file, name, size, digest in ae2.EXTRA_FILES[version]
-                                if project in (223794, 1173950, 459929))
+                                if project in projects)
     else:
         receipt["files"].extend(pin for pin in pack.read_lock(source)["files"]
-                                if pin["project"] in (223794, 1173950, 459929))
+                                if pin["project"] in projects)
     for pin in receipt["files"]:
         pack.download(pin, game)
     return runtime, expected, receipt

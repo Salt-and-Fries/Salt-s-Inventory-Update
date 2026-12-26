@@ -254,6 +254,10 @@ class FabricFixtureTests(unittest.TestCase):
                         required.add("forgeconfigapiport")
                     self.assertEqual(set(expected), required)
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:335673:"))
+                elif profile.startswith("aeworn-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "cloth-config", "ae2wtlib", "trinkets"})
+                    self.assertEqual(client.aeworn.frames(mc), {"ae2-worn-open", "ae2-wt-withdraw", "ae2-wt-deposit"})
+                    self.assertIn("ae2-worn-reopened-authority", client.aeworn.checks(mc))
                 elif profile.startswith("aenet-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})
