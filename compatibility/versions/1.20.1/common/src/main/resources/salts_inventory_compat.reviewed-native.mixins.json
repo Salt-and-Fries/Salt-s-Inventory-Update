@@ -121,6 +121,7 @@
     "McJtyShapeMixin",
     "McJtyHintOwnerMixin",
     "McJtyHintMixin",
+    "GadgetNameFieldMixin",
     "GadgetFilterScreenMixin",
     "ClassicQuarryMoverScreenMixin",
     "XyFabricatorInput",

@@ -5485,7 +5485,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
-        if (label.startsWith("gadget-")) gadgetControls(label);
+        if (label.startsWith("gadget-")) gadgetControls(label, position);
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
@@ -13798,7 +13798,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("laser-cloner-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
-    private static void gadgetControls(String name) {
+    private static void gadgetControls(String name, java.util.function.Supplier<BlockPos> position) {
         java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
         addTankInventory(name);
         java.util.function.IntConsumer pickup = slot -> {
@@ -13848,6 +13848,7 @@ public final class InWorldGameplayHarness {
             }.addSteps();
             add(name + "-copied", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel())),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-clipboard-server", Boolean.TRUE.equals(task.join())), 7);
+            addSecondTemplateManager(position, owner);
             return;
         }
         var card = (net.minecraft.world.item.Item) registryValue("ITEM", GadgetFixture.CARD);
@@ -13866,6 +13867,46 @@ public final class InWorldGameplayHarness {
                 () -> capture(name + "-retrieved"), 8);
         add(name + "-authority", () -> server(() -> GadgetFixture.retrieved(serverMenu(), player(), card)),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void addSecondTemplateManager(java.util.function.Supplier<BlockPos> position,
+                                                 java.util.function.Supplier<Object> owner) {
+        var second = new DesktopContainerSession[1];
+        var label = GadgetFixture.TEMPLATE;
+        add(label + "-neighbor", () -> server(() -> {
+            var level = serverLevel();
+            var pos = position.get().south();
+            var block = level.getBlockState(position.get()).getBlock();
+            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(pos, block.defaultBlockState(), 3);
+            block.setPlacedBy(level, pos, level.getBlockState(pos), player(), new ItemStack(block));
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(position.get().south()).is(
+                mc.level.getBlockState(position.get()).getBlock()), () -> {}, 6);
+        add(label + "-open-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, position.get().south())), () -> sessions().size() == 2, () -> {
+            second[0] = sessions().stream().filter(s -> s.sessionId() != activeSession.sessionId()).findFirst().orElseThrow();
+            check(label + "-independent", second[0].menu().getType() == currentSession().menu().getType()
+                    && !second[0].menu().getSlot(0).hasItem() && !second[0].menu().getSlot(1).hasItem());
+        }, 8);
+        add(label + "-edit-first", () -> {
+            clickProjected(new DesktopWindowBounds(35, 0, 1, 1), -1);
+            var box = (net.minecraft.client.gui.components.EditBox) field(owner.get(), "nameField");
+            try {
+                CreativeInput.replace(screen(), box, "unsaved", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot edit first template name", failure);
+            }
+        }, () -> "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")), () -> {
+            var blank = field(field(windowSession(second[0].sessionId()), "apiState"), "screen");
+            check(label + "-isolated", "".equals(call(field(blank, "nameField"), "getValue")));
+            capture(label + "-both");
+        }, 10);
+        add(label + "-close-second", () -> clickWindowControl(windowSession(second[0].sessionId()), "CLOSE"),
+                () -> sessions().size() == 1 && windowSession(second[0].sessionId()) == null && carried() == 0
+                        && "unsaved".equals(call(field(owner.get(), "nameField"), "getValue")), () -> {}, 7);
+        add(label + "-unchanged", () -> server(() -> TemplateTransfer.conserved(serverMenu(), player(), serverLevel())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-intact", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void addQuarryControls(String name) {

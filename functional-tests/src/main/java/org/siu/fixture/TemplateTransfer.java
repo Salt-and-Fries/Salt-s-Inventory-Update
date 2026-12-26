@@ -29,9 +29,10 @@ public abstract class TemplateTransfer {
 
     public final void addSteps() {
         step("populated", () -> {}, () -> preview(menu()), true);
+        // The older perspective camera starts inside a design just one block deep.
+        step("zoomed", this::zoom, () -> value("zoom") == -3, true);
         camera("rotated", 0, () -> value("rotX") < 0 && value("rotY") > 0);
         camera("panned", 1, () -> value("panX") > 0 && value("panY") > 0);
-        step("zoomed", this::zoom, () -> value("zoom") == 3, true);
         camera("reset", 2, () -> value("rotX") == 0 && value("rotY") == 0
                 && value("panX") == 0 && value("panY") == 0 && value("zoom") == 1);
         step("copy", () -> {
@@ -57,12 +58,14 @@ public abstract class TemplateTransfer {
     private void camera(String action, int button, BooleanSupplier changed) {
         // The manager reads the physical pointer in renderLabels, once per frame while held.
         step(action + "-press", () -> press(button, true), this::held, false);
-        step(action, () -> pointerAt(66, 48), () -> held() && changed.getAsBoolean(), true);
+        step(action, () -> move(button), () -> held() && changed.getAsBoolean(), true);
         step(action + "-release", () -> press(button, false), () -> !held() && changed.getAsBoolean(), false);
     }
 
+    private double[] move(int button) { return button == 1 ? pointerAt(58, 38) : pointerAt(66, 48); }
+
     private void press(int button, boolean down) {
-        var p = down ? pointerAt(55, 36) : pointerAt(66, 48);
+        var p = down ? pointerAt(55, 36) : move(button);
         try {
             HostedInput.transition(Minecraft.getInstance().screen, version, p[0], p[1], button, 0, down);
         } catch (ReflectiveOperationException failure) {
@@ -75,9 +78,9 @@ public abstract class TemplateTransfer {
         var screen = Minecraft.getInstance().screen;
         try {
             if (version.equals("1.20.1"))
-                Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class).invoke(screen, p[0], p[1], 1D);
+                Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class).invoke(screen, p[0], p[1], -2D);
             else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
-                    .invoke(screen, p[0], p[1], 0D, 1D);
+                    .invoke(screen, p[0], p[1], 0D, -2D);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot zoom the template preview", failure);
         }

@@ -116,6 +116,7 @@
     "ClassicPipeAmountMixin",
     "ClassicPipePageMixin",
     "KitchenScreenMixin",
+    "GadgetNameFieldMixin",
     "GadgetFilterScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",
