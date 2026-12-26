@@ -124,3 +124,20 @@ The original menu has its own permission-aware book reader. It stays native in S
 | --- | --- | --- | --- |
 | 1.21.1 | [51949042932](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949042932) | [51949278138](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949278138) | 328 and 45 |
 | 26.1.2 | [51949046759](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949046759) | [51949281470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949281470) | 328 and 45 |
+
+## Remaining releases
+
+The desktop profiles at `d6fc3c0f3` each passed 317 device checks with 43 frames and 152 keypad checks with 36 frames. The two pack releases above additionally have JEI transfer checks. The other four use the same owner, unlisted, authorized and revoked cases as the pack releases.
+
+| Target | Original device profile | SIU devices | SIU keypads |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51950398520](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950398520) | [51950395264](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950395264) | [51950422755](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950422755) |
+| NeoForge 1.21.11 | [51950405753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950405753) | [51950402161](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950402161) | [51950426092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950426092) |
+| NeoForge 26.2 | [51950412439](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950412439) failed at boat | [51950409129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950409129) | [51950429378](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950429378) |
+| NeoForge 26.3 | [51950419258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950419258) failed at boat | [51950415757](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950415757) | [51950432772](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51950432772) |
+
+Both newer originals crash the server on the first sea boat modifier action. In each report `CustomizeBlockMenu.stillValid` line 133 casts `SecuritySeaBoat` to `BlockEntity`. The full `reference-security` scenario retains this reproducer. Neither failure provides native evidence for the rest of that release. The desktop checks require the complete boat flow on both releases, including the live editor, reopening with the module still installed and automatic release on removal. The amber Smart Module, active indicator, message buttons and cooldown control in those frames match the positions relative to one another in the working 1.20.1 and 1.21.11 original editors.
+
+On 1.20.1 and 1.21.11 the paired captures show the same second book page after reopening, the filter sample alongside the three confiscated diamonds, and the edited west face on the second page of the disguise selector. The keypad challenge stays native on all four releases. Both authorization methods reopen the cooking panel with the result visible. The briefcase retains the emerald and separates its storage from the player grid.
+
+At `8f0818ebe` the independent `reference-securitydevices` runs passed on [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51951568803) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51951572373). They use the same device, held item and lectern cases without requiring a working native boat. Both pairs show page two after reopening the lectern, the same reader signature and levels, the confiscated stack beside the filter bank and the edited west face. The held module keeps the two page arrows below the sample in SIU and leaves the player inventory separate.
