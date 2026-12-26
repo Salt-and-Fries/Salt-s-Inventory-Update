@@ -9091,7 +9091,12 @@ public final class InWorldGameplayHarness {
             };
             if (extended) {
                 Runnable toggle = () -> press.accept(DynamicsFixture.editorWidget(editor.get(), true));
-                add("idnet-expand", toggle, () -> DynamicsFixture.inFocusMode(editor.get()), () -> {}, 7);
+                var regular = new int[2];
+                add("idnet-expand", () -> {
+                    regular[0] = number(activeWindow, "x");
+                    regular[1] = number(activeWindow, "y");
+                    toggle.run();
+                }, () -> DynamicsFixture.inFocusMode(editor.get()), () -> {}, 7);
                 add("idnet-focus", () -> {
                     press.accept(DynamicsFixture.editorWidget(editor.get(), false));
                     CreativeInput.type(screen(), "x", classic);
@@ -9100,11 +9105,13 @@ public final class InWorldGameplayHarness {
                 add("idnet-find", () -> press.accept(DynamicsFixture.findButton(editor.get())),
                         () -> DynamicsFixture.scriptSearch(editor.get(), ""), () -> {}, 7);
                 add("idnet-search", () -> CreativeInput.type(screen(), "salt", classic),
-                        () -> DynamicsFixture.scriptSearch(editor.get(), "salt"),
+                        () -> DynamicsFixture.scriptSearch(editor.get(), "salt") && DynamicsFixture.saltSelected(editor.get()),
                         () -> capture("idnet-search"), 7);
                 add("idnet-search-close", () -> press.accept(DynamicsFixture.closeFind(editor.get())),
                         () -> DynamicsFixture.scriptSearch(editor.get(), null), () -> {}, 7);
                 add("idnet-restored", toggle, () -> !DynamicsFixture.inFocusMode(editor.get())
+                        && number(activeWindow, "x") == regular[0] && number(activeWindow, "y") == regular[1]
+                        && DynamicsFixture.saltSelected(editor.get())
                         && DynamicsFixture.selectedFile(currentSession().menu(), DynamicsFixture.SAVED + "x"),
                         () -> capture("idnet-restored"), 7);
                 add("idnet-rename", () -> {

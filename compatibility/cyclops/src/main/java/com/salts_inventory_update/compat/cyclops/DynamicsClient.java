@@ -27,6 +27,30 @@ public final class DynamicsClient {
     private static void network(String id) {
         NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
                 () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)) {
+                    private DesktopWindowBounds beforeFocus;
+
+                    private boolean expanded(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+                        if (!(context instanceof DesktopNativeContext<?, ?> nativeContext)) return false;
+                        for (var widget : nativeContext.nativeView().widgets())
+                            if (widget.id().equals("script/focus")) return true;
+                        return false;
+                    }
+
+                    @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+                        // Save the regular position before Core fits the large canvas to the desktop.
+                        if (beforeFocus == null && id.equals("integratedscripting:part_terminal_scripting")
+                                && expanded(context))
+                            beforeFocus = new DesktopWindowBounds(context.windowX(), context.windowY(),
+                                    context.windowWidth(), context.windowHeight());
+                    }
+
+                    @Override public void resized(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+                        if (beforeFocus == null || expanded(context)) return;
+                        var prior = beforeFocus;
+                        beforeFocus = null;
+                        context.windowHandle().moveTo(prior.x(), prior.y());
+                    }
+
                     // The publisher opens both request pages with empty names.
                     // The live status stays in the graph, including failed plans.
                     private final Component fallback = switch (id) {

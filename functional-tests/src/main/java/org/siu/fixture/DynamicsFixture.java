@@ -323,6 +323,17 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         return value == null ? bar == null : bar != null && ((EditBox) editorControl(bar, "input")).getValue().equals(value);
     }
 
+    public static boolean saltSelected(Object screen) {
+        var text = editorWidget(screen, false);
+        try {
+            int a = (int) text.getClass().getMethod("getSelectionPos").invoke(text);
+            int b = (int) text.getClass().getMethod("getCursorPos").invoke(text);
+            return Math.min(a, b) == NOTE.indexOf("salt") && Math.max(a, b) == NOTE.length();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing script selection", failure);
+        }
+    }
+
     private static AbstractWidget editorChild(Object screen, String type) {
         for (var child : ((Screen) screen).children())
             if (child instanceof AbstractWidget widget && widget.visible
