@@ -1262,7 +1262,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add("relics-astral")
             required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials":
-            required.update(essentials.extra_checks(mc))
+            required.update(essentials.extra_checks(mc, loader))
         if scenario == "magica":
             for label in magica.items(mc):
                 frames.update((label, label + "-loaded"))

@@ -19,12 +19,14 @@ CHECKS = {"essentials-chest-captured-session", "essentials-chest-session-closed"
           "essentials-storage-drop-server", "essentials-equip-server", "essentials-remove-server"}
 
 
-def extra_checks(version):
+def extra_checks(version, loader):
     if version == "1.20.1":
         return {"essentials-legacy-operations-rejected"}
     checks = {"essentials-restock-server", "essentials-dump-server", "essentials-refill-server"}
     if version != "1.21.1":
         checks.update({"essentials-bundle-server", "essentials-vanilla-wheel-server", "essentials-vanilla-wheel-restored"})
+    if version == "26.1.2" and loader == "neoforge":
+        checks.update({"essentials-tool-desktop-server", "essentials-tool-world-server"})
     return checks
 
 

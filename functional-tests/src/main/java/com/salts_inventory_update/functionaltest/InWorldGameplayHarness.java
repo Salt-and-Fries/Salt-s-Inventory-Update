@@ -14444,6 +14444,43 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("essentials-remove-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
+        private static boolean toolState(net.minecraft.world.entity.player.Player owner, boolean inWorld) {
+            var held = owner.getMainHandItem();
+            var spare = owner.getInventory().getItem(15);
+            var tool = inWorld ? held : spare;
+            return tool.is(Items.IRON_PICKAXE) && tool.getDamageValue() == 0 && (inWorld ? spare : held).isEmpty()
+                    && owner.getInventory().countItem(Items.IRON_PICKAXE) == 1 && owner.inventoryMenu.getCarried().isEmpty();
+        }
+
+        // The publisher watches a single selected-slot update. Break the tool on the
+        // server and leave the client to decide whether a replacement is allowed.
+        private static void toolRefill(boolean inWorld) {
+            String name = inWorld ? "essentials-tool-world" : "essentials-tool-desktop";
+            add(name + "-seed", () -> server(() -> {
+                var owner = player();
+                var tool = new ItemStack(Items.IRON_PICKAXE);
+                tool.setDamageValue(tool.getMaxDamage() - 1);
+                owner.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, tool);
+                if (!inWorld) owner.getInventory().setItem(15, new ItemStack(Items.IRON_PICKAXE));
+                owner.inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> {
+                var held = mc.player.getMainHandItem();
+                return taskDone() && held.is(Items.IRON_PICKAXE) && held.getDamageValue() == held.getMaxDamage() - 1
+                        && mc.player.getInventory().getItem(15).is(Items.IRON_PICKAXE)
+                        && (inWorld ? nativeScreen() == null : windowKind("CHARACTER") != null);
+            }, () -> {}, 6);
+            add(name + "-break", () -> server(() -> {
+                var owner = player();
+                call(owner.getMainHandItem(), "hurtAndBreak", 1, owner, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+                owner.inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && toolState(mc.player, inWorld), () -> {}, 8);
+            add(name + "-sync", () -> server(() -> toolState(player(), inWorld)), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && toolState(mc.player, inWorld)
+                            && (inWorld ? nativeScreen() == null : windowKind("CHARACTER") != null)), 5);
+        }
+
         private boolean rejected() {
             java.util.function.Function<Object, byte[]> payload = target -> new byte[]{1, 2, 0, 0};
             return !(boolean) call(context, "sendTransferPayload", 0, channel, payload);
@@ -14547,8 +14584,11 @@ public final class InWorldGameplayHarness {
                 () -> check("essentials-player-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
             if (!LEGACY && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) bundles();
             armor();
+            boolean verifyTool = !FABRIC && VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+            if (verifyTool) toolRefill(false);
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+            if (verifyTool) toolRefill(true);
         }
     }
 
