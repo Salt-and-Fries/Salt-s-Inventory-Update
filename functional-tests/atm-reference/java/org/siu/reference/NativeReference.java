@@ -186,7 +186,7 @@ final class NativeReference {
     private static final String CABLE = "powah-energy_cable";
     private static final String BOUNDARY = CABLE + "-synthetic-boundary";
     private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks,
-                        LinkedHashMap<String, String> items, boolean refinedStick, Boolean timingOnly) {}
+                        LinkedHashMap<String, String> items, boolean refinedStick, Boolean timingOnly, Boolean energizedJei) {}
     private record Step(String name, Runnable start, BooleanSupplier ready, int ticks, Runnable finish) {}
     private record Frame(String block, String screen, String menu, int slots, double guiScale, long elapsedMs) {}
 
@@ -5882,6 +5882,7 @@ final class NativeReference {
                     require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
                     () -> true, 3, () -> {}));
         }
+        if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
         if (name.equals("ae2-radio")) radio(id);
         if (id.equals(AeRequesterFixture.BLOCK)) requester();
         if (name.equals("ae2-arcane_assembler")) {
@@ -6744,6 +6745,21 @@ final class NativeReference {
                         "Wrong cell balance after " + label);
             }), () -> true, 3, () -> {}));
         }
+    }
+
+    private void energyTransfer(String machine, String id) {
+        String name = machine + "-jei";
+        steps.add(new Step(name + "-open", () -> NativeJei.show(new ItemStack(Items.EMERALD_BLOCK)),
+                () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+        steps.add(new Step(name, () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)),
+                8, () -> captureMenuDialog(name, id)));
+        steps.add(new Step(name + "-preview", () -> NativeJei.click(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && EnergizedFixture.Crafter.emeraldPattern(screen.getMenu()),
+                12, () -> capture(name + "-preview", id)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(EnergizedFixture.Crafter.emeraldPattern(p.containerMenu)
+                && EnergizedFixture.Crafter.log(p.getInventory().getItem(9)) && p.containerMenu.getCarried().isEmpty(),
+                "JEI changed the player's inventory")), () -> true, 6, () -> {}));
     }
 
     private void energyPattern(String name, String id) {

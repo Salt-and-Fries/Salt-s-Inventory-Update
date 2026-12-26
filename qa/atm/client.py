@@ -121,7 +121,7 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
-        if scenario == "energized" and not reference:
+        if scenario == "energized":
             energized.stage_catalog(version, destination, expected, receipt)
         if scenario == "galore" and not reference:
             battery_runtime, modules, files = powah_fixture(version, destination)

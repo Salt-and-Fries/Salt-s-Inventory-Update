@@ -1335,6 +1335,17 @@ def verify(plan, expected, output):
     if plan["scenario"] == "energized":
         routes = energized.controls(plan["minecraft"]) | energized.carts(plan["minecraft"])
         required.update(dict.fromkeys(routes, SCREEN_PACKAGES["energizedpower"]))
+        if "jei" in expected:
+            for station, menu in plan["blocks"].items():
+                if not station.endswith("auto_crafter"):
+                    continue
+                for suffix in ("-jei", "-jei-preview"):
+                    name = station + suffix
+                    frame = report["frames"][name]
+                    required[name] = ("mezz.jei.gui.recipes.RecipesGui" if suffix == "-jei"
+                                      else SCREEN_PACKAGES["energizedpower"])
+                    if (frame["block"], frame["menu"]) != (menu, menu) or frame["slots"] <= 36:
+                        raise RuntimeError("Unexpected JEI pattern owner for " + name)
         required.update(dict.fromkeys(energized.GUIDE, "me.jddev0.ep.screen.EnergizedPowerBookScreen"))
         for label in energized.GUIDE:
             page = report["frames"][label]
@@ -2289,6 +2300,8 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
     output = directory / "reference"
     output.mkdir()
     plan = capture_plan(scenario, mc, loader, cable_boundary)
+    if scenario == "energized" and "jei" in expected:
+        plan["energizedJei"] = True
     if timing_only:
         plan.update(timingOnly=True, blocks={}, items={})
     client.write(output / "plan.json", plan)

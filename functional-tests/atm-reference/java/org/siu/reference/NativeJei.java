@@ -53,7 +53,23 @@ final class NativeJei {
     static void click(Minecraft mc) {
         if (!open(Client.screen(mc))) throw new IllegalStateException("No JEI recipe visible");
         try {
-            var handle = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
+            Object handle;
+            try {
+                handle = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
+            } catch (NoSuchMethodException modern) {
+                // The 1.21.11 and 26.1.2 EP reference clients use the newer GLFW callback.
+                handle = mc.getWindow().getClass().getMethod("handle").invoke(mc.getWindow());
+                var type = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                var left = type.getConstructor(int.class, int.class).newInstance(0, 0);
+                var press = mc.mouseHandler.getClass().getDeclaredMethod("onButton", long.class, type, int.class);
+                press.setAccessible(true);
+                try {
+                    press.invoke(mc.mouseHandler, handle, left, 1);
+                } finally {
+                    press.invoke(mc.mouseHandler, handle, left, 0);
+                }
+                return;
+            }
             // JEI 19 consumes the NeoForge input callback ahead of Screen.mouseClicked.
             var press = mc.mouseHandler.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
             press.setAccessible(true);
