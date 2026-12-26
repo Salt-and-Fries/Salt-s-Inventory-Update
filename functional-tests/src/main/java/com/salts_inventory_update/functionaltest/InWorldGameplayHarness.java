@@ -4653,7 +4653,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
                 addMachineSourceCheck(label, position, label.equals("mystical-enchanter"));
         }
-        if (label.startsWith("farm-")) addFarmControls(label);
+        if (label.startsWith("farm-")) addFarmControls(label, position);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.equals("cookbook-table")) {
@@ -10736,7 +10736,7 @@ public final class InWorldGameplayHarness {
                         Boolean.TRUE.equals(task.join()) && !fixture.rerolled(currentSession().menu())), 5);
     }
 
-    private static void addFarmControls(String label) {
+    private static void addFarmControls(String label, java.util.function.Supplier<BlockPos> position) {
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() > 0, () -> {}, 6);
@@ -10768,6 +10768,8 @@ public final class InWorldGameplayHarness {
             add(label + "-delivery", () -> server(() -> FarmingFixture.collected(player(), serverMenu(), label, result.get())
                             && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server-delivery", Boolean.TRUE.equals(task.join())), 4);
+            if (label.equals("farm-shipping_bin") && VersionInfo.MINECRAFT_VERSION.equals("26.3"))
+                addShippingCarrierChecks(position);
             return;
         }
         add(label + "-list", () -> {}, () -> FarmingFixture.seeds(currentSession().menu()) >= 0, () -> {}, 7);
@@ -10818,6 +10820,26 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> FarmingFixture.delivered(player(), serverMenu())
                         && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void addShippingCarrierChecks(java.util.function.Supplier<BlockPos> position) {
+        String balloon = "ShippingBalloonEntity", crate = "FallingShippingCrateEntity";
+        add("farm-balloon-rise", () -> {}, () -> {
+            var entity = FarmingFixture.carrier(mc.level, position.get(), balloon);
+            return entity != null && entity.getY() > position.get().getY() + 8;
+        }, () -> {}, 3);
+        add("farm-balloon-burst", () -> server(() -> {
+            var entity = FarmingFixture.carrier(serverLevel(), position.get(), balloon);
+            return entity != null && Boolean.TRUE.equals(call(entity, "hurtServer", serverLevel(),
+                    entity.damageSources().generic(), 1f));
+        }), () -> taskDone() && FarmingFixture.carrier(mc.level, position.get(), crate) != null,
+                () -> check("farm-balloon-popped", Boolean.TRUE.equals(task.join())), 2);
+        add("farm-crate-land", () -> {}, () -> FarmingFixture.carrier(mc.level, position.get(), crate) == null,
+                () -> {}, 4);
+        add("farm-shipment-finished", () -> server(() ->
+                        FarmingFixture.carrier(serverLevel(), position.get(), balloon) == null
+                        && FarmingFixture.carrier(serverLevel(), position.get(), crate) == null),
+                InWorldGameplayHarness::taskDone, () -> check("farm-landing-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static java.util.Map<?, ?> marketHints() {

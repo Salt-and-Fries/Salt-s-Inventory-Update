@@ -18,6 +18,7 @@
     "QuarryFilterMixin",
     "KitchenBoardMixin",
     "MarketOpenMixin",
+    "ShippingMovementMixin",
     "MarketResultMixin",
     "MarketGhostMixin",
     "KitchenNetworkMixin",

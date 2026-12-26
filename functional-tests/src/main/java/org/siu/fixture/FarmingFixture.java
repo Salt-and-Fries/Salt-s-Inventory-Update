@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -53,6 +54,12 @@ public final class FarmingFixture {
 
     public static int output(String name) {
         return name.equals("farm-shipping_bin") ? 6 : 1;
+    }
+
+    public static Entity carrier(Level level, BlockPos bin, String type) {
+        var area = new net.minecraft.world.phys.AABB(bin).inflate(5, 32, 5);
+        return level.getEntities((Entity) null, area,
+                entity -> entity.getClass().getSimpleName().equals(type)).stream().findFirst().orElse(null);
     }
 
     public static boolean finished(AbstractContainerMenu menu, String name) {

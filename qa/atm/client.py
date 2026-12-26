@@ -670,6 +670,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc == "1.21.11" or mc.startswith("26."):
             frames.add("farm-market-unpaid")
             required.update("farm-market-" + suffix for suffix in ("payment-hints", "server-unpaid", "hints-cleared"))
+        if mc == "26.3":
+            required.update(("farm-balloon-rise", "farm-balloon-popped", "farm-crate-land", "farm-landing-server"))
     elif scenario == "cookbook":
         menus = set(kitchen.TABLE | kitchen.BOOKS)
         frames.update(name + "-search" for name in menus)
