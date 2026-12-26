@@ -1,9 +1,17 @@
 """Lootr storage must still be visibly open after the native opener recount."""
 
-from . import pack
+import json
+from pathlib import Path
+
+from . import fabric, pack
 
 
-PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = tuple(PINS)
+PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
+RELEASES = {"1.20.1": "0.7.36.95", "1.21.1": "1.21.1-1.11.38.128",
+            "1.21.11": "1.21.11-1.20.34.104", "26.1.2": "1.23.38.123",
+            "26.2": "1.24.41.124", "26.3": "1.25.42.124"}
 KINDS = ("chest", "barrel")
 FRAMES = {"loot-" + kind + suffix for kind in KINDS for suffix in ("", "-reopened")}
 CHECKS = {"loot-" + kind + "-" + suffix for kind in KINDS for suffix in (
@@ -12,13 +20,14 @@ CHECKS = {"loot-" + kind + "-" + suffix for kind in KINDS for suffix in (
 
 
 def blocks(version):
-    prefix = "lootr:lootr_" if version == "1.21.1" else "lootr:"
+    prefix = "lootr:lootr_" if version.startswith("1.") else "lootr:"
     return {"loot-" + kind: prefix + kind for kind in KINDS}
 
 
 def stage(version, game):
-    lock = pack.read_lock(PROFILES[version])
+    if version not in PACKS:
+        return fabric.stage_single_port(version, game, PINS[version], "lootr", RELEASES[version])
+    lock = pack.read_lock(PACKS[version])
     pin = next(entry for entry in lock["files"] if entry["project"] == 361276)
     pack.download(pin, game)
-    release = "1.21.1-1.11.38.128" if version == "1.21.1" else "1.23.38.123"
-    return lock["neoforge"], {"lootr": release}, {"source": PROFILES[version], "files": [pin]}
+    return lock["neoforge"], {"lootr": RELEASES[version]}, {"source": PACKS[version], "files": [pin]}

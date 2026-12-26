@@ -110,7 +110,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
-                             "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
+                             "EltpO5cN": "lootr", "272515": "betteradvancements", "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
@@ -314,6 +314,14 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "trashcans", "wirelesschargers"})
                     self.assertEqual(reference.blocks("disposal", mc, loader="fabric"), client.disposal.BLOCKS)
+                elif profile.startswith("lootr-"):
+                    mods = {"fabric-api", "fabricloader", "lootr"}
+                    if mc in ("1.21.1", "1.21.11"):
+                        mods.add("cloth-config")
+                    self.assertEqual(set(expected), mods)
+                    prefix = "lootr:lootr_" if mc.startswith("1.") else "lootr:"
+                    self.assertEqual(reference.blocks("lootr", mc, loader="fabric"),
+                                     {"loot-chest": prefix + "chest", "loot-barrel": prefix + "barrel"})
                 elif profile.startswith("advancements-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "betteradvancements"})
                     self.assertEqual(json.loads((root / "game/config/betteradvancements.json").read_bytes()),

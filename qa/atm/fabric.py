@@ -401,6 +401,15 @@ def selection(mc, scenario):
     elif scenario == "collectors":
         from . import collectors
         files = collectors.libraries(mc, "fabric") + [collectors.PINS[mc]["fabric"]]
+    elif scenario == "lootr":
+        from . import lootr
+        files = [lootr.PINS[mc]["fabric"]]
+        if mc in ("1.21.1", "1.21.11"):
+            cloth = REFINED_ADDONS[mc][0] if mc == "1.21.1" else (
+                "9s6osm5g", "H5PKdRcX", "cloth-config-21.11.169-fabric.jar",
+                "c3be6c1c8a94c69a888b5694e88dfece1e4512944bc32b7ca03f9ff0dbff056c"
+                "52794598348b661064e68443e973647db76536431c11322a9d66875105ae4d0d")
+            files.append(dict(zip(("project_id", "version_id", "filename", "sha512"), cloth)))
     elif scenario == "advancements":
         from . import advancements
         files = [advancements.PINS[mc]["fabric"]]
@@ -444,6 +453,21 @@ def metadata(path):
         release, dash, qualifier = version.partition("-")
         version = ".".join(str(int(part)) for part in release.split(".")) + dash + qualifier
     return mod, version
+
+
+def stage_single_port(mc, game, pins, mod, release):
+    """Stage the Forge or NeoForge file from the same release table as the Fabric ports."""
+    loader = "forge" if mc == "1.20.1" else "neoforge"
+    pin = pins[loader]
+    runtime = "47.4.0"
+    if loader == "neoforge":
+        target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
+                   if t["minecraft"] == mc and t["loader"] == loader]
+        runtime = target["qa_runtime"][loader]
+    return runtime, {mod: release}, {
+        "source": "curseforge" if pin.get("curseforge") else "modrinth",
+        "artifacts": [artifact(pin, game)],
+    }
 
 
 def artifact(pin, game):

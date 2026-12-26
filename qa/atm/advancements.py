@@ -30,15 +30,10 @@ def stage(version, game):
     if version not in PACKS:
         loader = "forge" if version == "1.20.1" else "neoforge"
         pin = PINS[version][loader]
-        runtime = "47.4.0"
-        if loader == "neoforge":
-            target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
-                       if t["minecraft"] == version and t["loader"] == loader]
-            runtime = target["qa_runtime"][loader]
         release = pin["filename"].removesuffix(".jar").rsplit("-", 1)[1]
-        return runtime, {"betteradvancements": release}, {
-            "source": "curseforge", "artifacts": [fabric.artifact(pin, game)], "addInventoryButton": True,
-        }
+        runtime, expected, receipt = fabric.stage_single_port(
+            version, game, PINS[version], "betteradvancements", release)
+        return runtime, expected, {**receipt, "addInventoryButton": True}
     source, release = PACKS[version]
     lock = pack.read_lock(source)
     filename = f"BetterAdvancements-NeoForge-{version}-{release}.jar"

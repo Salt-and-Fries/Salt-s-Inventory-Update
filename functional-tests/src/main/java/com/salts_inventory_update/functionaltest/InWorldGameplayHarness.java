@@ -20800,7 +20800,7 @@ public final class InWorldGameplayHarness {
 
         LootrProbe(String kind) {
             name = "loot-" + kind;
-            block = (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "lootr:lootr_" : "lootr:") + kind;
+            block = (VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "lootr:lootr_" : "lootr:") + kind;
         }
 
         private void openers(String stage, boolean open) {

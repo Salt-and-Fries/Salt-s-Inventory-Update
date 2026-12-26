@@ -25,30 +25,49 @@ public final class LootrFixture {
             throw new IllegalStateException("Missing Lootr block entity");
         try {
             var table = BuiltInLootTables.SIMPLE_DUNGEON;
-            owner.getClass().getMethod("setLootTable", table.getClass()).invoke(owner, table);
-            owner.getClass().getMethod("setLootTableSeed", long.class).invoke(owner, 456123L);
+            if (legacy(owner)) {
+                owner.getClass().getMethod("setLootTable", table.getClass(), long.class).invoke(owner, table, 456123L);
+            } else {
+                owner.getClass().getMethod("setLootTable", table.getClass()).invoke(owner, table);
+                owner.getClass().getMethod("setLootTableSeed", long.class).invoke(owner, 456123L);
+            }
             owner.setChanged();
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
-    private static Object read(Level level, BlockPos pos, String name) {
+    private static boolean legacy(Object owner) {
+        return owner.getClass().getPackageName().endsWith(".lootr.block.entities");
+    }
+
+    private static Object read(Level level, BlockPos pos, String name, String field) {
         var owner = level.getBlockEntity(pos);
         if (owner == null) throw new IllegalStateException("Lost Lootr container at " + pos);
-        try { return owner.getClass().getMethod(name).invoke(owner); }
-        catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        try {
+            if (!legacy(owner)) return owner.getClass().getMethod(name).invoke(owner);
+            var value = owner.getClass().getDeclaredField(field);
+            value.setAccessible(true);
+            return value.get(owner);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
     public static int openers(Level level, BlockPos pos) {
-        return (int) read(level, pos, "getPhysicalOpenerCount");
+        var result = read(level, pos, "getPhysicalOpenerCount", "openersCounter");
+        return result instanceof net.minecraft.world.level.block.entity.ContainerOpenersCounter counter
+                ? counter.getOpenerCount() : (int) result;
     }
 
     public static boolean marked(Level level, BlockPos pos) {
-        return (boolean) read(level, pos, "isClientOpened");
+        return (boolean) read(level, pos, "isClientOpened", "opened");
     }
 
     public static boolean real(AbstractContainerMenu menu) {
-        return menu instanceof ChestMenu chest && chest.getContainer().getContainerSize() == 27
-            && chest.getContainer().getClass().getName().equals("noobanidus.mods.lootr.common.data.LootrInventory");
+        if (!(menu instanceof ChestMenu chest) || chest.getContainer().getContainerSize() != 27) return false;
+        return switch (chest.getContainer().getClass().getName()) {
+            case "noobanidus.mods.lootr.common.data.LootrInventory",
+                 "noobanidus.mods.lootr.data.SpecialChestInventory",
+                 "net.zestyblaze.lootr.data.SpecialChestInventory" -> true;
+            default -> false;
+        };
     }
 
     public void remember(AbstractContainerMenu menu) {

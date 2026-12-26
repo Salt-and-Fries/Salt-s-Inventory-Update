@@ -1,0 +1,82 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "nj1zDLc6",
+      "filename": "lootr-fabric-1.20-0.7.35.86.jar",
+      "sha512": "73b303bf9566b85fe5cf484783c29a1afa9df35e791f20570bde39f6ec1993a32f4a88bceb298245d2f989510d0c19f8053371a69468769dccad5427c217c1e8"
+    },
+    "forge": {
+      "project_id": "361276",
+      "version_id": "10492581",
+      "filename": "lootr-forge-1.20-0.7.36.95.jar",
+      "sha512": "8635252af2cf6456620d261436af2af1f8f5ba83876c4bab22a044eb7b56894e7bbc599d64cb471ec377ce6334d09f9bc0f42d2e3638d77626a845ed55f93edf",
+      "size": 466912,
+      "curseforge": true
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "YEKG3CzF",
+      "filename": "lootr-fabric-1.21.1-1.11.38.128.jar",
+      "sha512": "84dbbf33e2a188dae89e5beb7142bb61af967e9698b354313fd218e27bbb787b01cae4ed81201603768184640b76fcb919f4e411529915cac822d1158372b923"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "efKMR8nl",
+      "filename": "lootr-fabric-1.21.11-1.20.34.104.jar",
+      "sha512": "d0ef0981586691cd916471087f35614449a5b4638ec15ce129a4b293f0603d3731bc5db14ae7b28be2ef5f98fb1f1d7ef45e0bcfbc852e33dd9ddfcd3c841cbe"
+    },
+    "neoforge": {
+      "project_id": "361276",
+      "version_id": "8018353",
+      "filename": "lootr-neoforge-1.21.11-1.20.34.104.jar",
+      "sha512": "3c69c048191e9ae5a676fb39db3cc956bda2499eac5739dde4ded62964279ed0144bd32fc83e89336d4b26f630723c4fb16631d45d2be13befda5316ec7f3814",
+      "size": 988168,
+      "curseforge": true
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "RjolbdhC",
+      "filename": "lootr-fabric-26.1.2-1.23.38.123.jar",
+      "sha512": "e2119696bbf0578cee6616bf74019e083439f10b1bef7fedb3fcc9131cff9eb32df8e28ec303dd2a45a5dd8685f1482ebb06732f3eaf03fd223381a025fe4cc7"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "HegkPUoM",
+      "filename": "lootr-fabric-26.2-1.24.41.124.jar",
+      "sha512": "fa6b025000f2d876faa97dc548a2132ae3e1b1a7362d4e45c9d0cc4fa3e6668df75b1c7c32695d442cb9cb7859036331bffe92fe4d60161dbf816f4340a8754b"
+    },
+    "neoforge": {
+      "project_id": "361276",
+      "version_id": "8995595",
+      "filename": "lootr-neoforge-26.2-1.24.41.124.jar",
+      "sha512": "08f181293478e2a21bb483244d3250f84492cf7506aa065c2869af30b0be32f921b30d38aa06a06c779288ed8630449d1bf07805fbdeec71b66d28e5677e0a6f",
+      "size": 1526225,
+      "curseforge": true
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "EltpO5cN",
+      "version_id": "gVwn7m2v",
+      "filename": "lootr-fabric-26.3-1.25.42.124.jar",
+      "sha512": "290786fd4af4011c4f09c425d262bacc80f6ef47e23fbf6424193c719b6045a70cae70308c95d30c5ab78bf1f5a3d089cc3b01db8cc4dacc1a74c0f2d70c245d"
+    },
+    "neoforge": {
+      "project_id": "361276",
+      "version_id": "8987243",
+      "filename": "lootr-neoforge-26.3-1.25.42.124.jar",
+      "sha512": "e4046fb42bc66584c7b3c1c96063afc95bf8fc2bd45a00b53420ac43f0ed593c8bbd7682d8d1c9225f9529dea399423a9935b36692606d52d39f6a29e7b4508d",
+      "size": 1526591,
+      "curseforge": true
+    }
+  }
+}
