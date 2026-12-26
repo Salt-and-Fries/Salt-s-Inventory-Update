@@ -6021,6 +6021,9 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
+        if (name.equals("cc-printer")) steps.add(new Step("cc-printer-begin",
+                () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
+                () -> ComputerMedia.printing(mc.player.containerMenu), 8, () -> capture("cc-printer-printing", id)));
         close(name, true);
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",

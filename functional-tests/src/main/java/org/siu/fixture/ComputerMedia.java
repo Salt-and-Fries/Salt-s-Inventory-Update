@@ -37,6 +37,26 @@ public enum ComputerMedia {
         this.screen = "dan200.computercraft.client.gui." + screen;
     }
 
+    public static void beginPage(ServerLevel level, BlockPos origin) {
+        try {
+            var printer = level.getBlockEntity(origin);
+            var begin = printer.getClass().getDeclaredMethod("startNewPage");
+            begin.setAccessible(true);
+            if (!(boolean)begin.invoke(printer)) throw new IllegalStateException("Printer rejected ink and paper");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing CC printer operation", e);
+        }
+    }
+
+    public static boolean printing(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        try {
+            return (boolean)menu.getClass().getMethod("isPrinting").invoke(menu)
+                    && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing CC printer indicator", e);
+        }
+    }
+
     public static String codeSource() {
         try {
             return Class.forName("dan200.computercraft.client.gui.ComputerScreen")

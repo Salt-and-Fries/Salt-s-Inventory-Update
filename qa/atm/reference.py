@@ -437,7 +437,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if cable_boundary:
             selected["powah-energy_cable-synthetic-boundary"] = selected.pop("powah-energy_cable")
         return selected
-    return {**PACK_BLOCKS, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
+    machines = PACK_BLOCKS | cc.PACK_BLOCKS if scenario == "atm10" else PACK_BLOCKS
+    return {**machines, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
 def framebuffer(output, label):
@@ -1268,6 +1269,8 @@ def verify(plan, expected, output):
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     if plan["scenario"] in ("biblio", "biblionext"):
         item_screens.update({source: required[label] for label, source in client.biblio.ITEMS.items()})
+    if "cc-printer" in plan["blocks"]:
+        required["cc-printer-printing"] = SCREEN_PACKAGES["computercraft"] + "PrinterScreen"
     if plan["scenario"] in ("cc", "ccnext"):
         for name, source in cc.ITEMS.items():
             menu, slots, viewer = {

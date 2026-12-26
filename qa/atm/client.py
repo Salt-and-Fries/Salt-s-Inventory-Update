@@ -1361,6 +1361,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
+            menus.update({"cc-printer", "cc-disk"})
+            frames.update(cc.PACK_BLOCKS.keys() | cc.TURTLE_FRAMES | cc.PRINTER_FRAMES)
+            required.update(cc.PACK_CHECKS)
             for tool in ("pack-chipped", "pack-create"):
                 frames.add(tool)
                 frames.update(tool + "-" + action for action in ("loaded", "search", "selected", "all", "clear"))

@@ -21,6 +21,7 @@ BLOCKS = {
     "cc-command": "computercraft:computer_command",
     "cc-basic-turtle": "computercraft:turtle_normal",
 }
+PACK_BLOCKS = {name: BLOCKS[name] for name in ("cc-printer", "cc-disk", "cc-turtle")}
 ITEMS = {
     "cc-pocket": "computercraft:pocket_computer_normal",
     "cc-pocket-advanced": "computercraft:pocket_computer_advanced",
@@ -33,12 +34,18 @@ ITEMS = {
 }
 POCKETS = {label for label, item in ITEMS.items() if "pocket" in item}
 MULTIPAGE = ITEMS.keys() - POCKETS - {"cc-page"}
-FRAMES = {*BLOCKS, *ITEMS, "cc-pointer", "cc-upload", "cc-lectern-pointer", *(label + "-typed" for label in POCKETS),
+TURTLE_FRAMES = {"cc-turtle-pointer", "cc-turtle-selected", "cc-turtle-equipped"}
+PRINTER_FRAMES = {"cc-printer-printing", "cc-printer-complete"}
+FRAMES = {*BLOCKS, *ITEMS, *PRINTER_FRAMES, *TURTLE_FRAMES, "cc-basic-turtle-equipped", "cc-pointer", "cc-upload", "cc-lectern-pointer",
+          *(label + "-typed" for label in POCKETS),
           *(label + "-second" for label in MULTIPAGE)}
-CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-reject-output", "cc-disk-media",
-          "cc-printer-restored", "cc-disk-restored", "cc-pointer-server", "cc-upload-server", "cc-lectern-same-cell",
-          "cc-turtle-storage", "cc-basic-turtle-storage"}
-CHECKS.update(name + suffix for name in BLOCKS if name not in ("cc-printer", "cc-disk")
+PACK_CHECKS = {"cc-printer-paper", "cc-printer-ink", "cc-printer-produced", "cc-printer-collected",
+               "cc-printer-reject-output", "cc-disk-media", "cc-printer-restored", "cc-disk-restored",
+               "cc-turtle-echo", "cc-turtle-return", "cc-turtle-storage", "cc-turtle-pointer-server",
+               "cc-turtle-quick-transfer", "cc-turtle-upgrades"}
+CHECKS = {*PACK_CHECKS, "cc-pointer-server", "cc-upload-server", "cc-lectern-same-cell",
+          "cc-basic-turtle-storage", "cc-basic-turtle-quick-transfer", "cc-basic-turtle-upgrades"}
+CHECKS.update(name + suffix for name in BLOCKS.keys() - PACK_BLOCKS.keys()
               for suffix in ("-echo", "-return"))
 CHECKS.update(label + suffix for label in ITEMS for suffix in ("-owner", "-return"))
 CHECKS.update(label + "-echo" for label in POCKETS)
