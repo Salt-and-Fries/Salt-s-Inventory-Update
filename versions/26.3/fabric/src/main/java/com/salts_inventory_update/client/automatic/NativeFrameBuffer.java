@@ -10,6 +10,7 @@ import java.util.List;
 final class NativeFrameBuffer implements AutoCloseable {
     private GuiRenderState captured;
     private DesktopWindowBounds bounds;
+    private ScreenRectangle viewport;
     private int captureOffsetX,captureOffsetY;
     void capture(DesktopRenderContext<?,?> context,AutomaticNativeWindow.State state,AutomaticNativeScope.Frame frame,DesktopWindowBounds source,int mouseX,int mouseY) {
         bounds=source;captured=new GuiRenderState();
@@ -21,6 +22,8 @@ final class NativeFrameBuffer implements AutoCloseable {
         var nativeFrame=new AutomaticNativeScope.Frame(frame.screen(),frame.owner(),frame.rendering(),
             frame.input(),frame.layout(),0,0);
         var mc=context.minecraft();var previousScreen=mc.gui.screen();
+        var window = mc.getWindow();
+        viewport = viewport(window.getWidth(), window.getHeight(), window.getGuiScale());
         state.capturing=true;((com.salts_inventory_update.mixin.client.NativeGuiScreenAccessor)mc.gui).salts_inventory_update$nativeScreen(state.screen);
         try { AutomaticNativeScope.call(nativeFrame,()->{state.screen.extractBackground(graphics,mouseX,mouseY,context.minecraft().getDeltaTracker().getGameTimeDeltaPartialTick(false));state.screen.extractRenderState(graphics,mouseX,mouseY,context.minecraft().getDeltaTracker().getGameTimeDeltaPartialTick(false));return null;}); }
         finally {((com.salts_inventory_update.mixin.client.NativeGuiScreenAccessor)mc.gui).salts_inventory_update$nativeScreen(previousScreen);state.capturing=false;}
@@ -30,7 +33,7 @@ final class NativeFrameBuffer implements AutoCloseable {
         var transform=new Matrix3x2f(graphics.pose()).translate(x-source.x()+bounds.x()+captureOffsetX,y-source.y()+bounds.y()+captureOffsetY);
         var clip=new ScreenRectangle(x,y,source.width(),source.height()).transformMaxBounds(graphics.pose());
         if(parent!=null)clip=intersect(clip,new ScreenRectangle(parent.x(),parent.y(),parent.width(),parent.height()).transformMaxBounds(graphics.pose()));
-        final var outputClip=clip;
+        final var outputClip=intersect(clip,viewport);
         if(!visible(outputClip))return;
         var output=((AutomaticGraphicsCaptureAccessor)graphics).salts_inventory_update$renderState();
         ((AutomaticRenderStateAccessor)captured).salts_inventory_update$traverse(raw->{
@@ -52,6 +55,12 @@ final class NativeFrameBuffer implements AutoCloseable {
         },GuiRenderState.TraverseRange.ALL);
     }
     private static <T> void each(List<T> values,java.util.function.Consumer<T> action){if(values!=null)values.forEach(action);}
+    // Exterior rails can cross the screen edge while the native layout changes.
+    // RenderPearl requires every scaled scissor to fit the physical render area,
+    // including the last GUI unit when the framebuffer size is not a multiple of scale.
+    static ScreenRectangle viewport(int pixelWidth, int pixelHeight, double scale) {
+        return new ScreenRectangle(0, 0, (int) (pixelWidth / scale), (int) (pixelHeight / scale));
+    }
     // Renderpearl rejects zero-area scissors. A fragment outside this native
     // region has nothing to submit, including deferred text and model states.
     private static boolean visible(ScreenRectangle r){return r==null||r.width()>0&&r.height()>0;}
