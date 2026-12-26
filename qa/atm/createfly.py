@@ -13,6 +13,7 @@ BLOCKS = {
     "fly-categories": ("stock_ticker", "stock_keeper_category", "logistics.stockTicker.StockKeeperCategoryScreen"),
     "fly-stock": ("blaze_burner", "stock_keeper_request", "logistics.stockTicker.StockKeeperRequestScreen"),
     "fly-request": ("redstone_requester", "redstone_requester", "logistics.redstoneRequester.RedstoneRequesterScreen"),
+    "fly-gauge": ("factory_gauge", "factory_panel_set_item", "logistics.factoryBoard.FactoryPanelSetItemScreen"),
     "fly-blueprint": ("crafting_blueprint", "crafting_blueprint", "equipment.blueprint.BlueprintScreen"),
 }
 ITEMS = {

@@ -3681,9 +3681,9 @@ public final class InWorldGameplayHarness {
             closeWindows();
             server(() -> {
                 var p=player(); BlockPos pos=position.get();
-                if (label.equals("fly-blueprint")) {
-                    org.siu.fixture.FlyMenu.blueprint(serverLevel(p), pos, p,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", blockId));
+                if (org.siu.fixture.FlyMenu.mounted(label)) {
+                    org.siu.fixture.FlyMenu.prepare(serverLevel(p), pos, p,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", blockId), label);
                     return null;
                 }
                 Object block=registryValue("BLOCK",blockId);
@@ -4149,11 +4149,11 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        if (label.equals("fly-blueprint")) {
+        if (org.siu.fixture.FlyMenu.mounted(label)) {
             add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem() == registryValue("ITEM", blockId)
-                    && mc.level.getBlockState(position.get()).is(net.minecraft.world.level.block.Blocks.STONE), () -> {}, 6);
-            add(label + "-hang", () -> org.siu.fixture.FlyMenu.hang(mc, position.get()),
-                    () -> org.siu.fixture.FlyMenu.hanging(mc.level, position.get()) != null
+                    && org.siu.fixture.FlyMenu.aimed(mc, position.get(), label), () -> {}, 6);
+            add(label + "-place", () -> org.siu.fixture.FlyMenu.place(mc, position.get(), label),
+                    () -> org.siu.fixture.FlyMenu.placed(mc.level, position.get(), label)
                             && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
         if (label.equals("fly-stock")) add(label + "-keeper", () -> {},
@@ -4247,8 +4247,8 @@ public final class InWorldGameplayHarness {
                 () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
         add("open-"+label, () -> {
             if (isStagedClient()) {
-                if (label.equals("fly-blueprint")) {
-                    org.siu.fixture.FlyMenu.edit(mc, position.get(), VersionInfo.MINECRAFT_VERSION);
+                if (org.siu.fixture.FlyMenu.mounted(label)) {
+                    org.siu.fixture.FlyMenu.edit(mc, position.get(), label, VersionInfo.MINECRAFT_VERSION);
                     return;
                 }
                 if (reactor) {

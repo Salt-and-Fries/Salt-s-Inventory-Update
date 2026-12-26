@@ -4940,15 +4940,15 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
-        if (name.equals("fly-blueprint")) {
+        if (org.siu.fixture.FlyMenu.mounted(name)) {
             steps.add(new Step(name + "-equip", () -> server(p ->
-                    org.siu.fixture.FlyMenu.blueprint(Client.level(p), origin, p, Client.item(id))),
+                    org.siu.fixture.FlyMenu.prepare(Client.level(p), origin, p, Client.item(id), name)),
                     () -> mc.player.getMainHandItem().is(Client.item(id))
-                            && mc.level.getBlockState(origin).is(Blocks.STONE), 6, () -> {}));
-            steps.add(new Step(name + "-hang", () -> org.siu.fixture.FlyMenu.hang(mc, origin),
-                    () -> org.siu.fixture.FlyMenu.hanging(mc.level, origin) != null
+                            && org.siu.fixture.FlyMenu.aimed(mc, origin, name), 6, () -> {}));
+            steps.add(new Step(name + "-place", () -> org.siu.fixture.FlyMenu.place(mc, origin, name),
+                    () -> org.siu.fixture.FlyMenu.placed(mc.level, origin, name)
                             && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
-            steps.add(new Step(name + "-edit", () -> org.siu.fixture.FlyMenu.edit(mc, origin, plan.minecraft),
+            steps.add(new Step(name + "-edit", () -> org.siu.fixture.FlyMenu.edit(mc, origin, name, plan.minecraft),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 12, () -> capture(name, id)));
             close(name, true);
             return;

@@ -11,6 +11,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,26 +28,72 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class FlyMenu {
     private FlyMenu() {}
 
+    public static boolean mounted(String label) {
+        return label.equals("fly-blueprint") || label.equals("fly-gauge");
+    }
+
+    private static Vec3 gaugeCenter(BlockPos pos) {
+        return Vec3.atLowerCornerOf(pos).add(0.25, 0.125, 0.25);
+    }
+
     /** Hang the blueprint with its item before clicking the entity's central section. */
-    public static void blueprint(ServerLevel level, BlockPos pos, ServerPlayer player, Item item) {
+    public static void prepare(ServerLevel level, BlockPos pos, ServerPlayer player, Item item, String label) {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        ItemStack stack = new ItemStack(item);
+        if (label.equals("fly-gauge")) {
+            // Gauge placement requires the network component normally copied from a packager link.
+            try {
+                item.getClass().getMethod("assignFrequency", ItemStack.class, Player.class, java.util.UUID.class)
+                        .invoke(null, stack, player, java.util.UUID.randomUUID());
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot tune factory gauge", failure);
+            }
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        } else {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.inventoryMenu.broadcastFullState();
-        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
     }
 
-    public static void hang(Minecraft mc, BlockPos pos) {
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    public static boolean aimed(Minecraft mc, BlockPos pos, String label) {
+        if (label.equals("fly-gauge")) {
+            HostedInput.aim(mc, gaugeCenter(pos));
+            return mc.level.isEmptyBlock(pos) && mc.level.getBlockState(pos.below()).is(Blocks.STONE);
+        }
+        return mc.level.getBlockState(pos).is(Blocks.STONE);
     }
 
-    public static Entity hanging(Level level, BlockPos pos) {
+    public static void place(Minecraft mc, BlockPos pos, String label) {
+        var hit = label.equals("fly-gauge")
+                ? new BlockHitResult(gaugeCenter(pos).add(0, -0.125, 0), Direction.UP, pos.below(), false)
+                : HostedInput.hit(mc, pos);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    public static boolean placed(Level level, BlockPos pos, String label) {
+        if (label.equals("fly-gauge")) {
+            var gauge = level.getBlockEntity(pos);
+            return gauge != null && gauge.getClass().getName().equals(
+                    "com.zurrtum.create.content.logistics.factoryBoard.FactoryPanelBlockEntity");
+        }
+        return hanging(level, pos) != null;
+    }
+
+    private static Entity hanging(Level level, BlockPos pos) {
         return level.getEntitiesOfClass(Entity.class, new AABB(pos).inflate(1.0),
                 e -> e.getClass().getName().equals("com.zurrtum.create.content.equipment.blueprint.BlueprintEntity"))
                 .stream().findFirst().orElse(null);
     }
 
-    public static void edit(Minecraft mc, BlockPos pos, String version) {
+    public static void edit(Minecraft mc, BlockPos pos, String label, String version) {
+        if (label.equals("fly-gauge")) {
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(gaugeCenter(pos), Direction.UP, pos, false));
+            return;
+        }
         Entity entity = java.util.Objects.requireNonNull(hanging(mc.level, pos));
         var hit = new EntityHitResult(entity, entity.getBoundingBox().getCenter());
         try {
