@@ -35,3 +35,15 @@ The [original-client notes](../../functional-tests/atm-reference/README.md) desc
 ## Layout comparison
 
 The paired reviews on Fabric 1.20.1 ([51944932463](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944932463)), NeoForge 1.21.1 ([51945234432](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945234432)) and NeoForge 26.1.2 ([51945074398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945074398)) show the filled configuration page with two rows of nine samples. The two rows below those samples are still storage. The original amount controls are spanners on Fabric and gears on the pack versions. Moving between pages reverses the left arrow. Only the last slot of the second page contains lapis, while the corresponding first-page slot still contains clay. The player samples are separate from the machine. The management buttons sit below the title and clear of the tab and page labels. Tooltips vary with the pointer position because the player grid has moved.
+
+## MEGA Cells
+
+Use the dock attached to a live cable. In the original and hosted menus the populated 1M cell sits in the central well, below the title and clear of the wrench or network tab. Removing it reveals the original empty-slot sprite. The same cell returns to the first player inventory slot. The server checks the mounted storage and its 17 iron ingots. The MEGA Interface accepts two rows of samples, and the Pattern Provider accepts the encoded pattern in the last well of the second row. The return slots and the Stored Items caption stay visible.
+
+| Target at `99d6dd7dd` | Original | Desktop | Comparison | Desktop checks / frames |
+| --- | --- | --- | --- | ---: |
+| Fabric 1.20.1 | [51945615497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945615497) | [51945612071](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945612071) | [51946876201](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946876201) | 524 / 66 |
+| Forge 1.20.1 | See the original failure above | [51945618907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945618907) | Partial reference only | 897 / 138 |
+| NeoForge 1.21.1 | [51945608774](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945608774) | [51945605663](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945605663) | [51947035999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947035999) | 1,056 / 163 |
+
+The [AppliedE](https://www.curseforge.com/minecraft/mc-mods/appliede) dependency enables a second interface on Forge and NeoForge. It is absent from the Fabric release and both packs. The isolated [EMC profile](../../qa/atm/aeemc.py) adds it with ProjectE only on the two published targets.

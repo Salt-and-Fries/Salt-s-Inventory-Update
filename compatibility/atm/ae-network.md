@@ -32,4 +32,11 @@ Crouch-use on the live access point before opening the hand tool. The client mus
 | NeoForge 1.21.1 | [51944786218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944786218) | [51944782708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944782708) | [51945622223](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945622223) | 97 / 19 |
 | NeoForge 26.1.2 | [51944793084](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944793084) | [51944789607](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51944789607) | [51945625613](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945625613) | 96 / 19 |
 
-These runs check the profiler's opening and closure only. A separate sample and cancellation check is required for the two pack versions.
+## Profiling on the two pack versions
+
+At `c6220b314`, click **Start** and verify a job exists on the integrated server. Abort it and verify that no job or completed sample remains. Replace the duration using keyboard input, start a fresh two-second measurement and wait for a valid response from the publisher. The queue must be empty again. The comparison shows the same four time bands, duration field, Start and Abort buttons. The analyser retains the three normal nodes behind its color selector. The test checks the response and lifecycle, without making assumptions about how long a node should take on different runners.
+
+| NeoForge | Original | Desktop | Comparison | Desktop checks / frames |
+| --- | --- | --- | --- | ---: |
+| 1.21.1 | [51946536983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946536983) | [51946533429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946533429) | [51947300721](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947300721) | 108 / 20 |
+| 26.1.2 | [51946544112](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946544112) | [51946540529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946540529) | [51947304223](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947304223) | 107 / 20 |

@@ -99,6 +99,17 @@ The same cooking, resize, menu ownership and briefcase sequence passed at `d48a6
 
 On 26.3 the old fixture used numeric key codes from earlier releases and stalled at confirmation in [51872617289](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872617289). It now uses Minecraft's symbolic Space and Return codes. At `bda33abab`, the original [51873573351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873573351) produced 23 frames and desktop [51873569862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873569862) passed 110 checks with 27 frames. Compare `lock-keypad_blast_furnace-lit`. The desktop fits the complete long title, leaves space for the window controls and keeps the recipe button, flame, progress arrow and result slot visible together.
 
-## Further checks
+## Scanner passage, disguise pages and guest access
 
-Exercise the three keypad cooking devices and keycard reader with a second player, both before and after granting legitimate access. Pass a player through the paired scanners and verify confiscation during play. Check switched property pages and a resize with the disguise editor open. The integrated-server runs do not demonstrate those cases or full-pack acceptance.
+At `173b105e5`, the original and desktop profiles put the connected player inside the live field between paired scanners. Owner exemption and field collision were disabled for this test. The scanner confiscated all three diamonds and left two gold ingots with the player. Reopening shows the diamond filter sample separately from the actual diamonds in the storage grid. The desktop retains all three storage columns and both mode controls.
+
+The six faces of a brown mushroom block exercise both pages of the disguise editor. The first page contains five controls. On the second page the west face changed from true to false. Returning to the first page, resizing the desktop from GUI scale 2 to 3 and back, and reopening the module preserved the edited block state. The arrows, page counter, sample and preview remain distinct from the movable player inventory.
+
+| NeoForge | Original scanner and editor | Desktop scanner and editor | Keypad guest checks |
+| --- | --- | --- | --- |
+| 1.21.1 | [51947283148](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947283148) | [51947279816](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947279816) | [51947609173](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947609173) |
+| 26.1.2 | [51947290129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947290129) | [51947286656](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947286656) | [51947612571](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947612571) |
+
+Each scanner and editor desktop passed 305 checks with 41 captures. The `7426236e9` keypad runs each passed 152 checks with 36 captures. After cooking, a second server identity took ownership of each device. The real player received the native challenge and could enter the passcode to reopen. With an allowlist module the same user could open directly. Both routes retained the cooked result in the original output slot and the green recipe button. Adding a denylist entry invalidated the open menu, closed the session and prevented a fresh use from opening either a desktop or a server menu.
+
+These tests use one connected player and a second identity supplied by NeoForge's fake player factory. Simultaneous remote clients and full-pack behavior require separate evidence.

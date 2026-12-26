@@ -30,7 +30,43 @@ The text field, preview surface and two wells remain together with the original 
 
 Desktop probes additionally rename the source with no template in the second well. In the original 1.21.1 screen, an absent template UUID repeatedly reset the name field in [51284399253](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284399253). In the original 26.1.2 screen, the handler in [51284385408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284385408) updated a detached stack without committing it. The 1.21.1 correction stabilizes the empty identity while preserving real template changes. The authenticated 26.1.2 rename writes the copy back to the source slot and broadcasts the update. Neither changes the publisher's original screen outside SIU.
 
-Remaining interaction checks include clipboard import and export, extended drag and wheel gestures, long material lists, and concurrent editing on separate clients.
+### Clipboard and server data
+
+At `edf91c397` the manager tests followed the two-block design through the publisher's clipboard on an isolated hosted display. **Save** creates a named template. **Copy** exports JSON accepted by the publisher's own parser. Move the template to the player's inventory, insert a second blank, then use **Paste**. Return the original gadget to the player as well and use **Load** on a second, empty gadget. Both clients must receive the stone at the origin and oak planks directly above it. The final server check reads the publisher's world data for four distinct item identities, checks the exact two blocks for each and requires an empty cursor.
+
+| Target | Original | Desktop | Passed desktop checks / frames |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51940638738](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940638738) | [51940635294](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940635294) | 89 / 20 |
+| NeoForge 1.21.1 | [51940624529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940624529) | [51940620846](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940620846) | 89 / 20 |
+| NeoForge 26.1.2 | [51940631809](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940631809) | [51940628365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940628365) | 89 / 20 |
+
+The 26.1.2 `gadget-template-vacant` captures exposed a stale model. Both clients continued to show the two blocks after removing the template. The publisher retained its last model and submitted it while the slot was empty. The desktop now submits that picture only when its revision matches the template in the current slot. The original dark preview surface remains.
+
+The publisher also compares the two slots against static item identifiers to decide when to replace the editable name. Rendering another manager changed those identifiers even when neither player action touched the first one. Each hosted editor now compares its own previously seen pair and restores the publisher's pair in a `finally` block.
+
+### Camera and editor isolation
+
+The original captures at `4f1e89d5f` use two downward wheel steps, a left drag, a right drag and a middle-button reset. The test moves the pointer between rendered frames and checks both camera coordinates and release state. At `9ab5e2230` the matching desktops passed 107 checks with 25 frames each. Camera state alone missed a rendering defect on the two older releases.
+
+| Target | Original | Initial desktop | Visual result |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [51942328862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942328862) | [51942968805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942968805) | The original shows the two blocks after zooming out. The desktop stays blank. |
+| NeoForge 1.21.1 | [51942334920](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942334920) | [51942972222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942972222) | Same mismatch after zoom, rotation and pan. Reset hides the original model too. |
+| NeoForge 26.1.2 | [51942341371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942341371) | [51942975240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51942975240) | The models match through all four gestures. Removing the template clears the desktop preview. |
+
+The older renderer sends its preview directly to a GL viewport in full-display coordinates. The desktop renders to a smaller texture. The adapter converts the viewport into that texture's coordinates and restores the texture dimensions after drawing. A separate issue affects even the original view. Its default depth translation puts this single-block-deep shape behind the camera. Only when the entire default shape is behind the near plane does SIU center its inclusive corners and use the newer renderer's bounding sphere to set the starting distance. The publisher still supplies the model, angle and zoom and pan increments.
+
+The `gadget-template-both` frames show **unsaved** in the first editor with a second, empty manager below it. Without separate editor identities the other manager could reset that field on its next render.
+
+The paired editor probes exposed two further problems. Rebuilding the name field on resize discarded the local draft. Hosted managers now restore it during initialization, while changing the actual slot still loads its saved name. On Forge, [the second preview](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943765629) repeatedly requested the new model through a channel that also carries world actions. The server now accepts the publisher's preview request only for a visible, live manager and a matching item identifier and copy revision in its slots. An empty panel resets once, then stops invalidating the shared mesh cache each frame.
+
+At `657a69d3f`, [51945064117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945064117) on Forge 1.20.1, [51945067724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945067724) on NeoForge 1.21.1 and [51945071120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945071120) on NeoForge 26.1.2 passed 123 checks with 30 frames each. Compare `gadget-template-designs`, `gadget-template-scale-3` and `gadget-template-scale-2`. Oak above stone and diamond above gold render in separate editors. The draft and the Mining Gadgets table upgrade survive the scale changes. The server checks each distinct design, its two block states and both positions. The legacy model is visible at reset and responds to every gesture. The original and desktop 26.1.2 models match through rotation, pan and zoom.
+
+The first working legacy frames still showed a 64 by 54 pixel front face on a 1,280 by 900 display. Building Gadgets passed the whole display's aspect ratio to a 136 by 80 viewport. The two legacy adapters now use that panel's actual aspect during capture, leaving standalone screens and the modern renderer unchanged.
+
+The `55eb94099` reruns [51946322479](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946322479) on Forge 1.20.1 and [51946326418](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946326418) on NeoForge 1.21.1 each passed 123 checks and saved 30 frames. The block faces in `gadget-template-designs` are now 54 by 54 pixels. The two designs stay separate and the model proportions hold through the larger scale and back.
+
+Remaining interaction checks include long material lists and concurrent editing on separate clients.
 
 ## LaserIO
 

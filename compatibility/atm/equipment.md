@@ -89,6 +89,21 @@ The first Forge reference [51940183575](https://github.com/Salt-and-Fries/Salt-s
 
 The 1.21.1, 1.21.11 and 26.1.2 pairs used `f661be34f`. A separate pipe fixture failed compilation on the two newer releases. The successful reruns used `c01c9b384` for 26.2 and `1ec465005` for 26.3. The shorter profiles follow the publisher availability table above.
 
+## Dimensional network and changing permissions
+
+The pack-version profiles at `806067a68` connect the original tank to a real Pipez fluid pipe and a second tank on public channel 42. The profiles first switch a filled tank from channel 1 to an empty 42 and back. After the pipe starts extracting, the server must find an empty source and exactly 1,000 mB of water at the destination. Compare `eq-dimensional_tank-channel-1` and `eq-dimensional_tank-drained`. Both clients drop the water line and liquid details together while the drawer still shows channel 1, public ownership and auto-eject.
+
+| Target | Original | Desktop, 166 checks and 28 frames | Extended desktop, 177 checks and 32 frames |
+| --- | --- | --- | --- |
+| NeoForge 1.21.1 | [51943831853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943831853) | [51943827876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943827876) | [51945227296](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945227296) |
+| NeoForge 26.1.2 | [51943839172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943839172) | [51943835577](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943835577) | [51945230719](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51945230719) |
+
+The server compares a connected player and a second identity created through NeoForge's `FakePlayerFactory` at the same distance. Both can reach a public chest. Only the owner retains private access. Changing the owner invalidates the first player's open menu. The extended desktop runs at `760bf6e85` additionally try a normal use action while revoked, check for the absence of both desktop and native menus on client and server, restore ownership and require a fresh authorized session.
+
+Those runs also resize the exposed chest and tank controls from GUI scale 2 to 3 and back before changing settings. The controls remained usable, but visual comparison found that clamping the chest with its old right-hand drawer shifted it over the player inventory. Core now asks an overflowing native template to recompute its attachments before moving the owner. The regression checks the entire drawer and the player grid for overlap.
+
+At `3509b8043`, runs [51947024956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947024956) on 1.21.1 and [51947028654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947028654) on 26.1.2 each passed all 177 checks with 32 frames. In `eq-dimensional_chest-scale-3` the drawer folds to the left. At scale 2 it returns to the right, with the player cells and header clear in both views. The tank kept its water reading, and the controls worked again after both scale changes. This correction leaves pinned positions and player placement preferences intact.
+
 ## Further checks
 
-Check the tank with external pipes actively moving liquid, resize with a drawer partially open, and check permissions with two connected players. Confirm tablet persistence across reconnect. Compare all three mod families in the actual packs with their normal resource packs and controls.
+Check permissions with two connected players, resize during the drawer animation, and confirm tablet persistence across reconnect. Compare all three mod families in the actual packs with their normal resource packs and controls.

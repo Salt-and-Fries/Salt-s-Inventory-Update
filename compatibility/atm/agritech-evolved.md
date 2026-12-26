@@ -45,6 +45,19 @@ The older loader slots use a single placeholder inventory, so equal slot indices
 
 The same powered sequence and all 64 silo identity checks passed on Forge 1.20.1 at `ce6c20c55`, [51875581029](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875581029) with 136 checks and 20 captures. NeoForge [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876117514) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51876121689) at `b73a14cb5` each passed 134 checks and saved 20 frames. These modern devices do not use the older slot handlers. Their capacitor increases, silo output protection and range module insertion were all checked.
 
+## Harvest, compost and automation
+
+The two pack-version pairs at `044e07252` use unmodified machine speeds, drops and energy consumption. The basic planter runs passively. The other machines begin empty, with a half-full tier-one capacitor placed below them only after the inputs are present. The test checks real energy transfer and the displayed progress. Both planters use wheat seeds, infused farmland and compacted biomass. The advanced planter has two upgrade sockets between its soil and fertilizer. Both original and desktop clients rejected the original test's attempt to insert fertilizer into the upgrade socket. The corrected path clicks slot 40 on the advanced planter and 38 on the basic one. The composter consumes 24 wheat seeds to produce one biomass.
+
+| Target | Original | Desktop | Desktop checks and frames |
+| --- | --- | --- | --- |
+| NeoForge 1.21.1 | [51946854155](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946854155) | [51946850156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946850156) | 179 and 35 |
+| NeoForge 26.1.2 | [51946861965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946861965) | [51946857945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946857945) | 177 and 35 |
+
+The silo draws from a working planter at the inclusive range of 32 blocks with the Mk 1 upgrade. A second planter at 33 must harvest but keep its wheat. The spreader sends all 16 bone meal to the planter at 16 and none to the planter at 17. Keeping both targets in loaded vertical sections avoids dependence on view distance. A normal close and fresh interaction reopen the partially filled silo, retaining the upgrade. Each harvest and compost result is shift-clicked into the player inventory. The server compares quantities using the actual wheat yield, which can vary.
+
+The `-running` captures retain the narrow green progress and red power strips. In `-finished` the planters have used the fertilizer and the composter displays its product in the output column. In `ate-silo-reopened` and `ate-silo-collected` the range module stays on the right and the harvested wheat leaves the grid. Vanilla shows the hotbar at the bottom of the original inventory. SIU keeps its separate hotbar and inventory, preserving the actual transfer destination.
+
 ## Further checks
 
-Run powered planting, collection and spreading across a range boundary with a charged capacitor. Compare the planter and composter progress hotspots with JEI present, test quick transfer and reopen a partly full silo after reconnecting. The artwork and isolated opening checks alone do not establish full-pack behavior.
+Compare the planter and composter progress hotspots with JEI present and reopen a partly full silo after reconnecting. The isolated profiles do not establish full-pack behavior.
