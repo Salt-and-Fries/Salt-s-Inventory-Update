@@ -82,6 +82,10 @@ on the cursor. They also exercise search, clear, mode selection, JEI
 emerald-block transfer into the actual remote grid, collection and
 conservation. The shared JEI bridge retains station coverage in
 [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243122955) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243128031) at 0a565218.
+Reruns with the shared cursor guard at `2eca38256` passed on both pack
+loaders, [51893712093](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893712093) and [51893715041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893715041). Each recorded
+97 checks and 13 frames. These include the partial and full returns,
+the remote recipe, and the linked wormhole.
 Large lists, concurrent players, linked machine orders and scaling still
 need dedicated live checks.
 

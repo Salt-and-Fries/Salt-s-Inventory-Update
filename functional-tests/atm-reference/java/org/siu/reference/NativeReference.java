@@ -4060,6 +4060,34 @@ final class NativeReference {
         steps.add(new Step("laser-node-return-server", () -> server(p -> require(LaserFixture.side(p.containerMenu, 2)
                 && LaserFixture.color(p.containerMenu) && LaserFixture.saved(LaserFixture.CARD, p.containerMenu.getSlot(0).getItem())
                 && p.getInventory().getItem(9).isEmpty(), "Incorrect returned card")), () -> true, 5, () -> {}));
+        steps.add(new Step("laser-cloner-target", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(26)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
+        steps.add(new Step("laser-cloner-installed", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(1).hasItem()
+                        && !LaserFixture.saved(LaserFixture.CARD, mc.player.containerMenu.getSlot(1).getItem()), 6, () -> {}));
+        steps.add(new Step("laser-cloner-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(27)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(LaserFixture.CLONER_ID)), 6, () -> {}));
+        for (boolean paste : new boolean[]{false, true}) {
+            String frame = paste ? "laser-node-paste" : "laser-node-copy";
+            int index = paste ? 1 : 0;
+            steps.add(new Step(frame + "-hover", () -> {
+                var slot = mc.player.containerMenu.getSlot(index);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(index), 6, () -> {}));
+            steps.add(new Step(frame, () -> {
+                var slot = mc.player.containerMenu.getSlot(index);
+                Client.click(containerScreen(), slot.x + 8, slot.y + 8, paste ? 1 : 0);
+            }, () -> LaserFixture.copied(mc.player.containerMenu, mc.player.containerMenu.getCarried(), paste),
+                    8, () -> capture(frame, id)));
+            steps.add(new Step(frame + "-server", () -> server(p -> require(LaserFixture.copied(p.containerMenu,
+                    p.containerMenu.getCarried(), paste) && p.getInventory().getItem(11).isEmpty(), frame)), () -> true, 5, () -> {}));
+        }
+        steps.add(new Step("laser-cloner-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(27)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && LaserFixture.copied(mc.player.containerMenu, mc.player.getInventory().getItem(11), true),
+                6, () -> {}));
+        steps.add(new Step("laser-cloner-server", () -> server(p -> require(LaserFixture.conserved(p, p.containerMenu),
+                "Lost or duplicated card or cloner")), () -> true, 5, () -> {}));
     }
 
     private void gadgetControls(String name, String id) {
@@ -5542,7 +5570,7 @@ final class NativeReference {
         if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
                 () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
         if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
-                () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID))),
+                () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID), Client.item(LaserFixture.CLONER_ID))),
                 () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));

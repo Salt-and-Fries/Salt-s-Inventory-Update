@@ -631,6 +631,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(laserio.NODE_FRAMES)
         required.update(("laser-node-saved", "laser-node-return-server", "laser-node-east-owner",
                          "laser-node-north-owner", "laser-node-card-owner", "laser-node-return-owner"))
+        required.update(("laser-node-copy-server", "laser-node-paste-server", "laser-cloner-server"))
         required.update(("laser-card_item-mode-pixels", "laser-filter_basic-mode-pixels"))
         required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
                          "laser-filter_basic-clear-server"))

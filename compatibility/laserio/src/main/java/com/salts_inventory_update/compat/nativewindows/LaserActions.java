@@ -13,7 +13,6 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 
 /** Keep node, card and filter actions with the exact editor that sent them. */
 final class LaserActions {
@@ -69,19 +68,10 @@ final class LaserActions {
         if (!context.visible() || player.isSpectator() || !menu.stillValid(player)) return;
         if (menu instanceof LaserNodeContainer node && (node.tile == null || node.tile.isRemoved()
                 || player.level().getBlockEntity(node.tile.getBlockPos()) != node.tile)) return;
-        DesktopSessions.withSessionTransition(player, context.sessionId(), () -> {
-            if (!cloner) {
-                handle.run();
-                return;
-            }
-            menu.setCarried(context.carriedStack());
-            try {
-                handle.run();
-                context.setCarriedStack(menu.getCarried());
-            } finally {
-                menu.setCarried(ItemStack.EMPTY);
-            }
-        });
-        context.broadcastChanges();
+        // Copy mutates the cloner in place. Core owns the result and the
+        // legacy menu mirror, which must survive the enclosing callback.
+        DesktopSessions.withSessionTransition(player, context.sessionId(),
+                cloner ? () -> context.withNativeCursor(handle) : handle);
+        if (!cloner) context.broadcastChanges();
     }
 }

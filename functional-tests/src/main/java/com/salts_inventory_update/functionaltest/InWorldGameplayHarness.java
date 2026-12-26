@@ -4241,7 +4241,8 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
         if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
-            LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID));
+            LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CLONER_ID));
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
                 () -> {}, 6);
@@ -11030,6 +11031,26 @@ public final class InWorldGameplayHarness {
                         && LaserFixture.color(serverMenu()) && LaserFixture.saved(LaserFixture.CARD, serverMenu().getSlot(0).getItem())
                         && player().getInventory().getItem(9).isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("laser-node-return-server", Boolean.TRUE.equals(task.join())), 5);
+
+        addTankInventory("laser-cloner");
+        add("laser-cloner-target", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+        add("laser-cloner-installed", () -> clickSlot(1, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(1).hasItem()
+                && !LaserFixture.saved(LaserFixture.CARD, currentSession().menu().getSlot(1).getItem()), () -> {}, 6);
+        add("laser-cloner-pickup", () -> pickPlayer(11), () -> carried() == 1, () -> {}, 5);
+        for (boolean paste : new boolean[]{false, true}) {
+            String frame = paste ? "laser-node-paste" : "laser-node-copy";
+            add(frame, () -> clickSlot(paste ? 1 : 0, paste ? right() : left()),
+                    () -> LaserFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried"), paste),
+                    () -> capture(frame), 8);
+            add(frame + "-authority", () -> server(() -> LaserFixture.copied(serverMenu(),
+                            player().inventoryMenu.getCarried(), paste) && player().getInventory().getItem(11).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        add("laser-cloner-return", () -> pickPlayer(11), () -> carried() == 0
+                && LaserFixture.copied(currentSession().menu(), mc.player.getInventory().getItem(11), true), () -> {}, 6);
+        add("laser-cloner-authority", () -> server(() -> LaserFixture.conserved(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("laser-cloner-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void gadgetControls(String name) {

@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -32,9 +33,35 @@ public final class LaserFixture {
     public static final String SETTINGS = "LaserNodeSettingsScreen";
     public static final String CARD_ID = "laserio:card_item";
 
-    public static void seed(Player player, net.minecraft.world.item.Item card) {
+    public static final String CLONER_ID = "laserio:card_cloner";
+
+    public static void seed(Player player, Item card, Item cloner) {
         player.getInventory().setItem(9, new ItemStack(card));
+        player.getInventory().setItem(10, new ItemStack(card));
+        player.getInventory().setItem(11, new ItemStack(cloner));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean copied(AbstractContainerMenu menu, ItemStack cloner, boolean pasted) {
+        var source = menu.getSlot(0).getItem();
+        var target = menu.getSlot(1).getItem();
+        if (!side(menu, 2) || !saved(CARD, source) || !target.is(source.getItem()) || target.getCount() != 1
+                || saved(CARD, target) != pasted || cloner.getCount() != 1) return false;
+        try {
+            var type = Class.forName("com.direwolf20.laserio.common.items.CardCloner");
+            return type.isInstance(cloner.getItem()) && source.getItem().toString().equals(
+                    type.getMethod("getItemType", ItemStack.class).invoke(null, cloner.copy()));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing LaserIO cloner settings", failure);
+        }
+    }
+
+    public static boolean conserved(Player player, AbstractContainerMenu menu) {
+        var inventory = player.getInventory();
+        var returned = inventory.getItem(11);
+        return copied(menu, returned, true) && inventory.countItem(returned.getItem()) == 1
+                && inventory.countItem(menu.getSlot(0).getItem().getItem()) == 0
+                && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
     }
 
     public static boolean side(AbstractContainerMenu menu, int side) {
