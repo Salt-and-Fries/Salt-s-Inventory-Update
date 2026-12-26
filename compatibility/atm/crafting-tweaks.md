@@ -203,3 +203,22 @@ The mounted terminal has nine crafting slots starting at index 41,
 the charged wireless item at index 2. Both match the provider files.
 The separate Wireless Terminals add-on opens its own WCTMenu, outside
 the publisher's exact class-name matches.
+
+Neither pack override enables these providers. To compare the optional
+configuration, the hosted fixture copies both installed records into
+`config/craftingtweaks/grids/` with only `enabled` changed to true.
+It invokes the publisher's config loader, removes its temporary copies
+and reloads the untouched directory after the second round. The actual
+mod never writes player configuration.
+
+The original [1.21.1 trial](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51899915506)
+stalled on Balance. Crafting Tweaks 21.1.11 reads the vanilla
+`Slot.container`, which AE2 19.2.20 sets to a zero-slot placeholder.
+At `299a419b6` the [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900857640)
+confirmed that all nine slots have that empty backing container,
+each button exists at its published hit target, and the actual 7 and 3
+brick stacks stay unchanged on both client and server after Balance,
+Rotate and Clear. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900861219)
+uses the real slots. The same presses redistribute the stacks to 5 and
+5, rotate one position and return all 10 bricks to the player.
+Both desktop tests require the working behavior.

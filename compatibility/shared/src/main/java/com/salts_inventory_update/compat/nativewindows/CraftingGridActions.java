@@ -1,18 +1,22 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import java.lang.reflect.Method;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.MenuType;
 
 /** Resolve the grid on the server from the authorized menu, never from a client-provided ID. */
-final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingMenu> {
+public final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingMenu> {
     static final String ROOT = "net.blay09.mods.craftingtweaks.";
     enum Action {
         ROTATE("Rotate", "rotate", 16), BALANCE("Balance", "balance", 48), CLEAR("Clear", "clear", 32),
@@ -91,11 +95,91 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
         handleTable(c);
     }
 
+    private static int terminalStart(MenuType<?> type) {
+        var id = BuiltInRegistries.MENU.getKey(type);
+        if (id == null || !id.getNamespace().equals("ae2")) return -1;
+        return switch (id.getPath()) {
+            case "craftingterm" -> 41;
+            case "wirelesscraftingterm" -> 2;
+            default -> -1;
+        };
+    }
+
+    static int terminalStart(AbstractContainerMenu menu) {
+        int start = switch (menu.getClass().getName()) {
+            case "appeng.menu.me.items.CraftingTermMenu" -> 41;
+            case "appeng.menu.me.items.WirelessCraftingTermMenu" -> 2;
+            default -> -1;
+        };
+        if (start < 0 || start != terminalStart(menu.getType()) || menu.slots.size() < start + 9) return -1;
+        for (int i = 0; i < 9; i++) {
+            var slot = menu.getSlot(start + i);
+            if (slot.getContainerSlot() != i || !slot.getClass().getName().equals("appeng.menu.slot.CraftingMatrixSlot")) return -1;
+        }
+        return start;
+    }
+
+    /** Match only an installed, explicitly enabled provider on a compatible menu.
+     * In particular, the standalone Wireless Terminals add-on has its own menus. */
+    static Object terminalGrid(AbstractContainerMenu menu, Player player) {
+        int start = terminalStart(menu);
+        if (start < 0 || player == null) return null;
+        DesktopServerPayloadHandler<?> handler = DesktopServerApi.findPayloadHandler(
+                MenuType.CRAFTING, ReviewedNativeWindows.CRAFTING_TWEAKS);
+        if (!(handler instanceof CraftingGridActions grids)) return null;
+        try {
+            var grid = ((Optional<?>) grids.lookup.invoke(null, menu)).orElse(null);
+            return grid != null && (int) grids.first.invoke(grid, player, menu) == start
+                    && (int) grids.size.invoke(grid, player, menu) == 9 ? grid : null;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read terminal crafting grid", error);
+        }
+    }
+
+    /** CT 18/21 read Slot.container, which is an empty placeholder on AE2 slots.
+     * Only expose the real inventory during this menu's authenticated command. */
+    private record Matrix(AbstractContainerMenu menu, Container inventory) {}
+    private static final ThreadLocal<Matrix> MATRIX = new ThreadLocal<>();
+
+    public static Container activeMatrix(AbstractContainerMenu menu) {
+        var matrix = MATRIX.get();
+        return matrix != null && matrix.menu == menu ? matrix.inventory : null;
+    }
+
+    public static <T extends AbstractContainerMenu> void registerTerminal(
+            MenuType<T> type, BiFunction<T, Integer, Container> legacyMatrix) {
+        if (terminalStart(type) < 0) return;
+        DesktopServerPayloadHandler<?> handler = DesktopServerApi.findPayloadHandler(
+                MenuType.CRAFTING, ReviewedNativeWindows.CRAFTING_TWEAKS);
+        if (!(handler instanceof CraftingGridActions grids)) return;
+        DesktopServerApi.registerNativePayload(type, ReviewedNativeWindows.CRAFTING_TWEAKS, request -> {
+            if (legacyMatrix == null) {
+                grids.handleTable(request);
+                return;
+            }
+            var menu = request.menu();
+            int first = terminalStart(menu);
+            Container inventory = first < 0 ? null : legacyMatrix.apply(menu, first);
+            if (inventory == null || inventory.getContainerSize() != 9 || MATRIX.get() != null) {
+                request.reject("Unavailable crafting terminal matrix");
+                return;
+            }
+            MATRIX.set(new Matrix(menu, inventory));
+            try {
+                grids.handleTable(request);
+            } finally {
+                MATRIX.remove();
+            }
+        });
+    }
+
     void handleTable(DesktopServerPayloadContext<? extends AbstractContainerMenu> c) {
         if (!c.visible() || !c.menu().stillValid(c.player()) || !apply(c.player(), c.menu(), c.data(), c)) {
             c.reject("Invalid crafting grid command or unavailable grid");
             return;
         }
+        var matrix = activeMatrix(c.menu());
+        if (matrix != null) c.menu().slotsChanged(matrix);
         c.broadcastChanges();
     }
 
@@ -133,9 +217,11 @@ final class CraftingGridActions implements DesktopServerPayloadHandler<CraftingM
 
     private boolean execute(ServerPlayer player, AbstractContainerMenu menu, Action action, byte[] data,
                             DesktopServerPayloadContext<? extends AbstractContainerMenu> table) throws ReflectiveOperationException {
-        int expected = table == null ? 4 : menu instanceof CraftingMenu ? 9 : extendedSize(menu);
+        int terminal = terminalStart(menu);
+        if (terminal >= 0 && action == Action.CRAFT_STACK) return false;
+        int expected = table == null ? 4 : terminal >= 0 || menu instanceof CraftingMenu ? 9 : extendedSize(menu);
         var grid = ((Optional<?>) lookup.invoke(null, menu)).orElse(null);
-        if (grid == null || expected == 0 || (int) first.invoke(grid, player, menu) != 1
+        if (grid == null || expected == 0 || (int) first.invoke(grid, player, menu) != (terminal >= 0 ? terminal : 1)
                 || (int) size.invoke(grid, player, menu) != expected
                 || (action.button() && !(boolean) active.invoke(grid, tweaks[action.ordinal()]))) return false;
         if (action.transfer() || action.compression())

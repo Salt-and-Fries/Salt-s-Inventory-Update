@@ -1329,7 +1329,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                 for action in ("grid", "title", "moved", "closed"))
                 required.update(label + "-" + check for label in craftingtweaks.TERMINAL_CONTROLS
                                 if not label.endswith("-enabled") for check in ("hit", "server"))
-                required.update(("table-ae-enable", "table-ae-restore"))
+                required.update(("table-ae-enable", "table-ae-restore", "table-ae-wireless-enabled-conserved",
+                                 "table-ae-wireless-enabled-locked-server", "table-ae-wireless-enabled-transfer-server"))
                 required.update(label + "-" + action for label in craftingtweaks.TERMINALS
                                 for action in ("grid", "default", "title", "moved", "closed", "player-split-server", "player-server"))
                 required.update("table-ae-wireless-" + action for action in

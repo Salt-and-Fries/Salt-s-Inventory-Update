@@ -20,9 +20,10 @@ final class CraftingControls extends CraftingButtons {
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
         DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/character"),
                 DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CraftingControls(bindings, channel, atlas, nativeCode));
-        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("extendedcrafting"))
-            DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/extended"),
-                    DesktopWorkspaceWindow.Kind.OTHER, CraftingButtons::extended,
+        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("extendedcrafting")
+                || com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2"))
+            DesktopClientApi.registerBuiltinAttachment(channel.withPath("craftingtweaks/additional"),
+                    DesktopWorkspaceWindow.Kind.OTHER, CraftingButtons::additionalTable,
                     () -> new CraftingControls(bindings, channel, atlas, nativeCode));
     }
 
@@ -37,8 +38,8 @@ final class CraftingControls extends CraftingButtons {
         return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
     }
 
-    @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v) {
-        c.texture(atlas, x, y, u, v, 16, 16, 16, 16, 256, 256);
+    @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v, int w, int h) {
+        c.texture(atlas, x, y, u, v, w, h, w, h, 256, 256);
     }
 
     @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {

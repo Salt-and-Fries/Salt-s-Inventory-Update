@@ -143,6 +143,9 @@ public final class AE2ServerIntegration {
     private void registerMenu(MenuType<?> untyped, MenuTypeBuilder<?, ?> builder) {
         var type = (MenuType<AEBaseMenu>) untyped;
         DesktopItemSources.register(type, AE2ServerIntegration::itemSource);
+        com.salts_inventory_update.compat.nativewindows.CraftingGridActions.registerTerminal(type, (menu, first) ->
+                menu.desktopSyncId() == null ? null
+                        : ((appeng.menu.slot.CraftingMatrixSlot) menu.getSlot(first)).getInventory().toContainer());
         if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2wtlib")) {
             DesktopServerApi.registerPayload(type, WIRELESS_CHANNEL, request -> {
                 if (request.menu().getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host

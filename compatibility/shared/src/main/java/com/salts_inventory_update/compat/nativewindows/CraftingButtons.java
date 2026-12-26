@@ -90,12 +90,19 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     private final Bindings bindings;
     private boolean buttons, shortcuts, player;
+    private int terminal = -1;
+    private int gridX = Integer.MIN_VALUE, gridY;
+    private List<TerminalButton> terminalButtons = List.of();
     private List<DesktopWindowRegion> controls = List.of();
 
     CraftingButtons(Bindings bindings) { this.bindings = bindings; }
 
     static boolean extended(AbstractContainerMenu menu) { return CraftingGridActions.extendedSize(menu) > 0; }
-    static boolean acceptsTable(AbstractContainerMenu menu) { return menu instanceof CraftingMenu || extended(menu); }
+    static boolean additionalTable(AbstractContainerMenu menu) {
+        return extended(menu) || CraftingGridActions.terminalGrid(menu, net.minecraft.client.Minecraft.getInstance().player) != null;
+    }
+
+    static boolean acceptsTable(AbstractContainerMenu menu) { return menu instanceof CraftingMenu || additionalTable(menu); }
 
     /** Keep the publisher's own widgets on native tables. Only their network destination changes. */
     public static boolean nativeButton(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
@@ -112,15 +119,32 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         player = c.model() instanceof InventoryMenu;
         boolean table = c.model() instanceof CraftingMenu;
-        String mode = bindings.mode(player || table ? "minecraft" : "extendedcrafting");
+        terminal = CraftingGridActions.terminalStart(c.model());
+        String mode = bindings.mode(player || table ? "minecraft" : terminal >= 0 ? "ae2" : "extendedcrafting");
         // The publisher hides every button on the player's 2x2 grid and
         // creates the actual controls itself on hosted Extended Crafting screens.
-        buttons = table && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
+        buttons = (table || terminal >= 0) && (mode.equals("DEFAULT") || mode.equals("BUTTONS"));
+        if (buttons && terminal >= 0)
+            terminalButtons = TerminalButton.read(CraftingGridActions.terminalGrid(c.model(), c.minecraft().player));
         shortcuts = mode.equals("DEFAULT") || mode.equals("HOTKEYS");
     }
 
     @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         if (!buttons) return List.of();
+        if (terminal >= 0) {
+            var first = c.menuSlot(terminal);
+            if (first == null || terminalButtons.isEmpty()) return List.of();
+            int dx = c.contentX() - c.windowX(), dy = c.contentY() - c.windowY();
+            int x = dx + first.x, y = dy + first.y;
+            if (gridX != x || gridY != y) {
+                gridX = x;
+                gridY = y;
+                controls = terminalButtons.stream().map(button -> DesktopWindowRegion.visualAndInteractive(
+                        (button.relative() ? x : dx) + button.x(), (button.relative() ? y : dy) + button.y(),
+                        button.width(), button.height()).withRole(DesktopHitRole.CONTROL)).toList();
+            }
+            return controls;
+        }
         int x = c.recipeBookVisible() ? c.windowWidth() + 2 : -18;
         int y = c.windowHeight() - 59;
         if (controls.isEmpty() || controls.get(0).x() != x || controls.get(0).y() != y)
@@ -134,11 +158,12 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     private int hit(DesktopWindowContext<AbstractContainerMenu, Void> c, double x, double y) {
         var rows = regions(c);
-        for (int i = 0; i < rows.size(); i++) if (rows.get(i).contains(c.windowX(), c.windowY(), x, y)) return i;
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).contains(c.windowX(), c.windowY(), x, y))
+            return terminal >= 0 ? terminalButtons.get(i).row() : i;
         return -1;
     }
 
-    protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v);
+    protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v, int w, int h);
     protected abstract boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
     protected abstract boolean sendToGrid(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
     protected abstract boolean shifted();
@@ -149,8 +174,14 @@ public abstract class CraftingButtons implements DesktopBuiltinAttachment {
         for (int i = 0; i < rows.size(); i++) {
             var row = rows.get(i);
             boolean hover = row.contains(c.windowX(), c.windowY(), c.mouseX(), c.mouseY());
-            draw(c, c.windowX() + row.x(), c.windowY() + row.y(), Action.ALL[variant + i].u,
-                    !c.carriedStack().isEmpty() ? 32 : hover ? 16 : 0);
+            if (terminal >= 0) {
+                var button = terminalButtons.get(i);
+                var icon = (variant == 0 ? button.normal() : button.shifted()).at(c.carriedStack().isEmpty(), hover);
+                draw(c, c.windowX() + row.x(), c.windowY() + row.y(), icon.u(), icon.v(), button.width(), button.height());
+            } else {
+                draw(c, c.windowX() + row.x(), c.windowY() + row.y(), Action.ALL[variant + i].u,
+                        !c.carriedStack().isEmpty() ? 32 : hover ? 16 : 0, 16, 16);
+            }
         }
     }
 

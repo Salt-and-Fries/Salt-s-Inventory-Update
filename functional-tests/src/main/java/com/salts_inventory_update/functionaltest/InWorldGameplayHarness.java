@@ -5724,6 +5724,9 @@ public final class InWorldGameplayHarness {
         }
 
         private static void dragTerminal(String label) {
+            var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+            boolean locked = handle.state().locked();
+            if (locked) check(label + "-unlock", handle.request(DesktopWindowAction.UNLOCK));
             var surface = (com.salts_inventory_update.api.client.desktop.DesktopWindowSurface) field(activeWindow, "apiSurface");
             int x = number(activeWindow, "x"), y = number(activeWindow, "y");
             int width = number(activeWindow, "width"), height = number(activeWindow, "height");
@@ -5750,6 +5753,7 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(left + 42, top + 14);
                 mouse("mouseDragged", left + 42, top + 14, left(), 42, 14);
                 mouse("mouseReleased", left + 42, top + 14, left(), 0, 0);
+                if (locked) check(label + "-relock", handle.request(DesktopWindowAction.LOCK) && handle.state().locked());
                 return;
             }
             throw new IllegalStateException("No terminal title move target at " + x + "," + top + " width " + width);
@@ -5768,7 +5772,8 @@ public final class InWorldGameplayHarness {
                 var menu = serverMenu();
                 CraftingTweakFixture.seed(menu, terminal.grid(menu));
                 return null;
-            }), () -> taskDone() && currentSession().menu().getSlot(terminal.grid(currentSession().menu())).getItem().getCount() == 7,
+            }), () -> taskDone() && CraftingTweakFixture.seeded(currentSession().menu(), mc.player,
+                    terminal.grid(currentSession().menu())),
                     () -> {}, 8);
             for (var action : CraftingTweakFixture.values()) {
                 String name = label + "-" + action.name().toLowerCase(java.util.Locale.ROOT);
@@ -5782,6 +5787,36 @@ public final class InWorldGameplayHarness {
                     hudPointerAt(x, y);
                     clickAt(x, y);
                 }, (menu, owner) -> action.matches(menu, owner, terminal.grid(menu)), true);
+            }
+            if (terminal == CraftingTerminalFixture.WIRELESS) {
+                add(label + "-bag", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    server(() -> {
+                        player().getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 6));
+                        player().inventoryMenu.broadcastFullState();
+                        return null;
+                    });
+                }, () -> taskDone() && windowKind("INVENTORY") != null
+                        && terminal.contents(currentSession().menu(), mc.player, 0, 0, 6), () -> {}, 7);
+                verify(label + "-locked", () -> {
+                    call(screen(), "setFocusedWindow", activeWindow);
+                    int selected = java.util.stream.IntStream.range(0, 9)
+                            .filter(i -> mc.player.getInventory().getItem(i) == mc.player.getMainHandItem())
+                            .findFirst().orElseThrow();
+                    shortcut("TransferStack", hudPoint(selected), true, false);
+                }, (menu, owner) -> terminal.contents(menu, owner, 0, 0, 6)
+                        && owner.getMainHandItem().is(AeNetworkProbe.item(terminal.id)), false);
+                verify(label + "-transfer", () -> {
+                    call(screen(), "setFocusedWindow", activeWindow);
+                    shortcut("TransferStack", slotPoint(0, 9, windowKind("INVENTORY")), true, false);
+                }, (menu, owner) -> terminal.contents(menu, owner, 6, 0, 0), false);
+                add(label + "-stock", () -> server(() -> player().getInventory().countItem(Items.BRICK) == 10
+                        && player().getInventory().countItem(AeNetworkProbe.item(terminal.id)) == 1
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && player().containerMenu == player().inventoryMenu
+                        && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK)
+                        && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, Items.BRICK, 0)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 4);
             }
         }
 
