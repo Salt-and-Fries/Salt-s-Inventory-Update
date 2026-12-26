@@ -1699,8 +1699,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "wornpack-replacement", "wornpack-cleanup"})
     elif scenario == "mountedpack":
         menus = set()
-        frames.update(tanks.BACKPACK_FRAMES)
+        frames.update(tanks.BACKPACK_FRAMES | {"mounted-backpack-pair"})
         required.update(tanks.BACKPACK_CHECKS)
+        required.update("mounted-backpack-" + suffix for suffix in (
+            "pair", "pair-authority", "portable-released", "pair-retained"))
     elif scenario == "mounted":
         menus = set()
         frames.update(tanks.MOUNTED_FRAMES)

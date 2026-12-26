@@ -16138,8 +16138,52 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("mobile") && item.equals("barrel")
                     && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
             barrelContents(label, menu, layout, settingsLayout);
-            if (item.equals("backpack")) nestedBackpack(label);
+            if (item.equals("backpack")) {
+                nestedBackpack(label);
+                mountedAndPortable(label);
+            }
             remove(label);
+        }
+
+        /** A player bag has its own source even when a Create backpack already has a child. */
+        private void mountedAndPortable(String label) {
+            addTankInventory(label + "-pair");
+            add(label + "-portable-seed", () -> server(() -> {
+                if (!player().getInventory().getItem(10).isEmpty()) throw new IllegalStateException("Occupied bag source");
+                player().getInventory().setItem(10, new ItemStack((net.minecraft.world.item.Item)
+                        registryValue("ITEM", "sophisticatedbackpacks:backpack")));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).getItem()
+                    == registryValue("ITEM", "sophisticatedbackpacks:backpack"), () -> {}, 7);
+            add(label + "-portable-hover", () -> hoverBackpack(slotPoint(0, 10, windowKind("INVENTORY"))),
+                    () -> true, () -> {}, 5);
+            java.util.function.Supplier<DesktopContainerSession> other = () -> sessions().stream()
+                    .filter(s -> s.sessionId() != activeSession.sessionId()).findFirst().orElseThrow();
+            add(label + "-portable-open", MovingStorageProbe::backpackKey, () -> sessions().size() == 2, () -> {
+                var portable = other.get();
+                check(label + "-pair", portable.menu().getClass().getSimpleName().equals("BackpackContainer")
+                        && !portable.sourceKey().equals(currentSession().sourceKey()) && !portable.menu().getSlot(0).hasItem()
+                        && MovingStorageFixture.loaded(currentSession().menu())
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 10));
+                moveQaWindow(windowSession(portable.sessionId()), 36, 190);
+            }, 10);
+            add(label + "-pair-lock", () -> server(() -> MovingStorageFixture.loaded(serverMenu())
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 10)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-pair-authority", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-portable-target", () -> {
+                var portable = other.get();
+                hoverBackpack(slotPoint(portable.sessionId(), 0, windowSession(portable.sessionId())));
+            }, () -> true, () -> capture(label + "-pair"), 6);
+            add(label + "-portable-close", MovingStorageProbe::backpackKey, () -> showing("MountedBackpackContainerMenu"),
+                    () -> check(label + "-portable-released", windowSession(activeSession.sessionId()) == activeWindow
+                            && MovingStorageFixture.loaded(currentSession().menu())
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 10)), 8);
+            add(label + "-pair-persisted", () -> server(() -> MovingStorageFixture.loaded(serverMenu())
+                    && serverMenu().getSlot(1).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.CHILD)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 10)
+                    && player().getInventory().getItem(10).getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack")),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-pair-retained", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private void placedBarrel(String label, boolean limited) {
