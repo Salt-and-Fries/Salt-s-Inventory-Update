@@ -60,6 +60,11 @@ energized-1.21.11-fabric
 energized-26.1.2-fabric
 energized-26.2-fabric
 energized-26.3-fabric
+esm-1.20.1-fabric
+esm-1.21.1-fabric
+esm-1.21.11-fabric
+esm-26.1.2-fabric
+esm-26.2-fabric
 esm-26.3-fabric
 essentials-1.20.1-fabric
 essentials-1.21.1-fabric
@@ -131,6 +136,11 @@ steps-26.1.2-fabric
 tamed-1.20.1-fabric
 tamed-1.21.1-fabric
 tempad-1.20.1-fabric
+trashslot-1.20.1-fabric
+trashslot-1.21.1-fabric
+trashslot-1.21.11-fabric
+trashslot-26.1.2-fabric
+trashslot-26.2-fabric
 trashslot-26.3-fabric
 uncraft-1.21.1-fabric
 uncraft-26.1.2-fabric

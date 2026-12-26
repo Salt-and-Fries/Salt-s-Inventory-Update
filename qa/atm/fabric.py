@@ -367,7 +367,7 @@ def selection(mc, scenario):
             files.append({"project_id": project, "version_id": version, "filename": name, "sha512": digest})
     elif scenario == "esm":
         from . import esm
-        files = [esm.FABRIC]
+        files = [esm.PINS[mc]["fabric"]]
     elif scenario in ("farming", "essentials", "trashslot"):
         from . import essentials, farming, trashslot
         fixture = {"farming": farming, "essentials": essentials, "trashslot": trashslot}[scenario]
@@ -428,9 +428,9 @@ def metadata(path):
     with ZipFile(path) as archive:
         manifest = json.loads(archive.read("fabric.mod.json"), strict=False)
     mod, version = manifest["id"], manifest["version"]
-    # Fabric Loader formats the numeric date in Storage Delight's version
-    # as integers. Keep the Minecraft and loader suffix exactly as declared.
-    if mod == "storagedelight":
+    # Fabric Loader formats numeric components as integers, including
+    # ESM's minor version and Storage Delight's date. Keep suffixes intact.
+    if mod in ("storagedelight", "extremesoundmuffler"):
         release, dash, qualifier = version.partition("-")
         version = ".".join(str(int(part)) for part in release.split(".")) + dash + qualifier
     return mod, version
@@ -440,7 +440,8 @@ def artifact(pin, game):
     path = game / "mods" / pin["filename"]
     path.parent.mkdir(parents=True, exist_ok=True)
     download(pin, path)
-    return {"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
+    group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
+    return {"coordinate": f"{group}:{pin['project_id']}:{pin['version_id']}",
             "filename": path.name, "path": str(path), "sha512": pin["sha512"]}
 
 

@@ -1,0 +1,88 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "trashslot-fabric-1.20.1-15.1.5.jar",
+      "project_id": "vRYk0bv7",
+      "release": "15.1.5",
+      "sha512": "16ced4bdf4d405474dac441d98ddde16a1bb23eae9b4eae004e55a720e7786e44ad00a6c60d2cc4ff499ef73f9b413f2bc6489d16c0eea4481ddd3eae4295c7f",
+      "version_id": "rvZNAUdl"
+    },
+    "forge": {
+      "filename": "trashslot-forge-1.20.1-15.1.5.jar",
+      "project_id": "vRYk0bv7",
+      "release": "15.1.5",
+      "sha512": "ce2ca0171e87eebe2d048202bfaa634537dabe96b16836f8025c1f48a8509aa2ae4494e00eddab794399c630d052530982507e269b12be12282a1d017f69b2cf",
+      "version_id": "r0K8IYd7"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "trashslot-fabric-1.21.1-21.1.11.jar",
+      "project_id": "vRYk0bv7",
+      "release": "21.1.11",
+      "sha512": "1217e200972ce80b5023ae52a8d29eaf136f64fc1bf2a5e377b91a257282ced9501f81c3a853be1e1932e7cf5ec7acdd4f83195aa3596348fde5d1f0a71689d3",
+      "version_id": "apJG54CW"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "curseforge": true,
+      "filename": "trashslot-fabric-1.21.11-21.11.5.jar",
+      "project_id": "235577",
+      "release": "21.11.5",
+      "sha512": "f5165cd0739df9d24cdc12a68b9365df20b7015201215c7c1db25a2fc8e57f392e315e5cb0b35fb51c69f981638f271fec979154ca3887c938b75c8b464b3442",
+      "size": 79270,
+      "version_id": "7772322"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "filename": "trashslot-neoforge-1.21.11-21.11.5.jar",
+      "project_id": "235577",
+      "release": "21.11.5",
+      "sha512": "06b6e533356974a5a1a946814033d563b24740202147928800715f552d305b0eb53b1a3539381bc2573ebf795dcedca2e5ec0080d6ce965950eff849f0fb3b60",
+      "size": 78376,
+      "version_id": "7772332"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "trashslot-fabric-26.1.2-26.1.2.5.jar",
+      "project_id": "vRYk0bv7",
+      "release": "26.1.2.5",
+      "sha512": "39a6a668680b23c495afbe7bca914fbf3374a169ca3f1cd7d693d4bc7b5ea7f428b3ef98de89855eea8f7597f9db4f4164e5e4ab8c28277e360dce0d36eed1c2",
+      "version_id": "Ea4WvYuy"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "trashslot-fabric-26.2-26.2.0.3.jar",
+      "project_id": "vRYk0bv7",
+      "release": "26.2.0.3",
+      "sha512": "eadf44ef20364b608ee6a37f6b82741b0fd8669a72d8962b1af2fcfcc12249c4d22c55ccfb0bfca2bd358199f2ae8d9016bf3cd2922869e505122d42c219d787",
+      "version_id": "AnS25HnQ"
+    },
+    "neoforge": {
+      "filename": "trashslot-neoforge-26.2-26.2.0.3.jar",
+      "project_id": "vRYk0bv7",
+      "release": "26.2.0.3",
+      "sha512": "857aefb29d99863b067ab5af4d214433728fb6f4c38567ac9ca33062221e15ad1fb58f8de1bc486d7a0e396ab02df9d1d9193104e7bcaf7a15115e767e89e511",
+      "version_id": "as60MowF"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "filename": "trashslot-fabric-26.3-26.3.0.2.jar",
+      "project_id": "vRYk0bv7",
+      "release": "26.3.0.2",
+      "sha512": "645c6d48e90ceb4e21373a9dba77c56544ab386d2ae2ed3e83fdadab126038e6778ce12007cb012c71d6455c8af7c61eab8d4fe82038d5a6e64d4dad77f271ac",
+      "version_id": "q7WqRzFd"
+    },
+    "neoforge": {
+      "filename": "trashslot-neoforge-26.3-26.3.0.2.jar",
+      "project_id": "vRYk0bv7",
+      "release": "26.3.0.2",
+      "sha512": "835f233c07ba0c712b0b2b0e39b18078efadd216bcfd598946b6a2ad51b3f7631bb909435170e09fb84d14db1b431267cd5dd4275f9ac043d4247451bf84f765",
+      "version_id": "DIHm7wk2"
+    }
+  }
+}

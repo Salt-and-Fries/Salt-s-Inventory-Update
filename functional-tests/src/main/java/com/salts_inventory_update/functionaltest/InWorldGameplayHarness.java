@@ -13993,7 +13993,7 @@ public final class InWorldGameplayHarness {
         }
         private void key(String name, int modifiers) {
             int code = ((Number) field(ClassFor("com.mojang.blaze3d.platform.InputConstants"), name)).intValue();
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", code, 0, modifiers);
+            if (LEGACY || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", code, 0, modifiers);
             else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, modifiers));
         }
         private void verify(String name, int held, int trash, int dirt) {
@@ -22484,7 +22484,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class MufflerProbe {
-        private final Class<?> type = ClassFor("com.leobeliik.extremesoundmuffler.gui.buttons.ESMInv");
+        private final Class<?> type = ClassFor("com.leobeliik.extremesoundmuffler.gui.buttons."
+                + (LEGACY ? "InvButton" : "ESMInv"));
         private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.MufflerButton");
         private Object original, held;
         private int dropX, dropY;

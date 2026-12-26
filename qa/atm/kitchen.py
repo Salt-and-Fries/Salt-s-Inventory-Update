@@ -56,8 +56,6 @@ def stage_pair(version, game, project, packs, pins):
                        if t["minecraft"] == version and t["loader"] == loader]
             runtime = target["qa_runtime"]["neoforge"]
         files = pins(version, loader)
-        mods = game / "mods"
-        mods.mkdir(parents=True, exist_ok=True)
         expected = {}
         artifacts = []
         for pin in files:
@@ -65,11 +63,11 @@ def stage_pair(version, game, project, packs, pins):
             mod = name.split("-", 1)[0]
             if not name == f"{mod}-{loader}-{version}-{pin['release']}.jar" or mod not in {project, "balm"}:
                 raise ValueError("Unexpected Balm fixture archive " + name)
-            fabric.download(pin, mods / name)
             expected[mod] = pin["release"]
-            artifacts.append({"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
-                              "filename": name, "path": str(mods / name), "sha512": pin["sha512"]})
-        return runtime, expected, {"source": "modrinth", "artifacts": artifacts}
+            artifacts.append(fabric.artifact(pin, game))
+        # TrashSlot 21.11.5 is only on CurseForge. Balm still comes from Modrinth.
+        source = "curseforge+modrinth" if any(pin.get("curseforge") for pin in files) else "modrinth"
+        return runtime, expected, {"source": source, "artifacts": artifacts}
     source, release, balm = packs[version]
     lock = pack.read_lock(source)
     expected = {project: release, "balm": balm}

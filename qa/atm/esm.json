@@ -1,0 +1,82 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-3.51-fabric-1.20.1.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "77ecec111b273326bed77eac25999770f0468131bea674fa01ac0464bfe18a571d569ed0ff3f0853d6eda3240c2f9872d36308346882d5264ee78e7f7b6e5126",
+      "version_id": "G2IPOBt4"
+    },
+    "forge": {
+      "file": 7469697,
+      "path": "mods/ExtremeSoundMuffler-3.51-forge-1.20.1.jar",
+      "project": 363363,
+      "release": "3.51",
+      "sha512": "144a21b27d6ae4ea31c165c8bd7936df6cdf2822d8c20e727218ecedac3d2c685eeded405cd7e2a10ccaae090f435e86721aca566b35f81463f2c47edc0dcee9",
+      "size": 270331
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-4.07_Fabric-1.21.1.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "241cc1c21489c0c4e0d207f441bf606e55032cf88ce696a9e4120ea3670ba82bd3a7662619bebece7c96c50d8e6058b3e6ea0b4218f97b1dd7a1d1c9d8c21066",
+      "version_id": "4Nh1mduG"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-4.05_Fabric-1.21.11.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "5dd65ad1b88bc629c7f7943f0b027d3d3117fd9ae5a30350e3b8d8cc6d1536735e30f6b25e4d8ab81729e60506301e56a4426f3e0161520887f3f221d4d1a0ef",
+      "version_id": "HA04THYK"
+    },
+    "neoforge": {
+      "file": 9740681,
+      "path": "mods/ExtremeSoundMuffler-4.05_NeoForge-1.21.11.jar",
+      "project": 363363,
+      "release": "4.05",
+      "sha512": "b213a75bc731279c0ed1d62d1065c595d5070dc748af517969af2e3f9f95a49a84897188a0bf22c72a93715aa3958dd1d760084333192aa3e2ffbdee9c5e2ea9",
+      "size": 221017
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-4.04_Fabric-26.1.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "acbe7c8facbd9d483b0ebe7f3ad018c4f155ddfa4046d2908ae7ac242109bfb13907c049291d169977af112255bacf82557a5c34c1b028017c9df0a2f61b07a4",
+      "version_id": "otbBAIDN"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-4.05_Fabric-26.2.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "aed3bc41b570a1417e1240303140934e5baadb9badae8d3c57ab3d5097aceb7a9c4c58edf87ef08dc3526c807641ee40a3cbc96ce775e3f7393639af47bd576a",
+      "version_id": "u1npTTWI"
+    },
+    "neoforge": {
+      "file": 9740707,
+      "path": "mods/ExtremeSoundMuffler-4.05_NeoForge-26.2.jar",
+      "project": 363363,
+      "release": "4.05",
+      "sha512": "a7d244ddb72901cd64279856cff8c80372b0458b126480a05c1a51cedefae6fe03cfe0413641cf688d6bf66cf6349fef91e54634d657e40e5537fc76ada5ecb6",
+      "size": 223149
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "filename": "ExtremeSoundMuffler-4.06_Fabric-26.3.jar",
+      "project_id": "5IIKsxiL",
+      "sha512": "4c603c0534d889a7730d83c8240ae0aaebb16bda81d0697a29a7a66161e9684feb3e7a7b6c611f6298af2867580466709fa7d81f9f1de09446ace43531adade2",
+      "version_id": "i9a3Jk7q"
+    },
+    "neoforge": {
+      "file": 9740779,
+      "path": "mods/ExtremeSoundMuffler-4.06_NeoForge-26.3.jar",
+      "project": 363363,
+      "release": "4.06",
+      "sha512": "622b85d087731296192d7f51354d0e528a9db219dda660e32a82234fbd6bb2c034b2e6303bb764a2f92b1f1c65b2efc6680318d4eab7905b453282408001ffb5",
+      "size": 223189
+    }
+  }
+}

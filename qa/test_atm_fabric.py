@@ -25,6 +25,26 @@ class FabricFixtureTests(unittest.TestCase):
                 write_jar(path, "storagedelight", declared)
                 self.assertEqual(fabric.metadata(path), ("storagedelight", loaded))
 
+    def test_muffler_matches_fabric_loader_minor_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "muffler.jar"
+            for declared, loaded in (("4.06", "4.6"), ("4.07", "4.7"), ("3.51", "3.51")):
+                write_jar(path, "extremesoundmuffler", declared)
+                self.assertEqual(fabric.metadata(path), ("extremesoundmuffler", loaded))
+
+    def test_trashslot_21115_uses_published_file_and_shared_balm(self):
+        from qa.atm import kitchen, trashslot
+        _, files = fabric.selection("1.21.11", "trashslot")
+        self.assertEqual(files[0]["version_id"], "7772322")
+        self.assertTrue(files[0]["curseforge"])
+        self.assertEqual(files[1], kitchen.balm("1.21.11", "fabric"))
+        with tempfile.TemporaryDirectory() as temp, patch.object(fabric, "download"):
+            _, expected, receipt = trashslot.stage("1.21.11", Path(temp))
+        self.assertEqual(expected, {"trashslot": "21.11.5", "balm": "21.11.9.1"})
+        mod, dependency = receipt["artifacts"]
+        self.assertEqual(mod["coordinate"], "curseforge:235577:7772332")
+        self.assertTrue(dependency["coordinate"].startswith("maven.modrinth:MBAkmtvl:"))
+
     def test_infinity_booster_uses_modrinth_release_filename(self):
         _, files = fabric.selection("1.20.1", "aenet")
         booster, = [pin for pin in files if pin["project_id"] == "VQhDBNs8"]

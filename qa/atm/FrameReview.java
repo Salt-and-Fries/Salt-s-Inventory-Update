@@ -35,6 +35,7 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
+                if (label.startsWith("energy-")) missing.add(label + " is missing its paired capture");
                 continue;
             }
             var a = ImageIO.read(left.toFile());
@@ -42,9 +43,19 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
-            if (label.startsWith("energy-") && !label.startsWith("energy-control-")
-                    && a.getWidth() == 1280 && a.getHeight() == 900) {
-                observation = compareMachine(label, a, b);
+            boolean energy = label.startsWith("energy-");
+            if (energy) {
+                if (a.getWidth() != 1280 || a.getHeight() != 900)
+                    throw new IOException("Energized Power requires the hosted scale-2 capture");
+                if (label.startsWith("energy-book")) {
+                    // Cover and page controls stay native. Exclude the world behind the rounded corners.
+                    int diff = differences(a, b, 468, 14, 344, 420, 0, 0);
+                    observation = diff + " of " + (344 * 420) + " page pixels differ";
+                } else if (label.endsWith("-jei")) {
+                    observation = "paired JEI screens (independent layouts)";
+                } else {
+                    observation = compareMachine(label, a, b, files.contains("energy-control-io.png"));
+                }
             }
             if (label.equals("chisel-loaded") || label.equals("chisel-bricks") || label.equals("chisel-all")) {
                 int nativeTop = searchTop(a), desktopTop = searchTop(b);
@@ -55,7 +66,8 @@ class FrameReview {
                     missing.add(label + " missing visible choices: " + observation);
             }
             notes.append(label).append(',').append(observation).append('\n');
-            sheet.add(label + "    " + observation, a, b, label.startsWith("energy-"));
+            sheet.add(label + "    " + observation, a, b,
+                    energy && !label.startsWith("energy-book") && !label.contains("-jei"));
             if (a.getWidth() == 1280 && a.getHeight() == 900) overview.add(label, a, b);
             count++;
         }
@@ -125,16 +137,23 @@ class FrameReview {
     // At scale 2 compare the working area of the original artwork (excluding
     // bevel, header, side controls and player area) under a rigid translation.
     // Report differences, including animation or hover, without assuming a cause.
-    static String compareMachine(String label, BufferedImage a, BufferedImage b) {
-        int height = switch (label) {
+    static String compareMachine(String label, BufferedImage a, BufferedImage b, boolean io) {
+        String station = label.replaceFirst("-(?:cycle|pattern|jei-preview)$", "");
+        if (label.startsWith("energy-control-pump-")) station = "energy-advanced_fluid_pump";
+        else if (label.startsWith("energy-control-")) station = switch (label) {
+            case "energy-control-match", "energy-control-extract", "energy-control-overflow" -> "energy-auto_crafter";
+            case "energy-control-fill", "energy-control-drain" -> "energy-fluid_tank_small";
+            default -> "energy-powered_furnace";
+        };
+        int height = switch (station) {
             case "energy-auto_crafter" -> 206;
             case "energy-advanced_auto_crafter" -> 224;
             case "energy-elite_auto_crafter" -> 242;
             case "energy-assembling_machine" -> 170;
             default -> 166;
         };
-        boolean pump = label.equals("energy-advanced_fluid_pump");
-        int width = switch (label) {
+        boolean pump = station.equals("energy-advanced_fluid_pump");
+        int width = switch (station) {
             case "energy-advanced_fluid_pump" -> 248;
             case "energy-fluid_pump", "energy-elite_charger", "energy-elite_uncharger",
                     "energy-elite_powered_furnace" -> 230;
@@ -169,7 +188,28 @@ class FrameReview {
                 }
             }
         }
-        return best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
+        String result = best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
+        if (station.equals("energy-powered_furnace")) {
+            // Measure each icon inside its bevel relative to the aligned body,
+            // without an independent search that would hide a detached button.
+            int rail = 0;
+            for (int button = 0; button < (io ? 4 : 3); button++)
+                rail += differences(a, b, 422, 290 + button * 48, 36, 36, dx - 4, dy - 8);
+            result += " rail=" + rail;
+            if (label.equals("energy-control-io") || label.equals("energy-control-top")) {
+                // The two-unit gutter puts this panel one GUI pixel lower.
+                result += " sides=" + differences(a, b, 478, 428, 324, 160, dx, dy + 2);
+            }
+        }
+        return result;
+    }
+
+    static int differences(BufferedImage a, BufferedImage b, int x, int y, int w, int h, int dx, int dy) {
+        int diff = 0;
+        for (int j = y; j < y + h; j++)
+            for (int i = x; i < x + w; i++)
+                if (a.getRGB(i, j) != b.getRGB(i + dx, j + dy)) diff++;
+        return diff;
     }
 
     // One pixel per GUI unit. Cropping to a centered chest misses the top

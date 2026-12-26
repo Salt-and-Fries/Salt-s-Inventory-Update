@@ -1402,8 +1402,10 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
         steps.add(new Step(name, () -> {
             if (plan.scenario.equals("esm")) {
+                String type = "com.leobeliik.extremesoundmuffler.gui.buttons."
+                        + (plan.minecraft.equals("1.20.1") ? "InvButton" : "ESMInv");
                 var buttons = containerScreen().children().stream()
-                        .filter(child -> child.getClass().getName().equals("com.leobeliik.extremesoundmuffler.gui.buttons.ESMInv"))
+                        .filter(child -> child.getClass().getName().equals(type))
                         .toList();
                 require(buttons.size() == 1, "Expected one ESM launcher");
                 var widget = (net.minecraft.client.gui.components.AbstractWidget) buttons.get(0);
