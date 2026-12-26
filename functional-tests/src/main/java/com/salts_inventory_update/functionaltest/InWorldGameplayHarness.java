@@ -29332,6 +29332,33 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void heartWear(String name, String id) {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        var wear = new HeartFixture.Wear();
+        add(name + "-accessory", () -> server(() -> {
+            wear.prepare(player(), (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            mtSync();
+            return null;
+        }), () -> taskDone() && wear.ready(mc.player), () -> {}, 7);
+        add(name + "-inventory", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null
+                && windowKind("INVENTORY") != null, () -> {}, 8);
+        add(name + "-curios", () -> equipmentKey("KEY_G"), () -> curiosSession() != null,
+                InWorldGameplayHarness::curiosActivate, 9);
+        for (boolean equip : new boolean[]{true, false}) {
+            String action = name + (equip ? "-wear" : "-remove");
+            Runnable slot = () -> clickSlot(wear.socket(currentSession().menu(), version).index, left());
+            Runnable bag = () -> accessoryPlayerClick(9, left());
+            add(action + "-take", equip ? bag : slot, () -> carried() == 1, () -> {}, 5);
+            add(action + "-put", equip ? slot : bag, () -> carried() == 0
+                    && wear.verified(mc.player, currentSession().menu(), version, equip),
+                    () -> { if (equip) capture("worn-" + name); }, 9);
+            add(action + "-health", () -> server(() -> wear.verified(player(), serverMenu(), version, equip)),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+        add(name + "-curios-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null && wear.ready(mc.player), () -> {}, 7);
+    }
+
     private static void heartOffhand() {
         add("bhc-two-amulets", () -> server(() -> {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:heart_amulet");
@@ -31907,6 +31934,7 @@ public final class InWorldGameplayHarness {
                         MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
         if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) tabletTrip(label);
+        if (hearts && HeartFixture.amulet(itemId)) heartWear(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),

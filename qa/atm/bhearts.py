@@ -2,6 +2,8 @@
 
 from . import curios, pack
 
+AMULETS = ("bhc-heart_amulet", "bhc-soul_heart_amulet")
+
 
 PROFILES = {
     "1.20.1": "1.2.0",
@@ -24,7 +26,7 @@ BHC = {
 
 
 def items(version):
-    names = ["heart_amulet", "soul_heart_amulet", "blade_of_vitality"]
+    names = [label.removeprefix("bhc-") for label in AMULETS] + ["blade_of_vitality"]
     if version != "1.20.1":
         names.append("vigor_bow")
     return {"bhc-" + name: "bhc:" + name for name in names}

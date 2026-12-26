@@ -1709,6 +1709,29 @@ final class NativeReference {
         }
     }
 
+    private void heartWear(String name, String id) {
+        var wear = new HeartFixture.Wear();
+        steps.add(new Step(name + "-accessory", () -> server(p -> wear.prepare(p, Client.item(id))),
+                () -> pending.isDone() && wear.ready(mc.player), 7, () -> {}));
+        steps.add(new Step(name + "-curios", () -> wearableKey("g"),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getClass().getSimpleName().startsWith("CuriosScreen"), 10, () -> {}));
+        for (boolean equip : new boolean[]{true, false}) {
+            String action = name + (equip ? "-wear" : "-remove");
+            Runnable slot = () -> Client.click(containerScreen(), wear.socket(mc.player.containerMenu, plan.minecraft));
+            Runnable bag = () -> Client.click(containerScreen(), playerSource(9));
+            steps.add(new Step(action + "-take", equip ? bag : slot,
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(id)), 5, () -> {}));
+            steps.add(new Step(action + "-put", equip ? slot : bag,
+                    () -> wear.verified(mc.player, mc.player.containerMenu, plan.minecraft, equip), 9,
+                    () -> { if (equip) capture("worn-" + name, id); }));
+            steps.add(new Step(action + "-server", () -> server(p -> require(
+                    wear.verified(p, p.containerMenu, plan.minecraft, equip), "Incorrect Curios health or item")),
+                    () -> pending.isDone(), 5, () -> {}));
+        }
+        close(name + "-curios", false);
+    }
+
     private void wearableScreen(String label, String key, String screen) {
         steps.add(new Step(label, () -> wearableKey(key),
             () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
@@ -4693,6 +4716,7 @@ final class NativeReference {
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
+        if (HeartFixture.amulet(id)) heartWear(name, id);
         if (id.equals(AutomationFixture.GLASSES)) peripheralKeyboard();
         if (id.equals("rechiseled:chisel")) {
             chiselKey(id, false);
