@@ -2467,7 +2467,9 @@ public final class InWorldGameplayHarness {
                 addFirst("mt-craft-authoritative",()->{},actual::isDone,()->check("craft-output-consumed-once",actual.join()),3);
                 capture("native-crafting-wheel");
             },6);
-        if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add("mt-batch-authorization", () -> server(() -> {
+        if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add("mt-batch-stale-source", () -> server(() -> {
+            var original = player().inventoryMenu.getSlot(9).getItem().copy();
+            if (!original.is(Items.STONE) || original.getCount() != 20) return false;
             Object sessions=call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"sessions",player());
             long token=((Number)field(sessions,"playerMenuToken")).longValue();
             int state=player().inventoryMenu.getStateId();
@@ -2477,7 +2479,9 @@ public final class InWorldGameplayHarness {
             Object invalid=construct(action,construct(ref,0,token^12345L,state,10),0,false);
             Object sequence=construct(ClassFor("com.salts_inventory_update.network.DesktopPackets$DesktopClickSequencePayload"),((Number)field(sessions,"lastClickSequence")).longValue()+1,List.of(valid,invalid));
             call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"clickSequence",player(),sequence);
-            return player().inventoryMenu.getCarried().isEmpty() && mtCount(player().getInventory(),Items.CRAFTING_TABLE)==1;
+            return player().inventoryMenu.getCarried().isEmpty() && mtCount(player().getInventory(),Items.CRAFTING_TABLE)==1
+                    && ItemStack.matches(original, player().inventoryMenu.getSlot(9).getItem())
+                    && mtCount(player().getInventory(), Items.STONE) == 20;
         }), InWorldGameplayHarness::taskDone, () -> check("batch-invalid-source-rejected-before-first-click",(Boolean)task.join()),5);
         add("mt-final-cleanup", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
     }
