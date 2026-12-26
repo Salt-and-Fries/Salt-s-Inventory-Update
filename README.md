@@ -1,5 +1,7 @@
 # Salt's Inventory Update
 
+Explore inventory windows, sorting and extra slots in the [Salt's Inventory Update Wiki](https://saltandfries.com/wiki/minecraft-mods/salts-inventory-update/).
+
 The candidate's scoped tests, archive checks and evidence reconciliation are
 recorded in [final verification](docs/release/FINAL_VERIFICATION.md).
 The [release manifest](output/release-readiness/release-manifest-final.json)
