@@ -368,9 +368,10 @@ def selection(mc, scenario):
     elif scenario == "esm":
         from . import esm
         files = [esm.PINS[mc]["fabric"]]
-    elif scenario in ("farming", "essentials", "trashslot"):
-        from . import essentials, farming, trashslot
-        fixture = {"farming": farming, "essentials": essentials, "trashslot": trashslot}[scenario]
+    elif scenario in ("farming", "essentials", "trashslot", "tweaks"):
+        from . import craftingtweaks, essentials, farming, trashslot
+        fixture = {"farming": farming, "essentials": essentials, "trashslot": trashslot,
+                   "tweaks": craftingtweaks}[scenario]
         files = fixture.pins(mc, "fabric")
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]

@@ -1,0 +1,88 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-1.20.1-18.2.9.jar",
+      "project_id": "DMu0oBKf",
+      "release": "18.2.9",
+      "sha512": "cbc949740c09d18d6674b4e1c998ed4a97e47e8c141ed17afe79617d404d03288732ba6510be7a50e40256607137aee45e9cfba2f108e13d9a30a32e43da6dab",
+      "version_id": "GFnEjWqp"
+    },
+    "forge": {
+      "curseforge": true,
+      "filename": "craftingtweaks-forge-1.20.1-18.2.9.jar",
+      "project_id": "233071",
+      "release": "18.2.9",
+      "sha512": "2a4048d564fee2c6e1ac41acc61acf7bc21ee37f83be98c04bd6198b470ab5c6982bd6d2cf2321686ccd4e4a9c409803746eb9369d64c4899f727f2394b28941",
+      "size": 230696,
+      "version_id": "8019501"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-1.21.1-21.1.11.jar",
+      "project_id": "DMu0oBKf",
+      "release": "21.1.11",
+      "sha512": "5255861f9b1dfb26112994902d6b9c7705a83a6764c8286f8763f7ee3ce2dd480d96f4768b687c0810f7d881006051bb48a3f385e558ce688f319eea689d8d90",
+      "version_id": "U9eZqQPe"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-1.21.11-21.11.5.jar",
+      "project_id": "DMu0oBKf",
+      "release": "21.11.5",
+      "sha512": "9c55ce740ad3200a1dbbf748f5752e9f1c81262495b208f3e6316404e236b14aa89c3597badd56339fafc1f5b909a79b798029e4a0fb7f233b9b3d6c3b52e0b1",
+      "version_id": "1s1JHamL"
+    },
+    "neoforge": {
+      "curseforge": true,
+      "filename": "craftingtweaks-neoforge-1.21.11-21.11.5.jar",
+      "project_id": "233071",
+      "release": "21.11.5",
+      "sha512": "3df6ebdd72a5950e59966284fbc3588bba6e8e195b1b690c3832c809735b3fe65158da2e47ecf758f1c90e923b547905fa9dd4b6defba3ae13445901868c73b6",
+      "size": 262887,
+      "version_id": "7750302"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-26.1.2-26.1.2.4.jar",
+      "project_id": "DMu0oBKf",
+      "release": "26.1.2.4",
+      "sha512": "33f4d737d00d2aa8a88362eedfc552d6521e2f1fb93afc4b986f17d3679731250e433713a5fbe724cfbdb624088a5638808f7e545762f7aa888609156b2de811",
+      "version_id": "J9ZCkkOa"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-26.2-26.2.0.4.jar",
+      "project_id": "DMu0oBKf",
+      "release": "26.2.0.4",
+      "sha512": "6620f4d138deb0aadf2e722bcc16c864d4d3726d81116a345944b5b5cbf0ead79b792cae5e92d202be9df1d7282d769b7b540125df7e11bd32c008cc93ee733d",
+      "version_id": "U643iscv"
+    },
+    "neoforge": {
+      "filename": "craftingtweaks-neoforge-26.2-26.2.0.4.jar",
+      "project_id": "DMu0oBKf",
+      "release": "26.2.0.4",
+      "sha512": "bc7aaad53ab58440bc68837f0962999be091603a13a842663012c0e24e3e77b5c6e7c65e193d98f34d4d10db6ab422b4605297ac046a66d9d5f5c46281759628",
+      "version_id": "FVdVmytI"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "filename": "craftingtweaks-fabric-26.3-26.3.0.2.jar",
+      "project_id": "DMu0oBKf",
+      "release": "26.3.0.2",
+      "sha512": "c8357538a77fe133e39799fecdfdfe083a45ee30caf794d3ef29033709748f4feb9169172850fc248c88df37865529b8690b4aeb56ce5e23b7cda7726a88b99d",
+      "version_id": "Ub10ZKbE"
+    },
+    "neoforge": {
+      "filename": "craftingtweaks-neoforge-26.3-26.3.0.2.jar",
+      "project_id": "DMu0oBKf",
+      "release": "26.3.0.2",
+      "sha512": "5751de925dc220d38f5162e38cc01c7ace92de42dfcd7ea923496ad8f4889f08a34be45f18f6d6cae05fa250c4356c604f5d09a6f35ea445f86fcda031950862",
+      "version_id": "jw9LDIXR"
+    }
+  }
+}

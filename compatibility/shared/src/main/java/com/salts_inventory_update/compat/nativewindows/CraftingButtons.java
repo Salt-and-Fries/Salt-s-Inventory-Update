@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.CraftingGridActions.Action;
 import java.lang.reflect.Field;
@@ -131,14 +132,14 @@ abstract class CraftingButtons implements DesktopBuiltinAttachment {
 
     protected final boolean click(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, int button) {
         int i = hit(c, x, y);
-        if (i < 0 || button != 0) return false;
+        if (i < 0 || button != InputConstants.MOUSE_BUTTON_LEFT) return false;
         if (perform(c, Action.ALL[i + (c.shiftDown() ? 3 : 0)]))
             c.minecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
         return true;
     }
 
     protected final boolean mouseShortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
-        if (slot == 0 && button == 1 && c.inventoryAvailable() && bindings.craftStack())
+        if (slot == 0 && button == InputConstants.MOUSE_BUTTON_RIGHT && c.inventoryAvailable() && bindings.craftStack())
             return send(c, new byte[]{(byte) Action.CRAFT_STACK.ordinal()});
         return shortcut(c, true, button, 0, 0);
     }

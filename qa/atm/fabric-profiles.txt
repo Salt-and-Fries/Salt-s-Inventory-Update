@@ -148,6 +148,12 @@ trashslot-1.21.11-fabric
 trashslot-26.1.2-fabric
 trashslot-26.2-fabric
 trashslot-26.3-fabric
+tweaks-1.20.1-fabric
+tweaks-1.21.1-fabric
+tweaks-1.21.11-fabric
+tweaks-26.1.2-fabric
+tweaks-26.2-fabric
+tweaks-26.3-fabric
 uncraft-1.21.1-fabric
 uncraft-26.1.2-fabric
 uncraft-26.2-fabric
