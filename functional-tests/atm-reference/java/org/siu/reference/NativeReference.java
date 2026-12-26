@@ -7453,7 +7453,9 @@ final class NativeReference {
         for (var action : WirelessTerminalFixture.OmniFluid.values()) {
             steps.add(new Step(action.label, () -> {
                 var cell = action.target(mc.player.containerMenu.slots);
-                Client.click(containerScreen(), cell.x + 8, cell.y + 8, action == WirelessTerminalFixture.OmniFluid.DEPOSIT ? 1 : 0);
+                if (action == WirelessTerminalFixture.OmniFluid.DEPOSIT)
+                    Client.click(containerScreen(), cell.x + 8, cell.y + 8, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+                else Client.click(containerScreen(), cell);
             }, () -> action.applied(mc.player.containerMenu.slots, mc.player.containerMenu.getCarried()),
                     10, () -> capture(action.label, id)));
             steps.add(new Step(action.label + "-authority", () -> server(p -> require(

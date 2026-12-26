@@ -416,6 +416,25 @@ place of the original three. The server checks cover the iron stock
 and carried item. Fluid withdrawal and the other cell tiers were not
 exercised by this sequence.
 
+The ATM11 [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228090724)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229731716)
+also passed the 1k cell sequence with Omni Cells 1.1.7. The empty
+catalog after withdrawal and the restored iron count after deposit
+match. The desktop's six upgrade slots remain inside the right rail
+with the player inventory detached.
+
+At `35f4ae872`, the [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904099184)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904102543)
+both used a 256k portable cell for a mixed-resource exchange. Right-click
+with a water bucket and the first row shows 17 iron ingots followed by
+one bucket of water. The cursor holds an empty bucket. Left-click the
+water and it disappears, leaving all 17 ingots and one water bucket
+on the cursor. Both runs verify the exact fluid amount on the integrated
+server and return the bucket to the original inventory slot. The upgrade
+rail, 9-column catalog and liquid count match the publisher screen.
+The detached inventory is below the taller storage panel. The desktop
+suite passed 770 checks and recorded 128 frames across the add-ons.
+
 The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189651740)
 at `6985d490` timed out on opening the portable cell after 34 other
 frames. The screen stayed null, so this run supplies no native Forge cell
@@ -429,6 +448,16 @@ at `ba4bf78f` reached 100 other frames and reproduced the missing Omni
 screen as its final failure. [The Forge SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192858336)
 did confirm the server-backed withdrawal and deposit. That run failed
 separately on the Expanded AE pattern naming flow.
+
+The [later Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231263222)
+repeated that exact timeout. Both original receipts and the passing
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206118755)
+list Forge 47.4.0, AE2 15.4.12 and Omni Cells 1.1.6. Their source SHA-512
+values for both publisher jars match, and each run uses its integrated
+server. Both exceed the Omni manifest minima of Forge 47.1.3 and AE2
+15.0.10. The publisher's `AEUniversalCellHandler.getCellInventory`
+returns null outside the logical server while AE2's
+`PortableCellMenuHost` constructor requires a non-null result.
 
 ### Expanded AE naming and Forge teardown
 

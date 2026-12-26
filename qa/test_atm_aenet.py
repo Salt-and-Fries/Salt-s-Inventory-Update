@@ -14,13 +14,13 @@ class AeNetworkFixtures(unittest.TestCase):
         for mc in ae2.PINS:
             with self.subTest(mc=mc):
                 self.assertIn(ae2.OMNI, ae2.items(mc).values())
-                self.assertEqual(ae2.OMNI_LARGE in ae2.items(mc).values(), mc == "26.1.2")
+                self.assertIn(ae2.OMNI_LARGE, ae2.items(mc).values())
                 for action in ("ae2-omni-drain", "ae2-omni-fill"):
-                    self.assertEqual(action in ae2.frames(mc), mc == "26.1.2")
-                    self.assertEqual(action + "-authority" in ae2.checks(mc), mc == "26.1.2")
-                    if mc == "26.1.2":
-                        self.assertEqual(ae2.wireless_actions(mc)[action], (
-                            ae2.OMNI_LARGE, ae2.OMNI_MENU, ae2.WIRELESS[ae2.OMNI]))
+                    self.assertIn(action, ae2.frames(mc))
+                    self.assertIn(action + "-authority", ae2.checks(mc))
+                    self.assertEqual(ae2.wireless_actions(mc)[action], (
+                        ae2.OMNI_LARGE, ae2.OMNI_MENU, ae2.WIRELESS[ae2.OMNI]))
+        self.assertNotIn(ae2.OMNI_LARGE, ae2.FABRIC_ITEMS.values())
 
     def test_tweaks_uses_exact_ae2_menus_without_wireless_addons(self):
         for mc in craftingtweaks.PROFILES:
@@ -80,7 +80,7 @@ class AeNetworkFixtures(unittest.TestCase):
                 order = list(ae2.items(mc).values())
                 self.assertLess(order.index(ae2.CRAFTING), order.index(ae2.BASIC))
                 if mc == "1.20.1":
-                    self.assertEqual(order[-1], ae2.OMNI)
+                    self.assertEqual(order[-2:], [ae2.OMNI, ae2.OMNI_LARGE])
                 terminals = [ae2.REQUESTER_TERM] + ([] if mc == "1.20.1" else [ae2.REQUESTER_WT])
                 self.assertEqual(list(ae2.items(mc).values())[:len(terminals)], terminals)
                 self.assertEqual(set(ae2.requester_actions(mc).values()), {ae2.REQUESTER, *terminals})

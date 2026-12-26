@@ -69,6 +69,7 @@ WIRELESS = {
     BASIC: "appeng.client.gui.me.common.MEStorageScreen",
     UNIVERSAL: WT + "wct.WCTScreen",
     OMNI: "appeng.client.gui.me.common.MEStorageScreen",
+    OMNI_LARGE: "appeng.client.gui.me.common.MEStorageScreen",
     "advanced_ae:wireless_quantum_crafter_terminal": ADVANCED + "QuantumCrafterWirelessTermScreen",
     EXTENDED: "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
     EXPANDED: "lu.kolja.expandedae.terminal.wtlib.ExpWETScreen",
@@ -158,7 +159,8 @@ WIRELESS_ACTIONS = {
 CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 CHECKS.add("ae2-void-authority")
 CHECKS.add("ae2-part-active_formation_plane-placement-mode")
-OMNI_CHECKS = {"ae2-omni-withdraw-authority", "ae2-omni-deposit-authority"}
+OMNI_CHECKS = {"ae2-omni-withdraw-authority", "ae2-omni-deposit-authority",
+               "ae2-omni-drain-authority", "ae2-omni-fill-authority", "ae2-omni-stow"}
 WUT_CHECKS = {name + "-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
               for check in ("single-session", "authority")}
 WUT_LAYOUT = {name + "-panel-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
@@ -261,8 +263,7 @@ def checks(version):
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
-    return CHECKS | card_checks | WUT_LAYOUT | {"ae2-omni-drain-authority", "ae2-omni-fill-authority", "ae2-omni-stow",
-                                  "ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
+    return CHECKS | card_checks | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
                                   "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
 
@@ -503,16 +504,16 @@ def blocks(version):
 
 def items(version):
     if version in PORTABLE_RUNTIME:
-        return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, UNIVERSAL, OMNI)}
+        return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, UNIVERSAL, OMNI, OMNI_LARGE)}
     if version == "1.20.1":
         return {"ae2-part-requester_terminal": REQUESTER_TERM,
                 "ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
-                **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS if key != OMNI},
+                **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS if key not in (OMNI, OMNI_LARGE)},
                 **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS},
                 **dict.fromkeys(ARMOR_SCREENS, HELMET),
                 # Keep Omni Cells' known upstream 15.x client construction failure visible at the end.
-                "ae2-portable_omni_cell_1k": OMNI}
+                "ae2-portable_omni_cell_1k": OMNI, "ae2-portable_omni_cell_256k": OMNI_LARGE}
     tools = {"ae2-part-requester_terminal": REQUESTER_TERM, "ae2-wireless_requester_terminal": REQUESTER_WT}
     tools.update({"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")})
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
@@ -520,8 +521,6 @@ def items(version):
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
     tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS
                   if item != EXPANDED or "expandedae" in PINS[version][1]})
-    if version == "26.1.2":
-        tools["ae2-portable_omni_cell_256k"] = OMNI_LARGE
     tools["ae2-block-picker-terminal"] = BASIC
     quantum = "quantum_crafter_terminal" if version == "1.21.1" else "quantum_crafter_terminal_part"
     for item in PARTS:

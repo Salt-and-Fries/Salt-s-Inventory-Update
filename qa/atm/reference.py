@@ -668,7 +668,6 @@ def verify(plan, expected, output):
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **(ae2.FORGE_WIRELESS if plan["minecraft"] == "1.20.1" else ae2.WIRELESS),
-        ae2.OMNI_LARGE: ae2.WIRELESS[ae2.OMNI],
         **(ae2.FORGE_PARTS if plan["minecraft"] == "1.20.1" else ae2.PARTS),
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
@@ -2048,7 +2047,7 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (aeflux.DRIVES[source], "", 0):
                 raise RuntimeError("Incorrect native frequency selector for " + label)
         if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
-                and item not in (ae2.OMNI, ae2.BASIC) and not item.startswith("advanced_ae:")):
+                and item not in (ae2.OMNI, ae2.OMNI_LARGE, ae2.BASIC) and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_universal_terminal": "wireless_crafting_terminal",

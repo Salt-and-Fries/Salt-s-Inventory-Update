@@ -47,10 +47,10 @@ public final class WirelessTerminalFixture {
         String universal = UniversalTerminalFixture.ITEM;
         if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED, universal);
         return switch (version) {
-            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, AeCardFixture.ITEM, OMNI);
-            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, AeCardFixture.ITEM, OMNI);
+            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, AeCardFixture.ITEM, OMNI, OMNI_LARGE);
+            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, AeCardFixture.ITEM, OMNI, OMNI_LARGE);
             case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, AeCardFixture.ITEM, OMNI, OMNI_LARGE);
-            default -> List.of(CRAFTING, ENCODING, ACCESS, universal, OMNI);
+            default -> List.of(CRAFTING, ENCODING, ACCESS, universal, OMNI, OMNI_LARGE);
         };
     }
 
