@@ -6667,20 +6667,7 @@ final class NativeReference {
         }
         if (name.equals("if-netherite")) ironFactory(id);
         else close(name, true);
-        if (name.equals("table-workbench") && loaded.containsKey("ae2")) {
-            for (var terminal : CraftingTerminalFixture.values()) {
-                steps.add(new Step(terminal.label + "-prepare", () -> server(p ->
-                        terminal.prepare(mc.getSingleplayerServer(), p, origin, plan.minecraft, Client::item)),
-                        () -> terminal.ready(mc, origin, Client.item(terminal.id)), 20, () -> {}));
-                steps.add(new Step(terminal.label + "-open", () -> terminal.open(mc, origin),
-                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                                && view.getMenu() == mc.player.containerMenu, 15, () -> {
-                            terminal.grid(mc.player.containerMenu);
-                            capture(terminal.label, terminal.id);
-                        }));
-                close(terminal.label, false);
-            }
-        }
+        if (name.equals("table-workbench") && loaded.containsKey("ae2")) craftingTerminals();
         if (name.startsWith("appliance-")) steps.add(new Step(name + "-released",
             () -> server(p -> require(ApplianceFixture.release(Client.level(p), origin), "Still open " + id)),
             () -> true, 4, () -> {}));
@@ -7982,6 +7969,46 @@ final class NativeReference {
                     require(stored.is(Items.DIRT) && stored.getCount() == 32 && p.containerMenu.getCarried().isEmpty(),
                             "Server inventory mismatch");
                 })));
+    }
+
+    private void craftingTerminals() {
+        for (boolean enabled : new boolean[]{false, true}) {
+            if (enabled) steps.add(new Step("ae2-load-providers", () -> CraftingTerminalFixture.providers(plan.minecraft, true),
+                    () -> true, 3, () -> {}));
+            for (var terminal : CraftingTerminalFixture.values()) {
+                String label = terminal.label + (enabled ? "-enabled" : "");
+                steps.add(new Step(label + "-prepare", () -> server(p ->
+                        terminal.prepare(mc.getSingleplayerServer(), p, origin, plan.minecraft, Client::item)),
+                        () -> terminal.ready(mc, origin, Client.item(terminal.id)), 20, () -> {}));
+                steps.add(new Step(label + "-open", () -> terminal.open(mc, origin),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu, 15, () -> {
+                            terminal.grid(mc.player.containerMenu);
+                            capture(label, terminal.id);
+                        }));
+                if (enabled) {
+                    steps.add(new Step(label + "-seed", () -> server(p ->
+                            CraftingTweakFixture.seed(p.containerMenu, terminal.grid(p.containerMenu))),
+                            () -> mc.player.containerMenu.getSlot(terminal.grid(mc.player.containerMenu)).getItem().getCount() == 7,
+                            8, () -> {}));
+                    for (var action : CraftingTweakFixture.values()) {
+                        String name = label + "-" + action.name().toLowerCase(java.util.Locale.ROOT);
+                        steps.add(new Step(name, () -> {
+                            var menu = mc.player.containerMenu;
+                            var first = menu.getSlot(terminal.grid(menu));
+                            Client.click(containerScreen(), first.x - 11, first.y + 8 + action.row * 18);
+                        }, () -> action.matches(mc.player.containerMenu, mc.player, terminal.grid(mc.player.containerMenu)),
+                                8, () -> capture(name, terminal.id)));
+                        steps.add(new Step(name + "-server", () -> server(p -> require(
+                                action.matches(p.containerMenu, p, terminal.grid(p.containerMenu)),
+                                "Wrong server grid after " + name)), () -> true, 3, () -> {}));
+                    }
+                }
+                close(label, false);
+            }
+        }
+        steps.add(new Step("ae2-restore-providers", () -> CraftingTerminalFixture.providers(plan.minecraft, false),
+                () -> true, 3, () -> {}));
     }
 
     private void close(String name, boolean block) {

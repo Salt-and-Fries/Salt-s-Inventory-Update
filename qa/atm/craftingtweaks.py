@@ -11,6 +11,7 @@ ACTIONS = {"table-balance", "table-rotate", "table-clear"}
 FRAMES = ACTIONS | {"table-workbench", "table-seed"}
 MODES = {"table-hotkeys", "table-buttons", "table-disabled"}
 TERMINALS = {"table-ae-wired", "table-ae-wireless"}
+TERMINAL_CONTROLS = {label + "-enabled" + suffix for label in TERMINALS for suffix in ("", "-rotate", "-balance", "-clear")}
 DESKTOP_FRAMES = {"table-book", "table-spread", "table-craft-stack", "table-refill-stack", "table-mini-rotate", "table-mini-result",
                   "table-first", "table-second", "table-transfer-all"} | MODES
 DESKTOP_ACTIONS = {"table-mouse-balance", "table-key-rotate", "table-reverse", "table-spread",

@@ -17,8 +17,12 @@ public enum CraftingTweakFixture {
     }
 
     public static void seed(AbstractContainerMenu menu) {
-        menu.getSlot(1).set(new ItemStack(Items.BRICK, 7));
-        menu.getSlot(2).set(new ItemStack(Items.BRICK, 3));
+        seed(menu, 1);
+    }
+
+    public static void seed(AbstractContainerMenu menu, int first) {
+        menu.getSlot(first).set(new ItemStack(Items.BRICK, 7));
+        menu.getSlot(first + 1).set(new ItemStack(Items.BRICK, 3));
         menu.broadcastFullState();
     }
 
@@ -133,6 +137,10 @@ public enum CraftingTweakFixture {
     }
 
     public boolean matches(AbstractContainerMenu menu, Player player) {
+        return matches(menu, player, 1);
+    }
+
+    public boolean matches(AbstractContainerMenu menu, Player player, int first) {
         int playerBricks = 0;
         for (int i = 0; i < 36; i++) {
             var stack = player.getInventory().getItem(i);
@@ -140,7 +148,7 @@ public enum CraftingTweakFixture {
         }
         if (playerBricks != (this == CLEAR ? 10 : 0)) return false;
         for (int i = 1; i <= 9; i++) {
-            var stack = menu.getSlot(i).getItem();
+            var stack = menu.getSlot(first + i - 1).getItem();
             boolean filled = switch (this) {
                 case BALANCE -> i == 1 || i == 2;
                 case ROTATE -> i == 2 || i == 3;

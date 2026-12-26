@@ -1,5 +1,9 @@
 package org.siu.fixture;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -18,6 +22,43 @@ public enum CraftingTerminalFixture {
     WIRELESS("table-ae-wireless", WirelessTerminalFixture.CRAFTING);
 
     public final String label, id;
+
+    /** Load exact copies of the disabled provider records from the installed
+     * JAR. The QA client deletes only its own temporary files. Calling this
+     * with false reloads the untouched directory and drops those providers. */
+    public static void providers(String version, boolean enabled) {
+        var files = new ArrayList<Path>();
+        try {
+            var loader = Class.forName("net.blay09.mods.craftingtweaks.registry.ConfigJsonCompatLoader");
+            if (enabled) {
+                boolean legacy = version.equals("1.21.1");
+                var config = Class.forName(legacy ? "net.blay09.mods.balm.api.Balm" : "net.blay09.mods.balm.Balm")
+                        .getMethod(legacy ? "getConfig" : "config");
+                var root = (java.io.File) config.getReturnType().getMethod("getConfigDir").invoke(config.invoke(null));
+                var directory = Files.createDirectories(root.toPath().resolve("craftingtweaks/grids"));
+                for (var resource : java.util.List.of("ae2", "ae2_wireless")) {
+                    try (var stream = loader.getResourceAsStream("/craftingtweaks/grids/" + resource + ".json")) {
+                        if (stream == null) throw new IOException("Missing installed grid " + resource);
+                        var data = com.google.gson.JsonParser.parseString(
+                                new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                        if (data.get("enabled").getAsBoolean()) throw new IOException("Expected disabled grid " + resource);
+                        data.addProperty("enabled", true);
+                        var path = Files.createTempFile(directory, "siu-" + resource, ".json");
+                        files.add(path);
+                        Files.writeString(path, data.toString());
+                    }
+                }
+            }
+            loader.getMethod("load").invoke(null);
+        } catch (ReflectiveOperationException | IOException failure) {
+            throw new IllegalStateException("Cannot load Crafting Tweaks user grids", failure);
+        } finally {
+            for (var path : files) {
+                try { Files.delete(path); }
+                catch (IOException failure) { throw new java.io.UncheckedIOException(failure); }
+            }
+        }
+    }
 
     CraftingTerminalFixture(String label, String id) {
         this.label = label;
