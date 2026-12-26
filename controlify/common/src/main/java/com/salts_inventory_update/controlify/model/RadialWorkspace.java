@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Controller workspace state, independent of Minecraft and Controlify. Window ids refer to the
@@ -58,6 +59,15 @@ public final class RadialWorkspace<K> {
     public void addAndOpen(K id, boolean closable) {
         register(id, closable);
         open(id);
+    }
+
+    /** Select the last newly registered window, regardless of content role or close policy. */
+    public void openLatest(Set<K> previous, K requested) {
+        K target = requested != null && windows.containsKey(requested) ? requested : playerInventory;
+        for (K id : windows.keySet()) {
+            if (!isPermanent(id) && !previous.contains(id)) target = id;
+        }
+        open(target);
     }
 
     /** Applies the specified default focus, except when gameplay has the workspace tucked away. */

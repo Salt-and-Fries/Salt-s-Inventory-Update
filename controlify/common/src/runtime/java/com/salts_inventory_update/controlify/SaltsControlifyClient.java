@@ -106,12 +106,8 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
             }
             UUID focused = model.focused(), selected = model.selected();
             syncWindows();
-            UUID newest = requested != null && windows.containsKey(requested) ? requested : inventory.instanceId();
-            for (var entry : windows.entrySet()) {
-                if (!before.contains(entry.getKey()) && entry.getValue().kind() == DesktopWorkspaceWindow.Kind.OTHER) newest = entry.getKey();
-            }
             if (!tuckedAway()) {
-                model.open(newest);
+                model.openLatest(before, requested);
                 if (screen != null && (!focused.equals(model.focused()) || !selected.equals(model.selected()))) cancelInput();
                 if (WorkspacePlatform.screen() != screen) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.OPEN);
                 show();

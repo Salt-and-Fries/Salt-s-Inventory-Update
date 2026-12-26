@@ -3,6 +3,7 @@ package com.salts_inventory_update.controlify.model;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -30,6 +31,29 @@ class RadialWorkspaceTest {
         assertEquals("player", workspace.focused());
         assertEquals("crafting", workspace.selected());
         assertEquals(4, workspace.windows().size());
+    }
+
+    @Test void openingWorkspaceSelectsNewStorageAndCraftingWithoutReplacingThePlayerPair() {
+        var workspace = workspace();
+        workspace.openLatest(Set.of(), null);
+        assertEquals("player", workspace.focused());
+        assertEquals("character", workspace.selected());
+
+        var beforeStorage = Set.copyOf(workspace.windows());
+        workspace.register("storage", true);
+        workspace.openLatest(beforeStorage, "character");
+        assertEquals("storage", workspace.selected());
+
+        var beforeCrafting = Set.copyOf(workspace.windows());
+        workspace.register("crafting", false);
+        workspace.openLatest(beforeCrafting, "storage");
+        assertEquals("crafting", workspace.selected());
+        assertEquals("player", workspace.focused());
+
+        workspace.openLatest(Set.copyOf(workspace.windows()), "storage");
+        assertEquals("storage", workspace.selected());
+        workspace.openLatest(Set.copyOf(workspace.windows()), "removed");
+        assertEquals("character", workspace.selected());
     }
 
     @Test void cyclingWithoutAnotherCandidateIsNotASelectionChange() {

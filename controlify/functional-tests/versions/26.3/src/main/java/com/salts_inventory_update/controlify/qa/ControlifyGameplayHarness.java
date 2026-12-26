@@ -341,7 +341,7 @@ public final class ControlifyGameplayHarness {
         add(Requirement.FRESH_CAMERA_RAY, "first-workspace-native-USE-camera", () -> {}, () -> cameraTargets(chestPos), () -> {}, 4);
         add(Requirement.PRESENTED, "first-ever-LT-opens-workspace", () -> driver.trigger = 1,
                 () -> owner.workspaceActive() && mc.gui.screen() instanceof RadialInventoryScreen
-                        && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER),
+                        && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.STORAGE),
                 () -> {
                     check("first-controller-sample-retains-opening-LT-latch", !owner.radialActive());
                     verifyNativeGuide("opening-release-first", "SIDE", "Release opening trigger");
@@ -354,7 +354,7 @@ public final class ControlifyGameplayHarness {
                 () -> check("first-workspace-B-cleanly-returns-gameplay", !owner.workspaceActive() && mc.gui.screen() == null));
         button("initial-Y-opens-player-workspace", GamepadInputs.NORTH_BUTTON, () -> {
             check("ordinary-inventory-uses-controller-workspace", owner.workspaceActive() && mc.gui.screen() instanceof RadialInventoryScreen);
-            check("initial-player-and-character-only", owner.windows().values().stream().noneMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER));
+            check("initial-player-and-character-only", owner.windows().values().stream().allMatch(ControlifyGameplayHarness::permanent));
             check("actual-workspace-input-processor", ScreenProcessorProvider.provide(mc.gui.screen()).getClass().getSimpleName().equals("WorkspaceScreenProcessor"));
             verifyCompactInventory();
         });
@@ -363,7 +363,8 @@ public final class ControlifyGameplayHarness {
             chestWindow = newestOther();
             check("inventory-focused-by-default", owner.model().focused().equals(owner.model().playerInventory()));
             check("new-chest-selected", owner.model().selected().equals(chestWindow));
-            check("mandatory-inventory-character", owner.windows().values().stream().filter(w -> w.kind() != DesktopWorkspaceWindow.Kind.OTHER).count() == 2);
+            check("chest-storage-role", owner.windows().get(chestWindow).kind() == DesktopWorkspaceWindow.Kind.STORAGE);
+            check("mandatory-inventory-character", owner.windows().values().stream().filter(ControlifyGameplayHarness::permanent).count() == 2);
             check("forced-hud-offhand", (Boolean) field(InventoryDesktopScreen.current(mc), "workspaceHud"));
             capture("01-side-by-side-default");
         });
@@ -639,7 +640,7 @@ public final class ControlifyGameplayHarness {
         add("release-protected-radial-hold", () -> { driver.trigger = 0; driver.stick(0, 0); }, () -> !owner.radialActive(), () -> {}, 3);
         button("side-B-closes-all-after-protected-radial-hold", GamepadInputs.SOUTH_BUTTON, () -> {
             check("side-close-all-returned-gameplay", !owner.workspaceActive() && mc.gui.screen() == null);
-            check("close-all-keeps-only-permanent", owner.windows().values().stream().noneMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER));
+            check("close-all-keeps-only-permanent", owner.windows().values().stream().allMatch(ControlifyGameplayHarness::permanent));
             check("close-all-server-sessions-disposed", sessions().values().stream().noneMatch(i -> i.object().title().getString().equals("Chest")));
             capture("10-close-all-gameplay");
         });
@@ -660,7 +661,7 @@ public final class ControlifyGameplayHarness {
         add(Requirement.FRESH_CAMERA_RAY, "first-reopen-camera-ready", () -> {}, () -> cameraTargets(chestPos), () -> {}, 5);
         add(Requirement.PRESENTED, "first-native-LT-reopens-after-close", () -> driver.trigger = 1,
                 () -> owner.workspaceActive() && mc.gui.screen() instanceof RadialInventoryScreen
-                        && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER), () -> {
+                        && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.STORAGE), () -> {
             check("first-world-interaction-reopens-after-close", owner.model().selected().equals(newestOther()));
             check("opening-held-LT-stays-side", !owner.radialActive());
             check("reopen-default-focus", owner.model().focused().equals(owner.model().playerInventory()));
@@ -931,8 +932,11 @@ public final class ControlifyGameplayHarness {
             if(provider!=null) player().openMenu(provider);
             else level.getBlockState(pos).useWithoutItem(level,player(),new BlockHitResult(Vec3.atCenterOf(pos),Direction.NORTH,pos,false));
             return null;
-        }),() -> serverDone() && owner.windows().values().stream().anyMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER),() -> {
+        }),() -> serverDone() && owner.windows().values().stream().anyMatch(w -> !permanent(w)),() -> {
             window[0]=newestOther();
+            check("compat-"+id+"-selected",window[0].equals(owner.model().selected()));
+            if (id.equals("sophisticatedstorage:chest") || id.equals("sophisticatedstorage:barrel"))
+                check("compat-"+id+"-storage",owner.windows().get(window[0]).kind()==DesktopWorkspaceWindow.Kind.STORAGE);
             var nativeWindow=field(InventoryDesktopScreen.current(mc),"windows");
             Object found=((List<?>)nativeWindow).stream().filter(w -> window[0].equals(field(w,"apiInstanceId"))).findFirst().orElseThrow();
             check("compat-"+id+"-native-api-adapter",field(found,"apiDefinition")!=null);
@@ -1007,8 +1011,12 @@ public final class ControlifyGameplayHarness {
         }),() -> serverDone() && mc.player.getMainHandItem().getItem().toString().contains("backpack"),() -> {},8);
         add("compat-backpack-open",() -> server(() -> {
             var player=player();player.getMainHandItem().getItem().use(player.level(),player,net.minecraft.world.InteractionHand.MAIN_HAND);return null;
-        }),() -> serverDone() && owner.windows().values().stream().anyMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER),
-            () -> {window[0]=newestOther();capture("compat-backpack");},12);
+        }),() -> serverDone() && owner.windows().values().stream().anyMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.STORAGE),
+            () -> {
+                window[0]=newestOther();
+                check("compat-backpack-selected",window[0].equals(owner.model().selected()));
+                capture("compat-backpack");
+            },12);
         nativeCursorNeutralReady("compat-backpack-tabs",() -> {
             var controls=owner.desktop().visibleControls(window[0]);check("compat-backpack-exposes-native-controls",!controls.isEmpty());
             prepareDpadTarget(window[0],controls.getFirst());
@@ -2166,7 +2174,11 @@ public final class ControlifyGameplayHarness {
         // Clear the close/select overlap for the remaining native result-slot checks.
         add("restore-default-close-for-results", () ->
                 ControlifyBindings.GUI_BACK.on(controller).setBoundInput(new ButtonInput(GamepadInputs.EAST_BUTTON)), () -> true, () -> {}, 2);
-        openContainer("open-crafting-result", () -> tablePos, () -> tableWindow = newestOther());
+        openContainer("open-crafting-result", () -> tablePos, () -> {
+            tableWindow = newestOther();
+            check("crafting-selected", owner.windows().get(tableWindow).kind() == DesktopWorkspaceWindow.Kind.CRAFTING
+                    && owner.model().selected().equals(tableWindow));
+        });
         add("seed-authenticated-crafting-recipe", () -> server(() -> {
             AbstractContainerMenu menu = serverMenu(CraftingMenu.class);
             // Character includes its crafting grid and offhand. Fill these real destinations so
@@ -4483,12 +4495,17 @@ public final class ControlifyGameplayHarness {
             var level = player.level();
             player.openMenu(Objects.requireNonNull(level.getBlockState(pos.get()).getMenuProvider(level, pos.get()))); return null;
         }), () -> serverDone() && owner.workspaceActive() && owner.windows().values().stream()
-                .anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER), verify, 12);
+                .anyMatch(w -> !permanent(w)), verify, 12);
+    }
+
+    private static boolean permanent(DesktopWorkspaceWindow window) {
+        return window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY
+                || window.kind() == DesktopWorkspaceWindow.Kind.CHARACTER;
     }
 
     private static UUID newestOther() {
         UUID result = null;
-        for (var window : owner.windows().values()) if (window.kind() == DesktopWorkspaceWindow.Kind.OTHER) result = window.handle().instanceId();
+        for (var window : owner.windows().values()) if (!permanent(window)) result = window.handle().instanceId();
         return Objects.requireNonNull(result, "Container window");
     }
 
@@ -5232,7 +5249,7 @@ public final class ControlifyGameplayHarness {
         }), () -> {
             if(!serverDone() || !owner.workspaceActive()) return false;
             for(var window:owner.windows().values()) {
-                if(window.kind()!=DesktopWorkspaceWindow.Kind.OTHER) continue;
+                if(window.kind()!=DesktopWorkspaceWindow.Kind.STORAGE) continue;
                 var session=(DesktopContainerSession)field(nativeWindow(window.handle().instanceId()),"session");
                 if(session!=null && CreativeRegressionFixture.sourceKey.equals(session.sourceKey())) {
                     CreativeRegressionFixture.other=window.handle().instanceId();return true;
