@@ -5201,7 +5201,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollY) {
-        if ((Object) this instanceof DesktopMouseTweaksHooks hooks && hooks.salts_inventory_update$mouseTweaksScroll(x, y, scrollY)) return true;
         this.enforceApiModal();
         double scrollX = 0.0D;
         if (this.cameraControl) {
@@ -5213,6 +5212,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (ItemSelections.active() && this.scrollItemEntry(this.slotAt(x, y), 0.0, scrollY)) return true;
+        // Mouse Tweaks claims every real slot. Let the item select its contents first.
+        if ((Object) this instanceof DesktopMouseTweaksHooks hooks && hooks.salts_inventory_update$mouseTweaksScroll(x, y, scrollY)) return true;
         InventoryWindow window = this.windowAt(x, y);
         if (window != null && window.kind == WindowKind.INSTRUCTIONS) {
             this.scrollInstructionsWindow(window, scrollY);

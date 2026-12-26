@@ -2111,6 +2111,21 @@ public final class InWorldGameplayHarness {
             try { field(ClassFor("yalter.mousetweaks.Main"),"config").getClass().getField("wheelTweak").setBoolean(field(ClassFor("yalter.mousetweaks.Main"),"config"),true); }
             catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
         }, 5);
+        if (VersionInfo.MINECRAFT_VERSION.startsWith("26.") || VersionInfo.MINECRAFT_VERSION.equals("1.21.11")) {
+            add("mt-open-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add("mt-fill-inventory", () -> server(() -> {
+                var inventory = player().getInventory();
+                inventory.clearContent();
+                inventory.setItem(9, new ItemStack(Items.BUNDLE));
+                inventory.setItem(11, new ItemStack(Items.STONE, 5));
+                mtSync();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.BUNDLE)
+                    && mc.player.getInventory().getItem(11).getCount() == 5, () -> {}, 6);
+            SelectionWheelProbe.vanilla("mt");
+        }
         add("mt-close-native", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
         add("mt-register-api-window", InWorldGameplayHarness::mtRegisterWindow, () -> true, () -> {},3);
         addContainer("mt-api-chest", "minecraft:chest",0);STEPS.removeLast();
@@ -14057,6 +14072,15 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static boolean ordinaryTransfer(boolean server) {
+            var owner = server ? player() : mc.player;
+            var menu = server ? serverMenu() : currentSession().menu();
+            var stack = menu.getSlot(1).getItem();
+            return stack.is(Items.FLINT) && stack.getCount() == 2
+                && owner.getInventory().countItem(Items.FLINT) == 1
+                && owner.inventoryMenu.getCarried().isEmpty() && bullets(server, false, -1);
+        }
+
         static void artifice() {
             boolean modern = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
             add("artifice-wheel-inventory", () -> {
@@ -14066,6 +14090,7 @@ public final class InWorldGameplayHarness {
                 var owner = player();
                 var menu = serverMenu();
                 menu.getSlot(0).set(ItemStack.EMPTY);
+                menu.getSlot(1).set(new ItemStack(Items.FLINT, 3));
                 ArtificeFixture.bullets(owner, (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.BOX),
                     (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.AMMO));
                 if (modern) {
@@ -14081,6 +14106,10 @@ public final class InWorldGameplayHarness {
             verify("artifice-bullets", false, 0);
             add("artifice-away", SelectionWheelProbe::away, () -> bullets(false, false, -1), () -> {}, 8);
             verify("artifice-clear", false, -1);
+            add("artifice-wheel-flint", () -> turn(slotPoint(1)),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && ordinaryTransfer(false), () -> {}, 8);
+            add("artifice-transfer-sync", () -> server(() -> ordinaryTransfer(true)), InWorldGameplayHarness::taskDone,
+                () -> check("artifice-transfer-server", Boolean.TRUE.equals(task.join())), 5);
             add("artifice-pickup", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 7);
             add("artifice-place", () -> clickSlot(0, left()), () -> carried() == 0 && bullets(false, true, -1), () -> {}, 8);
             add("artifice-first", () -> turn(slotPoint(0)), () -> bullets(false, true, 0), () -> {}, 8);

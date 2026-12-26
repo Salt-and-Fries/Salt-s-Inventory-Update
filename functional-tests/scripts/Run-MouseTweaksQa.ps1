@@ -32,6 +32,9 @@ try{
     } else {
         $required += @('native-lmb-collect-server-conservation', 'upstream-wheel-config-respected-server-conservation',
             'api-virtual-slot-ignored', 'craft-output-consumed-once')
+        if ($Minecraft -eq '1.21.11' -or $Minecraft -like '26.*') {
+            $required += @('mt-vanilla-wheel-server', 'mt-vanilla-wheel-restored')
+        }
     }
     foreach ($name in $required) {
         if ($name -notin $passed) { throw "Missing Mouse Tweaks check $name in $output" }
