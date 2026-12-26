@@ -146,6 +146,11 @@ public final class AmendmentsFixture {
         return value instanceof Component text ? text.getString() : (String) value;
     }
 
+    // The publisher's default ink writes a literal black formatting prefix into each page.
+    private static String ink(String text) {
+        return net.minecraft.ChatFormatting.BLACK + text;
+    }
+
     public static boolean saved(ServerPlayer player, ServerLevel level, BlockPos origin, String version, boolean signed) {
         var book = ((LecternBlockEntity) level.getBlockEntity(origin)).getBook();
         if (!book.is(signed ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK) || book.getCount() != 1
@@ -167,7 +172,7 @@ public final class AmendmentsFixture {
             if (data == null || other != null)
                 throw new IllegalStateException("Unexpected book components signed=" + signed + " data=" + data + " other=" + other);
             var pages = (List<?>) data.getClass().getMethod("pages").invoke(data);
-            if (pages.size() != 2 || !TEXT.equals(raw(pages.get(0))) || !SECOND.equals(raw(pages.get(1)))) {
+            if (pages.size() != 2 || !ink(TEXT).equals(raw(pages.get(0))) || !ink(SECOND).equals(raw(pages.get(1)))) {
                 var lengths = new java.util.ArrayList<Integer>();
                 for (var page : pages) lengths.add(raw(page).length());
                 throw new IllegalStateException("Unexpected lectern pages " + pages + " lengths=" + lengths);
