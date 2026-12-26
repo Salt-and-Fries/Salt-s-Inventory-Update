@@ -30,6 +30,7 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.InfuserBook;
@@ -9118,6 +9119,7 @@ public final class InWorldGameplayHarness {
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                     AeNetworkProbe.instrument("ae2-profiler", AeNetworkFixture.PROFILER);
             }
+            if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)) guideMe();
             return;
         }
         if (AE_FABRIC) {
@@ -9860,6 +9862,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
             if (SCENARIO.equals("hosted")) {
                 var entries = System.getenv("SIU_QA_STATIONS");
+                if (entries.contains("host-cold=")) guideMe();
                 if (entries.contains("host-cheese=")) herbsGuide();
                 if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) undergardenHud();
             }
@@ -25764,6 +25767,39 @@ public final class InWorldGameplayHarness {
         }
         var fixture = HostFixture.route(label);
         if (fixture != null) workstationProduct(fixture);
+    }
+
+    private static void guideMe() {
+        var guide = new GuideMeBook(VersionInfo.MINECRAFT_VERSION);
+        var book = (net.minecraft.world.item.Item) registryValue("ITEM", guide.item());
+        add("guideme-prepare", () -> {
+            closeWindows();
+            server(() -> {
+                guide.seed(mc.getSingleplayerServer(), player(), book);
+                return null;
+            });
+        }, () -> taskDone() && nativeScreen() == null && guide.retained(mc.player), () -> {}, 8);
+        for (var step : GuideMeBook.Step.values()) {
+            add(step.label(), () -> {
+                if (step == GuideMeBook.Step.INDEX) {
+                    mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                } else {
+                    var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                    var point = guide.target(screen, step);
+                    mouseOn(screen, "mouseClicked", point[0], point[1], left(), 0, 0);
+                    mouseOn(screen, "mouseReleased", point[0], point[1], left(), 0, 0);
+                }
+            }, () -> guide.visible(nativeScreen(), step), () -> {
+                check(step.label() + "-reader", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                        && guide.retained(mc.player));
+                capture(step.label());
+            }, 9);
+        }
+        add("guideme-close", () -> {
+            guide.close((net.minecraft.client.gui.screens.Screen) nativeScreen());
+            server(() -> guide.retained(player()));
+        }, () -> nativeScreen() == null && taskDone() && guide.retained(mc.player),
+            () -> check("guideme-retained", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void herbsGuide() {

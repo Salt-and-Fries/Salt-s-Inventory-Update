@@ -40,6 +40,7 @@ import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
 import org.siu.fixture.InfuserBook;
@@ -351,9 +352,11 @@ final class NativeReference {
             boats();
         }
         if (plan.scenario.equals("hosted")) {
+            if (loaded.containsKey("auroral")) guideMe();
             if (loaded.containsKey("herbsandharvest")) herbsGuide();
             if (loaded.containsKey("undergarden")) undergardenHud();
         }
+        if (plan.scenario.equals("aenet") && GuideMeBook.useAe(plan.minecraft)) guideMe();
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
@@ -5877,6 +5880,31 @@ final class NativeReference {
                         && mc.player.containerMenu != mc.player.inventoryMenu
                         && ("stellaris:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
                 12, () -> capture(label, source)));
+    }
+
+    private void guideMe() {
+        var guide = new GuideMeBook(plan.minecraft);
+        var book = Client.item(guide.item());
+        steps.add(new Step("guideme-prepare", () -> server(p -> guide.seed(mc.getSingleplayerServer(), p, book)),
+                () -> pending.isDone() && Client.screen(mc) == null && guide.retained(mc.player), 8, () -> {}));
+        for (var step : GuideMeBook.Step.values()) {
+            steps.add(new Step(step.label(), () -> {
+                if (step == GuideMeBook.Step.INDEX) {
+                    mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+                } else {
+                    var screen = Client.screen(mc);
+                    var point = guide.target(screen, step);
+                    Client.clickAbsolute(screen, point[0], point[1]);
+                }
+            }, () -> guide.visible(Client.screen(mc), step), 9, () -> {
+                require(guide.retained(mc.player), "Reader consumed " + guide.item());
+                captureStandalone(step.label(), guide.item());
+            }));
+        }
+        steps.add(new Step("guideme-close", () -> {
+            guide.close(Client.screen(mc));
+            server(p -> require(guide.retained(p), "Server lost " + guide.item()));
+        }, () -> Client.screen(mc) == null && pending.isDone() && guide.retained(mc.player), 6, () -> {}));
     }
 
     private void herbsGuide() {

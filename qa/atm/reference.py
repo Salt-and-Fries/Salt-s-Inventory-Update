@@ -967,6 +967,8 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != expected:
                 raise RuntimeError(f"Unexpected Item Collectors route for {label}: {frame}")
+    if client.hosted.guide_book(plan["scenario"], plan["minecraft"], expected):
+        required.update(client.hosted.GUIDEME)
     if plan["scenario"] == "hosted":
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         if "herbsandharvest" in expected:

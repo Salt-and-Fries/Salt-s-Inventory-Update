@@ -73,6 +73,13 @@
   "1.21.11": {
     "neoforge": [
       {
+        "project": 1173950,
+        "file": 7366493,
+        "path": "mods/guideme-21.11.1-beta.jar",
+        "size": 4738581,
+        "sha512": "1883845007dde84cd68805ecc243a64d1392368e49a016cb4b531a8d4aa64dc0d53e9facd6f8e9a084c0c51e1308a18d847df7b90fa74f9741aebb567bb6fd5e"
+      },
+      {
         "project": 1422678,
         "file": 7458749,
         "path": "mods/auroral-1.21.11-1.0.4.jar",

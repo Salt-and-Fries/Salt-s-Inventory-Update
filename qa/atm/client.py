@@ -1622,6 +1622,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
                 raise RuntimeError("Missing pack mod " + mod)
+    if hosted.guide_book(scenario, mc, expected):
+        frames.update(hosted.GUIDEME)
+        required.update(label + "-reader" for label in hosted.GUIDEME)
+        required.add("guideme-retained")
     if scenario == "atm10" or (scenario in ("cc", "ccnext") and "invtweaks" in expected):
         tray = {"cc-printer-sorted", "cc-printer-emptied"}
         if mc != "1.20.1":
