@@ -10033,7 +10033,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     loomContentY(window) + LOOM_PATTERN_GRID_Y + i / LOOM_PATTERN_COLUMNS * LOOM_PATTERN_BUTTON_SIZE,
                     LOOM_PATTERN_BUTTON_SIZE, LOOM_PATTERN_BUTTON_SIZE));
             }
-        } else if (menu instanceof DesktopMerchantAccess merchant) {
+        } else if (menu instanceof DesktopMerchantAccess && window.apiDefinition instanceof NativeTemplateWindow nativeWindow) {
+            // Native merchants can crop, shift or filter their offers. Use their visible buttons.
+            nativeWindow.appendWidgetBounds(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), result);
+        } else if (menu instanceof DesktopMerchantAccess merchant && window.apiDefinition == null) {
             for (int i = 0; i < MERCHANT_VISIBLE_TRADES && window.merchantScroll + i < merchant.desktopOffers().size(); i++) {
                 result.add(new DesktopWindowBounds(merchantContentX(window) + MERCHANT_TRADE_LIST_X,
                     merchantContentY(window) + MERCHANT_TRADE_LIST_Y + i * MERCHANT_TRADE_ROW_HEIGHT, MERCHANT_TRADE_LIST_WIDTH, MERCHANT_TRADE_ROW_HEIGHT));
@@ -17492,7 +17495,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable MerchantOfferItemHit merchantOfferItemAt(double mouseX, double mouseY) {
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             InventoryWindow window = this.windows.get(i);
-            if (!(window.containerMenu() instanceof DesktopMerchantAccess merchantMenu) || !this.merchantTradeRowsContain(window, mouseX, mouseY)) {
+            if (!(window.containerMenu() instanceof DesktopMerchantAccess merchantMenu)
+                    || !this.merchantTradeRowsContain(window, mouseX, mouseY) || this.windowAt(mouseX, mouseY) != window) {
                 continue;
             }
 
@@ -17524,7 +17528,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean merchantTradeRowsContain(InventoryWindow window, double mouseX, double mouseY) {
-        return contains(
+        return window.apiDefinition == null && contains(
             mouseX,
             mouseY,
             merchantContentX(window) + MERCHANT_TRADE_LIST_X,
@@ -17535,7 +17539,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean merchantTradeListContains(InventoryWindow window, double mouseX, double mouseY) {
-        return contains(
+        return window.apiDefinition == null && contains(
             mouseX,
             mouseY,
             merchantContentX(window) + MERCHANT_TRADE_LIST_X,

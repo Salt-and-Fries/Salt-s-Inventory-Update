@@ -1057,8 +1057,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(label + "-" + phase for phase in ("cancelled", "server", "click", "clear"))
                 frames.update((label + "-drag", label + "-applied"))
         if scenario == "witchtrades":
-            frames.update(witchtrades.routes(mc))
-            required.update(label + suffix for label in witchtrades.routes(mc)
+            traders = {"deal-villager", *witchtrades.routes(mc)}
+            frames.update(traders)
+            required.update(label + suffix for label in ("deal-villager", "deal-hobgoblin")
+                            for suffix in ("-heading", "-controller"))
+            required.update(label + suffix for label in traders
                             for suffix in ("-route", "-server", "-return"))
         if scenario == "compactrooms":
             frames.update(compactrooms.screens(mc))

@@ -7751,6 +7751,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("witchtrades")) {
+            witchTrade(new WitchTrade());
             for (var trade : WitchTrade.routes(VersionInfo.MINECRAFT_VERSION)) witchTrade(trade);
             return;
         }
@@ -15898,15 +15899,38 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.getEntity(trade.id()) != null, () -> {}, 9);
         add(name + "-interact", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
                 () -> singleNativeWindow() && trade.opened(currentSession().menu()),
-                () -> checkNativeCells(name, trade.menuId, "trade"), 9);
+                () -> {
+                    if (trade.vanilla()) check(name + "-route", currentSession().menu().getType()
+                            == net.minecraft.world.inventory.MenuType.MERCHANT && field(activeWindow, "apiDefinition") == null);
+                    else checkNativeCells(name, trade.menuId, "trade");
+                }, 9);
         add(name + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
-        add(name + "-select", () -> clickProjected(new DesktopWindowBounds(
-                        trade.buttonX(), trade.buttonY(currentSession().menu()), 1, 1), -1),
-                () -> trade.prepared(mc.player, currentSession().menu()), () -> capture(name), 9);
+        add(name + "-select", () -> {
+            if (trade.output == 2) {
+                // The first vanilla cost lies over the heading in the native template.
+                double x = number(activeWindow, "x") + 13, y = number(activeWindow, "y") + 29;
+                check(name + "-heading", (int) call(screen(), "merchantTradeAt", activeWindow, x, y)
+                        == (trade.vanilla() ? 0 : -1)
+                        && (call(screen(), "merchantOfferItemAt", x, y) != null) == trade.vanilla());
+            }
+            var point = trade.vanilla() ? new double[]{number(activeWindow, "x") + 43, number(activeWindow, "y") + 36}
+                    : projectedPoint(new DesktopWindowBounds(trade.buttonX(), trade.buttonY(currentSession().menu()), 1, 1), -1);
+            if (trade.output == 2) {
+                var controls = (List<?>) call(screen(), "workspaceControlBounds", activeWindow);
+                check(name + "-controller", controls.stream().anyMatch(b -> b instanceof DesktopWindowBounds rect
+                        && com.salts_inventory_update.api.client.desktop.DesktopNativeRegion.contains(rect, point[0], point[1])));
+            }
+            clickAt(point[0], point[1]);
+        }, () -> trade.prepared(mc.player, currentSession().menu()), () -> capture(name), 9);
         if (trade.output >= 0) {
             add(name + "-take", () -> {
+                if (trade.vanilla()) {
+                    var result = slotPoint(trade.output);
+                    clickAt(result[0], result[1]);
+                    return;
+                }
                 // The two-pixel inset is outside the vanilla slot, inside the 26px result well.
                 var corner = trade.output == 2 ? new DesktopWindowBounds(217, 19, 1, 1)
                         : new DesktopWindowBounds(143, 37, 1, 1);

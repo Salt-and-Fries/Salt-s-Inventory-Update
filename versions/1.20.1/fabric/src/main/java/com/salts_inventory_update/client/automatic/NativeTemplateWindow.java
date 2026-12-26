@@ -356,14 +356,29 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var a=(AutomaticContainerScreenAccessor)c.state().screen;
         for(var child:c.state().screen.children())if(child instanceof net.minecraft.client.gui.components.EditBox w&&w.visible&&w.isFocused()&&w.getWidth()>0&&w.getHeight()>0){
             var b=new DesktopWindowBounds(w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight());
-            for(var placement:layout().placements(b))if(placement.interactive()){
-                var p=placement.bounds();
-                if(placement.exterior()){result.add(new DesktopWindowBounds(c.windowX()+p.x(),c.windowY()+p.y(),p.width(),p.height()));continue;}
-                var vp=viewport(c);int x=Math.max(c.contentX(),c.contentX()+p.x()-scrollX),y=Math.max(c.contentY(),c.contentY()+p.y()-scrollY);
-                int r=Math.min(c.contentX()+vp.width(),c.contentX()+p.x()-scrollX+p.width()),d=Math.min(c.contentY()+vp.height(),c.contentY()+p.y()-scrollY+p.height());
-                if(r>x&&d>y)result.add(new DesktopWindowBounds(x,y,r-x,d-y));
+            appendBounds(c, b, result);
+        }
+        return List.copyOf(result);
+    }
+    public void appendWidgetBounds(DesktopWindowContext<?, ?> c, List<DesktopWindowBounds> result) {
+        for (var widget : view.widgets())
+            if (widget.visible() && widget.active()) appendBounds(c, widget.bounds(), result);
+    }
+    private void appendBounds(DesktopWindowContext<?, ?> c, DesktopWindowBounds source, List<DesktopWindowBounds> result) {
+        for (var placement : layout().placements(source)) {
+            if (!placement.interactive()) continue;
+            var p = placement.bounds();
+            if (placement.exterior()) {
+                result.add(new DesktopWindowBounds(c.windowX() + p.x(), c.windowY() + p.y(), p.width(), p.height()));
+                continue;
             }
-        }return List.copyOf(result);
+            var vp = viewport(c);
+            int x = c.contentX() + p.x() - scrollX, y = c.contentY() + p.y() - scrollY;
+            int left = Math.max(c.contentX(), x), top = Math.max(c.contentY(), y);
+            int right = Math.min(c.contentX() + vp.width(), x + p.width());
+            int bottom = Math.min(c.contentY() + vp.height(), y + p.height());
+            if (right > left && bottom > top) result.add(new DesktopWindowBounds(left, top, right - left, bottom - top));
+        }
     }
     @Override public List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<AbstractContainerMenu,State> c){
         var result=new ArrayList<DesktopScrollRegion>();result.addAll(call(()->template.controllerScrollRegions(extension(c)),List.of()));

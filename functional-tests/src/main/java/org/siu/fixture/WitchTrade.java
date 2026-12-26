@@ -37,6 +37,17 @@ public final class WitchTrade {
         this.output = output;
     }
 
+    /** Control purchase through Core's ordinary, non-template merchant route. */
+    public WitchTrade() {
+        this.label = "deal-villager";
+        this.entity = "villager";
+        this.menuId = "minecraft:merchant";
+        this.menuClass = MerchantMenu.class.getName();
+        this.output = 2;
+    }
+
+    public boolean vanilla() { return entity.equals("villager"); }
+
     public static List<WitchTrade> routes(String version) {
         var hob = new WitchTrade("hobgoblin", "hobgoblin_menu", "HobgoblinTradingMenu", 2);
         if (version.equals("1.21.1")) return List.of(hob);
@@ -49,7 +60,31 @@ public final class WitchTrade {
         return (ItemStack) template.getClass().getMethod("create").invoke(template);
     }
 
+    private void villager(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var server = level.getServer();
+        String summon = "summon minecraft:villager " + (pos.getX() + .5) + " " + pos.getY() + " " + (pos.getZ() + .5)
+                + " {NoAI:1b,PersistenceRequired:1b,VillagerData:{type:'minecraft:plains',profession:'minecraft:librarian',level:4},"
+                + "Xp:200,Offers:{Recipes:[{buy:{id:'minecraft:emerald',count:9},buyB:{id:'minecraft:gold_ingot',count:1},"
+                + "sell:{id:'minecraft:diamond',count:1},maxUses:5,uses:0,xp:2,priceMultiplier:0f}]}}";
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(), summon);
+        var villagers = level.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(pos),
+                mob -> mob.getType() == EntityType.VILLAGER);
+        if (villagers.size() != 1) throw new IllegalStateException("Expected one villager at " + pos);
+        price = new ItemStack(Items.EMERALD, 9);
+        reward = new ItemStack(Items.DIAMOND);
+        var inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.setItem(9, price.copy());
+        inventory.setItem(10, new ItemStack(Items.GOLD_INGOT));
+        player.inventoryMenu.broadcastFullState();
+        id = villagers.get(0).getId();
+    }
+
     public void spawn(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Item> item) {
+        if (vanilla()) {
+            villager(player, level, pos);
+            return;
+        }
         try {
             if (output < 0) {
                 // This entity is a Monster. Peaceful removes it before the first interaction.
@@ -138,6 +173,8 @@ public final class WitchTrade {
         var mob = level.getEntity(id);
         if (mob == null || !completed(player) || !player.inventoryMenu.getCarried().isEmpty())
             throw new IllegalStateException("Failed transaction " + label);
+        if (vanilla() && ((net.minecraft.world.item.trading.Merchant) mob).getOffers().get(0).getUses() != 1)
+            throw new IllegalStateException("Expected exactly one completed villager trade");
         try {
             if (mob.getClass().getMethod("getTradingPlayer").invoke(mob) != null)
                 throw new IllegalStateException("Trading player retained after closing " + label);

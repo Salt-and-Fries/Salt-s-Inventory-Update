@@ -26,3 +26,9 @@ The first four pairs cover Macaw's Furniture 3.4.1 and Handcrafted 3.0.6 on 1.20
 ### Extended profiles
 
 The [1.21.1 NeoForge reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874196068) and [1.21.11 Fabric reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51874199260) exposed orphaned pantry assets. All twelve selected archives ship `oak_pantry_cabinet` models but none contains a pantry block registration. The corrected profiles use nine registered Storage Delight blocks on 1.20.1 and 1.21.1 and ten on newer versions.
+
+The initial 1.21.11 Fabric [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875272510) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875268986) reports completed their game interactions but failed the version check. Fabric Loader reports the declared date `26.07.01` as `26.7.1`. The launcher now expects the numeric date while preserving the exact release suffix and archive digest.
+
+| Target | Original | Desktop | Passing steps and assertions | Frames |
+| --- | --- | --- | ---: | ---: |
+| 1.21.1 NeoForge | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875265622) | [ac468a98b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875262325) | 244 | 19 |
