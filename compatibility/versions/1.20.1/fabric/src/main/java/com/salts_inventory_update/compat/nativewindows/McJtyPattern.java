@@ -23,13 +23,17 @@ final class McJtyPattern {
         }
     }
 
+    // A transient crafting container notifies its parent on each write. Never
+    // publish intermediate recipe samples to the live storage menu.
+    private static final class PreviewMenu extends AbstractContainerMenu {
+        PreviewMenu() { super(null, -1); }
+
+        @Override public boolean stillValid(Player player) { return false; }
+        @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    }
+
     static boolean matches(ServerLevel level, List<ItemStack> cells) {
-        // Changing a TransientCraftingContainer calls slotsChanged on its menu.
-        // Keep the recipe preview detached from the actual machine and player.
-        var input = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
-            @Override public boolean stillValid(Player player) { return false; }
-            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-        }, 3, 3);
+        var input = new TransientCraftingContainer(new PreviewMenu(), 3, 3);
         for (int i = 0; i < 9; i++) input.setItem(i, cells.get(i + 1));
         var recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level);
         return recipe.isPresent() && ItemStack.matches(cells.get(0), recipe.get().assemble(input, level.registryAccess()));
