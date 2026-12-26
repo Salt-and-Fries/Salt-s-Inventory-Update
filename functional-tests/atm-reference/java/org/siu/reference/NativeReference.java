@@ -290,7 +290,7 @@ final class NativeReference {
             spirits(SpiritFixture.FOLIOT);
             spirits(SpiritFixture.TRANSPORTER);
             // 1.268.1 is missing the timed transporter layout node (native crash 51244235933).
-            if (plan.minecraft.equals("1.21.1")) spirits(SpiritFixture.TIMED_TRANSPORTER);
+            if (CreativeInput.classic(plan.minecraft)) spirits(SpiritFixture.TIMED_TRANSPORTER);
             for (var book : OccultGuide.values()) if (book.present(plan.minecraft)) occultGuide(book);
         }
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
@@ -1180,11 +1180,11 @@ final class NativeReference {
     private void occultGuide(OccultGuide book) {
         String label = book.label;
         steps.add(new Step(label + "-seed", () -> server(player ->
-            book.seed(player, Client.level(player), origin, Client.item(book.item))),
+            book.seed(player, Client.level(player), origin, Client.item(book.item), plan.minecraft)),
             () -> book.ready(mc, origin, Client.item(book.item)), 10, () -> {}));
         if (book == OccultGuide.MACHINE) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 6, () -> {}));
-        steps.add(new Step(label + "-use", () -> book.open(mc, origin), () -> book.displayed(mc, Client.screen(mc)),
+        steps.add(new Step(label + "-use", () -> book.open(mc, origin), () -> book.isOpen(mc, Client.screen(mc), plan.minecraft),
             12, () -> {
                 mc.options.keyShift.setDown(false);
                 frames.put(label, new Frame("", Client.screen(mc).getClass().getName(), "", 0,
@@ -1193,19 +1193,20 @@ final class NativeReference {
             }));
         if (book == OccultGuide.DICTIONARY) {
             steps.add(new Step("occult-intro-click", () -> Client.clickAbsolute(Client.screen(mc), OccultGuide.INTRO_X,
-                OccultGuide.INTRO_Y), () -> OccultGuide.displayed(mc, Client.screen(mc), OccultGuide.INTRO_SCREEN),
+                OccultGuide.INTRO_Y), () -> OccultGuide.displayed(mc, Client.screen(mc), OccultGuide.intro(plan.minecraft)),
                 10, () -> {
                     frames.put("occult-intro", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
                         mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                     saveFrame("occult-intro");
                 }));
             steps.add(new Step("occult-intro-back", () -> Client.screen(mc).onClose(),
-                () -> book.displayed(mc, Client.screen(mc)), 8, () -> {}));
+                () -> book.isOpen(mc, Client.screen(mc), plan.minecraft), 8, () -> {}));
         }
         // Modonomicon closes the screen stack from keyPressed. onClose only saves the current book state.
         steps.add(new Step(label + "-close", () -> {
             try {
-                CreativeInput.key(Client.screen(mc), 256, plan.minecraft.equals("1.21.1"));
+                CreativeInput.key(Client.screen(mc), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                        CreativeInput.classic(plan.minecraft));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot send Escape to " + label, failure);
             }
@@ -1254,7 +1255,7 @@ final class NativeReference {
             () -> fixture.ready(mc.player, Client.item(fixture.id)), 10, () -> {}));
         if (fixture.ritual() || fixture.tablet()) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 6, () -> {}));
-        steps.add(new Step(label + "-open", () -> fixture.open(mc), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+        steps.add(new Step(label + "-open", () -> fixture.open(mc, plan.minecraft), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
             && mc.player.containerMenu != mc.player.inventoryMenu, 10, () -> mc.options.keyShift.setDown(false)));
         if (!fixture.persisted()) {
             steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()

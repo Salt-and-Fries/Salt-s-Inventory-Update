@@ -16,6 +16,9 @@ def guides(version):
     expected = {"occult-calling": ROOT + "BookOfCallingGui", "occult-machine": ROOT + "BookOfCallingManagedMachineGui",
                 "occult-dictionary": "com.klikli_dev.modonomicon.client.gui.book.node.BookParentNodeScreen",
                 "occult-intro": "com.klikli_dev.modonomicon.client.gui.book.entry.BookEntryDoublePageScreen"}
+    if version == "1.20.1":
+        expected["occult-dictionary"] = "com.klikli_dev.modonomicon.client.gui.book.BookOverviewScreen"
+        expected["occult-intro"] = "com.klikli_dev.modonomicon.client.gui.book.BookContentScreen"
     if version.startswith("26."):
         expected["occult-familiar"] = "com.klikli_dev.occultism.client.gui.tablet.FamiliarTabletScreen"
     return expected

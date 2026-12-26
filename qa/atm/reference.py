@@ -362,7 +362,9 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.carving.AUTO if scenario == "teamchisel" else {}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario in ("starlight", "appliances", "workshop", "refurbished", "occultism", "magnets", "coils", "corelib"):
+    if scenario == "occultism":
+        return client.PANELS[scenario].blocks(minecraft)
+    if scenario in ("starlight", "appliances", "workshop", "refurbished", "magnets", "coils", "corelib"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
@@ -619,8 +621,9 @@ def verify(plan, expected, output):
                     raise RuntimeError(f"Incorrect Apotheosis original {name}: {frame}")
                 required[name] = target[3]
     if plan["scenario"] == "occultism":
-        for key, screen in client.PANELS["occultism"].SCREENS.items():
-            required[key] = required[key + "-loaded"] = screen
+        fixture = client.PANELS["occultism"]
+        for key in fixture.blocks(plan["minecraft"]):
+            required[key] = required[key + "-loaded"] = fixture.SCREENS[key]
     if plan["scenario"] in ("workshop", "refurbished"):
         prefix = SCREEN_PACKAGES["refurbished_furniture"]
         required.update({name: prefix + kind for name, kind in client.PANELS["workshop"].SCREENS.items()})
@@ -1532,15 +1535,13 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "spirits":
         required.update(client.PANELS["spirits"].SCREENS)
         required.update(client.PANELS["spirits"].guides(plan["minecraft"]))
-        if plan["minecraft"] == "1.21.1":
+        if not plan["minecraft"].startswith("26."):
             required["spirits-timed"] = required["spirits-transporter"]
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
     elif plan["scenario"] == "satchels":
-        required.update(client.PANELS["satchels"].SCREENS)
-        if plan["minecraft"].startswith("26."):
-            required.update(client.PANELS["satchels"].TABLETS)
+        required.update(client.PANELS["satchels"].screens(plan["minecraft"]))
     elif plan["scenario"] == "mahou":
         required["mahou-effects"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required.update(dict.fromkeys(client.PANELS["mahou"].FRAMES - {"mahou-effects"},

@@ -5,7 +5,7 @@ from pathlib import Path
 from . import pack
 
 IN_PACK = {"1.21.1": "atm10", "26.1.2": "atm11"}
-EXTRA = {"26.2": "26.2.0.95", "26.3": "26.3.0.119"}
+EXTRA = {"1.20.1": "47.4.0", "26.2": "26.2.0.95", "26.3": "26.3.0.119"}
 PROFILES = (*IN_PACK, *EXTRA)
 BLOCKS = {"occult-miner": "occultism:dimensional_mineshaft", "occult-battle": "occultism:dimensional_battlefield",
           "occult-anvil": "occultism:iesnium_anvil", "occult-grind": "occultism:spirit_grindstone"}
@@ -15,9 +15,21 @@ SCREENS = {"occult-miner": "com.klikli_dev.occultism.client.gui.DimensionalMines
            "occult-battle": "com.klikli_dev.occultism.client.gui.DimensionalBattlefieldScreen",
            "occult-anvil": "net.minecraft.client.gui.screens.inventory.AnvilScreen",
            "occult-grind": "net.minecraft.client.gui.screens.inventory.GrindstoneScreen"}
-FRAMES = set(BLOCKS) | {name + "-loaded" for name in BLOCKS}
-CHECKS = {name + "-" + action for name in BLOCKS for action in
-          ("captured-session", "route", "result", "authority", "session-closed")}
+FRAMES = CHECKS = ()
+
+
+def blocks(version):
+    if version == "1.20.1":
+        return {"occult-miner": BLOCKS["occult-miner"]}
+    return BLOCKS
+
+
+def coverage(version):
+    names = blocks(version)
+    frames = set(names) | {name + "-loaded" for name in names}
+    checks = {name + "-" + action for name in names for action in
+              ("captured-session", "route", "result", "authority", "session-closed")}
+    return frames, checks
 
 
 def stage(version, game):

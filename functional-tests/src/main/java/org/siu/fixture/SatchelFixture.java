@@ -24,7 +24,10 @@ public enum SatchelFixture {
 
     public static final CurioGear BELT = new CurioGear("belt", 0);
     public boolean tablet() { return this == TABLET || this == TABLET_OFFHAND; }
-    public boolean present(String version) { return !tablet() || version.startsWith("26."); }
+    public boolean present(String version) {
+        if (version.equals("1.20.1")) return this == STORAGE || this == OFFHAND || this == WORN;
+        return !tablet() || version.startsWith("26.");
+    }
     public boolean offhand() { return this == OFFHAND || this == TABLET_OFFHAND; }
     public String content() { return tablet() ? "minecraft:compass" : "occultism:golden_sacrificial_bowl"; }
     public String menuId() { return tablet() ? "occultism:teleport_tablet" : id; }
@@ -67,13 +70,17 @@ public enum SatchelFixture {
         return stack.is(bag) && player.getInventory().getItem(11).is(bag) && !player.isCrouching();
     }
 
-    public void open(Minecraft mc) {
+    public void open(Minecraft mc, String version) {
         if (this == WORN) {
             try {
                 var key = Class.forName("com.klikli_dev.occultism.handlers.ClientSetupEventHandler").getField("KEY_BACKPACK");
                 // Occultism consumes this mapping synchronously in InputEvent.Key, not on the next tick.
                 var handler = Class.forName("com.klikli_dev.occultism.handlers.ClientPlayerEventHandler");
-                HostedInput.click((KeyMapping) key.get(null), () -> handler.getMethod("checkBackpackKey").invoke(null));
+                if (version.equals("1.20.1")) {
+                    // The Forge overload accepts the event but only reads KEY_BACKPACK.
+                    var input = Class.forName("net.minecraftforge.client.event.InputEvent");
+                    HostedInput.click((KeyMapping) key.get(null), () -> handler.getMethod("checkBackpackKey", input).invoke(null, (Object) null));
+                } else HostedInput.click((KeyMapping) key.get(null), () -> handler.getMethod("checkBackpackKey").invoke(null));
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Missing native satchel key", error);
             }

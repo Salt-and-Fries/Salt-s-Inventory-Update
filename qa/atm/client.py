@@ -1202,9 +1202,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"carving-auto-captured-session", "carving-auto-menu-type", "carving-auto-session-closed"})
         if scenario == "stations":
             frames.update(stations.TRANSFER_FRAMES)
-        if scenario == "satchels" and mc.startswith("26."):
-            frames.update(satchels.TABLETS)
-            required.update(satchels.TABLET_CHECKS)
+        if scenario in ("occultism", "satchels"):
+            captures, checks = fixture.coverage(mc)
+            frames.update(captures)
+            required.update(checks)
         if scenario == "spirits":
             screens = spirits.guides(mc)
             frames.update(screens)

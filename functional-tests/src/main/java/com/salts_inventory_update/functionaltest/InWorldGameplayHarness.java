@@ -9440,7 +9440,9 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("occultism")) {
-            for (var fixture : OccultismFixture.values()) addContainer(fixture.label, fixture.block, 0);
+            for (var fixture : OccultismFixture.values())
+                if (fixture == OccultismFixture.MINER || !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    addContainer(fixture.label, fixture.block, 0);
             return;
         }
         if (SCENARIO.equals("refurbished")) {
@@ -15450,7 +15452,7 @@ public final class InWorldGameplayHarness {
 
     private static boolean occultInventoryMode() {
         var gui = occultTerminal();
-        return VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? field(gui, "guiMode").toString().equals("INVENTORY")
+        return CreativeInput.classic(VersionInfo.MINECRAFT_VERSION) ? field(gui, "guiMode").toString().equals("INVENTORY")
             : (boolean) call(field(gui, "state"), "isInventoryMode");
     }
 
@@ -15464,13 +15466,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static void occultSearch() {
-        var classic = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        var classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
         add("occnet-type", () -> {
             occultControl("searchBar");
             var box = (net.minecraft.client.gui.components.EditBox) field(occultTerminal(), "searchBar");
             check("occnet-focus", box.isFocused()
                 && ((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused());
-            try { CreativeInput.key(screen(), 69, classic); } // E must not dismiss the desktop.
+            try { CreativeInput.key(screen(), mc.options.keyInventory.getDefaultKey().getValue(), classic); }
             catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
             CreativeInput.type(screen(), "emer", classic);
             check("occnet-text", box.getValue().equals("emer"));
@@ -15578,12 +15580,12 @@ public final class InWorldGameplayHarness {
         var item = (java.util.function.Supplier<net.minecraft.world.item.Item>)
             () -> (net.minecraft.world.item.Item) registryValue("ITEM", book.item);
         add(label + "-seed", () -> server(() -> {
-            book.seed(player(), serverLevel(player()), origin, item.get());
+            book.seed(player(), serverLevel(player()), origin, item.get(), VersionInfo.MINECRAFT_VERSION);
             return null;
         }), () -> taskDone() && book.ready(mc, origin, item.get()), () -> {}, 9);
         if (book == OccultGuide.MACHINE) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), () -> {}, 5);
-        add(label + "-use", () -> book.open(mc, origin), () -> book.displayed(mc, nativeScreen()), () -> {
+        add(label + "-use", () -> book.open(mc, origin), () -> book.isOpen(mc, nativeScreen(), VersionInfo.MINECRAFT_VERSION), () -> {
             mc.options.keyShift.setDown(false);
             // currentWorkspace() is retained for the player's lifetime. A
             // native book must leave it empty, hidden and without a session.
@@ -15596,18 +15598,19 @@ public final class InWorldGameplayHarness {
                 var map = nativeScreen();
                 mouseOn(map, "mouseClicked", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
                 mouseOn(map, "mouseReleased", OccultGuide.INTRO_X, OccultGuide.INTRO_Y, left(), 0, 0);
-            }, () -> OccultGuide.displayed(mc, nativeScreen(), OccultGuide.INTRO_SCREEN), () -> {
+            }, () -> OccultGuide.displayed(mc, nativeScreen(), OccultGuide.intro(VersionInfo.MINECRAFT_VERSION)), () -> {
                 check("occult-intro-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
                 capture("occult-intro");
             }, 8);
             add("occult-intro-back", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                () -> book.displayed(mc, nativeScreen()), () -> check("occult-intro-return", sessions().isEmpty()
+                () -> book.isOpen(mc, nativeScreen(), VersionInfo.MINECRAFT_VERSION), () -> check("occult-intro-return", sessions().isEmpty()
                     && mc.player.getMainHandItem().is(item.get())), 8);
         }
         add(label + "-escape", () -> {
             try {
-                CreativeInput.key((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256,
-                    VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+                CreativeInput.key((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                    com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
             } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         }, () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
         add(label + "-desktop", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -15839,13 +15842,13 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && fixture.ready(mc.player, item(fixture.id)), () -> {}, 10);
             if (fixture.ritual() || fixture.tablet()) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
-            add(label + "-use", () -> fixture.open(mc), () -> sessions().size() == 1, () -> {
+            add(label + "-use", () -> fixture.open(mc, VersionInfo.MINECRAFT_VERSION), () -> sessions().size() == 1, () -> {
                 mc.options.keyShift.setDown(false);
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
                 var menu = currentSession().menu();
                 int cells = ender ? 27 : fixture.ritual() ? 36 : fixture.tablet() ? 9 :
-                    VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 117 : 119;
+                    CreativeInput.classic(VersionInfo.MINECRAFT_VERSION) ? 117 : 119;
                 check(label + "-route", activeWindow != null && menu.slots.size() == cells + 36
                     && menu.getType() == registryValue("MENU", ender ? "minecraft:generic_9x3" : fixture.menuId()));
             }, 12);

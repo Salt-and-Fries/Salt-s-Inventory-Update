@@ -23,7 +23,12 @@ public enum OccultGuide {
     // Center of the unlocked "getting_started/intro" node in both originals
     // at the pinned 1280 x 900, GUI scale 2. Do not bypass BookCategoryNodeScreen's hit test.
     public static final int INTRO_X = 62, INTRO_Y = 218;
-    public static final String INTRO_SCREEN = "com.klikli_dev.modonomicon.client.gui.book.entry.BookEntryDoublePageScreen";
+    private static final String BOOK = "com.klikli_dev.modonomicon.client.gui.book.";
+
+    public static String intro(String version) {
+        return BOOK + (version.equals("1.20.1") ? "BookContentScreen" : "entry.BookEntryDoublePageScreen");
+    }
+
     public final String label, item, screen;
 
     OccultGuide(String label, String item, String screen) {
@@ -34,7 +39,7 @@ public enum OccultGuide {
 
     public boolean present(String version) { return this != FAMILIAR || version.startsWith("26."); }
 
-    public void seed(ServerPlayer player, Level level, BlockPos origin, Item item) {
+    public void seed(ServerPlayer player, Level level, BlockPos origin, Item item, String version) {
         player.getInventory().clearContent();
         var book = new ItemStack(item);
         if (this == MACHINE) {
@@ -46,9 +51,12 @@ public enum OccultGuide {
                 var pos = posType.getConstructor(BlockPos.class, Level.class).newInstance(origin, level);
                 var furnace = BuiltInRegistries.BLOCK.getKey(Blocks.FURNACE);
                 var ref = Class.forName("com.klikli_dev.occultism.api.common.data.MachineReference");
-                var machine = ref.getConstructor(posType, furnace.getClass(), boolean.class, Direction.class,
-                    posType, furnace.getClass(), boolean.class, Direction.class)
-                    .newInstance(pos, furnace, true, Direction.DOWN, pos, furnace, true, Direction.UP);
+                var machine = version.equals("1.20.1")
+                    ? ref.getConstructor(posType, furnace.getClass(), boolean.class, posType, furnace.getClass(), boolean.class)
+                        .newInstance(pos, furnace, true, pos, furnace, true)
+                    : ref.getConstructor(posType, furnace.getClass(), boolean.class, Direction.class,
+                        posType, furnace.getClass(), boolean.class, Direction.class)
+                        .newInstance(pos, furnace, true, Direction.DOWN, pos, furnace, true, Direction.UP);
                 Class.forName("com.klikli_dev.occultism.util.ItemNBTUtil")
                     .getMethod("setManagedMachine", ItemStack.class, ref)
                     .invoke(null, book, machine);
@@ -73,8 +81,8 @@ public enum OccultGuide {
         } else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
     }
 
-    public boolean displayed(Minecraft mc, Object actual) {
-        return displayed(mc, actual, screen);
+    public boolean isOpen(Minecraft mc, Object actual, String version) {
+        return displayed(mc, actual, this == DICTIONARY && version.equals("1.20.1") ? BOOK + "BookOverviewScreen" : screen);
     }
 
     public static boolean displayed(Minecraft mc, Object actual, String expected) {
