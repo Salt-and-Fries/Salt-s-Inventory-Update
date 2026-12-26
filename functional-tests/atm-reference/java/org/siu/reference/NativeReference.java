@@ -2567,13 +2567,13 @@ final class NativeReference {
 
     private void ironFactory(String id) {
         steps.add(new Step("if-factory-install", () -> server(p -> {
-            var block = (Container) Client.level(p).getBlockEntity(origin);
-            block.setItem(5, new ItemStack(Client.item("ironfurnaces:augment_factory")));
-            block.setItem(9, new ItemStack(Items.RAW_IRON, 3));
-            block.setChanged();
+            // The augment slot notifies the block entity of the new mode.
+            p.containerMenu.getSlot(5).set(new ItemStack(Client.item("ironfurnaces:augment_factory")));
+            p.containerMenu.getSlot(9).set(new ItemStack(Items.RAW_IRON, 3));
             p.getInventory().setItem(9, new ItemStack(Items.RAW_IRON, 2));
-            p.inventoryMenu.broadcastChanges();
-        }), () -> mc.player.getInventory().countItem(Items.RAW_IRON) == 2, 20, () -> {}));
+            p.containerMenu.broadcastFullState();
+        }), () -> factoryBalance(mc.player, 3), 10, () -> {}));
+        close("if-netherite", true);
         steps.add(new Step("if-factory-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                 HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
                 && factoryBalance(mc.player, 3), 10, () -> capture("if-factory", id)));
@@ -2583,8 +2583,6 @@ final class NativeReference {
             "Factory transfer did not preserve the augment and inputs")), () -> true, 5,
             () -> capture("if-factory-stacked", id)));
         close("if-factory", false);
-        steps.add(new Step("if-factory-clear", () -> server(p ->
-            ((Container) Client.level(p).getBlockEntity(origin)).clearContent()), () -> true, 5, () -> {}));
     }
 
     private void computerMedia(ComputerMedia source) {
@@ -6206,8 +6204,8 @@ final class NativeReference {
                 () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
                 () -> capture("cc-printer-printing", id)));
         }
-        close(name, true);
         if (name.equals("if-netherite") && plan.minecraft.equals("1.21.1")) ironFactory(id);
+        else close(name, true);
         if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                 () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
@@ -7663,6 +7661,9 @@ final class NativeReference {
         if (id.equals("playershells:shell_forge")) initial = initial.setValue(
                     net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+        // The outgoing copper furnace otherwise drops its ore into the player's hotbar.
+        if (plan.scenario.equals("furnaces") && level.getBlockEntity(origin) instanceof Container previous)
+            previous.clearContent();
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         if (VitaeFixture.SEAL.equals(id)) {

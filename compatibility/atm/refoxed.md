@@ -28,6 +28,10 @@ Counts are successful stages and assertions, followed by captured frames.
 
 The two modern runs submitted a stale menu state with a valid occupied anchor and waited for resynchronization. Both stacks remained. Each valid gesture then dropped eight stone as world items. The integrated server checked the opposite inventory, a named stack of the same item, a leased source, the locked hotbar, dirt, gravel and cursor. The [CC printer checks](cc.md#printer-paper-tray) separately verify sorting and transfer in a mixed menu while leaving ink and printed work in place.
 
+## Crafting tables and crafters
+
+The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888337890) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51888341146) runs on `370b59e09` each passed 112 checks with 13 frames. The two 3×3 layouts show three and five stone side by side with a pressure plate preview. Pressing the drop shortcut on the title and the external sort key on a grid input preserved the recipe. The drop shortcut on a real input removed exactly eight stone, cleared the preview and left the first crafter cell disabled. Both locked player slots kept their original counts.
+
 ## Boundaries
 
 Original 1.4.0 `ClientEvents.onScreenEventInit` excludes crafting containers when counting eligible cells for sorting. Both vanilla 3×3 grids therefore have no external sort controls. The throw action checks pickup permission and excludes the preview and disabled cells. The crafting table has its result at ID 0 and the crafter at ID 45. A machine that can accept one action stays outside generic storage unless its own binding explicitly declares storage slots.

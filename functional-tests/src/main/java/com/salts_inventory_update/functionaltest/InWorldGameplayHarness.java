@@ -21610,6 +21610,28 @@ public final class InWorldGameplayHarness {
                 check("refoxed-stale-sent", (boolean) call(panel(activeWindow), "send", context, new byte[]{5, 0, 13}));
             }, () -> activeSession.menu().getStateId() != stale, () -> check("refoxed-stale-preserved",
                     activeSession.menu().getSlot(13).getItem().getCount() == 3 && inChest(activeSession.menu(), Items.STONE) == 10), 7);
+            if (inventory) {
+                add(name + "-held", () -> {
+                    call(screen(), "setFocusedWindow", owner());
+                    pickPlayer(19);
+                }, () -> carried() == 2 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+                add(name + "-cursor", () -> {
+                    var p = slotPoint(0, 13, owner());
+                    hudPointerAt(p[0], p[1]);
+                    key(81, 3);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                    check("refoxed-held-preserved", carried() == 2 && count(13) == 3 && count(20) == 5);
+                    pickPlayer(19);
+                }, 6);
+                add(name + "-restore", () -> {}, () -> carried() == 0 && count(19) == 2
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+                add(name + "-locked", () -> {
+                    var p = slotPoint(0, 12, owner());
+                    hudPointerAt(p[0], p[1]);
+                    key(81, 3);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("refoxed-locked-anchor",
+                    count(12) == 4 && count(13) == 3 && count(20) == 5 && carried() == 0), 6);
+            }
             add(name, () -> {
                 call(screen(), "setFocusedWindow", inventory ? owner() : activeWindow);
                 var point = inventory ? slotPoint(0, 13, owner()) : slotPoint(13);
