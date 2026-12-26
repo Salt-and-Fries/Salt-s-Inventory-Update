@@ -65,6 +65,30 @@ class ClientPreparation(unittest.TestCase):
 
 
 class BookPins(unittest.TestCase):
+    def test_theurgy_derivatives_stay_isolated_and_load_builders(self):
+        releases = {
+            "1.20.1": {5399967, 8020595, 6186971, 5137938, 9530571, 7446143, 9842853},
+            "1.21.1": {8838118, 9396059, 8463898, 10062765, 10412313, 9939003},
+            "26.1.2": {8838096, 10221309, 8463898, 9648857, 10414142, 9770647, 9148547},
+        }
+        scenario = client.PANELS["derivatives"]
+        for mc, ids in releases.items():
+            with self.subTest(mc=mc), tempfile.TemporaryDirectory() as temp, patch.object(pack, "download") as download:
+                root = Path(temp)
+                self.assertIn("derivatives-" + mc, reference.PROFILES)
+                _, mods, _ = scenario.stage(mc, root)
+                self.assertEqual(ids, {call.args[0]["file"] for call in download.call_args_list})
+                self.assertEqual("betteradvancedtooltips" in mods, mc == "26.1.2")
+                self.assertFalse((root / "kubejs").exists())
+                scenario.configure(mc, root)
+                script = root / "kubejs/startup_scripts/siu_derivatives.js"
+                data = script.read_text(encoding="utf-8")
+                self.assertIn("theurgy:alchemical_sulfur", data)
+                self.assertIn("theurgy:alchemical_niter", data)
+                self.assertEqual(data.count(".sulfurTier(" if mc == "1.20.1" else ".derivativeTier("), 2)
+                with self.assertRaises(FileExistsError):
+                    scenario.configure(mc, root)
+
     def test_modonomicon_reader_and_forge_materials(self):
         book = client.PANELS["modonomicon"]
         releases = {"1.20.1": 7446143, "1.21.1": 10412313, "1.21.11": 7925575,

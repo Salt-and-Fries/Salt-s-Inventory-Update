@@ -60,6 +60,11 @@ def stage(version, game):
         projects = (238086, 416294, 963206) if atm10 else (416294,)
         index = {pin["project"]: pin for pin in pack.read_lock("atm10")["files"]}
         additional = [index[project] for project in projects]
+        if not atm10:
+            # KubeJS 8.0.9 initializes TextIcons on the first registry event,
+            # even though its metadata lists Better Advanced Tooltips as optional.
+            additional.append(next(pin for pin in pack.read_lock("atm11")["files"] if pin["project"] == 1637623))
+            expected["betteradvancedtooltips"] = "2601.1.0-build.11"
         extras = () if atm10 else LATER
     additional.extend({"project": p, "file": f, "path": "mods/" + n, "size": size, "sha512": digest}
                       for p, f, n, size, digest in extras)
