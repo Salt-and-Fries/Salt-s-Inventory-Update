@@ -8338,7 +8338,6 @@ final class NativeReference {
                 return;
             }
             place(p, id);
-            if (UncraftingFixture.storage(name)) UncraftingFixture.stock(Client.level(p), origin);
             if (OwnedDeviceFixture.storage(name))
                 OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
             if (ArsenalFixture.STORAGE.equals(name)) {
@@ -11718,6 +11717,10 @@ final class NativeReference {
             return;
         }
         var entity = level.getBlockEntity(origin);
+        if (id.equals("twilightforest:skull_chest") || id.equals("twilightforest:keepsake_casket")) {
+            UncraftingFixture.stock(level, origin);
+            return;
+        }
         if (id.startsWith("playershells:")) {
             boolean forge = id.equals("playershells:shell_forge");
             ShellFixture.supply(player, entity, new ItemStack(Client.item(ShellFixture.sample(forge))), forge, plan.minecraft);

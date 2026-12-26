@@ -4771,7 +4771,10 @@ public final class InWorldGameplayHarness {
                             forge, VersionInfo.MINECRAFT_VERSION);
                 }
                 if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
-                if (UncraftingFixture.storage(label)) UncraftingFixture.stock(level, pos);
+                if (UncraftingFixture.storage(label)) {
+                    UncraftingFixture.stock(level, pos);
+                    return null;
+                }
                 if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
                     p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                     p.inventoryMenu.broadcastFullState();
