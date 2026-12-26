@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import ae2, kitchen, pack
+from . import ae2, forge, kitchen, pack
 
 PACKS = {"1.21.1": ("atm10", "21.1.11", "21.0.68"), "26.1.2": ("atm11", "26.1.2.4", "26.1.2.16")}
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -40,6 +40,7 @@ def stage(version, game):
         # Only these two native AE2 classes match the publisher's providers.
         # The separate Wireless Terminals routes retain their own menu classes.
         source, releases = ae2.PINS[version]
+        runtime = ae2.PORTABLE_RUNTIME.get(version, runtime)
         if version in PACKS:
             files = {f["project"]: f for f in pack.read_lock(source)["files"]}
         else:
@@ -52,4 +53,7 @@ def stage(version, game):
             pack.download(pin, game)
             manifest["files"].append(pin)
             expected[mod] = releases[mod]
+        if source == "forge":
+            # Both Forge launchers remap only the mixed-provider artifacts list.
+            manifest["artifacts"].extend(forge.artifacts(game, manifest["files"]))
     return runtime, expected, manifest
