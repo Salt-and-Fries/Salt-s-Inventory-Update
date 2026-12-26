@@ -2085,6 +2085,7 @@ import org.jspecify.annotations.Nullable;
 public interface DesktopStorageAction {
     @Nullable Request resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] data);
     default boolean acceptsPlayerInventory();
+    default @Nullable IntPredicate machineSlots(AbstractContainerMenu menu);
     default boolean acceptsCarried();
     sealed interface Request permits Sort, Transfer, DropMatching {
         @Nullable List<Integer> storageRange();

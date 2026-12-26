@@ -428,8 +428,7 @@ public final class ReviewedNativeWindows {
             var bindings = RefoxedButton.Bindings.bind(false);
             for (boolean storage : new boolean[]{false, true}) {
                 var channel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", storage ? "invtweaks/storage" : "invtweaks/player");
-                DesktopClientApi.registerBuiltinAttachment(channel, storage
-                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                java.util.function.Supplier<DesktopBuiltinAttachment> buttons =
                     () -> new RefoxedButton(bindings, storage) {
                         @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, boolean hover) {
                             c.texture(atlas, x, y, u, hover ? 16 : 0, 14, 16, 14, 16, 256, 256);
@@ -449,7 +448,12 @@ public final class ReviewedNativeWindows {
                                                               MouseButtonEvent event, boolean twice) {
                             return click(c, event.x(), event.y(), event.button());
                         }
-                    });
+                    };
+                DesktopClientApi.registerBuiltinAttachment(channel, storage
+                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, buttons);
+                if (storage && DesktopEnvironment.isModLoaded("computercraft"))
+                    DesktopClientApi.registerBuiltinAttachment(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/printer"),
+                        DesktopWorkspaceWindow.Kind.OTHER, RefoxedStorage::printer, buttons);
             }
         });
         if (DesktopEnvironment.isModLoaded("patchouli")) CompatibilityRegistrations.register("patchouli", () -> {

@@ -24,6 +24,7 @@ import java.security.SecureRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -1464,9 +1465,12 @@ public final class DesktopContainerSessions {
 
     private record SortDestination(SessionAuthorization authorization, List<Slot> slots, List<ItemStack> contents) {}
 
-    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu, boolean inventory) {
+    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu,
+            boolean inventory, @Nullable IntPredicate machineSlots) {
         List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
-            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
+            .filter(slot -> machineSlots == null ? DesktopSortSlots.storageSlot(menu, slot)
+                : slot.index >= 0 && slot.index < menu.slots.size() && menu.slots.get(slot.index) == slot
+                    && machineSlots.test(slot.index)).toList();
         IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
         return candidates.stream().filter(slot -> com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
             && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
@@ -1482,7 +1486,7 @@ public final class DesktopContainerSessions {
         AbstractContainerMenu menu = target.menu();
         boolean inventory = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION;
         if (!inventory && !DesktopSortSlots.isStorage(menu)) return;
-        List<Slot> slots = inventorySortSlots(player, menu, inventory);
+        List<Slot> slots = inventorySortSlots(player, menu, inventory, null);
         try {
             // Creative tab data is common-side and supplies family ordering, never the contents being moved.
             net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(player.level().enabledFeatures(), false, player.level().registryAccess());
@@ -2728,10 +2732,13 @@ public final class DesktopContainerSessions {
         boolean carrying = !cursor.isEmpty();
         if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()) return;
         // In 1.20.1 setSharedCarried mirrors the player cursor in every open menu.
-        if (session != null && (!ItemStack.matches(cursor, menu.getCarried()) || !DesktopSortSlots.isStorage(menu))) return;
+        if (session != null && !ItemStack.matches(cursor, menu.getCarried())) return;
+        boolean machine = session != null && !DesktopSortSlots.isStorage(menu);
+        var machineSlots = machine ? storageAction.machineSlots(menu) : null;
+        if (machine && machineSlots == null) return;
         var request = storageAction.resolve(player, menu, payload.data());
         if (request == null || carrying != (request instanceof com.salts_inventory_update.api.server.desktop.DesktopStorageAction.DropMatching)) return;
-        var slots = inventorySortSlots(player, menu, session == null);
+        var slots = inventorySortSlots(player, menu, session == null, machineSlots);
         var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
         try {
             StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameTags,

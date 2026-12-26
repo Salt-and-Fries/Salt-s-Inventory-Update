@@ -27,6 +27,14 @@ public interface DesktopStorageAction {
      */
     default boolean acceptsPlayerInventory() { return false; }
 
+    /**
+     * Opt a specific non-storage menu into this action only. Return a predicate over
+     * server menu slot IDs, or null to decline. Core still filters inaccessible,
+     * duplicate, locked, virtual and player slots before applying the request range.
+     * This never enables generic sorting or transfers on the menu.
+     */
+    default @Nullable IntPredicate machineSlots(AbstractContainerMenu menu) { return null; }
+
     /** Only DropMatching can be accepted with a survival cursor. All other actions require an empty cursor. */
     default boolean acceptsCarried() { return false; }
 

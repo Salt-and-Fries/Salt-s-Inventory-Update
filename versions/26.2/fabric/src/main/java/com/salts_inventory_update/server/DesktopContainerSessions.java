@@ -21,6 +21,7 @@ import java.util.OptionalInt;
 import java.security.SecureRandom;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 import io.netty.buffer.Unpooled;
@@ -1915,9 +1916,12 @@ public final class DesktopContainerSessions {
 
     private record SortDestination(SessionAuthorization authorization, List<Slot> slots, List<ItemStack> contents) {}
 
-    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu, boolean inventory) {
+    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu,
+            boolean inventory, @Nullable IntPredicate machineSlots) {
         List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
-            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
+            .filter(slot -> machineSlots == null ? DesktopSortSlots.storageSlot(menu, slot)
+                : slot.index >= 0 && slot.index < menu.slots.size() && menu.slots.get(slot.index) == slot
+                    && machineSlots.test(slot.index)).toList();
         IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
         return candidates.stream().filter(slot -> slot.isActive() && !slot.isFake()
             && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
@@ -1934,7 +1938,7 @@ public final class DesktopContainerSessions {
         AbstractContainerMenu menu = target.menu();
         boolean inventory = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION;
         if (!inventory && !DesktopSortSlots.isStorage(menu)) return;
-        List<Slot> slots = inventorySortSlots(player, menu, inventory);
+        List<Slot> slots = inventorySortSlots(player, menu, inventory, null);
         runGestureMutation(player, sessions, "sort-inventory", () -> {
             // Creative tab data is common-side and supplies family ordering, never the contents being moved.
             net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(player.level().enabledFeatures(), false, player.registryAccess());
@@ -3796,10 +3800,13 @@ public final class DesktopContainerSessions {
         var menu = session == null ? player.inventoryMenu : session.menu;
         boolean carrying = !player.inventoryMenu.getCarried().isEmpty();
         if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()
-                || session != null && (!menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu))) return;
+                || session != null && !menu.getCarried().isEmpty()) return;
+        boolean machine = session != null && !DesktopSortSlots.isStorage(menu);
+        var machineSlots = machine ? storageAction.machineSlots(menu) : null;
+        if (machine && machineSlots == null) return;
         var request = storageAction.resolve(player, menu, payload.data());
         if (request == null || carrying != (request instanceof com.salts_inventory_update.api.server.desktop.DesktopStorageAction.DropMatching)) return;
-        var slots = inventorySortSlots(player, menu, session == null);
+        var slots = inventorySortSlots(player, menu, session == null, machineSlots);
         var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
         runGestureMutation(player, sessions, "storage-action", () -> {
             StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameComponents,

@@ -678,6 +678,13 @@ An explicit list uses menu IDs in traversal order. An empty list selects nothing
 Core filters ineligible slots and applies the existing sort and quick-move transactions.
 Leave inventories and `player.containerMenu` unchanged in the resolver.
 
+For an action on part of a machine, register an `OTHER` attachment with an exact
+menu predicate. Override `DesktopStorageAction.machineSlots(menu)` to return a
+server-side predicate over just the permitted menu slot IDs. Return `null` for
+unrecognized menus or layouts. Core intersects the request with those slots and
+the normal slot checks. The allowance is limited to this action's channel.
+It leaves generic inventory sorting and transfers unchanged.
+
 When an item opens a menu synchronously, `DesktopMenuBindings.openFromItem(player,
 stack, locked, open)` associates the physical stack with the new menu. It returns
 `locked` without running the opener if the source is already in use. Apply a returned

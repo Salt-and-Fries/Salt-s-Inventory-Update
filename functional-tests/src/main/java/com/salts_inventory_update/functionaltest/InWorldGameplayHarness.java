@@ -5450,6 +5450,68 @@ public final class InWorldGameplayHarness {
             if (printer) print();
         }
 
+        // Keep a real printed page in the out-tray throughout ReFoxed operations.
+        static boolean tray(boolean server, int paper, int held) {
+            var owner = server ? player() : mc.player;
+            var menu = server ? serverMenu() : activeSession.menu();
+            var supply = menu.getSlot(1).getItem();
+            return !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isStorage(menu)
+                && !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isSource(menu)
+                && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty()
+                && owner.getInventory().countItem(Items.PAPER) == held
+                && menu.getSlot(0).getItem().is(Items.BLACK_DYE) && menu.getSlot(0).getItem().getCount() == 1
+                && (paper == 0 ? supply.isEmpty() : supply.is(Items.PAPER) && supply.getCount() == paper)
+                && menu.getSlot(7).getItem().is((net.minecraft.world.item.Item) registryValue("ITEM", "computercraft:printed_page"))
+                && menu.getSlot(7).getItem().getCount() == 1
+                && java.util.stream.IntStream.range(2, 13).noneMatch(i -> i != 7 && menu.getSlot(i).hasItem());
+        }
+
+        static void trayAction(String label, Runnable action, int paper, int held) {
+            add(label, action, () -> tray(false, paper, held), () -> capture(label), 6);
+            add(label + "-sync", () -> server(() -> tray(true, paper, held)), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        static void paperTray() {
+            var controls = new RefoxedProbe();
+            add("cc-printer-refill", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(new ItemStack(Items.BLACK_DYE));
+                menu.getSlot(1).set(new ItemStack(Items.PAPER));
+                menu.getSlot(6).set(new ItemStack(Items.PAPER, 3));
+                var inv = player().getInventory();
+                int slot = java.util.stream.IntStream.range(9, 36).filter(i -> inv.getItem(i).isEmpty())
+                    .findFirst().orElseThrow();
+                inv.setItem(slot, new ItemStack(Items.PAPER, 2));
+                menu.broadcastFullState();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(6).getItem().getCount() == 3
+                && mc.player.getInventory().countItem(Items.PAPER) == 2, () -> {}, 7);
+            trayAction("cc-printer-sorted", () -> {
+                if ((boolean)field(controls.panel(activeWindow), "visible")) controls.chestAction(0, false);
+                else clickSlot(6, 2);
+            }, 4, 2);
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            if (!legacy) trayAction("cc-printer-stacked", () -> controls.chestAction(1, false), 6, 0);
+            trayAction("cc-printer-emptied", () -> {
+                if (legacy) {
+                    var p = slotPoint(1);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+                } else {
+                    var buttons = (List<?>)field(controls.panel(activeWindow), "area");
+                    var target = (DesktopWindowRegion)buttons.get(buttons.size() - 1);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION,
+                        number(activeWindow, "x") + target.x() + 7, number(activeWindow, "y") + target.y() + 8);
+                }
+            }, 0, 6);
+            add("cc-printer-ink-reclaim", () -> {
+                var p = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> !activeSession.menu().getSlot(0).hasItem()
+                    && mc.player.getInventory().countItem(Items.BLACK_DYE) == 1, () -> {}, 6);
+        }
+
         // Drive the same server operation as the CC printer peripheral, then
         // Shift-click the page through the desktop's actual output hit target.
         static void print() {
@@ -5467,6 +5529,9 @@ public final class InWorldGameplayHarness {
                         check("cc-printer-produced", Boolean.TRUE.equals(task.join()));
                         capture("cc-printer-complete");
                     }, 7);
+            if (List.of("cc", "ccnext").contains(SCENARIO)
+                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("invtweaks"))
+                paperTray();
             add("cc-printer-take", () -> {
                 var point = slotPoint(7);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);

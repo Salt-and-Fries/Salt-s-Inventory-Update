@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Method;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.IntPredicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -43,7 +44,8 @@ final class RefoxedStorage implements DesktopStorageAction {
             String name = menu.getClass().getName();
             String vanilla = menu instanceof ChestMenu ? "ContainerScreen" : menu instanceof ShulkerBoxMenu ? "ShulkerBoxScreen"
                 : menu instanceof DispenserMenu ? "DispenserScreen" : menu instanceof HopperMenu ? "HopperScreen" : null;
-            String screen = vanilla == null ? name : "net.minecraft.client.gui.screens.inventory." + vanilla;
+            String screen = printer(menu) ? "dan200.computercraft.client.gui.PrinterScreen"
+                : vanilla == null ? name : "net.minecraft.client.gui.screens.inventory." + vanilla;
             return lookup.invoke(null, player, screen, name);
         }
 
@@ -72,6 +74,17 @@ final class RefoxedStorage implements DesktopStorageAction {
         var utils = RefoxedSort.type("util.Utils");
         fallback = (Comparator<ItemStack>) utils.getField("FALLBACK_COMPARATOR").get(null);
         stackable = (Equivalence<ItemStack>) utils.getField("STACKABLE").get(null);
+    }
+
+    static boolean printer(AbstractContainerMenu menu) {
+        return menu.getClass().getName().equals("dan200.computercraft.shared.peripheral.printer.PrinterMenu")
+            && menu.slots.size() == 49;
+    }
+
+    @Override public IntPredicate machineSlots(AbstractContainerMenu menu) {
+        // Reordering the output could feed a printed page back into the input.
+        // Ink, completed sheets and the player's slots are outside the paper tray.
+        return printer(menu) ? id -> id >= 1 && id <= 6 : null;
     }
 
     static boolean valid(byte[] data, boolean legacy, int size) {
