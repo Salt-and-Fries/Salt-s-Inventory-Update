@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from qa.atm import client, forge, tanks
+from qa.atm import client, forge, ftb, tanks
 
 
 class ForgeFixtureTests(unittest.TestCase):
@@ -24,6 +24,38 @@ class ForgeFixtureTests(unittest.TestCase):
                          client.ERRORS)
         self.assertRegex("[desktop] native template callback failed screen=GuiModularStorage", client.ERRORS)
         self.assertNotRegex("SIU_GAMEPLAY_CHECK name=rf-modular_storage-captured-session status=PASS", client.ERRORS)
+
+    def test_chunks_named_runtime_maps_only_reviewed_injections_and_their_call_sites(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        pin, = [pin for pin in ftb.pins("1.20.1") if pin["project"] == 314906]
+        self.assertEqual(pin["file"], 10218557)
+        selectors = mapper.PINNED_SELECTORS[pin["sha512"]]
+        names = {"m_137580_": "shutdownExecutors", "m_7111_": "interactAt",
+                 "m_183879_": "anyPlayerCloseEnoughForSpawning", "m_5771_": "handleChunkBlocksUpdate",
+                 "m_183388_": "handleLevelChunkWithLight", "m_6773_": "handleBlockUpdate",
+                 "m_280523_": "renderEffects", "m_60181_": "moveBlocks", "m_60436_": "getToPush"}
+        jar, mappings = self.directory / "named.jar", self.directory / "maps.zip"
+        with zipfile.ZipFile(jar, "w") as archive:
+            for path, targets in selectors.items():
+                archive.writestr(path, b"".join(map(mapper.class_utf8, targets)))
+            archive.writestr("other.class", mapper.class_utf8("m_137580_"))
+        with zipfile.ZipFile(mappings, "w") as archive:
+            archive.writestr("methods.csv", "searge,name,side,desc\n" + "".join(
+                f"{srg},{name},0,\n" for srg, name in names.items()))
+        changes = mapper.remap_selectors(jar, mappings, selectors)
+        owner = "Lnet/minecraft/world/level/block/piston/PistonStructureResolver;"
+        self.assertEqual(changes.pop(owner + "m_60436_()Ljava/util/List;"), owner + "getToPush()Ljava/util/List;")
+        del names["m_60436_"]
+        self.assertEqual(changes, names)
+        with zipfile.ZipFile(jar) as archive:
+            self.assertEqual(archive.read("other.class"), mapper.class_utf8("m_137580_"))
+            self.assertEqual(archive.read(mapper.CHUNKS_MIXINS + "PistonBaseBlockMixin.class"),
+                             mapper.class_utf8("moveBlocks") + mapper.class_utf8(owner + "getToPush()Ljava/util/List;"))
+        with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
+            mapper.remap_selectors(jar, mappings, selectors)
 
     def test_named_remap_keeps_only_unmodified_published_companions(self):
         spec = importlib.util.spec_from_file_location(

@@ -92,7 +92,7 @@ class AeNetworkFixtures(unittest.TestCase):
                     injector = mapper.class_utf8(names[selectors[0]])
                     archive.writestr(path, injector + b"".join(map(mapper.class_utf8, selectors)))
                 archive.writestr("other.class", mapper.class_utf8("m_38946_"))
-            changes = mapper.remap_booster(jar, mappings)
+            changes = mapper.remap_selectors(jar, mappings, mapper.PINNED_SELECTORS[mapper.BOOSTER_SHA512])
             self.assertEqual(changes, names | {
                 "Lappeng/menu/AEBaseMenu;m_38946_()V": "Lappeng/menu/AEBaseMenu;broadcastChanges()V"})
             with zipfile.ZipFile(jar) as archive:
@@ -101,7 +101,7 @@ class AeNetworkFixtures(unittest.TestCase):
                     self.assertEqual(archive.read(path), injector + b"".join(mapper.class_utf8(changes[s]) for s in selectors))
                 self.assertEqual(archive.read("other.class"), mapper.class_utf8("m_38946_"))
             with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
-                mapper.remap_booster(jar, mappings)
+                mapper.remap_selectors(jar, mappings, mapper.PINNED_SELECTORS[mapper.BOOSTER_SHA512])
 
     def test_radio_uses_release_matched_ae_and_no_wireless_terminal_library(self):
         profiles = {"aenet-" + mc for mc in ("1.20.1", "1.20.1-fabric", "1.21.1", "26.1.2", "26.2", "26.3")}

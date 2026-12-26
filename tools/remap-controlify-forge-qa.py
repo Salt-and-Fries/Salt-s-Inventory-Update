@@ -10,11 +10,12 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import zipfile
 
 
-# This Forge 1.20.1 release embeds SRG selectors in mixin annotations, without a
+# These Forge 1.20.1 releases embed SRG selectors in mixin annotations without a
 # refmap. ModDev's SrgMcpRenamer translates member references but leaves these
 # string constants untouched. Only the named QA derivative needs this step.
 BOOSTER_SHA512 = ("52ef295ecce7f679b6e502e4abdfb7ca57465b7df2b44fbf63c1af35311dfd04"
@@ -25,6 +26,19 @@ BOOSTER_SELECTORS = {
     BOOSTER_MIXINS + "MixinWirelessBlockEntityRemove.class": ("m_7651_",),
     BOOSTER_MIXINS + "MixinWirelessMenu.class": ("m_38946_", "Lappeng/menu/AEBaseMenu;m_38946_()V"),
 }
+CHUNKS_SHA512 = ("5efbb6dd2d44365bdb7250611a4b38e4868fd040b89bb3e3351845b8c43f9341"
+                 "c7d743b45802e4e07731e1547f08b14187e74606be1dad8296e0c105ca33d9b7")
+CHUNKS_MIXINS = "dev/ftb/mods/ftbchunks/core/mixin/"
+CHUNKS_SELECTORS = {
+    CHUNKS_MIXINS + "UtilMixin.class": ("m_137580_",),
+    CHUNKS_MIXINS + "ArmorStandMixin.class": ("m_7111_",),
+    CHUNKS_MIXINS + "ChunkMapMixin.class": ("m_183879_",),
+    CHUNKS_MIXINS + "ClientPacketListenerMixin.class": ("m_5771_", "m_183388_", "m_6773_"),
+    CHUNKS_MIXINS + "GuiMixin.class": ("m_280523_",),
+    CHUNKS_MIXINS + "PistonBaseBlockMixin.class": (
+        "m_60181_", "Lnet/minecraft/world/level/block/piston/PistonStructureResolver;m_60436_()Ljava/util/List;"),
+}
+PINNED_SELECTORS = {BOOSTER_SHA512: BOOSTER_SELECTORS, CHUNKS_SHA512: CHUNKS_SELECTORS}
 
 
 def class_utf8(value):
@@ -32,24 +46,32 @@ def class_utf8(value):
     return b"\x01" + len(encoded).to_bytes(2, "big") + encoded
 
 
-def remap_booster(mapped, mappings):
-    """Translate four exact CONSTANT_Utf8 selectors. Require a byte-identical inverse."""
-    ids = {selectors[0] for selectors in BOOSTER_SELECTORS.values()}
+def remap_selectors(mapped, mappings, classes):
+    """Translate exact CONSTANT_Utf8 selectors and require a byte-identical inverse."""
+    methods = {}
+    for selectors in classes.values():
+        for selector in selectors:
+            # An @At target can reference a different method than its injector.
+            method, = re.findall(r"m_\d+_", selector)
+            methods[selector] = method
+    ids = set(methods.values())
     with zipfile.ZipFile(mappings) as archive:
         rows = csv.DictReader(io.StringIO(archive.read("methods.csv").decode("utf8")))
         names = {(row["searge"], row["name"]) for row in rows if row["searge"] in ids}
     if len(names) != len(ids) or dict(names).keys() != ids:
-        raise ValueError("Missing or ambiguous AEInfinityBooster method mappings")
+        raise ValueError("Missing or ambiguous mixin method mappings in " + mapped.name)
+    translations = dict(names)
     replacement = mapped.with_suffix(".named")
     changes = {}
     with zipfile.ZipFile(mapped) as original, zipfile.ZipFile(replacement, "w") as output:
         for entry in original.infolist():
             data = original.read(entry)
-            if selectors := BOOSTER_SELECTORS.get(entry.filename):
+            if selectors := classes.get(entry.filename):
                 before = data
                 edits = []
                 for selector in selectors:
-                    named = selector.replace(selectors[0], dict(names)[selectors[0]])
+                    method = methods[selector]
+                    named = selector.replace(method, translations[method])
                     old, new = class_utf8(selector), class_utf8(named)
                     if data.count(old) != 1:
                         raise ValueError(f"Unexpected mixin selector in {entry.filename}: {selector}")
@@ -67,8 +89,8 @@ def remap_booster(mapped, mappings):
                 if restored != before:
                     raise ValueError("Non-reversible mixin remap in " + entry.filename)
             output.writestr(entry, data)
-    if len(changes) != sum(map(len, BOOSTER_SELECTORS.values())):
-        raise ValueError("Missing AEInfinityBooster mixin classes")
+    if len(changes) != sum(map(len, classes.values())):
+        raise ValueError("Missing mixin classes in " + mapped.name)
     replacement.replace(mapped)
     return changes
 
@@ -120,9 +142,9 @@ def remap(java, tool, mappings, sources, output, evidence):
         assert digest(source) == before, f"Original artifact changed: {source}"
         sha512 = digest(source, "sha512")
         supplemental = {}
-        if sha512 == BOOSTER_SHA512:
+        if selectors := PINNED_SELECTORS.get(sha512):
             supplemental["installer_output_sha256"] = digest(mapped)
-            supplemental["named_mixin_selectors"] = remap_booster(mapped, mappings)
+            supplemental["named_mixin_selectors"] = remap_selectors(mapped, mappings, selectors)
         verify_resources(source, mapped)
         artifacts.append({
             "original": str(source), "original_sha256": before, "original_sha512": sha512,
