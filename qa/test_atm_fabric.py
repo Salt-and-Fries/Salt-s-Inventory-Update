@@ -145,7 +145,8 @@ class FabricFixtureTests(unittest.TestCase):
                                                      "architectury", "fabric-language-kotlin", "trinkets"})
                     self.assertEqual(len(reference.blocks("coven", mc, loader="fabric")), 4)
                 elif profile.startswith("miaddons-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config"})
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config",
+                                                     *client.ftb.PROFILES[mc][1]})
                     self.assertEqual(set(reference.blocks("miaddons", mc, loader="fabric")),
                                      {"mi-hammer", "mi-furnace", "mi-bronze"})
                 elif profile.startswith("energized-"):

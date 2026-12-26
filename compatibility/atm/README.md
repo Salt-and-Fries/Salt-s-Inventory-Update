@@ -74,9 +74,9 @@ the same world, resolution and settings with and without SIU. Follow the
 - Check AE2 patch activation before diagnosing addons. Expanded AE and
   ExtendedAE are separate projects. Preserve the distinction between Aether
   and Aether II, and between Zenith and Apotheosis.
-- The existing Modern Industrialization filter excludes FTB widgets on machines.
-  The FTB sidebar needs a single owner on Inventory. On 1.20.1 use the legacy
-  grouped definitions. Newer releases supply separate button definitions.
+- [FTB sidebar](ftb-sidebar.md) belongs to the player inventory. FTB claims
+  its global group before detached machines measure their widgets. The
+  Modern Industrialization profiles exercise this with real sidebar providers.
 
 ## Dependency holds and additional releases
 

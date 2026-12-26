@@ -1,5 +1,5 @@
 """ATM10 MI machines, both addon namespaces and Overdrive's AE2-enabled hatches."""
-from . import pack
+from . import ftb, pack
 
 PROFILES = ("1.21.1",)
 ROOT = "aztech.modern_industrialization.client."
@@ -23,7 +23,7 @@ def blocks(mc):
 
 def checks(mc):
     return {name + "-" + step for name in blocks(mc) for step in
-            ("menu-type", "api-definition", "inventory", "layout", "session-closed")}
+            ("menu-type", "api-definition", "inventory", "layout", "no-sidebar", "session-closed")}
 
 
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
@@ -47,4 +47,5 @@ def stage(version, game):
                 "guideme": "21.1.22", "ae2": "19.2.20", "glodium": "1.21-2.2-neoforge"}
     for record in files:
         pack.download(record, game)
-    return lock["neoforge"], expected, {"files": files}
+    runtime, sidebar, receipt = ftb.stage(version, game)
+    return runtime, {**expected, **sidebar}, {"files": files + receipt["files"]}

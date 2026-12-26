@@ -29,6 +29,15 @@ class ClientPreparation(unittest.TestCase):
                "> Could not GET 'https://maven.fabricmc.net/net/fabricmc/foo.pom'. "
                "Received status code 502 from server: Bad Gateway\n")
 
+    def test_machine_sidebar_uses_the_same_ftb_releases_as_atm10(self):
+        with patch.object(pack, "download") as download:
+            version, expected, receipt = client.miaddons.stage("1.21.1", Path("game"))
+        self.assertEqual(version, pack.read_lock("atm10")["neoforge"])
+        self.assertTrue(client.ftb.PROFILES["1.21.1"][1].items() <= expected.items())
+        self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
+        self.assertTrue({label + "-no-sidebar" for label in client.miaddons.BLOCKS}
+                        <= client.miaddons.checks("1.21.1"))
+
     def test_ftb_combines_both_atm10_player_configs_from_one_download(self):
         configs = {"darkmodeeverywhere-client.toml": b"offset=4", "invtweaks-client.toml": b"button=true"}
         data = BytesIO()

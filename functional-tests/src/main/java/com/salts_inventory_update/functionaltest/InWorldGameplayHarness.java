@@ -4602,7 +4602,13 @@ public final class InWorldGameplayHarness {
                 checkFly(label, expectedMenu);
             }
             if (SCENARIO.equals("coven")) RouterProbe.layout(label, "witchery-machine");
-            if (SCENARIO.equals("miaddons")) RouterProbe.layout(label, "native-working-body");
+            if (SCENARIO.equals("miaddons")) {
+                RouterProbe.layout(label, "native-working-body");
+                var screen = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                check(label + "-no-sidebar", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ftblibrary")
+                        && screen.children().stream().noneMatch(w -> w.getClass().getName().equals(
+                        "dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")));
+            }
             if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
             if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")

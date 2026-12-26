@@ -20,7 +20,7 @@ public final class ModernIndustrializationLayouts {
             // Always include every component's full drawable extent, even
             // when inactive (for example the gunpowder overclock indicator).
             ModernIndustrializationContents.components(menu,imageWidth,playerTop).forEach(p->artwork.add(p.bounds()));
-            view.widgets().stream().filter(ModernIndustrializationLayouts::machineWidget).filter(w->w.visible()&&w.bounds().x()>=4&&w.bounds().x()+w.bounds().width()<=imageWidth-4&&w.bounds().y()>4)
+            view.widgets().stream().filter(w->w.visible()&&w.bounds().x()>=4&&w.bounds().x()+w.bounds().width()<=imageWidth-4&&w.bounds().y()>4)
                 .map(DesktopNativeView.Widget::bounds).forEach(artwork::add);
             var area=DesktopNativeView.union(artwork);
             if(area.isPresent()){
@@ -29,7 +29,7 @@ public final class ModernIndustrializationLayouts {
             }else{bodyLeft=imageWidth/2-16;bodyRight=bodyLeft+32;top=24;bottom=40;}
         }
         int bodyWidth=bodyRight-bodyLeft,canvasWidth=machine?Math.max(bodyWidth,Math.min(imageWidth-8,titleWidth+30)):Math.max(bodyWidth,titleWidth+30),dx=(canvasWidth-bodyWidth)/2;
-        var header=view.widgets().stream().filter(ModernIndustrializationLayouts::machineWidget).filter(w->w.visible()&&w.bounds().width()==20&&w.bounds().height()==20
+        var header=view.widgets().stream().filter(w->w.visible()&&w.bounds().width()==20&&w.bounds().height()==20
             &&w.bounds().x()>=0&&w.bounds().x()<imageWidth&&w.bounds().y()<=4).sorted(Comparator.comparingInt(w->w.bounds().x())).toList();
         int utility=machine&&!header.isEmpty()?23:0,warning=itemPipe?15:0;
         var builder=DesktopNativeLayout.builder().canvas(canvasWidth,utility+warning+bottom-top);
@@ -52,7 +52,7 @@ public final class ModernIndustrializationLayouts {
                 var anchors=new ArrayList<DesktopWindowBounds>();
                 view.slots().stream().filter(s->!s.player()&&s.active()).map(DesktopNativeView.Slot::bounds)
                     .filter(b->left?b.x()<0:b.x()>=imageWidth).forEach(anchors::add);
-                view.widgets().stream().filter(ModernIndustrializationLayouts::machineWidget).filter(DesktopNativeView.Widget::visible).map(DesktopNativeView.Widget::bounds)
+                view.widgets().stream().filter(DesktopNativeView.Widget::visible).map(DesktopNativeView.Widget::bounds)
                     .filter(b->left?b.x()<0:b.x()>=imageWidth).forEach(anchors::add);
                 var area=DesktopNativeView.union(anchors);
                 if(area.isPresent()){
@@ -71,10 +71,5 @@ public final class ModernIndustrializationLayouts {
             }
         }
         return builder.build();
-    }
-    // FTB adds this global sidebar to every container screen. Its screen-space
-    // bounds do not belong to the machine body, header or attached native trays.
-    private static boolean machineWidget(DesktopNativeView.Widget widget){
-        return !widget.type().equals("dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton");
     }
 }

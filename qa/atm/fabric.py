@@ -201,6 +201,12 @@ STEP_CRAFTER = {
 }
 
 
+def _fabric_pins(module, mc):
+    return [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
+             "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
+            for pin in module.pins(mc + "-fabric")]
+
+
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
@@ -269,6 +275,8 @@ def selection(mc, scenario):
                   "filename": "Modern-Industrialization-1.8.6.jar", "size": 7223370,
                   "sha512": "da1d05f6eacdd4f5ebb104bf331fcebc757874deb6a0d8d4dfb9954a4bb3411d"
                             "ba19dd24778983a1c5e42616a388e2fb62284a870aeaed7733f933a60ce6fb20"}]
+        from . import ftb
+        files.extend(_fabric_pins(ftb, mc))
     elif scenario == "lantern":
         files = [{"project_id": "254268", "version_id": "8949980", "curseforge": True,
                   "filename": "torchmaster-fabric-1.21.1-21.1.13.jar", "size": 184884,
@@ -330,9 +338,7 @@ def selection(mc, scenario):
     elif scenario in ("ftb", "fts", "amendments", "myths", "tamed"):
         from . import ftb, myths
         module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths}[scenario]
-        files = [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
-                  "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
-                 for pin in module.pins(mc + "-fabric")]
+        files = _fabric_pins(module, mc)
         if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
         if scenario == "amendments" and mc == "1.21.1":
