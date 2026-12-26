@@ -1520,6 +1520,9 @@ def verify(plan, expected, output):
             required[label] = required[label + "-search"] = required[label + "-selected"] = screen
             if label in kitchen.CRAFTING:
                 required[label + "-crafted"] = screen
+        if plan["minecraft"] in kitchen.PACKS:
+            required.update(dict.fromkeys(kitchen.QUEUE, screen))
+            required.update(dict.fromkeys(kitchen.CONNECTED_OVEN, kitchen.screen("kitchen-oven")))
     if plan["scenario"] == "kitchen":
         for label in plan["blocks"]:
             required[label] = required[label + "-loaded"] = kitchen.screen(label)
@@ -2292,6 +2295,9 @@ def verify(plan, expected, output):
             board = "minecraft:crafting" if plan["minecraft"] == "1.21.1" else kitchen.BOARD_ID
             if (frame["block"], frame["menu"], frame["slots"]) != (kitchen.BOARD_ID, board, 46):
                 raise RuntimeError("Wrong cutting board source " + label)
+        if label in kitchen.CONNECTED_OVEN and (frame["block"], frame["menu"], frame["slots"]) != (
+                "cookingforblockheads:black_oven", "cookingforblockheads:oven", 56):
+            raise RuntimeError("Wrong connected oven " + label)
         if label.startswith("cookbook-"):
             owner = (kitchen.TABLE | kitchen.BOOKS)["-".join(label.split("-")[:2])]
             expected_item_menu = owner.replace("no_filter_edition", "no_filter_book")

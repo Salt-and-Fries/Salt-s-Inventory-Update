@@ -164,6 +164,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
@@ -4504,6 +4505,8 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
                 if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+                if (ConnectedKitchen.applies(label, VersionInfo.MINECRAFT_VERSION))
+                    ConnectedKitchen.place(level, pos, p, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 if (label.startsWith("villager-")) {
                     var inhabitant = label.equals(EasyVillagerFixture.BARTERER)
                             ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
@@ -11465,6 +11468,7 @@ public final class InWorldGameplayHarness {
                 addContainer(KitchenFixture.BOARD, KitchenFixture.BOARD_ID, 0,
                         VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "minecraft:crafting" : KitchenFixture.BOARD_ID);
             addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
+            if (ConnectedKitchen.applies("cookbook-table", VersionInfo.MINECRAFT_VERSION)) collectConnectedOven();
             for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
                 addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
             addOffhandCookbook();
@@ -14002,6 +14006,35 @@ public final class InWorldGameplayHarness {
                 () -> capture(label + "-crafted"), 6);
         add(label + "-verify", () -> server(() -> KitchenFixture.crafted(player())), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-server-bread", Boolean.TRUE.equals(task.join())), 4);
+        if (ConnectedKitchen.applies(label, VersionInfo.MINECRAFT_VERSION)) {
+            Runnable potato = () -> clickSlot(ConnectedKitchen.recipe(currentSession().menu()), left());
+            add(label + "-potato", () -> {}, () -> ConnectedKitchen.recipe(currentSession().menu()) >= 0, () -> {}, 4);
+            add(label + "-oven-select", potato, () -> ConnectedKitchen.selected(currentSession().menu()),
+                    () -> capture(label + "-oven-select"), 6);
+            add(label + "-queue", potato, () -> ConnectedKitchen.feedback(field(
+                    field(field(activeWindow, "apiDefinition"), "template"), "feedback")),
+                    () -> capture(label + "-queue"), 4);
+            add(label + "-queue-authority", () -> server(() -> ConnectedKitchen.queued(player(), serverLevel(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-queued-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+    }
+
+    private static void collectConnectedOven() {
+        // The original table has already been replaced, so this can only be the neighboring oven.
+        add("connected-oven-open", () -> KitchenFixture.OVEN.reopen(mc, origin.east()), () -> sessions().size() == 1
+                && KitchenFixture.cooking(sessions().get(0).menu(), VersionInfo.MINECRAFT_VERSION), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("connected-oven-menu", activeSession.menu().getType() == registryValue("MENU", KitchenFixture.OVEN.menu));
+            capture("connected-oven-active");
+        }, 5);
+        add("connected-oven-bake", () -> {}, () -> KitchenFixture.baked(currentSession().menu()),
+                () -> capture("connected-oven-finished"), 5);
+        add("connected-oven-take", () -> clickSlot(4, left()), () -> WearablesProbe.settled(1), () -> {}, 4);
+        add("connected-oven-store", InWorldGameplayHarness::storeInPlayer, () -> WearablesProbe.settled(0), () -> {}, 5);
+        add("connected-oven-authority", () -> server(() -> ConnectedKitchen.delivered(player(), serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("connected-oven-server", Boolean.TRUE.equals(task.join())), 3);
+        add("connected-oven-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
     }
 
     private static void reopenKitchen(KitchenFixture fixture) {

@@ -174,6 +174,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.ConnectedKitchen;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
@@ -5535,6 +5536,36 @@ final class NativeReference {
                 && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(label + "-crafted", id)));
         steps.add(new Step(label + "-server", () -> server(p -> require(KitchenFixture.crafted(p),
                 "Server did not consume six wheat and give two bread")), () -> true, 3, () -> {}));
+        if (ConnectedKitchen.applies(label, plan.minecraft)) {
+            Runnable potato = () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(ConnectedKitchen.recipe(mc.player.containerMenu)));
+            steps.add(new Step(label + "-potato", () -> {}, () -> ConnectedKitchen.recipe(mc.player.containerMenu) >= 0, 4, () -> {}));
+            steps.add(new Step(label + "-oven-select", potato, () -> ConnectedKitchen.selected(mc.player.containerMenu),
+                    6, () -> capture(label + "-oven-select", id)));
+            steps.add(new Step(label + "-queue", potato, () -> ConnectedKitchen.nativeFeedback(containerScreen()),
+                    4, () -> capture(label + "-queue", id)));
+            steps.add(new Step(label + "-queued-server", () -> server(p -> require(
+                    ConnectedKitchen.queued(p, Client.level(p), origin), "Counter did not supply the connected oven")),
+                    () -> pending.isDone(), 3, () -> {}));
+        }
+    }
+
+    private void collectConnectedOven() {
+        String block = KitchenFixture.OVEN.block;
+        steps.add(new Step("connected-oven-open", () -> KitchenFixture.OVEN.reopen(mc, origin.east()),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && KitchenFixture.cooking(mc.player.containerMenu, plan.minecraft),
+                5, () -> capture("connected-oven-active", block)));
+        steps.add(new Step("connected-oven-bake", () -> {}, () -> KitchenFixture.baked(mc.player.containerMenu),
+                5, () -> capture("connected-oven-finished", block)));
+        steps.add(new Step("connected-oven-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(4)),
+                () -> mc.player.containerMenu.getCarried().is(Items.BAKED_POTATO), 4, () -> {}));
+        steps.add(new Step("connected-oven-store", () -> Client.click(containerScreen(), playerSource(14)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("connected-oven-server", () -> server(p -> require(
+                ConnectedKitchen.delivered(p, Client.level(p), origin), "Wrong connected kitchen result")),
+                () -> pending.isDone(), 3, () -> {}));
+        close("connected-oven", false);
     }
 
     private void reopenKitchen(KitchenFixture fixture, String id) {
@@ -7071,6 +7102,7 @@ final class NativeReference {
             }
             if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+            if (ConnectedKitchen.applies(name, plan.minecraft)) ConnectedKitchen.place(Client.level(p), origin, p, Client::block);
             if (name.startsWith("villager-")) {
                 var inhabitant = name.equals(EasyVillagerFixture.BARTERER)
                         ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
@@ -8266,6 +8298,7 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
         if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
             var level = Client.level(p);
             require(LootrFixture.openers(level, origin) == 0 && LootrFixture.powered(level, origin, false),

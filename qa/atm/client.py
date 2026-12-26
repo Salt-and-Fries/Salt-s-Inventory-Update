@@ -758,6 +758,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-" + suffix for name in kitchen.BOOKS for suffix in ("client-lock", "server-lock", "released"))
         required.update(name + "-server-bread" for name in kitchen.CRAFTING)
         required.add("cookbook-table-replaced-closed")
+        if mc in kitchen.PACKS:
+            frames.update(kitchen.QUEUE | kitchen.CONNECTED_OVEN)
+            required.update({"cookbook-table-queued-server", "connected-oven-menu", "connected-oven-server"})
         required.update(name + "-localized-title" for name in menus)
         frames.add("cookbook-offhand")
         required.update("cookbook-offhand-" + suffix for suffix in ("client", "server", "released"))
