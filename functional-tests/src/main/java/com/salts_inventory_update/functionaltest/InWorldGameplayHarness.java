@@ -11447,6 +11447,16 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::closeWindows, 7);
     }
 
+    private static boolean distinctTackleSlots(AbstractContainerMenu menu) {
+        for (int grid = 5; grid < 21; ++grid) {
+            for (int other = 0; other < grid; ++other) {
+                if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.isSamePhysicalSlot(
+                        menu, menu.getSlot(grid), menu, menu.getSlot(other))) return false;
+            }
+        }
+        return true;
+    }
+
     private static void equipmentControls(String name, String id) {
         if (id.equals(EquipmentFixture.TACKLE)) {
             var hook = (net.minecraft.world.item.Item) registryValue("ITEM", EquipmentFixture.HOOK);
@@ -11454,8 +11464,11 @@ public final class InWorldGameplayHarness {
             add(name + "-attach", () -> clickSlot(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && EquipmentFixture.attached(currentSession().menu(), mc.player, hook),
                     () -> capture(name + "-hook"), 7);
-            add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-hook-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-attached", () -> server(() -> EquipmentFixture.attached(serverMenu(), player(), hook)
+                            && distinctTackleSlots(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
+                        check(name + "-hook-server", Boolean.TRUE.equals(task.join()));
+                        check(name + "-distinct-storage", distinctTackleSlots(currentSession().menu()));
+                    }, 5);
             add(name + "-spare", () -> pickPlayer(11), () -> carried() == 1, () -> {}, 6);
             add(name + "-last-cell", () -> clickSlot(20, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && EquipmentFixture.spare(currentSession().menu(), mc.player, hook, 20),

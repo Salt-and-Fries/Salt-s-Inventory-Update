@@ -449,6 +449,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update("eq-dimensional_tablet-" + suffix for suffix in (
                 "bind", "client-lock", "server-lock", "layout", "released", "stored"))
         frames.add("eq-tackle_box-sorted")
+        required.add("eq-tackle_box-distinct-storage")
         required.update("eq-tackle_box-" + action + "-server" for action in ("hook", "sort", "move"))
         required.update(label + "-" + suffix for label in menus if label != "eq-dimensional_tank"
                         for suffix in ("client", "server"))
