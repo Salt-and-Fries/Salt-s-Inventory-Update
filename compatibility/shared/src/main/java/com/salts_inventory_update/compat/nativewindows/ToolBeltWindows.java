@@ -5,8 +5,8 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** The standalone equipment menu is only available when enabled by Tool Belt. With
- * Curios' default settings the ordinary Curios belt slot is the sole equipment route. */
+/** The publisher's V slot is independent of the Curios belt slot. Tool Belt
+ * enables both by default and controls whether the V slot can be opened. */
 final class ToolBeltWindows implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     private final boolean equipment;
 

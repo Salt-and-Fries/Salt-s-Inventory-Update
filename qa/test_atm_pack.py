@@ -64,6 +64,52 @@ class ClientPreparation(unittest.TestCase):
                 run.assert_called_once()
 
 
+class EquipmentPins(unittest.TestCase):
+    def test_tool_and_heart_profiles_share_exact_curios_release(self):
+        # Tool Belt, Baubley Heart Canisters, Curios. Verify the requested
+        # artifacts, not only the filenames listed in the stage receipt.
+        releases = {
+            "1.20.1": (7906260, 7773813, 6418456),
+            "1.21.1": (8309722, 9558741, 9806453),
+            "1.21.11": (8100660, 7773910, 7642217),
+            "26.1.2": (7927463, 9558892, 10293228),
+            "26.2": (8326256, 8658519, 10294098),
+            "26.3": (10253456, 9019429, 9822276),
+        }
+        for version, (belt, heart, accessory) in releases.items():
+            with self.subTest(version=version):
+                runtime = None
+                shared = None
+                for name, expected in (("toolbelt", [belt, accessory]), ("bhearts", [heart, accessory]), ("beltslot", [belt])):
+                    self.assertIn(f"{name}-{version}", client.PROFILES)
+                    with patch.object(pack, "download") as download:
+                        loader, mods, receipt = client.PANELS[name].stage(version, Path("game"))
+                    files = [call.args[0] for call in download.call_args_list]
+                    self.assertEqual(receipt["files"], files)
+                    self.assertEqual(expected, [entry["file"] for entry in files])
+                    self.assertTrue(all(len(entry["sha512"]) == 128 and entry["size"] > 0 for entry in files))
+                    if runtime is None:
+                        runtime = loader
+                    self.assertEqual(runtime, loader)
+                    if name == "beltslot":
+                        self.assertNotIn("curios", mods)
+                    elif name == "toolbelt":
+                        shared = (files[1], mods["curios"])
+                    else:
+                        self.assertEqual(shared, (files[1], mods["curios"]))
+
+    def test_legacy_occultism_routes_match_published_menus(self):
+        miner = client.PANELS["occultism"]
+        bags = client.PANELS["satchels"]
+        self.assertEqual({"occult-miner", "occult-miner-loaded"}, miner.coverage("1.20.1")[0])
+        self.assertEqual({"satchel-storage", "satchel-offhand", "satchel-worn"}, bags.coverage("1.20.1")[0])
+        self.assertEqual(("occultism:satchel", 153), bags.menu("satchel-storage", "1.20.1"))
+        self.assertIn("satchel-worn-replaced", bags.coverage("1.20.1")[1])
+        self.assertIn("satchel-t2-reject", bags.coverage("1.21.1")[1])
+        self.assertIn("satchel-tablet-reject", bags.coverage("26.3")[1])
+        self.assertEqual(("occultism:satchel", 155), bags.menu("satchel-storage", "26.3"))
+
+
 class CapturePlan(unittest.TestCase):
     def test_cc_uses_actual_screen_origin_with_both_atm10_candidates(self):
         original, = (f for f in pack.read_lock("atm10")["files"] if f["project"] == 282001)

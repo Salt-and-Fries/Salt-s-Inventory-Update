@@ -1,8 +1,8 @@
-"""One targeted run of Tool Belt's built-in equipment slot without Curios."""
+"""Tool Belt's built-in equipment slot with Curios absent."""
 from . import toolbelt
 
 
-PROFILES = ("1.21.1",)
+PROFILES = toolbelt.PROFILES
 FRAMES = {"beltslot-native", "beltslot-equipment", "beltslot-equipped"}
 CHECKS = {"beltslot-standalone", "beltslot-real-slot", "beltslot-refused", "beltslot-owner",
           "beltslot-persisted", "beltslot-recovered"}

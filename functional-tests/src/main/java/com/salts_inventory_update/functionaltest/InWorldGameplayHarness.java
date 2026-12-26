@@ -23079,7 +23079,7 @@ public final class InWorldGameplayHarness {
         private static final Class<?> CONFIG = ClassFor(ROOT + "ConfigData");
         private static final Class<?> FINDER = ClassFor(ROOT + "BeltFinder");
         private static final Class<?> STORAGE = ClassFor(ROOT + "common.BeltContainer");
-        private static final Class<?> SLOT = ClassFor(ROOT + "slot.BeltSlotMenu");
+        private static final Class<?> SLOT = ClassFor(ROOT + (LEGACY ? "common.BeltSlotContainer" : "slot.BeltSlotMenu"));
         private final boolean standalone;
         private int source;
         private int equipment;
@@ -23113,7 +23113,8 @@ public final class InWorldGameplayHarness {
             // Native client reference only. All interactions below use real server-owned menus.
             Object menu = standalone ? construct(SLOT, 476, inventory)
                 : construct(STORAGE, 476, inventory, source, mc.player.getMainHandItem().copy());
-            Class<?> screenType = ClassFor(ROOT + (standalone ? "slot.BeltSlotScreen" : "common.BeltScreen"));
+            var slotScreen = LEGACY ? "common.BeltSlotScreen" : "slot.BeltSlotScreen";
+            Class<?> screenType = ClassFor(ROOT + (standalone ? slotScreen : "common.BeltScreen"));
             var title = standalone ? net.minecraft.network.chat.Component.translatable("container.crafting")
                 : mc.player.getMainHandItem().getHoverName();
             setNativeScreen(construct(screenType, menu, inventory, title));
@@ -23249,7 +23250,7 @@ public final class InWorldGameplayHarness {
                     capture("toolbelt-equipped");
                 }, 8);
             add("toolbelt-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
-            // Both exact pack builds default to ON. Curios and the custom V slot are independent.
+            // The published defaults enable both Curios and the independent V slot.
             add("toolbelt-native-slot", () -> dispatchMovementKey("KEY_V", "PRESS"), () -> !sessions().isEmpty(), () -> {
                 dispatchMovementKey("KEY_V", "RELEASE");
                 activate(SLOT);
@@ -23286,7 +23287,7 @@ public final class InWorldGameplayHarness {
 
         private void radial() {
             add("toolbelt-hold", () -> {
-                simulatedHeldKey = 82;
+                simulatedHeldKey = ((Number) field(ClassFor("com.mojang.blaze3d.platform.InputConstants"), "KEY_R")).intValue();
                 dispatchMovementKey("KEY_R", "PRESS");
             }, () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(ROOT + "client.RadialMenuScreen"),
                 () -> {}, 12);
