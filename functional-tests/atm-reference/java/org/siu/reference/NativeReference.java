@@ -360,7 +360,7 @@ final class NativeReference {
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
-                if (plan.blocks.containsKey("sophisticated-netherite-tank"))
+                if (plan.scenario.equals("mobile") && plan.blocks.containsKey("sophisticated-netherite-tank"))
                     p.getInventory().setItem(10, new ItemStack(Client.item("sophisticatedstorage:advanced_pump_upgrade")));
                 p.inventoryMenu.broadcastChanges();
             }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
@@ -375,16 +375,28 @@ final class NativeReference {
         if (mcjty) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
             if (name.equals("det-auto")) automaticTable(id, true);
-            if (!name.equals(BOUNDARY)) container(name, id);
+            if (name.equals("sophisticated-netherite-tank") && plan.scenario.equals("tanks")) {
+                // Both tiers share a block entity type. Direct replacement can retain the old tank.
+                steps.add(new Step("tank-remove-base", () -> server(p -> {
+                    var level = Client.level(p);
+                    level.removeBlock(origin, false);
+                    require(level.isEmptyBlock(origin) && level.getBlockEntity(origin) == null, "Tank survived removal");
+                }), () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 6, () -> {}));
+                steps.add(new Step("tank-pump-seed", () -> server(p -> {
+                    p.getInventory().setItem(10, new ItemStack(Client.item(MobileReference.PUMP)));
+                    p.inventoryMenu.broadcastChanges();
+                }), () -> mc.player.getInventory().getItem(10).is(Client.item(MobileReference.PUMP)), 6, () -> {}));
+            }
+            if (name.equals("sophisticated-tank") && plan.scenario.startsWith("atm")) {
+                var water = new StorageTankFixture.PackSample();
+                steps.add(new Step("tank-seed", () -> server(water::seed),
+                        () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
+                        8, () -> {}));
+                container(name, id);
+                steps.add(new Step("tank-restore", () -> server(water::restore), () -> true, 6, () -> {}));
+            } else if (!name.equals(BOUNDARY)) container(name, id);
             if (name.equals("det-auto")) automaticTable(id, false);
         });
-        if (plan.scenario.equals("tanks")) {
-            steps.add(new Step("tank-pump-seed", () -> server(p -> {
-                p.getInventory().setItem(10, new ItemStack(Client.item(MobileReference.PUMP)));
-                p.inventoryMenu.broadcastChanges();
-            }), () -> mc.player.getInventory().getItem(10).is(Client.item(MobileReference.PUMP)), 6, () -> {}));
-            container("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank");
-        }
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
@@ -8985,8 +8997,7 @@ final class NativeReference {
                 6, () -> {
                     waterSlot = null;
                     server(p -> require(p.containerMenu.getCarried().isEmpty() && tankAmount(p.containerMenu) == 0
-                            && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
-                            && p.inventoryMenu.slots.stream().mapToInt(s -> s.getItem().getCount()).sum() == 1,
+                            && StorageTankFixture.conserved(p, plan.scenario.startsWith("atm")),
                             "Water bucket not conserved"));
                 }));
     }

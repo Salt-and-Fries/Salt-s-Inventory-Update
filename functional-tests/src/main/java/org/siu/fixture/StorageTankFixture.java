@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -11,6 +12,36 @@ import net.minecraft.world.level.material.Fluids;
 /** Observe the publisher's four bucket slots and pump settings on both sides. */
 public final class StorageTankFixture {
     private StorageTankFixture() {}
+
+    /** The pack test follows other machines. Preserve their stacks and verify every inventory slot. */
+    public static final class PackSample {
+        private ItemStack previous;
+        private List<ItemStack> expected;
+
+        public void seed(ServerPlayer player) {
+            previous = player.getInventory().getItem(9).copy();
+            player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+            expected = player.inventoryMenu.slots.stream().map(slot -> slot.getItem().copy()).toList();
+            player.inventoryMenu.broadcastChanges();
+        }
+
+        public void restore(ServerPlayer player) {
+            for (int i = 0; i < expected.size(); i++) {
+                if (!ItemStack.matches(expected.get(i), player.inventoryMenu.getSlot(i).getItem())) {
+                    throw new IllegalStateException("Tank altered pack inventory slot " + i);
+                }
+            }
+            player.getInventory().setItem(9, previous);
+            player.inventoryMenu.broadcastChanges();
+        }
+    }
+
+    public static boolean conserved(ServerPlayer player, boolean pack) {
+        ItemStack water = player.getInventory().getItem(9);
+        return water.is(Items.WATER_BUCKET) && water.getCount() == 1 && player.inventoryMenu.slots.stream()
+                .map(Slot::getItem).filter(stack -> !pack || stack.is(Items.BUCKET) || stack.is(Items.WATER_BUCKET))
+                .mapToInt(ItemStack::getCount).sum() == 1;
+    }
 
     public static boolean processed(AbstractContainerMenu menu, boolean filled) {
         List<?> slots = (List<?>) read(menu, "getExtraSlots");

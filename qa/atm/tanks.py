@@ -74,12 +74,14 @@ DECORATION_FRAMES = {"decoration-barrel", "decoration-picker", "decoration-tint"
                      "decoration-preview", "decoration-output"}
 PUMP_FRAMES = {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled", "tank-filter-water"}
 FRAMES = NATIVE_FRAMES | PUMP_FRAMES
-CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
-          "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
-          "tank-bucket-emptied-authority", "tank-bucket-filled-authority",
+BUCKET_CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
+                 "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
+                 "tank-bucket-emptied-authority", "tank-bucket-filled-authority",
+                 "tank-inventory-conserved", "tank-tooltip-name", "tank-tooltip-background"}
+CHECKS = BUCKET_CHECKS | {
           "tank-pump-direction-authority", "tank-pump-handlers-authority", "tank-pump-world-authority",
           "tank-pump-hand-authority", "tank-filter-water-authority", "tank-filter-clear-authority",
-          "tank-inventory-conserved", "tank-tooltip-name", "tank-tooltip-background", "tank-netherite-rail",
+          "tank-netherite-rail",
           "tank-pump-enable-alignment", "tank-pump-enable-server", "tank-pump-disable-alignment", "tank-pump-disable-server",
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
           "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}

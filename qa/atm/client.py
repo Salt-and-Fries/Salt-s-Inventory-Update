@@ -1666,8 +1666,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(tanks.MOUNTED_CHECKS)
     elif scenario == "tanks":
         menus = {"sophisticated-tank"}
-        frames.update(tanks.FRAMES)
+        frames.update(tanks.FRAMES | {"tank-resized"})
         required.update(tanks.CHECKS)
+        required.update("tank-resize-" + scale + "-" + check for scale in ("3", "2") for check in ("cells", "retained"))
         if loader == "neoforge":
             required.update({"storage-reject-server", "storage-reject-client"})
         if mc in tanks.PACK_PROFILES or mc == "1.20.1":
@@ -1704,6 +1705,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "waystones-disabled", "waystones-reenabled", "waystones-survival"})
     else:
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator", "quarry-mover"}
+        menus.add("sophisticated-tank")
+        frames.update(tanks.NATIVE_FRAMES)
+        required.update(tanks.BUCKET_CHECKS | {"tank-pack-conserved"})
         if loaded.get(quarry.MOD) != quarry.PACK_RELEASES[scenario]:
             raise RuntimeError("Unexpected pack QuarryPlus release")
         frames.update({"quarry-mover-ready", "quarry-mover-moved"})

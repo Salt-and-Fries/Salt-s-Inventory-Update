@@ -35,6 +35,7 @@ PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
     "ae2-drive": "ae2:drive",
     "sophisticated-barrel": "sophisticatedstorage:barrel",
+    "sophisticated-tank": "sophisticatedstorage:tank",
     "powah-furnator": "powah:furnator_basic",
     "quarry-mover": "quarryplus:mover",
     "appliance-stove": client.appliances.BLOCKS["appliance-stove"],
@@ -277,7 +278,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "aefabric":
         return ae2.FABRIC_BLOCKS
     if scenario == "tanks":
-        return {"sophisticated-tank": "sophisticatedstorage:tank"}
+        return {"sophisticated-tank": "sophisticatedstorage:tank",
+                "sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "decoration":
         return {"sophisticated-decoration": "sophisticatedstorage:decoration_table"}
     if scenario == "mobile":
@@ -1796,6 +1798,11 @@ def verify(plan, expected, output):
         for name in client.PANELS["tabfocus"].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"].startswith("atm"):
+        for label in tanks.NATIVE_FRAMES | {"sophisticated-tank"}:
+            required[label] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.TankScreen"
+            frame = report["frames"][label]
+            if frame["block"] != "sophisticatedstorage:tank" or frame["menu"] != "sophisticatedstorage:tank":
+                raise RuntimeError("Unexpected pack tank source for " + label)
         if mods.get(quarry.MOD) != quarry.PACK_RELEASES[plan["scenario"]]:
             raise RuntimeError("Unexpected pack QuarryPlus release")
         for suffix in ("", "-ready", "-moved"):

@@ -11342,6 +11342,13 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
+        var water = new StorageTankFixture.PackSample();
+        add("tank-seed", () -> server(() -> { water.seed(player()); return null; }),
+                () -> taskDone() && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false),
+                () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+        addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
+        add("tank-restore", () -> server(() -> { water.restore(player()); return null; }),
+                InWorldGameplayHarness::taskDone, () -> check("tank-pack-conserved", task.join() == null), 6);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
         addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
         ApplianceProbe.schedule(ApplianceFixture.STOVE);
@@ -15364,25 +15371,53 @@ public final class InWorldGameplayHarness {
         }, 6);
     }
 
+    private static boolean tankTargetsAligned() {
+        var menu = currentSession().menu();
+        var slots = (List<?>) call(menu, "getExtraSlots");
+        double[] gauge = tankGauge();
+        boolean aligned = slots.size() == 4;
+        for (int i = 0; i < slots.size(); i++) {
+            Object hit = call(screen(), "slotAt", gauge[0] + 24 + i % 2 * 21, gauge[1] + 4 + i / 2 * 32);
+            aligned &= hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
+                && com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(menu,
+                    ((Number) call(hit, "slotId")).intValue()) == slots.get(i);
+        }
+        return aligned;
+    }
+
+    private static void resizeTank() {
+        for (int scale : List.of(3, 2)) {
+            String label = "tank-resize-" + scale;
+            add(label, () -> {
+                var gauge = tankGauge();
+                mouse("mouseClicked", gauge[0], gauge[1], left(), 0, 0);
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> (mc.getWindow().getGuiScaledWidth() < 500) == (scale == 3)
+                    && windowSession(activeSession.sessionId()) != null, () -> {
+                activeWindow = windowSession(activeSession.sessionId());
+                check(label + "-cells", tankClientReady(false) && tankTargetsAligned());
+                var gauge = tankGauge();
+                mouse("mouseReleased", gauge[0], gauge[1], left(), 0, 0);
+            }, 9);
+            add(label + "-cancel", () -> server(() -> tankAmount(serverMenu()) == 0
+                    && tankCursor(player().inventoryMenu.getCarried(), false)),
+                () -> taskDone() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                    check(label + "-retained", Boolean.TRUE.equals(task.join()) && tankClientReady(false));
+                    if (scale == 3) capture("tank-resized");
+                }, 8);
+        }
+    }
+
     private static void addTankInteractions() {
-        if ("neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
+        if (SCENARIO.equals("tanks") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) addRejectedStorageTransition();
         addTankInventory("tank");
         add("tank-pickup", () -> {
             check("tank-hosted-layout", field(field(activeWindow, "apiState"), "kind").toString().equals("TANK")
                 && currentSession().menu().getClass().getName().equals("net.p3pp3rf1y.sophisticatedstorage.common.gui.TankContainerMenu"));
             check("tank-client-empty", tankAmount(currentSession().menu()) == 0
                 && ((Number) call(currentSession().menu(), "getCapacity")).intValue() >= 1000);
-            var menu = currentSession().menu();
-            var slots = (List<?>) call(menu, "getExtraSlots");
-            double[] gauge = tankGauge();
-            boolean aligned = slots.size() == 4;
-            for (int i = 0; i < slots.size(); i++) {
-                Object hit = call(screen(), "slotAt", gauge[0] + 24 + i % 2 * 21, gauge[1] + 4 + i / 2 * 32);
-                aligned &= hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
-                    && com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(menu,
-                        ((Number) call(hit, "slotId")).intValue()) == slots.get(i);
-            }
-            check("tank-four-slot-targets", aligned);
+            check("tank-four-slot-targets", tankTargetsAligned());
             double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> tankClientReady(false), () -> check("tank-picked-water", mc.player.inventoryMenu.getSlot(9).getItem().isEmpty()), 6);
@@ -15392,6 +15427,7 @@ public final class InWorldGameplayHarness {
             mouse("mouseDragged", gauge[0] + 24, gauge[1], left(), 24, 0);
             mouse("mouseReleased", gauge[0] + 24, gauge[1], left(), 0, 0);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("tank-release-outside", tankClientReady(false)), 8);
+        if (SCENARIO.equals("tanks")) resizeTank();
         addTankTransfer("tank", true);
         // Desktop tooltips are deliberately suppressed while an item is on the cursor.
         add("tank-stow-empty-bucket", InWorldGameplayHarness::storeInPlayer,
@@ -15440,8 +15476,8 @@ public final class InWorldGameplayHarness {
         add("tank-conservation", () -> server(() -> {
             var menu = serverMenu();
             var inventory = player().inventoryMenu;
-            return tankAmount(menu) == 0 && inventory.getCarried().isEmpty() && tankCursor(inventory.getSlot(9).getItem(), false)
-                && inventory.slots.stream().map(Slot::getItem).mapToInt(ItemStack::getCount).sum() == 1
+            return tankAmount(menu) == 0 && inventory.getCarried().isEmpty()
+                && StorageTankFixture.conserved(player(), SCENARIO.startsWith("atm"))
                 && ((List<?>) call(menu, "getExtraSlots")).stream().allMatch(slot -> ((Slot) slot).getItem().isEmpty());
         }), InWorldGameplayHarness::taskDone, () -> check("tank-inventory-conserved", Boolean.TRUE.equals(task.join())), 3);
     }
