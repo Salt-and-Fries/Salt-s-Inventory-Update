@@ -3478,6 +3478,23 @@ final class NativeReference {
         }
     }
 
+    private void factoryLabel() {
+        var gun = Client.item(AutomationFixture.GUN);
+        boolean classic = CreativeInput.classic(plan.minecraft);
+        steps.add(new Step("sfm-equip", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(gun));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(gun), 6, () -> {}));
+        steps.add(new Step("sfm-label-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("LabelGunScreen"),
+                6, () -> {}));
+        steps.add(new Step("sfm-label", () -> CreativeInput.type(Client.screen(mc), AutomationFixture.NAME, classic),
+                () -> AutomationFixture.named(Client.screen(mc)), 5, () -> captureStandalone("sfm-label", AutomationFixture.GUN)));
+        steps.add(new Step("sfm-label-confirm", () -> AutomationFixture.confirmLabel(Client.screen(mc), classic),
+                () -> Client.screen(mc) == null && AutomationFixture.labelled(mc.player.getMainHandItem()), 8,
+                () -> server(p -> require(AutomationFixture.labelled(p.getMainHandItem()), "Label Gun lost its selected label"))));
+    }
+
     private void managerPages(String id) {
         var menu = new net.minecraft.world.inventory.AbstractContainerMenu[1];
         for (var page : AutomationFixture.Page.values()) {
@@ -3487,6 +3504,20 @@ final class NativeReference {
                 page.open(screen, (x, y) -> Client.clickAbsolute(screen, x, y));
             }, () -> page.showing(Client.screen(mc)) && mc.player.containerMenu == menu[0],
                     8, () -> captureMenuDialog(page.label(), id)));
+            if (page == AutomationFixture.Page.EDIT) {
+                steps.add(new Step("sfm-program", () -> AutomationFixture.typeProgram(Client.screen(mc), plan.minecraft),
+                        () -> page.showing(Client.screen(mc)), 8, () -> captureMenuDialog("sfm-program", id)));
+                steps.add(new Step("sfm-save", () -> AutomationFixture.saveProgram(Client.screen(mc), plan.minecraft),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> owner && owner.getMenu() == menu[0]
+                                && AutomationFixture.saved(menu[0].getSlot(0).getItem()), 30, () -> capture("sfm-running", id)));
+                steps.add(new Step("sfm-run", () -> server(p -> require(AutomationFixture.transferred(Client.level(p), origin),
+                        "SFM program did not transfer exactly seven emeralds")), () -> true, 4, () -> {}));
+                steps.add(new Step("sfm-review", () -> {
+                    var screen = containerScreen();
+                    page.open(screen, (x, y) -> Client.clickAbsolute(screen, x, y));
+                }, () -> AutomationFixture.reopened(Client.screen(mc)) && mc.player.containerMenu == menu[0],
+                        8, () -> captureMenuDialog("sfm-review", id)));
+            }
             steps.add(new Step(page.label() + "-return", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> owner && owner.getMenu() == menu[0]
                             && mc.player.containerMenu == menu[0], 8, () -> {}));
@@ -3495,7 +3526,7 @@ final class NativeReference {
                 () -> menu[0].getCarried().is(Client.item("sfm:disk")) && !menu[0].getSlot(0).hasItem(),
                 6, () -> capture("sfm-take", id)));
         steps.add(new Step("sfm-put", () -> Client.click(containerScreen(), menu[0].getSlot(0)),
-                () -> menu[0].getCarried().isEmpty() && menu[0].getSlot(0).hasItem(), 6, () -> {}));
+                () -> menu[0].getCarried().isEmpty() && AutomationFixture.saved(menu[0].getSlot(0).getItem()), 6, () -> {}));
     }
 
     private void dynamicsActions(String label, String id) {
@@ -9261,6 +9292,7 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (name.equals("sfm-tunnel")) factoryLabel();
         if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
         if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
             var level = Client.level(p);

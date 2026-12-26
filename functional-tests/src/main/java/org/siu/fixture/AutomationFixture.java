@@ -5,6 +5,7 @@ import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -13,8 +14,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 /** Compare an installed program disk with the empty tunnelled manager. */
 public final class AutomationFixture {
@@ -25,6 +28,82 @@ public final class AutomationFixture {
     public static final String NAME = "intake";
 
     private AutomationFixture() {}
+
+    public static final String PROGRAM = "every 20 ticks do input minecraft:emerald from intake output to outlet end";
+
+    /** A real SFM cable connects two barrels. Only the named resource may leave the source. */
+    private static void network(ServerLevel level, BlockPos origin, ItemStack disk, Item cable) {
+        BlockPos junction = origin.north();
+        level.setBlockAndUpdate(junction, Block.byItem(cable).defaultBlockState());
+        level.setBlockAndUpdate(junction.west(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(junction.east(), Blocks.BARREL.defaultBlockState());
+        var input = (Container) level.getBlockEntity(junction.west());
+        input.setItem(0, new ItemStack(Items.EMERALD, 7));
+        input.setItem(1, new ItemStack(Items.DIRT, 3));
+        try {
+            var labels = Class.forName("ca.teamdman.sfm.common.label.LabelPositionHolder");
+            var add = labels.getMethod("add", String.class, BlockPos.class);
+            var contents = add.invoke(labels.getMethod("empty").invoke(null), NAME, junction.west());
+            contents = add.invoke(contents, "outlet", junction.east());
+            labels.getMethod("save", ItemStack.class).invoke(contents, disk);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot seed SFM cable labels", failure);
+        }
+    }
+
+    public static void typeProgram(Screen screen, String version) {
+        var editor = screen.children().stream()
+                .filter(child -> child.getClass().getSimpleName().equals("MyMultiLineEditBox"))
+                .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+        HostedInput.click(screen, version, editor.getX() + 6, editor.getY() + 6);
+        CreativeInput.type(screen, PROGRAM, CreativeInput.classic(version));
+    }
+
+    public static void saveProgram(Screen screen, String version) {
+        var done = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(widget -> widget.visible && widget.active
+                        && widget.getMessage().getString().equals(CommonComponents.GUI_DONE.getString()))
+                .findFirst().orElseThrow();
+        HostedInput.click(screen, version, done.getX() + done.getWidth() / 2, done.getY() + done.getHeight() / 2);
+    }
+
+    public static boolean reopened(Object editor) {
+        if (!Page.EDIT.showing(editor)) return false;
+        try {
+            var context = editor.getClass().getMethod("openContext").invoke(editor);
+            return PROGRAM.equals(context.getClass().getMethod("initialValue").invoke(context));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the reopened SFM program", failure);
+        }
+    }
+
+    public static boolean saved(ItemStack disk) {
+        if (disk.isEmpty()) return false;
+        try {
+            return PROGRAM.equals(disk.getItem().getClass().getMethod("getProgramString", ItemStack.class).invoke(null, disk));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the SFM disk", failure);
+        }
+    }
+
+    public static boolean transferred(ServerLevel level, BlockPos origin) {
+        var manager = level.getBlockEntity(origin);
+        var input = (Container) level.getBlockEntity(origin.north().west());
+        var output = (Container) level.getBlockEntity(origin.north().east());
+        try {
+            var state = (Enum<?>) manager.getClass().getMethod("getState").invoke(manager);
+            return state.name().equals("RUNNING") && saved(((Container) manager).getItem(0))
+                    && input.countItem(Items.EMERALD) == 0 && input.countItem(Items.DIRT) == 3
+                    && output.countItem(Items.EMERALD) == 7 && output.countItem(Items.DIRT) == 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect SFM runtime state", failure);
+        }
+    }
+
+    public static boolean named(Screen screen) {
+        return screen.children().stream().anyMatch(child -> child instanceof net.minecraft.client.gui.components.EditBox box
+                && NAME.equals(box.getValue()));
+    }
 
     /** The module and peripheral pages reuse the same screen coordinates for different slots. */
     public enum Glasses {
@@ -171,7 +250,9 @@ public final class AutomationFixture {
         if (label.equals("sfm-manager")) {
             var disk = items.apply("sfm:disk");
             var manager = (Container) storage;
-            manager.setItem(0, new ItemStack(disk));
+            var program = new ItemStack(disk);
+            network(level, pos, program, items.apply("sfm:cable"));
+            manager.setItem(0, program);
             if (!manager.getItem(0).is(disk)) throw new IllegalStateException("Manager rejected program disk");
         }
         player.inventoryMenu.broadcastFullState();

@@ -7347,7 +7347,7 @@ public final class InWorldGameplayHarness {
                 add("sfm-disk-stored", () -> server(() -> {
                     var inventory = (Container) serverLevel(player()).getBlockEntity(origin);
                     return inventory.getItem(0).is(PeripheralProbe.stack("sfm:disk").getItem())
-                            && player().containerMenu.getCarried().isEmpty();
+                            && AutomationFixture.saved(inventory.getItem(0)) && player().containerMenu.getCarried().isEmpty();
                 }), InWorldGameplayHarness::taskDone, () -> check("sfm-restored", Boolean.TRUE.equals(task.join())), 4);
             }
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
@@ -7375,6 +7375,25 @@ public final class InWorldGameplayHarness {
                 check(label + "-owner", sessions().isEmpty() && owner[0] == mc.player.containerMenu);
                 capture(label);
             }, 8);
+            if (page == AutomationFixture.Page.EDIT) {
+                var version = VersionInfo.MINECRAFT_VERSION;
+                add("sfm-program", () -> AutomationFixture.typeProgram(
+                        (net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                        () -> page.showing(nativeScreen()), () -> capture("sfm-program"), 8);
+                add("sfm-save", () -> AutomationFixture.saveProgram((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                        () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("ManagerScreen")
+                                && owner[0] == mc.player.containerMenu && AutomationFixture.saved(owner[0].getSlot(0).getItem()),
+                        () -> capture("sfm-running"), 30);
+                add("sfm-run", () -> server(() -> AutomationFixture.transferred(serverLevel(), origin)),
+                        InWorldGameplayHarness::taskDone, () -> check("sfm-transfer-server", Boolean.TRUE.equals(task.join())), 4);
+                add("sfm-review", () -> {
+                    var screen = nativeScreen();
+                    page.open(screen, (x, y) -> click(screen, x, y));
+                }, () -> AutomationFixture.reopened(nativeScreen()), () -> {
+                    check("sfm-reopened", sessions().isEmpty() && owner[0] == mc.player.containerMenu);
+                    capture("sfm-review");
+                }, 8);
+            }
             if (page == AutomationFixture.Page.LOGS) subscription(true);
             add(label + "-back", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("ManagerScreen"),
@@ -7401,7 +7420,7 @@ public final class InWorldGameplayHarness {
                     () -> {}, 6);
             add("sfm-label-type", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                             AutomationFixture.NAME, classic),
-                    () -> AutomationFixture.NAME.equals(call(field(nativeScreen(), "labelField"), "getValue")),
+                    () -> AutomationFixture.named((net.minecraft.client.gui.screens.Screen) nativeScreen()),
                     () -> capture("sfm-label"), 5);
             add("sfm-label-confirm", () -> AutomationFixture.confirmLabel((net.minecraft.client.gui.screens.Screen) nativeScreen(), classic),
                     () -> nativeScreen() == null && AutomationFixture.labelled(mc.player.getMainHandItem()), () -> {}, 8);

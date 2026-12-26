@@ -10,6 +10,7 @@ PAGES = {
     "sfm-examples": "ca.teamdman.sfm.client.screen.ExamplesScreen",
     "sfm-edit": "ca.teamdman.sfm.client.screen.text_editor.SFMTextEditScreenV",
 }
+PROGRAM = {"sfm-program": PAGES["sfm-edit"], "sfm-running": SFM, "sfm-review": PAGES["sfm-edit"]}
 INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
 CARD_STATES = ("ap-insert", "ap-bound", "ap-cleared")

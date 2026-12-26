@@ -944,7 +944,11 @@ def verify(plan, expected, output):
         automation = client.automation
         mc = plan["minecraft"]
         item_screens.update(dict.fromkeys(automation.items(mc).values(), automation.AP + "client.screens.SmartGlassesScreen"))
-        pages = {**automation.PAGES, "sfm-take": automation.SFM}
+        required["sfm-label"] = "ca.teamdman.sfm.client.screen.LabelGunScreen"
+        frame = report["frames"]["sfm-label"]
+        if (frame["block"], frame["menu"], frame["slots"]) != ("sfm:labelgun", "", 0):
+            raise RuntimeError("Unexpected Label Gun source or owner")
+        pages = {**automation.PAGES, **automation.PROGRAM, "sfm-take": automation.SFM}
         required.update(pages)
         sources = automation.blocks(mc) | automation.items(mc) | dict.fromkeys(pages, automation.MANAGER)
         if "ap-inventory" in sources:

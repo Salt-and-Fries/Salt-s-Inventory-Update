@@ -1109,7 +1109,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("bbl-importing", "bbl-live-chart", "bbl-switched-replaced", "bbl-switched-authority"))
     elif scenario == "automation":
         menus = set(automation.blocks(mc)) - {"sfm-manager", "sfm-tunnel"}
-        frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES))
+        frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES, *automation.PROGRAM))
+        required.update(("sfm-transfer-server", "sfm-reopened"))
         required.update(label + suffix for label in ("sfm-manager", "sfm-tunnel") for suffix in ("-owner", "-return"))
         required.update(label + suffix for label in automation.PAGES for suffix in ("-owner", "-restored"))
         required.update(("sfm-subscribed", "sfm-unsubscribed", "sfm-restored", "sfm-labelled"))
