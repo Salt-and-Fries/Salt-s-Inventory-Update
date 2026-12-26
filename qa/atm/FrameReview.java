@@ -172,9 +172,12 @@ class FrameReview {
             w += 72;
         }
         int best = w * h + 1, dx = 0, dy = 0;
+        // The recipe browser stays to the right after transfer. At the hosted
+        // resolution the crafter and its inventory move 66 pixels to the left.
+        int minX = label.endsWith("-jei-preview") ? -96 : pump ? -72 : -24;
         var screen = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
         for (int y = 40; y <= 450; y += 2) {
-            for (int offset = pump ? -72 : -24; offset <= 24; offset += 2) {
+            for (int offset = minX; offset <= 24; offset += 2) {
                 int diff = 0;
                 for (int j = 0; j < h && diff < best; j++) {
                     int pos = (y + j) * b.getWidth() + x + offset;
