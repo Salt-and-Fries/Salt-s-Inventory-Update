@@ -3,6 +3,7 @@ package org.siu.fixture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -29,6 +30,67 @@ public final class DecorationFixture {
         player.getInventory().setItem(9, new ItemStack(barrel));
         player.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, MATERIAL_COUNT));
         player.inventoryMenu.broadcastChanges();
+    }
+
+    public static void seedPlaced(ServerPlayer player, Item barrel) {
+        var inventory = player.getInventory();
+        var decorated = inventory.getItem(9);
+        if (!decorated.is(barrel) || !inventory.getItem(8).isEmpty() || !inventory.getItem(10).isEmpty()) {
+            throw new IllegalStateException("Missing decoration result or occupied transfer slots");
+        }
+        inventory.setItem(8, decorated);
+        inventory.setItem(9, ItemStack.EMPTY);
+        inventory.setItem(10, new ItemStack(Items.DIRT, 3));
+        MovingStorageFixture.seedBarrel(player);
+    }
+
+    public enum BarrelControl {
+        DEPOSIT("transferToStorage"), SORT("sort"), MODE("sortMode"), WITHDRAW("transferToInventory");
+
+        public final String component;
+
+        BarrelControl(String component) {
+            this.component = component;
+        }
+
+        public String button() {
+            return (this == MODE ? "sortBy" : component) + "Button";
+        }
+
+        public static BarrelControl[] available(boolean limited) {
+            return limited ? new BarrelControl[]{DEPOSIT, WITHDRAW} : values();
+        }
+
+        public boolean capture(boolean limited) {
+            return this == (limited ? DEPOSIT : MODE);
+        }
+
+        public boolean matches(AbstractContainerMenu menu, Player player, Item barrel, boolean limited) {
+            var inventory = player.getInventory();
+            if (!menu.getCarried().isEmpty() || !inventory.getItem(8).is(barrel)) return false;
+            var first = menu.getSlot(0).getItem();
+            var second = menu.getSlot(1).getItem();
+            if (this == WITHDRAW) {
+                return first.isEmpty() && second.isEmpty() && inventory.getItem(11).isEmpty()
+                        && pair(inventory.getItem(9), inventory.getItem(10));
+            }
+            if (!inventory.getItem(9).isEmpty() || !inventory.getItem(10).isEmpty()
+                    || !inventory.getItem(11).isEmpty() || !pair(first, second)) return false;
+            if (limited) return true;
+            // Dirt comes before cobblestone in the source inventory. Name sorting must reverse it.
+            if (MovingStorageFixture.sample(first) != (this != DEPOSIT)) return false;
+            try {
+                var sort = (Enum<?>) menu.getClass().getMethod("getSortBy").invoke(menu);
+                return sort.name().equals(this == MODE ? "MOD" : "NAME");
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot inspect storage sort mode", e);
+            }
+        }
+
+        private static boolean pair(ItemStack a, ItemStack b) {
+            return MovingStorageFixture.sample(a) && b.is(Items.DIRT) && b.getCount() == 3
+                    || MovingStorageFixture.sample(b) && a.is(Items.DIRT) && a.getCount() == 3;
+        }
     }
 
     private static Slot slot(AbstractContainerMenu menu, String name) {

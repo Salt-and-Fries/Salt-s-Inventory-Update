@@ -11069,7 +11069,7 @@ public final class InWorldGameplayHarness {
                     () -> check("decoration-survival", !infiniteItems()), 6);
             addContainer("sophisticated-decoration", "sophisticatedstorage:decoration_table", 0);
             add("placed-barrel-seed", () -> server(() -> {
-                MovingStorageFixture.seedBarrel(player());
+                DecorationFixture.seedPlaced(player(), decorationBarrel());
                 return null;
             }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
             addContainer(DecorationFixture.PLACED, DecorationFixture.BARREL, 0, "sophisticatedstorage:storage");
@@ -15982,12 +15982,29 @@ public final class InWorldGameplayHarness {
             add(label + "-emptied", () -> server(() -> serverMenu().getSlot(0).getItem().isEmpty()
                     && player().inventoryMenu.getCarried().isEmpty() && MovingStorageFixture.sample(player().getInventory().getItem(11))),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
+            for (var control : DecorationFixture.BarrelControl.available(limited)) {
+                String step = label + "-" + control.component;
+                add(step, () -> {
+                    Object components = call(field(field(activeWindow, "apiState"), "access"), "components");
+                    Object button = call(components, control.component);
+                    clickAt((int) call(button, "getX") + (int) call(button, "getWidth") / 2,
+                            (int) call(button, "getY") + (int) call(button, "getHeight") / 2);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                        && control.matches(currentSession().menu(), mc.player, decorationBarrel(), limited), () -> {
+                    if (control.capture(limited)) capture(label + "-transferred");
+                }, 8);
+                add(step + "-server", () -> server(() -> control.matches(serverMenu(), player(), decorationBarrel(), limited)
+                        && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(step + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
         }
 
         private void barrelContents(String label, String menu, String layout, String settingsLayout) {
             addTankInventory(label);
             add(label + "-pickup", () -> {
-                var point = slotPoint(0, 11, windowKind("INVENTORY"));
+                int source = label.equals(DecorationFixture.LIMITED)
+                        ? (MovingStorageFixture.sample(mc.player.getInventory().getItem(9)) ? 9 : 10) : 11;
+                var point = slotPoint(0, source, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && MovingStorageFixture.sample((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);

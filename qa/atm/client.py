@@ -1661,7 +1661,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(tanks.DECORATION_FRAMES)
         frames.update(tanks.BARREL_FRAMES)
         required.update(label + "-" + check for label in tanks.BARRELS for check in (
-            "menu-type", "settings-hosted", "returned-hosted", "authority", "restored"))
+            "menu-type", "settings-hosted", "returned-hosted", "authority", "restored",
+            "transferToStorage-authority", "transferToInventory-authority"))
+        required.update({"sophisticated-placed-sort-authority", "sophisticated-placed-sortMode-authority"})
         required.update({"decoration-survival", "decoration-workspace", "decoration-tint-authority", "decoration-toggle-authority",
                          "decoration-picker-masks-barrel", "decoration-picker-escape", "decoration-restore-authority",
                          "decoration-output", "decoration-recipe-authority"})

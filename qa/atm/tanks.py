@@ -81,7 +81,7 @@ BARREL_FRAMES = {
                      "net.p3pp3rf1y.sophisticatedstorage.client.gui." + screen
                      + ("SettingsScreen" if suffix == "-settings" else "Screen"))
     for label, (block, screen, menu, settings) in BARRELS.items()
-    for suffix in ("", "-loaded", "-settings", "-returned")
+    for suffix in ("", "-loaded", "-settings", "-returned", "-transferred")
 }
 PUMP_FRAMES = {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled", "tank-filter-water"}
 FRAMES = NATIVE_FRAMES | PUMP_FRAMES

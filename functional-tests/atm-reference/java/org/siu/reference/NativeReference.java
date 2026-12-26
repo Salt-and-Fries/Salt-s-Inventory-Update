@@ -383,7 +383,7 @@ final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (name.equals("det-auto")) automaticTable(id, true);
             if (name.equals(DecorationFixture.PLACED)) {
-                steps.add(new Step("placed-barrel-seed", () -> server(MovingStorageFixture::seedBarrel),
+                steps.add(new Step("placed-barrel-seed", () -> server(p -> DecorationFixture.seedPlaced(p, decorationBarrel())),
                         () -> MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> {}));
             }
             if (name.equals("sophisticated-netherite-tank") && plan.scenario.equals("tanks")) {
@@ -9305,6 +9305,18 @@ final class NativeReference {
                             && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> server(p ->
                             require(p.containerMenu.getSlot(0).getItem().isEmpty() && p.containerMenu.getCarried().isEmpty()
                                     && MovingStorageFixture.sample(p.getInventory().getItem(11)), "Lost barrel stack at " + name))));
+            for (var control : DecorationFixture.BarrelControl.available(limited)) {
+                String step = name + "-" + control.component;
+                steps.add(new Step(step, () -> {
+                    Object button = storageField(control.button());
+                    clickWidget(button, (int) read(button, "getWidth") / 2, (int) read(button, "getHeight") / 2);
+                }, () -> control.matches(mc.player.containerMenu, mc.player, decorationBarrel(), limited), 8, () -> {
+                    if (control.capture(limited)) capture(name + "-transferred", source);
+                }));
+                steps.add(new Step(step + "-server", () -> server(p ->
+                        require(control.matches(p.containerMenu, p, decorationBarrel(), limited), "Native transfer failed at " + step)),
+                        () -> true, 3, () -> {}));
+            }
         }
 
         private void barrelContents(String name, String source, String menu) {
