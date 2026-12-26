@@ -50,6 +50,7 @@
     "RefinedRecipeSourceMixin",
     "RefinedCurioMixin",
     "RefinedEnergyMixin",
+    "RefinedDrainMixin",
     "RefinedGridWatcherMixin",
     "RefinedFlowWorkMixin",
     "RefinedTaskWatcherMixin",

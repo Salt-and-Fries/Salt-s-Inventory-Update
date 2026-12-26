@@ -5,6 +5,7 @@ import com.refinedmods.refinedstorage.common.autocrafting.monitor.WirelessAutocr
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.compat.curios.CurioItemSources;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,8 +32,12 @@ public final class RefinedSources {
 
         public boolean owns(ItemStack candidate) { return candidate == stack; }
 
-        public void replaced(ItemStack previous, ItemStack replacement) {
-            if (owns(previous)) stack = replacement;
+        public void confirmDebit(ItemStack previous, ItemStack next, DataComponentType<Long> energy, long remaining) {
+            if (!owns(previous) || next.isEmpty() || remaining < 0
+                    || remaining >= previous.getOrDefault(energy, 0L)) return;
+            var expected = previous.copy();
+            expected.set(energy, remaining);
+            if (ItemStack.matches(expected, next)) stack = next;
         }
     }
 

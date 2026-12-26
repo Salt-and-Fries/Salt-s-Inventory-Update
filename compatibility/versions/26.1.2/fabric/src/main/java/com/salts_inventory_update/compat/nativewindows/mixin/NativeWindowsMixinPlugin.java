@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
-        if (mixin.endsWith(".RefinedEnergyMixin")
+        if ((mixin.endsWith(".RefinedEnergyMixin") || mixin.endsWith(".RefinedDrainMixin"))
                 && !present("com.refinedmods.refinedstorage.curios.CuriosPlayerSlotReference")) return false;
         if (mixin.endsWith(".CraftingTweaksButtonMixin")
                 && !present("com.breakinblocks.justenoughcraftingtables.menu.StationMenu")

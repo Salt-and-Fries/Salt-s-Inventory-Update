@@ -35,9 +35,6 @@ abstract class RefinedEnergyMixin {
         if (!host.owns(previous) || next.isEmpty() || playerSlotReference.get(player) != next) return;
         var energy = DataComponents.INSTANCE.getEnergy();
         Long remaining = next.get(energy);
-        if (remaining == null || remaining.equals(previous.get(energy))) return;
-        var expected = previous.copy();
-        expected.set(energy, remaining);
-        if (ItemStack.matches(expected, next)) host.replaced(previous, next);
+        if (remaining != null) host.confirmDebit(previous, next, energy, remaining);
     }
 }
