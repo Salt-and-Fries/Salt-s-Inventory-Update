@@ -21627,7 +21627,7 @@ public final class InWorldGameplayHarness {
             add("witchery-search", () -> {}, () -> true, () -> {
                 CAPTURE_CHECKS.put("witchery-search", path -> {
                     try {
-                        int blue = TooltipsProbe.color(path, 0x5555ff);
+                        int blue = TooltipsProbe.area.read(path).color(0x5555ff);
                         int purple = TooltipsProbe.color(path, 0xaa00aa);
                         record("witchery-labels", blue > 100 && purple > 100 ? "PASS" : "FAIL",
                             "Creative tab pixels " + blue + ", banner pixels " + purple);
@@ -22143,26 +22143,32 @@ public final class InWorldGameplayHarness {
             return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
         }
 
-        private static int color(Path path, int color) throws java.io.IOException {
-            return color(path, color, color == 0x5555ff ? 0 : color == 0xaa00aa ? 10 : 20, color == 0x5555ff ? 19 : 9);
+        // The framebuffer callback can arrive after the Creative window closes.
+        // Keep its coordinates, without retaining or querying a live screen.
+        private record TooltipArea(int x, int y, int guiWidth) {
+            TooltipImage read(Path path) throws java.io.IOException {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                return new TooltipImage(image, x, y, image.getWidth() / (double) guiWidth);
+            }
         }
 
-        private static int color(Path path, int color, int offset, int height) throws java.io.IOException {
-            // The 1.21.1 font shader shades full-bright glyphs by 252/255. Count only
-            // these exact two renderings in the text rows, never gray slot bevels elsewhere.
-            int shaded = color == 0x5555ff ? 0x5454fc : color == 0xaa00aa ? 0xa800a8 : 0x545454;
-            var image = javax.imageio.ImageIO.read(path.toFile());
-            var window = windowKind("CREATIVE");
-            int x0 = (int) call(screen(), "creativePanelX", window) + 24;
-            int y0 = (int) call(screen(), "creativePanelY", window) + 12 + offset;
-            double scale = image.getWidth() / (double) mc.getWindow().getGuiScaledWidth();
-            int total = 0;
-            for (int y = (int) (y0 * scale); y < (y0 + height) * scale; y++)
-                for (int x = (int) (x0 * scale); x < (x0 + 88) * scale; x++) {
-                    int pixel = image.getRGB(x, y) & 0xffffff;
-                    if (pixel == color || pixel == shaded) total++;
-                }
-            return total;
+        private record TooltipImage(java.awt.image.BufferedImage image, int x0, int top, double scale) {
+            int color(int color) {
+                return color(color, color == 0x5555ff ? 0 : 20, color == 0x5555ff ? 19 : 9);
+            }
+
+            int color(int color, int offset, int height) {
+                // 1.21.1 shades full-bright glyphs by 252/255. Only inspect the expected text rows.
+                int shaded = color == 0x5555ff ? 0x5454fc : 0x545454;
+                int y0 = top + offset;
+                int total = 0;
+                for (int y = (int) (y0 * scale); y < (y0 + height) * scale; y++)
+                    for (int x = (int) (x0 * scale); x < (x0 + 88) * scale; x++) {
+                        int pixel = image.getRGB(x, y) & 0xffffff;
+                        if (pixel == color || pixel == shaded) total++;
+                    }
+                return total;
+            }
         }
 
         private static void hover(String mode) {
@@ -22194,10 +22200,13 @@ public final class InWorldGameplayHarness {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
+                    var window = windowKind("CREATIVE");
+                    var area = new TooltipArea((int) call(screen(), "creativePanelX", window) + 24,
+                            (int) call(screen(), "creativePanelY", window) + 12, mc.getWindow().getGuiScaledWidth());
                     if (mode.equals("jade")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int before = color(path.resolveSibling("tooltips-category.png"), 0x5555ff, 0, 9);
-                            int after = color(path, 0x5555ff, 0, 9);
+                            int before = area.read(path.resolveSibling("tooltips-category.png")).color(0x5555ff, 0, 9);
+                            int after = area.read(path).color(0x5555ff, 0, 9);
                             record("tooltips-jade-category", after > before + 220 ? "PASS" : "FAIL",
                                 "Jade glyph pixels off " + before + " on " + after);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
@@ -22205,9 +22214,10 @@ public final class InWorldGameplayHarness {
                     if (mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
                             boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
-                            int beforeId = color(path, 0x5555ff, 20, 9);
-                            int afterId = color(path, 0x5555ff, 30, 9);
-                            int identifier = color(path, 0x555555, modern ? 30 : 20, 9);
+                            var pixels = area.read(path);
+                            int beforeId = pixels.color(0x5555ff, 20, 9);
+                            int afterId = pixels.color(0x5555ff, 30, 9);
+                            int identifier = pixels.color(0x555555, modern ? 30 : 20, 9);
                             record("tooltips-jade-search", (modern ? beforeId > 220 : beforeId == 0)
                                     && afterId == 0 && identifier > 300 ? "PASS" : "FAIL",
                                 "Blue and identifier glyph pixels by search row " + beforeId + "/" + afterId + "/" + identifier);
@@ -22215,16 +22225,16 @@ public final class InWorldGameplayHarness {
                     });
                     if (mode.equals("hidden")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int shown = color(path.resolveSibling("tooltips-search.png"), 0x5555ff);
-                            int hidden = color(path, 0x5555ff);
+                            int shown = area.read(path.resolveSibling("tooltips-search.png")).color(0x5555ff);
+                            int hidden = area.read(path).color(0x5555ff);
                             record("tooltips-tab-color", shown > hidden + 400 ? "PASS" : "FAIL",
                                 "Blue tab glyph pixels visible " + shown + " hidden " + hidden);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
                     if (mode.equals("advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int before = color(path.resolveSibling("tooltips-search.png"), 0x555555);
-                            int advanced = color(path, 0x555555);
+                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555);
+                            int advanced = area.read(path).color(0x555555);
                             record("tooltips-advanced-visible", advanced > before + 300 ? "PASS" : "FAIL",
                                 "Dark gray identifier glyph pixels normal " + before + " advanced " + advanced);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }

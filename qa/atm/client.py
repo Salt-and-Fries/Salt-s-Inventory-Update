@@ -1834,7 +1834,6 @@ def launch(profile):
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
-        *(["-PqaTrace=true"] if profile == "mahou-1.20.1" else []),
         f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:
