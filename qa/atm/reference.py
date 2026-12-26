@@ -1277,16 +1277,7 @@ def verify(plan, expected, output):
     if "cc-printer" in plan["blocks"]:
         required["cc-printer-printing"] = SCREEN_PACKAGES["computercraft"] + "PrinterScreen"
     if plan["scenario"] in ("cc", "ccnext"):
-        for name, source in cc.ITEMS.items():
-            menu, slots, viewer = {
-                "cc-offhand": ("pocket_computer_no_term", 9, "NoTermComputerScreen"),
-                "cc-lectern": ("pocket_computer_lectern", 9, "PocketComputerLecternScreen"),
-            }.get(name, ("computer", 9, "ComputerScreen") if name in cc.POCKETS else ("printout", 1, "PrintoutScreen"))
-            frame = report["frames"][name]
-            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
-                    source, "computercraft:" + menu, slots, SCREEN_PACKAGES["computercraft"] + viewer):
-                raise RuntimeError(f"Unexpected CC media view for {name}: {frame}")
-            item_screens[source] = SCREEN_PACKAGES["computercraft"]
+        item_screens.update(dict.fromkeys(cc.ITEMS.values(), SCREEN_PACKAGES["computercraft"]))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
@@ -1615,6 +1606,16 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] in ("cc", "ccnext") and item:
+            # The same pocket item can open different menus in each hand and on a lectern.
+            menu, slots, viewer = {
+                "cc-offhand": ("pocket_computer_no_term", 9, "NoTermComputerScreen"),
+                "cc-lectern": ("pocket_computer_lectern", 9, "PocketComputerLecternScreen"),
+            }.get(label, ("computer", 9, "ComputerScreen") if label in cc.POCKETS else ("printout", 1, "PrintoutScreen"))
+            expected_item_menu = "computercraft:" + menu
+            if (item, frame["slots"], frame["screen"]) != (
+                    cc.ITEMS[label], slots, SCREEN_PACKAGES["computercraft"] + viewer):
+                raise RuntimeError(f"Unexpected CC media view for {label}: {frame}")
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
         if item in client.circuitry.TOOLS:
