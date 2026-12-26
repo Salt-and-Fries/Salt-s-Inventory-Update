@@ -992,7 +992,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(evil.PAGES)
         frames.update(evil.CRAFTING)
         frames.update(evil.INFUSION)
-        required.update({"evil-infuse-server", "evil-return-server"})
+        required.update({"evil-infuse-server", "evil-infuse-glass", "evil-return-server"})
         required.update({"evil-parchment", "evil-contents", "evil-clear", "evil-result-server"})
         required.update(name + "-sockets" for name in evil.BLOCKS if name != "evil-blood_chest")
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))

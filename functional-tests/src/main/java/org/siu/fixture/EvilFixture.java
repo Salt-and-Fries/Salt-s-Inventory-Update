@@ -128,6 +128,25 @@ public final class EvilFixture {
             }
         }
 
+        /** Sample the translucent left half of the infuser glass, excluding the fluid at the bottom. */
+        public static boolean glass(java.nio.file.Path path, int viewport, double left, double top) {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) viewport;
+                int rose = 0, ticks = 0;
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 6; x++) {
+                    int rgb = image.getRGB((int) ((left + x) * scale), (int) ((top + y) * scale));
+                    int red = rgb >> 16 & 255;
+                    int blue = rgb & 255;
+                    if (red > 100 && red < 230 && red - blue > 10) rose++;
+                    if (red < 90 && blue < 65) ticks++;
+                }
+                return rose > 125 && ticks >= 5;
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Unable to inspect Blood Infuser glass", failure);
+            }
+        }
+
         private static boolean progressing(AbstractContainerMenu menu) {
             try {
                 int total = (int) menu.getClass().getMethod("getMaxProgress", int.class).invoke(menu, 0);

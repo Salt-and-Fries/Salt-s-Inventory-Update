@@ -2,9 +2,8 @@ package com.salts_inventory_update.compat.cyclops.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.compat.cyclops.GaugeGlass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -14,9 +13,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Preserve the opacity of the backing plate when glass is rendered into
- * the desktop's transparent framebuffer. Replacing its alpha with that of
- * the overlay causes the subsequent composite to show a white gauge. */
 @Pseudo
 @Mixin(targets = "org.cyclops.cyclopscore.helper.GuiHelpers", remap = false)
 abstract class GaugeGlassMixin {
@@ -26,17 +22,7 @@ abstract class GaugeGlassMixin {
     }, require = 1, allow = 1)
     private static void siu$drawGauge(GuiGraphics gui, ResourceLocation texture, int x, int y, int u, int v,
                                       int w, int h, Operation<Void> draw) {
-        if (!siu$hostedGauge()) {
-            draw.call(gui, texture, x, y, u, v, w, h);
-            return;
-        }
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        try {
-            draw.call(gui, texture, x, y, u, v, w, h);
-        } finally {
-            RenderSystem.defaultBlendFunc();
-        }
+        GaugeGlass.draw(siu$hostedGauge(), gui, texture, x, y, u, v, w, h, draw);
     }
 
     @Unique

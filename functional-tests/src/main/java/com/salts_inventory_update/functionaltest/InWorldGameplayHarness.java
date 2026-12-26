@@ -8080,7 +8080,15 @@ public final class InWorldGameplayHarness {
                 else pickPlayer(step.playerSlot);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                     && step.changed(mc.player, currentSession().menu(), items.apply(step.id), ejects),
-                () -> { if (step.insert) capture(step.label); }, 12);
+                () -> {
+                    if (step == EvilFixture.Infusion.WORK) {
+                        var gauge = projectedPoint(new DesktopWindowBounds(71, 18, 2, 2), -1);
+                        int viewport = mc.getWindow().getGuiScaledWidth();
+                        CAPTURE_CHECKS.put(step.label, path -> check("evil-infuse-glass",
+                                EvilFixture.Infusion.glass(path, viewport, gauge[0], gauge[1])));
+                    }
+                    if (step.insert) capture(step.label);
+                }, 12);
         }
         add("evil-infuse-check", () -> server(() -> EvilFixture.Infusion.balanced(player(), origin, serverMenu(), items, ejects)),
             InWorldGameplayHarness::taskDone, () -> check("evil-infuse-server", Boolean.TRUE.equals(task.join())), 6);
