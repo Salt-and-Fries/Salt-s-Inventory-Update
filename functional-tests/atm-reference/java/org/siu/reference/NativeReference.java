@@ -3603,7 +3603,7 @@ final class NativeReference {
         steps.add(new Step("aetherii-forge-stock", () -> server(p -> AetherIIControls.seedForge(p, p.containerMenu, Client::item)),
                 () -> pending.isDone() && AetherIIControls.ready(mc.player.containerMenu), 10, () -> {}));
         steps.add(new Step("aetherii-forge-tier", () -> Client.click(containerScreen(), 129, 120),
-                () -> screenField(containerScreen(), "selectedTier") != null, 6, () -> capture("aetherii-forge-tier", id)));
+                () -> AetherIIControls.tierThree(containerScreen()), 6, () -> capture("aetherii-forge-tier", id)));
         steps.add(new Step("aetherii-forge-upgrade", () -> Client.click(containerScreen(), 140, 73),
                 () -> AetherIIControls.upgraded(mc.player.containerMenu), 10, () -> capture("aetherii-forge-upgrade", id)));
         steps.add(new Step("aetherii-forge-pick", () -> Client.click(containerScreen(), playerSource(AetherIIControls.CHARM_SLOT)),

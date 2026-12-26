@@ -64,6 +64,17 @@ public final class AetherIIControls {
                 && menu.getSlot(1).getItem().getCount() == 7 && menu.getSlot(2).getItem().getCount() == 4;
     }
 
+    public static boolean tierThree(Object screen) {
+        try {
+            var selected = screen.getClass().getDeclaredField("selectedTier");
+            selected.setAccessible(true);
+            var tier = selected.get(screen);
+            return tier != null && (int) tier.getClass().getMethod("getTierNumber").invoke(tier) == 3;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the selected Arkenium Forge tier", failure);
+        }
+    }
+
     public static boolean upgraded(AbstractContainerMenu menu) {
         return one(menu.getSlot(0).getItem(), SWORD) && menu.getSlot(3).isActive()
                 && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem();

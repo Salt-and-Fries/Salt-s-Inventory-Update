@@ -10054,7 +10054,7 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && AetherIIControls.ready(currentSession().menu()), () -> {}, 10);
             add("aetherii-forge-tier", () -> clickProjected(new DesktopWindowBounds(119, 110, 20, 20), -1),
-                    () -> field(field(field(activeWindow, "apiState"), "screen"), "selectedTier") != null,
+                    () -> AetherIIControls.tierThree(field(field(activeWindow, "apiState"), "screen")),
                     () -> capture("aetherii-forge-tier"), 6);
             Runnable forge = () -> clickProjected(new DesktopWindowBounds(130, 63, 20, 20), -1);
             add("aetherii-forge-upgrade", forge, () -> WearablesProbe.settled(0)
