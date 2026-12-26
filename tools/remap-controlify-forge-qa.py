@@ -44,6 +44,8 @@ CORGI_SHA512 = ("877085c2cab93fe23b09b3e52063fee0c2cfa83dfcd40c62c3c130b8a721e68
                 "1b46bd7cda0b15b86e5d00aae7f0132c8438c9a3287846db2b2a1c489d20cf0b")
 TREES_SHA512 = ("dd38a4af1a591cf2fcda2c3eedbb2f1aaae924edf443f56833595455dbe91528"
                 "539ad73b5cedba398b6de095c75ec94c262d260eaef8be79a826c742a72e2ba1")
+BUMBLEZONE_SHA512 = ("563d8357fca4b7f622bfbac533ca38c71b9915686a5fa0fd6fabda0ccfd933f6"
+                     "af43b692a5d74d20414b43e46f72ec1ed4e5e71259e9d0b35a069d4765dccaab")
 BWG_MIXINS = "net/potionstudios/biomeswevegone/mixin/"
 CORGI_MIXINS = "corgitaco/corgilib/mixin/"
 TREES_MIXINS = "dev/corgitaco/ohthetreesyoullgrow/mixin/"
@@ -87,6 +89,38 @@ PINNED_SELECTORS = {
 }
 
 
+def annotation_selectors(value):
+    """Include nested @At anchors, MixinExtras, @Accessor and @Invoker targets."""
+    if isinstance(value, dict):
+        for part in value.values():
+            yield from annotation_selectors(part)
+    elif isinstance(value, (tuple, list)):
+        for part in value:
+            yield from annotation_selectors(part)
+    elif isinstance(value, str) and re.fullmatch(r"(?:L[\w$/]+;)?[mf]_\d+_(?:\(.*|:.*)?", value):
+        yield value
+
+
+def bumblezone_selectors(source):
+    # Both publisher mixin configs use embedded SRG names without a refmap.
+    # Pin the full reviewed annotation manifest from file 9914082 independently
+    # of InstallerTools. Arbitrary strings and ordinary member refs are excluded.
+    from controlify_classfile import read_class
+    classes = {}
+    with zipfile.ZipFile(source) as archive:
+        for path in archive.namelist():
+            if path.startswith("com/telepathicgrunt/the_bumblezone/mixin/") and path.endswith(".class"):
+                annotations = []
+                read_class(archive.read(path), annotation_sink=annotations)
+                if selectors := sorted(set(annotation_selectors(annotations))):
+                    classes[path] = selectors
+    manifest = hashlib.sha256(json.dumps(classes, sort_keys=True).encode()).hexdigest()
+    if manifest != "398a2988ad5853cace87ce78ff292f60ac94f223a49bff345feeb618d4479352":
+        raise ValueError(f"Unexpected Bumblezone manifest: {manifest}, {len(classes)} classes, "
+                         f"{sum(map(len, classes.values()))} selectors (expected 107 and 190)")
+    return classes
+
+
 def class_utf8(value):
     encoded = value.encode("ascii")
     return b"\x01" + len(encoded).to_bytes(2, "big") + encoded
@@ -94,30 +128,38 @@ def class_utf8(value):
 
 def remap_selectors(mapped, mappings, classes):
     """Translate exact CONSTANT_Utf8 selectors and require a byte-identical inverse."""
-    methods = {}
+    members = {}
     for selectors in classes.values():
         for selector in selectors:
-            # An @At target can reference a different method than its injector.
-            method, = re.findall(r"m_\d+_", selector)
-            methods[selector] = method
-    ids = set(methods.values())
+            member, = re.findall(r"[mf]_\d+_", selector)
+            members[selector] = member
+    ids = set(members.values())
+    names = set()
     with zipfile.ZipFile(mappings) as archive:
-        rows = csv.DictReader(io.StringIO(archive.read("methods.csv").decode("utf8")))
-        names = {(row["searge"], row["name"]) for row in rows if row["searge"] in ids}
+        for prefix, filename in (("m_", "methods.csv"), ("f_", "fields.csv")):
+            if any(member.startswith(prefix) for member in ids):
+                rows = csv.DictReader(io.StringIO(archive.read(filename).decode("utf8")))
+                names.update((row["searge"], row["name"]) for row in rows if row["searge"] in ids)
     if len(names) != len(ids) or dict(names).keys() != ids:
-        raise ValueError("Missing or ambiguous mixin method mappings in " + mapped.name)
+        raise ValueError("Missing or ambiguous mixin member mappings in " + mapped.name)
     translations = dict(names)
     replacement = mapped.with_suffix(".named")
     changes = {}
+    remaining = set(classes)
     with zipfile.ZipFile(mapped) as original, zipfile.ZipFile(replacement, "w") as output:
         for entry in original.infolist():
             data = original.read(entry)
             if selectors := classes.get(entry.filename):
+                # Multiple mixins can target the same method. Require each
+                # class exactly once even when the receipt shares a mapping.
+                if entry.filename not in remaining:
+                    raise ValueError("Duplicate mixin class " + entry.filename)
+                remaining.remove(entry.filename)
                 before = data
                 edits = []
                 for selector in selectors:
-                    method = methods[selector]
-                    named = selector.replace(method, translations[method])
+                    member = members[selector]
+                    named = selector.replace(member, translations[member])
                     old, new = class_utf8(selector), class_utf8(named)
                     if data.count(old) != 1:
                         raise ValueError(f"Unexpected mixin selector in {entry.filename}: {selector}")
@@ -135,7 +177,7 @@ def remap_selectors(mapped, mappings, classes):
                 if restored != before:
                     raise ValueError("Non-reversible mixin remap in " + entry.filename)
             output.writestr(entry, data)
-    if len(changes) != sum(map(len, classes.values())):
+    if remaining:
         raise ValueError("Missing mixin classes in " + mapped.name)
     replacement.replace(mapped)
     return changes
@@ -188,7 +230,8 @@ def remap(java, tool, mappings, sources, output, evidence):
         assert digest(source) == before, f"Original artifact changed: {source}"
         sha512 = digest(source, "sha512")
         supplemental = {}
-        if selectors := PINNED_SELECTORS.get(sha512):
+        selectors = bumblezone_selectors(source) if sha512 == BUMBLEZONE_SHA512 else PINNED_SELECTORS.get(sha512)
+        if selectors:
             supplemental["installer_output_sha256"] = digest(mapped)
             supplemental["named_mixin_selectors"] = remap_selectors(mapped, mappings, selectors)
         verify_resources(source, mapped)

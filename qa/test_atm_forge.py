@@ -125,6 +125,37 @@ class ForgeFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, original.replace(method, names[method]))
         self.assertNotIn(pins["geckolib"], mapper.PINNED_SELECTORS)
 
+    def test_bumblezone_named_runtime_maps_shared_injections_and_field_accessors(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        with patch.object(client.pack, "download"):
+            _, _, receipt = client.bumblezone.stage("1.20.1", self.directory)
+        pin, = receipt["files"]
+        self.assertEqual((pin["file"], pin["sha512"]), (9914082, mapper.BUMBLEZONE_SHA512))
+        glow = "m_91314_(Lnet/minecraft/world/entity/Entity;)Z"
+        tick = "Lnet/minecraft/world/entity/Entity;m_8119_()V"
+        annotations = [("LModifyReturnValue;", {"method": [glow], "at": ("LAt;", {"target": tick})}),
+                       ("LAccessor;", {"value": "f_58855_"}), ("LExample;", {"value": "ignore m_8119_"})]
+        selectors = {"first.class": list(mapper.annotation_selectors(annotations)), "second.class": [tick]}
+        self.assertEqual(selectors["first.class"], [glow, tick, "f_58855_"])
+        jar, mappings = self.directory / "named.jar", self.directory / "maps.zip"
+        with zipfile.ZipFile(mappings, "w") as archive:
+            archive.writestr("methods.csv", "searge,name\nm_91314_,shouldEntityAppearGlowing\nm_8119_,tick\n")
+            archive.writestr("fields.csv", "searge,name\nf_58855_,type\n")
+        with zipfile.ZipFile(jar, "w") as archive:
+            for path, targets in selectors.items():
+                archive.writestr(path, b"".join(map(mapper.class_utf8, targets)))
+        with self.assertRaisesRegex(ValueError, "Missing mixin classes"):
+            mapper.remap_selectors(jar, mappings, {**selectors, "missing.class": [tick]})
+        changes = mapper.remap_selectors(jar, mappings, selectors)
+        self.assertEqual(changes, {glow: glow.replace("m_91314_", "shouldEntityAppearGlowing"),
+                                   tick: tick.replace("m_8119_", "tick"), "f_58855_": "type"})
+        with zipfile.ZipFile(jar) as archive:
+            for path, targets in selectors.items():
+                self.assertEqual(archive.read(path), b"".join(mapper.class_utf8(changes[key]) for key in targets))
+
     def test_named_remap_keeps_only_unmodified_published_companions(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")

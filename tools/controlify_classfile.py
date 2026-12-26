@@ -46,7 +46,7 @@ class ClassFile:
     injections: list
 
 
-def read_class(data):
+def read_class(data, *, annotation_sink=None):
     reader = Reader(data)
     assert reader.take(4) == b"\xca\xfe\xba\xbe", "Invalid class file"
     reader.take(4)  # minor/major; the constant-pool format is stable across supported JDKs
@@ -126,6 +126,8 @@ def read_class(data):
                 method_annotations.extend(found)
         definitions.append(members)
     class_annotations = attributes(reader)
+    if annotation_sink is not None:
+        annotation_sink.extend(method_annotations)
     references, classes = [], set()
     for position, entry in enumerate(pool[1:], 1):
         if entry is None:
