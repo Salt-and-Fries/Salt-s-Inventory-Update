@@ -96,6 +96,7 @@
     "McJtyInputMixin",
     "CraftingTweaksButtonMixin",
     "ComputerLecternWheelMixin",
+    "ComputerOptionInsetMixin",
     "TurtleSortButtonsMixin",
     "EnderPasscodeLabelsMixin",
     "DisguiseSelectionMixin",
