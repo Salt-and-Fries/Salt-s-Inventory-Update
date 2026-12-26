@@ -5035,6 +5035,7 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("gg-magmatic")) addMagmaticCycle(position);
         if (blockId.equals(EquipmentFixture.CHEST))
             addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
         if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
@@ -16349,6 +16350,59 @@ public final class InWorldGameplayHarness {
             }
             if (label.equals("st-coal_generator")) addGeneratorFuel(label, "st", menu -> (boolean) call(menu, "isLit"));
         }
+    }
+
+    private static boolean magmaticRunning(AbstractContainerMenu menu) {
+        var generator = field(menu, "blockEntity");
+        var tank = field(generator, "fluidInventory");
+        var battery = field(generator, "energyHandler");
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            tank = ((java.util.Optional<?>) call(tank, "resolve")).orElseThrow();
+            battery = ((java.util.Optional<?>) call(battery, "resolve")).orElseThrow();
+        }
+        boolean modern = VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+        var fluid = modern ? call(tank, "getResource", 0) : call(tank, "getFluidInTank", 0);
+        int amount = modern ? (int) call(tank, "getAmountAsInt", 0) : (int) call(fluid, "getAmount");
+        int energy = (int) call(battery, modern ? "getAmountAsInt" : "getEnergyStored");
+        return amount > 0 && amount < 1000 && energy > 0 && call(fluid, "getFluid") == net.minecraft.world.level.material.Fluids.LAVA;
+    }
+
+    private static void addMagmaticCycle(java.util.function.Supplier<BlockPos> position) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        add("gg-lava-supply", () -> server(() -> {
+            player().getInventory().clearContent();
+            player().setItemInHand(hand, new ItemStack(Items.LAVA_BUCKET));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(Items.LAVA_BUCKET), () -> {}, 7);
+        add("gg-fill", () -> mc.gameMode.useItemOn(mc.player, hand, HostedInput.hit(mc, position.get())),
+                () -> mc.player.getMainHandItem().is(Items.BUCKET) && sessions().isEmpty() && nativeScreen() == null, () -> {}, 9);
+        add("gg-stow", () -> server(() -> {
+            var bucket = player().getMainHandItem();
+            if (!bucket.is(Items.BUCKET) || bucket.getCount() != 1) throw new IllegalStateException("Missing returned bucket");
+            player().setItemInHand(hand, ItemStack.EMPTY);
+            player().getInventory().setItem(9, bucket);
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().isEmpty() && mc.player.getInventory().getItem(9).is(Items.BUCKET),
+                () -> {}, 7);
+        add("gg-reopen", () -> mc.gameMode.useItemOn(mc.player, hand, HostedInput.hit(mc, position.get())),
+                () -> sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    checkNativeCells("gg-lava", "generatorgalore:magmatic_generator", "machine");
+                }, 8);
+        add("gg-lava", () -> {}, () -> magmaticRunning(currentSession().menu()), () -> capture("gg-lava"), 10);
+        addTankInventory("gg-lava");
+        add("gg-lift", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 7);
+        add("gg-charge-filter", () -> clickSlot(1, left()), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(1).hasItem(), () -> {}, 7);
+        add("gg-return", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+        add("gg-lava-balance", () -> server(() -> magmaticRunning(serverMenu()) && !serverMenu().getSlot(1).hasItem()
+                && player().getInventory().countItem(Items.BUCKET) == 1 && player().getInventory().countItem(Items.LAVA_BUCKET) == 0
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("gg-lava-server", Boolean.TRUE.equals(task.join())), 6);
+        add("gg-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
     }
 
     private static void verifyGeneratorTerminal() {

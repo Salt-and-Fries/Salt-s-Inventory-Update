@@ -79,7 +79,10 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
                     ? DesktopNativeLayout.builder().keep("editor", box(4, 4, 248, 148), 0, 0)
                             .hide(box(4, 4, 118, 13))
                             // The player caption starts beside the last construction row.
-                            .hide(box(4, 138, 119, 14)).build()
+                            .hide(box(4, 138, 119, 14))
+                            // The three material counts and hover targets originally sat
+                            // beside the player grid. Keep them beside the construction grid.
+                            .keep("materials", box(170, 154, 82, 80), 248, 34).build()
                     : face(6, 18, 164, 172);
         };
     }

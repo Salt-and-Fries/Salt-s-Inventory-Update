@@ -105,5 +105,17 @@ final class SecurityCraftWindowsTest {
         assertTrue(pocket.placements(new DesktopWindowBounds(8, 146, 60, 6)).isEmpty());
         var offset = new DesktopWindowBounds(6, 116, 110, 20);
         assertEquals(offset.height(), pocket.placements(offset).get(0).bounds().height());
+        assertTrue(pocket.placements(new DesktopWindowBounds(7, 157, 162, 72)).isEmpty());
+        assertEquals(1, pocket.placements(new DesktopWindowBounds(184, 157, 56, 9)).size());
+        for (int y : List.of(170, 192, 214)) {
+            var icon = new DesktopWindowBounds(175, y, 16, 16);
+            var mapped = pocket.placements(icon).get(0).bounds();
+            assertEquals(16, mapped.width());
+            assertEquals(16, mapped.height());
+            var source = pocket.sourceAt(mapped.x() + 8, mapped.y() + 8).orElseThrow();
+            assertEquals(183, source.x());
+            assertEquals(y + 8, source.y());
+            assertEquals(1, pocket.placements(new DesktopWindowBounds(192, y + 4, 40, 9)).size());
+        }
     }
 }

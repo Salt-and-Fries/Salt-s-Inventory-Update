@@ -25,8 +25,8 @@ The publisher bakes the preview asynchronously. Arrow and reset input waits unti
 | Target | Original | SIU |
 | --- | --- | --- |
 | Forge 1.20.1 | [51872074050](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872074050) at `b94446193` | [51872222235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51872222235) at `a2abf4377` |
-| NeoForge 1.21.1 | [51873818970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873818970) at `81bc1add0` | Pending |
+| NeoForge 1.21.1 | [51873818970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873818970) at `81bc1add0` | [51875088703](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875088703) at `f6ae70967` |
 
-The Forge runs predate the addition of the gold marker. At GUI scale 2 both show the same handheld guide, text wrapping, room floor and device button. The desktop run passed 24 checks including opening and closing both views, entry and exit, and post-reload inventory. The initial NeoForge reference shows a live room preview and a tree cutter installed in the first upgrade cell.
+The Forge runs predate the addition of the gold marker. At GUI scale 2 both show the same handheld guide, text wrapping, room floor and device button. The desktop run passed 24 checks including opening and closing both views, entry and exit, and post-reload inventory. The NeoForge desktop passed 45 checks including in-room access, scene release, rejection of emeralds, insertion, Back, persistence after reopening and removal. Both `room-upgrades` frames show the same tree cutter installed in the first cell. The desktop's cells appeared cyan where a partially transparent blue background was composited over a second copy of the panel. The corrected decoration gives the frame an opaque backing and composites the captured row only once.
 
 The checks are scoped to disposable integrated servers. A stock pack, a dedicated server, concurrent edits by multiple players and world persistence after a restart need separate evidence.

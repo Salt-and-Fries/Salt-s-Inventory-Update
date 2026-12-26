@@ -33,6 +33,12 @@ The desktop sequence on `2e3852ba` passed on 1.21.1 [51378264195](https://github
 
 The [Forge 1.20.1 desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51380398127) at `992122f10` completed 122 checks with 17 captures. It covers the range module, protected extraction cell and burner interaction on the fifth supported target.
 
+## Charging all three capacitor tiers
+
+The powered comparison starts with an empty device, seeds precisely half its capacity and places an AgriTech biomass burner beneath it. The fixture supplies compacted biomass through the burner's own input slot. A pass requires a positive transfer rate, the correct tier and more than half capacity on both server and client. The seeded charge alone cannot pass.
+
+On NeoForge 26.1.2 at `ac468a98b`, [51875285655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875285655) saved 19 original frames. [51875282124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875282124) passed 134 desktop checks and saved 20 frames. The paired `ate-capacitor_tier3-active` captures show the native striped fill, the complete RF count and percentage. The two images sample a running burner on different ticks at 2,001,250 and 2,001,375 RF. The same revision produced 19 original 1.21.1 frames in [51875279016](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51875279016).
+
 ## Further checks
 
 Run powered planting, collection and spreading across a range boundary with a charged capacitor. Compare the planter and composter progress hotspots with JEI present, test quick transfer and reopen a partly full silo after reconnecting. The artwork and isolated opening checks alone do not establish full-pack behavior.
