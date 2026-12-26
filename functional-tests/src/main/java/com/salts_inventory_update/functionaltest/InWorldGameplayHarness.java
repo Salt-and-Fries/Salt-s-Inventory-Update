@@ -4150,7 +4150,7 @@ public final class InWorldGameplayHarness {
             nativeMenu(label, expectedMenu, () -> OritechFixture.openControl(mc, label, position.get()));
             return;
         }
-        if (label.equals("sc-activator") || label.equals("sc-distributor")) {
+        if (label.equals("cov-altar") || label.equals("sc-activator") || label.equals("sc-distributor")) {
             nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     HostedInput.hit(mc, position.get())));
             return;
@@ -4376,15 +4376,12 @@ public final class InWorldGameplayHarness {
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
             }
-            if (SCENARIO.equals("coven")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
+            if (SCENARIO.equals("coven")) RouterProbe.layout(label, "witchery-machine");
             if (SCENARIO.equals("miaddons")) RouterProbe.layout(label, "native-working-body");
             if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
             if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
-                    || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons")) {
+                    || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
