@@ -33,9 +33,10 @@ class FrameReview {
             Path left = ROOT.resolve("native").resolve(file);
             Path right = ROOT.resolve("desktop").resolve(file);
             var label = file.substring(0, file.length() - 4);
+            var create = createBody(label);
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (label.startsWith("energy-") || label.startsWith("collector-")
+                if (create != null || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || label.startsWith("laser-node")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -48,6 +49,7 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
             if (label.equals("rf-machine_infuser") || label.startsWith("rf-infuser-")
@@ -233,6 +235,39 @@ class FrameReview {
         return new Shift(best, dx, dy);
     }
 
+    private record Body(int x, int y, int width, int height) {}
+
+    // Scale-2 GUI coordinates. Exclude the desktop title and player window,
+    // but keep the slots and controls together to expose local displacement.
+    private static Body createBody(String label) {
+        return switch (label) {
+            case "fly-toolbox" -> new Body(231, 112, 178, 127);
+            case "fly-cannon" -> new Body(204, 112, 200, 121);
+            case "fly-table" -> new Body(204, 149, 201, 69);
+            case "fly-frog", "fly-post" -> new Body(215, 130, 204, 81);
+            case "fly-request" -> new Body(209, 127, 220, 103);
+            case "fly-categories" -> new Body(226, 175, 188, 114);
+            case "fly-stock" -> new Body(218, 23, 204, 418);
+            case "fly-gauge" -> new Body(225, 143, 170, 71);
+            case "fly-blueprint", "fly-controller" -> new Body(233, 129, 166, 93);
+            case "fly-filter" -> new Body(204, 139, 201, 83);
+            case "fly-attribute" -> new Body(190, 148, 228, 69);
+            case "fly-package" -> new Body(202, 151, 205, 63);
+            case "fly-schedule" -> new Body(207, 127, 222, 204);
+            default -> null;
+        };
+    }
+
+    private static String compareCreate(String label, Body body, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Create requires the hosted scale-2 capture");
+        int x = body.x * 2, y = body.y * 2, w = body.width * 2, h = body.height * 2;
+        // The full-height stock keeper opens to the right of the inventory.
+        int origin = label.equals("fly-stock") ? 60 : 0;
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x + origin, y, w, h, origin == 0 ? -156 : -32);
+        return "panel=" + shift.pixels + "/" + w * h + " shift (" + (shift.dx + origin) + " " + shift.dy + ")";
+    }
+
     // Native GUI coordinates for each Ad Astra body, between the title and the
     // player inventory. Measure the entire group under a single translation.
     static String compareAstra(String label, BufferedImage a, BufferedImage b) throws IOException {
@@ -243,7 +278,6 @@ class FrameReview {
         if (label.equals("ada-flag")) return "native flag dialog";
         if (label.equals("gis-can")) return "oxygen and charge HUD=" + differences(a, b, 0, 50, 180, 166, 0, 0) + "/29880";
         if (label.equals("ada-suit")) return "oxygen HUD=" + differences(a, b, 10, 50, 124, 128, 0, 0) + "/15872";
-        record Body(int x, int y, int width, int height) {}
         var body = switch (label) {
             case "ada-coal_generator", "ada-redstone", "ada-gear", "ada-face", "ada-reset" -> new Body(239, 146, 162, 79);
             case "ada-compressor", "ada-etrionic_blast_furnace" -> new Body(235, 140, 170, 86);
