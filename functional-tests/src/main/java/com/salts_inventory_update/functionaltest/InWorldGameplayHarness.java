@@ -7379,6 +7379,27 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static Object flyScreen() {
+        return call(currentSession().menu(), "siu$screen");
+    }
+
+    private static void flyButton(String name) {
+        var screen = flyScreen();
+        var button = (net.minecraft.client.gui.components.AbstractWidget) field(screen, name);
+        clickProjected(new DesktopWindowBounds(button.getX() - number(screen, "leftPos"),
+                button.getY() - number(screen, "topPos"), button.getWidth(), button.getHeight()), -1);
+    }
+
+    private static void flySchedule() {
+        add("fly-schedule-add", () -> clickProjected(new DesktopWindowBounds(43, 25, 16, 15), -1),
+                () -> field(flyScreen(), "editingDestination") != null,
+                () -> capture("fly-schedule-editor"), 8);
+        add("fly-schedule-accept", () -> flyButton("editorConfirm"),
+                () -> field(flyScreen(), "editingDestination") == null
+                        && ((List<?>) field(field(flyScreen(), "schedule"), "entries")).size() == 1,
+                () -> capture("fly-schedule-entry"), 8);
+    }
+
     private static void flyFilter() {
         addTankInventory("fly-filter");
         add("fly-filter-seed", () -> server(() -> {
@@ -23969,6 +23990,7 @@ public final class InWorldGameplayHarness {
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (label.equals("fly-filter")) flyFilter();
+        if (label.equals("fly-schedule")) flySchedule();
         if (itemId.equals(EquipmentFixture.TABLET)) machineControls(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
@@ -24166,6 +24188,13 @@ public final class InWorldGameplayHarness {
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
+        if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
+            var owner = player();
+            var stack = owner.getMainHandItem();
+            Object saved = call(stack.getItem().getClass(), "getSchedule", owner.registryAccess(), stack);
+            return saved != null && ((List<?>) field(saved, "entries")).size() == 1
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
         if (itemId.equals(EquipmentFixture.TABLET)) add(label + "-chest", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())

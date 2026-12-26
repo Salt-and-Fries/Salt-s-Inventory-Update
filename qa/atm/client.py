@@ -1025,7 +1025,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
     elif scenario == "fly":
         menus = set(createfly.BLOCKS) | set(createfly.ITEMS)
-        required.update({"fly-filter-server", "fly-filter-cleared"})
+        required.update({"fly-filter-server", "fly-filter-cleared", "fly-schedule-saved"})
+        frames.update({"fly-schedule-editor", "fly-schedule-entry"})
         required.update({"fly-toolbox-deposit-server", "fly-toolbox-withdraw-server"})
         required.update(label + "-artwork" for label in menus)
         frames.update({"fly-filter-deny", "fly-toolbox-deposit", "fly-toolbox-withdraw"})
