@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.nativewindows.CreateMenuHost;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -36,10 +37,10 @@ public abstract class CreateOpenersMixin {
     private boolean salts$includeDetached(Class<?> type, Object current, Operation<Boolean> original,
                                          @Local Player player) {
         boolean matches = original.call(type, current);
-        if (matches && current instanceof CreateHolderMixin host && host.salts$createHolder() == salts$owner)
+        if (matches && current instanceof CreateMenuHost host && host.salts$createHolder() == salts$owner)
             return true;
         if (DesktopSessions.hasOpenSessionMatching(player, menu -> type.isInstance(menu)
-                && menu instanceof CreateHolderMixin host && host.salts$createHolder() == salts$owner))
+                && menu instanceof CreateMenuHost host && host.salts$createHolder() == salts$owner))
             openCount++;
         return matches;
     }

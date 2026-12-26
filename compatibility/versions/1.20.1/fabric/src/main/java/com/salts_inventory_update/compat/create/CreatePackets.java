@@ -3,6 +3,8 @@ package com.salts_inventory_update.compat.create;
 import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
+import com.salts_inventory_update.compat.nativewindows.CreateMenuHost;
+import net.minecraft.core.BlockPos;
 import io.netty.buffer.Unpooled;
 import java.util.Set;
 import net.minecraft.network.FriendlyByteBuf;
@@ -15,9 +17,7 @@ import net.minecraft.world.inventory.MenuType;
  * The desktop transport supplies the owning player/session; upstream still decodes,
  * validates permissions, and performs the action. No native packet is fabricated. */
 public final class CreatePackets {
-    private static final java.util.Map<AbstractContainerMenu,Runnable> REQUESTER_FINAL=new java.util.WeakHashMap<>();
     private CreatePackets() { }
-    public static void afterMenuRemoved(AbstractContainerMenu menu) {var apply=REQUESTER_FINAL.remove(menu);if(apply!=null)apply.run();}
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu) {
         if(menu.startsWith("createbigcannons:")) {
             DesktopServerApi.registerNativePayload(type,ResourceIds.of("createbigcannons","network"),c->{
@@ -38,7 +38,7 @@ public final class CreatePackets {
             return;
         }
         if(menu.equals("railways:mounted_toolbox"))
-            register(type,ResourceIds.of("railways","c2s"),data->{
+            register(type,ResourceIds.of("railways","c2s"),false,data->{
                 var b=buffer(data);try {int id=b.readVarInt();return id==0||id==1;}finally{b.release();}
             });
         Set<String> allowed=switch(menu) {
@@ -57,7 +57,10 @@ public final class CreatePackets {
             case "create:factory_panel_set_item"->Set.of("SUBMIT_GHOST_ITEM");
             default->Set.of();
         };
-        if(!allowed.isEmpty())register(type,ResourceIds.of("create","main"),data->{
+        // This legacy channel multiplexes text, clear, stock polling and order packets.
+        // Preserve each action rather than coalescing different packet IDs together.
+        boolean ordered = menu.equals("create:package_filter") || menu.equals("create:stock_keeper_request");
+        if(!allowed.isEmpty())register(type,ResourceIds.of("create","main"),ordered,data->{
             var b=buffer(data);try {
                 int id=b.readVarInt();Object[] packets=Class.forName("com.simibubi.create.AllPackets").getEnumConstants();
                 return id>=0&&id<packets.length&&allowed.contains(((Enum<?>)packets[id]).name());
@@ -75,8 +78,8 @@ public final class CreatePackets {
         }finally{b.release();}
     }
     @FunctionalInterface private interface Check {boolean accepts(byte[] data) throws ReflectiveOperationException;}
-    private static <T extends AbstractContainerMenu> void register(MenuType<T> type,ResourceLocation channel,Check check) {
-        DesktopServerApi.registerNativePayload(type,channel,c->{
+    private static <T extends AbstractContainerMenu> void register(MenuType<T> type,ResourceLocation channel,boolean ordered,Check check) {
+        DesktopServerPayloadHandler<T> handler = c -> {
             try {
                 if(!check.accepts(c.data())){c.reject("This native action does not belong to this Create window");return;}
             }catch(ReflectiveOperationException|RuntimeException failure){
@@ -87,26 +90,32 @@ public final class CreatePackets {
                     c.player().connection.handleCustomPayload(new ServerboundCustomPayloadPacket(channel,b));
                 }finally{if(b.refCnt()>0)b.release();}
             });
-            boolean requesterFinal=false;
-            if(type==GameRegistries.MENU.get(ResourceIds.of("create","redstone_requester"))) {
-                var bytes=buffer(c.data());try {
-                    int id=bytes.readVarInt();Object[] packets=Class.forName("com.simibubi.create.AllPackets").getEnumConstants();
-                    requesterFinal=id>=0&&id<packets.length&&((Enum<?>)packets[id]).name().equals("CONFIGURE_REDSTONE_REQUESTER");
-                }catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}finally{bytes.release();}
+            BlockPos requester = null;
+            if (type == GameRegistries.MENU.get(ResourceIds.of("create", "redstone_requester"))) {
+                var bytes = buffer(c.data());
+                try {
+                    int id = bytes.readVarInt();
+                    Object[] packets = Class.forName("com.simibubi.create.AllPackets").getEnumConstants();
+                    if (((Enum<?>) packets[id]).name().equals("CONFIGURE_REDSTONE_REQUESTER"))
+                        requester = bytes.readBlockPos();
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException(failure);
+                } finally { bytes.release(); }
             }
-            if(requesterFinal) {
-                // The native requester menu writes its ghost rack on removal.
-                // Vanilla receives the screen's final BE configuration after
-                // that removal. Preserve that order or quantities revert to 1.
-                // Its original receiver validates the BE and player distance;
-                // it does not require a containerMenu or a surviving session.
-                byte[] data=c.data().clone();var player=c.player();
-                REQUESTER_FINAL.put(c.menu(),()->{
-                    var b=buffer(data);try{player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(channel,b));}
-                    finally{if(b.refCnt()>0)b.release();}
-                });
-            }else receive.run();
+            if (requester != null) {
+                byte[] data = c.data().clone();
+                if (!((CreateMenuHost) c.menu()).salts$finishRequester(requester, server -> {
+                    var b = buffer(data);
+                    try { server.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(channel, b)); }
+                    finally { if (b.refCnt() > 0) b.release(); }
+                })) {
+                    c.reject("Requester edit does not match the open block");
+                    return;
+                }
+            } else receive.run();
             c.broadcastChanges();
-        });
+        };
+        if (ordered) handler = (DesktopServerPayloadHandler.Ordered<T>) handler::handle;
+        DesktopServerApi.registerNativePayload(type, channel, handler);
     }
 }

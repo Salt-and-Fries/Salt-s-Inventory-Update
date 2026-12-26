@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.create;
 import com.salts_inventory_update.api.server.desktop.*;
+import com.salts_inventory_update.compat.nativewindows.CreateMenuHost;
+import net.minecraft.core.BlockPos;
 import com.salts_inventory_update.compat.nativewindows.NativePayloads;
 import java.util.*;
 import net.minecraft.network.codec.StreamCodec;
@@ -7,12 +9,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.*;
 public final class CreatePackets {
     static final net.minecraft.resources.ResourceLocation STOCK_CLOSE=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft","rename_item");
-    private static final Map<AbstractContainerMenu,Runnable> REQUESTER_FINAL=new WeakHashMap<>();
     private CreatePackets() { }
-    public static void afterMenuRemoved(AbstractContainerMenu menu){var apply=REQUESTER_FINAL.remove(menu);if(apply!=null)apply.run();}
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu){
         if(menu.startsWith("createbigcannons:")){cannons(type);return;}
-        if(menu.equals("create:package_filter"))packageAddress(type);
         if(menu.equals("create:stock_keeper_request"))stockClose(type);
         Set<String> allowed=switch(menu) {
             case "create:toolbox","railways:mounted_toolbox"->Set.of("TOOLBOX_DISPOSE_ALL","TOOLBOX_EQUIP");
@@ -26,7 +25,9 @@ public final class CreatePackets {
             case "create:package_port"->Set.of("PACKAGE_PORT_CONFIGURATION");
             case "create:redstone_requester"->Set.of("CONFIGURE_REDSTONE_REQUESTER","SUBMIT_GHOST_ITEM");
             case "create:stock_keeper_category"->Set.of("CONFIGURE_STOCK_KEEPER_CATEGORIES","SUBMIT_GHOST_ITEM","REFUND_STOCK_KEEPER_CATEGORY");
-            case "create:stock_keeper_request"->Set.of("LOGISTICS_STOCK_REQUEST","LOGISTICS_PACKAGE_REQUEST","REFUND_STOCK_KEEPER_CATEGORY","LOCK_STOCK_KEEPER","STOCK_KEEPER_HIDE_CATEGORY");
+            // A periodic read of stock is an ordinary block query. It needs no active
+            // menu and must not occupy the mutation lane while the player sends an order.
+            case "create:stock_keeper_request"->Set.of("LOGISTICS_PACKAGE_REQUEST","REFUND_STOCK_KEEPER_CATEGORY","LOCK_STOCK_KEEPER","STOCK_KEEPER_HIDE_CATEGORY");
             case "create:factory_panel_set_item"->Set.of("SUBMIT_GHOST_ITEM");
             default->Set.of();
         };
@@ -37,13 +38,26 @@ public final class CreatePackets {
                 var field=action.getClass().getDeclaredField("type");field.setAccessible(true);Object descriptor=field.get(action);
                 var channel=((CustomPacketPayload.Type<?>)descriptor.getClass().getMethod("type").invoke(descriptor)).id();
                 var codec=(StreamCodec<?,?>)descriptor.getClass().getMethod("codec").invoke(descriptor);
-                DesktopServerApi.registerNativePayload(type,channel,c->{
-                    Object packet=NativePayloads.decode(codec,c.data(),c.player());
-                    Runnable receive=()->DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->NativePayloads.dispatch(packet,c.player()));
-                    if(menu.equals("create:redstone_requester")&&name.equals("CONFIGURE_REDSTONE_REQUESTER"))
-                        REQUESTER_FINAL.put(c.menu(),()->NativePayloads.dispatch(packet,c.player()));
-                    else receive.run();c.broadcastChanges();
-                });
+                DesktopServerPayloadHandler<T> handler = c -> {
+                    Object packet = NativePayloads.decode(codec, c.data(), c.player());
+                    if (name.equals("CONFIGURE_REDSTONE_REQUESTER")) {
+                        if (!(CreateOwners.field(packet, "pos") instanceof BlockPos target)
+                                || !((CreateMenuHost) c.menu()).salts$finishRequester(target,
+                                        server -> NativePayloads.dispatch(packet, server))) {
+                            c.reject("Requester edit does not match the open block");
+                            return;
+                        }
+                    } else {
+                        DesktopSessions.withSessionTransition(c.player(), c.sessionId(),
+                                () -> NativePayloads.dispatch(packet, c.player()));
+                    }
+                    c.broadcastChanges();
+                };
+                if (menu.equals("create:package_filter") && name.equals("CONFIGURE_FILTER"))
+                    handler = (DesktopServerPayloadHandler.LatestValue<T>) handler::handle;
+                else if (menu.equals("create:stock_keeper_request"))
+                    handler = (DesktopServerPayloadHandler.Ordered<T>) handler::handle;
+                DesktopServerApi.registerNativePayload(type, channel, handler);
             }
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Create native action registry",failure);}
     }
@@ -90,28 +104,6 @@ public final class CreatePackets {
                     NativePayloads.dispatch(addressPacket,c.player());NativePayloads.dispatch(categoriesPacket,c.player());
                 });c.broadcastChanges();
             }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native stock settings contract",failure);}
-        });
-    }
-    private static <T extends AbstractContainerMenu> void packageAddress(MenuType<T> type){
-        // Complete address values use the existing bounded text-intent lane.
-        // The original Create packet remains responsible for applying them.
-        DesktopServerApi.registerNativePayload(type,net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft","rename_item"),c->{
-            var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(c.data()));
-            final String address;
-            try{
-                address=buffer.readUtf(32767);
-                if(buffer.isReadable())throw new IllegalArgumentException("Trailing native package address data");
-            }finally{buffer.release();}
-            try{
-                var optionClass=Class.forName("com.simibubi.create.content.logistics.filter.FilterScreenPacket$Option");
-                @SuppressWarnings({"rawtypes","unchecked"})
-                Object option=Enum.valueOf((Class)optionClass,"UPDATE_ADDRESS");
-                var data=new net.minecraft.nbt.CompoundTag();data.putString("Address",address);
-                var packet=Class.forName("com.simibubi.create.content.logistics.filter.FilterScreenPacket")
-                    .getConstructor(optionClass,net.minecraft.nbt.CompoundTag.class).newInstance(option,data);
-                DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->NativePayloads.dispatch(packet,c.player()));
-                c.broadcastChanges();
-            }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native package address contract",failure);}
         });
     }
     private static <T extends AbstractContainerMenu> void cannons(MenuType<T> type){

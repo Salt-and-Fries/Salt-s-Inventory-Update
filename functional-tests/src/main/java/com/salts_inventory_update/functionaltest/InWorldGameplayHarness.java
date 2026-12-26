@@ -5921,6 +5921,9 @@ public final class InWorldGameplayHarness {
         if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
                 () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+        if (label.equals("fly-stock")) add(label + "-persisted",
+                () -> server(() -> CreateProbe.DESTINATION.equals(field(serverLevel().getBlockEntity(position.get().east()), "previouslyUsedAddress"))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
         if (label.equals("fly-request")) add(label + "-persisted",
                 () -> server(() -> CreateProbe.requestSaved(serverLevel().getBlockEntity(position.get()))),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
@@ -9165,33 +9168,54 @@ public final class InWorldGameplayHarness {
                 for (int i = 0; i < 4; i++) scroll(point[0], point[1], 1);
             }, () -> basket(5), () -> {}, 6);
             address("fly-stock");
-            add("fly-stock-submit", () -> {
+            submit(burner, false);
+            // Leave the first package in the machine. A subsequent order must queue
+            // separately without replacing the first package or sending it twice.
+            add("fly-stock-next", () -> clickProjected(cell, -1), () -> basket(1), () -> {}, 6);
+            submit(burner, true);
+        }
+
+        private static void submit(java.util.function.Supplier<BlockPos> burner, boolean repeat) {
+            String prefix = repeat ? "fly-stock-repeat" : "fly-stock";
+            add(prefix + "-submit", () -> {
                 int footer = number(flyScreen(), VersionInfo.MINECRAFT_VERSION.startsWith("26.") ? "imageHeight" : "windowHeight") - 39;
                 clickProjected(new DesktopWindowBounds(143, footer, 78, 18), -1);
             }, () -> ((List<?>) field(flyScreen(), "itemsToOrder")).isEmpty(),
-                () -> capture("fly-stock-sent"), 24);
-            add("fly-stock-authority", () -> server(() -> {
+                () -> capture(prefix + "-sent"), 24);
+            add(prefix + "-authority", () -> server(() -> {
                 var level = serverLevel();
                 var chest = CreateLogistics.source(level, burner.get());
                 var machine = level.getBlockEntity(CreateLogistics.machine(burner.get()));
                 var box = (ItemStack) field(machine, "heldBox");
-                var type = parcelType();
-                var contents = call(type, "getContents", box);
-                var shipped = new java.util.ArrayList<ItemStack>();
-                for (int i = 0; i < 9; i++) {
-                    var item = reference(contents, i);
-                    if (!item.isEmpty()) shipped.add(item);
-                }
+                var queued = (List<?>) field(machine, "queuedExitingPackages");
                 int diamonds = chest.countItem(Items.DIAMOND);
                 int iron = chest.countItem(Items.IRON_INGOT);
-                var address = call(type, "getAddress", box);
-                boolean conserved = !box.isEmpty() && diamonds == 11 && iron == 8 && DESTINATION.equals(address)
-                        && shipped.stream().allMatch(stack -> stack.is(Items.DIAMOND))
-                        && shipped.stream().mapToInt(ItemStack::getCount).sum() == 5;
-                if (!conserved) throw new IllegalStateException("Chest diamonds=" + diamonds + ", iron=" + iron
-                        + ", package=" + box + ", address=" + address + ", contents=" + shipped);
+                var ticker = level.getBlockEntity(burner.get().east());
+                if (diamonds != (repeat ? 10 : 11) || iron != 8 || queued.size() != (repeat ? 1 : 0))
+                    throw new IllegalStateException("Chest diamonds=" + diamonds + ", iron=" + iron + ", package=" + box
+                            + ", queue=" + queued + ", address=" + field(ticker, "previouslyUsedAddress"));
+                parcel(box, 5);
+                if (repeat) {
+                    if (number(queued.get(0), "count") != 1) throw new IllegalStateException("Duplicate parcel");
+                    parcel((ItemStack) field(queued.get(0), "stack"), 1);
+                }
                 return true;
-            }), InWorldGameplayHarness::taskDone, () -> check("fly-stock-package", Boolean.TRUE.equals(task.join())), 6);
+            }), InWorldGameplayHarness::taskDone, () -> check(prefix + "-package", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void parcel(ItemStack box, int count) {
+            var type = parcelType();
+            var contents = call(type, "getContents", box);
+            var shipped = new java.util.ArrayList<ItemStack>();
+            for (int i = 0; i < 9; i++) {
+                var item = reference(contents, i);
+                if (!item.isEmpty()) shipped.add(item);
+            }
+            var address = call(type, "getAddress", box);
+            if (box.isEmpty() || !DESTINATION.equals(address)
+                    || !shipped.stream().allMatch(stack -> stack.is(Items.DIAMOND))
+                    || shipped.stream().mapToInt(ItemStack::getCount).sum() != count)
+                throw new IllegalStateException("Package=" + box + ", address=" + address + ", contents=" + shipped);
         }
 
         static boolean requestSaved(Object requester) {

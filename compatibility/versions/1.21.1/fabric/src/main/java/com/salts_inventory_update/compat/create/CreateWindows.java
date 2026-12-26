@@ -72,39 +72,12 @@ public final class CreateWindows {
     private static final class Template extends CreatePresentation {
         Template(Kind kind) { super(kind); }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,com.salts_inventory_update.api.client.input.MouseButtonEvent e,boolean twice){
-            this.prepareAddressInput(c);
             int header=c.state().headerHeight;
             if(kind==Kind.FROGPORT&&e.x()>=c.windowX()+124&&e.x()<c.windowX()+137&&e.y()>=c.windowY()+header-14&&e.y()<c.windowY()+header-1){
                 var screen=CreateNativeAccess.screen(c.model());
                 if(CreateNativeAccess.field(screen,"addressBox") instanceof EditBox box){boolean editing=!box.isFocused();screen.setFocused(editing?box:null);box.setFocused(editing);return true;}
             }
             return false;
-        }
-        @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu,State> c,com.salts_inventory_update.api.client.input.KeyEvent e){
-            this.prepareAddressInput(c);return false;
-        }
-        @Override public boolean charTyped(DesktopInputContext<AbstractContainerMenu,State> c,com.salts_inventory_update.api.client.input.CharacterEvent e){
-            this.prepareAddressInput(c);return false;
-        }
-        private void prepareAddressInput(DesktopInputContext<AbstractContainerMenu,State> c){
-            if(kind!=Kind.PACKAGE_FILTER)return;
-            var screen=CreateNativeAccess.screen(c.model());
-            if(!(CreateNativeAccess.field(screen,"addressBox") instanceof EditBox box))return;
-            box.setResponder(value->{
-                // Match PackageFilterScreen.onAddressEdited's local mirror,
-                // then retain the complete desired value until its turn to send.
-                try{
-                    var field=c.model().getClass().getDeclaredField("address");
-                    if(field.getType()!=String.class)throw new IllegalStateException("Unsupported native package address field");
-                    field.setAccessible(true);field.set(c.model(),value);
-                }
-                catch(ReflectiveOperationException failure){throw new IllegalStateException("Native package address field",failure);}
-                var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-                try{
-                    buffer.writeUtf(value,32767);byte[] data=new byte[buffer.readableBytes()];buffer.readBytes(data);
-                    c.sendPayload(ResourceLocation.fromNamespaceAndPath("minecraft","rename_item"),data);
-                }finally{buffer.release();}
-            });
         }
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu,State> c){
             if(kind==Kind.STOCK)CreateStockClose.closeStock(c);

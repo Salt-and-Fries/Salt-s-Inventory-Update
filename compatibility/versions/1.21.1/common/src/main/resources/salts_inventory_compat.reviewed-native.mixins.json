@@ -93,7 +93,6 @@
     "MinistrosityOpeningMixin",
     "CreateOpeningMixin",
     "CreateStockRequestFactoryMixin",
-    "CreateMenuFinalSaveMixin",
     "TradingPostMenuMixin",
     "TradingPostOfferStateMixin",
     "TravelersMenuMixin",

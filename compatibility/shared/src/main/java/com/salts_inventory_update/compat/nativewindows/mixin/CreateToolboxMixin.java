@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.nativewindows.CreateMenuHost;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +19,7 @@ public abstract class CreateToolboxMixin {
     private void salts$editing(Player player, CallbackInfoReturnable<Boolean> ci) {
         if (!ci.getReturnValue() && player instanceof ServerPlayer
                 && DesktopSessions.hasOpenSessionMatching(player, menu ->
-                        menu instanceof CreateHolderMixin host && host.salts$createHolder() == (Object) this))
+                        menu instanceof CreateMenuHost host && host.salts$createHolder() == (Object) this))
             ci.setReturnValue(true);
     }
 }

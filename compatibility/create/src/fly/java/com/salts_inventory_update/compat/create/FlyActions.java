@@ -3,6 +3,8 @@ package com.salts_inventory_update.compat.create;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.compat.nativewindows.CreateMenuHost;
 import com.zurrtum.create.AllPackets;
 import com.zurrtum.create.content.logistics.stockTicker.StockKeeperCategoryMenu;
 import com.zurrtum.create.foundation.gui.menu.GhostItemMenu;
@@ -11,6 +13,7 @@ import com.zurrtum.create.infrastructure.packet.c2s.C2SHoldPacket;
 import com.zurrtum.create.infrastructure.packet.c2s.ConfigureSchematicannonPacket;
 import com.zurrtum.create.infrastructure.packet.c2s.FilterScreenPacket;
 import com.zurrtum.create.infrastructure.packet.c2s.GhostItemSubmitPacket;
+import com.zurrtum.create.infrastructure.packet.c2s.RedstoneRequesterConfigurationPacket;
 import com.zurrtum.create.infrastructure.packet.c2s.SchematicUploadPacket;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
@@ -21,12 +24,13 @@ import net.minecraft.network.protocol.game.ServerGamePacketListener;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** Only packets whose handlers read player.containerMenu need the session transport.
- * In particular, upload chunks belong to the existing file transfer after BEGIN. */
+/** Route actions which read player.containerMenu or depend on the menu's save order.
+ * Upload chunks belong to the existing file transfer after BEGIN. */
 final class FlyActions {
     private FlyActions() {}
 
     static void initialize() {
+        requester();
         bind("filter", FilterScreenPacket.class, FilterScreenPacket.CODEC, p -> true, (m, p) -> true,
                 "filter", "attribute_filter", "package_filter");
         bind("clear", C2SHoldPacket.class, StreamCodec.unit(AllPackets.CLEAR_CONTAINER),
@@ -43,6 +47,21 @@ final class FlyActions {
                 p -> p.code() == SchematicUploadPacket.BEGIN, (m, p) -> p.size() > 0, "schematic_table");
     }
 
+    private static void requester() {
+        var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "create_fly/action/requester");
+        var codec = RedstoneRequesterConfigurationPacket.CODEC;
+        FlyPacketRoute.register(RedstoneRequesterConfigurationPacket.class, channel, codec, packet -> true);
+        DesktopServerApi.registerNativePayload(FlyMenus.TYPES.get("redstone_requester"), channel, context -> {
+            var packet = DesktopPayloadCodecs.decode(context.player().registryAccess(), codec, context.data());
+            if (!((CreateMenuHost) context.menu()).salts$finishRequester(packet.pos(),
+                    server -> packet.handle(server.connection))) {
+                context.reject("Requester edit does not match the open block");
+                return;
+            }
+            context.broadcastChanges();
+        });
+    }
+
     private static boolean validGhost(AbstractContainerMenu menu, GhostItemSubmitPacket packet) {
         int index = packet.slot();
         if (index < 0 || index >= menu.slots.size() - 36) return false;
@@ -56,7 +75,7 @@ final class FlyActions {
         var id = Identifier.fromNamespaceAndPath("salts_inventory_compat", "create_fly/action/" + name);
         FlyPacketRoute.register(type, id, codec, applies);
         for (String menu : menus) {
-            DesktopServerApi.registerNativePayload(FlyMenus.TYPES.get(menu), id, context -> {
+            DesktopServerPayloadHandler<AbstractContainerMenu> handler = context -> {
                 var player = context.player();
                 var packet = DesktopPayloadCodecs.decode(player.registryAccess(), codec, context.data());
                 if (!applies.test(packet) || !valid.test(context.menu(), packet)) {
@@ -65,7 +84,12 @@ final class FlyActions {
                 }
                 DesktopSessions.withSessionTransition(player, context.sessionId(), () -> packet.handle(player.connection));
                 context.broadcastChanges();
-            });
+            };
+            // The package filter's editor emits its complete address on each keystroke.
+            // Never coalesce the attribute and list controls that share its packet type.
+            if (menu.equals("package_filter") && type.equals(FilterScreenPacket.class))
+                handler = (DesktopServerPayloadHandler.LatestValue<AbstractContainerMenu>) handler::handle;
+            DesktopServerApi.registerNativePayload(FlyMenus.TYPES.get(menu), id, handler);
         }
     }
 }
