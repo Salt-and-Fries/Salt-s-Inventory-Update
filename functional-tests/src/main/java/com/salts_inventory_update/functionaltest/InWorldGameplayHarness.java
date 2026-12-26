@@ -22482,9 +22482,9 @@ public final class InWorldGameplayHarness {
             return main ? com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
                         : com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player);
         }
-        private static void inventoryCell(int slot) {
-            var point = slotPoint(0, slot, windowKind("INVENTORY"));
-            clickAt(point[0], point[1]);
+        private static boolean dirt(boolean held) {
+            return !DesktopContainerClient.hasPendingSlotMutations() && MahouFixture.dirt(mc.player,
+                currentSession().menu(), (ItemStack) field(screen(), "sharedCarried"), held);
         }
         private static void open(String label, boolean main) {
             var hand = main ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND;
@@ -22526,13 +22526,18 @@ public final class InWorldGameplayHarness {
                 var b = slotPoint(1);
                 var d = slotPoint(2);
                 check("mahou-layout", a[1] == b[1] && b[1] == d[1] && b[0] - a[0] == 36 && d[0] - b[0] == 36);
-                check("mahou-source", locked(mc.player, true) && !locked(mc.player, false));
+                check("mahou-source", locked(mc.player, true) && !locked(mc.player, false)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 9)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 10)
+                    && dirt(false));
             }, 8);
-            add("mahou-dirt", () -> inventoryCell(9), () -> carried() == 3, () -> {}, 7);
-            add("mahou-reject", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-                () -> check("mahou-invalid", carried() == 3 && !currentSession().menu().getSlot(0).hasItem()), 6);
-            add("mahou-put", () -> inventoryCell(9), () -> carried() == 0, () -> {}, 6);
-            add("mahou-take", () -> inventoryCell(10), () -> carried() == 1, () -> {}, 6);
+            add("mahou-dirt", () -> pickPlayer(9), () -> dirt(true), () -> {}, 7);
+            add("mahou-reject", () -> clickSlot(0, left()), () -> dirt(true), () -> {}, 6);
+            add("mahou-reject-server", () -> server(() -> MahouFixture.dirt(player(), serverMenu(),
+                player().inventoryMenu.getCarried(), true)), InWorldGameplayHarness::taskDone,
+                () -> check("mahou-invalid", Boolean.TRUE.equals(task.join()) && dirt(true)), 6);
+            add("mahou-put", () -> pickPlayer(9), () -> dirt(false), () -> {}, 6);
+            add("mahou-take", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
             add("mahou-insert", () -> clickSlot(2, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                 && MahouFixture.balanced(currentSession().menu(), mc.player, item(MahouFixture.SCROLL), true),
                 () -> capture("mahou-scroll"), 10);

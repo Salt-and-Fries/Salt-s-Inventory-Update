@@ -2313,7 +2313,17 @@ final class NativeReference {
                     capture(label, "");
                 }));
             if (main) {
-                steps.add(new Step("mahou-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(4)),
+                steps.add(new Step("mahou-dirt", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> MahouFixture.dirt(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried(), true),
+                    7, () -> {}));
+                steps.add(new Step("mahou-reject", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> MahouFixture.dirt(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried(), true),
+                    6, () -> server(p -> require(MahouFixture.dirt(p, p.containerMenu, p.containerMenu.getCarried(), true),
+                        "Invalid stack entered Mystic Code"))));
+                steps.add(new Step("mahou-put", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> MahouFixture.dirt(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried(), false),
+                    6, () -> {}));
+                steps.add(new Step("mahou-take", () -> Client.click(containerScreen(), playerSource(10)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(MahouFixture.SCROLL)), 7, () -> {}));
                 steps.add(new Step("mahou-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
                     () -> mc.player.containerMenu.getCarried().isEmpty() && MahouFixture.balanced(

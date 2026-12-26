@@ -34,6 +34,13 @@ public final class MahouFixture {
         return active.contains("effect.minecraft.speed") && active.contains("effect.mahoutsukai.ba_cooldown");
     }
 
+    public static boolean dirt(Player player, AbstractContainerMenu menu, ItemStack carried, boolean held) {
+        var source = player.getInventory().getItem(9);
+        var stack = held ? carried : source;
+        return stack.is(Items.DIRT) && stack.getCount() == 3 && (held ? source : carried).isEmpty()
+            && !menu.getSlot(0).hasItem();
+    }
+
     public static boolean balanced(AbstractContainerMenu menu, Player player, Item scroll, boolean inserted) {
         return menu.slots.size() == 39 && menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty()
             && player.getInventory().getItem(9).is(Items.DIRT) && player.getInventory().getItem(9).getCount() == 3
