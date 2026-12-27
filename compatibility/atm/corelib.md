@@ -96,6 +96,30 @@ Both comparisons retain 25 stone choices and a zero-pixel input offset. The load
 
 The same commit reran [1.21.1 NeoForge with Curios](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949271004) with 74 passing checks and stages and 17 frames. [26.2 NeoForge without equipment](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949274531) passed 189 checks and stages with 31 frames, including the inventory hotkey, storage conversions, scaling and reopening.
 
+### Chipped variants in the Forge grid
+
+The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056628760)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056632000)
+clients at `c1a6a3e8b` load Chipped 3.0.7 and Rechiseled 1.3.0 with
+[Rechiseled Chipped 7524469](https://www.curseforge.com/minecraft/mc-mods/rechiseled-chipped/files/7524469).
+The bridge reports 1.2 in Forge despite the 2.0 file name. The
+[ATM10 equivalent](pack-checks.md) uses 7524185 and reports 1.3.
+
+The first [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055390692)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055387757)
+probes selected a fixed cell. The combined stone catalogue puts stone
+bricks at index 66 and big tiles at 69. The [fixture](../../functional-tests/src/main/java/org/siu/fixture/RechiseledFixture.java)
+now finds the requested stack in the publisher's displayed entries,
+scrolls the grid by wheel and clicks the visible cell.
+
+Both views keep the six-column grid aligned with the shape controls
+and preview at scales 2 and 3. Filtering for **stone mini tiles**
+leaves two choices. Selecting `chipped:stone_mini_tiles` changes the
+preview to the small square pattern. Bulk conversion produces matching
+stacks of 13 and 5 with an empty cursor on the server. Clearing the
+query restores the expanded grid. The desktop completed 210 checks
+and stages with 37 frames.
+
 ### Inventory hotkey without an equipment mod
 
 At `da5dfb80e` the [Forge 1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948538916) and [Fabric 26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948530913) each produced 29 frames, alongside [Forge SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948534876) and [Fabric SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948527027) runs with 189 checks and stages and 31 frames each. The Forge slab comparison at scale 3 shows the same highlighted palette cell, 26 slabs in the working slot, visible shape controls and a five-brick reserve in the separate inventory. The Fabric pair uses the current configured key through the published binding. Fabric does not expose Forge's key accessor. The fixture now resolves its saved key name instead.

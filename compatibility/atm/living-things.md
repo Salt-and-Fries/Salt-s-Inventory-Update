@@ -55,6 +55,13 @@ the original inventory darkens it behind the menu.
 | NeoForge 1.21.1 | 8769733 | `d502b2999` | [52048373388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048373388) | [52048370276](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048370276) | 36 / 10 |
 | Fabric 26.1.2 | 9225479 | `c67de9cbf` | [52049823477](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049823477) | [52049819569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049819569) | 36 / 10 |
 | NeoForge 26.1.2 | 9225477 | `d502b2999` | [52048380071](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048380071) | [52048376792](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048376792) | 36 / 10 |
+| Fabric 1.20.1 | 8715663 | `c1a6a3e8b` | [52056666233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056666233) | [52056663300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056663300) | 36 / 10 |
+| NeoForge 1.21.11 | 9196996 | `c1a6a3e8b` | [52056672710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056672710) | [52056669663](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056669663) | 36 / 10 |
+| Fabric 1.21.11 | 9196997 | `c1a6a3e8b` | [52056678712](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056678712) | [52056675827](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056675827) | 36 / 10 |
+| NeoForge 26.2 | 9227498 | `eae6f232f` | [52056935306](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056935306) | [52056932580](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056932580) | 36 / 10 |
+| Fabric 26.2 | 9227500 | `eae6f232f` | [52056940938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056940938) | [52056938127](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056938127) | 36 / 10 |
+| NeoForge 26.3 | 9230655 | `eae6f232f` | [52056946672](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056946672) | [52056943763](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056943763) | 36 / 10 |
+| Fabric 26.3 | 9230656 | `eae6f232f` | [52056952346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056952346) | [52056949408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056949408) | 36 / 10 |
 
 On these pairs the original logs show `distantValid=true` and
 `deadValid=true`. Both are false on the desktop. In both views the
@@ -62,6 +69,11 @@ emeralds are in the lower-right cell before and after mounting. The
 desktop separates the inventory and keeps the mount health display
 below the windows. The original Lexicon page, missing-Patchouli
 message and disabled-book response each match their desktop captures.
+The last seven pairs also record `dropped=7` on both clients. On
+Fabric 1.20.1 the missing-Patchouli notice appears as a title. On
+1.21.11, 26.2 and 26.3 the publisher's message appears in chat.
+The Forge 1.20.1 pair with the same cargo and boss checks appears
+below with the additional flight gear tests.
 
 The distance probe exercises the server's validity predicate within
 one tick. Death exercises actual session invalidation. A second network
