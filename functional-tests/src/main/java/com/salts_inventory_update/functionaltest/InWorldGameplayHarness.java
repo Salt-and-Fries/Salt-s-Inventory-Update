@@ -5685,6 +5685,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
             if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+            if (label.equals("xy-proto") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) xyPreview();
             if (XyTank.LABEL.equals(label)) xyTank();
             if (label.equals("xy-fabricator")) {
                 for (int mode : new int[]{1, 2, 0}) {
@@ -19893,6 +19894,20 @@ public final class InWorldGameplayHarness {
             add("fc-pack-preserved", () -> server(() -> ForceCraftFixture.packRows(serverMenu(), player(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("fc-pack-preserved", Boolean.TRUE.equals(task.join())
                             && ForceCraftFixture.packRows(currentSession().menu(), mc.player, true)), 5);
+        }
+    }
+
+    private static void xyPreview() {
+        for (var action : XyFixture.Preview.values()) {
+            add(action.label, () -> {
+                var point = projectedPoint(new DesktopWindowBounds(99, action.y - 1, 2, 2), -1);
+                hudPointerAt(point[0], point[1]);
+                if (action.delta != 0) scroll(point[0], point[1], action.delta);
+            }, () -> action.matches(field(field(activeWindow, "apiState"), "screen")), () -> {
+                check(action.label + "-preview", action.matches(field(field(activeWindow, "apiState"), "screen"))
+                        && currentSession().menu().slots.isEmpty() && carried() == 0);
+                capture(action.label);
+            }, 14);
         }
     }
 

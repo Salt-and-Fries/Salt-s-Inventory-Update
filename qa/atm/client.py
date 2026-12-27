@@ -1679,6 +1679,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     frames.add(name + "-info")
                     required.add(name + "-returned")
         if scenario in ("xycraft", "xyexperimental"):
+            if scenario == "xyexperimental" and mc == "1.21.1":
+                required.update(label + "-preview" for label in xyexperimental.PREVIEWS)
+                frames.update(xyexperimental.PREVIEWS)
             gated = xycraft.experimental(mc) if scenario == "xycraft" else set()
             required.update(label + "-disabled" for label in gated)
             for label in fixture.blocks(mc).keys() - gated:

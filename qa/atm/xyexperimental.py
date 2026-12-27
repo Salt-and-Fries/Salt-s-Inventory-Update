@@ -4,6 +4,7 @@ from . import xycraft
 PROFILES = xycraft.PROFILES
 CHECKS = set()
 FRAMES = set()
+PREVIEWS = {"xy-aluminum", "xy-copper", "xy-scrolled", "xy-returned"}
 
 
 def blocks(version):

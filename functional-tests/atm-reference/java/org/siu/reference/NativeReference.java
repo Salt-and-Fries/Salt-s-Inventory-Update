@@ -9110,8 +9110,23 @@ final class NativeReference {
         saveFrame(name);
     }
 
-    private final class XyTankProbe {
-        void actions(String id) {
+    private final class XyProbe {
+        void preview(String id) {
+            for (var action : XyFixture.Preview.values()) {
+                steps.add(new Step(action.label, () -> {
+                    var page = containerScreen();
+                    Client.hover(mc, page, 100, action.y);
+                    if (action.delta != 0) HostedInput.scroll(page, plan.minecraft,
+                            (int) screenField(page, "leftPos") + 100, (int) screenField(page, "topPos") + action.y, action.delta);
+                }, () -> action.matches(containerScreen()), 14, () -> {
+                    require(action.matches(containerScreen()) && mc.player.containerMenu.slots.isEmpty()
+                            && mc.player.containerMenu.getCarried().isEmpty(), "Wrong XyCraft recipe preview " + action.label);
+                    capture(action.label, id);
+                }));
+            }
+        }
+
+        void tank(String id) {
             for (var action : XyTank.Action.values()) {
                 steps.add(new Step(action.label, () -> Client.click(containerScreen(), action.slot == 9
                         ? playerSource(9) : mc.player.containerMenu.getSlot(action.slot)),
@@ -11243,7 +11258,8 @@ final class NativeReference {
             }
             if (name.startsWith("apoth-")) apotheosis(name, id);
             if (name.startsWith("drawer-")) drawerActions(name, id);
-            if (XyTank.LABEL.equals(name)) new XyTankProbe().actions(id);
+            if (name.equals("xy-proto") && plan.minecraft.equals("1.21.1")) new XyProbe().preview(id);
+            if (XyTank.LABEL.equals(name)) new XyProbe().tank(id);
             if (name.equals("xy-fabricator")) {
                 for (int mode : new int[]{1, 2, 0}) {
                     String shot = "xy-mode-" + mode;

@@ -18,6 +18,43 @@ public final class XyFixture {
                 || label.equals("xy-charger");
     }
 
+    /** 0.7.53 displays a standalone list with a live hover preview. */
+    public enum Preview {
+        ALUMINUM("xy-aluminum", 24, 0),
+        COPPER("xy-copper", 96, 0),
+        DOWN("xy-scrolled", 96, -8),
+        UP("xy-returned", 96, 12);
+
+        public final String label;
+        public final int y, delta;
+
+        Preview(String label, int y, int delta) {
+            this.label = label;
+            this.y = y;
+            this.delta = delta;
+        }
+
+        public boolean matches(Object page) {
+            try {
+                var field = page.getClass().getDeclaredField("_context");
+                field.setAccessible(true);
+                var context = field.get(page);
+                var recipe = context.getClass().getField("Recipe");
+                recipe.setAccessible(true);
+                var value = recipe.get(context);
+                if (value == null) return false;
+                String id = value.getClass().getMethod("id").invoke(value).toString();
+                return switch (this) {
+                    case ALUMINUM -> id.equals("xycraft:refinery/ore_slurry/aluminum");
+                    case COPPER, UP -> id.equals("xycraft:refinery/ore_slurry/copper");
+                    case DOWN -> id.startsWith("xycraft:refinery/") && !id.equals("xycraft:refinery/ore_slurry/copper");
+                };
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect XyCraft Proto recipe preview", error);
+            }
+        }
+    }
+
     public static int mode(AbstractContainerMenu menu) {
         try {
             return ((ContainerData) menu.getClass().getField("menuData").get(menu)).get(1);
