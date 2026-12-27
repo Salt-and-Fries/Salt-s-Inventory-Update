@@ -201,6 +201,11 @@ public final class EnderIoFixture {
                 level.setBlock(pos.south(), machine.defaultBlockState(), 3);
                 level.setBlock(pos, conduit.defaultBlockState(), 3);
                 var bundle = level.getBlockEntity(pos);
+                if (bundle.getClass().getName().startsWith("com.enderio.conduits.")) {
+                    placeForge(bundle, player, pos, filter);
+                    level.sendBlockUpdated(pos, level.getBlockState(pos), level.getBlockState(pos), 3);
+                    return;
+                }
                 var key = net.minecraft.resources.ResourceKey.class;
                 var conduitKeys = Class.forName("com.enderio.enderio.init.EIOConduits");
                 var registryKey = Class.forName("com.enderio.enderio.api.EnderIORegistries$Keys").getField("CONDUIT").get(null);
@@ -246,27 +251,86 @@ public final class EnderIoFixture {
             }
         }
 
+        private void placeForge(Object entity, net.minecraft.server.level.ServerPlayer player,
+                                net.minecraft.core.BlockPos pos, net.minecraft.world.item.Item filter)
+                throws ReflectiveOperationException {
+            var types = Class.forName("com.enderio.conduits.common.init.EIOConduitTypes");
+            var add = entity.getClass().getMethod("addType", Class.forName("com.enderio.api.conduit.ConduitType"),
+                    net.minecraft.world.entity.player.Player.class);
+            var item = read(types.getField("ITEM").get(null), "get");
+            add.invoke(entity, item, player);
+            add.invoke(entity, read(types.getField("ENERGY").get(null), "get"), player);
+            player.getInventory().setItem(9, filter.getDefaultInstance());
+            player.inventoryMenu.broadcastFullState();
+
+            // Locate the exposed item pipe, avoiding the shared face plate at the block boundary.
+            var shape = read(entity, "getShape");
+            var conduit = shape.getClass().getMethod("getConduit", net.minecraft.core.BlockPos.class,
+                    net.minecraft.world.phys.HitResult.class);
+            var face = shape.getClass().getMethod("getDirection", net.minecraft.core.BlockPos.class,
+                    net.minecraft.world.phys.HitResult.class);
+            for (int x = 1; x < 16; x++) for (int y = 1; y < 16; y++) {
+                var point = net.minecraft.world.phys.Vec3.atLowerCornerOf(pos).add(x / 16d, y / 16d, 12 / 16d);
+                var test = new net.minecraft.world.phys.BlockHitResult(point, SIDE.getOpposite(), pos, false);
+                if (conduit.invoke(shape, pos, test) == item && face.invoke(shape, pos, test) == SIDE) {
+                    hit = test;
+                    return;
+                }
+            }
+            throw new IllegalStateException("No accessible Forge item conduit on the smelter face");
+        }
+
         public void open(net.minecraft.client.Minecraft mc) {
             mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
         }
 
         public static boolean is(AbstractContainerMenu menu, String kind) {
             if (!menu.getClass().getSimpleName().equals("ConduitMenu")) return false;
+            if (legacy(menu))
+                return read(menu, "getConduitType").getClass().getSimpleName().equals(kind + "ConduitType")
+                        && read(menu, "getDirection") == SIDE && connected(menu).size() == 2;
             var conduit = (net.minecraft.core.Holder<?>) read(menu, "getConduit");
             return conduit.value().getClass().getSimpleName().equals(kind + "Conduit")
                     && connected(menu).size() == 2;
         }
 
+        private static boolean legacy(AbstractContainerMenu menu) {
+            return menu.getClass().getName().startsWith("com.enderio.conduits.");
+        }
+
         private static List<?> connected(AbstractContainerMenu menu) {
+            if (legacy(menu)) return (List<?>) read(read(read(menu, "getBlockEntity"), "getBundle"), "getTypes");
             return (List<?>) read(menu, "getConnectedConduits");
         }
 
         public static int otherTab(AbstractContainerMenu menu) {
-            return 1 - connected(menu).indexOf(read(menu, "getConduit"));
+            return 1 - connected(menu).indexOf(read(menu, legacy(menu) ? "getConduitType" : "getConduit"));
         }
 
         public static boolean inserting(AbstractContainerMenu menu) {
+            if (legacy(menu)) {
+                var bundle = read(read(menu, "getBlockEntity"), "getBundle");
+                try {
+                    var state = bundle.getClass().getMethod("getConnectionState", net.minecraft.core.Direction.class,
+                            Class.forName("com.enderio.api.conduit.ConduitType")).invoke(bundle, SIDE, read(menu, "getConduitType"));
+                    return (boolean) read(state, "isInsert");
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Missing Forge channel", failure);
+                }
+            }
             return (boolean) read(read(menu, "connectionConfig"), "isInsert");
+        }
+
+        public static boolean installed(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player,
+                                        net.minecraft.world.item.Item filter) {
+            if (!is(menu, "Item") || !player.getInventory().getItem(9).isEmpty() || !menu.getCarried().isEmpty()) return false;
+            int amount = 0;
+            for (var slot : menu.slots) {
+                if (slot.container == player.getInventory() || !slot.getItem().is(filter)) continue;
+                if (!slot.mayPickup(player)) return false;
+                amount += slot.getItem().getCount();
+            }
+            return amount == 1;
         }
 
         public void remember(AbstractContainerMenu menu) { initial = inserting(menu); }

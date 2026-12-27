@@ -3160,7 +3160,7 @@ def verify(plan, expected, output):
             owner = enderio.SIGNALS[label]
             if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner, plan["minecraft"])):
                 raise RuntimeError("Wrong signal editor for " + label)
-        if label in enderio.BUNDLE and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE[label]):
+        if label.startswith("eio-conduit-") and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE.get(label, "enderio:conduit")):
             raise RuntimeError("Wrong conduit connection or editor for " + label)
         if label in client.niard.FRAMES and not frame["block"] == frame["menu"] == "enderio:niard":
             raise RuntimeError("Wrong NIARD range owner at " + label)

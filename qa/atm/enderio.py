@@ -77,7 +77,7 @@ def blocks(version):
 
 def controls(version):
     if version == "1.20.1":
-        return {"eio-control-io", "eio-control-io-closed"}
+        return {"eio-control-io", "eio-control-io-closed", "eio-conduit-item", "eio-conduit-energy", "eio-conduit-loaded"}
     return CONTROLS | set(BUNDLE)
 
 

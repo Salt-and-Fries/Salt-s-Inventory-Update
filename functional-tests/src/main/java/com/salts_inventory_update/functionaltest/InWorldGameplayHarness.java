@@ -12583,7 +12583,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (SCENARIO.equals("mekanism")) BlockScenarios.addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
                 if (SCENARIO.equals("endfilter")) enderCoordinates();
-                if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
+                if (SCENARIO.equals("enderio")) enderBundle();
                 if (!SCENARIO.equals("energized")) return;
                 for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
                     addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
@@ -36815,11 +36815,30 @@ public final class InWorldGameplayHarness {
                 if (kind.equals("Energy")) capture("eio-conduit-energy");
                 else check("eio-bundle-retained", bundle.changed(activeSession.menu()));
             }, 10);
+            add("eio-tab-owner-" + kind, () -> server(() -> Bundle.is(serverMenu(), kind)), InWorldGameplayHarness::taskDone,
+                    () -> check("eio-tab-server-" + kind, Boolean.TRUE.equals(task.join())), 5);
         }
         add("eio-bundle-enable", () -> {
             if (!Bundle.inserting(currentSession().menu()))
                 clickAt(number(activeWindow, "x") + 32, number(activeWindow, "y") + 31);
         }, () -> Bundle.inserting(currentSession().menu()), () -> {}, 8);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            var filter = (net.minecraft.world.item.Item) registryValue("ITEM", Bundle.FILTER);
+            add("eio-bundle-install", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> Bundle.installed(currentSession().menu(), mc.player, filter),
+                    () -> capture("eio-conduit-loaded"), 10);
+            add("eio-bundle-verify", () -> server(() -> Bundle.installed(serverMenu(), player(), filter)),
+                    InWorldGameplayHarness::taskDone, () -> check("eio-filter-installed", Boolean.TRUE.equals(task.join())), 6);
+        } else {
+            enderBundleEditor();
+        }
+        add("eio-bundle-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static void enderBundleEditor() {
         add("eio-bundle-edit", () -> clickAt(number(activeWindow, "x") + 33, number(activeWindow, "y") + 113),
                 () -> bundleWindow("Filter"), () -> capture("eio-conduit-filter"), 10);
         add("eio-bundle-back", () -> clickAt(number(activeWindow, "x") + 14, number(activeWindow, "y") + 48),
@@ -36827,8 +36846,6 @@ public final class InWorldGameplayHarness {
             check("eio-bundle-return", Bundle.inserting(activeSession.menu()) && sessions().size() == 1);
             capture("eio-conduit-return");
         }, 10);
-        add("eio-bundle-close", InWorldGameplayHarness::closeWindows,
-                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
     }
 
     private static boolean bundleWindow(String kind) {

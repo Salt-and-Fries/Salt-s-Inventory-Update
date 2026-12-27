@@ -1207,10 +1207,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "enderio":
         menus = set(enderio.blocks(mc))
         frames.update(enderio.controls(mc))
-        if mc != "1.20.1":
+        required.update({"eio-tab-server-Item", "eio-tab-server-Energy", "eio-bundle-authority", "eio-bundle-retained"})
+        if mc == "1.20.1":
+            required.add("eio-filter-installed")
+        else:
             required.update({"eio-control-mode-server", "eio-control-redstone-server",
-                             "eio-control-io-scene", "eio-picked-server", "eio-owner-retained", "eio-bundle-authority",
-                             "eio-bundle-retained", "eio-bundle-return"})
+                             "eio-control-io-scene", "eio-picked-server", "eio-owner-retained", "eio-bundle-return"})
         required.update({"eio-control-io-extent", "eio-control-io-closed-extent"})
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "energized":

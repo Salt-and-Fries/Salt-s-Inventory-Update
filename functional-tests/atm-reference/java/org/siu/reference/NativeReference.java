@@ -661,7 +661,7 @@ final class NativeReference {
         if (plan.scenario.equals("aeflux") || plan.scenario.equals("enderdrives"))
             for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
-        if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
+        if (plan.scenario.equals("enderio")) enderBundle();
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
@@ -9388,13 +9388,31 @@ final class NativeReference {
         steps.add(new Step("eio-bundle-enable", () -> {
             if (!Bundle.inserting(mc.player.containerMenu)) Client.click(containerScreen(), 30, 15);
         }, () -> Bundle.inserting(mc.player.containerMenu), 8, () -> {}));
+        if (plan.minecraft.equals("1.20.1")) {
+            var filter = Client.item(Bundle.FILTER);
+            steps.add(new Step("eio-bundle-install", () -> {
+                var screen = containerScreen();
+                var slot = mc.player.containerMenu.slots.stream().filter(s -> s.container == mc.player.getInventory()
+                        && s.getContainerSlot() == 9).findFirst().orElseThrow();
+                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> Bundle.installed(mc.player.containerMenu, mc.player, filter), 10,
+                    () -> capture("eio-conduit-loaded", "enderio:conduit")));
+            steps.add(new Step("eio-bundle-verify", () -> server(p -> require(Bundle.installed(p.containerMenu, p, filter),
+                    "Filter not installed on selected tab")), () -> true, 6, () -> {}));
+        } else {
+            enderBundleEditor();
+        }
+        steps.add(new Step("eio-bundle-close", () -> containerScreen().onClose(),
+                () -> Client.screen(mc) == null, 6, () -> {}));
+    }
+
+    private void enderBundleEditor() {
         steps.add(new Step("eio-bundle-edit", () -> Client.click(containerScreen(), 31, 97),
                 () -> mc.player.containerMenu.getClass().getSimpleName().contains("FilterMenu"), 10,
                 () -> capture("eio-conduit-filter", "enderio:conduit")));
         steps.add(new Step("eio-bundle-back", () -> Client.click(containerScreen(), 11, 11),
                 () -> Bundle.is(mc.player.containerMenu, "Item"), 10, () -> capture("eio-conduit-return", "enderio:conduit")));
-        steps.add(new Step("eio-bundle-close", () -> containerScreen().onClose(),
-                () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
     private void enderCoordinates() {
