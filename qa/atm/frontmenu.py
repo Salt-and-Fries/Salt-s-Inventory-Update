@@ -8,12 +8,13 @@ from . import pack
 
 PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
 MODULES = {"fancymenu": 367706, "drippyloadingscreen": 511770, "konkrete": 410295, "melody": 938643}
-SCREENS = dict.fromkeys(("front-title", "front-hover", "front-return", "front-reloaded"),
+SCREENS = dict.fromkeys(("front-title", "front-hover", "front-return", "front-language-hover", "front-reloaded"),
                         "net.minecraft.client.gui.screens.TitleScreen")
 SCREENS["front-options"] = "net.minecraft.client.gui.screens.options.OptionsScreen"
+SCREENS["front-language"] = "net.minecraft.client.gui.screens.options.LanguageSelectScreen"
 SCREENS["front-loading"] = "de.keksuccino.drippyloadingscreen.customization.DrippyOverlayScreen"
 FRAMES = set(SCREENS)
-CHECKS = FRAMES | {"front-scale", "front-joined"}
+CHECKS = FRAMES | {"front-scale", "front-joined", "front-language-return"}
 
 
 def configure(lock, game):

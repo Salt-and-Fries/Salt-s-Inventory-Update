@@ -11,11 +11,16 @@ import net.minecraft.client.gui.screens.TitleScreen;
 
 /** Compare the packed FancyMenu layout before either client joins a world. */
 public final class FrontMenu {
+    // Stable identifiers shared by both exported layouts.
+    private static final String LANGUAGE = "ae9a08b4-a547-4b6b-b656-6477f2fe907e-1756766160263";
+    private static final String PROGRESS = "45d1fd1c-7a8b-4df9-872f-6152c40228d9-1756867858982";
     private final String version;
     private final Supplier<Object> active;
     private final BooleanSupplier overlay;
     private final BiConsumer<String, Screen> capture;
     private CompletableFuture<Void> reload;
+    private boolean sampledProgress;
+    private long fadeEnd;
 
     public FrontMenu(String version, Supplier<Object> active, BooleanSupplier overlay,
                      BiConsumer<String, Screen> capture) {
@@ -52,7 +57,24 @@ public final class FrontMenu {
             options();
             capture.accept("front-return", screen());
         }, 10);
-        steps.add("front-loading", () -> reload = Minecraft.getInstance().reloadResourcePacks(),
+        steps.add("front-language-hover", () -> {
+            var target = language();
+            pointer.accept(target.x(), target.y());
+        }, this::title, () -> capture.accept("front-language-hover", screen()), 9);
+        steps.add("front-language", () -> {
+            var target = language();
+            HostedInput.click(screen(), version, target.x(), target.y());
+        }, () -> active.get() instanceof Screen current && current.getClass().getSimpleName().equals("LanguageSelectScreen"),
+                () -> capture.accept("front-language", screen()), 12);
+        steps.add("front-language-return", () -> screen().onClose(), this::title, () -> {
+            options();
+            pointer.accept(10, 10);
+        }, 8);
+        steps.add("front-loading", () -> {
+            reload = Minecraft.getInstance().reloadResourcePacks();
+            // Drippy constructs a screen at opacity 1 before its first real fade frame.
+            fadeEnd = System.nanoTime() + 500_000_000L;
+        },
                 this::drippyVisible, () -> capture.accept("front-loading", drippy()), 0);
         steps.add("front-reloaded", () -> {}, () -> reload.isDone() && title(), () -> {
             reload.join();
@@ -77,6 +99,34 @@ public final class FrontMenu {
                 + " title " + title.children().stream().filter(AbstractWidget.class::isInstance)
                         .map(AbstractWidget.class::cast).map(w -> w.getMessage().getString() + "@" + w.getX()
                                 + "," + w.getY() + " " + w.getWidth() + "x" + w.getHeight()).toList());
+    }
+
+    private record Target(int x, int y) {}
+
+    private static Object element(Screen screen, String id) throws ReflectiveOperationException {
+        var layers = Class.forName("de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler");
+        var layer = layers.getMethod("getLayerOfScreen", Screen.class).invoke(null, screen);
+        return layer == null ? null : layer.getClass().getMethod("getElementByInstanceIdentifier", String.class)
+                .invoke(layer, id);
+    }
+
+    private Target language() {
+        var title = screen();
+        try {
+            var button = element(title, LANGUAGE);
+            if (button == null) throw new IllegalStateException("Missing packed language element");
+            var type = button.getClass();
+            int x = (int) type.getMethod("getAbsoluteX").invoke(button);
+            int y = (int) type.getMethod("getAbsoluteY").invoke(button);
+            int width = (int) type.getMethod("getAbsoluteWidth").invoke(button);
+            int height = (int) type.getMethod("getAbsoluteHeight").invoke(button);
+            if (x != title.width / 2 - 124 || y != title.height / 2 + 42 || width != 120 || height != 28
+                    || !(boolean) type.getMethod("containsMousePosition", double.class, double.class).invoke(button, x + 60., y + 14.))
+                throw new IllegalStateException("Unexpected language target " + x + "," + y + " " + width + "x" + height);
+            return new Target(x + 60, y + 14);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate the packed language button", failure);
+        }
     }
 
     private static Screen drippy() {
@@ -104,7 +154,13 @@ public final class FrontMenu {
             // Drippy updates this only after resolving FancyMenu's customization layer.
             var cache = Class.forName("de.keksuccino.drippyloadingscreen.mixin.MixinCache");
             float progress = cache.getField("cachedCurrentLoadingScreenProgress").getFloat(null);
-            return progress > 0 && progress < 1;
+            sampledProgress |= progress > 0 && progress < 1;
+            // The first progress update can precede the 500 ms fade-in. Capture the
+            // actual custom progress element once the publisher has drawn its layer.
+            var bar = element(screen, PROGRESS);
+            return sampledProgress && System.nanoTime() >= fadeEnd && bar != null
+                    && screen.getClass().getField("backgroundOpacity").getFloat(screen) >= 0.8F
+                    && bar.getClass().getField("opacity").getFloat(bar) >= 0.8F;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Drippy progress", failure);
         }
