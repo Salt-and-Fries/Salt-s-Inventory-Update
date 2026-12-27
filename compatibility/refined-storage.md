@@ -189,6 +189,23 @@ card has no player selector. These results established that the stale
 italic change markers after editing and resetting were a separate
 rendering issue.
 
+RS draws a separate scrolling label created with the checkbox. The
+message changed immediately, but that label kept the text captured
+when the card opened. SIU now refreshes the scrolling label after
+an edit or reset on a hosted card and bounds long localized captions
+before the adjacent Reset button. The visual check uses the original
+reopened state as its reference for both the immediate change and
+the next opening. This catches both stale labels and lost edits.
+
+The first comparison [52056923814](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056923814) found exact captions
+but differences inside the checkboxes. The coordinate report
+[52057171393](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057171393) placed them at the vanilla sprite's sampling
+boundaries. RS draws a 20 by 20 texture over 34 physical pixels.
+The samples at offsets 8 and 25 land exactly between source texels.
+The reviewer accepts either adjacent source color at these ties only.
+It still requires the exact labels, markers, untouched permissions
+and every other sampled pixel outside the pointer focus border.
+
 ### Picking the right Grid resource
 
 The UI draws the Grid's hover once per frame. On a fast move and
@@ -204,6 +221,44 @@ The hit calculation matches the publisher's nine columns and
 one-pixel gaps. It includes partial-row scrolling for storage and
 keeps pinned cells stationary. RS still decides the operation,
 requested resource and quantity, and its server handles each request.
+
+On 26.1.2 a Grid stayed open behind the crafting preview. The
+publisher normally recreates it on return. That left the hosted
+Grid with one stored pin and no visible pin row in [52056092445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056092445).
+The adapter now checks the size of the shared pin list during
+the publisher's own subscription tick. The list is a retained view.
+After a count change the adapter clears the stale hover and asks
+RS to update its rows and scrollbar. The desktop tests now require
+the automatic pin, drag it out of the pin area, drag the resource
+back into the pin row, then remove the manual pin. None of these
+operations may extract an item. The final transfer still has to
+deliver exactly four planks.
+
+| Target | Original | SIU | SIU checks | SIU frames | Paired review |
+|---|---|---|---:|---:|---|
+| 1.21.1 NeoForge | [52054212988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054212988) | [52056089251](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056089251) | 222 | 39 | [52057598469](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057598469) |
+| 1.21.1 Fabric | [52056921059](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056921059) | [52056917993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056917993) | 199 | 33 | [52057604866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057604866) |
+| 26.1.2 NeoForge | [52056095739](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056095739) | [52056908978](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056908978) | 228 | 43 | [52057990156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057990156) |
+| 26.1.2 Fabric | [52056915116](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056915116) | [52056911961](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056911961) | 206 | 37 | [52058267508](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058267508) |
+
+The 1.21.1 NeoForge desktop and the 26.1.2 NeoForge original used
+`e602b3fae64ec1183006ffeb57910c46ae4a0e1a`. The earlier 1.21.1
+NeoForge original is the order test above. The other runs used
+`eae6f232f42c750c3f0f26024d7b79415c898dc8`. All desktop runs
+include the move and click within one frame. Pins are available
+only in RS 3.
+
+The four reviews found zero caption changes on the player and
+fallback cards for the edited, saved, reset and reopened states.
+Every changed checkbox pixel fell on a verified sampling tie.
+The first pin comparison [52057732030](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057732030) caught 172 differences
+out of 194,400 Grid pixels with pins present. All 172 were in
+the pulsing pin icon, which RS animates between 30% and 50%
+opacity. The final reviewers require the same silhouette and one
+consistent opacity change across every color channel. Both
+26.1.2 pairs matched all other Grid pixels, the attached controls,
+the automatic and manual pin stacks and the two empty second
+rows after removal.
 
 ### Live grid gestures and detached inventory
 

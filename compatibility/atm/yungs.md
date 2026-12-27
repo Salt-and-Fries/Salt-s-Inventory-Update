@@ -140,3 +140,16 @@ indicator, effect layout and cleanup in the [original](https://github.com/Salt-a
 and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047908935)
 captures with 85 desktop checks and 21 frames. See the [paired
 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049016724).
+
+The three Fabric pairs at `a2c17d3ce` also cover travel to the End and
+configuration pages. Each desktop completed 103 checks and stages
+and captured 30 frames. The purple bar and Ender Dragon label remain
+readable above the separate character controls and disappear on return.
+Each original darkens the bar behind the inventory. The End Island
+settings retain the two legacy switches or six newer switches.
+
+| Fabric | Original | Desktop |
+|---|---|---|
+| 1.20.1 | [52058311948](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058311948) | [52058308256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058308256) |
+| 1.21.1 | [52058318190](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058318190) | [52058315126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058315126) |
+| 26.1.2 | [52058323796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058323796) | [52058321067](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058321067) |

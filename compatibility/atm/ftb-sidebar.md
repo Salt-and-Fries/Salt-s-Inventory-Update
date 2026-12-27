@@ -145,6 +145,20 @@ membership messages remain readable, the assigned player has a cyan
 the next message has the ordinary name and white text. The prompt
 changes from `<rank>` to `server:siuwatcher` on 26.1.2.
 
+Five additional pairs at `a2c17d3ce` show the same rank change through
+the original chat box and SIU. On Forge and NeoForge the player name
+is Dev. Fabric uses a different generated name on each launch. In all
+five comparisons the aqua prefix and bold report clear after removal.
+The earlier chat history retains its original formatting.
+
+| Target | Ranks | Original | SIU |
+|---|---|---|---|
+| Forge 1.20.1 | 2001.1.7 | [52058281077](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058281077) | [52058277728](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058277728) |
+| Fabric 1.20.1 | 2001.1.7 | [52058287423](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058287423) | [52058284221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058284221) |
+| Fabric 1.21.1 | 2101.1.5 | [52058293591](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058293591) | [52058290645](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058290645) |
+| NeoForge 1.21.11 | 2111.1.0 | [52058299454](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058299454) | [52058296636](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058296636) |
+| Fabric 1.21.11 | 2111.1.0 | [52058305478](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058305478) | [52058302402](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058302402) |
+
 **Upstream stale name on NeoForge 26.1.2.** The first
 [52053288796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053288796) original and [52053285753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053285753) desktop both retained
 `Dev` after assignment. Ranks 26.1.2.5 caches ranks by player for the
