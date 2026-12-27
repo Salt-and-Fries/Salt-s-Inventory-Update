@@ -188,7 +188,9 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
                     () -> separate ? shown(child) : opened() && (boolean) field(active.get(), flag),
                     () -> capture.accept(label, editor.id), 6);
             steps.add(label + "-back", () -> click(field(active.get(), separate ? back : button)),
-                    () -> opened() && (separate || !(boolean) field(active.get(), flag)), () -> {}, 5);
+                    // Golden Ticket restores its field during the next render, after readingManual changes.
+                    () -> opened() && (separate || !(boolean) field(active.get(), flag))
+                            && (editor != Editor.TICKET || ((EditBox) field(active.get(), "editBoxDest")).visible), () -> {}, 5);
         }
 
         private void place(ServerPlayer player, Level level) {

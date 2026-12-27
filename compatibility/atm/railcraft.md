@@ -101,3 +101,31 @@ button. The Messenger Track's Action Bar caption scrolls through the
 same narrow area in both captures, at slightly different phases.
 These editor checks are independent of the two failed upstream
 renderer cases above.
+
+### Names after page revisions
+
+The editor tests now also discard `Dest=Depot` on a Golden Ticket and
+check that reopening still shows `Dest=Quarry`. The Routing Table Book
+is named `Mining`, saved, reopened and edited to `Dest=Quarry2`.
+The original Forge [52054199348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054199348) and 1.21.1 [52053067341](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053067341) lost the name
+when saving the revised page. Both older editors initialize the title
+to a blank string, then include that string even in a page-only save.
+On 26.1.2 the separate page editor writes an absent title directly
+to the local component and the packet. This lost the name with SIU
+in [52053057729](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053057729), as did [52053064103](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053064103) on 1.21.1. The 26.1.2 reference
+[52053060696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053060696) stopped earlier because the Help flag had changed and
+the field was still hidden. The driver waits for the next visible
+ticket field as well as the flag.
+
+The client correction reads the saved title from the Forge item tag
+or NeoForge book component. Versions 1.1.11 and 1.2.19 prefill the
+existing title and move its caret to the end. Version 1.4.15 preserves
+the name during page saves and initializes its separate title editor
+with the name on the held book. Each publisher retains its own save
+button, message, item checks, author selection and server storage.
+
+At `eafdbf394`, [52054202638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054202638) on 1.21.1 and [52054205866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054205866) on 26.1.2 each
+passed 179 checks and captured 47 frames. The reopened title is Mining
+with the author below, the same blue bound page and the same Back, Help
+and Done controls as in the original naming screen. The final server
+read after Back and Escape still requires the new page and the old name.
