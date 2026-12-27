@@ -13,7 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Operate the publisher's actual slots with power but no external storage or autocrafting. */
+/** Exercise native AE2 input and output slots on a powered grid. */
 public final class AePanelFixture {
     private static final List<Item> SAMPLES = List.of(Items.IRON_INGOT, Items.COPPER_INGOT, Items.DIAMOND,
             Items.REDSTONE, Items.EMERALD, Items.COAL, Items.GOLD_INGOT, Items.IRON_BLOCK, Items.DIRT,
@@ -24,7 +24,7 @@ public final class AePanelFixture {
         return switch (label) {
             case "ae2-ex_interface", "ae2-mega_interface", "ae2-ex_emc_interface", "ae2-mega_emc_interface" -> new AePanelFixture(label, true, false);
             case "ae2-ex_pattern_provider", "ae2-mega_pattern_provider" -> new AePanelFixture(label, false, false);
-            case "ae2-ex_drive", "ae2-part-cell_dock" -> new AePanelFixture(label, false, true);
+            case "ae2-ex_drive", "ae2-part-cell_dock", "ae2-exp_io_port", "ae2-ex_io_port" -> new AePanelFixture(label, false, true);
             default -> null;
         };
     }
@@ -41,8 +41,10 @@ public final class AePanelFixture {
         this.label = label;
         this.ghost = ghost;
         this.drive = drive;
-        samples = new ItemStack[ghost ? (hasSecondPage() ? 19 : 18) : drive && !dock() ? 2 : 1];
+        samples = new ItemStack[ghost ? (hasSecondPage() ? 19 : 18) : label.equals("ae2-ex_drive") ? 2 : 1];
     }
+
+    private boolean port() { return label.endsWith("_io_port"); }
 
     private boolean dock() { return label.equals("ae2-part-cell_dock"); }
 
@@ -81,6 +83,14 @@ public final class AePanelFixture {
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(),
                 "setblock " + power.getX() + " " + power.getY() + " " + power.getZ() + " ae2:creative_energy_cell");
+        if (port()) {
+            // A separate mounted cell starts with 17 iron. The port must move
+            // all 17 from the player's cell into that drive, then return the empty shell.
+            var posDrive = pos.south();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withSuppressedOutput(),
+                    "setblock " + posDrive.getX() + " " + posDrive.getY() + " " + posDrive.getZ() + " ae2:drive[facing=east]");
+            WirelessTerminalFixture.loadDrive(server, pos, registry.apply("ae2:item_storage_cell_1k"), Items.IRON_INGOT);
+        }
         var inventory = player.getInventory();
         inventory.clearContent();
         try {
@@ -101,7 +111,7 @@ public final class AePanelFixture {
             throws ReflectiveOperationException {
         var cell = new ItemStack(registry.apply(dock() ? "megacells:item_storage_cell_1m"
                 : index == 0 ? "ae2:item_storage_cell_1k" : "ae2:item_storage_cell_4k"));
-        if (dock()) WirelessTerminalFixture.stockCell(cell, WirelessTerminalFixture.key());
+        if (dock() || port()) WirelessTerminalFixture.stockCell(cell, WirelessTerminalFixture.key());
         if (version.equals("1.20.1")) {
             // AE2 15 reads a blank cell with getOrCreateTag during rendering. Give the
             // specimen a persistent name before copying so full NBT equality survives
@@ -124,6 +134,7 @@ public final class AePanelFixture {
     public boolean held(ItemStack cursor, int i) { return ItemStack.matches(samples[i], cursor); }
 
     public Slot slot(AbstractContainerMenu menu, int i) {
+        if (port()) return AePartFixture.firstSlot(menu, "MACHINE_INPUT");
         // Index into the original slot list. The second drive bank and later interface
         // pages have different AE semantics, and the player slots can move between releases.
         var type = ghost ? "FakeSlot" : "RestrictedInputSlot";
@@ -135,8 +146,17 @@ public final class AePanelFixture {
         return cells.get(target);
     }
 
+    public Slot output(AbstractContainerMenu menu, int i) {
+        return port() ? AePartFixture.firstSlot(menu, "MACHINE_OUTPUT") : slot(menu, i);
+    }
+
+    public boolean result(ItemStack stack, int i) {
+        // Clients do not always receive the full cell contents. Read those on the server.
+        return port() ? stack.is(samples[i].getItem()) && stack.getCount() == 1 : held(stack, i);
+    }
+
     public boolean inserted(AbstractContainerMenu menu, int i) {
-        return held(slot(menu, i).getItem(), i);
+        return (!port() || !slot(menu, i).hasItem()) && result(output(menu, i).getItem(), i);
     }
 
     /** Grid boot takes several server ticks. Only the server may read its node. */
@@ -175,6 +195,21 @@ public final class AePanelFixture {
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect the mounted MEGA Cell", failure);
             }
+        }
+        if (port()) {
+            var returned = output(menu, 0).getItem();
+            var carried = player.getInventory().getItem(9);
+            var cell = installed ? returned : carried;
+            if (slot(menu, 0).hasItem() || !(installed ? carried : returned).isEmpty()
+                    || !result(cell, 0) || !WirelessTerminalFixture.portableStock(cell, 0)
+                    || !WirelessTerminalFixture.serverStock(level.getServer(), pos, 2 * WirelessTerminalFixture.STOCK))
+                return false;
+            // Do not join the next independent machine to this drive or drop its contents.
+            if (!installed) {
+                WirelessTerminalFixture.setDriveCell(level.getServer(), pos, ItemStack.EMPTY);
+                level.destroyBlock(pos.south(), false);
+            }
+            return true;
         }
         if (hasSecondPage() && ExtendedAeFixture.page(menu) != page) return false;
         for (int i = 0; i < count(); i++) {

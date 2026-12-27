@@ -2705,7 +2705,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong armor palette owner for " + label)
         if label in ae2.ARMOR_TOGGLES and (frame["block"], frame["menu"]) != (ae2.HELMET, "advanced_ae:quantum_armor_config"):
             raise RuntimeError("Upgrade toggle left the equipped Quantum Helmet's menu")
-        if label.startswith("ae2-exp_") or label == "ae2-giga_pattern_provider":
+        if label in plan["blocks"] and (label.startswith("ae2-exp_") or label == "ae2-giga_pattern_provider"):
             # Both releases register their own factory but construct AE2's
             # IOPortMenu, which passes its own TYPE to the superclass.
             menu = "ae2:ioport" if label == "ae2-exp_io_port" else plan["blocks"][label]

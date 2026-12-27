@@ -177,12 +177,20 @@ public final class WirelessTerminalFixture {
         type.getMethod("persist").invoke(cell);
     }
 
-    private static void loadDrive(MinecraftServer server, BlockPos access, Item item, Item contents) {
+    static void loadDrive(MinecraftServer server, BlockPos access, Item item, Item contents) {
         // Populate a real cell before mounting it so the first network update
         // advertises its stock. All subsequent changes must come from clicks.
         var stack = new ItemStack(item);
         try {
             stockCell(stack, key(contents));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot populate the ME cell", failure);
+        }
+        setDriveCell(server, access, stack);
+    }
+
+    static void setDriveCell(MinecraftServer server, BlockPos access, ItemStack stack) {
+        try {
             var drive = server.overworld().getBlockEntity(access.south());
             var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
             Class.forName("appeng.api.inventories.InternalInventory")

@@ -258,7 +258,7 @@ def require_panels(menus, frames, required):
 def powered_panels(menus):
     owners = {}
     for label in ("ae2-mega_interface", "ae2-mega_pattern_provider", "ae2-ex_interface",
-                  "ae2-ex_pattern_provider", "ae2-ex_drive", "ae2-part-cell_dock",
+                  "ae2-ex_pattern_provider", "ae2-ex_drive", "ae2-part-cell_dock", "ae2-ex_io_port", "ae2-exp_io_port",
                   "ae2-ex_emc_interface", "ae2-mega_emc_interface"):
         if label in menus:
             owners[label + "-loaded"] = label

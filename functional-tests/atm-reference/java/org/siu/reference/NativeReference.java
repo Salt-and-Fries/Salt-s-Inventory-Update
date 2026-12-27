@@ -10017,10 +10017,10 @@ final class NativeReference {
             for (int i = 0; i < panel.count(); i++) {
                 int index = i;
                 String stage = label + "-sample-" + (index + 1);
-                steps.add(new Step(stage + "-remove", () -> Client.click(containerScreen(), panel.slot(mc.player.containerMenu, index)),
-                        () -> panel.held(mc.player.containerMenu.getCarried(), index), 6, () -> {}));
+                steps.add(new Step(stage + "-remove", () -> Client.click(containerScreen(), panel.output(mc.player.containerMenu, index)),
+                        () -> panel.result(mc.player.containerMenu.getCarried(), index), 6, () -> {}));
                 steps.add(new Step(stage + "-replace", () -> Client.click(containerScreen(), playerSource(9 + index)),
-                        () -> mc.player.containerMenu.getCarried().isEmpty() && panel.inPack(mc.player, index), 5, () -> {}));
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && panel.result(mc.player.getInventory().getItem(9 + index), index), 5, () -> {}));
             }
             checkPoweredPanel(panel, source, false, 0);
         }

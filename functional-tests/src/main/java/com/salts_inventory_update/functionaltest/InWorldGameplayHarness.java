@@ -8743,11 +8743,11 @@ public final class InWorldGameplayHarness {
                 for (int i = 0; i < panel.count(); i++) {
                     int index = i;
                     String step = label + "-sample-" + (index + 1);
-                    add(step + "-remove", () -> aeSlotClick(panel.slot(currentSession().menu(), index)),
+                    add(step + "-remove", () -> aeSlotClick(panel.output(currentSession().menu(), index)),
                             () -> !DesktopContainerClient.hasPendingSlotMutations()
-                                    && panel.held((ItemStack) field(screen(), "sharedCarried"), index), () -> {}, 6);
+                                    && panel.result((ItemStack) field(screen(), "sharedCarried"), index), () -> {}, 6);
                     add(step + "-replace", () -> pickPlayer(9 + index), () -> !DesktopContainerClient.hasPendingSlotMutations()
-                            && carried() == 0 && panel.inPack(mc.player, index), () -> {}, 4);
+                            && carried() == 0 && panel.result(mc.player.getInventory().getItem(9 + index), index), () -> {}, 4);
                 }
                 checkPoweredPanel(panel, false, 0);
             }
