@@ -57,6 +57,8 @@ def configure(version, game):
         write("data", {"version": 13})
     write("chapters/expedition", {
         "id": "6156500000000001", "filename": "expedition", "order_index": 0,
+        # 2111.1.5's Chapter.readData requires the field even to inherit the book's default.
+        **({"default_quest_shape": ""} if version == "1.21.11" else {}),
         "quests": [{"id": "6156500000000002", "x": 0.0, "y": 0.0,
                     "tasks": [item("6156500000000003", "nautilus_shell")],
                     "rewards": [item("6156500000000004", "heart_of_the_sea")]}],

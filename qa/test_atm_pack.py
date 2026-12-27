@@ -75,6 +75,14 @@ class ClientPreparation(unittest.TestCase):
                 pins.append(expected)
         self.assertEqual(pins[0], pins[1])
 
+    def test_ftb_2111_chapter_serializes_the_inherited_shape(self):
+        with tempfile.TemporaryDirectory() as root:
+            client.ftb.configure("1.21.11", Path(root))
+            path = Path(root) / "config/ftbquests/quests/chapters/expedition.snbt"
+            chapter = json.loads(path.read_text(encoding="utf8"))
+            self.assertEqual(chapter["default_quest_shape"], "")
+            self.assertEqual(chapter["quests"][0]["id"], "6156500000000002")
+
     def test_ftb_atm11_sidebar_control_uses_same_pack_files(self):
         pins = []
         for original in (False, True):
