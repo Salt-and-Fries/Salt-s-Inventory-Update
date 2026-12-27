@@ -4,7 +4,6 @@ import appeng.integration.modules.itemlists.TransferHelper;
 import appeng.menu.me.items.CraftingTermMenu;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -21,6 +20,8 @@ abstract class CraftingFeedbackMixin implements NativeRecipeMenu.IngredientFeedb
         return TransferHelper.createCraftingTooltip(indices(), craftMissing(), true);
     }
 
-    @Override public Set<Integer> siu$missingSlots() { return indices().missingSlots(); }
-    @Override public Set<Integer> siu$craftableSlots() { return indices().craftableSlots(); }
+    @Override public List<Integer> siu$missingSlots() { return List.copyOf(indices().missingSlots()); }
+    @Override public List<Integer> siu$craftableSlots(List<?> inputs) {
+        return List.copyOf(indices().craftableSlots());
+    }
 }

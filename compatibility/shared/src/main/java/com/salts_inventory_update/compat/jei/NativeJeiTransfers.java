@@ -10,6 +10,7 @@ import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import java.util.List;
 import java.util.function.Function;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import net.minecraft.client.Minecraft;
@@ -40,7 +41,7 @@ final class NativeJeiTransfers {
         boolean enabled = preview == null || preview.getType().allowsTransfer;
         var feedback = preview == null ? null : new RecipeBrowserNativeTransfer.Feedback(
                 preview.getButtonHighlightColor(), preview instanceof NativeRecipeMenu.IngredientFeedback detail
-                        ? slotHighlights(access, card, detail) : overlay.apply(preview));
+                        ? slotHighlights(access, card, detail, slots.getSlotViews(RecipeIngredientRole.INPUT)) : overlay.apply(preview));
         var action = new RecipeBrowserNativeTransfer.Action(enabled,
                 () -> nativeTransferTooltip(preview, name, tooltip), maximum -> {
             if (!enabled || player != Minecraft.getInstance().player || !target.siu$hasRecipeTarget()) return;
@@ -52,7 +53,9 @@ final class NativeJeiTransfers {
     }
 
     private static RecipeBrowserNativeTransfer.TransferOverlay slotHighlights(RecipeBrowserAccess access,
-            RecipeBrowserRecipe recipe, NativeRecipeMenu.IngredientFeedback preview) {
+            RecipeBrowserRecipe recipe, NativeRecipeMenu.IngredientFeedback preview, List<?> inputs) {
+        var missing = preview.siu$missingSlots();
+        var craftable = preview.siu$craftableSlots(inputs);
         return (graphics, x, y, mouseX, mouseY) -> {
             // JEI slot coordinates are relative to the recipe. Use the same missing
             // and craftable colors as AE2, leaving tooltip placement to the desktop.
@@ -60,8 +63,8 @@ final class NativeJeiTransfers {
             pose.pushMatrix();
             try {
                 pose.translate(x, y);
-                access.renderRecipeSlotHighlights(graphics, recipe, x, y, List.copyOf(preview.siu$missingSlots()), 0x66ff0000);
-                access.renderRecipeSlotHighlights(graphics, recipe, x, y, List.copyOf(preview.siu$craftableSlots()), 0x400000ff);
+                access.renderRecipeSlotHighlights(graphics, recipe, x, y, missing, 0x66ff0000);
+                access.renderRecipeSlotHighlights(graphics, recipe, x, y, craftable, 0x400000ff);
             } finally {
                 pose.popMatrix();
             }

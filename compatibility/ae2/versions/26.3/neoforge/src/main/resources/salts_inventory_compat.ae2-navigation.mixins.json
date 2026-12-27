@@ -6,6 +6,7 @@
   "client": [
     "RecipeMenuMixin",
     "CraftingFeedbackMixin",
+    "EncodingFeedbackMixin",
     "TerminalSelectionPanelMixin",
     "WirelessTerminalPacketsMixin",
     "MEStorageScrollAccessor",

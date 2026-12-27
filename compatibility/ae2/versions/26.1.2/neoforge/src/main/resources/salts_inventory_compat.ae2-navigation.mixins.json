@@ -7,6 +7,7 @@
   "client": [
     "RecipeMenuMixin",
     "CraftingFeedbackMixin",
+    "EncodingFeedbackMixin",
     "ArcaneAssemblerTooltipMixin",
     "ArcaneTermMenuMixin",
     "ArmorStyleMixin",
