@@ -571,7 +571,11 @@ class FabricFixtureTests(unittest.TestCase):
                         frames.update(client.vessels.native(mc, ("canopy",)))
                     self.assertEqual("transmitter-return" in frames, "deeperdarker" in expected)
                     self.assertEqual(len(frames), {"1.20.1": 14, "1.21.1": 31, "26.1.2": 15, "26.2": 5}[mc])
-                    self.assertEqual("boats-alder-plain" in client.vessels.checks(mc, woods), mc == "1.21.1")
+                    checks = client.vessels.checks(mc, woods, "fabric")
+                    self.assertEqual("boats-alder-plain" in checks, mc == "1.21.1")
+                    self.assertEqual("transmitter-distance" in checks, "deeperdarker" in expected)
+                    self.assertNotIn("transmitter-close-released", checks)
+                    self.assertNotIn("transmitter-revoked-released", checks)
                     self.assertEqual(reference.blocks("vessels", mc, loader="fabric"), {})
                 elif profile.startswith("inherited-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "biomeswevegone", "corgilib",

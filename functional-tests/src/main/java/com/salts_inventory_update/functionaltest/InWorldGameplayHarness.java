@@ -23072,9 +23072,9 @@ public final class InWorldGameplayHarness {
                 var items = (Collection<?>) call(screen(), "creativeVisibleItems", windowKind("CREATIVE"));
                 check("baobab-only", items.size() > 1 && items.stream().map(ItemStack.class::cast).allMatch(sample::belongs)
                         && items.stream().map(ItemStack.class::cast).anyMatch(sample::found)
-                        && items.size() < sample.category().getDisplayItems().size());
-                capture("baobab-filter");
+                        && items.size() < sample.category().getDisplayItems().size() && sample.belongs(TooltipsProbe.hoverFirst()));
             }, 9);
+            add("baobab-tooltip", () -> {}, () -> true, () -> capture("baobab-filter"), 6);
             add("baobab-clear", () -> {
                 var window = windowKind("CREATIVE");
                 var rect = call(screen(), "creativeSearchRect", window);
@@ -23127,7 +23127,7 @@ public final class InWorldGameplayHarness {
             add("transmitter-server", () -> server(() -> SculkTransmitter.conserved(player(), serverLevel(), origin,
                     serverMenu())), InWorldGameplayHarness::taskDone,
                 () -> check("transmitter-owner", Boolean.TRUE.equals(task.join())), 6);
-            if (attachment) localReach();
+            localReach();
             add("transmitter-remove", () -> server(() -> {
                 SculkTransmitter.remove(player());
                 return null;

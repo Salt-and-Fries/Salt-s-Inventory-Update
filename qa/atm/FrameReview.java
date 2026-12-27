@@ -37,7 +37,9 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
-            boolean macaw = label.startsWith("mcw") && label.endsWith("-search");
+            boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
+                    || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
+            boolean scoped = label.equals("baobab-filter");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
@@ -49,7 +51,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (macaw || attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || coven || label.startsWith("occnet-order")
@@ -68,11 +70,12 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
-            if (macaw) {
+            if (catalog || scoped) {
                 var original = catalogLabel(a);
                 var desktop = catalogLabel(b);
                 observation = "blue category pixels " + original.cardinality() + " / " + desktop.cardinality();
-                if (original.cardinality() <= 120 || !original.equals(desktop)) missing.add(label + " " + observation);
+                if ((scoped ? !original.isEmpty() : original.cardinality() <= 120) || !original.equals(desktop))
+                    missing.add(label + " " + observation);
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
