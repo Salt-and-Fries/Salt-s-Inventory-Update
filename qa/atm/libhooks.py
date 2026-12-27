@@ -21,8 +21,11 @@ def screens(mc, fabric_loader):
         result["corgi-pause"] = PAUSE
         if mc == "1.20.1" or (mc == "1.21.1" and fabric_loader):
             result["corgi-widget"] = PAUSE
+            result["corgi-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
             if mc == "1.21.1":
                 result["corgi-notice"] = "corgitaco.corgilib.client.screen.widget.EmergencyAnnouncementScreen"
+                result["corgi-inventory-notice"] = result["corgi-notice"]
+                result["corgi-compact"] = result["corgi-notice"]
     return result
 
 
@@ -36,7 +39,11 @@ def checks(mc, fabric_loader):
     if "corgi-pause" in views:
         result.add("corgi-close")
     if "corgi-widget" in views:
-        result.update(("corgi-return", "corgi-clean"))
+        result.update(("corgi-return", "corgi-inventory-return", "corgi-clean"))
+        if mc == "1.20.1":
+            result.add("corgi-dismiss")
+        else:
+            result.update(("corgi-wide", "corgi-restore"))
     return result
 
 

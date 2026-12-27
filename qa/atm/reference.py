@@ -2691,6 +2691,7 @@ def verify(plan, expected, output):
                        or (plan["scenario"] == "circuitry" and label in ("pen-large", "pen-last"))
                        or (plan["scenario"] == "aetree" and label == "ae2-tree-scale-3")
                        or (plan["scenario"] == "aenet" and label == "ae2-radio-scale-3")
+                       or (plan["scenario"] == "libhooks" and label == "corgi-compact")
                        or (label.startswith(("magnet-", "chisel-")) and label.endswith("-scale-3")))
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")

@@ -13317,12 +13317,12 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify);
                 } else if (SCENARIO.equals("libhooks")) {
-                    new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric,
+                    new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric, true,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify, (x, y) -> {
                                 hudPointerAt(x, y);
                                 ((net.minecraft.client.gui.screens.Screen) nativeScreen()).mouseMoved(x, y);
-                            });
+                            }, InWorldGameplayHarness::resizeHudGui);
                 } else if (SCENARIO.equals("editors")) {
                     new org.siu.fixture.LibraryEditors(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)

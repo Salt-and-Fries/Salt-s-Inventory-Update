@@ -1,8 +1,10 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -21,21 +23,22 @@ import net.minecraft.network.chat.Style;
 public final class LibraryHooks {
     private final Minecraft mc = Minecraft.getInstance();
     private final String version;
-    private final boolean fabric;
+    private final boolean fabric, desktop;
     private final Supplier<?> active;
     private final Consumer<Screen> show;
 
-    public LibraryHooks(String version, boolean fabric, Supplier<?> active, Consumer<Screen> show) {
+    public LibraryHooks(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
         this.version = version;
         this.fabric = fabric;
+        this.desktop = desktop;
         this.active = active;
         this.show = show;
     }
 
-    public void schedule(HostedSteps steps, Consumer<String> capture, BiConsumer<Integer, Integer> pointer) {
+    public void schedule(HostedSteps steps, Consumer<String> capture, BiConsumer<Integer, Integer> pointer, Runnable resize) {
         if (!version.equals("26.2")) mono(steps, capture);
         new Panel().schedule(steps, capture, pointer);
-        if (version.startsWith("1.")) new Announcements().schedule(steps, capture);
+        if (version.startsWith("1.")) new Announcements().schedule(steps, capture, resize);
     }
 
     private Screen screen() { return (Screen) active.get(); }
@@ -162,24 +165,85 @@ public final class LibraryHooks {
     private final class Announcements {
         private static final String ROOT = "corgitaco.corgilib.client.";
         private Object previous, sample;
+        private final java.nio.file.Path store = mc.gameDirectory.toPath()
+                .resolve("config/corgilib/announcement_store.json");
+        private final boolean legacy = version.equals("1.20.1");
 
-        void schedule(HostedSteps steps, Consumer<String> capture) {
+        void schedule(HostedSteps steps, Consumer<String> capture, Runnable resize) {
             // After-init listeners shipped on both 1.20.1 loaders and on Fabric 1.21.1.
             // The later NeoForge releases don't call the widget factory.
-            if (version.equals("1.20.1") || version.equals("1.21.1") && fabric) {
+            if (legacy || version.equals("1.21.1") && fabric) {
                 steps.add("corgi-widget", this::open, () -> screen() instanceof PauseScreen && widget() != null,
                         () -> capture.accept("corgi-widget"), 8);
-                if (version.equals("1.21.1")) {
-                    steps.add("corgi-notice", () -> click(widget()), () -> screen() != null && screen().getClass()
-                            .getName().equals(ROOT + "screen.widget.EmergencyAnnouncementScreen"),
-                            () -> capture.accept("corgi-notice"), 10);
+                if (!legacy) {
+                    notice(steps, capture, "corgi-notice");
+                    scale(steps, capture, resize, "corgi-wide", 1);
+                    scale(steps, capture, resize, "corgi-compact", 3);
+                    scale(steps, capture, resize, "corgi-restore", 2);
                 }
-                steps.add("corgi-return", this::closeSample, () -> active.get() == null, () -> {}, 6);
+                steps.add("corgi-return", this::closeView, () -> active.get() == null, () -> {}, 6);
+                steps.add("corgi-inventory", () -> {
+                    try { HostedInput.press(mc.options.keyInventory); }
+                    catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+                }, () -> screen() != null && (screen().getClass().getSimpleName().equals("InventoryDesktopScreen")
+                        || screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)
+                        && widget() != null, () -> capture.accept("corgi-inventory"), 10);
+                if (legacy) {
+                    steps.add("corgi-dismiss", this::dismiss, () -> !widget().visible && current() == null
+                            && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
+                } else notice(steps, capture, "corgi-inventory-notice");
+                steps.add("corgi-inventory-return", this::closeSample, () -> active.get() == null, () -> {}, 6);
                 steps.add("corgi-clean", () -> {}, () -> current() == previous, () -> {}, 4);
             }
             steps.add("corgi-pause", () -> show.accept(new PauseScreen(true)), () -> screen() instanceof PauseScreen
                     && widget() == null, () -> capture.accept("corgi-pause"), 8);
             steps.add("corgi-close", LibraryHooks.this::escape, () -> active.get() == null, () -> {}, 6);
+        }
+
+        private void notice(HostedSteps steps, Consumer<String> capture, String label) {
+            steps.add(label, () -> click(widget()), () -> screen() != null && screen().getClass()
+                    .getName().equals(ROOT + "screen.widget.EmergencyAnnouncementScreen"),
+                    () -> {
+                        layout(2);
+                        capture.accept(label);
+                    }, 10);
+        }
+
+        private void scale(HostedSteps steps, Consumer<String> capture, Runnable resize, String label, int scale) {
+            steps.add(label, () -> {
+                mc.options.guiScale().set(scale);
+                resize.run();
+            }, () -> mc.getWindow().getGuiScale() == scale && screen().width == mc.getWindow().getGuiScaledWidth(),
+                    () -> {
+                        layout(scale);
+                        if (scale == 3) capture.accept(label);
+                    }, 9);
+        }
+
+        private AbstractWidget button(String text) {
+            return screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                    .filter(w -> w.getMessage().getString().equals(text)).findFirst().orElseThrow();
+        }
+
+        private void layout(int scale) {
+            var back = button("Back");
+            var dismiss = button("Don't Show Again");
+            var link = button("Example");
+            int right = dismiss.getX() + dismiss.getWidth();
+            boolean overlap = back.getX() + back.getWidth() > dismiss.getX();
+            if (back.getX() != link.getX() || right != link.getX() + link.getWidth()
+                    || back.getY() != dismiss.getY() || back.getY() < link.getY() + link.getHeight()
+                    || (scale == 1 && (back.getWidth() != 150 || dismiss.getWidth() != 150))
+                    || (desktop && overlap)) throw new IllegalStateException("Invalid announcement controls at " + scale);
+            System.out.println("CorgiLib scale " + scale + " overlap=" + overlap);
+        }
+
+        private void dismiss() {
+            if (current() != sample || !Files.notExists(store))
+                throw new IllegalStateException("Dismiss only a local sample in an empty hosted game");
+            var children = (List<?>) ConfiguredMenu.field(widget(), "children");
+            click(children.stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                    .filter(w -> w.getMessage().getString().equals("Dismiss")).findFirst().orElseThrow());
         }
 
         private Object current() {
@@ -220,17 +284,35 @@ public final class LibraryHooks {
                     .findFirst().orElse(null);
         }
 
+        private void closeView() {
+            if (legacy) escape();
+            else {
+                var back = button("Back");
+                int end = back.getX() + back.getWidth();
+                // Upstream's overlapping 150px controls route the center of Back to permanent dismissal.
+                // Exercise the exposed edge there and require the corrected center on the desktop.
+                if (!desktop) end = Math.min(end, button("Don't Show Again").getX());
+                if (end <= back.getX()) throw new IllegalStateException("No clickable Back action");
+                HostedInput.clickWindow(mc, version, (back.getX() + end) / 2., back.getY() + back.getHeight() / 2.);
+                if (current() != sample) throw new IllegalStateException("Back permanently dismissed the announcement");
+            }
+        }
+
         private void closeSample() {
             try {
-                if (current() != sample) throw new IllegalStateException("CorgiLib announcement replaced during preview");
-                if (version.equals("1.20.1")) escape();
-                else click(screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                        .filter(w -> w.getMessage().getString().equals("Back")).findFirst().orElseThrow());
+                closeView();
+                if (legacy) {
+                    var saved = com.google.gson.JsonParser.parseString(Files.readString(store)).getAsJsonObject();
+                    if (saved.get("unixTime").getAsLong() != 1L) throw new IllegalStateException("Unexpected notice timestamp");
+                    Files.delete(store);
+                }
+            } catch (IOException failure) {
+                throw new IllegalStateException("Cannot verify local CorgiLib dismissal", failure);
             } finally {
                 try {
                     var value = Class.forName(ROOT + "AnnouncementInfo").getDeclaredField("INSTANCE");
                     value.setAccessible(true);
-                    if (value.get(null) == sample) value.set(null, previous);
+                    if (value.get(null) == sample || (legacy && value.get(null) == null)) value.set(null, previous);
                 } catch (ReflectiveOperationException failure) {
                     throw new IllegalStateException("Cannot restore CorgiLib announcement", failure);
                 }
@@ -238,7 +320,8 @@ public final class LibraryHooks {
         }
 
         private void click(AbstractWidget widget) {
-            HostedInput.click(screen(), version, widget.getX() + widget.getWidth()/2., widget.getY() + widget.getHeight()/2.);
+            // Screen-init widgets can install input handlers on the loader.
+            HostedInput.clickWindow(mc, version, widget.getX() + widget.getWidth()/2., widget.getY() + widget.getHeight()/2.);
         }
     }
 }

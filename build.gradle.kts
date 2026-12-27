@@ -1089,6 +1089,7 @@ subprojects {
                 if (compatibilityModule) {
                     java.srcDir(rootProject.file("compatibility/versions/$minecraftVersion/fabric/src/main/java"))
                     java.exclude("**/SaltsInventoryCompatibilityFabric.java", "**/SaltsInventoryCompatibilityFabricClient.java", "**/compat/trinkets/**",
+                        "**/compat/CorgiNotice.java",
                         "**/compat/accessories/fabric/**", "**/compat/aether/fabric/**", "**/compat/techreborn/**",
                         "**/compat/measurements/fabric/**", "**/compat/modernindustrialization/fabric/**",
                         "**/compat/rei/SaltsReiClientPlugin.java", "**/compat/emi/SaltsEmiClientPlugin.java")

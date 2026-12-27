@@ -1364,11 +1364,14 @@ final class NativeReference {
 
     private final class ConfiguredProbe {
         void libraryHooks() {
-            new org.siu.fixture.LibraryHooks(plan.minecraft, ReferenceLoader.FABRIC,
+            new org.siu.fixture.LibraryHooks(plan.minecraft, ReferenceLoader.FABRIC, false,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                    name -> captureStandalone(name, "libhooks"),
-                    (x, y) -> pointer(mc, Client.screen(mc), x, y));
+                    name -> {
+                        if (name.equals("corgi-inventory")) capture(name, "");
+                        else captureStandalone(name, "libhooks");
+                    },
+                    (x, y) -> pointer(mc, Client.screen(mc), x, y), () -> Client.resize(mc));
         }
 
         void terrain() {
