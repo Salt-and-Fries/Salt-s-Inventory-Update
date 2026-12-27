@@ -734,6 +734,8 @@ def stage(mc, scenario, directory):
             # Loader remaps bytecode only. The config walker reads Kotlin
             # metadata too, so use Loom's Kotlin extension in this observer.
             artifacts[-1]["loomMod"] = mod
+            expected.update({"blue_endless_jankson": "1.2.3", "net_peanuuutz_tomlkt_tomlkt-jvm": "0.3.7",
+                             "fabric-permissions-api-v0": "0.6.1" if mc == "1.21.11" else "0.3.1"})
     return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
             "scenario": scenario, "artifacts": artifacts}, expected
 

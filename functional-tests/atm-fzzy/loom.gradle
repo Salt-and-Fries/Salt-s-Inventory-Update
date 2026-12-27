@@ -17,8 +17,20 @@ def archive = rootProject.file(inputs[0].path)
 if (MessageDigest.getInstance('SHA-512').digest(archive.bytes).encodeHex().toString() != inputs[0].sha512)
     throw new GradleException('Changed Fzzy provider input')
 
+// Loom removes jar-in-jar entries when it remaps a dependency. Use only
+// the copies contained in the verified release, including its permissions API.
+def nested = zipTree(archive).matching { include 'META-INF/jars/*.jar' }.files
+def permissions = fixture.minecraft == '1.21.11' ? '0.6.1' : '0.3.1'
+if (nested*.name.sort() != ["fabric-permissions-api-${permissions}.jar".toString(), 'jankson-1.2.3.jar', 'tomlkt-jvm-0.3.7.jar'])
+    throw new GradleException('Unexpected embedded Fzzy libraries')
+
 apply plugin: org.jetbrains.kotlin.gradle.plugin.KotlinPluginWrapper
+// The plugin also scans the desktop observer's generated Java sources. Its
+// Kotlin task must follow the same metadata producer as compileChestCloseQaJava.
+tasks.matching { it.name == 'compileChestCloseQaKotlin' }.configureEach {
+    dependsOn('chestCloseQaMetadata')
+}
 afterEvaluate {
     dependencies.add('modCompileOnly', files(archive))
-    dependencies.add('modLocalRuntime', files(archive))
+    dependencies.add('modLocalRuntime', files(archive, nested))
 }

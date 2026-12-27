@@ -480,7 +480,12 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("fzzy-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"})
+                    components = {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"}
+                    if mc.startswith("1."):
+                        components.update(("blue_endless_jankson", "net_peanuuutz_tomlkt_tomlkt-jvm",
+                                           "fabric-permissions-api-v0"))
+                        self.assertEqual(expected["fabric-permissions-api-v0"], "0.6.1" if mc == "1.21.11" else "0.3.1")
+                    self.assertEqual(set(expected), components)
                     mapped = [artifact["loomMod"] for artifact in data["artifacts"] if "loomMod" in artifact]
                     self.assertEqual(mapped, ["fzzy_config"] if mc.startswith("1.") else [])
                     self.assertEqual(fabric.launch_args(profile),
