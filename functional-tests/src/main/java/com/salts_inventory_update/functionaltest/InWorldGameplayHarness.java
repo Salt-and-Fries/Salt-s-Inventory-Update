@@ -4531,8 +4531,7 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("rs-")) {
                         RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                                 registryValue("BLOCK", id));
-                        if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")
-                                && !com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fabricloader"))
+                        if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid"))
                             RefinedShortcuts.seed(p);
                         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
                             StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
@@ -5547,6 +5546,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("rs-network_energizer")) RefinedPanels.energizer();
             if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
                 RefinedPanels.shortcuts(label);
+            if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")) RefinedPanels.closes();
             if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
             if (label.equals("rs-step_crafter")) {
                 addStepName();
@@ -17020,6 +17020,67 @@ public final class InWorldGameplayHarness {
                 add(name + "-authority", () -> server(() -> action.verified(player(), serverLevel(player()), origin, serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
             }
+        }
+
+        static void closes() {
+            for (var mode : RefinedShortcuts.Close.values()) {
+                String name = mode.label;
+                boolean urgent = mode == RefinedShortcuts.Close.RETURN_X;
+                add(name + "-config", () -> {
+                    mode.configure();
+                    SaltsInventoryConfig.update(c -> c.persistentWindows = mode == RefinedShortcuts.Close.STORE_X);
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null && refinedGridActive(mode.fromNetwork()), () -> {}, 6);
+                if (mode == RefinedShortcuts.Close.STORE_X) {
+                    add(name + "-hide", InWorldGameplayHarness::pressEscape,
+                            () -> nativeScreen() == null && sessions().size() == 1, () -> {}, 6);
+                    add(name + "-retain", () -> server(() -> RefinedShortcuts.Close.KEEP.retained(player(),
+                            serverLevel(player()), origin)), InWorldGameplayHarness::taskDone,
+                            () -> check(name + "-hidden-server", Boolean.TRUE.equals(task.join())), 5);
+                    add(name + "-restore", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                            () -> nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
+                                    && RefinedShortcuts.Close.KEEP.reopened(owner()), () -> {}, 6);
+                } else {
+                    var point = new double[2];
+                    add(name + "-hover", () -> {
+                        if (mode.fromNetwork()) {
+                            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                            point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                            point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                        } else {
+                            focusRefinedInventory();
+                            int slot = RefinedShortcuts.Close.inventorySource(mc.player);
+                            var p = slot < 9 ? hudPoint(slot) : slotPoint(0, slot, windowKind("INVENTORY"));
+                            point[0] = p[0]; point[1] = p[1];
+                        }
+                        hudPointerAt(point[0], point[1]);
+                    }, () -> true, () -> {}, 5);
+                    add(name + "-pickup", () -> clickAt(point[0], point[1]),
+                            () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+                    if (!urgent) add(name + "-place", () -> clickSlot(RefinedGear.matrix(currentSession().menu()).index, left()),
+                            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                    && RefinedShortcuts.stack(RefinedGear.matrix(currentSession().menu()).getItem()), () -> {}, 6);
+                }
+                add(name + "-close", () -> {
+                    if (urgent) {
+                        clickSlot(RefinedGear.matrix(currentSession().menu()).index, left());
+                        check(name + "-pending", DesktopContainerClient.hasPendingSlotMutations());
+                    }
+                    if (mode.escape()) pressEscape();
+                    else clickControl("CLOSE");
+                    if (urgent) check(name + "-deferred", sessions().size() == 1);
+                }, () -> sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add(name + "-authority", () -> server(() -> mode.retained(player(), serverLevel(player()), origin)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+                add(name + "-dismiss", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+                add(name + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        RefinedFixture.blockHit("rs-crafting_grid", origin)), () -> refinedMenu("refinedstorage:crafting_grid"), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                }, 8);
+                add(name, () -> {}, () -> mode.reopened(owner()), () -> capture(name), 6);
+            }
+            add("rs-close-reset", RefinedShortcuts.Close.KEEP::configure, () -> true, () -> {}, 2);
         }
 
         static void autocrafter(String label) {

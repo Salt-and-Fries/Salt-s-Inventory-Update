@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.refined;
 
 import com.refinedmods.refinedstorage.common.autocrafting.autocraftermanager.AutocrafterManagerContainerMenu;
 import com.refinedmods.refinedstorage.common.content.KeyMappings;
+import com.refinedmods.refinedstorage.common.Platform;
 import com.refinedmods.refinedstorage.common.grid.AbstractCraftingGridContainerMenu;
 import com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
@@ -63,6 +64,16 @@ public final class RefinedClient {
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeDialog.Replies {
         private boolean awaitingMonitorSource;
+
+        @Override public @Nullable Runnable userCloseAction(AbstractContainerMenu menu) {
+            if (!(menu instanceof AbstractCraftingGridContainerMenu grid)) return null;
+            // CraftingGridScreen.onClose performs this operation before closing vanilla's menu.
+            return switch (Platform.INSTANCE.getConfig().getCraftingGrid().getCraftingMatrixCloseBehavior()) {
+                case CLEAR_TO_INVENTORY -> () -> grid.clear(true);
+                case CLEAR_TO_NETWORK -> () -> grid.clear(false);
+                case NONE -> null;
+            };
+        }
 
         @Override public boolean isCarriedActionHint(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent component) {
             return component instanceof com.refinedmods.refinedstorage.common.support.tooltip.MouseClientTooltipComponent;

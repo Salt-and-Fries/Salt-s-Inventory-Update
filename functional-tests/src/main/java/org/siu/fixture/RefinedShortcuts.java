@@ -75,4 +75,70 @@ public enum RefinedShortcuts {
                 && !RefinedGear.matrix(menu).hasItem() && player.getInventory().countItem(Items.STONE) == (this == NETWORK ? 0 : 4)
                 && RefinedFixture.stored(level, origin, this == NETWORK ? 4 : 0);
     }
+
+    /** A single stack travels through five real closes of the same Crafting Grid. */
+    public enum Close {
+        KEEP("none", null),
+        STORE_X("network-x", NETWORK),
+        RETURN_ESCAPE("inventory-escape", INVENTORY),
+        STORE_ESCAPE("network-escape", NETWORK),
+        RETURN_X("inventory-x", INVENTORY);
+
+        public final String label;
+        private final RefinedShortcuts destination;
+
+        Close(String name, RefinedShortcuts destination) {
+            this.label = "rs-close-" + name;
+            this.destination = destination;
+        }
+
+        public boolean fromNetwork() { return destination == INVENTORY; }
+        public boolean escape() { return this == STORE_ESCAPE || this == RETURN_ESCAPE; }
+
+        public static int inventorySource(net.minecraft.world.entity.player.Player player) {
+            for (int slot = 0; slot < 36; slot++) if (stack(player.getInventory().getItem(slot))) return slot;
+            throw new IllegalStateException("Missing returned crafting stack");
+        }
+
+        public boolean retained(ServerPlayer player, ServerLevel level, BlockPos origin) {
+            try {
+                var block = level.getBlockEntity(origin);
+                var matrix = (net.minecraft.world.Container) block.getClass().getMethod("getCraftingMatrix").invoke(block);
+                for (int i = 0; i < matrix.getContainerSize(); i++) {
+                    var stack = matrix.getItem(i);
+                    if (this == KEEP && i == 0 ? !stack(stack) : !stack.isEmpty()) return false;
+                }
+                return player.inventoryMenu.getCarried().isEmpty()
+                        && player.getInventory().countItem(Items.STONE) == (destination == INVENTORY ? 4 : 0)
+                        && RefinedFixture.stored(level, origin, destination == NETWORK ? 4 : 0);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect the closed RS matrix", failure);
+            }
+        }
+
+        public boolean reopened(AbstractContainerScreen<?> view) {
+            var first = RefinedGear.matrix(view.getMenu());
+            return (this == KEEP ? stack(first.getItem()) : !first.hasItem())
+                    && RefinedFixture.active(view, destination == NETWORK);
+        }
+
+        public void configure() {
+            try {
+                var platform = Class.forName("com.refinedmods.refinedstorage.common.Platform");
+                var config = platform.getMethod("getConfig").invoke(platform.getField("INSTANCE").get(null));
+                var type = Class.forName("com.refinedmods.refinedstorage.common.Config");
+                var entry = type.getMethod("getCraftingGrid").invoke(config);
+                var property = entry.getClass().getDeclaredField("craftingMatrixCloseBehavior");
+                property.setAccessible(true);
+                var getter = type.getMethod("getCraftingGrid").getReturnType().getMethod("getCraftingMatrixCloseBehavior");
+                String name = this == KEEP ? "NONE" : "CLEAR_TO_" + destination.name();
+                var value = getter.getReturnType().getField(name).get(null);
+                if (property.getType().isEnum()) property.set(entry, value);
+                else property.getType().getMethod("set", Object.class).invoke(property.get(entry), value);
+                if (getter.invoke(entry) != value) throw new IllegalStateException("RS rejected " + name);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot apply RS crafting close behavior", failure);
+            }
+        }
+    }
 }

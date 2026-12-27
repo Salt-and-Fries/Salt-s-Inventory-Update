@@ -8856,7 +8856,7 @@ final class NativeReference {
             }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
-                if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid") && !loaded.containsKey("fabricloader"))
+                if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid"))
                     RefinedShortcuts.seed(p);
                 if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
@@ -10369,6 +10369,7 @@ final class NativeReference {
         if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
         if (plan.scenario.equals("refined") && (name.equals("rs-crafting_grid") || name.equals("rs-autocrafter_manager")))
             refinedShortcuts(name, id);
+        if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")) refinedCloses(id);
         if (name.equals("rs-network_energizer")) networkEnergizer(id);
         if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
@@ -10954,6 +10955,35 @@ final class NativeReference {
                     action.verified(p, Client.level(p), origin, p.containerMenu), "Wrong matrix destination at " + name)),
                     () -> pending.isDone(), 4, () -> {}));
         }
+    }
+
+    private void refinedCloses(String id) {
+        for (var mode : RefinedShortcuts.Close.values()) {
+            var name = mode.label;
+            steps.add(new Step(name + "-config", mode::configure, () -> RefinedFixture.active(containerScreen(),
+                    mode.fromNetwork()), 5, () -> {}));
+            if (mode != RefinedShortcuts.Close.STORE_X) {
+                if (mode.fromNetwork()) steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
+                        () -> true, 5, () -> {}));
+                steps.add(new Step(name + "-pickup", () -> {
+                    if (mode.fromNetwork()) Client.click(containerScreen(), 15, 27);
+                    else Client.click(containerScreen(), playerSource(RefinedShortcuts.Close.inventorySource(mc.player)));
+                }, () -> RefinedShortcuts.stack(mc.player.containerMenu.getCarried()), 5, () -> {}));
+                steps.add(new Step(name + "-place", () -> Client.click(containerScreen(), RefinedGear.matrix(mc.player.containerMenu)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && RefinedShortcuts.stack(RefinedGear.matrix(mc.player.containerMenu).getItem()), 7, () -> {}));
+            }
+            close(name, false, () -> {
+                if (mode.escape()) Client.escape(containerScreen());
+                else containerScreen().onClose();
+            });
+            steps.add(new Step(name + "-server", () -> server(p -> require(mode.retained(p, Client.level(p), origin),
+                    "Wrong matrix destination at " + name)), () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step(name, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    RefinedFixture.blockHit("rs-crafting_grid", origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                    && mode.reopened(containerScreen()), 8, () -> capture(name, id)));
+        }
+        steps.add(new Step("rs-close-reset", RefinedShortcuts.Close.KEEP::configure, () -> true, 2, () -> {}));
     }
 
     private void autocrafterName(String label, String id) {

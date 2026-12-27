@@ -54,6 +54,8 @@ FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extra
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",
           "rs-priority-edit": "1k_storage_block"}
 CLEAR_KEYS = {"rs-clear-network", "rs-clear-inventory"}
+CLOSE_MODES = {"rs-close-none", "rs-close-network-x", "rs-close-inventory-x",
+               "rs-close-network-escape", "rs-close-inventory-escape"}
 
 
 QUARTZ_POWERED = "rs-wireless_crafting_grid-powered"

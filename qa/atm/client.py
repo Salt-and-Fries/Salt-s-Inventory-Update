@@ -1022,6 +1022,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.FRAMES)
         required.update(label + suffix for label in ("rs-crafting_grid", "rs-autocrafter_manager")
                         for suffix in ("-keys", "-focus", "-unfocus"))
+        frames.update(refined.CLOSE_MODES)
+        required.update(label + "-server" for label in refined.CLOSE_MODES)
+        required.update({"rs-close-network-x-hidden-server", "rs-close-inventory-x-pending",
+                         "rs-close-inventory-x-deferred", "rs-close-reset"})
         if loader == "neoforge":
             frames.update(refined.CLEAR_KEYS)
             required.update(label + "-server" for label in refined.CLEAR_KEYS)
