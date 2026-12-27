@@ -134,6 +134,7 @@
     "AuraCacheMixin",
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",
+    "ArsLecternScrollMixin",
     "MagicaInscriptionMixin",
     "ArsJarFilterMixin",
     "SpellBinderLabelsMixin",

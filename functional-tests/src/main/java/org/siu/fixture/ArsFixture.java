@@ -235,6 +235,9 @@ public final class ArsFixture {
             return REPOSITORY.name.equals(name) ? REPOSITORY : ALTAR.name.equals(name) ? ALTAR : null;
         }
 
+        // An altar cell accepts only one ingredient. The other six stay on the cursor.
+        public int remainder() { return this == ALTAR ? 6 : 0; }
+
         public void seed(ServerPlayer player, Level level, BlockPos pos) {
             ((Container) level.getBlockEntity(pos)).clearContent();
             player.getInventory().clearContent();
@@ -244,13 +247,14 @@ public final class ArsFixture {
 
         public boolean loaded(AbstractContainerMenu menu) {
             return menu.slots.size() == slot + 37 && menu.getSlot(slot).getItem().is(Items.DIRT)
-                    && menu.getSlot(slot).getItem().getCount() == 7;
+                    && menu.getSlot(slot).getItem().getCount() == 7 - remainder();
         }
 
         public boolean saved(ServerPlayer player, Level level, BlockPos pos, boolean stored, boolean legacyCounter) {
             if (!(level.getBlockEntity(pos) instanceof Container tile) || tile.getContainerSize() != slot + 1) return false;
-            return tile.countItem(Items.DIRT) == (stored ? 7 : 0) && tile.getItem(slot).getCount() == (stored ? 7 : 0)
-                    && player.getInventory().countItem(Items.DIRT) == (stored ? 0 : 7)
+            int inside = stored ? 7 - remainder() : 0;
+            return tile.countItem(Items.DIRT) == inside && tile.getItem(slot).getCount() == inside
+                    && player.getInventory().countItem(Items.DIRT) == 7 - inside
                     && player.inventoryMenu.getCarried().isEmpty() && player.containerMenu.getCarried().isEmpty()
                     && (this != REPOSITORY || !legacyCounter || StorageOpeners.count(level, pos) == (stored ? 0 : 1));
         }
@@ -428,6 +432,17 @@ public final class ArsFixture {
             return filtered(screen, menu) && entry(menu, 0) == sorted(screen, menu).get(0)
                     && ((ItemStack) field(entry(menu, 0), "stack")).is(Items.AMETHYST_SHARD)
                     && entry(menu, 1) == null;
+        }
+
+        public boolean fourRows(Object screen, AbstractContainerMenu menu, boolean end) {
+            // "te" selects all concrete and terracotta plus the three remaining white items.
+            if (!displayed(screen, menu, "te", 35) || !menu.getSlot(0).isActive()) return false;
+            var list = sorted(screen, menu);
+            for (int slot = 0; slot < 27; slot++) {
+                int index = slot + (end ? 9 : 0);
+                if (entry(menu, slot) != (index < list.size() ? list.get(index) : null)) return false;
+            }
+            return true;
         }
     }
 

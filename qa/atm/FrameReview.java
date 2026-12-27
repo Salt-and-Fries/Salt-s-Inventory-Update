@@ -51,6 +51,8 @@ class FrameReview {
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
+            boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|deep(-tooltip)?|tail|reset|installed"
+                    + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
@@ -68,7 +70,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || ars || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -97,7 +99,7 @@ class FrameReview {
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
             if (drawer) observation = compareDrawers(label, a, b, missing);
-            if (furnace) observation = compareOritechFurnace(label, a, b, missing);
+            if (furnace) observation = compareOritechFurnace(label, a, b, files.contains("ori-history.png"), missing);
             if (transferLabel) observation = compareTransferLabel(label, a, b, missing);
             if (industrial) observation = compareIndustrial(label, a, b, missing);
             if (sushi) observation = compareSushi(label, a, b, missing);
@@ -129,6 +131,7 @@ class FrameReview {
                 observation = compareNode(a, b);
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
+            if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (torch) observation = compareTorch(label, a, b, missing);
@@ -576,7 +579,7 @@ class FrameReview {
         return result;
     }
 
-    private static String compareOritechFurnace(String label, BufferedImage a, BufferedImage b,
+    private static String compareOritechFurnace(String label, BufferedImage a, BufferedImage b, boolean clipped,
                                                 java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Oritech requires the hosted scale-2 capture");
@@ -586,11 +589,65 @@ class FrameReview {
         var tray = align(b, a.getRGB(574, 356, 158, 38, null, 0, 158), 574, 356, 158, 38, -140, 20, 2, 460);
         int energy = differences(a, b, 478, 330, 36, 112, tray.dx, tray.dy);
         int panel = differences(a, b, 816, 300, 150, 166, tray.dx + 4, tray.dy);
-        String report = "wells and arrow=" + tray.pixels + " energy=" + energy + " Details=" + panel;
-        if (tray.pixels != 0 || energy != 0 || panel != 0)
+        verifyEnergyTies();
+        int ties = energyTies(a.getSubimage(480, 332, 32, 108),
+                b.getSubimage(480 + tray.dx, 332 + tray.dy, 32, 108), clipped);
+        String report = "wells and arrow=" + tray.pixels + " energy=" + energy + " adjacent texel ties=" + ties
+                + " Details=" + panel;
+        if (tray.pixels != 0 || energy != ties || panel != 0)
             missing.add(label + " " + report + describeChange(a, b, 478, 330, 254, 112, tray.dx, tray.dy)
                     + describeChange(a, b, 816, 300, 150, 166, tray.dx + 4, tray.dy));
         return report;
+    }
+
+    // EnergyDisplayWidget samples a 24 x 96 strip at 32 x 108. Only y=4+9n
+    // hits a texel edge. Accept a *whole* row from the other adjacent texel,
+    // provided both neighbors match exactly. The empty strip has nonzero
+    // green and blue, the charged strip is pure red, so a fill edge cannot
+    // qualify. 1.21.1 rescales the charged part separately, 26.1.2 clips it.
+    private static int energyTies(BufferedImage a, BufferedImage b, boolean clipped) {
+        int ties = 0;
+        for (int y = 4; y < 108; y += 9) {
+            int changed = 0;
+            boolean above = true, below = true;
+            for (int x = 0; x < 32; x++) {
+                int up = a.getRGB(x, y - 1), down = a.getRGB(x, y + 1);
+                int first = a.getRGB(x, y), second = b.getRGB(x, y);
+                if (up != b.getRGB(x, y - 1) || down != b.getRGB(x, y + 1)
+                        || ((up & 0xffff) == 0) != ((down & 0xffff) == 0)
+                        || (!clipped && (up & 0xffff) == 0)) {
+                    above = below = false;
+                    break;
+                }
+                above &= first == up && second == down;
+                below &= first == down && second == up;
+                if (first != second) changed++;
+            }
+            if (above || below) ties += changed;
+        }
+        return ties;
+    }
+
+    private static void verifyEnergyTies() throws IOException {
+        var a = new BufferedImage(32, 108, BufferedImage.TYPE_INT_RGB);
+        var b = new BufferedImage(32, 108, BufferedImage.TYPE_INT_RGB);
+        int up = 0xff360b0b, down = 0xff2d0a0a;
+        for (int x = 0; x < 32; x++) {
+            a.setRGB(x, 3, up); b.setRGB(x, 3, up);
+            a.setRGB(x, 4, up); b.setRGB(x, 4, down);
+            a.setRGB(x, 5, down); b.setRGB(x, 5, down);
+        }
+        if (energyTies(a, b, true) != 32 || energyTies(b, a, false) != 32)
+            throw new IOException("Rejected exact opposite Oritech energy texels");
+        for (int wrong : new int[]{down + 1, 0, up}) {
+            b.setRGB(16, 4, wrong);
+            if (energyTies(a, b, true) != 0) throw new IOException("Accepted damaged Oritech energy row");
+        }
+        for (int x = 0; x < 32; x++) {
+            b.setRGB(x, 4, 0xffc20000);
+            a.setRGB(x, 5, 0xffc20000); b.setRGB(x, 5, 0xffc20000);
+        }
+        if (energyTies(a, b, true) != 0) throw new IOException("Accepted shifted Oritech fill boundary");
     }
 
     private static String compareTransferLabel(String label, BufferedImage a, BufferedImage b,
@@ -613,7 +670,10 @@ class FrameReview {
             if (original.isEmpty()) fixed -= differences(a, b, 578, 332, 6, 8, body.dx, body.dy);
         }
         String result = "controls + filters + upgrades=" + fixed + " count ink=" + original + "/" + desktop;
-        if (desktop.isEmpty() || (!original.isEmpty() && !original.equals(desktop)))
+        // The same font renders 1K and 3 on both releases. The visible
+        // 1.21.1 native masks are the reference when the beta omits its ink.
+        String expected = fluid ? "222624238224222222fa2000" : "72208c0a2700";
+        if (!expected.equals(desktop) || (!original.isEmpty() && !original.equals(desktop)))
             missing.add(label + " missing or changed filter amount " + result);
         if (fixed != 0) missing.add(label + " " + result + describeChange(a, b, 490, 306, 300, 144, body.dx, body.dy));
         if (fluid) {
@@ -1491,6 +1551,80 @@ class FrameReview {
         String result = "changed grid pixels=" + cells + "/49248 title=" + title + "/" + ink;
         if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
         if (cells != 0 || (inspection ? ink != 224 : ink < 1000) || title != 0) missing.add(label + " " + result);
+        return result;
+    }
+
+    private static String compareArs(String label, BufferedImage a, BufferedImage b, boolean neo,
+                                     java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ars Nouveau requires the hosted scale-2 capture");
+        // Avoid the native pointer over the last row, the binder's relocated
+        // title, the animated spirit model and the terminal's blinking caret.
+        boolean carrier = label.equals("ars-carrier-loaded");
+        boolean largeBag = neo && label.equals("ars-caster-loaded");
+        boolean repository = label.startsWith("ars-repository");
+        boolean terminal = label.matches("ars-(listed|expanded|linked|overflow|seven|deep(-tooltip)?|tail|reset)");
+        Body area = switch (label) {
+            case "ars-installed" -> new Body(586, 316, 108, 108);
+            case "ars-altar", "ars-altar-stored" -> new Body(478, 318, 324, 108);
+            case "ars-repository", "ars-repository-stored" -> new Body(478, 264, 324, 180);
+            case "ars-curio-loaded", "ars-caster-loaded" -> largeBag
+                    ? new Body(480, 248, 320, 198) : new Body(480, neo ? 302 : 300, 320, 126);
+            case "ars-binder-loaded" -> new Body(388, 266, 502, 270);
+            case "ars-jar-loaded", "ars-carrier-loaded" -> new Body(766, carrier ? 336 : 390, 36, 36);
+            case "ars-seven", "ars-deep-tooltip" -> new Body(462, 242, 324, 144);
+            case "ars-deep", "ars-tail" -> new Body(462, 278, 324, 216);
+            default -> new Body(462, 242, 324, 252);
+        };
+        int x = area.x, y = area.y, w = area.width, h = area.height;
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -24);
+        int dx = shift.dx, dy = shift.dy, changed = shift.pixels, ink = 0;
+        if (dy < -220) throw new IOException(label + " cannot align body with controls " + shift);
+        if (repository || largeBag) {
+            changed += differences(a, b, x, y + h, 624 - x, 36, dx, dy);
+            changed += differences(a, b, 656, y + h, x + w - 656, 36, dx, dy);
+        } else if (carrier || label.equals("ars-jar-loaded")) {
+            if (carrier) changed += differences(a, b, 766, 396, 36, 36, dx, dy);
+            for (int top : carrier ? new int[]{264, 330} : new int[]{318, 346}) {
+                int paper = a.getRGB(592, top), glyphs = 0;
+                for (int row = top; row < top + 18; row++) for (int col = 590; col < (carrier ? 754 : 790); col++) {
+                    boolean glyph = a.getRGB(col, row) != paper;
+                    int pixel = b.getRGB(col + dx, row + dy);
+                    if (glyph) glyphs++;
+                    if (glyph ? (pixel >> 16 & 255) > 100 || (pixel >> 8 & 255) > 70 || (pixel & 255) > 70
+                            : pixel != paper) changed++;
+                }
+                if (glyphs < 200) missing.add(label + " missing label at " + top);
+                ink += glyphs;
+            }
+        } else if (terminal) {
+            // Keep all three toggles. Transparent rounded corners have a different scene behind them.
+            for (int row = 230; row < 316; row++) for (int col = 414; col < 444; col++) {
+                int rgb = a.getRGB(col, row);
+                if ((rgb & 0xffffff) < 0xf00000 || (rgb & 255) < 230) continue;
+                ink++;
+                if (b.getRGB(col + dx, row + dy) != rgb) changed++;
+            }
+            if (ink < 200) missing.add(label + " missing terminal controls " + ink);
+            if (label.equals("ars-seven") || label.equals("ars-deep")) {
+                // 5.x uses a fixed rail. 4.x moves the thumb past the short rail.
+                if (neo) changed += differences(a, b, 812, 246, 28, 96, dx, dy);
+                else {
+                    int thumb = label.equals("ars-seven") ? 244 : 468;
+                    for (int row = thumb; row < thumb + 24; row++) for (int col = 812; col < 836; col++) {
+                        int rgb = a.getRGB(col, row);
+                        if ((rgb >> 16 & 255) > 200 && rgb != b.getRGB(col + dx, row + dy)) changed++;
+                    }
+                    // The unpressed portion of the long rail repeats the same original groove.
+                    for (int offset = 0; offset < 144; offset += 48)
+                        changed += differences(a, b, 810, 270, 32, 32, dx, dy + 70 + offset);
+                }
+            }
+        }
+        var result = "body=" + shift.pixels + "/" + w * h + " shift (" + dx + " " + dy
+                + ") total changed=" + changed + " label pixels=" + ink;
+        if (shift.pixels > 0) result += differenceExtent(a, b, x, y, w, h, shift);
+        if (changed > 0) missing.add(label + " " + result);
         return result;
     }
 

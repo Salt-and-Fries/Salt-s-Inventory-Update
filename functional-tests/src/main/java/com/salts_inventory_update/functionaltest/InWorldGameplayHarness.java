@@ -30322,8 +30322,12 @@ public final class InWorldGameplayHarness {
             addTankInventory(name);
             add(name + "-pick", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 7);
             add(name + "-put", () -> clickSlot(storage.slot, left()),
-                    () -> carried() == 0 && storage.loaded(currentSession().menu())
+                    () -> carried() == storage.remainder() && storage.loaded(currentSession().menu())
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            if (storage.remainder() > 0)
+                add(name + "-remainder", () -> pickPlayer(9),
+                        () -> carried() == 0 && mc.player.getInventory().countItem(Items.DIRT) == storage.remainder()
+                                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
             add(name + "-close-loaded", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
             add(name + "-saved", () -> server(() -> storage.saved(player(), serverLevel(), position.get(), true, forge)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-saved-server", Boolean.TRUE.equals(task.join())), 5);
@@ -30400,6 +30404,21 @@ public final class InWorldGameplayHarness {
             add("ars-overflow-search", () -> CreativeInput.type(screen(), "amethyst", true),
                     () -> shelf.filteredHead(terminal(), currentSession().menu()),
                     () -> { check("ars-offset-reset", true); capture("ars-reset"); }, 8);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                add("ars-four-rows", () -> {
+                    var search = (net.minecraft.client.gui.components.EditBox) field(terminal(), "searchField");
+                    try { CreativeInput.replace(screen(), search, "te", true); }
+                    catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+                }, () -> shelf.fourRows(terminal(), currentSession().menu(), false), () -> {}, 8);
+                for (boolean down : new boolean[]{true, false}) {
+                    String name = down ? "ars-four-down" : "ars-four-up";
+                    add(name, () -> {
+                        var at = arsPoint(21, 29);
+                        hudPointerAt(at[0], at[1]);
+                        HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1], down ? -1 : 1);
+                    }, () -> shelf.fourRows(terminal(), currentSession().menu(), down), () -> check(name, true), 6);
+                }
+            }
             add("ars-overflow-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
         }

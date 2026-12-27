@@ -3747,7 +3747,12 @@ final class NativeReference {
             steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 7, 7, () -> {}));
             steps.add(new Step(name + "-put", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(storage.slot)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && storage.loaded(mc.player.containerMenu), 8, () -> {}));
+                    () -> mc.player.containerMenu.getCarried().getCount() == storage.remainder()
+                            && storage.loaded(mc.player.containerMenu), 8, () -> {}));
+            if (storage.remainder() > 0)
+                steps.add(new Step(name + "-remainder", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && mc.player.getInventory().countItem(Items.DIRT) == storage.remainder(), 7, () -> {}));
             close(name + "-loaded", false);
             steps.add(new Step(name + "-saved", () -> server(p -> require(storage.saved(p, Client.level(p), origin, true, forge),
                     "Lost " + name + " contents on close")), () -> true, 5, () -> {}));
