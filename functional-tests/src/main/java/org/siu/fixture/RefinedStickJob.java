@@ -1,0 +1,110 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Three possible supports and three network blocks. Left/Right must exclude the upper neighbor. */
+public final class RefinedStickJob {
+    private RefinedStickJob() {}
+
+    private static BlockPos support(BlockPos origin) {
+        return origin.north().above();
+    }
+
+    public static void prepare(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> blocks) {
+        RefinedFixture.place(player, level, origin.south().west(), blocks.apply("refinedstorage:grid"));
+        var support = support(origin);
+        for (var pos : List.of(support, support.north(), support.above()))
+            level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
+    }
+
+    public static void stock(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        var grid = origin.south().west();
+        if (player.isCreative() || player.getInventory().countItem(Items.COBBLESTONE) != 0
+                || !RefinedFixture.stored(level, grid, 0))
+            throw new IllegalStateException("Expected an empty survival network and no loose cobblestone");
+        RefinedBurst.transfer(player, level, grid, List.of(Items.COBBLESTONE), 3, true);
+        if (!RefinedFixture.stored(level, grid, Items.COBBLESTONE, 3))
+            throw new IllegalStateException("Could not stock the linked network");
+    }
+
+    public static void aim(Minecraft mc, BlockPos origin) {
+        HostedInput.aim(mc, Vec3.atCenterOf(support(origin)).add(-0.5, 0, 0));
+    }
+
+    public static boolean preview(BlockPos origin) {
+        var target = support(origin).west();
+        try {
+            var jobs = Class.forName("com.benbenlaw.refinedsticks.client.ClientStickJobHandler");
+            return Set.of(target, target.north()).equals(jobs.getMethod("getPositions").invoke(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the linked stick preview", failure);
+        }
+    }
+
+    public static void use(Minecraft mc, BlockPos origin, boolean undo) {
+        var pos = undo ? support(origin).west() : support(origin);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
+        if (!undo) {
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            return;
+        }
+        // Undo is unbound by default. Its key event asks the server to undo on the next stick use.
+        try {
+            var handler = Class.forName("mrbysco.constructionstick.client.KeybindHandler");
+            var binding = (KeyMapping) handler.getField("KEY_UNDO").get(null);
+            var previous = HostedInput.key(binding);
+            try {
+                binding.setKey(InputConstants.getKey("key.keyboard.f7"));
+                KeyMapping.resetMapping();
+                try {
+                    HostedInput.hold(binding, true);
+                    if (!binding.isDown()) throw new IllegalStateException("Stick Undo key not held");
+                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+                } finally {
+                    HostedInput.hold(binding, false);
+                }
+            } finally {
+                binding.setKey(previous);
+                KeyMapping.resetMapping();
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot invoke stick Undo", failure);
+        }
+    }
+
+    public static boolean changed(Player player, Level level, BlockPos origin, boolean undo) {
+        var target = support(origin).west();
+        var state = undo ? Blocks.AIR : Blocks.COBBLESTONE;
+        return level.getBlockState(target).is(state) && level.getBlockState(target.north()).is(state)
+                && level.getBlockState(target.above()).isAir()
+                && player.getInventory().countItem(Items.COBBLESTONE) == (undo ? 2 : 0);
+    }
+
+    public static boolean balanced(ServerPlayer player, ServerLevel level, BlockPos origin, boolean undo) {
+        var stick = player.getMainHandItem();
+        var support = support(origin);
+        return changed(player, level, origin, undo) && StickFixture.REFINED.linked(stick, origin)
+                && StickFixture.horizontal(stick) && player.inventoryMenu.getCarried().isEmpty()
+                && level.getBlockState(support).is(Blocks.COBBLESTONE)
+                && level.getBlockState(support.north()).is(Blocks.COBBLESTONE)
+                && level.getBlockState(support.above()).is(Blocks.COBBLESTONE)
+                && RefinedFixture.stored(level, origin.south().west(), Items.COBBLESTONE, 1);
+    }
+}

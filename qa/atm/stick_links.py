@@ -3,6 +3,7 @@ ITEM = "constructionstick:diamond_stick"
 SCREEN = "mrbysco.constructionstick.client.StickScreen"
 APPLIED = {"ae2-stick-options", "ae2-stick-horizontal", "ae2-stick-reopen"}
 REFINED = {name.replace("ae2-", "rs-") for name in APPLIED}
+REFINED_JOB = {"rs-stick-preview", "rs-stick-place", "rs-stick-undo"}
 PORTS = {
     "appliedsticks": {"project": 1452253, "file": 8587998, "path": "mods/appliedsticks-1.21.1-1.2.1.jar", "size": 19380,
                       "sha512": "52dbb8b5eac0058654bd3efc320497ead2463a3780c74ed8fb0b73ecf986fb4c"

@@ -135,6 +135,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
+import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -12976,6 +12977,24 @@ public final class InWorldGameplayHarness {
         add("rs-stick-link", () -> server(() -> StickFixture.REFINED.linked(player().getMainHandItem(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("rs-stick-authority", Boolean.TRUE.equals(task.join())), 4);
         addStickOptions(StickFixture.REFINED);
+        add("rs-stick-supports", () -> server(() -> {
+            RefinedStickJob.prepare(player(), serverLevel(), origin,
+                    name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 20);
+        add("rs-stick-stock", () -> server(() -> {
+            RefinedStickJob.stock(player(), serverLevel(), origin);
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 4);
+        add("rs-stick-preview", () -> RefinedStickJob.aim(mc, origin),
+                () -> nativeScreen() == null && RefinedStickJob.preview(origin), () -> capture("rs-stick-preview"), 8);
+        for (boolean undo : List.of(false, true)) {
+            var label = undo ? "rs-stick-undo" : "rs-stick-place";
+            add(label, () -> RefinedStickJob.use(mc, origin, undo),
+                    () -> RefinedStickJob.changed(mc.player, mc.level, origin, undo), () -> capture(label), 8);
+            add(label + "-authority", () -> server(() -> RefinedStickJob.balanced(player(), serverLevel(), origin, undo)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static boolean gearLocked(net.minecraft.world.entity.player.Player player, int slot) {

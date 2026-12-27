@@ -1816,6 +1816,11 @@ def verify(plan, expected, output):
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
+            for label in stick_links.REFINED_JOB:
+                required[label] = ""
+                frame = report["frames"][label]
+                if (frame["screen"], frame["menu"]) != ("", "minecraft:inventory"):
+                    raise RuntimeError("Unexpected screen during linked stick placement " + label)
     if plan["scenario"] == "rstiers":
         priority = ("com.refinedmods.refinedstorage.screen.PriorityScreen" if plan["minecraft"] == "1.20.1"
                     else SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen")

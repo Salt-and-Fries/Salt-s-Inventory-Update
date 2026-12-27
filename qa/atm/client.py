@@ -984,7 +984,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
         frames.add("rs-monitor-preview")
         if loader == "neoforge":
-            frames.update(stick_links.REFINED)
+            frames.update(stick_links.REFINED | stick_links.REFINED_JOB)
+            required.update({"rs-stick-place-server", "rs-stick-undo-server"})
             required.update({"rs-stick-tooltip", "rs-stick-authority", "rs-stick-native", "rs-stick-persisted"})
     elif scenario == "refined":
         menus = set(refined.BLOCKS)

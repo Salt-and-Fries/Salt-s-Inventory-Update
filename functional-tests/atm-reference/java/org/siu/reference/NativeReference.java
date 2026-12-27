@@ -145,6 +145,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
+import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -10295,6 +10296,20 @@ final class NativeReference {
         steps.add(new Step("rs-stick-link", () -> server(p -> require(StickFixture.REFINED.linked(p.getMainHandItem(), origin),
                 "Controller did not retain the linked stick")), () -> true, 4, () -> {}));
         stickOptions(StickFixture.REFINED);
+        steps.add(new Step("rs-stick-supports", () -> server(p -> RefinedStickJob.prepare(p, Client.level(p), origin, Client::block)),
+                () -> true, 20, () -> {}));
+        steps.add(new Step("rs-stick-stock", () -> server(p -> RefinedStickJob.stock(p, Client.level(p), origin)),
+                () -> true, 4, () -> {}));
+        steps.add(new Step("rs-stick-preview", () -> RefinedStickJob.aim(mc, origin),
+                () -> Client.screen(mc) == null && RefinedStickJob.preview(origin), 8, () -> worldFrame("rs-stick-preview")));
+        for (boolean undo : List.of(false, true)) {
+            var label = undo ? "rs-stick-undo" : "rs-stick-place";
+            steps.add(new Step(label, () -> RefinedStickJob.use(mc, origin, undo),
+                    () -> RefinedStickJob.changed(mc.player, mc.level, origin, undo), 8, () -> worldFrame(label)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    RefinedStickJob.balanced(p, Client.level(p), origin, undo), "Unbalanced stick job at " + label)),
+                    () -> true, 4, () -> {}));
+        }
     }
 
     private void stickOptions(StickFixture network) {
