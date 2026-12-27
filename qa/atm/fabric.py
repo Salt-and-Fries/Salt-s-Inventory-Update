@@ -213,6 +213,23 @@ def _fabric_pins(module, mc):
             for pin in module.pins(mc + "-fabric")]
 
 
+# The two Sodium 0.5.13 profiles use the 1.20.1 launcher libraries.
+LEGACY_RENDERER = [
+    {"project_id": "AANobbMI", "version_id": "OihdIimA", "filename": "sodium-fabric-0.5.13+mc1.20.1.jar",
+     "sha512": "81c64f9c2d3402dfa43ee54d8f5a054f5243bfb08984e3addcab9fe885073c79"
+               "c43c1c8c41e8f30b625d26a656f82a8e5f370bbbbf222ff1c08f4b324edb7ea4"},
+    {"project_id": "Orvt0mRa", "version_id": "nQHYSjxO", "filename": "indium-1.0.36+mc1.20.1.jar",
+     "sha512": "7c5a1851f1fc08ae69318e151d07151fabba6cda2a24616c9251e1a4e5b96945"
+               "3e88b97d60f926271d60e3511bfc6fa05a64a108466efb7f29bec4519547e0c9"},
+]
+
+
+def renderer_args(profile):
+    if profile in ("aether-1.20.1-fabric", "colorwheel-1.20.1-fabric"):
+        return ["-I", "functional-tests/atm-reference/legacy-renderer.init.gradle"]
+    return []
+
+
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
@@ -329,7 +346,7 @@ def selection(mc, scenario):
             project, release, filename, digest = CLOTH_CONFIG
             files.extend([aether.ACCESSORIES, {"project_id": project, "version_id": release,
                                               "filename": filename, "sha512": digest}])
-            files.extend(aether.RENDERER)
+            files.extend(LEGACY_RENDERER)
         else:
             files.append(OWO)  # The 1.21.1 release bundles Accessories.
     elif scenario == "dank":

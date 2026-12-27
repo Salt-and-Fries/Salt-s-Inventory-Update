@@ -258,7 +258,7 @@ class FabricFixtureTests(unittest.TestCase):
                         self.assertEqual(expected["fabric-api"], fabric.MCJTY_API[mc])
                 elif profile.startswith("aether-"):
                     extras = {"accessories", "cloth-config", "sodium", "indium"} if mc == "1.20.1" else {"owo"}
-                    self.assertEqual(bool(client.aether.renderer_args(profile)), mc == "1.20.1")
+                    self.assertEqual(bool(fabric.renderer_args(profile)), mc == "1.20.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "aether", *extras})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:255308:"))
                 elif profile.startswith("dank-"):
@@ -412,6 +412,7 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
                 elif profile.startswith("colorwheel-"):
+                    self.assertEqual(bool(fabric.renderer_args(profile)), mc == "1.20.1")
                     mods = {"fabric-api", "fabricloader", "flywheel", "colorwheel", "iris", "sodium"}
                     if mc == "1.20.1":
                         mods.add("indium")
@@ -494,7 +495,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
                     self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
                 elif profile.startswith("wearables-"):
-                    self.assertFalse(client.aether.renderer_args(profile))
+                    self.assertFalse(fabric.renderer_args(profile))
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "accessories",
                                                      "cloth-config" if mc == "1.20.1" else "owo"})
                     release = "mee7rWXz" if mc == "1.20.1" else "YZ9RWTNl"

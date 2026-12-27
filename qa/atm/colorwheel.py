@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import aether, fabric
+from . import fabric
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = ("1.20.1",)
@@ -13,7 +13,7 @@ CHECKS = {"pack-chat-open", "pack-chat-submit", "pack-chat-close"}
 def pins(version, loader):
     files = list(PINS[version + "-" + loader])
     if version == "1.20.1" and loader == "fabric":
-        files.extend(aether.RENDERER)
+        files.extend(fabric.LEGACY_RENDERER)
     return files
 
 
