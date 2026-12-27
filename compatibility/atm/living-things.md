@@ -66,3 +66,29 @@ message and disabled-book response each match their desktop captures.
 The distance probe exercises the server's validity predicate within
 one tick. Death exercises actual session invalidation. A second network
 client and a mounted dimension change have not been exercised.
+
+## Soul fire, flight and Aurora controls
+
+The two [FlightGear](../../functional-tests/src/main/java/org/siu/fixture/FlightGear.java)
+scenarios share the Living Things clients. They exercise three independent
+mods alongside the inventory.
+
+| Release | Original | SIU | Desktop checks / captures for the whole profile |
+|---|---|---|---|
+| 1.20.1 Forge | [52051287268](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051287268) at `0ba2eff3b` | [52052693172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052693172) at `8cfac6568` | 52 / 15 |
+| 1.21.1 NeoForge | [52051300845](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051300845) at `0ba2eff3b` | [52051297491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051297491) at `0ba2eff3b` | 50 / 15 |
+
+* Blue Flame turns the fire cyan in the world and on the inventory
+  model. The effect indicator remains visible beside the SIU window.
+  Both clients and their servers check the burning flag and the mod's
+  Forge capability or NeoForge attachment, then check both clear after
+  extinguishing. The first Forge desktop run [52051284105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051284105) timed out
+  at a combined close, extinguish and gear setup step. Separating those
+  transitions showed the client still waiting on vanilla fire state.
+* Moving an elytra from inventory slot 9 to the chest slot and back
+  changes Caelus `canFallFly` from `DEFAULT` to `ALLOW` and back on each
+  side. The inventory model, occupied slots and empty cursor agree with
+  the original. Actual flight is outside this inventory check.
+* Auroras registers one unbound **Reload Aurora Configs** key. It
+  reloads configuration without opening a screen. The fixture checks
+  its registration and translation, leaving the action unbound.
