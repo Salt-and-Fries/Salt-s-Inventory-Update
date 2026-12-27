@@ -249,7 +249,7 @@ import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
-import org.siu.fixture.IndustrialPipes;
+import org.siu.fixture.IndustrialRoute;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -5577,6 +5577,9 @@ public final class InWorldGameplayHarness {
                             && inventoryClearOfActiveWindow());
                 }, 7);
             }
+            if (label.equals("mi-hammer") || label.equals("mi-furnace"))
+                new IndustrialVisit().craft(label, () -> origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                        VersionInfo.MINECRAFT_VERSION);
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
             }
@@ -12964,7 +12967,7 @@ public final class InWorldGameplayHarness {
                     String[] fields = entry.split("=");
                     BlockScenarios.addContainer(fields[0], fields[1], 0, fields[2]);
                 }
-                if (SCENARIO.equals("miaddons")) new PipeVisit().schedule(() -> origin,
+                if (SCENARIO.equals("miaddons")) new IndustrialVisit().pipes(() -> origin,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 return;
@@ -27859,7 +27862,7 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static final class PipeVisit extends IndustrialPipes {
+    private static final class IndustrialVisit extends IndustrialRoute {
         @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
             add(key, start, ready, finish, 10);
         }

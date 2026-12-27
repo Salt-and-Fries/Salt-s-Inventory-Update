@@ -26,12 +26,16 @@ def checks(mc):
             ("menu-type", "api-definition", "inventory", "layout", "no-sidebar", "session-closed")}
 
 
+CRAFTING = {"mi-hammer-loaded", "mi-hammer-selected", "mi-furnace-loaded", "mi-furnace-stalled", "mi-furnace-smelted"}
 PIPES = {f"mi-pipe-{kind}{suffix}": kind for kind in ("item", "fluid")
          for suffix in ("", "-configured", "-reopen", "-cleared")}
 PIPE_CHECKS = {label + suffix for label in PIPES for suffix in ("-inventory", "-layout")}
 PIPE_CHECKS.update(f"mi-pipe-{kind}-{action}" for kind in ("item", "fluid")
                    for action in ("bidirectional", "priority", "copy", "server", "clear", "reopen-server", "reopen-close"))
 PIPE_CHECKS.add("mi-pipe-item-deny")
+PIPE_CHECKS.update(label + suffix for label in CRAFTING for suffix in ("-inventory", "-layout"))
+PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
+                   for action in ("insert", "output", "withdraw", "paid"))
 
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
 

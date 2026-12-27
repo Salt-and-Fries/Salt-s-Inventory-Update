@@ -1448,6 +1448,12 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"]) != (block, client.miaddons.menu(label)) or frame["slots"] < 36:
                 raise RuntimeError("Wrong Modern Industrialization machine " + label)
         root = "aztech.modern_industrialization." if plan["minecraft"] == "1.20.1" else client.miaddons.ROOT
+        for label in client.miaddons.CRAFTING:
+            base = label.rsplit("-", 1)[0]
+            required[label] = client.miaddons.screen(base, plan["minecraft"])
+            frame = report["frames"][label]
+            if frame["menu"] != client.miaddons.menu(base) or frame["slots"] != report["frames"][base]["slots"]:
+                raise RuntimeError("Wrong Modern Industrialization processing capture " + label)
         for label, kind in client.miaddons.PIPES.items():
             required[label] = root + f"pipes.{kind}.{kind.title()}PipeScreen"
             frame = report["frames"][label]

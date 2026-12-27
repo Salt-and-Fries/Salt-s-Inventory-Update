@@ -259,7 +259,7 @@ import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
-import org.siu.fixture.IndustrialPipes;
+import org.siu.fixture.IndustrialRoute;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -543,7 +543,7 @@ final class NativeReference {
             if (name.equals("det-auto")) automaticTable(id, false);
         });
         if (mcjty) breakProjectors(false);
-        if (plan.scenario.equals("miaddons")) new PipeVisit().schedule(() -> origin, Client::item, Client::block);
+        if (plan.scenario.equals("miaddons")) new IndustrialVisit().pipes(() -> origin, Client::item, Client::block);
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
             for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
@@ -1932,7 +1932,7 @@ final class NativeReference {
         }), () -> pending.isDone(), 4, () -> require(StorageOpeners.lid(mc.level, origin, open), label + " wrong lid position")));
     }
 
-    private final class PipeVisit extends IndustrialPipes {
+    private final class IndustrialVisit extends IndustrialRoute {
         @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
             steps.add(new Step(key, start, ready, 10, finish));
         }
@@ -1951,7 +1951,8 @@ final class NativeReference {
         }
         @Override protected void close() { containerScreen().onClose(); }
         @Override protected void capture(String key) {
-            NativeReference.this.capture(key, "modern_industrialization:pipe");
+            NativeReference.this.capture(key, "modern_industrialization:" + (key.startsWith("mi-hammer-") ? "forge_hammer"
+                    : key.startsWith("mi-furnace-") ? "electric_furnace" : "pipe"));
         }
     }
 
@@ -14047,6 +14048,8 @@ final class NativeReference {
 
         private void finishContainer(String name, String id, DungeonStorage dungeon, ReactorFixture extreme,
                                      EngineeringStructure factory, MekanismStructures structure) {
+            if (name.equals("mi-hammer") || name.equals("mi-furnace"))
+                new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);
