@@ -443,6 +443,7 @@ class FrameReview {
         int tab = differences(a, b, 822, 260, 32, 32, grid.dx + 2, top);
         String result = "sample grid=" + grid.pixels + " settings=" + buttons + " limit=" + limit
                 + " upgrades=" + rail + " recipe=" + (recipes ? recipe : "absent") + " folded tab=" + tab;
+        if (buttons != 0) result += describeChange(a, b, 568, 410, 144, 40, grid.dx, grid.dy);
         if (grid.pixels + buttons + limit + rail + recipe + tab != 0)
             missing.add(label + " attachment artwork differs " + result);
         return result;
@@ -493,6 +494,10 @@ class FrameReview {
                     tabs += differences(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
             }
             result = "filter list and controls=" + panel.pixels + " type icons=" + tabs;
+            if (tabs != 0)
+                for (int i = 0; i < 3; ++i)
+                    result += describeChange(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
+            if (panel.pixels != 0) result += describeChange(a, b, 478, 268, 324, 184, panel.dx, panel.dy);
             changed = panel.pixels + tabs;
         }
         if (changed != 0) missing.add(label + " pipe artwork differs " + result);
@@ -769,6 +774,33 @@ class FrameReview {
                 peak = Math.max(peak, Math.abs(((original >>> channel) & 255) - ((desktop >>> channel) & 255)));
         }
         return " bounds=(" + left + " " + top + ")-(" + right + " " + bottom + ") peak=" + peak;
+    }
+
+    // Failed reviews may retain only the exception. Include enough information
+    // to locate the affected glyph and distinguish a colour shift from clipping.
+    private static String describeChange(BufferedImage a, BufferedImage b, int x, int y, int w, int h, int dx, int dy) {
+        int minX = x + w, minY = y + h, maxX = -1, maxY = -1;
+        int largest = -1, source = 0, result = 0;
+        for (int j = y; j < y + h; ++j) {
+            for (int i = x; i < x + w; ++i) {
+                int first = a.getRGB(i, j), second = b.getRGB(i + dx, j + dy);
+                if (first == second) continue;
+                minX = Math.min(minX, i);
+                maxX = Math.max(maxX, i);
+                minY = Math.min(minY, j);
+                maxY = Math.max(maxY, j);
+                for (int shift = 0; shift <= 16; shift += 8) {
+                    int delta = Math.abs(((first >>> shift) & 255) - ((second >>> shift) & 255));
+                    if (largest >= delta) continue;
+                    largest = delta;
+                    source = first;
+                    result = second;
+                }
+            }
+        }
+        if (largest < 0) return "";
+        return " bounds=(" + minX + " " + minY + ")-(" + maxX + " " + maxY + ") max RGB change=" + largest
+                + " " + Integer.toHexString(source) + " -> " + Integer.toHexString(result);
     }
 
     static int differences(BufferedImage a, BufferedImage b, int x, int y, int w, int h, int dx, int dy) {
