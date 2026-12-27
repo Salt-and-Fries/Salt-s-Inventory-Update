@@ -487,41 +487,49 @@ class FrameReview {
                                         java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("XyCraft requires the hosted scale-2 capture");
-        // Align on the gauge rim and red scale. One bucket fills a shallow strip
-        // below the last graduation. Compare dry states there exactly.
-        var anchor = align(b, a.getRGB(580, 268, 120, 116, null, 0, 120), 580, 268, 120, 116, -4, 4, 2, 450);
+        String release = Files.readString(REPORT.resolve("xycraft-version.txt")).strip();
+        // TankUI uses a 45 x 62 well on Forge and a 46 x 66 well on NeoForge.
+        // Surrounding animated hexes move even between two empty native states.
+        boolean forge = release.equals("0.6.22");
+        int top = forge ? 280 : 276, width = forge ? 90 : 92, height = forge ? 124 : 132;
         boolean filled = label.equals("xy-filled");
-        int delta = filled ? waterDifference(a, b, anchor, 614, 394, 60, 6)
-                : differences(a, b, 614, 394, 60, 6, anchor.dx, anchor.dy);
-        String result = "gauge=" + anchor.pixels + (filled ? " largest mean water channel change=" : " dry well pixels=") + delta;
-        if (anchor.pixels != 0 || delta > (filled ? 12 : 0)) {
-            int dx = anchor.dx, dy = anchor.dy;
-            result += " shift=" + dx + "/" + dy + describeChange(a, b, 580, 268, 120, 116, dx, dy)
-                    + " inner=" + differences(a, b, 596, 282, 88, 102, dx, dy)
-                    + " sample" + describeChange(a, b, 614, 394, 60, 6, dx, dy);
-            var other = ROOT.resolve("native").resolve(label.equals("xy-tank") ? "xy-drained.png" : "xy-tank.png");
-            var baseline = Files.isRegularFile(other) ? ImageIO.read(other.toFile()) : a;
-            var panel = new BufferedImage(360, 152, BufferedImage.TYPE_INT_RGB);
-            int fixed = 0;
-            for (int row = 0; row < 152; row++) {
-                for (int col = 0; col < 120; col++) {
-                    int x = 580 + col, y = 268 + row;
-                    int original = a.getRGB(x, y), actual = b.getRGB(x + dx, y + dy);
-                    boolean same = baseline.getRGB(x, y) == original;
-                    panel.setRGB(col, row, original);
-                    panel.setRGB(120 + col, row, actual);
-                    panel.setRGB(240 + col, row, original == actual ? 0 : same ? 0xff0000 : 0x00ffff);
-                    if (row < 116 && original != actual && same) fixed++;
-                }
-            }
-            var large = new BufferedImage(1080, 456, BufferedImage.TYPE_INT_RGB);
-            var graphics = large.createGraphics();
-            graphics.drawImage(panel, 0, 0, large.getWidth(), large.getHeight(), null);
-            graphics.dispose();
-            ImageIO.write(large, "png", REPORT.resolve(label + "-gauge.png").toFile());
-            missing.add(label + " changed XyCraft tank " + result + " fixed original differs=" + fixed);
+        int staticHeight = filled ? 390 - top : height;
+        var anchor = align(b, a.getRGB(594, top, width, staticHeight, null, 0, width),
+                594, top, width, staticHeight, -4, 4, 2, 450);
+        int dx = anchor.dx, dy = anchor.dy;
+        int edges = 0;
+        if (filled) {
+            int bottom = top + height - 2;
+            edges = differences(a, b, 594, 390, 2, bottom - 390, dx, dy)
+                    + differences(a, b, 594 + width - 2, 390, 2, bottom - 390, dx, dy)
+                    + differences(a, b, 594, bottom, width, 2, dx, dy);
         }
+        int ties = 0;
+        if (forge || release.equals("0.7.53")) {
+            // The short red mark covers 4/16 texels at the scale's inner width
+            // (86 or 90 px). Only its final pixel centre lands on a boundary.
+            int tip = 596 + (forge ? 86 : 90) / 4;
+            for (int y = forge ? 296 : 294; y < top + staticHeight; y += 32)
+                for (int row = y; row < y + 2; ++row)
+                    if (xyMarkerTie(a, b, tip, row, dx, dy)) ++ties;
+        }
+        int delta = filled ? waterDifference(a, b, anchor, 614, 394, 60, 6)
+                : differences(a, b, 614, 394, 60, 6, dx, dy);
+        String result = "gauge=" + anchor.pixels + " edge=" + edges + " marker ties=" + ties
+                + (filled ? " largest mean water channel change=" : " dry well pixels=") + delta;
+        if (anchor.pixels != ties || edges != 0 || delta > (filled ? 12 : 0))
+            missing.add(label + " changed XyCraft tank " + result
+                    + describeChange(a, b, 594, top, width, staticHeight, dx, dy)
+                    + describeChange(a, b, 614, 394, 60, 6, dx, dy));
         return result;
+    }
+
+    private static boolean xyMarkerTie(BufferedImage a, BufferedImage b, int x, int y, int dx, int dy) {
+        int left = a.getRGB(x - 1, y), right = a.getRGB(x + 1, y);
+        if (left != 0xff7f0000 || right != 0xff434343 || differences(a, b, x - 1, y, 3, 1, dx, dy) != 1)
+            return false;
+        int original = a.getRGB(x, y), actual = b.getRGB(x + dx, y + dy);
+        return (original == left && actual == right) || (original == right && actual == left);
     }
 
     private static int waterDifference(BufferedImage a, BufferedImage b, Shift anchor,

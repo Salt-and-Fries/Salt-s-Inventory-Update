@@ -47,6 +47,8 @@ def main(profile):
         (report / "cloudglass-version.txt").write_text(original["expected"]["cloudglass"], encoding="ascii")
     if original["profile"].startswith("laserio-"):
         (report / "laserio-version.txt").write_text(original["expected"]["laserio"], encoding="ascii")
+    if original["profile"].startswith(("xytank-", "xynegative-")):
+        (report / "xycraft-version.txt").write_text(original["expected"]["xycraft_core"], encoding="ascii")
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())
