@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.refined;
 
 import com.refinedmods.refinedstorage.common.support.AbstractBaseContainerMenu;
 import com.refinedmods.refinedstorage.common.support.packet.c2s.UseSlotReferencedItemPacket;
+import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.ultramega.universalgrid.common.ClientUtils;
 import com.ultramega.universalgrid.common.interfaces.MixinDisabledSlot;
 import com.ultramega.universalgrid.common.packet.c2s.SetCursorPosStackPacket;
@@ -23,6 +24,15 @@ final class RefinedUniversal {
 
     static boolean hasTabs(AbstractContainerMenu menu, Player player) {
         return menu instanceof AbstractBaseContainerMenu base && ClientUtils.isUniversalGrid(base, player);
+    }
+
+    // The monitor's opening data contains tasks only. The publisher normally asks
+    // from screen.init before the detached screen owns a session. Request the
+    // server's slot once on open, using the same codec as the ordinary screen.
+    static void requestMonitorSource(DesktopInputContext<?, ?> input) {
+        if (input.model() instanceof MixinDisabledSlot host && host.universalgrid$getDisabledSlot() == null)
+            input.sendPayload(UpdateDisabledSlotPacket.PACKET_TYPE.id(), new UpdateDisabledSlotPacket(),
+                    UpdateDisabledSlotPacket.STREAM_CODEC);
     }
 
     static void bind(MenuType<AbstractContainerMenu> type, boolean monitor) {

@@ -67,6 +67,9 @@ public final class RefinedClient {
             if (context.model() instanceof com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu
                     && context instanceof DesktopInputContext<?, ?> input && DesktopEnvironment.isModLoaded("stepcrafter"))
                 RefinedStepSlots.requestOutputs(input);
+            if (context.model() instanceof com.refinedmods.refinedstorage.common.autocrafting.monitor.WirelessAutocraftingMonitorContainerMenu
+                    && context instanceof DesktopInputContext<?, ?> input && DesktopEnvironment.isModLoaded("universalgrid"))
+                RefinedUniversal.requestMonitorSource(input);
         }
 
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
