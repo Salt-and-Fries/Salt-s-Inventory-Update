@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** RS 3 takes a drag source on press and extracts on release. Resolve both
@@ -22,9 +23,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class RefinedGridInputMixin extends AbstractStretchingScreen<AbstractGridContainerMenu> {
     @Shadow private int currentGridSlotIndex;
     @Shadow private int currentPinSlotIndex;
+    @Shadow protected abstract void onPinsUpdated();
+    @Unique private int siu$pinCount;
 
     protected RefinedGridInputMixin(AbstractGridContainerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 0, 0);
+    }
+
+    // RS normally rebuilds the screen on return from Start. A hosted Grid
+    // remains alive, and another Grid can edit the same client-wide pin list.
+    // Check its size during RS's existing subscription tick before reading
+    // the hover. Only a change can affect the number of rows and scrollbar.
+    @Inject(method = "trySubscribeToAutocraftingTasks", at = @At("HEAD"), remap = false)
+    private void siu$pinRows(CallbackInfo ci) {
+        int count = menu.getPins().size();
+        if (count == siu$pinCount) return;
+        siu$pinCount = count;
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return;
+        currentPinSlotIndex = currentGridSlotIndex = -1;
+        onPinsUpdated();
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), remap = false)
