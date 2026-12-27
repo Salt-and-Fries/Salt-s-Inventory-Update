@@ -10,6 +10,29 @@ Filter and clipboard samples are virtual. A portable editor locks its exact sour
 
 The Network Manager remains a native workstation with its own temporary wrench slot, directory, file browser and graph transitions. The server rack links two networks through three channels per side and has no inventory. The Mass Placement tool uses a world selection and a confirmation page. All three remain native, as verified in the desktop captures. The camera-driven node graph and editors returning to a live graph also stay under the mod's control. A wrench drawn from Curios without a verified source slot stays native to avoid locking an unrelated hand.
 
+## Live sender, capacity and recovery
+
+In the [route fixture](../../functional-tests/src/main/java/org/siu/fixture/LogisticsFixture.java) two real nodes connect barrels two blocks apart. A player uses the wrench, chooses the network and channel 1, selects Sender and places a three-coal sample in the first filter. The server checks the editor’s live state, empty cursor, all three sample items still in the player’s inventory and five excluded redstone still in the source at each stage.
+
+| State | Source coal | Destination coal |
+| --- | --- | --- |
+| Disabled with a valid sample | 3 | 0 |
+| Enabled long enough for transfer | 0 | 3 |
+| Paused and restocked | 3 | 3 |
+| Enabled with receiver full | 3 | 64 |
+| Space made for two coal | 1 | 64 |
+| Remaining fixture coal removed while sender stays enabled | 0 | 6 |
+
+The fixture uses stone in all 26 remaining slots to prevent a second stack from hiding an overflow. The last three rows account separately for all 61 temporary coal. No transfer packet inserts items for the sender. Node ticks perform the transfer.
+
+| Target | Original | Desktop | Paired review |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [52092723032](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092723032) | [52092719352](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092719352) | [52093918584](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093918584) |
+| 1.21.1 NeoForge | [52092708509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092708509) | [52092704976](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092704976) | [52093370829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093370829) |
+| 26.1.2 NeoForge | [52092736901](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092736901) | [52092733206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092733206) | [52093922192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093922192) |
+
+All six runs use `3c9f8d86a`. Each desktop passed 200 checks with 26 captures. The paired views show channel 1 highlighted, the first filter occupied, six upgrade positions and both footer controls above the separate inventory. Opening the network picker hides the player cells until the user returns to the node. The disabled and enabled states stay legible after the sender is paused and resumed.
+
 ## GitHub evidence
 
 The following pairs at `c173bc4e` cover empty and configured filters, recipe and clipboard edits, a wrench on a barrel with a real network, and opening the native monitors.

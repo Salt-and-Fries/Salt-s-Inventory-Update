@@ -123,6 +123,7 @@ clients must still capture every title stage.
 | 1.21.11 Fabric | `47785be32` | [52091069629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091069629) | [52091066299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091066299) | 73 / 27 |
 | 26.1.2 Fabric | `47785be32` | [52091076544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091076544) | [52091072864](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091072864) | 77 / 29 |
 | 26.2 Fabric | `47785be32` | [52091083286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091083286) | [52091079815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091079815) | 73 / 27 |
+| 26.2 NeoForge | `ceae7bd34` | [52092057419](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092057419) | [52092053656](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092053656) | 74 / 27 |
 
 The exact publisher archive hashes match the applicable target list
 in both clients for every row above. The versions with 77 checks add
@@ -133,3 +134,11 @@ all retain the custom Language route. The Drippy captures have
 different counts of lit stars as each resource reload advances.
 For the 1.20.1 Forge sequence the two vanilla options screens retain
 their legacy backgrounds while the reload shows the ATM10 crystal cave.
+
+NeoForge 26.2 initially stopped before title setup in
+[52091046187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091046187). Eight publisher metadata warnings about
+`logoFile` required a click on Proceed. The fixture checks the
+warning list and requires zero loading errors before doing so.
+Both captures show the same shortcut icons at the lower edge of
+the GitHub and Rent a Server row. Language highlighting, the ATM11
+reload, the Jump filter and zoom controls matched across clients.

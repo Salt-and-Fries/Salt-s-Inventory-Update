@@ -170,6 +170,8 @@ plus 1.21.11 and 26.3 NeoForge on `47785be32`. The binding list's
 background follows the copied layout. The filtered Jump row, wheel
 zoom, restored camera and native Controls panel all matched. Purge
 and Restore are present on 1.21.1 and 26.1.2 Fabric.
+NeoForge 26.2 on `ceae7bd34` retained the same controls and Jump
+filter. Its extra check covers the launcher's warnings-only prompt.
 
 ### Held keys without optional mods
 
