@@ -266,6 +266,7 @@
     "NativeScreenGeometryAccess",
     "SculptorButtonStateMixin",
     "ModernHandledScreenMixin",
+    "ModernFluidWellMixin",
     "ModernMachineScreenMixin",
     "ModernAddressedPacketMixin",
     "QuarkBackpackScreenMixin",

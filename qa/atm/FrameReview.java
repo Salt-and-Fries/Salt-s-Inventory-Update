@@ -49,7 +49,7 @@ class FrameReview {
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
-            boolean pipe = label.matches("pipe-(item|controls|route)|mi-pipe-item(-configured|-reopen|-cleared)?");
+            boolean pipe = label.matches("pipe-(item|controls|route)|mi-solar|mi-pipe-(item|fluid)(-configured|-reopen|-cleared)?");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean colony = label.matches("colony-((rack|grave|building|citizen)(-stored)?|variant|gate|piston|range"
@@ -947,6 +947,26 @@ class FrameReview {
         return delta;
     }
 
+    private static String compareIndustrialWater(String label, BufferedImage a, BufferedImage b,
+                                                 java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
+            throw new IOException("MI fluid controls require the hosted scale-2 capture");
+        // Locate the pipe using the unchanged priority buttons, or the solar
+        // panel using the second well and power indicator beside the water.
+        boolean solar = label.equals("mi-solar");
+        int x = solar ? 578 : 530, y = solar ? 348 : 380;
+        int w = solar ? 164 : 192, h = solar ? 36 : 24;
+        var body = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -450, 420, 2, 650);
+        int left = solar ? 540 : 608, top = solar ? 350 : 336;
+        boolean wet = solar || label.endsWith("-configured") || label.endsWith("-reopen");
+        int delta = wet ? waterDifference(a, b, body, left, top, 32, 32)
+                        : differences(a, b, left, top, 32, 32, body.dx, body.dy);
+        String result = "MI controls=" + body.pixels + (wet ? " water mean change=" : " dry well=") + delta;
+        if (body.pixels != 0 || delta > (wet ? 12 : 0))
+            missing.add(label + " " + result + describeChange(a, b, left, top, 32, 32, body.dx, body.dy));
+        return result;
+    }
+
     private static String compareItemPipe(String label, BufferedImage a, BufferedImage b,
                                           java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
@@ -976,6 +996,8 @@ class FrameReview {
     private static String comparePipe(String label, BufferedImage a, BufferedImage b,
                                       java.util.List<String> missing) throws IOException {
         if (label.startsWith("mi-pipe-item")) return compareItemPipe(label, a, b, missing);
+        if (label.equals("mi-solar") || label.startsWith("mi-pipe-fluid"))
+            return compareIndustrialWater(label, a, b, missing);
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Pipez requires the hosted scale-2 capture");
         String result;
