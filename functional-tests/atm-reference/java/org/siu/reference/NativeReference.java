@@ -150,6 +150,7 @@ import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
+import org.siu.fixture.RefinedStorageGauge;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
@@ -8901,6 +8902,9 @@ final class NativeReference {
                             && mc.player.getInventory().getItem(10).is(Items.BUCKET), 6, () -> {}));
         }
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+        if (name.startsWith("rs-type-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
+                RefinedStorageGauge.seed(Client.level(p), origin, name), "Could not fill " + name)),
+                () -> pending.isDone(), 5, () -> {}));
         if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
                 RefinedChemical.seed(p, Client.level(p), origin, Client.item(RefinedChemical.TANK)),
                 "Could not fill chemical storage for " + name)),
@@ -10135,9 +10139,10 @@ final class NativeReference {
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-flow_grid")) flowSnapshots(id);
         if (name.equals("rs-network_energizer")) networkEnergizer(id);
-        if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-gauge",
+        if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
-                    require(RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong chemical gauge " + name);
+                    require(name.startsWith("rs-type-") ? RefinedStorageGauge.forType(name).matches(mc.player.containerMenu)
+                            : RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong storage gauge " + name);
                     capture(name + "-gauge", id);
                 }));
         if (name.equals("rs-detector") || name.startsWith("rs-chemical-")) refinedFilter(name, id);

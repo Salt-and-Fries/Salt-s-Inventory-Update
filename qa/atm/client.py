@@ -37,7 +37,7 @@ PANELS["cloudcurios"] = wearables.Embedded
 PANELS["bumblezone"] = bumblezone
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
-            "rsgear-1.21.1", "rsgear-26.1.2",
+            "rsgear-1.21.1", "rsgear-26.1.2", "rstypes-1.21.1", "rstypes-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
@@ -288,6 +288,10 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         runtime, expected, receipt = refined.stage_steps(version, game)
         write(EVIDENCE / "steps-fixtures.json", receipt)
+    elif scenario == "rstypes":
+        mc = version
+        runtime, expected, receipt = refined.stage_types(version, game)
+        write(EVIDENCE / "rstypes-fixtures.json", receipt)
     elif scenario == "rsgear":
         mc = version
         runtime, expected, receipt = refined.stage_gear(version, game)
@@ -891,6 +895,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add(key + "-owner")
             if server:
                 required.add(key + "-server")
+    elif scenario == "rstypes":
+        menus = set(refined.type_blocks(mc))
+        for label in menus:
+            frames.update((label + "-gauge", label + "-priority-edit"))
+            required.update(label + suffix for suffix in ("-menu-type", "-api-definition", "-network-stored", "-capacity",
+                                                         "-priority-owned", "-priority-edit-server"))
     elif scenario == "rsgear":
         worn = set(refined.gear_items(mc))
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())

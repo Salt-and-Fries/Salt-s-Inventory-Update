@@ -30,6 +30,7 @@ public final class RefinedFixture {
         if (label.equals("rs-interdimensional")) return "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter";
         if (label.startsWith("rs-worn-")) return "refinedstorage:" + RefinedGear.kind(label);
         if (label.startsWith("rs-chemical-")) return "refinedstorage_mekanism_integration:chemical_storage_block";
+        if (label.startsWith("rs-type-")) return "refinedtypes:" + label.substring("rs-type-".length()) + "_storage_block";
         if (label.startsWith("rs-step_")) return "stepcrafter:" + label.substring(3);
         if (label.startsWith("rs-classic-cable-")) return "cabletiers:" + label.substring("rs-classic-cable-".length());
         if (label.startsWith("rs-classic-extra-")) return "extrastorage:" + label.substring("rs-classic-extra-".length());
@@ -449,7 +450,7 @@ public final class RefinedFixture {
     public static String priorityProbe(String label) {
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             return "rs-priority";
-        boolean addon = label.startsWith("rs-extra-block_") || label.startsWith("rs-disks-")
+        boolean addon = label.startsWith("rs-type-") || label.startsWith("rs-extra-block_") || label.startsWith("rs-disks-")
                 || label.startsWith("rs-classic-extra-block_")
                 || label.startsWith("rs-classic-disks-") && !label.contains("-infinite");
         return addon ? label + "-priority" : null;

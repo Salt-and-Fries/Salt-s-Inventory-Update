@@ -217,6 +217,31 @@ def gear_items(version):
     return {**creative, **powered, "rs-worn-empty-wireless_grid": "refinedstorage:wireless_grid"}
 
 
+def type_blocks(version):
+    sources = {"energy": "64k", "soul": "1k"}
+    sources.update({"source": "64b"} if version == "1.21.1" else {"essentia": "64k"})
+    return {"rs-type-" + kind: f"refinedtypes:{size}_{kind}_storage_block" for kind, size in sources.items()}
+
+
+def stage_types(version, game):
+    from . import industrial
+    runtime, expected, receipt = stage(version, game)
+    _, mods, industrial_files = industrial.stage(version, game)
+    expected.update(mods)
+    receipt["files"].extend(industrial_files["files"])
+    pins = {entry["project"]: entry for entry in pack.read_lock(receipt["source"])["files"]}
+    if version == "1.21.1":
+        projects = (1327983, 309927, 388172, 401955)
+        expected.update(refinedtypes="1.21.1-0.3.2", curios="9.6.1+1.21.1", geckolib="4.9.6", ars_nouveau="5.14.0")
+    else:
+        projects = (1327983, 309927, 936015, 1628024)
+        expected.update(refinedtypes="26.1.2-1.0.3", curios="15.0.1+26.1.2", lithostitched="1.8.1", thaumaturge="1.1.0")
+    for project in projects:
+        pack.download(pins[project], game)
+        receipt["files"].append(pins[project])
+    return runtime, expected, receipt
+
+
 def stage_gear(version, game):
     runtime, expected, receipt = stage(version, game)
     pins = {file["project"]: file for file in pack.read_lock(receipt["source"])["files"]}

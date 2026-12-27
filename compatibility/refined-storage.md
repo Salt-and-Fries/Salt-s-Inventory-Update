@@ -221,6 +221,23 @@ At `9e5868ebf1570cd5d5d9fc056a71f09730259120`, NeoForge 1.21.1
 checks and produced 21 PNGs. The enlarged Insert and Export frames show
 both blue controls against the neutral panel without the dark strips.
 
+### Linked Construction Sticks
+
+At `8ac1e387e1546fc9c2f97183d359cc169f8a99c8` NeoForge 1.21.1
+[52038231579](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038231579) and [52038228085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038228085) and 26.1.2 [52038237972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038237972)
+and [52038234771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038234771) exercised the native options and world preview.
+The originals captured 20 frames each. SIU captured 21 with 157
+and 156 checks respectively. Crouch while binding on 1.21.1 only.
+Shift shows the controller link. Change Left/Right and reopen the
+six-button dialog before looking at an L-shaped cobblestone wall.
+
+Three blocks are available only through the network. The original
+and SIU outlines mark exactly the two horizontal targets. Using the
+stick placed both, left the upper neighbor empty and kept one in
+storage. Undo, temporarily bound to F7 for the check, returned two
+to inventory. The controller link and restriction survived. This route
+keeps the publisher's non-container interface and HUD.
+
 ### Flow navigation, substitution and the Network Energizer
 
 The 26.1.2 graph capture [52029608235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029608235) showed only the bottom

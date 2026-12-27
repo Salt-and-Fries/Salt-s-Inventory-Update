@@ -33,6 +33,8 @@ public final class RefinedWindows {
     private static final List<String> MENUS = RefinedTiers.menus(List.of("controller", "disk_drive", "disk_interface",
             "grid", "crafting_grid", "pattern_grid", "portable_grid_block", "portable_grid_item", "wireless_grid",
             "refinedstorage_mekanism_integration:chemical_storage_block",
+            "refinedtypes:energy_storage_block", "refinedtypes:soul_storage_block",
+            "refinedtypes:source_storage_block", "refinedtypes:essentia_storage_block",
             "item_storage_block", "fluid_storage_block", "interface", "detector", "wireless_transmitter",
             "network_transmitter", "importer", "exporter", "external_storage", "destructor", "constructor",
             "storage_monitor", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
@@ -131,7 +133,8 @@ public final class RefinedWindows {
                 }
                 case "disk_drive", "disk_interface", "interface", "importer", "exporter", "external_storage",
                      "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block",
-                     "chemical_storage_block", "flow_monitor" -> resources(type);
+                     "chemical_storage_block", "energy_storage_block", "soul_storage_block", "source_storage_block",
+                     "essentia_storage_block", "flow_monitor" -> resources(type);
             }
         }
         com.salts_inventory_update.compat.CompatibilityBootstrap.initialize("extrastorage",

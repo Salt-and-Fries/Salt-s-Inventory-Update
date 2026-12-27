@@ -140,6 +140,7 @@ import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
+import org.siu.fixture.RefinedStorageGauge;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
@@ -4902,6 +4903,9 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
+        if (label.startsWith("rs-type-")) add(label + "-seed",
+                () -> server(() -> RefinedStorageGauge.seed(serverLevel(), position.get(), label)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
         if (label.startsWith("rs-chemical-")) add(label + "-seed", () -> server(() ->
                 RefinedChemical.seed(player(), serverLevel(), position.get(),
                         (net.minecraft.world.item.Item) registryValue("ITEM", RefinedChemical.TANK))),
@@ -5727,18 +5731,20 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
-        if (label.startsWith("rs-chemical-")) {
-            addTitleHover(label, !label.equals("rs-chemical-64b"));
+        if (label.startsWith("rs-chemical-") || label.startsWith("rs-type-")) {
+            boolean chemical = label.startsWith("rs-chemical-");
+            if (chemical) addTitleHover(label, !label.equals("rs-chemical-64b"));
             add(label + "-gauge", () -> {
                 double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
                 double y = number(activeWindow, "y") + 107;
                 hudPointerAt(x, y);
                 call(screen(), "mouseMoved", x, y);
             }, () -> true, () -> {
-                check(label + "-capacity", RefinedChemical.gauge(currentSession().menu(), label));
+                check(label + "-capacity", chemical ? RefinedChemical.gauge(currentSession().menu(), label)
+                        : RefinedStorageGauge.forType(label).matches(currentSession().menu()));
                 capture(label + "-gauge");
             }, 8);
-            addRefinedFilter(label);
+            if (chemical) addRefinedFilter(label);
         }
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         String priorityProbe = RefinedFixture.priorityProbe(label);
@@ -12461,6 +12467,14 @@ public final class InWorldGameplayHarness {
             addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
             addLearnerHands();
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addWornLearner();
+            return;
+        }
+        if (SCENARIO.equals("rstypes")) {
+            addContainer("rs-type-energy", "refinedtypes:64k_energy_storage_block", 0);
+            addContainer("rs-type-soul", "refinedtypes:1k_soul_storage_block", 0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                addContainer("rs-type-source", "refinedtypes:64b_source_storage_block", 0);
+            else addContainer("rs-type-essentia", "refinedtypes:64k_essentia_storage_block", 0);
             return;
         }
         if (SCENARIO.equals("rsgear")) {
