@@ -9,6 +9,13 @@ from . import fabric, pack
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PACKS = {"1.21.1": "atm10", "26.1.2": "atm11"}
 PROFILES = tuple(PINS)
+
+
+def mezz_config(version, loader):
+    pin, = [item for item in PINS[version][loader] if item["project_id"] == "7tEfOcA7"]
+    return pin
+
+
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
 FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage",
                           "overlays-pinned", "overlays-unpinned", "overlays-selected"}

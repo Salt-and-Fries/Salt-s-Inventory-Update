@@ -273,8 +273,7 @@ def selection(mc, scenario):
             files = [files[0], createfly.STANDALONE[mc]]
         if scenario != "fly":
             from . import overlays
-            config, = [pin for pin in overlays.PINS[mc]["fabric"] if pin["project_id"] == "7tEfOcA7"]
-            files = [*files, config, target["integrations"]["jei"]]
+            files = [*files, overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
         if mc == "26.1.2":
             target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "coven":
@@ -592,7 +591,8 @@ def selection(mc, scenario):
         if scenario in ("aefabric", "aeworn"):
             files.append(target["integrations"]["ae2-wireless-terminals"])
         if scenario == "aefabric":
-            files.append(target["integrations"]["jei"])
+            from . import overlays
+            files.extend((overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]))
         if scenario == "aenet":
             files.append(ANALYSER)
     else:

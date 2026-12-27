@@ -48,6 +48,7 @@ class AeNetworkFixtures(unittest.TestCase):
                         self.assertIn(label + "-tooltip", checks)
         _, fabric_files = fabric.selection("1.20.1", "aefabric")
         self.assertEqual(sum(pin["filename"].startswith("jei-") for pin in fabric_files), 1)
+        self.assertEqual(sum(pin["filename"].startswith("mezz_config-") for pin in fabric_files), 1)
         _, network_only = fabric.selection("1.20.1", "aenet")
         self.assertFalse(any(pin["filename"].startswith("jei-") for pin in network_only))
 

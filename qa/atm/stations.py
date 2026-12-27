@@ -34,8 +34,7 @@ CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-picku
 
 
 def inputs(version, loader, jei):
-    config, = [pin for pin in overlays.PINS[version][loader] if pin["project_id"] == "7tEfOcA7"]
-    return [PINS[version][loader], config, jei]
+    return [PINS[version][loader], overlays.mezz_config(version, loader), jei]
 
 
 def stage(version, game):

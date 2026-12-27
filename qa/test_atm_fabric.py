@@ -182,7 +182,7 @@ class FabricFixtureTests(unittest.TestCase):
                 if mc == "26.1.2" and "balm" in expected:
                     self.assertEqual(expected["fabric-api"], "0.155.3+26.1.2")
                 if profile.startswith("aefabric-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jei", *ae.values()})
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jei", "mezz_config", *ae.values()})
                 elif profile.startswith("aerequests-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "merequester"})
                 elif profile.startswith("create-"):
