@@ -190,8 +190,11 @@ public final class ProductiveFixture {
             if (!Work.is(stack, Work.CAGE.item, 1)) continue;
             try {
                 var type = Class.forName("net.minecraft.world.entity.animal.Bee");
+                var types = BuiltInRegistries.ENTITY_TYPE;
+                var beeType = types.stream().filter(t -> "minecraft:bee".equals(String.valueOf(types.getKey(t))))
+                        .findFirst().orElseThrow();
                 var bee = type.getConstructor(net.minecraft.world.entity.EntityType.class, Level.class)
-                        .newInstance(net.minecraft.world.entity.EntityType.BEE, level);
+                        .newInstance(beeType, level);
                 var filled = stack.copy();
                 filled.getItem().getClass().getMethod("captureEntity", type, ItemStack.class).invoke(null, bee, filled);
                 inventory.setItem(slot, ItemStack.EMPTY);
