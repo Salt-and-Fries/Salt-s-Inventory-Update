@@ -59,7 +59,8 @@ def stage(mc, game):
                     raise RuntimeError("Unexpected Food Extended version in file 5147171")
             expected[pin["mod"]] = "0.0NONE"
         elif pin["mod"] == "xtonesreworked" and mc == "1.20.1":
-            expected[pin["mod"]] = name.split("-", 1)[1].split("_", 1)[0]
+            # 5907303 has a loader suffix in its filename, but mods.toml declares 1.0.4.
+            expected[pin["mod"]] = "1.0.4"
         elif pin["mod"] in PAM.values():
             expected[pin["mod"]] = name.rsplit("-", 1)[1]
         else:
