@@ -27957,7 +27957,11 @@ public final class InWorldGameplayHarness {
             var point = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
             hudPointerAt(point[0], point[1]);
         }
-        @Override protected void header(int y, boolean shift) { click(162, -14, shift); }
+        @Override protected void control(int x, int y, boolean shift) { click(x, -14, shift); }
+        @Override protected void wheel(Slot slot, double delta) {
+            var point = slotPoint(slot.index);
+            HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1], delta);
+        }
         @Override protected void playerInventory(String label) { addTankInventory(label); }
         @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
             add(key, start, ready, finish, 10);

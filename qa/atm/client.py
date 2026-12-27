@@ -1597,6 +1597,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(miaddons.checks(mc))
         frames.update(miaddons.PIPES)
         frames.update(miaddons.CRAFTING)
+        required.update(key + suffix for key in miaddons.CRAFTING for suffix in ("-layout", "-inventory"))
+        required.update(miaddons.CONTROL_CHECKS)
         required.update(miaddons.PIPE_CHECKS)
         shapes = miaddons.REACTOR | (miaddons.SHAPE_FRAMES if mc == "1.21.1" else {})
         frames.update(shapes)

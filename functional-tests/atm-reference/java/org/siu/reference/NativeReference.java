@@ -2085,6 +2085,11 @@ final class NativeReference {
         @Override protected Object machineScreen() { return containerScreen(); }
         @Override protected void hover(int x, int y) { Client.hover(mc, containerScreen(), x, y); }
         @Override protected void sample() { Client.click(containerScreen(), playerSource(9)); }
+        @Override protected void wheel(Slot slot, double delta) {
+            var gui = containerScreen();
+            HostedInput.scroll(gui, plan.minecraft, (int) screenField(gui, "leftPos") + slot.x + 8,
+                    (int) screenField(gui, "topPos") + slot.y + 8, delta);
+        }
 
         private void catalog(String name, String id) {
             boolean sample = name.equals("mi-ghost");

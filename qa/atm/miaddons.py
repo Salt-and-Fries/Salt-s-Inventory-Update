@@ -31,7 +31,10 @@ def checks(mc):
             ("menu-type", "api-definition", "inventory", "layout", "no-sidebar", "session-closed")}
 
 
-CRAFTING = {"mi-hammer-loaded", "mi-hammer-selected", "mi-furnace-loaded", "mi-furnace-stalled", "mi-furnace-smelted"}
+CRAFTING = {"mi-hammer-loaded", "mi-hammer-selected", "mi-furnace-loaded", "mi-furnace-stalled",
+            "mi-furnace-smelted", "mi-furnace-extract", "mi-furnace-input", "mi-furnace-all", "mi-furnace-lower55"}
+CONTROL_CHECKS = {"mi-furnace-" + key + "-server" for key in
+                  ("extract", "off", "mode", "input", "done", "all", "unlocked", "lower63", "lower55", "raise63", "raise64")}
 PIPES = {f"mi-pipe-{kind}{suffix}": kind for kind in ("item", "fluid")
          for suffix in ("", "-configured", "-reopen", "-cleared")}
 PIPE_CHECKS = {label + suffix for label in PIPES for suffix in ("-inventory", "-layout")}

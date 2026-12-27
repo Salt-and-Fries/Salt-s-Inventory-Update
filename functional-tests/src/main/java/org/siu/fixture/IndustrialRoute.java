@@ -45,7 +45,9 @@ public abstract class IndustrialRoute {
     protected abstract Object machineScreen();
     protected abstract void hover(int x, int y);
     // Native MI centers the reactor control at y=14, Overdrive its priority at y=5.
-    protected void header(int y, boolean shift) { click(162, y, shift); }
+    protected void header(int y, boolean shift) { control(162, y, shift); }
+    protected void control(int x, int y, boolean shift) { click(x, y, shift); }
+    protected abstract void wheel(Slot slot, double delta);
     protected abstract void close();
     protected abstract void capture(String key);
 
@@ -93,6 +95,7 @@ public abstract class IndustrialRoute {
                     || player.getInventory().countItem(result) != 1)
                 throw new IllegalStateException("Machine did not consume exactly one input for one result");
         }), this::done, () -> {});
+        if (!hammer) FurnaceControls.visit(this, version.equals("1.20.1"));
     }
 
     void press(Slot slot, boolean shift) { click(slot.x + 8, slot.y + 8, shift); }
@@ -111,7 +114,7 @@ public abstract class IndustrialRoute {
         return menu.getCarried().isEmpty();
     }
 
-    private static Slot cell(AbstractContainerMenu menu, boolean hammer, boolean output) {
+    static Slot cell(AbstractContainerMenu menu, boolean hammer, boolean output) {
         if (hammer) return menu.getSlot(output ? 38 : 36);
         var cells = menu.slots.stream().filter(s -> s.getClass().getName().endsWith("$ConfigurableItemSlot")).toList();
         if (cells.size() != 2) throw new IllegalStateException("Expected two MI machine item cells, got " + cells);
