@@ -1041,6 +1041,11 @@ class FrameReview {
         return result;
     }
 
+    private static boolean beltInk(int rgb) {
+        // Older fonts render off-white. Only the selector label is bright in all three channels.
+        return (rgb >> 16 & 255) >= 224 && (rgb >> 8 & 255) >= 224 && (rgb & 255) >= 224;
+    }
+
     private static String compareBelt(String label, BufferedImage a, BufferedImage b) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Tool Belt requires the hosted scale-2 capture");
@@ -1048,9 +1053,9 @@ class FrameReview {
             // Only SWAP is opaque. The translucent selector inherits the world and sky.
             int ink = 0, diff = 0;
             for (int y = 434; y < 464; y++) for (int x = 600; x < 680; x++) {
-                boolean glyph = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
-                if (glyph) ink++;
-                if (glyph != ((b.getRGB(x, y) & 0xffffff) == 0xffffff)) diff++;
+                int source = a.getRGB(x, y), actual = b.getRGB(x, y);
+                if (beltInk(source)) ink++;
+                if ((beltInk(source) || beltInk(actual)) && source != actual) diff++;
             }
             if (ink < 100 || diff != 0) throw new IOException(label + " SWAP ink=" + ink + " differences=" + diff);
             return "SWAP ink=" + ink + " differences=" + diff;
