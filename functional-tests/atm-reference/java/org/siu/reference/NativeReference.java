@@ -7851,18 +7851,18 @@ final class NativeReference {
     }
 
     private final class MysticalOutput {
-        void schedule(String name, String id) {
-            String label = name + "-output";
+        void schedule(String name, String id, int slot) {
+            String label = MysticalFixture.outputLabel(name, slot);
             // 8.0.16's SlotItemHandler checks only isItemValid, while 9.0.8's
             // CSlot also enforces the configured output-only list.
             boolean inserted = plan.minecraft.equals("1.21.1");
             Runnable inventory = () -> Client.click(containerScreen(), playerSource(9));
-            Runnable result = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(MysticalFixture.output(name)));
+            Runnable result = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot));
             steps.add(new Step(label + "-take", inventory, () -> mc.player.containerMenu.getCarried().getCount() == 3,
                     5, () -> {}));
-            steps.add(new Step(label, result, () -> MysticalFixture.outputState(name, mc.player.containerMenu,
+            steps.add(new Step(label, result, () -> MysticalFixture.outputState(name, slot, mc.player.containerMenu,
                     mc.player, mc.player.containerMenu.getCarried(), inserted), 7, () -> capture(label, id)));
-            steps.add(new Step(label + "-server", () -> server(p -> require(MysticalFixture.outputState(name,
+            steps.add(new Step(label + "-server", () -> server(p -> require(MysticalFixture.outputState(name, slot,
                     p.containerMenu, p, p.containerMenu.getCarried(), inserted), "Unexpected output state at " + label)),
                     () -> true, 4, () -> {}));
             if (inserted) steps.add(new Step(label + "-recover", result,
@@ -7882,7 +7882,11 @@ final class NativeReference {
                     "Wrong machine selection " + label)), () -> true, 4, () -> {}));
         }
         int target = MysticalFixture.target(name);
-        if (target < 0) return;
+        if (target >= 0) mysticalSample(name, id, target);
+        for (int slot : MysticalFixture.outputs(name)) new MysticalOutput().schedule(name, id, slot);
+    }
+
+    private void mysticalSample(String name, String id, int target) {
         steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == MysticalFixture.initialCount(name), 6, () -> {}));
         for (boolean filled : new boolean[]{true, false}) {

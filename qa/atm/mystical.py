@@ -44,6 +44,10 @@ def frames(label):
         names.extend((label + "-loaded", label + "-cleared"))
         if name != "tinkering_table":
             names.append(label + "-output")
+    if name == "infuser":
+        names.append(label + "-output")
+    if name == "farmer":
+        names.extend((label + "-output-first", label + "-output-last"))
     if name == "tinkering_table":
         names.extend(label + "-" + state for state in ("augmented", "stored", "restored", "detached"))
     if name in ("seed_reprocessor", "crafter"):

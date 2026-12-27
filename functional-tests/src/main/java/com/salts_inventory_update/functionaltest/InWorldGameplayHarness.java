@@ -16746,15 +16746,15 @@ public final class InWorldGameplayHarness {
                 }, 5);
     }
 
-    private static void mysticalOutput(String name, Runnable inventory) {
-        String label = name + "-output";
+    private static void mysticalOutput(String name, Runnable inventory, int slot) {
+        String label = MysticalFixture.outputLabel(name, slot);
         add(label + "-take", inventory, () -> carried() == 3, () -> {}, 5);
-        add(label, () -> clickSlot(MysticalFixture.output(name), left()),
+        add(label, () -> clickSlot(slot, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && MysticalFixture.outputState(name, currentSession().menu(), mc.player,
+                        && MysticalFixture.outputState(name, slot, currentSession().menu(), mc.player,
                                 (ItemStack) field(screen(), "sharedCarried"), false),
                 () -> capture(label), 7);
-        add(label + "-verify", () -> server(() -> MysticalFixture.outputState(name, serverMenu(), player(),
+        add(label + "-verify", () -> server(() -> MysticalFixture.outputState(name, slot, serverMenu(), player(),
                         player().inventoryMenu.getCarried(), false)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         add(label + "-return", inventory, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 3,
@@ -16792,7 +16792,8 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
         int target = MysticalFixture.target(name);
-        if (target < 0) return;
+        var outputs = MysticalFixture.outputs(name);
+        if (target < 0 && outputs.isEmpty()) return;
         add(name + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() > 0, () -> {}, 6);
@@ -16800,6 +16801,11 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         };
+        if (target >= 0) mysticalSample(name, target, transfer);
+        for (int slot : outputs) mysticalOutput(name, transfer, slot);
+    }
+
+    private static void mysticalSample(String name, int target, Runnable transfer) {
         add(name + "-take", transfer, () -> carried() == MysticalFixture.initialCount(name), () -> {}, 6);
         for (boolean filled : new boolean[]{true, false}) {
             String label = name + (filled ? "-loaded" : "-cleared");
@@ -16813,7 +16819,6 @@ public final class InWorldGameplayHarness {
                 if (filled) addMysticalTinkering();
             } else {
                 mysticalInputs(label, name, Items.OAK_LOG, filled ? 1 : 0);
-                if (!filled) mysticalOutput(name, transfer);
             }
         }
     }

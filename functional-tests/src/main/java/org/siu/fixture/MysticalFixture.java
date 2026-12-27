@@ -245,16 +245,29 @@ public final class MysticalFixture {
         return !menu.getSlot(2 + size).mayPlace(candidate);
     }
 
-    public static int output(String name) {
-        return target(name) - 1;
+    public static List<Integer> outputs(String name) {
+        return switch (name) {
+            case "mystical-farmer" -> List.of(5, 13); // opposite corners of the 3x3 output area
+            case "mystical-infuser" -> List.of(9);
+            default -> target(name) > 0 ? List.of(target(name) - 1) : List.of();
+        };
+    }
+
+    public static String outputLabel(String name, int slot) {
+        if (name.equals("mystical-farmer")) return name + (slot == 5 ? "-output-first" : "-output-last");
+        return name + "-output";
     }
 
     /** Immediately after probing the output, the three logs must be entirely
      *  on the cursor or entirely in that slot, never duplicated or dropped. */
-    public static boolean outputState(String name, AbstractContainerMenu menu, Player player,
+    public static boolean outputState(String name, int slot, AbstractContainerMenu menu, Player player,
                                       ItemStack cursor, boolean inserted) {
-        if (!player.getInventory().getItem(9).isEmpty() || !loaded(name, menu, false)) return false;
-        var output = menu.getSlot(output(name)).getItem();
+        if (!player.getInventory().getItem(9).isEmpty() || target(name) > 0 && !loaded(name, menu, false)) return false;
+        if (name.equals("mystical-farmer")) {
+            for (int i = 5; i <= 13; ++i)
+                if (i != slot && menu.getSlot(i).hasItem()) return false;
+        }
+        var output = menu.getSlot(slot).getItem();
         var logs = inserted ? output : cursor;
         return logs.is(Items.OAK_LOG) && logs.getCount() == 3 && (inserted ? cursor : output).isEmpty();
     }
