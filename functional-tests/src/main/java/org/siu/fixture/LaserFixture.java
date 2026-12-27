@@ -9,6 +9,9 @@ import net.minecraft.world.item.Items;
 /** Read the publisher's persisted value after the original or desktop editor has closed. */
 public final class LaserFixture {
     public static final String FILTER = "laser-filter_basic";
+    public static final String COUNT = "laser-filter_count";
+    public static final String HOLDER_ID = "laserio:card_holder";
+    public static final String EXTRA_ID = "laserio:card_redstone";
     public static final String CARD = "laser-card_item";
 
     private LaserFixture() {}
@@ -102,5 +105,35 @@ public final class LaserFixture {
     public static boolean sample(AbstractContainerMenu menu, boolean set) {
         var stack = menu.getSlot(0).getItem();
         return set ? stack.is(Items.COAL) && stack.getCount() == 1 : stack.isEmpty();
+    }
+
+    public static boolean counted(AbstractContainerMenu menu, Player player, int count) {
+        var sample = menu.getSlot(0).getItem();
+        var returned = player.getInventory().getItem(9);
+        return sample.is(Items.COAL) && sample.getCount() == count && returned.is(Items.COAL)
+                && returned.getCount() == 3 && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static void supplyHolder(Player player, Item holder, Item card) {
+        var stack = new ItemStack(holder);
+        try {
+            holder.getClass().getMethod("getUUID", ItemStack.class).invoke(null, stack);
+            var deposit = holder.getClass().getMethod("addCardToInventory", ItemStack.class, ItemStack.class);
+            for (int i = 0; i < 2; i++)
+                if (!((ItemStack) deposit.invoke(null, stack, new ItemStack(card))).isEmpty())
+                    throw new IllegalStateException("LaserIO rejected a spare card");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot fill the LaserIO card holder", failure);
+        }
+        player.getInventory().setItem(12, stack);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean holder(AbstractContainerMenu menu, ItemStack cursor, Item card, int left) {
+        var slot = menu.getSlot(10).getItem();
+        if (!side(menu, 5) || !slot.is(card) || slot.getCount() != left) return false;
+        for (int i = 0; i < 25; i++)
+            if (i != 10 && menu.getSlot(i).hasItem()) return false;
+        return left == 2 ? cursor.isEmpty() : cursor.is(card) && cursor.getCount() == 1;
     }
 }

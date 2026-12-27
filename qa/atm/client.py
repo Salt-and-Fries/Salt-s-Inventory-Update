@@ -790,6 +790,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("laser-node-saved", "laser-node-return-server", "laser-node-east-owner",
                          "laser-node-north-owner", "laser-node-card-owner", "laser-node-return-owner"))
         required.update(("laser-node-copy-server", "laser-node-paste-server", "laser-cloner-server"))
+        required.update(("laser-holder-server", "laser-holder-released", "laser-holder-protected"))
+        required.update("laser-filter_count-" + step + "-server" for step in ("sample", "raise", "lower"))
         required.update(("laser-card_item-mode-pixels", "laser-filter_basic-mode-pixels"))
         required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
                          "laser-filter_basic-clear-server"))

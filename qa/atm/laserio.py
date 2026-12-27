@@ -6,7 +6,9 @@ PACKAGE = "com.direwolf20.laserio.client.screens."
 BLOCKS = {"laser-node": "laserio:laser_node"}
 DIALOGS = {"laser-node-settings", "laser-node-apply"}
 NODE_FRAMES = {"laser-node-" + step for step in ("east", "north", "installed", "card", "return", "copy", "paste")} | DIALOGS
+NODE_FRAMES.update({"laser-node-holder", "laser-node-removed", "laser-node-restored"})
 FRAMES = {"laser-card_item-toggle": "laser-card_item",
+          **{"laser-filter_count-" + step: "laser-filter_count" for step in ("sample", "raise", "lower")},
           **{"laser-filter_basic-" + step: "laser-filter_basic" for step in ("toggle", "sample", "clear")},
           **{label + "-" + step: label for label in ("laser-filter_tag", "laser-filter_nbt")
              for step in ("selected", "next", "removed", "reopen")}}

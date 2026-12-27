@@ -5244,7 +5244,8 @@ final class NativeReference {
                 p.getInventory().setItem(10, new ItemStack(Client.item(SecurityVisit.SAMPLE)));
             }
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
-            if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+            if (LaserFixture.FILTER.equals(name) || LaserFixture.COUNT.equals(name))
+                p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (laserPages != null) laserPages.seed(held);
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
             if (SilentFixture.contents(id) != null)
@@ -5419,6 +5420,7 @@ final class NativeReference {
                 4, () -> capture(name + "-feedback", id)));
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
+        if (LaserFixture.COUNT.equals(name)) laserCount(id);
         if (laserPages != null) laserFilterPages(name, id, laserPages);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(EvilFixture.CRAFTER)) evilCrafting(id);
@@ -6699,6 +6701,10 @@ final class NativeReference {
     }
 
     private void laserFilterPages(String name, String id, LaserPages pages) {
+        // The original starts with row nine under the pointer and tests its
+        // last rendered hover before checking the actual field coordinates.
+        steps.add(new Step(name + "-aim-field", () -> Client.hover(mc, containerScreen(), 30, 31),
+                () -> (int) screenField(containerScreen(), "overSlot") == -1, 5, () -> {}));
         for (var action : LaserPages.Action.values()) {
             // A stale selection on the original can index beyond the short
             // last page. Observe it, then use the buttons and a fresh selection.
@@ -6718,6 +6724,63 @@ final class NativeReference {
         steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && pages.ready(LaserPages.Action.REMOVE, view, false), 6, () -> capture(name + "-reopen", id)));
+    }
+
+    private void laserCount(String id) {
+        String name = LaserFixture.COUNT;
+        for (int i = 0; i < 4; i++) {
+            int index = i % 2 == 0 ? 15 : 0;
+            steps.add(new Step(name + "-point-" + i, () -> {
+                var slot = mc.player.containerMenu.getSlot(index);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(index), 5, () -> {}));
+            if (i == 3) break;
+            int carried = i < 2 ? 3 : 0;
+            steps.add(new Step(name + "-copy-" + i, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == carried, 5, () -> {}));
+        }
+        // On NeoForge the publisher reads horizontal delta for the wheel.
+        // Use the equivalent visible controls as the quantity reference.
+        for (int amount : new int[]{3, 6, 4}) {
+            String frame = name + (amount == 3 ? "-sample" : amount == 6 ? "-raise" : "-lower");
+            int start = amount == 4 ? 6 : 3;
+            int delta = Integer.signum(amount - start);
+            for (int value = start; value != amount; value += delta) {
+                int expected = value + delta;
+                steps.add(new Step(frame + "-" + expected, () -> {
+                    var slot = mc.player.containerMenu.getSlot(0);
+                    Client.click(containerScreen(), slot.x + 8, slot.y + 8, amount > start ? 0 : 1);
+                }, () -> LaserFixture.counted(mc.player.containerMenu, mc.player, expected), 4, () -> {}));
+            }
+            steps.add(new Step(frame, () -> server(p -> require(LaserFixture.counted(p.containerMenu, p, amount),
+                    "Wrong counting filter quantity or real coal stack")), () -> LaserFixture.counted(mc.player.containerMenu, mc.player, amount),
+                    5, () -> capture(frame, id)));
+        }
+    }
+
+    private void laserHolder(String id) {
+        steps.add(new Step("laser-holder-seed", () -> server(p -> LaserFixture.supplyHolder(p,
+                Client.item(LaserFixture.HOLDER_ID), Client.item(LaserFixture.EXTRA_ID))),
+                () -> mc.player.getInventory().getItem(12).is(Client.item(LaserFixture.HOLDER_ID)), 6, () -> {}));
+        steps.add(new Step("laser-node-holder", () -> Client.click(containerScreen(), 158, 10),
+                () -> laserHolderState(2), 8, () -> capture("laser-node-holder", id)));
+        for (int left : new int[]{1, 2}) {
+            String frame = left == 1 ? "laser-node-removed" : "laser-node-restored";
+            steps.add(new Step(frame, () -> {
+                var slot = mc.player.containerMenu.getSlot(10);
+                Client.click(containerScreen(), slot.x + 8, slot.y + 8, left == 1 ? 1 : 0);
+            }, () -> laserHolderState(left), 6, () -> capture(frame, id)));
+        }
+        steps.add(new Step("laser-holder-source", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(28)),
+                () -> laserHolderState(2) && mc.player.getInventory().getItem(12).is(Client.item(LaserFixture.HOLDER_ID)), 5,
+                () -> server(p -> require(LaserFixture.holder(p.containerMenu, p.containerMenu.getCarried(),
+                        Client.item(LaserFixture.EXTRA_ID), 2) && p.getInventory().getItem(12).is(Client.item(LaserFixture.HOLDER_ID)),
+                        "Card holder or card count changed"))));
+    }
+
+    private boolean laserHolderState(int count) {
+        var menu = mc.player.containerMenu;
+        return LaserFixture.holder(menu, menu.getCarried(), Client.item(LaserFixture.EXTRA_ID), count);
     }
 
     private void laserNode(String id) {
@@ -6780,6 +6843,7 @@ final class NativeReference {
                 6, () -> {}));
         steps.add(new Step("laser-cloner-server", () -> server(p -> require(LaserFixture.conserved(p, p.containerMenu),
                 "Lost or duplicated card or cloner")), () -> true, 5, () -> {}));
+        laserHolder(id);
     }
 
     private void gadgetControls(String name, String id) {
@@ -11111,6 +11175,10 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (name.equals(LaserFixture.NODE)) steps.add(new Step("laser-holder-cleanup", () -> server(p -> {
+            p.getInventory().setItem(12, ItemStack.EMPTY);
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getInventory().getItem(12).isEmpty(), 6, () -> {}));
         if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepRestart();
         if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
         if (name.equals("sfm-tunnel")) factoryLabel();

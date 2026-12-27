@@ -13133,6 +13133,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("laserio")) {
                 BlockScenarios.addContainer("laser-node", "laserio:laser_node", 0, "laserio:lasernode");
+                LaserInventory.release();
                 for (String path : List.of("card_item", "card_fluid", "card_energy", "card_redstone", "card_chemical",
                         "filter_basic", "filter_mod", "filter_count", "filter_tag", "filter_nbt", "card_holder")) {
                     if (path.equals("card_chemical") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
@@ -15710,6 +15711,82 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("classic-request-quantity-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
+    private static final class LaserInventory {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void count() {
+            String label = LaserFixture.COUNT;
+            addTankInventory(label);
+            add(label + "-pickup", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+            add(label + "-copy", () -> clickSlot(0, left()), () -> carried() == 3
+                    && currentSession().menu().getSlot(0).getItem().getCount() == 3, () -> {}, 5);
+            add(label + "-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+            add(label + "-point", () -> {
+                var p = slotPoint(0);
+                hudPointerAt(p[0], p[1]);
+            }, () -> field(field(field(activeWindow, "apiState"), "screen"), "hoveredSlot") == currentSession().menu().getSlot(0),
+                    () -> {}, 6);
+            for (int amount : new int[]{3, 6, 4}) {
+                String frame = label + (amount == 3 ? "-sample" : amount == 6 ? "-raise" : "-lower");
+                add(frame, () -> {
+                    var p = slotPoint(0);
+                    // Multiple physical notches can arrive before another server tick.
+                    int change = amount == 3 ? 0 : amount == 6 ? 3 : -2;
+                    for (int i = 0; i < Math.abs(change); i++)
+                        HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1], Math.signum(change));
+                }, () -> carried() == 0 && LaserFixture.counted(currentSession().menu(), mc.player, amount),
+                        () -> capture(frame), 7);
+                add(frame + "-authority", () -> server(() -> LaserFixture.counted(serverMenu(), player(), amount)),
+                        InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
+        static void holder() {
+            add("laser-holder-seed", () -> server(() -> {
+                LaserFixture.supplyHolder(player(), item(LaserFixture.HOLDER_ID), item(LaserFixture.EXTRA_ID));
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID)), () -> {}, 6);
+            add("laser-holder-open", () -> clickProjected(new DesktopWindowBounds(158, 10, 1, 1), -1),
+                    () -> laserFace(5) && sessions().get(0).menu().getSlot(10).getItem().getCount() == 2, () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 9);
+            addTankInventory("laser-holder");
+            add("laser-node-holder", () -> moveQaWindow(activeWindow, 130, 55),
+                    () -> holderState(2), () -> capture("laser-node-holder"), 6);
+            add("laser-node-removed", () -> clickSlot(10, right()), () -> holderState(1),
+                    () -> capture("laser-node-removed"), 6);
+            add("laser-node-restored", () -> clickSlot(10, left()), () -> holderState(2),
+                    () -> capture("laser-node-restored"), 6);
+            add("laser-holder-source", () -> pickPlayer(12), () -> true,
+                    () -> check("laser-holder-protected", holderState(2)
+                            && mc.player.getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID))), 6);
+            add("laser-holder-authority", () -> server(() -> LaserFixture.holder(serverMenu(), player().inventoryMenu.getCarried(),
+                            item(LaserFixture.EXTRA_ID), 2) && player().getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID))),
+                    InWorldGameplayHarness::taskDone, () -> check("laser-holder-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static boolean holderState(int amount) {
+            return LaserFixture.holder(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried"),
+                    item(LaserFixture.EXTRA_ID), amount);
+        }
+
+        static void release() {
+            add("laser-holder-cleanup", () -> server(() -> {
+                var p = player();
+                boolean released = !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(p, 12)
+                        && p.getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID));
+                p.getInventory().setItem(12, ItemStack.EMPTY);
+                p.inventoryMenu.broadcastFullState();
+                return released;
+            }), () -> taskDone() && mc.player.getInventory().getItem(12).isEmpty(),
+                    () -> check("laser-holder-released", Boolean.TRUE.equals(task.join())
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 12)), 6);
+        }
+    }
+
     private static final class LaserPageProbe {
         private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
 
@@ -15799,6 +15876,7 @@ public final class InWorldGameplayHarness {
                 && LaserFixture.copied(currentSession().menu(), mc.player.getInventory().getItem(11), true), () -> {}, 6);
         add("laser-cloner-authority", () -> server(() -> LaserFixture.conserved(player(), serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check("laser-cloner-server", Boolean.TRUE.equals(task.join())), 5);
+        LaserInventory.holder();
     }
 
     private static void gadgetControls(String name, java.util.function.Supplier<BlockPos> position) {
@@ -35604,7 +35682,8 @@ public final class InWorldGameplayHarness {
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
                     if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                     if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
-                    if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+                    if (LaserFixture.FILTER.equals(label) || LaserFixture.COUNT.equals(label))
+                        p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
                     if (laserPages != null) laserPages.seed(stack);
                     if (mining) stack = GadgetFixture.filter(p, stack,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -35828,6 +35907,7 @@ public final class InWorldGameplayHarness {
                     }, 6);
             if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
             if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+            if (LaserFixture.COUNT.equals(label)) LaserInventory.count();
             if (laserPages != null) LaserPageProbe.run(label, laserPages);
             if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
             if (LogisticsFixture.edits(label)) logisticsControls(label);
