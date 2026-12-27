@@ -32686,7 +32686,10 @@ public final class InWorldGameplayHarness {
                     sectionSize = items().size();
                     capture("categories-section");
                 }, 8);
-            add("categories-second-section", () -> click(50, true),
+            add("categories-second-section", () -> {
+                    hudPointerAt(x(), y(50));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x(), y(50));
+                },
                 () -> CreativeCategoriesFixture.sections().equals(Set.of(0, 1)), () -> {
                     check("categories-starlight-shift", items().size() > sectionSize && (!furniture || enabled(1)) && carried() == 0);
                     capture("categories-section-shift");
