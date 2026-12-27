@@ -27,7 +27,7 @@ FRAMES = CHECKS = ()
 
 def screens(version):
     if version == "1.20.1":
-        return STORAGE
+        return dict.fromkeys(STORAGE, "com.klikli_dev.occultism.client.gui.storage.SatchelScreen")
     return {**SCREENS, **TABLETS} if version.startswith("26.") else SCREENS
 
 

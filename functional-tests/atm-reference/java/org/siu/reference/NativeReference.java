@@ -2545,6 +2545,8 @@ final class NativeReference {
         String label = fixture.label;
         steps.add(new Step(label + "-seed", () -> server(p -> fixture.seed(p, Client::item)),
             () -> fixture.ready(mc.player, Client.item(fixture.id)), 10, () -> {}));
+        boolean legacyOffhand = fixture == SatchelFixture.OFFHAND && plan.minecraft.equals("1.20.1");
+        if (legacyOffhand) new LegacyOffhand().prepare();
         if (fixture.ritual() || fixture.tablet()) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 6, () -> {}));
         steps.add(new Step(label + "-open", () -> fixture.open(mc, plan.minecraft), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
@@ -2564,6 +2566,39 @@ final class NativeReference {
             fixture.balanced(p.containerMenu, p, Client.item(fixture.content())), "Native bag lost item " + label)),
             () -> true, 5, () -> {}));
         close(label, false);
+        if (legacyOffhand) new LegacyOffhand().restore();
+    }
+
+    private final class LegacyOffhand {
+        // 1.158.0 uses the Curios sentinel for offhand use. Assert the exact
+        // server rejection before wearing the empty decoy for a stable capture.
+        void prepare() {
+            var bag = Client.item(SatchelFixture.OFFHAND.id);
+            var belt = SatchelFixture.BELT;
+            close("satchel-offhand-invalid", false, () -> server(p -> {
+                require(belt.equipped(p).isEmpty() && p.getOffhandItem().is(bag), "Unexpected Forge bag source");
+                p.getOffhandItem().use(Client.level(p), p, InteractionHand.OFF_HAND);
+                require(p.containerMenu != p.inventoryMenu && !p.containerMenu.stillValid(p)
+                    && SatchelFixture.OFFHAND.balanced(p.containerMenu, p, Client.item(SatchelFixture.OFFHAND.content())),
+                    "Forge no longer rejects the filled offhand satchel without a belt");
+            }));
+            steps.add(new Step("satchel-decoy-equip", () -> server(p -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND, p.getInventory().removeItemNoUpdate(11));
+                belt.exchange(p);
+            }), () -> belt.equipped(mc.player).is(bag) && mc.player.getMainHandItem().isEmpty()
+                && mc.player.getOffhandItem().is(bag) && mc.player.getInventory().getItem(11).isEmpty(), 8, () -> {}));
+        }
+
+        void restore() {
+            var belt = SatchelFixture.BELT;
+            steps.add(new Step("satchel-decoy-return", () -> server(p -> {
+                belt.exchange(p);
+                p.getInventory().setItem(11, p.getMainHandItem());
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.inventoryMenu.broadcastFullState();
+            }), () -> belt.equipped(mc.player).isEmpty()
+                && SatchelFixture.OFFHAND.ready(mc.player, Client.item(SatchelFixture.OFFHAND.id)), 8, () -> {}));
+        }
     }
 
     private void jewelryGuide() {
