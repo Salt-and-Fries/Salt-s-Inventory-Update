@@ -32958,7 +32958,7 @@ public final class InWorldGameplayHarness {
         static void visit(ThaumGear gear) {
             String name = gear.label;
             add(name + "-seed", () -> server(() -> {
-                gear.seed(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block)
+                gear.seed(VersionInfo.MINECRAFT_VERSION, player(), serverLevel(), origin, (net.minecraft.world.level.block.Block)
                         registryValue("BLOCK", ThaumGear.DESTINATION), ThaumDevices::item);
                 return null;
             }), () -> taskDone() && gear.ready(mc.player, false, ThaumDevices::item), () -> {}, 12);

@@ -972,7 +972,7 @@ final class NativeReference {
         void gear() {
             for (var gear : ThaumGear.values()) {
                 var label = gear.label;
-                steps.add(new Step(label + "-seed", () -> server(p -> gear.seed(p, Client.level(p), origin,
+                steps.add(new Step(label + "-seed", () -> server(p -> gear.seed(plan.minecraft, p, Client.level(p), origin,
                         Client.block(ThaumGear.DESTINATION), Client::item)),
                         () -> gear.ready(mc.player, false, Client::item), 12, () -> {}));
                 if (gear == ThaumGear.MIRROR) steps.add(new Step(label + "-bind", () -> ThaumGear.bind(origin),

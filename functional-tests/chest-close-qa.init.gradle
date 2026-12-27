@@ -49,6 +49,8 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def productionFabric = stagedClient && fullScenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
+    def productionNeo = stagedClient && fullScenario == 'thaumgear' && mc == '1.21.1'
+    if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def production = target.tasks.named(target.tasks.findByName('remapJar') != null ? 'remapJar' :
             target.tasks.findByName('reobfJar') != null ? 'reobfJar' : 'jar', AbstractArchiveTask)
     def extension = integrationFixture ? root.project(":compatibility:${mc}:${loader}") : null
@@ -199,6 +201,8 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         }
         if (productionFabric) {
             target.ext.configureQaFabricProduction(qaLaunch, qaJar)
+        } else if (productionNeo) {
+            target.ext.configureQaNeoForgeProduction(qaLaunch, run)
         } else {
             dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
             mainClass.set(run.mainClass)
@@ -228,7 +232,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 throw new GradleException('Production chest QA requires includeFunctionalTests=false')
             output.mkdirs(); workingDir.mkdirs()
             if (new File(output, 'results.json').exists()) throw new GradleException('Preserve old evidence and choose a fresh qaRunId')
-            if (!productionFabric) {
+            if (!productionFabric && !productionNeo) {
                 def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
                 classpath = runtime.filter(retainedRuntimeFile)
                 if (loader == 'fabric' && !dedicatedServer) classpath += qa.output
@@ -259,7 +263,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             if (fullGameplay && fullScenario == 'sushiunpaid')
                 systemProperty('salts_inventory_compat.disableSushiAccounting', 'true')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
-            if (loader != 'fabric') {
+            if (loader != 'fabric' && !productionNeo) {
                 def launch = new File(workingDir, 'qa-launch'); launch.mkdirs()
                 jvmArgs = jvmArgs.collect { arg ->
                     if (!arg.startsWith('@')) return arg

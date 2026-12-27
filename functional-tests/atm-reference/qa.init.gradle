@@ -20,6 +20,8 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def productionFabric = scenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
+    def productionNeo = scenario == 'thaumgear' && mc == '1.21.1'
+    if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
     def flyPonder = scenario in ['create', 'fly', 'flyjei', 'flycolor']
@@ -99,6 +101,8 @@ gradle.projectsEvaluated {
         workingDir = game
         if (productionFabric) {
             target.ext.configureQaFabricProduction(launch, artifact)
+        } else if (productionNeo) {
+            target.ext.configureQaNeoForgeProduction(launch, run)
         } else {
             dependsOn(run.taskDependencies.getDependencies(run).findAll { !(it.name in ['runClient', 'classes']) })
             mainClass.set(run.mainClass)
@@ -135,6 +139,7 @@ gradle.projectsEvaluated {
                 conversion.result.get().assertNormalExitValue()
             }
             if (!fabric) root.copy { from(jar); into(mods) }
+            if (productionNeo) return
             def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
             classpath = runtime.filter(retain)
             args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }

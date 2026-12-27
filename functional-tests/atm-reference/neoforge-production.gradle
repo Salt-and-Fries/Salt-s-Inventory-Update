@@ -1,0 +1,86 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+// Check the real 1.21.1 loader on both sides. Userdev enables IDE-only component
+// validation, which throws when upstream stores an ItemStack in the harness.
+def json = new JsonSlurper()
+def fixture = json.parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
+def neo = '21.1.268'
+if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || System.getenv('RUNNER_OS') != 'Linux' ||
+        fixture.loader != 'neoforge' || fixture.minecraft != '1.21.1' ||
+        fixture.runtime.neoforge != neo || fixture.scenario != 'thaumgear')
+    throw new GradleException('Expected hosted Thaumaturge gear fixture with the ATM10 loader')
+
+def installer = configurations.detachedConfiguration(
+        dependencies.create("net.neoforged:neoforge:${neo}:installer@jar"))
+def cache = new File(gradle.gradleUserHomeDir, 'caches/neoformruntime')
+def home = new File(System.getenv('RUNNER_TEMP'), 'siu-neoforge-' + neo)
+def libraries = new File(home, 'libraries')
+def check = { File file, String algorithm, String hash ->
+    if (!file.isFile() || MessageDigest.getInstance(algorithm).digest(file.bytes).encodeHex().toString() != hash)
+        throw new GradleException("Missing or incorrect ${algorithm} for ${file.name}")
+    file
+}
+
+ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
+    launch.dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
+    launch.mainClass.set('cpw.mods.bootstraplauncher.BootstrapLauncher')
+    launch.doFirst {
+        def archive = check(installer.singleFile, 'SHA-256', '6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff')
+        def mc = json.parse(new File(cache, 'artifacts/minecraft_1.21.1_version_manifest.json'))
+        def client = check(new File(cache, 'artifacts/minecraft_1.21.1_client.jar'), 'SHA-1', mc.downloads.client.sha1)
+        def vanilla = new File(home, 'versions/1.21.1')
+        vanilla.mkdirs()
+        new File(home, 'launcher_profiles.json').text = '{"profiles":{}}'
+        new File(vanilla, '1.21.1.json').bytes = new File(cache, 'artifacts/minecraft_1.21.1_version_manifest.json').bytes
+        new File(vanilla, '1.21.1.jar').bytes = client.bytes
+        def install = providers.exec {
+            workingDir(home)
+            commandLine(launch.javaLauncher.get().executablePath.asFile, '-jar', archive, '--installClient', home)
+            ignoreExitValue = true
+        }
+        if (install.result.get().exitValue != 0) {
+            println install.standardOutput.asText.get().readLines().takeRight(16).join('\n')
+            println install.standardError.asText.get().readLines().takeRight(12).join('\n')
+            throw new GradleException('NeoForge client installation failed')
+        }
+        def id = 'neoforge-' + neo
+        def profile = json.parse(new File(home, "versions/${id}/${id}.json"))
+        if (profile.inheritsFrom != mc.id || profile.mainClass != launch.mainClass.get() ||
+                !profile.arguments.game.contains('forgeclient'))
+            throw new GradleException('Unexpected NeoForge production profile')
+        // Parent libraries are inherited unless replaced by this launcher profile.
+        def inherited = [:]
+        [profile, mc].each { version ->
+            version.libraries.each { library ->
+                if (library.rules && !library.rules.any { it.action == 'allow' && it.os.name == 'linux' }) return
+                def parts = library.name.split(':')
+                def key = [parts[0], parts[1], parts.length > 3 ? parts[3] : '']
+                if (inherited.containsKey(key)) return
+                def artifact = library.downloads.artifact
+                def path = new File(libraries, artifact.path)
+                if (!path.exists() && version.is(mc)) {
+                    // The official installer supplies NeoForge. Minecraft libraries
+                    // can normally be reused from the existing ModDev resolution.
+                    path = new File(gradle.gradleUserHomeDir,
+                            "caches/modules-2/files-2.1/${parts[0]}/${parts[1]}/${parts[2]}/${artifact.sha1}/${path.name}")
+                    if (!path.exists()) {
+                        if (!artifact.url.startsWith('https://libraries.minecraft.net/'))
+                            throw new GradleException("Unexpected Minecraft library ${library.name}")
+                        path = new File(libraries, artifact.path)
+                        path.parentFile.mkdirs()
+                        path.bytes = new URI(artifact.url).toURL().bytes
+                    }
+                }
+                inherited[key] = check(path, 'SHA-1', artifact.sha1)
+            }
+        }
+        launch.classpath = files(inherited.values(), new File(vanilla, '1.21.1.jar'))
+        launch.jvmArgs(profile.arguments.jvm.collect { it.replace('${library_directory}', libraries.absolutePath)
+                .replace('${version_name}', mc.id).replace('${classpath_separator}', File.pathSeparator) })
+        launch.args(profile.arguments.game)
+        launch.args('--assetIndex', mc.assetIndex.id, '--assetsDir', new File(cache, 'assets').absolutePath,
+                '--gameDir', launch.workingDir.absolutePath, '--version', id, '--accessToken', '0')
+        println "SIU_NEOFORGE_PRODUCTION ${id} forgeclient ${inherited.size()} libraries"
+    }
+}

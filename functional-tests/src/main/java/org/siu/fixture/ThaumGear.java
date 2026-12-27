@@ -40,7 +40,9 @@ public enum ThaumGear {
         this.cell = cell;
     }
 
-    public void seed(ServerPlayer player, ServerLevel level, BlockPos at, Block mirror, Function<String, Item> items) {
+    public void seed(String version, ServerPlayer player, ServerLevel level, BlockPos at, Block mirror,
+            Function<String, Item> items) {
+        if (this == HARNESS && version.equals("1.21.1")) requireProduction();
         if (this == POUCH) ThaumFixture.unlock(player);
         if (this == MIRROR) {
             level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 3);
@@ -53,6 +55,16 @@ public enum ThaumGear {
         player.getInventory().setItem(9, stack);
         player.getInventory().setItem(11, new ItemStack(items.apply(id)));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    private static void requireProduction() {
+        try {
+            boolean production = Class.forName("net.neoforged.fml.loading.FMLEnvironment")
+                    .getField("production").getBoolean(null);
+            boolean ide = Class.forName("net.minecraft.SharedConstants").getField("IS_RUNNING_IN_IDE").getBoolean(null);
+            System.out.println("THAUM_GEAR production=" + production + " ide=" + ide);
+            if (!production || ide) throw new IllegalStateException("Expected production NeoForge client");
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Cannot identify NeoForge mode", error); }
     }
 
     private static void fillJar(ItemStack jar, Level level) {
