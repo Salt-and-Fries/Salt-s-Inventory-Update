@@ -11007,13 +11007,18 @@ final class NativeReference {
 
         private void control(MeterFixture.Control action) {
             String label = "meter-" + action.name();
+            // Forge IOButton reads the hover bit recorded on the last render.
+            if (legacy) steps.add(new Step(label + "-hover",
+                    () -> Client.hover(mc, containerScreen(), action.x(), action.y()), () -> true, 4, () -> {}));
             steps.add(new Step(label, () -> {
                 var screen = containerScreen();
                 if (action.shift()) HostedInput.shiftClick(screen, plan.minecraft,
                         (int) screenField(screen, "leftPos") + action.x(), (int) screenField(screen, "topPos") + action.y());
                 else Client.click(screen, action.x(), action.y());
+                if (legacy) Client.hover(mc, screen, 2, 2);
             }, () -> action.matches(mc.player.containerMenu, false, legacy), 8, () -> {
                 if (action.name().equals("mode")) capture("meter-transfer", "energymeter:meter");
+                if (action.name().equals("interval")) capture(label, "energymeter:meter");
                 if (action.name().equals("ports")) capture(label, "energymeter:meter");
             }));
             steps.add(new Step(label + "-verify", () -> server(p -> require(action.matches(p.containerMenu, true, legacy),

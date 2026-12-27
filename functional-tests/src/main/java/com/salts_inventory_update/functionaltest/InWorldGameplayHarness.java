@@ -37030,13 +37030,19 @@ public final class InWorldGameplayHarness {
 
         private void control(MeterFixture.Control action) {
             String label = "meter-" + action.name();
+            if (legacy) add(label + "-hover", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(action.x() - 1, action.y() - 1, 2, 2), -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 4);
             add(label, () -> {
                 if (action.shift()) {
                     var point = projectedPoint(new DesktopWindowBounds(action.x() - 1, action.y() - 1, 2, 2), -1);
                     HostedInput.shiftClick(screen(), version, point[0], point[1]);
                 } else machineClick(action.x(), action.y());
+                if (legacy) hudPointerAt(2, 2);
             }, () -> action.matches(currentSession().menu(), false, legacy), () -> {
                 if (action.name().equals("mode")) capture("meter-transfer");
+                if (action.name().equals("interval")) capture(label);
                 if (action.name().equals("ports")) capture(label);
             }, 8);
             String receipt = switch (action.name()) {

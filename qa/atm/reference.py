@@ -679,7 +679,9 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
     if plan["scenario"] == "meter":
         required.update(dict.fromkeys(client.meter.FRAMES, required["meter-meter"]))
-        if plan["minecraft"] != "1.20.1":
+        if plan["minecraft"] == "1.20.1":
+            required["meter-interval"] = required["meter-meter"]
+        else:
             required.update(dict.fromkeys(client.meter.TABS, required["meter-meter"]))
             required["meter-guide"] = "guideme.internal.screen.GuideScreen"
     if plan["scenario"] == "pipez":

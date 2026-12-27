@@ -42,12 +42,18 @@ public final class MeterFixture {
     }
 
     /** Forge allows one input, then selects outputs. Modern Consume mode accepts five independent inputs. */
-    public record Control(String name, int x, int y, boolean shift, String mode, int enabled) {
+    public record Control(String name, int x, int y, boolean shift, String mode, int enabled, String number, String accuracy) {
+        private Control(String name, int x, int y, boolean shift, String mode, int enabled) {
+            this(name, x, y, shift, mode, enabled, "SHORT", "EXACT");
+        }
+
         public boolean matches(AbstractContainerMenu menu, boolean server, boolean legacy) {
             try {
                 // Newer menus hold display copies. Only the server block owns the actual configuration.
                 Object view = legacy ? get(menu, "getEntity") : server ? get(menu, "getBlockEntity") : menu;
                 if (!mode.equals(((Enum<?>) get(view, legacy ? "getMode" : "getTransferMode")).name())) return false;
+                if (legacy && (!number.equals(((Enum<?>) get(view, "getNumberMode")).name())
+                        || !accuracy.equals(((Enum<?>) get(view, "getAccuracy")).name()))) return false;
                 int inputs = 0, outputs = 0;
                 for (var side : Direction.values()) {
                     switch (setting(view, side, legacy, server)) {
@@ -67,8 +73,15 @@ public final class MeterFixture {
     public static List<Control> configure(boolean legacy) {
         if (legacy) return List.of(
                 new Control("mode", 167, 96, false, "CONSUMER", 0),
+                new Control("long", 167, 74, false, "CONSUMER", 0, "LONG", "EXACT"),
+                new Control("short", 167, 74, false, "CONSUMER", 0),
+                new Control("interval", 167, 118, false, "CONSUMER", 0, "SHORT", "INTERVAL"),
+                new Control("exact", 167, 118, false, "CONSUMER", 0),
                 new Control("top", 167, 13, false, "CONSUMER", 1),
-                new Control("ports", 149, 31, false, "CONSUMER", 2));
+                new Control("left", 149, 31, false, "CONSUMER", 2),
+                new Control("right", 185, 31, false, "CONSUMER", 3),
+                new Control("bottom", 167, 49, false, "CONSUMER", 4),
+                new Control("ports", 185, 49, false, "CONSUMER", 5));
         return List.of(
                 new Control("mode", 129, 61, false, "TRANSFER", 0),
                 new Control("consume", 129, 75, false, "CONSUME", 0),
@@ -81,6 +94,9 @@ public final class MeterFixture {
 
     public static List<Control> reset(boolean legacy) {
         if (legacy) return List.of(
+                new Control("back-off", 185, 49, true, "CONSUMER", 4),
+                new Control("bottom-off", 167, 49, true, "CONSUMER", 3),
+                new Control("right-off", 185, 31, true, "CONSUMER", 2),
                 new Control("disarm", 149, 31, true, "CONSUMER", 1),
                 new Control("disconnect", 167, 13, true, "CONSUMER", 0),
                 new Control("restore", 167, 96, false, "TRANSFER", 0));
