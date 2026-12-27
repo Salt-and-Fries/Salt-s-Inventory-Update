@@ -5051,7 +5051,7 @@ public final class DesktopContainerSessions {
         if (!session.sourceKey.startsWith("block:")
                 || !(session.menu instanceof com.salts_inventory_update.api.server.desktop.DesktopEnderChestMenu)) return true;
         return resolveRetainedSource(player, session.sourceKey, (level, pos) ->
-            RetainedBlockMenus.resume(level, pos, session.menu, false)) != null;
+            RetainedBlockMenus.resume(player, level, pos, session.menu, false)) != null;
     }
 
     private static boolean canReachDormantSource(ServerPlayer player, ServerLevel level, BlockPos pos) {

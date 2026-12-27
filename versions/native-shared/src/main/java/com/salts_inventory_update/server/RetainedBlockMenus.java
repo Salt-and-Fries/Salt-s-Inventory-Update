@@ -1,8 +1,10 @@
 package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.api.server.desktop.DesktopEnderChestMenu;
+import com.salts_inventory_update.api.server.desktop.DesktopRetainedBlockMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -12,12 +14,8 @@ import org.jspecify.annotations.Nullable;
 final class RetainedBlockMenus {
     private RetainedBlockMenus() {}
 
-    static @Nullable AbstractContainerMenu resume(ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
-        return resume(level, pos, menu, true);
-    }
-
-    static @Nullable AbstractContainerMenu resume(ServerLevel level, BlockPos pos, AbstractContainerMenu menu,
-                                                   boolean requireOtherProvider) {
+    static @Nullable AbstractContainerMenu resume(ServerPlayer player, ServerLevel level, BlockPos pos,
+                                                  AbstractContainerMenu menu, boolean requireOtherProvider) {
         // Ender Chests create the provider during use. Only the original live
         // menu can identify its exact physical chest without a reusable provider.
         var tile = level.getBlockEntity(pos);
@@ -27,6 +25,8 @@ final class RetainedBlockMenus {
             return level.getBlockState(above).isRedstoneConductor(level, above) ? null : menu;
         }
         if (tile instanceof EnderChestBlockEntity) return null;
-        return !requireOtherProvider || level.getBlockState(pos).getMenuProvider(level, pos) != null ? menu : null;
+        if (!requireOtherProvider || level.getBlockState(pos).getMenuProvider(level, pos) != null) return menu;
+        return tile != null && !tile.isRemoved() && menu instanceof DesktopRetainedBlockMenu retained
+                && retained.canResumeDesktopMenu(player, tile) ? menu : null;
     }
 }

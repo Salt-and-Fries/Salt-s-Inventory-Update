@@ -53,6 +53,7 @@
     "RefinedEnergyMixin",
     "RefinedDrainMixin",
     "RefinedGridWatcherMixin",
+    "RefinedRetainedMixin",
     "RefinedFlowWorkMixin",
     "RefinedTaskWatcherMixin",
     "DankGhostMixin",

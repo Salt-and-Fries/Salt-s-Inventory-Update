@@ -5550,6 +5550,8 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
                 RefinedPanels.shortcuts(label);
             if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")) RefinedPanels.closes();
+            if (SCENARIO.equals("refined") && (label.equals("rs-portable_grid") || label.equals("rs-autocrafter")
+                    || label.equals("rs-disk_drive"))) RefinedPanels.resume(label);
             if (label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid")
                     || label.equals("rs-classic-crafter_manager"))
                 RefinedPanels.classicKeys(label);
@@ -17302,6 +17304,51 @@ public final class InWorldGameplayHarness {
                 add(name, () -> {}, () -> mode.reopened(owner()), () -> capture(name), 6);
             }
             add("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, () -> {}, 2);
+        }
+
+        static void resume(String label) {
+            var previous = new java.util.concurrent.atomic.AtomicBoolean();
+            boolean drive = label.equals("rs-disk_drive");
+            add(label + "-hide", () -> {
+                previous.set(SaltsInventoryConfig.get().persistentWindows);
+                SaltsInventoryConfig.update(c -> c.persistentWindows = true);
+                screen().onClose();
+            }, () -> nativeScreen() == null && sessions().size() == 1 && sessions().get(0) == activeSession
+                    && (boolean) field(activeWindow, "persistentHidden"), () -> {}, 6);
+            if (drive) for (boolean allowed : new boolean[]{true, false}) {
+                var step = label + (allowed ? "-allowed" : "-denied");
+                add(step + "-check", () -> server(() -> {
+                    var menu = serverMenu();
+                    var retained = (com.salts_inventory_update.api.server.desktop.DesktopRetainedBlockMenu) menu;
+                    boolean matches = RefinedShortcuts.access(player(), serverLevel(), origin, menu,
+                            retained::canResumeDesktopMenu, allowed);
+                    RefinedShortcuts.security(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block)
+                            registryValue("BLOCK", allowed ? "refinedstorage:security_manager" : "minecraft:air"));
+                    return matches;
+                }), InWorldGameplayHarness::taskDone, () -> check(step, Boolean.TRUE.equals(task.join())), 15);
+            }
+            add(label + "-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
+                            && sessions().get(0) == activeSession && !(boolean) field(activeWindow, "persistentHidden"),
+                    () -> {
+                        if (!drive) SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
+                    }, 6);
+            if (!drive) return;
+            add(label + "-hide-again", () -> screen().onClose(),
+                    () -> nativeScreen() == null && sessions().size() == 1
+                            && (boolean) field(activeWindow, "persistentHidden"), () -> {}, 6);
+            add(label + "-replace", () -> server(() -> RefinedShortcuts.replace(player(), serverLevel(), origin, serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-replaced", Boolean.TRUE.equals(task.join())), 8);
+            add(label + "-reject", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> sessions().isEmpty() && nativeScreen() instanceof InventoryDesktopScreen && carried() == 0,
+                    () -> SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get()), 6);
+            add(label + "-dismiss", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+            add(label + "-fresh", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            RefinedFixture.blockHit(label, origin)), () -> refinedMenu(RefinedFixture.menu(label))
+                            && sessions().get(0) != activeSession, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+            }, 8);
         }
 
         static void autocrafter(String label) {

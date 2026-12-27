@@ -10,6 +10,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /** Use real key presses. The original screens poll the physical key during keyPressed. */
 public enum RefinedShortcuts {
@@ -64,6 +67,37 @@ public enum RefinedShortcuts {
     public static void seed(ServerPlayer player) {
         player.getInventory().setItem(9, new ItemStack(Items.STONE, 4));
         player.inventoryMenu.broadcastFullState();
+    }
+
+    /** Only the non-operator can prove that a live security policy actually denies OPEN. */
+    public static boolean access(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu,
+            java.util.function.BiPredicate<ServerPlayer, BlockEntity> permits, boolean allowed) {
+        try {
+            var peer = ServerPeer.at(level, player, new java.util.UUID(0, 16327), "GridGuest");
+            var tile = level.getBlockEntity(pos);
+            var node = Class.forName("com.refinedmods.refinedstorage.common.support.containermenu.NetworkNodeMenuProvider");
+            return node.isInstance(tile) && menu.stillValid(peer)
+                    && (boolean) node.getMethod("canOpen", ServerPlayer.class).invoke(tile, peer) == allowed
+                    && permits.test(peer, tile) == allowed;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the drive's OPEN permission", failure);
+        }
+    }
+
+    public static void security(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
+        var side = pos.south().east();
+        if (block == Blocks.AIR) level.setBlock(side, block.defaultBlockState(), 3);
+        else RefinedFixture.place(player, level, side, block);
+    }
+
+    public static boolean replace(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
+        var old = level.getBlockEntity(pos);
+        var block = level.getBlockState(pos).getBlock();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        RefinedFixture.place(player, level, pos, block);
+        var replacement = level.getBlockEntity(pos);
+        return old != null && replacement != null && old != replacement
+                && old.getType() == replacement.getType() && !menu.stillValid(player);
     }
 
     /** Forge 1.20.1 polls the configured clear binding from GridScreen.tick. */

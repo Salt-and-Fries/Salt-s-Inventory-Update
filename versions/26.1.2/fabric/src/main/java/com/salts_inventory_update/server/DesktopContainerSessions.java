@@ -5878,7 +5878,7 @@ public final class DesktopContainerSessions {
         }
         if (isBlockBackedSourceKey(session.sourceKey)) {
             return resolveRetainedSource(player, session.sourceKey, session.sourceIdentity,
-                (level, pos) -> RetainedBlockMenus.resume(level, pos, session.menu)) != null;
+                (level, pos) -> RetainedBlockMenus.resume(player, level, pos, session.menu, true)) != null;
         }
         return true;
     }

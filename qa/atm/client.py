@@ -1032,6 +1032,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-server" for label in refined.CLOSE_MODES)
         required.update({"rs-close-network-x-hidden-server", "rs-close-inventory-x-pending",
                          "rs-close-inventory-x-deferred", "rs-close-reset"})
+        required.update({"rs-portable_grid-resume", "rs-autocrafter-resume", "rs-disk_drive-resume",
+                         "rs-disk_drive-allowed", "rs-disk_drive-denied", "rs-disk_drive-replaced",
+                         "rs-disk_drive-reject", "rs-disk_drive-fresh"})
         if loader == "neoforge":
             frames.update(refined.CLEAR_KEYS)
             required.update(label + "-server" for label in refined.CLEAR_KEYS)
