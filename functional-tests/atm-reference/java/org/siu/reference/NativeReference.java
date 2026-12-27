@@ -14580,11 +14580,11 @@ final class NativeReference {
                             (int) screenField(screen(), "topPos") + y);
                 }
                 @Override protected void takeFrame(String key) { NativeReference.this.capture(key, id); }
-                @Override protected void verify(String key, java.util.function.Predicate<net.minecraft.world.inventory.AbstractContainerMenu> valid) {
-                    steps.add(new Step(key, () -> server(p -> require(valid.test(p.containerMenu), key)),
+                @Override protected void verify(String key, java.util.function.Predicate<ServerPlayer> valid) {
+                    steps.add(new Step(key, () -> server(p -> require(valid.test(p), key)),
                             () -> pending.isDone(), 5, () -> {}));
                 }
-            }.visit(name, plan.minecraft);
+            }.visit(name, plan.minecraft, Client::block);
             if (name.startsWith("etech-miner-")) {
                 minerDialog(name + "-auto", id, "ControllerAutoGui", 10);
                 minerDialog(name + "-drops", id, "VoidMinerDropGUI", 24);

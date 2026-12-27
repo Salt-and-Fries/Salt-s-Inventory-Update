@@ -22,7 +22,8 @@ ACTIONS = {
 FRAMES = set(ROUTES) | set(ACTIONS) | {"fn-name-tip"}
 FRAMES.update(("fn-surge-on", "fn-surge-off"))
 CHECKS = {label + suffix for label in ROUTES for suffix in ("-provider", "-return")}
-CHECKS.update(("fn-surge-on-server", "fn-surge-off-server", "fn-edited-server", "fn-network-server", "fn-joined-server"))
+CHECKS.update(("fn-surge-on-server", "fn-surge-off-server", "fn-edited-server", "fn-network-server",
+               "fn-network-energy", "fn-joined-server"))
 for page in ("selection", "wireless", "connections", "statistics", "members", "settings", "create", "home"):
     FRAMES.add("fn-" + page)
     CHECKS.add("fn-" + page + "-owner")

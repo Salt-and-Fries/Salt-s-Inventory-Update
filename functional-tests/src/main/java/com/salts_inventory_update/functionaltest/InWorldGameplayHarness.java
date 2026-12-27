@@ -28820,7 +28820,8 @@ public final class InWorldGameplayHarness {
                             }, 8);
                 }
             }
-            new FluxProbe().visit(label, VersionInfo.MINECRAFT_VERSION);
+            new FluxProbe().visit(label, VersionInfo.MINECRAFT_VERSION,
+                    key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key));
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null, () -> {}, 7);
             add(label + "-closed", () -> server(() -> {
@@ -28840,10 +28841,10 @@ public final class InWorldGameplayHarness {
         }
         @Override protected void click(int x, int y) { nativeClick(x, y); }
         @Override protected void takeFrame(String frame) { InWorldGameplayHarness.capture(frame); }
-        @Override protected void verify(String name, java.util.function.Predicate<AbstractContainerMenu> valid) {
+        @Override protected void verify(String name, java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> valid) {
             add(name, () -> server(() -> {
                 var current = player().containerMenu;
-                return field(current, "mProvider") == serverLevel().getBlockEntity(origin) && valid.test(current);
+                return field(current, "mProvider") == serverLevel().getBlockEntity(origin) && valid.test(player());
             }), InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 5);
         }
 
