@@ -179,12 +179,12 @@ JEI_EXTRAS = {"ae2-jei-fixer", "ae2-jei-cutter", "ae2-jei-assembler"}
 
 
 def card_edits(version):
-    return {
-        "import": ("slot", "bulk", "clear") if version == "1.20.1" else ("slot", "bulk", "clear", "helmet"),
-        "export": ("hotbar", "second", "reset") if version == "1.20.1" else (
-            "hotbar", "second", "reset", "curios", "accessory", "remove", "close"),
-        "picker": () if version == "1.20.1" else ("add", "subtract"),
-    }
+    actions = {"import": ("slot", "bulk", "clear"), "export": ("hotbar", "second", "reset")}
+    if version != "1.20.1":
+        actions["import"] += ("helmet",)
+        actions["export"] += ("curios", "accessory", "remove", "close")
+        actions["picker"] = ("add", "subtract")
+    return actions
 
 
 CAPACITY_EDITS = tuple(f"ae2-card-export-{step}" for step in ("one", "two", "three", "select", "shrink"))
@@ -195,14 +195,14 @@ def card_actions(version):
     owner = "ae2insertexportcard" if legacy else "ae2importexportcard"
     package = "com.ultramega." + owner + ".screen."
     result = {}
-    for action in ("import", "export") if legacy else ("import", "export", "picker"):
+    for action, edits in card_edits(version).items():
         card = "insert" if legacy and action == "import" else action
         menu = ("ae2:" if legacy else owner + ":") + card + "_card"
         if action == "picker":
             menu = BASIC_MENU
         view = "BlockPickerAmountScreen" if action == "picker" else "UpgradeScreen"
         result["ae2-card-" + action] = (BASIC, menu, package + view)
-        for edit in card_edits(version)[action]:
+        for edit in edits:
             result[f"ae2-card-{action}-{edit}"] = (BASIC, menu, package + view)
         if action == "export" and not legacy:
             result.update(dict.fromkeys(CAPACITY_EDITS, (BASIC, menu, package + view)))
