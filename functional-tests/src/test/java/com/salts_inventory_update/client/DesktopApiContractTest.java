@@ -30,7 +30,7 @@ import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
-import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
@@ -54,6 +54,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.BeforeAll;
@@ -135,6 +137,57 @@ final class DesktopApiContractTest {
             }));
         DesktopResultSnapshots.delta(menu, 0, incoming);
         assertFalse(result.hasItem());
+    }
+
+    @Test void craftingSnapshotsRequireExplicitAuthorityAndExactVanillaOwnership() throws Exception {
+        var owner = HeadlessFixtures.playerWithInventory();
+        var menu = owner.inventoryMenu;
+        class Result extends ResultSlot {
+            Result(net.minecraft.world.Container container) { super(owner, null, container, 0, 0, 0); }
+            @Override public void set(ItemStack stack) { /* publisher ignores ordinary writes */ }
+        }
+        var result = new Result(new ResultContainer());
+        result.index = 0;
+        menu.slots.set(0, result);
+        var incoming = new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4);
+        assertThrows(IllegalArgumentException.class, () -> DesktopMenuBindings.registerCraftingResultSlot(ResultSlot.class));
+        assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, incoming));
+        try (var display = DesktopMenuFactories.synchronizeResult(Result.class, 0)) {
+            DesktopResultSnapshots.delta(menu, 0, incoming);
+            assertEquals(4, result.getItem().getCount());
+            assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, ItemStack.EMPTY));
+        }
+        try (var binding = DesktopMenuBindings.registerCraftingResultSlot(Result.class)) {
+            DesktopResultSnapshots.full(menu, List.of(ItemStack.EMPTY));
+            assertFalse(result.hasItem());
+            assertTrue(DesktopResultSlots.writeCraftingOutput(menu, result, incoming));
+            incoming.shrink(2);
+            assertEquals(4, result.getItem().getCount());
+            assertTrue(DesktopResultSlots.writeCraftingOutput(menu, result, incoming));
+            assertEquals(2, result.getItem().getCount());
+            var other = new TestMenu(menuType("unrelated_result"));
+            other.slots.set(0, result);
+            assertFalse(DesktopResultSlots.writeCraftingOutput(other, result, ItemStack.EMPTY));
+            result.index = 1;
+            assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, ItemStack.EMPTY));
+            result.index = 0;
+            for (var invalid : List.of(new Result(new SimpleContainer(1)),
+                    new Result(new ResultContainer() {}), new Result(new ResultContainer()) {})) {
+                invalid.index = 0;
+                menu.slots.set(0, invalid);
+                assertFalse(DesktopResultSlots.writeCraftingOutput(menu, invalid, incoming));
+                assertFalse(invalid.hasItem());
+                assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, incoming));
+            }
+        }
+        menu.slots.set(0, result);
+        assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, ItemStack.EMPTY));
+        assertThrows(IllegalStateException.class, () -> DesktopRegistrationScope.run("crafting-abort", () -> {
+            DesktopMenuBindings.registerCraftingResultSlot(Result.class);
+            throw new IllegalStateException("Abort registration");
+        }));
+        assertFalse(DesktopResultSlots.writeCraftingOutput(menu, result, ItemStack.EMPTY));
+        assertEquals(2, result.getItem().getCount());
     }
 
     @Test void standardRecipeButtonSuppressionFollowsConfigurationAndOwnerLifetime() {
