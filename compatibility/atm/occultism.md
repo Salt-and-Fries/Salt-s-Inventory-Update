@@ -86,8 +86,65 @@ Reruns with the shared cursor guard at `2eca38256` passed on both pack
 loaders, [51893712093](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893712093) and [51893715041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51893715041). Each recorded
 97 checks and 13 frames. These include the partial and full returns,
 the remote recipe, and the linked wormhole.
-Large lists, concurrent players, linked machine orders and scaling still
-need dedicated live checks.
+
+### Concurrent terminals and populated lists
+
+The original storage menu releases **all** reservations owned by a player
+on removal. That works when the player has only one menu. With two desktop
+windows, closing the wormhole left the still-open controller available to
+another player. Both [52062017183](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062017183) and [52062020864](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062020864) reproduced this.
+Scoping release to the server menu alone was insufficient. On an integrated
+server the client calls `removed` against the same static map
+([52063161441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063161441), [52063164589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063164589)). The hosted client menu now leaves
+reservation cleanup to the server. The detached server menu releases its
+own source only when the UUID matches. A repeated use that toggles the
+window shut no longer reserves that position again on return from open.
+Ordinary menus keep the upstream release path.
+
+The `occnet` profiles use the publisher's access check with a second
+server identity. Initially both terminals reject that player. Closing either
+one frees just that position. Reopening, toggling the other window, leaving
+with the wormhole open and returning to the save each check the expected
+pair of permissions. This exercises a shared JVM and two server identities.
+A second network connection and a dedicated server remain untested.
+
+| Release | Original at `de5782864` | Desktop at `de5782864` | Desktop checks / frames |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [52064303080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064303080) | [52064300004](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064300004) | 145 / 15 |
+| NeoForge 1.21.1 | [52064290226](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064290226) | [52064287207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064287207) | 146 / 16 |
+| NeoForge 26.1.2 | [52064296638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064296638) | [52064293599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064293599) | 146 / 16 |
+| NeoForge 26.2 | [52064309155](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064309155) | [52064306285](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064306285) | 146 / 16 |
+| NeoForge 26.3 | [52064315195](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064315195) | [52064312075](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064312075) | 146 / 16 |
+
+The [shelf fixture](../../functional-tests/src/main/java/org/siu/fixture/OccultShelf.java)
+seeds 144 item types with seven of each. `occnet-listed` opens with four
+rows. `occnet-rows` grows the list to five using the native control on
+NeoForge. Forge keeps its fixed four rows. `occnet-tail` scrolls to the
+last occupied entry, then a click withdraws that specific item. The server
+checks the other 143 quantities as well. The 26.3 original withdraws three
+on primary click, the same button issue documented below.
+
+The two light panels showed white text against light gray for their
+capacity readouts. The upstream widget constructor treated the intended ink
+as a margin. `15a20a3fe` samples the active panel texture at resource
+load and chooses dark or light ink for the hosted readout. A missing texture
+logs a warning and uses the standard light-panel ink until reload. On 1.21.1
+the upper readout moves one GUI pixel away from the clear button. Modern
+dark panels keep their white labels. The table above predates this change.
+
+### Connected machines
+
+At `c010ed57f`, the 1.21.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065847236) and
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065844074) and 26.1.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065852829)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065850010) include a second pass with a tame
+Djinni managing a furnace. Each desktop ran 162 checks and saved 18 frames.
+The side well in `occnet-order` shows five iron ore and the Machines tab
+shows the connected furnace. Selecting that furnace moved all five into
+storage, emptied the well and queued one order for exactly five. On reopening,
+`occnet-order-return` shows the ore in storage. The server still had one
+order and no ore in the player inventory or cursor. The manager's movement
+was disabled to hold this state for inspection. Delivery by AI, smelting and
+retrieval are outside this check.
 
 ## Spirits and guidebooks
 
@@ -188,8 +245,24 @@ shows the same purple strip, dark body and controls as the hosted terminal.
 In `occnet-filled` the recipe browser and inventory remain separate. Nine
 emeralds are in the grid and fourteen remain on the network.
 
-Keep ports without published receipts open. Dedicated servers and
-simultaneous access need separate evidence.
+Additional routes on `36452a949` use the same checks with these release pins.
+
+| Profile | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | --- |
+| 1.20.1 occultism | [52064974158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064974158) | [51900765230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900765230) at `3f0e160f8` | See Forge station above |
+| 26.2 occultism | [52064948016](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064948016) | [52064944871](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064944871) | 60 / 10 |
+| 26.3 occultism | [52064954119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064954119) | [52064951317](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064951317) | 60 / 10 |
+| 26.2 satchels | [52064959692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064959692) | [52064956780](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064956780) | 156 / 10 |
+| 26.3 satchels | [52064965337](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064965337) | [52064962665](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064962665) | 156 / 10 |
+| 26.2 spirits | [52064971110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064971110) | [52064968255](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064968255) | 96 / 11 |
+
+In the 26.3 `occult-battle-loaded` pair, seven emeralds occupy the first
+slot of the five-by-five array. The other three inputs and the progress
+strip remain exposed beneath a single title. The 26.2
+`satchel-tablet-offhand` pair retains the entire vortex, center cell and
+eight surrounding cells with the compass in the upper left. These are
+scale-2 checks. Narrow layouts and alternate resource packs need separate
+review.
 
 ## Independent Modonomicon targets
 

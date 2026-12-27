@@ -78,3 +78,14 @@ exercise the view-only categories separately.
 
 These are isolated addon runs. They do not measure performance under
 pack load or simultaneous multiplayer latency.
+
+## Reopening the original after resizing
+
+In [52065835297](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065835297) and [52065838127](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065838127) at `c010ed57f` the original
+clients now record every selection discrepancy before failing together
+after reopen. Each of the three increases left the original server
+with an empty selection. The later direct edit restored it until
+removing a card erased it again. Both reopened originals show nine
+red crosses. The corresponding SIU frames preserve the eight valid
+green choices, clear the former 45 and leave one spare upgrade.
+The Forge desktop also passed at `c2f62eaa8` in [52064794819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064794819).

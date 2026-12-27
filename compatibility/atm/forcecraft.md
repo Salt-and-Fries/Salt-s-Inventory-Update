@@ -70,6 +70,15 @@ checks and 22 frames. Reload warnings also appeared without SIU,
 including a missing fluid model texture on Forge and subtitle keys on
 26.1.2. The reviewed machine and pack textures remained present.
 
+On 26.1.2 at `c24179873`, the original [52065451300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065451300) and desktop
+[52065448266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065448266) passed the furnace recipe book check. The 182 desktop
+checks and 25 captures include opening the book, typing `smooth stone`,
+selecting the one result, placing the stone just earned and collecting
+the finished smooth stone. The server retains the speed core and
+receives exactly one smooth stone. The `fc-book` frames show the same
+left attachment with an unobstructed search field, recipe and toggle.
+The separate player inventory sits below the furnace on SIU.
+
 ## Verification limits
 
 The opening runs at the top used unmodified clients. Remaining coverage includes other infusion outcomes, sustained automation and energy output, color and coordinate behavior after reconnect, and full-pack resource ordering.
