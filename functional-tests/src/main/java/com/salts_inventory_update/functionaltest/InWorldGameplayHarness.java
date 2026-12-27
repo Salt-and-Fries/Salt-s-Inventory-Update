@@ -20038,6 +20038,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static double[] catalogSampleOrigin(net.minecraft.world.item.Item sampleItem) {
+        return catalogSampleOrigin(candidate -> searchItem(candidate).is(sampleItem));
+    }
+
+    private static double[] catalogSampleOrigin(java.util.function.Predicate<
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry> matches) {
         Object browser = windowKind("JEI");
         int columns = number(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS");
         int rows = number(InventoryDesktopScreen.class, "JEI_GRID_ROWS");
@@ -20045,13 +20050,13 @@ public final class InWorldGameplayHarness {
         var entries = (List<?>) call(screen(), "jeiVisibleEntries", browser);
         for (int offset = 0; offset < rows * columns && first + offset < entries.size(); offset++) {
             var candidate = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entries.get(first + offset);
-            if (!searchItem(candidate).is(sampleItem)) continue;
+            if (!matches.test(candidate)) continue;
             double x = (int) call(screen(), "jeiGridX", browser) + 8 + offset % columns * 18;
             double y = (int) call(screen(), "jeiGridY", browser) + 8 + offset / columns * 18;
             Object hit = call(screen(), "jeiEntryAt", browser, x, y);
             if (hit == null) continue;
             var entry = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) call(hit, "entry");
-            if (searchItem(entry).is(sampleItem)) return new double[]{x, y};
+            if (matches.test(entry)) return new double[]{x, y};
         }
         return null;
     }
@@ -20088,6 +20093,20 @@ public final class InWorldGameplayHarness {
             java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
             java.util.function.Predicate<AbstractContainerMenu> accepted,
             java.util.function.Predicate<AbstractContainerMenu> authority) {
+        addCatalogDrag(label, query, () -> catalogSampleOrigin(sampleItem), target, empty, accepted,
+                menu -> authority.test(menu) && player().getInventory().countItem(sampleItem) == 0, () -> {});
+        add(label + "-recipes", () -> {
+            var origin = catalogSampleOrigin(sampleItem);
+            clickAt(origin[0], origin[1]);
+        }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
+                () -> check(label + "-click", field(screen(), "ingredientDrag") == null && carried() == 0), 8);
+        closeCatalogDrag(label);
+    }
+
+    private static void addCatalogDrag(String label, String query, java.util.function.Supplier<double[]> source,
+            java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
+            java.util.function.Predicate<AbstractContainerMenu> accepted,
+            java.util.function.Predicate<AbstractContainerMenu> authority, Runnable selectTab) {
         add(label + "-browser", () -> {
             if (!SCENARIO.equals("theurgy")) moveQaWindow(activeWindow, 30, 50);
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
@@ -20098,12 +20117,13 @@ public final class InWorldGameplayHarness {
             Object browser = windowKind("JEI");
             if (!SCENARIO.equals("theurgy"))
                 moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 16, 45);
+            selectTab.run();
             call(screen(), "setJeiSearchText", browser, query);
-        }, () -> catalogSampleOrigin(sampleItem) != null, () -> {}, 10);
+        }, () -> source.get() != null, () -> {}, 10);
         for (boolean apply : new boolean[]{false, true}) {
             String phase = label + (apply ? "-drag" : "-cancel");
             add(phase, () -> {
-                var origin = catalogSampleOrigin(sampleItem);
+                var origin = source.get();
                 var dest = target.get();
                 mouse("mouseClicked", origin[0], origin[1], left(), 0, 0);
                 mouse("mouseDragged", dest[0], dest[1], left(), dest[0] - origin[0], dest[1] - origin[1]);
@@ -20121,14 +20141,11 @@ public final class InWorldGameplayHarness {
             mouse("mouseReleased", dest[0], dest[1], left(), 0, 0);
         }, () -> carried() == 0 && accepted.test(currentSession().menu()) && field(screen(), "ingredientDrag") == null,
                 () -> capture(label + "-applied"), 8);
-        add(label + "-authority", () -> server(() -> authority.test(serverMenu())
-                        && player().getInventory().countItem(sampleItem) == 0),
+        add(label + "-authority", () -> server(() -> authority.test(serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
-        add(label + "-recipes", () -> {
-            var origin = catalogSampleOrigin(sampleItem);
-            clickAt(origin[0], origin[1]);
-        }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
-                () -> check(label + "-click", field(screen(), "ingredientDrag") == null && carried() == 0), 8);
+    }
+
+    private static void closeCatalogDrag(String label) {
         add(label + "-close", () -> {
             call(screen(), "setJeiSearchText", windowKind("JEI"), "");
             InventoryDesktopScreen.openOrToggleJei(mc);
@@ -26147,13 +26164,21 @@ public final class InWorldGameplayHarness {
             mouse("mouseReleased", p[0], p[1], button, 0, 0);
         }
 
-        private static boolean sample(net.minecraft.world.inventory.AbstractContainerMenu menu, int index, boolean present) {
+        private static boolean sample(AbstractContainerMenu menu, int index, boolean present) {
+            return present ? itemSample(menu, index, Items.COAL) : ghost(menu, index).isEmpty();
+        }
+
+        private static boolean itemSample(AbstractContainerMenu menu, int index, net.minecraft.world.item.Item item) {
+            var stack = ghost(menu, index);
+            return stack.is(item) && stack.getCount() == 1;
+        }
+
+        private static ItemStack ghost(AbstractContainerMenu menu, int index) {
             // RoutingNodeMenu's SimpleContainer is only a view refreshed by
             // RoutingNodeScreen. The server writes into the active side filter.
-            var stack = index == 0
+            return index == 0
                     ? (ItemStack) call(sideFilter(menu), "getItemGhost", call(menu, "absoluteSlot", index))
                     : menu.getSlot(index).getItem();
-            return present ? stack.is(Items.COAL) && stack.getCount() == 1 : stack.isEmpty();
         }
 
         private static Object sideFilter(net.minecraft.world.inventory.AbstractContainerMenu menu) {
@@ -26216,7 +26241,17 @@ public final class InWorldGameplayHarness {
                             && player().getInventory().getItem(9).getCount() == 3),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-cleared",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
-            if (!node) return;
+            addCatalogSample(label + "-jei", Items.CRAFTING_TABLE, "crafting table", () -> cell(index),
+                    menu -> ghost(menu, index).isEmpty(), menu -> itemSample(menu, index, Items.CRAFTING_TABLE));
+            add(label + "-jei-clear", () -> point(index, right()), () -> ghost(currentSession().menu(), index).isEmpty(),
+                    () -> {}, 6);
+            add(label + "-jei-recheck", () -> server(() -> ghost(serverMenu(), index).isEmpty()
+                    && player().getInventory().getItem(9).getCount() == 3), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-jei-cleared", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            if (!node) {
+                transfer();
+                return;
+            }
             add("nv-fluid-tab", () -> clickProjected(new DesktopWindowBounds(32, 43, 1, 1), -1),
                     () -> true, () -> {}, 6);
             inventoryClick(10, 1, "nv-bucket");
@@ -26229,6 +26264,53 @@ public final class InWorldGameplayHarness {
             add("nv-fluid-clear", () -> point(0, right()), () -> !fluid(currentSession().menu()), () -> {}, 8);
             add("nv-fluid-recheck", () -> server(() -> !fluid(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check("nv-fluid-cleared", Boolean.TRUE.equals(task.join()) && carried() == 0), 7);
+            addCatalogDrag("nv-fluid-jei", "water", () -> catalogSampleOrigin(entry -> {
+                var ingredient = entry.ingredient();
+                return ingredient != null && ingredient.getClass().getName().equals("net.neoforged.neoforge.fluids.FluidStack")
+                        && call(ingredient, "getFluid") == net.minecraft.world.level.material.Fluids.WATER;
+            }), () -> cell(0), menu -> (boolean) call(call(menu, "getCurrentFluidGhost", 0), "isEmpty"),
+                    VitaeProbe::waterSample, menu -> waterSample(menu) && player().getInventory().getItem(10).is(Items.WATER_BUCKET),
+                    VitaeProbe::fluidCatalog);
+            closeCatalogDrag("nv-fluid-jei");
+            add("nv-fluid-jei-clear", () -> point(0, right()), () -> !fluid(currentSession().menu()), () -> {}, 6);
+            add("nv-fluid-jei-recheck", () -> server(() -> !fluid(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("nv-fluid-jei-cleared", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+        }
+
+        private static boolean waterSample(AbstractContainerMenu menu) {
+            return fluid(menu) && ((Number) call(call(menu, "getCurrentFluidGhost", 0), "getAmount")).intValue() == 1;
+        }
+
+        private static void fluidCatalog() {
+            var tabs = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs();
+            for (int i = 0; i < tabs.size(); i++) {
+                var tab = tabs.get(i);
+                if (tab.kind() == com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS
+                        && tab.uid().toLowerCase(Locale.ROOT).contains("fluid")) {
+                    clickBrowserTab(windowKind("JEI"), i);
+                    return;
+                }
+            }
+            throw new IllegalStateException("Missing JEI fluid tab " + tabs);
+        }
+
+        private static void transfer() {
+            var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+            var point = nativeCraftingButton("nv-transfer", Items.EMERALD_BLOCK, true, action);
+            add("nv-transfer-click", () -> clickAt(point[0], point[1]),
+                    () -> carried() == 0 && pattern(currentSession().menu()), () -> capture("nv-transfer-filled"), 10);
+            add("nv-transfer-check", () -> server(() -> pattern(serverMenu())
+                            && player().getInventory().countItem(Items.EMERALD) == 0
+                            && player().getInventory().getItem(9).getCount() == 3),
+                    InWorldGameplayHarness::taskDone, () -> check("nv-transfer-authority", Boolean.TRUE.equals(task.join())), 5);
+            add("nv-transfer-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> {}, 6);
+        }
+
+        private static boolean pattern(AbstractContainerMenu menu) {
+            if (!call(field(menu, "tile"), "getMode").toString().equals("CRAFTING")) return false;
+            for (int i = 29; i < 38; i++) if (!itemSample(menu, i, Items.EMERALD)) return false;
+            return true;
         }
 
         static void controls(String label) {

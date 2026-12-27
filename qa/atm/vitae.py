@@ -19,6 +19,11 @@ CHECKS.update("nv-sigil_holding-" + suffix for suffix in ("cells", "layout", "me
                                                          "server-lock", "released", "session-closed"))
 CHECKS.update({"nv-picker-layout", "nv-return-layout", "nv-any-authority", "nv-filter-copied", "nv-filter-cleared",
                "nv-template-copied", "nv-template-cleared", "nv-fluid-authority", "nv-fluid-cleared"})
+BROWSER = {"nv-filter-jei", "nv-template-jei", "nv-fluid-jei"}
+FRAMES.update(label + suffix for label in BROWSER for suffix in ("-drag", "-applied"))
+FRAMES.update({"nv-transfer", "nv-transfer-filled"})
+CHECKS.update(label + suffix for label in BROWSER for suffix in ("-cancelled", "-server", "-cleared"))
+CHECKS.update({"nv-filter-jei-click", "nv-template-jei-click", "nv-transfer-target", "nv-transfer-authority"})
 LIBRARIES_263 = [
     {"project": 388172, "file": 8945638, "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
      "size": 1159026, "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e8"

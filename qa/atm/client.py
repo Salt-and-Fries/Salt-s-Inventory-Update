@@ -231,7 +231,7 @@ def prepare(profile, directory, *, reference=False):
                 or (scenario == "energized" and version in energized.CATALOG)
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
-                or scenario == "modbees"
+                or scenario in ("modbees", "vitae")
                 or (scenario == "mystical" and version != "1.20.1")
                 or (scenario == "flow" and version in flow.PROFILES)
                 or (scenario == "pipez" and version in pipez.JEI)
