@@ -49,6 +49,10 @@ Both clients exercise the four pattern machines, the Infuser and opposite corner
 
 The paired comparisons [52083740505](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083740505) (1.21.1) and [52084131161](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52084131161) (26.1.2), along with the earlier 26.1.2 comparison [52083080947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083080947) at `7388e48ce`, reported zero differing pixels in the sampled energy and fuel columns, recipe hints, result previews and transferred JEI pattern. These checks cover fixed artwork. The players' inventory positions and pointer locations differ between captures.
 
+## Pack artwork and search
+
+Both [full client exports](atm/pack-checks.md) on `e8e030bfe` passed `pack-entro-seeds` and `pack-entro-essence`. In ATM10 [52053596177](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053596177) and ATM11 [52053599173](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053599173) the visible recipe-browser item tab returns the exact Mystical Agriculture IDs supplied by the pack's Mystical Customization crop. The seed cluster and essence use distinct pack artwork in the first result cell, clear of the search field, inventory and character windows. The follow-up crafting-table search survives the equipment panel switch. ATM11 disables infusion for Entro. These checks cover the ingredient overlay, while the isolated runs above cover the machine recipes.
+
 ## Further checks
 
 Keep a second machine open while revising a recipe, close and reopen the first machine, then check the displayed pattern and current physical stock. Check the upgrade and energy tooltips before and after a GUI-scale change. The isolated single-cycle checks do not measure sustained throughput or automated supply under load.

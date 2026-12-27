@@ -23,3 +23,54 @@ The 1.21.1 renderer needed alpha blending restored for translucent Research Tabl
 The reviewer reads the pinned archive's aspect textures, tints and clockwork animation frames. Differences in the press must be explained by complete publisher animation frames. Changing the Research Table's position can sample either adjoining texel at an exact scaling boundary. The original and SIU pixels at these boundaries must both come from the tinted source over the corresponding panel. The largest accepted differences in a combined-aspect frame were 264 pixels on 1.21.1 and 1,619 on 26.1.2. The reviewer rejects shifted, blank and wrong-color controls. Other measured stationary pixels must match.
 
 The stock query exercises selection and availability, not production of a finished golem. The research warning for depleted ink retains the original artwork. Full research progression, multiplayer races and alternate resource packs remain outside these runs.
+
+## Handheld devices
+
+The `thaumgear` profiles exercise the Focus Pouch, Thaumostatic Harness and Hand Mirror. The pouch and harness bind the main hand, lock the exact device while a second copy remains unlocked, persist a Focus in cell 17 or a jar containing 37 units of Potentia, and reopen in the offhand. Both devices return the original sample and release their locks. The Hand Mirror binds by hitting the actual mirror face and sends one diamond to that destination. The observer checks one dropped diamond, an empty cursor and none left in either inventory. SIU passed 102 checks with 12 captures in each of the following runs.
+
+| Target | Revision | Original | SIU |
+| --- | --- | --- | --- |
+| 1.21.1 | `220427b84` | [52116794874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116794874) | [52116790917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116790917) |
+| 26.1.2 | `9069dc8aa` | [52116020028](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116020028) | [52116016183](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116016183) |
+
+On the 1.21.1 port, the upstream `HARNESS_JAR` component uses `ItemStack.CODEC` and `ItemStack.STREAM_CODEC`. A populated harness stores a copy. An empty harness omits the component and reads as an empty stack. Userdev's IDE-only `CommonHooks.validateComponent` rejected the mutable stack on both [52115077137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115077137) and [52115073383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115073383). The production profiles above instead install the pinned NeoForge 21.1.268 launcher on GitHub and require both `production=true` and `ide=false` before accepting the interaction. Neither the component type, its wire format nor the validation method changes. Both releases of Applied Thaumaturge inspected here reference other components, with no direct reference to this field.
+
+The paired reviews [52118135866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118135866) and [52118139510](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118139510) at `9dfa47cdc` matched the opaque shells. The jar uses the publisher's interpolated `block/animatedglow` sprite. The test requires the 37-unit silhouette, color and placement in both frames and reports the phase difference. On 1.21.1, 73 and 61 of 84 liquid pixels changed. On 26.1.2, 70 of 86 changed in each of the two occupied frames. No other pixels changed among the 15,132 measured in each harness body.
+
+## Book, focus picker and sidebar
+
+| Target | Original | SIU | Side by side |
+| --- | --- | --- | --- |
+| 1.21.1 | [52116560380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116560380) | [52117424434](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52117424434) | [52118143263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118143263) |
+| 26.1.2 | [52116567799](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116567799) | [52117428675](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52117428675) | [52118146474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118146474) |
+
+The original profiles at `52eab6c3d` and desktops at `26316bef8` open the Thaumonomicon by item and shortcut, type “alumentum”, navigate to the entry and use the publisher's right-click return. Escape leaves the book. The native research graph, search, two-page spread and Focal Manipulator remain unobstructed. Holding the focus key over Inventory leaves the wand unchanged. In the world the same key opens the radial and selects a Touch / Fire Focus. Shift removes the Focus and the server observes one Focus throughout. There is one FTB Library configuration control in the inventory both before and after the editor, with no sidebar over the editor. Each SIU run passed 36 checks with 12 frames. The paired reports at `9dfa47cdc` are visual comparisons for these screens. They do not assert pixel equality.
+
+## Constructs and Pech
+
+| Target | Original | SIU | Paired review |
+| --- | --- | --- | --- |
+| 1.21.1 | [52116028581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116028581) | [52116024493](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116024493) | [52116825147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116825147) |
+| 26.1.2 | [52116036677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116036677) | [52116032571](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116032571) | [52116828440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52116828440) |
+
+Both clients at `9069dc8aa` deploy the Basic and Advanced Turrets and both the stationary and rail-mounted Arcane Bore using the actual items. A domesticated Pech accepts an Ender Pearl. Arrows, pickaxes and the offer move in and back out. The server checks the exact entity or block at each step and verifies that the Pech leaves its trading state when the window closes. SIU passed 109 checks with 16 captures per target. The advanced turret independently changes the animal, mob, player and friendly filters. The original white lettering now has a dark surface behind it. Both paired reviews at `220427b84` found zero changed pixels across the four boxes, all four text masks (632, 532, 648 and 672 white pixels) and the measured opaque artwork in every state. The measured body covers 6,116 pixels on each turret or bore and 12,772 on the Pech.
+
+The extended runs at `9dfa47cdc` repeated these actions and checked two more outcomes.
+
+| Target | Original | SIU | Review at `32d5229fe` |
+| --- | --- | --- | --- |
+| 1.21.1 | [52118168544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118168544) | [52118163957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118163957) | [52118806087](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118806087) |
+| 26.1.2 | [52118175711](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118175711) | [52118172066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118172066) | [52118809990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118809990) |
+
+* Reopening each turret and bore and moving 16 blocks away released the menu on both peers. The sample count remained one.
+* Clicking the Pech dice spent exactly one Ender Pearl. The check tracks the actual server offer stack, so returning a pearl on close cannot count as a trade. The Pech stayed domesticated in all four recordings. Rewards and a possible loss of domestication depend on the publisher's random roll.
+
+Each desktop passed 130 checks with 16 captures. Both reviewers repeated the original artwork and label checks.
+
+## Golemancer's Bell
+
+Using the Bell on a Provider seal opens its panel. Raising the priority to one and returning to Filter retains the setting. Clicking the first filter well copies a gold ingot icon while all three ingots stay on the cursor. After returning those ingots to the player, right-click clears just the filter. The tests verify the real seal and count the player's stacks on the server.
+
+Shift-use in the air opens Golem Logistics. The fixture advertises a barrel with six diamonds and three stone. Typing “diam” narrows the list. Selecting the diamond row and clicking Request queues one diamond for this player. The tests inspect `GolemDispatch.supplyQueue` on 1.21.1 and `GolemHelper.getProvisionRequests` on 26.1.2. The player still has three gold ingots, both cursors are empty and all nine advertised items remain in the barrel pending delivery. This checks order creation on a real storage provider. A golem completing the delivery and other seal variants remain outside this fixture.
+
+The first pair on 1.21.1 ([52118730065](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118730065)) exposed pale filter wells and slider tracks on the desktop. The publisher's immediate draws left their translucent alpha in the captured panel. At matching scroll-track positions, the original pixel was `#606365` and SIU showed `#cdd0d2`. The 26.1.2 original and SIU both showed `#606365`. The 1.21.1 fix preserves the opaque backing of the wells and inner controls. The angled panel tabs and outer redstone button still render over transparent space.
