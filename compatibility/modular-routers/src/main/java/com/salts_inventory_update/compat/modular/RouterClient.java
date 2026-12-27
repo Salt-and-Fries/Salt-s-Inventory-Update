@@ -28,8 +28,7 @@ public final class RouterClient {
                 () -> new CompactNativeTemplate<>(RouterClient::router));
         for (String id : RouterMenus.MODULES)
             NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id, ModuleWindow::new);
-        for (String id : RouterMenus.FILTERS)
-            NativeWindowPolish.installTemplate("modularrouters", id, FilterWindow::new);
+        RouterMenus.FILTERS.forEach(FilterWindow::install);
     }
 
     /** The no-menu editors normally reread the router's client block entity.

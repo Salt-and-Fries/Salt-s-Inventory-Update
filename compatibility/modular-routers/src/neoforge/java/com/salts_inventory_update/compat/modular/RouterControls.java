@@ -36,6 +36,11 @@ final class RouterControls {
         return left.equals(right);
     }
 
+    static boolean needsInstalledList() {
+        var version = ModList.get().getModContainerById("modularrouters").orElseThrow().getModInfo().getVersion().toString();
+        return version.equals("26.1.2.2") || version.equals("26.2.0.1");
+    }
+
     static void bind(MenuType<AbstractContainerMenu> type, String id) {
         route(type, OpenGuiMessage.TYPE, OpenGuiMessage.STREAM_CODEC, OpenGuiMessage::handleData,
                 (c, p) -> RouterLinks.allows(c.menu(), c.player(), p.op().name(), p.locator()));
@@ -55,13 +60,14 @@ final class RouterControls {
         } else {
             // Only the locator normally travels with the menu. The 26.x client
             // router doesn't have a live copy of the installed module's filters.
-            var version = ModList.get().getModContainerById("modularrouters").orElseThrow().getModInfo().getVersion().toString();
-            if (version.equals("26.1.2.2") || version.equals("26.2.0.1")) {
+            if (needsInstalledList()) {
                 DesktopServerApi.registerOpeningData(type, (owner, menu, data) -> {
                     var filter = (AbstractSmartFilterMenu) menu;
+                    var stack = filter.getFilterStack();
+                    if (stack.isEmpty() || !(stack.getItem() instanceof ModFilter || stack.getItem() instanceof TagFilter))
+                        throw new IllegalArgumentException("Missing filter at opening");
                     filter.getLocator().toNetwork(data);
-                    if (filter.getRouter() != null)
-                        ItemStack.STREAM_CODEC.encode(data, filter.getFilterStack());
+                    if (filter.getRouter() != null) ItemStack.STREAM_CODEC.encode(data, stack);
                 });
             }
             DesktopServerApi.registerNativePayload(type, FilterUpdateMessage.TYPE.id(),
