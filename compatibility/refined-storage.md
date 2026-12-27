@@ -285,6 +285,17 @@ when active and zero while inactive. On 26.1.2 this network has no
 energy disk and reports zero in both states. These are publisher
 readouts. This fixture does not measure power throughput.
 
+The Fabric comparisons [52039754427](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039754427) on 1.21.1 and [52039751189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039751189)
+on 26.1.2 at `67eb25862274624faadf68c7ec0fac635d11bcca` matched
+the item, name and legend on both detail views. The 1.21.1 **list**
+was blank even though the Stone button opened the correct graph.
+The same problem appears in NeoForge [52036492961](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036492961). The publisher
+clips rows against the entire game's pixel height. In an offscreen
+panel the resulting scissor hides visible, clickable entries.
+SIU now converts the publisher's original viewport into the active
+capture's pixel coordinates on 1.21.1. Ordinary screens retain the
+publisher's calculation. The 26.1.2 version already draws the rows.
+
 ### Block Picker amount and Quartz Arsenal crafting
 
 The Block Picker's +10 button takes an initial value of 1 to 10.
@@ -329,6 +340,40 @@ The mixin selector had required the Curios integration even for an
 inventory item. The Fabric transaction also exchanges the source.
 Apply the RS 3 debit wrapper whenever that publisher class exists.
 The separate equipment writer continues to require Curios.
+
+### Refined Types storage
+
+The Network Energizer is a separate menu. Refined Types adds four
+storage menu IDs over these two versions. Each uses the RS storage
+layout and resource update channel. SIU now registers the exact IDs
+when available. A missing provider leaves its entry unregistered.
+The `rstypes` profile inserts a real resource through the network before
+opening the block, so the client sees a half-full gauge on the initial
+snapshot. It checks all 45 slots, hovers the gauge, opens Priority,
+uses +1 and confirms the change on the server.
+
+| NeoForge | Loaded providers and amount | Original | SIU |
+|---|---|---|---|
+| 1.21.1, Refined Types 0.3.2 | 32,000 energy, 512 souls, 32,000 Ars Nouveau source | [52040413879](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040413879) | [52040410419](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040410419) |
+| 26.1.2, Refined Types 1.0.3 | 32,000 energy, 512 souls, 32,000 Thaumaturge essentia | [52040421129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040421129) | [52040417725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040417725) |
+
+At `153b89eea6a1aa7ce388b4f4c98e3ad42de253c7` each original captured
+10 frames and each desktop passed 72 checks with 11 frames. These
+runs cover one capacity for each provider. The 26.1.2 soul fixture
+uses the separately pinned Industrial Foregoing release. These
+measurements cover menu behavior, without benchmarking throughput.
+
+The 26.1.2 release supplies translations under `item.refinedtypes.*`
+but uses missing `block.refinedtypes.*` keys for storage titles.
+Both the original and SIU showed raw keys in [52039729790](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039729790)
+and [52039726676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039726676). On that version SIU uses the matching item
+translation only when the block key has no translation or fallback.
+Resource-pack overrides and custom names keep precedence. The title
+cache follows the active language. The longest label in this set,
+“64K Essentia Storage Block”, fits before both title controls.
+The related chemical storage regression [52039745257](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039745257) at
+`67eb25862274624faadf68c7ec0fac635d11bcca` passed 252 checks with
+37 captures using the same gauge fixture.
 
 ### Worn sources and chemical storage
 

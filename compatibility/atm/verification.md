@@ -1370,8 +1370,9 @@ interaction coverage, dedicated-server behavior or performance parity.
   ([Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260016029), [ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260005351),
   [ATM11 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260010450)). Corresponding desktop passes are
   [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258955271), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258728626) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258734223).
-  This checks packet ownership across a successor menu. Test the remaining
-  distribution, redstone, scrolling, removal and ingredient lookup paths.
+  This checks packet ownership across a successor menu. See the
+  [Pipez interaction review](pipez.md) for further control, scrolling,
+  sample, destination and persistence checks.
 * **Torchmaster**. The [NeoForge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260032196) and
   [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260021377) on `7a3ff93f` show one title, matching
   description and eye states, with a separate desktop title bar. Each
@@ -1989,6 +1990,8 @@ interaction coverage, dedicated-server behavior or performance parity.
   GLFW's zero. [SIU on 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322252076) now checks the full motion from
   22×22 to 112×97, the high signal and the return to 22×22. Only the native
   tab listener on that version receives the converted button value.
+  The [attachment review](modern-dynamics.md) follows the later fluid,
+  clipping, upgrade, transfer and persistence cases.
 * [Advanced Peripherals and Factory Manager](automation.md),
   [FTB Filter System](ftb-filter.md), [Logistics Networks](logistics-networks.md)
   and [Just Dire Things](direwolf20.md) have separate records. The Logistics
