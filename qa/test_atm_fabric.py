@@ -579,6 +579,7 @@ class FabricFixtureTests(unittest.TestCase):
                     checks = client.vessels.checks(mc, woods, "fabric")
                     self.assertEqual("boats-alder-plain" in checks, mc == "1.21.1")
                     self.assertEqual("transmitter-distance" in checks, "deeperdarker" in expected)
+                    self.assertEqual("transmitter-independent" in checks, mc == "1.21.1")
                     self.assertNotIn("transmitter-close-released", checks)
                     self.assertNotIn("transmitter-revoked-released", checks)
                     self.assertEqual(reference.blocks("vessels", mc, loader="fabric"), {})

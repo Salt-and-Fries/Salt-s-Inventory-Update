@@ -69,6 +69,8 @@ def checks(mc, woods, loader=None):
                    if "echo" in woods else set())
     if transmitter and (mc, loader) == ("1.21.1", "neoforge"):
         transmitter.update(("transmitter-close-released", "transmitter-revoked-released"))
+    if transmitter and (mc == "1.21.1" or loader == "forge"):
+        transmitter.update(("transmitter-replaced", "transmitter-new-owner", "transmitter-independent"))
     return plain | transmitter | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
         f"{label}-{action}" for label in signs(woods) for action in ("native", "saved")}
 

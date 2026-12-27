@@ -86,9 +86,27 @@ public final class SculkTransmitter {
         barrel.setItem(0, new ItemStack(Items.DIAMOND, 3));
     }
 
-    public static void remove(ServerPlayer player) {
+    public static ItemStack remove(ServerPlayer player) {
         if (!linked(player.getMainHandItem())) throw new IllegalStateException("Lost transmitter before removal");
+        var original = player.getMainHandItem();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.inventoryMenu.broadcastFullState();
+        return original;
+    }
+
+    public static void keepBoth(ServerPlayer player, ItemStack first) {
+        var other = player.getMainHandItem();
+        if (!linked(other) || !linked(first) || ItemStack.matches(first, other)
+                || !player.getInventory().getItem(12).isEmpty())
+            throw new IllegalStateException("Expected transmitters linked to two different barrels");
+        player.setItemInHand(InteractionHand.MAIN_HAND, first);
+        player.getInventory().setItem(12, other);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean independent(Minecraft client) {
+        var other = client.player.getInventory().getItem(12);
+        return client.player.getMainHandItem().isEmpty() && !other.isEmpty() && linked(other)
+                && client.player.getInventory().countItem(Items.DIAMOND) == 11;
     }
 }

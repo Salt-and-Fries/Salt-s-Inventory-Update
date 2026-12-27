@@ -23225,14 +23225,56 @@ public final class InWorldGameplayHarness {
                     serverMenu())), InWorldGameplayHarness::taskDone,
                 () -> check("transmitter-owner", Boolean.TRUE.equals(task.join())), 6);
             localReach();
+            var first = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
             add("transmitter-remove", () -> server(() -> {
-                SculkTransmitter.remove(player());
+                first.set(SculkTransmitter.remove(player()));
                 return null;
             }), () -> taskDone() && sessions().isEmpty() && mc.player.getMainHandItem().isEmpty(),
                 () -> check("transmitter-revoked", mc.player.containerMenu == mc.player.inventoryMenu
                     && mc.player.getInventory().countItem(Items.DIAMOND) == 11 && carried() == 0), 9);
             if (attachment) released("transmitter-revoked-released");
             add("transmitter-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || !loadedMods().containsKey("fabricloader"))
+                relink(first);
+        }
+
+        private static void relink(java.util.concurrent.atomic.AtomicReference<ItemStack> first) {
+            add("transmitter-fresh", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(first.get().getItem()));
+                player().inventoryMenu.broadcastFullState();
+                SculkTransmitter.move(player(), serverLevel(), origin.north(12));
+                return null;
+            }), () -> taskDone() && SculkTransmitter.equipped(mc) && SculkTransmitter.remote(mc, origin)
+                    && !SculkTransmitter.linked(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(true), 8);
+            add("transmitter-fresh-crouch", () -> {}, () -> mc.player.isCrouching(), () -> {}, 6);
+            add("transmitter-other", () -> SculkTransmitter.link(mc, origin.north(10)),
+                    () -> SculkTransmitter.linked(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(false), 8);
+            add("transmitter-both", () -> server(() -> {
+                SculkTransmitter.keepBoth(player(), first.get());
+                SculkTransmitter.move(player(), serverLevel(), origin.north(23));
+                return null;
+            }), () -> taskDone() && mc.player.blockPosition().equals(origin.north(23)) && !mc.player.isCrouching()
+                    && !mc.player.getInventory().getItem(12).isEmpty(), () -> {}, 7);
+            add("transmitter-previous", () -> SculkTransmitter.open(mc), () -> boatOpen(0, 0), () -> {}, 8);
+            add("transmitter-replace", () -> server(() -> {
+                var old = serverMenu().getSlot(0).container;
+                if (old != serverLevel().getBlockEntity(origin)) throw new IllegalStateException("Wrong transmitter owner");
+                serverLevel().setBlockAndUpdate(origin, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                SculkTransmitter.localBarrel(serverLevel(), origin);
+                return old != serverLevel().getBlockEntity(origin);
+            }), () -> taskDone() && sessions().isEmpty(), () -> check("transmitter-replaced",
+                    Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+            add("transmitter-reset", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+            add("transmitter-new", () -> SculkTransmitter.open(mc), () -> boatOpen(3, 0), () -> {}, 8);
+            add("transmitter-other-only", () -> server(() -> {
+                boolean current = serverMenu().getSlot(0).container == serverLevel().getBlockEntity(origin);
+                SculkTransmitter.remove(player());
+                return current;
+            }), () -> taskDone() && sessions().isEmpty() && SculkTransmitter.independent(mc), () -> {
+                check("transmitter-new-owner", Boolean.TRUE.equals(task.join()));
+                check("transmitter-independent", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu);
+            }, 8);
+            add("transmitter-end", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
 
         private static void released(String name) {

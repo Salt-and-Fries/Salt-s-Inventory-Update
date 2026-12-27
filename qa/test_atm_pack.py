@@ -234,6 +234,7 @@ class ClientPreparation(unittest.TestCase):
                 checks = client.vessels.checks(mc, woods, client.loader_for(mc))
                 self.assertEqual("boats-alder-plain" in checks, mc == "1.21.1")
                 self.assertEqual("transmitter-distance" in checks, "deeperdarker" in expected)
+                self.assertEqual("transmitter-independent" in checks, "deeperdarker" in expected)
                 self.assertEqual("transmitter-close-released" in checks, mc == "1.21.1")
                 self.assertEqual("transmitter-revoked-released" in checks, mc == "1.21.1")
                 self.assertEqual("boats-alder-return" in frames, mc == "26.1.2")
