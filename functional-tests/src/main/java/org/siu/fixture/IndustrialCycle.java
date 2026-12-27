@@ -20,7 +20,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.AABB;
 import org.siu.fixture.TitaniumAction.Target;
 
@@ -183,10 +183,13 @@ public final class IndustrialCycle {
             var blocks = BuiltInRegistries.BLOCK;
             var drill = blocks.stream().filter(block -> "industrialforegoing:laser_drill".equals(String.valueOf(blocks.getKey(block))))
                     .findFirst().orElseThrow();
+            // Titanium owns the facing property, even where its allowed directions match vanilla.
+            @SuppressWarnings("unchecked")
+            var facing = (Property<Direction>) drill.getStateDefinition().getProperty("facing");
             // Four drills with five ordinary 1,000 FE operations each complete the 20-point bar once.
             for (var side : SIDES) {
                 var at = pos.relative(side, 2);
-                level.setBlock(at, drill.defaultBlockState().setValue(BlockStateProperties.FACING, side), 3);
+                level.setBlock(at, drill.defaultBlockState().setValue(facing, side), 3);
                 var source = level.getBlockEntity(at);
                 if (IndustrialFixture.read(source, "getFacingDirection") != side)
                     throw new IllegalStateException("Drill facing away from target");
