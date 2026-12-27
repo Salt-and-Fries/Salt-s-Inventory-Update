@@ -53,6 +53,7 @@ import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
+import org.siu.fixture.FlightGear;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.CloudGlass;
 import org.siu.fixture.DiscoveryTabs;
@@ -8349,7 +8350,36 @@ final class NativeReference {
                 () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
+    private void flightGear() {
+        var gear = new FlightGear(plan.minecraft);
+        steps.add(new Step("soul-hud", () -> server(p -> gear.light(p, Client.level(p), this::placeStructure)),
+                () -> pending.isDone() && Client.screen(mc) == null && gear.burning(mc.player, true), 12, () -> {
+            require(FlightGear.reloadKey(mc), "Missing Auroras key binding");
+            worldFrame("soul-hud");
+        }));
+        inventory("soul-gear", 8);
+        steps.add(new Step("soul-clear", () -> server(p -> gear.extinguish(p, Client.level(p), this::placeStructure)),
+                () -> pending.isDone() && Client.screen(mc) == null && gear.burning(mc.player, false)
+                        && gear.equipped(mc.player, false), 10, () -> worldFrame("soul-clear")));
+        steps.add(new Step("caelus-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 7, () -> {}));
+        for (boolean equip : new boolean[]{true, false}) {
+            String step = equip ? "caelus-wear" : "caelus-remove";
+            steps.add(new Step(step + "-pick", () -> Client.click(containerScreen(),
+                    mc.player.inventoryMenu.getSlot(equip ? FlightGear.PACK : FlightGear.CHEST)),
+                    () -> mc.player.inventoryMenu.getCarried().is(Items.ELYTRA), 6, () -> {}));
+            steps.add(new Step(step, () -> Client.click(containerScreen(),
+                    mc.player.inventoryMenu.getSlot(equip ? FlightGear.CHEST : FlightGear.PACK)),
+                    () -> gear.equipped(mc.player, equip), 8, () -> capture(step, "")));
+            steps.add(new Step(step + "-verify", () -> server(p ->
+                    require(gear.equipped(p, equip), "Caelus server disagreement on " + step)),
+                    () -> pending.isDone(), 4, () -> {}));
+        }
+        close("caelus", false);
+    }
+
     private void living() {
+        if (loaded.containsKey("caelus")) flightGear();
         var animal = new LivingThings();
         boolean guide = loaded.containsKey("patchouli");
         steps.add(new Step("blaze-hud", () -> server(p -> animal.encounter(p, Client.level(p), this::placeStructure)),

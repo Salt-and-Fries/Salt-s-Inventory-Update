@@ -1816,6 +1816,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             pictures, checks = hamlets.extra(mc, loader == "fabric")
             frames.update(pictures)
             required.update(checks)
+        if scenario == "living" and "caelus" in expected:
+            frames.update(living.GEAR_FRAMES)
+            required.update(living.GEAR_CHECKS)
         if scenario == "yungs" and loader == "fabric":
             frames.update(yungs.settings(mc))
             required.update(name + "-return" for name in yungs.settings(mc))

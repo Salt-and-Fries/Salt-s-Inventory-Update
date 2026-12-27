@@ -2000,6 +2000,13 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.colorwheel.FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
     elif plan["scenario"] == "living":
         required["blaze-gear"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        if "caelus" in expected:
+            for label in client.living.GEAR_FRAMES:
+                world = label in ("soul-hud", "soul-clear")
+                required[label] = "" if world else required["blaze-gear"]
+                frame = report["frames"][label]
+                if world and frame["screen"] or not world and frame["menu"] != "minecraft:inventory":
+                    raise RuntimeError("Unexpected player screen for " + label)
         for label in ("blaze-hud", "blaze-clear", "living-lexicon"):
             if label == "living-lexicon" and "patchouli" in expected:
                 required[label] = "vazkii.patchouli.client.book.gui.GuiBookLanding"

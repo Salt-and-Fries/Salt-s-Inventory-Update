@@ -42,6 +42,7 @@ import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
+import org.siu.fixture.FlightGear;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.CloudGlass;
 import org.siu.fixture.DiscoveryTabs;
@@ -32484,6 +32485,44 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class LivingProbe {
+        private static void gear(String version) {
+            var gear = new FlightGear(version);
+            add("soul-hud", () -> server(() -> {
+                gear.light(player(), serverLevel(), InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && gear.burning(mc.player, true), () -> {
+                check("auroras-reload-key", FlightGear.reloadKey(mc));
+                capture("soul-hud");
+            }, 12);
+            add("soul-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && gear.burning(mc.player, true), () -> capture("soul-gear"), 8);
+            add("soul-clear", () -> {
+                closeWindows();
+                server(() -> {
+                    gear.extinguish(player(), serverLevel(), InWorldGameplayHarness::command);
+                    return null;
+                });
+            }, () -> taskDone() && nativeScreen() == null && gear.burning(mc.player, false)
+                    && gear.equipped(mc.player, false), () -> capture("soul-clear"), 10);
+            add("caelus-inventory", InWorldGameplayHarness::accessoryOpen,
+                    () -> windowKind("INVENTORY") != null && windowKind("CHARACTER") != null, () -> {}, 7);
+            for (boolean equip : new boolean[]{true, false}) {
+                String step = equip ? "caelus-wear" : "caelus-remove";
+                Runnable chest = () -> {
+                    var point = slotPoint(0, FlightGear.CHEST, windowKind("CHARACTER"));
+                    clickAt(point[0], point[1]);
+                };
+                Runnable pack = () -> pickPlayer(FlightGear.PACK);
+                add(step + "-pick", equip ? pack : chest, () -> carried() == 1, () -> {}, 6);
+                add(step, equip ? chest : pack, () -> carried() == 0 && gear.equipped(mc.player, equip),
+                        () -> capture(step), 8);
+                add(step + "-verify", () -> server(() -> gear.equipped(player(), equip)),
+                        InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("caelus-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null
+                    && gear.equipped(mc.player, false), () -> {}, 6);
+        }
+
         static boolean ready(LivingThings animal, boolean loaded) {
             if (sessions().size() != 1) return false;
             activeSession = sessions().get(0);
@@ -32494,7 +32533,9 @@ public final class InWorldGameplayHarness {
         static void run() {
             var animal = new LivingThings();
             String version = VersionInfo.MINECRAFT_VERSION;
-            boolean guide = version.equals("1.21.1") && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            if (CreativeInput.classic(version) && !fabric) gear(version);
+            boolean guide = version.equals("1.21.1") && !fabric;
             add("blaze-hud", () -> server(() -> {
                 animal.encounter(player(), serverLevel(), InWorldGameplayHarness::command);
                 return null;
