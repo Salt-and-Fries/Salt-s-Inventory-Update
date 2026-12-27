@@ -78,8 +78,10 @@ public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPl
         var mc = Minecraft.getInstance();
         steps.add(label + "-hold", () -> hold(modifier, true), () -> true, () -> {
             if (!context.getAsBoolean()) {
+                var state = modifier.saveString() + " down=" + modifier.isDown() + " creative=" + mc.player.isCreative()
+                        + " focused=" + mc.isWindowActive();
                 hold(modifier, false);
-                throw new IllegalStateException(label + " opened " + active.get() + " before the number key");
+                throw new IllegalStateException(label + " opened " + active.get() + " before the number key, " + state);
             }
         }, 4);
         steps.add(label + "-digit", () -> press(mc.options.keyHotbarSlots[preset]), () -> true,

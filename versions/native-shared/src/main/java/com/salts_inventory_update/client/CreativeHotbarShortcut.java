@@ -25,8 +25,7 @@ public final class CreativeHotbarShortcut {
         return null;
     }
 
-    /** Run before vanilla consumes numbered hotbar bindings. Older clients update only one mapping per key. */
-    public static void beforeWorldInput(Minecraft minecraft, boolean inWorld) {
+    private static void collectClicks(Minecraft minecraft, boolean inWorld) {
         if (!inWorld || !minecraft.isWindowActive()) return;
         var shared = sharedModifier(minecraft);
         if (shared == null) return;
@@ -34,8 +33,14 @@ public final class CreativeHotbarShortcut {
         while (character.consumeClick()) WORLD.modifier = shared;
         while (shared.consumeClick()) WORLD.modifier = shared;
         if (!SaltsInventoryRuntime.isEnabled()) WORLD.usedPreset();
-        if (WORLD.modifier == shared && character.isDown() && !shared.isDown()) {
-            shared.setDown(true);
+    }
+
+    /** Run before vanilla consumes numbered hotbar bindings. Older clients update only one mapping per key. */
+    public static void beforeWorldInput(Minecraft minecraft, boolean inWorld) {
+        collectClicks(minecraft, inWorld);
+        if (inWorld && WORLD.pending() && WindowedInventoryClient.characterWindowKey().isDown()
+                && !WORLD.modifier.isDown()) {
+            WORLD.modifier.setDown(true);
             WORLD.mirrored = true;
         }
     }
@@ -50,6 +55,8 @@ public final class CreativeHotbarShortcut {
     }
 
     static void afterWorldInput(Minecraft minecraft, boolean inWorld) {
+        // Input callbacks can also queue clicks between vanilla's key handling and our tick listener.
+        collectClicks(minecraft, inWorld);
         if (!WORLD.pending()) return;
         WORLD.clearMirror();
         if (!inWorld || !minecraft.isWindowActive() || WORLD.modifier != sharedModifier(minecraft)) {
