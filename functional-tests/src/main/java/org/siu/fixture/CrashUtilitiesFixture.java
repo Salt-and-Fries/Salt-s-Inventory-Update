@@ -27,10 +27,22 @@ public final class CrashUtilitiesFixture {
 
     private CrashUtilitiesFixture() {}
 
-    public static void prepare(Player player, boolean expectCurios) {
+    public static void prepare(Player player, String profile) {
+        boolean expectCurios = !profile.equals("crashui");
         try {
             if (Class.forName(ROOT + "CrashUtils").getField("curiosLoaded").getBoolean(null) != expectCurios)
                 throw new IllegalStateException("Unexpected Crash Utilities Curios integration state");
+            if (expectCurios) {
+                var handler = (java.util.Optional<?>) Class.forName("top.theillusivec4.curios.api.CuriosApi")
+                        .getMethod("getCuriosInventory", net.minecraft.world.entity.LivingEntity.class).invoke(null, player);
+                if (handler.isPresent() != profile.equals("crashslots"))
+                    throw new IllegalStateException("Unexpected Curios capability in " + profile);
+                if (handler.isPresent()) {
+                    var api = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
+                    var slots = (java.util.Map<?, ?>) api.getMethod("getCurios").invoke(handler.get());
+                    if (slots.isEmpty()) throw new IllegalStateException("Expected registered Curios slots");
+                }
+            }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to inspect Crash Utilities startup", failure);
         }

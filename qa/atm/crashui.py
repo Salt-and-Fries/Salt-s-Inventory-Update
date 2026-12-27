@@ -1,5 +1,5 @@
 """Crash Utilities' operator tools include a player inventory with no registered MenuType."""
-from . import pack
+from . import bhearts, pack
 
 PINS = {
     "1.20.1": {"project": 371813, "file": 4716086, "path": "mods/crashutilities-8.1.4.jar",
@@ -49,4 +49,14 @@ class Curios:
         pack.download(pin, game)
         expected["curios"] = "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1+26.1.2"
         receipt["files"].append(pin)
+        return runtime, expected, receipt
+
+
+class Slots(Curios):
+    @staticmethod
+    def stage(version, game):
+        runtime, expected, receipt = stage(version, game)
+        _, equipment, additions = bhearts.stage(version, game)
+        expected.update(equipment)
+        receipt["files"].extend(additions["files"])
         return runtime, expected, receipt

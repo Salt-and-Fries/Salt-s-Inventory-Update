@@ -11,6 +11,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".NiardRangeMixin")) return installed("enderio", "8.2.15-beta");
+        if (mixin.endsWith(".InventoryRequestMixin")) return installed("crashutilities", "9.0.4")
+                && LoadingModList.get().getModFileById("curios") != null;
         if (mixin.endsWith(".OfflineInventoryMixin")) return installed("crashutilities", "9.0.4")
                 && LoadingModList.get().getModFileById("curios") == null;
         return true;

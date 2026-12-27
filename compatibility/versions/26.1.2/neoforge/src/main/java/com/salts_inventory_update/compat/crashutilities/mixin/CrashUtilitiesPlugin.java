@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class CrashUtilitiesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         var mods = FMLLoader.getCurrent().getLoadingModList();
-        if (mods == null || mods.getModFileById("curios") != null) return false;
+        if (mods == null) return false;
+        boolean curios = mods.getModFileById("curios") != null;
+        if (curios != mixin.endsWith(".InventoryRequestMixin")) return false;
         var file = mods.getModFileById("crashutilities");
         return file != null && file.getMods().stream().anyMatch(mod ->
                 "crashutilities".equals(mod.getModId()) && "10.0.1".equals(mod.getVersion().toString()));

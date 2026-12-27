@@ -3,6 +3,6 @@
   "package": "com.salts_inventory_update.compat.crashutilities.mixin",
   "plugin": "com.salts_inventory_update.compat.PinnedFixesPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["OfflineInventoryMixin"],
+  "mixins": ["OfflineInventoryMixin", "InventoryRequestMixin"],
   "injectors": {"defaultRequire": 1}
 }
