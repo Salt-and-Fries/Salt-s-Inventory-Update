@@ -41120,8 +41120,8 @@ public final class InWorldGameplayHarness {
             if(name.equals("mouseDragged"))call(s,name,event,dx,dy);else if(name.equals("mouseClicked"))call(s,name,event,false);else call(s,name,event);
         }
     }
-    private static int left(){try{return ((Number)field(ClassFor("com.mojang.blaze3d.platform.InputConstants"),"MOUSE_BUTTON_LEFT")).intValue();}catch(Throwable ignored){return 0;}}
-    private static int right(){try{return ((Number)field(ClassFor("com.mojang.blaze3d.platform.InputConstants"),"MOUSE_BUTTON_RIGHT")).intValue();}catch(Throwable ignored){return 1;}}
+    private static int left() { return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT; }
+    private static int right() { return com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT; }
     private static void pressEscape() {
         CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
                 CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
