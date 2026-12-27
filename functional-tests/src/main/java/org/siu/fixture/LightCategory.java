@@ -82,6 +82,15 @@ public final class LightCategory {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Missing native Creative items", failure); }
     }
 
+    public static boolean nativeScrolled(Screen view) {
+        try {
+            var field = net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class
+                    .getDeclaredField("scrollOffs");
+            field.setAccessible(true);
+            return field.getFloat(view) > 0;
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Missing Creative scroll", failure); }
+    }
+
     private static void click(Screen view, String version, int[] search, int dx) {
         HostedInput.click(view, version, search[0] + dx, search[1] + 5, 0);
     }

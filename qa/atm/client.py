@@ -2906,6 +2906,7 @@ def launch(profile):
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
+        *(["-PqaTrace=true"] if (scenario, mc) in {("relics", "1.21.1"), ("enderio", "1.20.1"), ("endfilter", "1.20.1")} else []),
         f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:

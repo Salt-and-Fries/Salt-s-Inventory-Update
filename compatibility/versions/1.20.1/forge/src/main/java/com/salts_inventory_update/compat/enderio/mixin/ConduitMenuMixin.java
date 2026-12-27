@@ -21,7 +21,7 @@ abstract class ConduitMenuMixin {
             cancellable = true)
     private void siu$select(CallbackInfo callback) {
         var menu = (ConduitMenu) (Object) this;
-        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return;
+        if (DesktopClientApi.currentNativeMenu() != menu) return;
         callback.cancel();
         menu.getConduitSlots().forEach(ConduitSlot::updateVisibilityPosition);
         int selected = EIOConduitTypes.getConduitId(menu.getConduitType());

@@ -4757,7 +4757,7 @@ final class NativeReference {
                     NativeReference.this::containerScreen, () -> search() == null ? null :
                             new int[]{search().getX(), search().getY(), search().getWidth()},
                     () -> org.siu.fixture.LightCategory.nativeItems(containerScreen().getMenu()),
-                    () -> ((Number) screenField(containerScreen(), "scrollOffs")).floatValue() > 0,
+                    () -> org.siu.fixture.LightCategory.nativeScrolled(containerScreen()),
                     (x, y) -> Client.hover(mc, containerScreen(), x - (int) screenField(containerScreen(), "leftPos"),
                             y - (int) screenField(containerScreen(), "topPos")),
                     () -> selectPagedCategory(org.siu.fixture.CreativeCategoriesFixture.tab("minecraft:tools_and_utilities")),

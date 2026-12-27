@@ -14,7 +14,7 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 class CreativeCategorySearchTest {
@@ -25,7 +25,7 @@ class CreativeCategorySearchTest {
         var tab = CreativeModeTabs.allTabs().stream().filter(t -> t.getType() == CreativeModeTab.Type.CATEGORY)
                 .findFirst().orElseThrow();
         var key = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab).orElseThrow();
-        var source = List.of(new ItemStack(Blocks.STONE), new ItemStack(Blocks.COBBLESTONE));
+        var source = List.of(new ItemStack(Items.DIRT), new ItemStack(Items.SAND));
         var selection = new CreativeCatalog.Selection();
         class Order implements DesktopCreativeCategory {
             int state, draws;

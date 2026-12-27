@@ -33040,7 +33040,15 @@ public final class InWorldGameplayHarness {
         }
 
         private void deposit(String name, int source, int first, int second) {
-            add("relics-" + name + "-pick", () -> click(slot(source), 0),
+            add("relics-" + name + "-pick", () -> {
+                var target = slot(source);
+                var owner = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"), null, 0, 0)).windowHandle();
+                check("relics-" + name + "-target", owner.playerSlotAt(target[0], target[1]) == source
+                    && mc.player.inventoryMenu.getSlot(source).getItem().getCount() == (first == 0 ? second : first));
+                check("relics-" + name + "-ready", noCursor() && DesktopClientApi.canDispatchOptimisticMutationNow()
+                    && RelicsFixture.managing(mc.player, first == 0 ? RelicsFixture.SECOND : RelicsFixture.BAG));
+                click(target, 0);
+            },
                 () -> carried() == (first == 0 ? second : first), () -> {}, 6);
             add("relics-" + name, () -> click(RelicsFixture.center(), 0),
                 () -> RelicsFixture.ready() && noCursor() && RelicsFixture.pair(mc.player, first, second), () -> {
@@ -36828,7 +36836,7 @@ public final class InWorldGameplayHarness {
         for (String kind : List.of("Energy", "Item")) {
             add("eio-tab-" + kind, () -> clickAt(number(activeWindow, "x") + 219,
                     number(activeWindow, "y") + 32 + 24 * Bundle.otherTab(currentSession().menu())),
-                    () -> bundleWindow(kind), () -> {
+                    () -> bundleWindow(kind) && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
                 if (kind.equals("Energy")) capture("eio-conduit-energy");
                 else check("eio-bundle-retained", bundle.changed(activeSession.menu()));
             }, 10);
@@ -36840,6 +36848,7 @@ public final class InWorldGameplayHarness {
                 clickAt(number(activeWindow, "x") + 32, number(activeWindow, "y") + 31);
         }, () -> Bundle.inserting(currentSession().menu()), () -> {}, 8);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            addTankInventory("eio-conduit");
             var filter = (net.minecraft.world.item.Item) registryValue("ITEM", Bundle.FILTER);
             add("eio-bundle-install", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
@@ -36941,7 +36950,11 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         };
         add(label + "-sample", sample, () -> carried() == edit.sample().getCount(), () -> {}, 6);
-        add(label + "-copy", () -> clickSlot(0, left()),
+        add(label + "-copy-click", () -> clickSlot(0, left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add(label + "-copy-verify", () -> server(() -> edit.matches(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-copied-server", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-copy", () -> {},
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && edit.matches(currentSession().menu()),
                 () -> check(label + "-cursor-intact", carried() == edit.sample().getCount()), 8);
         add(label + "-return", sample, () -> carried() == 0, () -> {}, 5);
