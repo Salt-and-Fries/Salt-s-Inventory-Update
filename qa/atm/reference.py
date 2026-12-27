@@ -2658,7 +2658,7 @@ def verify(plan, expected, output):
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
-        if plan["scenario"] == "rstypes":
+        if plan["scenario"] == "rstypes" and label.startswith("rs-type-"):
             source = label.removesuffix("-priority-edit").removesuffix("-gauge")
             menu = "refinedtypes:" + source.removeprefix("rs-type-") + "_storage_block"
             if (frame["block"], frame["menu"], frame["slots"]) != (plan["blocks"][source], menu, 45):

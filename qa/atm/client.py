@@ -900,7 +900,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for label in menus:
             frames.update((label + "-gauge", label + "-priority-edit"))
             required.update(label + suffix for suffix in ("-menu-type", "-api-definition", "-network-stored", "-capacity",
-                                                         "-priority-owned", "-priority-edit-server"))
+                                                         "-localized", "-priority-owned", "-priority-edit-server"))
     elif scenario == "rsgear":
         worn = set(refined.gear_items(mc))
         menus = worn | (set(refined.CHEMICAL) if mc == "1.21.1" else set())

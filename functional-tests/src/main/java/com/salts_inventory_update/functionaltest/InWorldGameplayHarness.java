@@ -5742,6 +5742,13 @@ public final class InWorldGameplayHarness {
             }, () -> true, () -> {
                 check(label + "-capacity", chemical ? RefinedChemical.gauge(currentSession().menu(), label)
                         : RefinedStorageGauge.forType(label).matches(currentSession().menu()));
+                if (!chemical) {
+                    var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+                    var item = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", blockId));
+                    String text = title.getString();
+                    check(label + "-localized", text.equals(item.getHoverName().getString())
+                            && !text.startsWith("block.refinedtypes.") && !text.startsWith("item.refinedtypes."));
+                }
                 capture(label + "-gauge");
             }, 8);
             if (chemical) addRefinedFilter(label);
