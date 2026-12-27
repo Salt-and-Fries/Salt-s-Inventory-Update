@@ -8341,11 +8341,24 @@ final class NativeReference {
                                 host.steps.add(new Step(key, start, ready, ticks, check)),
                         () -> game.player.containerMenu.getCarried().getCount(), slot -> click.accept(slot - 8), () -> click.accept(0));
                 host.steps.add(new Step("dire-fuel-repeat", () -> host.server(p -> verify.accept(
-                        can.repeated(p, p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                        can.fuelCount(p, p.containerMenu, false) && p.containerMenu.getCarried().isEmpty(),
                         "Server after second coal " + can.state(p, p.containerMenu))), () -> host.pending.isDone(), 5,
-                        () -> verify.accept(can.repeated(game.player, game.player.containerMenu)
+                        () -> verify.accept(can.fuelCount(game.player, game.player.containerMenu, false)
                                         && can.displayed(host.containerScreen()) == 3200,
                                 "Client after second coal " + can.state(game.player, game.player.containerMenu)
+                                        + " displayed " + can.displayed(host.containerScreen()))));
+                host.steps.add(new Step("dire-fuel-shift", () -> {
+                    var screen = host.containerScreen();
+                    var source = screen.getMenu().getSlot(5);
+                    HostedInput.shiftClick(screen, host.plan.minecraft, (int) screenField(screen, "leftPos") + source.x + 8,
+                            (int) screenField(screen, "topPos") + source.y + 8);
+                }, () -> game.player.containerMenu.getCarried().isEmpty(), 10, () -> {}));
+                host.steps.add(new Step("dire-fuel-shift-check", () -> host.server(p -> verify.accept(
+                        can.fuelCount(p, p.containerMenu, true) && p.containerMenu.getCarried().isEmpty(),
+                        "Server after four coal " + can.state(p, p.containerMenu))), () -> host.pending.isDone(), 5,
+                        () -> verify.accept(can.fuelCount(game.player, game.player.containerMenu, true)
+                                        && can.displayed(host.containerScreen()) == 6400,
+                                "Client after four coal " + can.state(game.player, game.player.containerMenu)
                                         + " displayed " + can.displayed(host.containerScreen()))));
             }
             host.steps.add(new Step(name + "-receipt", () -> {}, () -> true, 0, () -> {

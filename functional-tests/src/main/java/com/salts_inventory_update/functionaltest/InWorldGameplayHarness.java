@@ -16161,11 +16161,24 @@ public final class InWorldGameplayHarness {
         if (can == DirePortable.FUEL) {
             DirePortable.repeatFuel(InWorldGameplayHarness::add, InWorldGameplayHarness::carried,
                     InWorldGameplayHarness::pickPlayer, () -> clickSlot(0, left()));
-            add("dire-fuel-repeat", () -> server(() -> can.repeated(player(), serverMenu())
+            add("dire-fuel-repeat", () -> server(() -> can.fuelCount(player(), serverMenu(), false)
                             && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("dire-fuel-accounted",
-                            Boolean.TRUE.equals(task.join()) && can.repeated(mc.player, currentSession().menu())
+                            Boolean.TRUE.equals(task.join()) && can.fuelCount(mc.player, currentSession().menu(), false)
                                     && can.displayed(field(field(activeWindow, "apiState"), "screen")) == 3200), 5);
+            add("dire-fuel-shift", () -> {
+                var p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 13, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {}, 10);
+            add("dire-fuel-shift-check", () -> server(() -> can.fuelCount(player(), serverMenu(), true)
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> {
+                var menu = currentSession().menu();
+                int shown = can.displayed(field(field(activeWindow, "apiState"), "screen"));
+                record("dire-fuel-quick-accounted", Boolean.TRUE.equals(task.join()) && can.fuelCount(mc.player, menu, true)
+                                && shown == 6400 ? "PASS" : "FAIL",
+                        can.state(mc.player, menu) + " quick stack " + mc.player.getInventory().getItem(13) + " displayed " + shown);
+            }, 5);
         }
     }
 

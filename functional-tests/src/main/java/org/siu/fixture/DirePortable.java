@@ -55,6 +55,7 @@ public enum DirePortable {
             if (type == FUEL) {
                 player.getInventory().setItem(11, stack.copy());
                 player.getInventory().setItem(12, new ItemStack(item("dirt")));
+                player.getInventory().setItem(13, new ItemStack(item("coal"), 2));
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot prepare a swiftness potion", e);
@@ -98,7 +99,7 @@ public enum DirePortable {
     }
 
     public String state(Player player, AbstractContainerMenu menu) {
-        return kind + (this == GENERATOR ? " fuel ticks " : " expected ") + amount + " held " + amount(player.getMainHandItem())
+        return kind + (this == GENERATOR ? " fuel ticks " : " expected per item ") + amount + " held " + amount(player.getMainHandItem())
                 + " input " + menu.getSlot(0).getItem() + " inventory " + player.getInventory().getItem(10)
                 + " carried " + menu.getCarried();
     }
@@ -139,9 +140,11 @@ public enum DirePortable {
                 && (this == POTION && collected ? bottle(inventory) : inventory.isEmpty());
     }
 
-    public boolean repeated(Player player, AbstractContainerMenu menu) {
+    public boolean fuelCount(Player player, AbstractContainerMenu menu, boolean quickMoved) {
         var inventory = player.getInventory();
-        return this == FUEL && amount(player.getMainHandItem()) == 2 * amount && !menu.getSlot(0).hasItem()
+        return this == FUEL && amount(player.getMainHandItem()) == (quickMoved ? 4 : 2) * amount
+                && !menu.getSlot(0).hasItem() && inventory.countItem(item("coal")) == (quickMoved ? 0 : 2)
+                && (quickMoved ? inventory.getItem(13).isEmpty() : inventory.getItem(13).getCount() == 2)
                 && inventory.getItem(10).isEmpty() && inventory.getItem(11).isEmpty()
                 && inventory.getItem(12).is(item("dirt")) && inventory.getItem(12).getCount() == 1;
     }
