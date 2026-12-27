@@ -11,6 +11,40 @@ final class NativeJei {
 
     private NativeJei() {}
 
+    /** Call the publisher's live JEI target at a native well, without synthesizing an item click. */
+    static void sample(Screen screen, ItemStack sample, int x, int y) {
+        try {
+            var runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+            var api = Class.forName("mezz.jei.api.runtime.IJeiRuntime");
+            var getManager = api.getMethod("getIngredientManager");
+            var create = getManager.getReturnType().getMethod("createTypedIngredient", Object.class);
+            var ingredient = ((java.util.Optional<?>) create.invoke(getManager.invoke(runtime), sample)).orElseThrow();
+            var helper = api.getMethod("getScreenHelper");
+            var handlers = (List<?>) helper.getReturnType().getMethod("getGhostIngredientHandlers", Screen.class)
+                    .invoke(helper.invoke(runtime), screen);
+            var handler = Class.forName("mezz.jei.api.gui.handlers.IGhostIngredientHandler");
+            var target = Class.forName(handler.getName() + "$Target");
+            var query = handler.getMethod("getTargetsTyped", Screen.class,
+                    Class.forName("mezz.jei.api.ingredients.ITypedIngredient"), boolean.class);
+            for (var owner : handlers) {
+                try {
+                    for (var cell : (List<?>) query.invoke(owner, screen, ingredient, true)) {
+                        var area = (net.minecraft.client.renderer.Rect2i) target.getMethod("getArea").invoke(cell);
+                        if (x < area.getX() || y < area.getY() || x >= area.getX() + area.getWidth()
+                                || y >= area.getY() + area.getHeight()) continue;
+                        target.getMethod("accept", Object.class).invoke(cell, sample.copy());
+                        return;
+                    }
+                } finally {
+                    handler.getMethod("onComplete").invoke(owner);
+                }
+            }
+            throw new IllegalStateException("No native JEI sample at " + x + "," + y);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot use native JEI sample target", failure);
+        }
+    }
+
     static void filter(String text) {
         try {
             Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);

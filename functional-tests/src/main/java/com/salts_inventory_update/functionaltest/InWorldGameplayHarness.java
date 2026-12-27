@@ -5691,10 +5691,10 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("pipe-direct-unchanged", Boolean.TRUE.equals(task.join())
                             && PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM)
                             && mc.player.getInventory().getItem(9).getCount() == 3), 5);
-            add("pipe-quick-copy", () -> {
+            machinePage("pipe-quick", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("pipe-quick"), 12);
+            }, "pipez:extract");
             add("pipe-quick-check", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-quick-authority", Boolean.TRUE.equals(task.join())
                             && PipeFixture.quickSaved(mc.player, currentSession().menu()) && carried() == 0), 5);
@@ -5718,6 +5718,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("pipe-other-unchanged", Boolean.TRUE.equals(task.join())
                             && PipeFixture.quickSaved(mc.player, currentSession().menu())
                             && mc.player.getInventory().countItem(Items.APPLE) == 2), 5);
+            pipeControls();
         }
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
@@ -17173,6 +17174,13 @@ public final class InWorldGameplayHarness {
     private static void addCatalogSample(String label, net.minecraft.world.item.Item sampleItem, String query,
             java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
             java.util.function.Predicate<AbstractContainerMenu> accepted) {
+        addCatalogSample(label, sampleItem, query, target, empty, accepted, accepted);
+    }
+
+    private static void addCatalogSample(String label, net.minecraft.world.item.Item sampleItem, String query,
+            java.util.function.Supplier<double[]> target, java.util.function.Predicate<AbstractContainerMenu> empty,
+            java.util.function.Predicate<AbstractContainerMenu> accepted,
+            java.util.function.Predicate<AbstractContainerMenu> authority) {
         add(label + "-browser", () -> {
             if (!SCENARIO.equals("theurgy")) moveQaWindow(activeWindow, 30, 50);
             if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
@@ -17206,7 +17214,7 @@ public final class InWorldGameplayHarness {
             mouse("mouseReleased", dest[0], dest[1], left(), 0, 0);
         }, () -> carried() == 0 && accepted.test(currentSession().menu()) && field(screen(), "ingredientDrag") == null,
                 () -> capture(label + "-applied"), 8);
-        add(label + "-authority", () -> server(() -> accepted.test(serverMenu())
+        add(label + "-authority", () -> server(() -> authority.test(serverMenu())
                         && player().getInventory().countItem(sampleItem) == 0),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-recipes", () -> {
@@ -32621,11 +32629,70 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void pipeControls() {
+        for (int index : new int[]{11, 12}) {
+            addTransferFocus("pipe-sample-" + index);
+            machinePage("pipe-sample-" + index, () -> {
+                var point = slotPoint(0, index, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, "pipez:extract");
+            add("pipe-saved-" + index, () -> {}, () -> !DesktopContainerClient.hasPendingSlotMutations() && (index == 11
+                    ? PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM, "minecraft:diamond", "minecraft:emerald")
+                    : PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM, "minecraft:diamond", "minecraft:emerald",
+                            "minecraft:gold_ingot")), () -> {}, 8);
+        }
+        for (int wheel : new int[]{-1, 1}) {
+            add(wheel < 0 ? "pipe-down" : "pipe-up", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(56, 14, 8, 8), -1);
+                HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1], wheel);
+            }, () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getOffset", wheel < 0 ? 1 : 0),
+                    () -> { if (wheel < 0) capture("pipe-wheel"); }, 6);
+        }
+        add("pipe-select", () -> machineClick(60, 18),
+                () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getSelected", 0), () -> {}, 6);
+        machinePage("pipe-inspect", () -> machineClick(100, 89), "pipez:filter");
+        add("pipe-prior", () -> {}, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(
+                field(field(activeWindow, "apiState"), "screen")).getValue()), () -> {}, 5);
+        machinePage("pipe-discard", () -> machineClick(55, 115), "pipez:extract");
+        add("pipe-reselect", () -> machineClick(60, 18),
+                () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getSelected", 0), () -> {}, 6);
+        add("pipe-remove", () -> machineClick(148, 89),
+                () -> PipeFixture.finalStock(mc.player, currentSession().menu()), () -> capture("pipe-removed"), 7);
+        for (var control : PipeFixture.Control.values()) {
+            String label = "pipe-mode-" + control.name().toLowerCase(java.util.Locale.ROOT);
+            var prior = new java.util.concurrent.atomic.AtomicReference<Enum<?>>();
+            add(label, () -> {
+                prior.set(control.value(currentSession().menu()));
+                machineClick(17, control.y);
+            }, () -> control.value(currentSession().menu()) != prior.get(), () -> {
+                if (control == PipeFixture.Control.FILTER) capture("pipe-controls");
+            }, 7);
+            add(label + "-verify", () -> server(() -> control.value(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server",
+                            task.join() == control.value(currentSession().menu())), 5);
+        }
+        add("pipe-stock", () -> server(() -> PipeFixture.finalStock(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("pipe-preserved", Boolean.TRUE.equals(task.join())
+                        && PipeFixture.finalStock(mc.player, currentSession().menu())), 5);
+        if (PipeFixture.classic(VersionInfo.MINECRAFT_VERSION)) {
+            machinePage("pipe-jei-editor", () -> machineClick(48, 89), "pipez:filter");
+            Supplier<String> text = () -> PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue();
+            addCatalogSample("pipe-jei", Items.CRAFTING_TABLE, "crafting table",
+                    () -> projectedPoint(new DesktopWindowBounds(8, 18, 16, 16), -1),
+                    menu -> text.get().isEmpty(), menu -> text.get().equals("minecraft:crafting_table"),
+                    menu -> PipeFixture.finalStock(player(), menu));
+            machinePage("pipe-jei-saved", () -> machineClick(121, 115), "pipez:extract");
+            add("pipe-jei-verify", () -> server(() -> PipeFixture.catalogSaved(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-jei-submitted", Boolean.TRUE.equals(task.join())
+                            && PipeFixture.catalogSaved(currentSession().menu())), 5);
+        }
+    }
+
     private static void pipeTab(int index) {
         add("pipe-tab-" + index, () -> {
             var point = projectedPoint(new DesktopWindowBounds(-17, 9 + index * 25, 14, 14), -1);
             clickAt(point[0], point[1]);
-        }, () -> number(field(field(activeWindow, "apiState"), "screen"), "currentindex") == index,
+        }, () -> PipeFixture.tab(field(field(activeWindow, "apiState"), "screen")) == index,
                 () -> capture("pipe-tab-" + index), 5);
     }
 

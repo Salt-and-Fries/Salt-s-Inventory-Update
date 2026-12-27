@@ -1337,7 +1337,6 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
-        if (!LightsFixture.browser(plan.minecraft)) return;
         steps.add(new Step("lights-lamp", () -> server(p -> LightsFixture.prepare(p, Client.item(LightsFixture.LAMP))),
                 () -> light.lamp(mc.player.getInventory().getItem(9)), 6, () -> {}));
         steps.add(new Step("lights-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
@@ -7448,6 +7447,78 @@ final class NativeReference {
         }
     }
 
+    private void pipeControls(String id) {
+        for (int index : new int[]{11, 12}) {
+            steps.add(new Step("pipe-hover-" + index, () -> {
+                var view = containerScreen();
+                var slot = playerSource(index);
+                pointer(mc, view, (int) screenField(view, "leftPos") + slot.x + 8,
+                        (int) screenField(view, "topPos") + slot.y + 8);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step("pipe-sample-" + index, () -> {
+                var view = containerScreen();
+                var slot = playerSource(index);
+                HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                        (int) screenField(view, "topPos") + slot.y + 8);
+            }, () -> index == 11
+                    ? PipeFixture.saved(mc.player.containerMenu, PipeFixture.ITEM, "minecraft:diamond", "minecraft:emerald")
+                    : PipeFixture.saved(mc.player.containerMenu, PipeFixture.ITEM, "minecraft:diamond", "minecraft:emerald",
+                            "minecraft:gold_ingot"), 8, () -> capture("pipe-sample-" + index, id)));
+        }
+        for (int wheel : new int[]{-1, 1}) {
+            steps.add(new Step(wheel < 0 ? "pipe-down" : "pipe-up", () -> {
+                var view = containerScreen();
+                HostedInput.scroll(view, plan.minecraft, (int) screenField(view, "leftPos") + 60,
+                        (int) screenField(view, "topPos") + 18, wheel);
+            }, () -> PipeFixture.listState(containerScreen(), "getOffset", wheel < 0 ? 1 : 0),
+                    6, () -> { if (wheel < 0) capture("pipe-wheel", id); }));
+        }
+        steps.add(new Step("pipe-select", () -> Client.click(containerScreen(), 60, 18),
+                () -> PipeFixture.listState(containerScreen(), "getSelected", 0), 6, () -> {}));
+        pipePage(id, "pipe-inspect", "editFilterButton", "FilterScreen");
+        steps.add(new Step("pipe-prior", () -> {}, () -> PipeFixture.ITEM.equals(
+                PipeFixture.itemField(containerScreen()).getValue()), 5, () -> {}));
+        pipePage(id, "pipe-discard", "cancelButton", "ExtractScreen");
+        steps.add(new Step("pipe-reselect", () -> Client.click(containerScreen(), 60, 18),
+                () -> PipeFixture.listState(containerScreen(), "getSelected", 0), 6, () -> {}));
+        steps.add(new Step("pipe-remove", () -> Client.click(containerScreen(), 148, 89),
+                () -> PipeFixture.finalStock(mc.player, mc.player.containerMenu), 7, () -> capture("pipe-removed", id)));
+        for (var control : PipeFixture.Control.values()) {
+            String label = "pipe-mode-" + control.name().toLowerCase(java.util.Locale.ROOT);
+            var prior = new java.util.concurrent.atomic.AtomicReference<Enum<?>>();
+            steps.add(new Step(label, () -> {
+                prior.set(control.value(mc.player.containerMenu));
+                Client.click(containerScreen(), 17, control.y);
+            }, () -> control.value(mc.player.containerMenu) != prior.get(), 7, () -> {
+                if (control == PipeFixture.Control.FILTER) capture("pipe-controls", id);
+            }));
+            steps.add(new Step(label + "-verify", () -> {
+                var expected = control.value(mc.player.containerMenu);
+                server(p -> require(control.value(p.containerMenu) == expected, "Wrong " + label));
+            }, () -> true, 5, () -> {}));
+        }
+        steps.add(new Step("pipe-stock", () -> server(p -> require(PipeFixture.finalStock(p, p.containerMenu),
+                "Lost filter stock")), () -> PipeFixture.finalStock(mc.player, mc.player.containerMenu), 5, () -> {}));
+        if (PipeFixture.classic(plan.minecraft)) {
+            pipePage(id, "pipe-jei-editor", "addFilterButton", "FilterScreen");
+            steps.add(new Step("pipe-jei-applied", () -> nativePipeSample(16, 26),
+                    () -> PipeFixture.itemField(containerScreen()).getValue().equals("minecraft:crafting_table"),
+                    6, () -> capture("pipe-jei-applied", id)));
+            steps.add(new Step("pipe-jei-server", () -> server(p -> require(PipeFixture.finalStock(p, p.containerMenu)
+                    && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0, "Premature Pipez edit")),
+                    () -> true, 5, () -> {}));
+            pipePage(id, "pipe-jei-saved", "submitButton", "ExtractScreen");
+            steps.add(new Step("pipe-jei-verify", () -> server(p -> require(PipeFixture.catalogSaved(p.containerMenu),
+                    "Lost submitted Pipez filter")), () -> PipeFixture.catalogSaved(mc.player.containerMenu), 5, () -> {}));
+        }
+    }
+
+    private void nativePipeSample(int x, int y) {
+        var view = containerScreen();
+        NativeJei.sample(view, new ItemStack(Items.CRAFTING_TABLE),
+                (int) screenField(view, "leftPos") + x, (int) screenField(view, "topPos") + y);
+    }
+
     private void pipePage(String id, String capture, String field, String page) {
         steps.add(new Step(capture, () -> {
             var button = PipeFixture.button(containerScreen(), field);
@@ -9371,6 +9442,11 @@ final class NativeReference {
             }
         }
         if (name.equals("pipe-universal")) {
+            for (int tab : new int[]{1, 0}) {
+                steps.add(new Step("pipe-tab-" + tab, () -> Client.click(containerScreen(), -10, 16 + tab * 25),
+                        () -> PipeFixture.tab(containerScreen()) == tab,
+                        5, () -> capture("pipe-tab-" + tab, id)));
+            }
             pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
             pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
             pipePage(id, "pipe-edit", "addFilterButton", "FilterScreen");
@@ -9399,6 +9475,7 @@ final class NativeReference {
             steps.add(new Step("pipe-quick-check", () -> server(p -> require(PipeFixture.quickSaved(p, p.containerMenu),
                     "Wrong quick-filter stack or server state")), () -> PipeFixture.quickSaved(mc.player, mc.player.containerMenu),
                     5, () -> {}));
+            pipeControls(id);
         }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
         for (var control : IndustrialFixture.controls(name)) {
@@ -9609,6 +9686,16 @@ final class NativeReference {
             steps.add(new Step(io + "-restore", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu, fluid, false), "Did not clear sample or preserve stock")),
                     () -> true, 5, () -> {}));
+            if (!fluid && (plan.minecraft.equals("1.21.1") || plan.minecraft.equals("26.1.2"))) {
+                steps.add(new Step("pipe-md-jei-applied", () -> nativePipeSample(52, 28),
+                        () -> mc.player.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE), 6,
+                        () -> capture("pipe-md-jei-applied", id)));
+                steps.add(new Step("pipe-md-jei-server", () -> server(p -> require(
+                        p.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE)
+                                && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0
+                                && p.getInventory().countItem(Items.DIAMOND) == 13,
+                        "Wrong JEI sample or physical stack")), () -> true, 5, () -> {}));
+            }
         }
         if (RfTool.hasCardEditor(name)) {
             var edit = new RfTool.ShapeEdit();

@@ -589,6 +589,8 @@ def verify(plan, expected, output):
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
         required.update({state: required[owner] for state, owner in client.flow.STATES.items()})
+        if plan["minecraft"] in client.flow.IN_PACK:
+            required["pipe-md-jei-applied"] = required[client.flow.EXTRACTOR]
     if plan["scenario"] == "adastra":
         for label, (entity, slots) in client.adastra.VEHICLES.items():
             kind = label[4:]
@@ -647,6 +649,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
     if plan["scenario"] == "pipez":
         required.update(dict.fromkeys(client.pipez.FRAMES, SCREEN_PACKAGES["pipez"]))
+        if plan["minecraft"] in client.pipez.JEI:
+            required.update(dict.fromkeys(client.pipez.JEI_FRAMES, SCREEN_PACKAGES["pipez"]))
     if "drawer-armory_cabinet" in required:
         required["drawer-armory_cabinet"] = drawers.ARMORY
     if plan["scenario"] == "drawers":
@@ -2856,16 +2860,17 @@ def verify(plan, expected, output):
             if (frame["menu"] != block or frame["block"] != block
                     or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected Extended Crafting machine {frame}")
-        if plan["scenario"] == "flow" and label in client.flow.FRAMES:
-            owner = client.flow.STATES.get(label, label)
+        if plan["scenario"] == "flow" and label in client.flow.FRAMES | {"pipe-md-jei-applied"}:
+            owner = client.flow.EXTRACTOR if label == "pipe-md-jei-applied" else client.flow.STATES.get(label, label)
             kind = owner.split("-")[2]
             if (frame["block"] != client.flow.BLOCKS[owner] or frame["menu"] != f"moderndynamics:{kind}_io"
                     or frame["screen"] != SCREEN_PACKAGES["moderndynamics"] + kind.title() + "AttachedIoScreen"
                     or frame["slots"] != 55):
                 raise RuntimeError("Unexpected Modern Dynamics attachment " + label)
-        if plan["scenario"] == "pipez" and label in client.pipez.FRAMES:
+        if plan["scenario"] == "pipez" and label in client.pipez.FRAMES | client.pipez.JEI_FRAMES:
             owner = "pipe-item" if label == "pipe-item" else "pipe-universal"
-            page = "filter" if label in ("pipe-filter", "pipe-edit", "pipe-typed") else "extract"
+            page = "filter" if label in ("pipe-filter", "pipe-edit", "pipe-typed", "pipe-inspect",
+                                         "pipe-jei-editor", "pipe-jei-applied") else "extract"
             if (frame["block"] != client.pipez.BLOCKS[owner] or frame["menu"] != "pipez:" + page
                     or frame["screen"] != SCREEN_PACKAGES["pipez"] + page.title() + "Screen"):
                 raise RuntimeError("Unexpected Pipez menu or screen for " + label)

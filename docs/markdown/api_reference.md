@@ -1901,7 +1901,22 @@ public interface DesktopItemSelection {
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).
 
+Register `registerCraftingResultSlot` on both sides for an exact replacement
+that reads vanilla's result container and ignores ordinary slot writes.
+Only slot zero on a vanilla crafting table or player inventory may commit
+a server-side decrement through that container. Native item consumption
+and transaction verification still apply. For a display-only correction
+use `DesktopMenuFactories.synchronizeResult` on the client.
+
+Use `registerManualStorage` on a dedicated disposal or sale menu. Use
+`excludeChestStorage` for a specific block or provider that repurposes a
+vanilla chest. The server identifies the provider at open time and syncs
+that choice during open and restoration. Automatic deposits, sorting
+and recipe pools exclude reserved storage. Explicit player actions are
+still available.
+
 ```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -1912,8 +1927,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 public final class DesktopMenuBindings {
     public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type);
     public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
@@ -1921,6 +1938,9 @@ public final class DesktopMenuBindings {
     public static java.util.function.Predicate<ItemStack> itemSourceFilter(AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
     public static int maxMenuSlots();
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
+    public static void registerManualStorage(MenuType<?> type);
+    public static void excludeChestStorage(Block block);
+    public static void excludeChestStorage(MenuType<?> type, java.util.function.Predicate<net.minecraft.world.MenuProvider> owner);
     public static void register(MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData);
     public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver );
     public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer );

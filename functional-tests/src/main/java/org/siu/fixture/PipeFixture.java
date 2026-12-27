@@ -151,6 +151,16 @@ public final class PipeFixture {
                 && saved(menu, ITEM, "minecraft:diamond");
     }
 
+    public static int tab(Object screen) {
+        try {
+            var index = screen.getClass().getDeclaredField("currentindex");
+            index.setAccessible(true);
+            return index.getInt(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the pipe tab", failure);
+        }
+    }
+
     public static boolean listState(Object screen, String getter, int expected) {
         try {
             var field = screen.getClass().getDeclaredField("filterList");
@@ -167,6 +177,10 @@ public final class PipeFixture {
         return inventory.countItem(Items.DIAMOND) == 3 && inventory.countItem(Items.EMERALD) == 4
                 && inventory.countItem(Items.GOLD_INGOT) == 5 && player.inventoryMenu.getCarried().isEmpty()
                 && saved(menu, "minecraft:diamond", "minecraft:emerald", "minecraft:gold_ingot");
+    }
+
+    public static boolean catalogSaved(AbstractContainerMenu menu) {
+        return saved(menu, "minecraft:diamond", "minecraft:emerald", "minecraft:gold_ingot", "minecraft:crafting_table");
     }
 
     public enum Control {
