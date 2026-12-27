@@ -108,6 +108,35 @@ The same preview sequence passed with Fabric at
 ([51216858186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216858186) and [51216863904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216863904)) and
 26.1.2 ([51216869569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216869569) and [51216875263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216875263)).
 
+### Nested Grid autocrafting previews
+
+The Grid opens a local amount dialog with its own menu ID of zero.
+Its network owner remains the live Grid. Opening the full-screen tree
+adds another child. Escape from the tree must return to the same
+request, and Cancel from the dialog must restore the same Grid.
+By contrast, the Storage Monitor starts a complete native session.
+Its preview menu is excluded from desktop block restoration.
+
+The `rsroutes` client attaches an Autocrafter with an oak log recipe
+to a Grid and leaves its storage empty. Clicking the craftable output
+requests one plank. Both publisher views showed the batch of four
+planks and one missing log, and Start stayed disabled. The client
+switched to the tree, zoomed in using the wheel, pressed Escape,
+restored list mode and canceled. The Grid was still live, both
+cursors were empty and the server found nothing in network storage.
+This check exercises preview navigation and cancellation. It does
+not submit a successful crafting job.
+
+The NeoForge originals ran at `0ba2eff3bdbc3c5e364f37ed38b1f6c8079ffed0`.
+The first SIU probe retained a null client while scheduling the case
+before startup. At `f8036de823077b4ef6971cf77b8614e1226f2b71` it
+resolved the active client at action time.
+
+| Minecraft | Original | SIU | SIU checks | SIU frames |
+|---|---|---|---:|---:|
+| 1.21.1 | [52051307681](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051307681) | [52051965782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051965782) | 204 | 27 |
+| 26.1.2 | [52051294227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051294227) | [52051968882](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051968882) | 203 | 27 |
+
 ### Live grid gestures and detached inventory
 
 The publisher checks the player slot under its own screen for Shift-wheel.

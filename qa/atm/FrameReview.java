@@ -616,6 +616,7 @@ class FrameReview {
 
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-preview-(list|tree|back|list-restored)")
                 || label.matches("rs-alternative-(cancel|select|retain|clear|plain)")
                 || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
                 || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
@@ -625,10 +626,36 @@ class FrameReview {
                 || label.matches("rs-type-(energy|soul|source|essentia)(-gauge)?");
     }
 
+    static int woodPixels(BufferedImage image, int left, int top) {
+        int count = 0;
+        for (int y = top; y < top + 32; y++) for (int x = left; x < left + 32; x++) {
+            int color = image.getRGB(x, y);
+            int red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255;
+            // Neither the gray panel nor the pink "missing" badge counts as oak.
+            if (red > green && green > blue + 6) count++;
+        }
+        return count;
+    }
+
     static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.matches("rs-preview-(list|tree|back|list-restored)")) {
+            // This publisher-owned dialog is centered. Exclude the amount cursor and
+            // the zoom animation. Keep every list cell, both tree nodes and the footer.
+            int body = differences(a, b, 400, 394, 482, 242, 0, 0);
+            int controls = differences(a, b, 400, 644, 480, 40, 0, 0);
+            int output = differences(a, b, 690, 286, 52, 52, 0, 0);
+            boolean list = label.startsWith("rs-preview-list");
+            int planks = woodPixels(a, list ? 406 : 625, list ? 410 : 457);
+            int log = woodPixels(a, list ? 554 : 625, list ? 410 : 539);
+            String summary = "body=" + body + "/116644 actions=" + controls + "/19200 output=" + output
+                    + "/2704 plank pixels=" + planks + " log pixels=" + log;
+            if (body + controls + output != 0 || planks < 100 || log < 100)
+                missing.add(label + " changed the Grid crafting preview " + summary);
+            return summary;
+        }
         if (label.startsWith("rs-alternative-")) {
             // The publisher centers this dialog on both loaders. Compare the amount, sand,
             // query before its blinking caret, checkbox, all three variants and action buttons.
