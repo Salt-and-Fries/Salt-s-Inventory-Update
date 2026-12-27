@@ -37,9 +37,14 @@ def sites(version, fabric_port):
 
 
 def pins(version, fabric_port):
+    from . import corelib
+
     data = ("6792379", "5550420") if version == "1.20.1" else ("8897484", "8858626")
     releases = (FABRIC if fabric_port else PORTS)[version]
-    return [PINS[key] for key in (*releases, *data)]
+    # Formations references Core Lib from its development-only template editor mixins.
+    loader = "fabric" if fabric_port else "forge" if version == "1.20.1" else "neoforge"
+    library, = [pin for pin in corelib.PINS[version][loader] if pin["project_id"] == "rOUBggPv"]
+    return [PINS[key] for key in (*releases, *data)] + [library]
 
 
 def stage(version, game):
@@ -47,7 +52,7 @@ def stage(version, game):
         # Towns and Towers 1.12 declares Implementation-Version 1.10.2 in the Forge manifest.
         towns = {"1.20.1": "1.10.2", "1.21.11": "1.13.9", "26.2": "1.13.11", "26.3": "1.13.13"}
         legacy = version == "1.20.1"
-        expected = {"t_and_t": towns[version], "villagesandpillages": "2.0.1",
+        expected = {"t_and_t": towns[version], "villagesandpillages": "2.0.1", "supermartijn642corelib": "1.1.29",
                     "cristellib": {"1.20.1": "1.1.6", "1.21.11": "3.1.7"}.get(version, "3.1.13"),
                     "formations": "1.0.4+a" if version == "26.2" else "1.0.4",
                     "formationsoverworld": "1.0.5" if legacy else "1.0.5+c",
@@ -63,7 +68,7 @@ def stage(version, game):
     source = "atm10" if classic else "atm11"
     lock = pack.read_lock(source)
     files = {entry["project"]: entry for entry in lock["files"]}
-    selected = [files[project] for project in (324973, 419699, 626761, 856996, 915531, 1414295)]
+    selected = [files[project] for project in (324973, 419699, 454372, 626761, 856996, 915531, 1414295)]
     if classic:
         selected.extend(files[project] for project in (915115, 915324, 918840, 1015100, 1015146))
     else:
@@ -73,7 +78,7 @@ def stage(version, game):
         pack.download(pin, game)
     extra = [] if classic else [fabric.artifact(PINS[key], game) for key in ("8374812", "jPWeixDa", "nxaj9k0R")]
     expected = {"dungeoncrawl": "2.3.17", "architectury": "13.0.12" if classic else "20.2.19",
-                "t_and_t": "1.13.11", "cristellib": "3.1.7" if classic else "3.1.13",
+                "t_and_t": "1.13.11", "cristellib": "3.1.7" if classic else "3.1.13", "supermartijn642corelib": "1.1.29",
                 "villagesandpillages": "2.0.0" if classic else "2.0.1", "hellish_trials": "1.0.5" if classic else "1.0.7",
                 "formations": "1.0.4", "formationsoverworld": "1.0.5+c", "formationsnether": "1.0.5+b",
                 "yungsapi": "1.21.1-NeoForge-5.1.9" if classic else "26.1.2-NeoForge-6.1.3",

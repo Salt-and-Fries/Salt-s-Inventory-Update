@@ -126,6 +126,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"964817": "sawmill", "499980": "moonlight", "456956": "chipped",
                                       "841890": "athena", "570073": "resourcefullib"})
                     if profile.startswith("villages-"):
+                        names["rOUBggPv"] = "supermartijn642corelib"
                         names.update({"626761": "t_and_t", "856996": "cristellib", "915115": "formations",
                                       "915324": "formationsoverworld", "918840": "formationsnether",
                                       "915531": "villagesandpillages", "1414295": "hellish_trials",
@@ -403,7 +404,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
                 elif profile.startswith("villages-"):
                     mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
-                            "formationsoverworld", "formationsnether", "villagesandpillages"}
+                            "formationsoverworld", "formationsnether", "villagesandpillages", "supermartijn642corelib"}
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         mods.update({"yungsapi", "yungsextras", "cloth-config", "hellish_trials"})
                     if mc == "1.21.1":
