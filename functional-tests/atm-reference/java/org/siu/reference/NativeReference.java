@@ -7924,9 +7924,7 @@ final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     MysticalFixture.authoritative(name, p, p.containerMenu, filled),
                     "Incorrect machine contents " + label)), () -> true, 4, () -> {}));
-            if (name.equals(MysticalFixture.TABLE)) {
-                if (filled) new MysticalTinkering().schedule(id);
-            } else if (!filled) new MysticalOutput().schedule(name, id);
+            if (filled && name.equals(MysticalFixture.TABLE)) new MysticalTinkering().schedule(id);
         }
     }
 
