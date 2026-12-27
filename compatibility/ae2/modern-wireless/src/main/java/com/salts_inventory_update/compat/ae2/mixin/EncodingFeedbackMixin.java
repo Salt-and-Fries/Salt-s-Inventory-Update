@@ -15,7 +15,8 @@ abstract class EncodingFeedbackMixin implements NativeRecipeMenu.IngredientFeedb
     @Shadow public abstract List<?> craftableSlots();
 
     @Override public List<Component> siu$tooltip() {
-        return TransferHelper.createEncodingTooltip(!craftableSlots().isEmpty(), false);
+        // JEI normally supplies the title separately. SIU paints the complete tooltip.
+        return TransferHelper.createEncodingTooltip(!craftableSlots().isEmpty(), true);
     }
 
     @Override public List<Integer> siu$craftableSlots(List<?> inputs) {
