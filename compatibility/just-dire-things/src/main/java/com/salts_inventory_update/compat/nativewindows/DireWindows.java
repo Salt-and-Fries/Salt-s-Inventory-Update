@@ -9,9 +9,13 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 
 public final class DireWindows {
     private DireWindows() {}
@@ -20,6 +24,19 @@ public final class DireWindows {
         DesktopClientApi.onClientStarted(client -> DireMenus.install());
         for (var key : DireMenus.BLOCKS) install(key);
         for (var key : DireMenus.ITEMS) install(key);
+    }
+
+    /** Both publisher screens retain their opening snapshot. Replace only the display copy,
+     * and only while the exact hosted menu still owns the selected canister. */
+    public static ItemStack liveCanister(AbstractContainerScreen<?> screen, ItemStack displayed) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return displayed;
+        var held = player.getMainHandItem();
+        if (held.getItem() != displayed.getItem() || ItemStack.matches(held, displayed)) return displayed;
+        var menu = screen.getMenu();
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu
+                || !DesktopItemSources.isSelectedSlotLocked(player)) return displayed;
+        return held.copy();
     }
 
     private static void install(String key) {

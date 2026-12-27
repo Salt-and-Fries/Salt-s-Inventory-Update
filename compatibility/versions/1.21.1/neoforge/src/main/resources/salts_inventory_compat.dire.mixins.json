@@ -1,10 +1,11 @@
 {
   "required": true,
   "package": "com.salts_inventory_update.compat.dire.mixin",
+  "plugin": "com.salts_inventory_update.compat.PinnedFixesPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["DireToolSourceMixin", "LaserHolderMixin"],
   "client": ["GadgetViewportMixin", "LaserInputMixin", "LaserTagMixin", "LaserIdentifierMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserWheelMixin",
     "LaserCountMixin", "LaserPoseMixin", "LaserChemicalPoseMixin",
-    "DireSlotMixin", "DireToolMixin"],
+    "DireSlotMixin", "DireToolMixin", "DireFuelGaugeMixin", "DirePotionGaugeMixin"],
   "injectors": { "defaultRequire": 1 }
 }

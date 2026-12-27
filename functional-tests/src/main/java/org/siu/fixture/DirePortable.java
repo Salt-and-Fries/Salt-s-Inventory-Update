@@ -52,6 +52,10 @@ public enum DirePortable {
                                     item("potion"), Class.forName("net.minecraft.world.item.alchemy.Potions")
                                             .getField("SWIFTNESS").get(null));
             player.getInventory().setItem(10, stack);
+            if (type == FUEL) {
+                player.getInventory().setItem(11, stack.copy());
+                player.getInventory().setItem(12, new ItemStack(item("dirt")));
+            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot prepare a swiftness potion", e);
         }
@@ -133,6 +137,22 @@ public enum DirePortable {
         return charged(player.getMainHandItem())
                 && (this != POTION || collected ? slot.isEmpty() : bottle(slot))
                 && (this == POTION && collected ? bottle(inventory) : inventory.isEmpty());
+    }
+
+    public boolean repeated(Player player, AbstractContainerMenu menu) {
+        var inventory = player.getInventory();
+        return this == FUEL && amount(player.getMainHandItem()) == 2 * amount && !menu.getSlot(0).hasItem()
+                && inventory.getItem(10).isEmpty() && inventory.getItem(11).isEmpty()
+                && inventory.getItem(12).is(item("dirt")) && inventory.getItem(12).getCount() == 1;
+    }
+
+    public static void repeatFuel(HostedSteps steps, java.util.function.IntSupplier carried,
+                                  java.util.function.IntConsumer pick, Runnable input) {
+        steps.add("dire-dirt-pick", () -> pick.accept(12), () -> carried.getAsInt() == 1, () -> {}, 5);
+        steps.add("dire-dirt-reject", input, () -> carried.getAsInt() == 1, () -> {}, 5);
+        steps.add("dire-dirt-return", () -> pick.accept(12), () -> carried.getAsInt() == 0, () -> {}, 5);
+        steps.add("dire-coal-pick", () -> pick.accept(11), () -> carried.getAsInt() == 1, () -> {}, 5);
+        steps.add("dire-coal-again", input, () -> carried.getAsInt() == 0, () -> {}, 9);
     }
 
     private static boolean bottle(ItemStack stack) {

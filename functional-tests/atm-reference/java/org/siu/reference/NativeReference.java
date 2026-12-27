@@ -8276,6 +8276,16 @@ final class NativeReference {
             if (can == null) return;
             var name = can.frame();
             var game = host.mc;
+            var failures = new java.util.concurrent.ConcurrentLinkedQueue<String>();
+            java.util.function.BiConsumer<Boolean, String> verify = (ok, detail) -> {
+                if (ok) return;
+                if (!host.plan.minecraft.equals("26.1.2") || can == DirePortable.GENERATOR)
+                    throw new IllegalStateException(detail);
+                // Preserve the failing original. Finish the other native devices before
+                // reporting all observed canister charge or presentation mismatches.
+                System.err.println("ATM_REFERENCE_CANISTER_FAILURE " + detail);
+                failures.add(detail);
+            };
             java.util.function.IntConsumer click = index -> {
                 var screen = host.containerScreen();
                 Client.click(screen, screen.getMenu().getSlot(index));
@@ -8285,9 +8295,9 @@ final class NativeReference {
                     () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
             host.steps.add(new Step(name, () -> click.accept(0),
                     () -> game.player.containerMenu.getCarried().isEmpty(), 10, () -> host.capture(name, id)));
-            host.steps.add(new Step(name + "-loaded", () -> host.server(p -> require(p.containerMenu.getCarried().isEmpty()
+            host.steps.add(new Step(name + "-loaded", () -> host.server(p -> verify.accept(p.containerMenu.getCarried().isEmpty()
                     && can.charged(p, p.containerMenu, false), "Server " + can.state(p, p.containerMenu))),
-                    () -> host.pending.isDone(), 5, () -> require(can.charged(game.player, game.player.containerMenu, false)
+                    () -> host.pending.isDone(), 5, () -> verify.accept(can.charged(game.player, game.player.containerMenu, false)
                             && can.display(host.containerScreen()), "Client " + can.state(game.player, game.player.containerMenu)
                             + " displayed " + can.displayed(host.containerScreen()))));
             if (can == DirePortable.POTION) {
@@ -8298,9 +8308,27 @@ final class NativeReference {
                                 && can.charged(game.player, game.player.containerMenu, true), 5, () -> {}));
             }
             host.steps.add(new Step(name + "-server", () -> host.server(p ->
-                    require(p.containerMenu.getCarried().isEmpty() && can.charged(p, p.containerMenu, true),
+                    verify.accept(p.containerMenu.getCarried().isEmpty() && can.charged(p, p.containerMenu, true),
                             "Server " + can.state(p, p.containerMenu))), () -> host.pending.isDone(), 5,
-                    () -> require(can.display(host.containerScreen()), "Stale gauge at " + name)));
+                    () -> verify.accept(can.display(host.containerScreen()), "Stale gauge at " + name)));
+            if (can == DirePortable.FUEL) {
+                DirePortable.repeatFuel((key, start, ready, check, ticks) ->
+                                host.steps.add(new Step(key, start, ready, ticks, check)),
+                        () -> game.player.containerMenu.getCarried().getCount(), slot -> click.accept(slot - 8), () -> click.accept(0));
+                host.steps.add(new Step("dire-fuel-repeat", () -> host.server(p -> verify.accept(
+                        can.repeated(p, p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                        "Server after second coal " + can.state(p, p.containerMenu))), () -> host.pending.isDone(), 5,
+                        () -> verify.accept(can.repeated(game.player, game.player.containerMenu)
+                                        && can.displayed(host.containerScreen()) == 3200,
+                                "Client after second coal " + can.state(game.player, game.player.containerMenu)
+                                        + " displayed " + can.displayed(host.containerScreen()))));
+            }
+            host.steps.add(new Step(name + "-receipt", () -> {}, () -> true, 0, () -> {
+                if (!failures.isEmpty())
+                    host.steps.addLast(new Step(name + "-mismatch", () -> {
+                        throw new IllegalStateException(String.join(" / ", failures));
+                    }, () -> true, 0, () -> {}));
+            }));
         }
     }
 

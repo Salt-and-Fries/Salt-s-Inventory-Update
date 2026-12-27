@@ -16137,6 +16137,15 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException(can.state(player(), serverMenu()));
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }), InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        if (can == DirePortable.FUEL) {
+            DirePortable.repeatFuel(InWorldGameplayHarness::add, InWorldGameplayHarness::carried,
+                    InWorldGameplayHarness::pickPlayer, () -> clickSlot(0, left()));
+            add("dire-fuel-repeat", () -> server(() -> can.repeated(player(), serverMenu())
+                            && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("dire-fuel-accounted",
+                            Boolean.TRUE.equals(task.join()) && can.repeated(mc.player, currentSession().menu())
+                                    && can.displayed(field(field(activeWindow, "apiState"), "screen")) == 3200), 5);
+        }
     }
 
     private static void direToolControls() {
