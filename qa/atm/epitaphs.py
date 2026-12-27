@@ -3,8 +3,9 @@ from . import pack
 
 PROFILES = ("1.21.1", "26.1.2")
 BLOCKS = {}
-FRAMES = {"ep-restored"}
-CHECKS = {"ep-restored", "ep-conserved"}
+FRAMES = {"ep-fall", "ep-highlight", "ep-restored"}
+CHECKS = FRAMES | {"ep-respawn", "ep-locate", "ep-clear", "ep-grave", "ep-grave-server", "ep-save",
+                   "ep-denied", "ep-denied-clean", "ep-conserved"}
 PREVIEW = "dev.satherov.epitaphs.client.screen.PreviewScreen"
 OLDER = {"project": 1325482, "file": 8741091, "path": "mods/epitaphs-2.2.0_neoforge_1.21.1.jar",
          "size": 233390, "sha512": "a40c9c7dffcc3e895c9f94a043170ada56428753afbce04a66298a66820f5248"

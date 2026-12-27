@@ -12958,10 +12958,21 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("epitaphs")) {
                 var backup = new EpitaphFixture();
+                backup.death(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        () -> DesktopContainerClient.canUseServerSessions() && sessions().isEmpty() && carried() == 0
+                                && !DesktopContainerClient.hasPendingSlotMutations(), InWorldGameplayHarness::capture);
                 add("ep-save", () -> server(() -> {
                     backup.save(mc.getSingleplayerServer(), player());
                     return true;
                 }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+                add("ep-denied", () -> server(() -> {
+                    backup.denied(mc.getSingleplayerServer(), player(), VersionInfo.MINECRAFT_VERSION);
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> check("ep-denied-clean",
+                        nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.getInventory().countItem(Items.AMETHYST_SHARD) == 0), 6);
                 if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                     add("ep-preview", () -> server(() -> {
                         backup.preview(mc.getSingleplayerServer(), player());

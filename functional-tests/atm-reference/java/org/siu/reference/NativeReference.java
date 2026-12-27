@@ -658,8 +658,23 @@ final class NativeReference {
         if (plan.scenario.equals("waystones")) waystones();
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
+            backup.death((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    plan.minecraft, () -> Client.screen(mc), this::server, () -> pending.isDone(),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu, name -> {
+                        if (name.equals("ep-fall")) captureStandalone(name, "epitaphs");
+                        else {
+                            require(Client.screen(mc) == null, "Unexpected screen over grave marker");
+                            frames.put(name, new Frame("epitaphs:grave", "", "minecraft:inventory",
+                                    mc.player.inventoryMenu.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                            saveFrame(name);
+                        }
+                    });
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
                     () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("ep-denied", () -> server(p -> backup.denied(mc.getSingleplayerServer(), p, plan.minecraft)),
+                    () -> pending.isDone(), 6, () -> require(Client.screen(mc) == null
+                            && mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.getInventory().countItem(Items.AMETHYST_SHARD) == 0, "Denied backup changed inventory")));
             if (plan.minecraft.equals("26.1.2")) {
                 steps.add(new Step("ep-preview", () -> server(p -> backup.preview(mc.getSingleplayerServer(), p)),
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && EpitaphFixture.previewing(mc.player),

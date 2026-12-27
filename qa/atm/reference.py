@@ -2669,6 +2669,11 @@ def verify(plan, expected, output):
             for label in ("cu-open", "cu-guest-open", "cu-guest-open-reopen"):
                 required[label] = required["cu-player"]
     if plan["scenario"] == "epitaphs":
+        required["ep-fall"] = "net.minecraft.client.gui.screens.DeathScreen"
+        required["ep-highlight"] = ""
+        marker = report["frames"]["ep-highlight"]
+        if (marker["block"], marker["screen"], marker["menu"]) != ("epitaphs:grave", "", "minecraft:inventory"):
+            raise RuntimeError("Expected an unobstructed Epitaphs marker")
         required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         if plan["minecraft"] == "26.1.2":
             required["ep-preview"] = client.epitaphs.PREVIEW
