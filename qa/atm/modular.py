@@ -8,11 +8,12 @@ PULLER = BASE + "puller_module_1"
 ROUTER_STEPS = ("mr-eco", "mr-installed", "mr-back")
 FILTER_STEPS = ("mr-help", "mr-toggle", "mr-ghost")
 MOD_STEPS = ("mr-mod-added", "mr-mod-removed")
+TAG_STEPS = ("mr-tag-options", "mr-tag-added")
 CHEMICAL = {"mr-direction": "mekanisticrouters:chemical_module_mk1",
             "mr-section": "mekanisticrouters:chemical_refill_module"}
 NESTED = ("mr-nested", "mr-nested-added", "mr-nested-reopen", "mr-nested-removed")
 INSTALLED = ("mr-child", "mr-parent", "mr-parent-cleared")
-FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + INSTALLED + NESTED
+FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + TAG_STEPS + INSTALLED + NESTED
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
 EDITS = {"mr-regex": "Regex", "mr-append": "Regex", "mr-inspect": "Inspection"}

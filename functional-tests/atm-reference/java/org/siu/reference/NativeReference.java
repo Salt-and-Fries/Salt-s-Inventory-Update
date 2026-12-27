@@ -4370,6 +4370,30 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(source).getItem().getCount() == 5, 6, () -> {}));
     }
 
+    private void routerTagFilter(String id) {
+        var sword = Client.item(RouterFixture.SWORD);
+        var choice = new RouterFixture.TagChoice[1];
+        steps.add(new Step("mr-tag-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(sword), 5, () -> {}));
+        steps.add(new Step("mr-tag-sample", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(sword)
+                        && mc.player.containerMenu.getCarried().is(sword), 7, () -> {}));
+        steps.add(new Step("mr-tag-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(sword), 6, () -> {}));
+        steps.add(new Step("mr-tag-options", () -> Client.click(containerScreen(), 225, 27),
+                () -> RouterFixture.TagChoice.showing(containerScreen()), 12, () -> {
+                    choice[0] = RouterFixture.TagChoice.last(containerScreen());
+                    capture("mr-tag-options", id);
+                }));
+        steps.add(new Step("mr-tag-choose", () -> Client.click(containerScreen(), 20, choice[0].lastY() + 4),
+                () -> choice[0].selected(containerScreen()), 6, () -> {}));
+        steps.add(new Step("mr-tag-added", () -> Client.click(containerScreen(), 242, 27),
+                () -> choice[0].saved(mc.player.getMainHandItem()), 10, () -> capture("mr-tag-added", id)));
+        steps.add(new Step("mr-tag-server", () -> server(p -> require(choice[0].saved(p.getMainHandItem())
+                && p.getInventory().countItem(sword) == 1 && p.containerMenu.getCarried().isEmpty(),
+                "Lost selected tag or sword")), () -> true, 6, () -> {}));
+    }
+
     private void routerModFilter(String id) {
         routerModSample("mr-mod", 9);
         for (boolean add : new boolean[]{true, false}) {
@@ -5215,6 +5239,7 @@ final class NativeReference {
             if (id.equals(AutomationFixture.GLASSES)) AutomationFixture.Glasses.stock(p, Client::item);
             if (id.equals(RouterFixture.PULLER) || id.equals(RouterFixture.MOD_FILTER))
                 p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+            if (id.equals(RouterFixture.TAG_FILTER)) p.getInventory().setItem(9, new ItemStack(Client.item(RouterFixture.SWORD)));
             if (name.equals("carving-tool") || compact) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -5379,6 +5404,7 @@ final class NativeReference {
         if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
+        if (id.equals(RouterFixture.TAG_FILTER)) routerTagFilter(id);
         var chemical = RouterFixture.Chemical.forItem(id);
         if (chemical != null) chemicalModule(id, chemical);
         if (plan.scenario.equals("bhearts") || id.startsWith("irons_artifice:")

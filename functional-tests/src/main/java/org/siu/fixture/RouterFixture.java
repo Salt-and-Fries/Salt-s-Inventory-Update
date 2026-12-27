@@ -20,6 +20,8 @@ public final class RouterFixture {
     public static final String ROUTER = "modularrouters:modular_router";
     public static final String PULLER = "modularrouters:puller_module_1";
     public static final String MOD_FILTER = "modularrouters:mod_filter";
+    public static final String TAG_FILTER = "modularrouters:tag_filter";
+    public static final String SWORD = "minecraft:diamond_sword";
     public static final String BASIC = "modularrouters:module_basic";
     public static final int MODULE = 37;
 
@@ -293,6 +295,49 @@ public final class RouterFixture {
                     .invoke(null, stack));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the held Mod Filter", failure);
+        }
+    }
+
+    /** Each candidate is a real publisher button. The ninth row crosses the inventory boundary. */
+    public record TagChoice(Object value, int count, int lastY, boolean visible) {
+        public static boolean showing(Object screen) {
+            try {
+                return (boolean) Dialog.field(screen, "tagSelectorShowing");
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing router tag chooser", failure);
+            }
+        }
+
+        public boolean selected(Object screen) {
+            try {
+                return !showing(screen) && value.equals(Dialog.field(screen, "selectedTag"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing router tag selection", failure);
+            }
+        }
+
+        public static TagChoice last(Object screen) {
+            try {
+                var tags = (List<?>) Dialog.field(screen, "candidateTags");
+                var buttons = (List<?>) Dialog.field(screen, "optionButtons");
+                int last = tags.size() - 1;
+                if (last < 1 || buttons.size() != tags.size() || !showing(screen))
+                    throw new IllegalStateException("Wrong router tag candidates " + tags);
+                var top = buttons.stream().map(AbstractWidget.class::cast).filter(b -> b.visible).findFirst().orElseThrow();
+                var end = (AbstractWidget) buttons.get(last);
+                return new TagChoice(tags.get(last), tags.size(), 44 + end.getY() - top.getY(), end.visible);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing router tag choices", failure);
+            }
+        }
+
+        public boolean saved(ItemStack stack) {
+            try {
+                return List.of(value).equals(stack.getItem().getClass().getMethod("getTagList", ItemStack.class)
+                        .invoke(null, stack));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing router tag list", failure);
+            }
         }
     }
 

@@ -10772,6 +10772,42 @@ public final class InWorldGameplayHarness {
             return RouterFixture.displayed(field(field(activeWindow, "apiState"), "screen"), added);
         }
 
+        private static void tagFilter() {
+            var sword = item(RouterFixture.SWORD);
+            var choice = new RouterFixture.TagChoice[1];
+            source("mr-tag", 1);
+            add("mr-tag-sample", () -> clickSlot(0, left()), () -> carried() == 1
+                    && currentSession().menu().getSlot(0).getItem().is(sword), () -> {}, 6);
+            add("mr-tag-return", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).is(sword), () -> {}, 6);
+            add("mr-tag-options", () -> clickProjected(new DesktopWindowBounds(218, 20, 14, 14), -1),
+                    () -> (boolean) filterField("tagSelectorShowing"), () -> {
+                        choice[0] = RouterFixture.TagChoice.last(field(field(activeWindow, "apiState"), "screen"));
+                        if (resourceHandlers()) check("mr-tag-overflow", choice[0].count() > 8);
+                        capture("mr-tag-options");
+                    }, 12);
+            add("mr-tag-bottom", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(18, 46, 4, 4), -1);
+                for (int i = 8; i < choice[0].count(); i++) scroll(point[0], point[1], -1);
+            }, () -> true, () -> {
+                var last = RouterFixture.TagChoice.last(field(field(activeWindow, "apiState"), "screen"));
+                check("mr-tag-reachable", last.visible() && last.lastY() >= 44 && last.lastY() + 14 <= 160
+                        && last.value().equals(choice[0].value()));
+                choice[0] = last;
+                capture("mr-tag-bottom");
+            }, 8);
+            add("mr-tag-choose", () -> clickProjected(new DesktopWindowBounds(18, choice[0].lastY() + 2, 4, 4), -1),
+                    () -> choice[0].value().equals(filterField("selectedTag")) && !(boolean) filterField("tagSelectorShowing"),
+                    () -> {}, 6);
+            add("mr-tag-added", () -> clickProjected(new DesktopWindowBounds(234, 19, 16, 16), -1),
+                    () -> choice[0].saved(mc.player.getMainHandItem()) && List.of(choice[0].value()).equals(filterField("addedTags")),
+                    () -> capture("mr-tag-added"), 10);
+            add("mr-tag-verify", () -> server(() -> choice[0].saved(player().getMainHandItem())
+                            && player().getInventory().countItem(sword) == 1 && player().inventoryMenu.getCarried().isEmpty()
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-tag-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         private static void modFilter() {
             source("mr-mod", 5);
             add("mr-mod-select", () -> clickSlot(0, left()),
@@ -35309,6 +35345,8 @@ public final class InWorldGameplayHarness {
                         if (SCENARIO.equals("modular")) p.getInventory().clearContent();
                         p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
                     }
+                    if (itemId.equals(RouterFixture.TAG_FILTER))
+                        p.getInventory().setItem(9, new ItemStack(RouterProbe.item(RouterFixture.SWORD)));
                     if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
                     if (chisel || carving) {
                         var block = label.equals("pack-create")
@@ -35519,6 +35557,7 @@ public final class InWorldGameplayHarness {
             if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
             if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
             if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
+            if (itemId.equals(RouterFixture.TAG_FILTER)) RouterProbe.tagFilter();
             var chemical = RouterFixture.Chemical.forItem(itemId);
             if (chemical != null) RouterProbe.chemical(itemId, chemical);
             if (carving) carvingActions(itemId.equals("chisel:chisel_iron"), compact);

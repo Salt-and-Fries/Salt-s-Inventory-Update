@@ -1312,6 +1312,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
         frames.update(modular.FRAMES)
+        frames.add("mr-tag-bottom")
+        required.update(("mr-tag-reachable", "mr-tag-server"))
+        if mc.startswith("26."):
+            required.add("mr-tag-overflow")
         frames.update(modular.DIALOGS)
         frames.update(modular.RETURN)
         required.update(label + suffix for label in modular.EDITS

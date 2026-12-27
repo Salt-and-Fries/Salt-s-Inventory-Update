@@ -1066,6 +1066,7 @@ def verify(plan, expected, output):
                                      devices[client.modular.PULLER][1]))
         required.update(dict.fromkeys((*client.modular.MOD_STEPS, *client.modular.NESTED),
                                       devices[client.modular.BASE + "mod_filter"][1]))
+        required.update(dict.fromkeys(client.modular.TAG_STEPS, devices[client.modular.BASE + "tag_filter"][1]))
         required.update({label: devices[item][1] for label, item in client.modular.CHEMICAL.items() if item in devices})
     if plan["scenario"] == "bumblezone":
         root = SCREEN_PACKAGES["the_bumblezone"]
@@ -2484,6 +2485,8 @@ def verify(plan, expected, output):
                 item = client.modular.PULLER
             if label in client.modular.MOD_STEPS:
                 item = client.modular.BASE + "mod_filter"
+            if label in client.modular.TAG_STEPS:
+                item = client.modular.BASE + "tag_filter"
             if label in client.modular.CHEMICAL:
                 item = client.modular.CHEMICAL[label]
             if item:
