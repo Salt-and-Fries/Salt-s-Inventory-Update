@@ -101,7 +101,11 @@ public final class HostedInput {
         windowButton(mc, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
-    private static void windowButton(Minecraft mc, String version, double x, double y, int button) {
+    static void middleClick(Minecraft mc, String version) {
+        windowButton(mc, version, mc.getWindow().getGuiScaledWidth() / 2., mc.getWindow().getGuiScaledHeight() / 2., 2);
+    }
+
+    static long moveWindow(Minecraft mc, String version, double x, double y) {
         try {
             var mouse = mc.mouseHandler;
             var window = mc.getWindow();
@@ -111,7 +115,15 @@ public final class HostedInput {
             move.setAccessible(true);
             move.invoke(mouse, handle, x * window.getScreenWidth() / window.getGuiScaledWidth(),
                     y * window.getScreenHeight() / window.getGuiScaledHeight());
-            if (classic) {
+            return handle;
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot move window pointer", e); }
+    }
+
+    private static void windowButton(Minecraft mc, String version, double x, double y, int button) {
+        try {
+            var mouse = mc.mouseHandler;
+            long handle = moveWindow(mc, version, x, y);
+            if (CreativeInput.classic(version)) {
                 var press = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
                 press.setAccessible(true);
                 press.invoke(mouse, handle, button, 1, 0);

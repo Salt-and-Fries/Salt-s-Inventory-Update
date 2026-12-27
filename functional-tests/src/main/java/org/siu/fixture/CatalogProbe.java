@@ -62,6 +62,13 @@ public final class CatalogProbe {
         return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
     }
 
+    public static List<CatalogProbe> variants(Map<String, ?> mods) {
+        return mods.containsKey("z_core")
+                ? List.of(item("betterblockz", "amber_core_blockz_0", "amber core base"),
+                        item("decorz", "cyber_light_black_cover", "black cyber light cover"))
+                : List.of(item("betterblockz", "agon_blockz_0", "agon white"));
+    }
+
     public static List<CatalogProbe> catalogItems(Map<String, ?> mods) {
         var probes = new ArrayList<CatalogProbe>();
         probes.add(new CatalogProbe("connectedglass", null, null, false));

@@ -26,7 +26,7 @@ def additional(mc):
     return catalogitems.transfers(projects(mc).values())
 
 
-def trophy(mc):
+def controls(mc):
     if mc == "26.2":
         return {}, set()
     labels = {"trophy-open", "trophy-edit", "trophy-reopen", "trophy-check"}

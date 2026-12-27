@@ -13075,6 +13075,11 @@ public final class InWorldGameplayHarness {
                 if (loadedMods().containsKey("trophymanager")) ItemCatalogProbe.trophy();
                 return;
             }
+            if (SCENARIO.equals("variants")) {
+                addCatalog("variants", CatalogProbe.variants(loadedMods()));
+                ItemCatalogProbe.variants();
+                return;
+            }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
                 addPackCreativeSearch();
                 return;
@@ -31879,7 +31884,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
-        boolean transfer = label.equals("catalogitems") || label.equals("itemtabs");
+        boolean transfer = label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
         var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
@@ -31957,6 +31962,22 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ItemCatalogProbe {
+        static void variants() {
+            var probe = new org.siu.fixture.BlockVariants(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen);
+            probe.schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                    InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture, InWorldGameplayHarness::capture);
+            if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) return;
+            add("variant-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            add("variant-inventory", () -> {
+                var point = hudPoint(0);
+                hudPointerAt(point[0], point[1]);
+            }, () -> windowKind("INVENTORY") != null, () -> capture("variant-inventory"), 8);
+            probe.slot(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                    InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
+            add("variant-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+
         static void trophy() {
             new org.siu.fixture.TrophyEditor(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
                     .schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),

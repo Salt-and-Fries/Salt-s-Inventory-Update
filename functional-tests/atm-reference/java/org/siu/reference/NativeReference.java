@@ -357,6 +357,7 @@ final class NativeReference {
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
+        if (plan.scenario.equals("variants")) new CreativeSearch().catalog("variants", CatalogProbe.variants(loaded));
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -4299,7 +4300,7 @@ final class NativeReference {
 
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
-            boolean transfer = label.equals("catalogitems") || label.equals("itemtabs");
+            boolean transfer = label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
             var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step("operator-disable", operators::disable, () -> true, 3, () -> {}));
             new TooltipsProbe().openCreative();
@@ -4371,6 +4372,7 @@ final class NativeReference {
                         NativeReference.this::server, () -> pending.isDone(),
                         name -> captureStandalone(name, "trophymanager:trophy"), NativeReference.this::worldFrame, false);
             }
+            if (label.equals("variants")) variants();
             if (label.equals("catalogitems")) {
                 org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
                         steps.add(new Step(name, start, ready, ticks, verify));
@@ -4381,6 +4383,24 @@ final class NativeReference {
                     org.siu.fixture.CatalogItems.pump(plan.minecraft, schedule, () -> Client.screen(mc) == null,
                             NativeReference.this::worldFrame);
             }
+        }
+
+        private void variants() {
+            var probe = new org.siu.fixture.BlockVariants(plan.minecraft, () -> Client.screen(mc));
+            org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
+                    steps.add(new Step(name, start, ready, ticks, verify));
+            probe.schedule(schedule, NativeReference.this::server, () -> pending.isDone(),
+                    name -> captureStandalone(name, "betterblockz"), NativeReference.this::worldFrame);
+            if (!CreativeInput.classic(plan.minecraft)) return;
+            steps.add(new Step("variant-player", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+            steps.add(new Step("variant-inventory", () -> {
+                var slot = mc.player.inventoryMenu.getSlot(36);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.inventoryMenu.getSlot(36),
+                    8, () -> capture("variant-inventory", "")));
+            probe.slot(schedule, NativeReference.this::server, () -> pending.isDone(), name -> capture(name, ""));
+            close("variant-player", false);
         }
 
         private void categoryFilter(CatalogProbe sample) {

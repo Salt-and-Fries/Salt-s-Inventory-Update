@@ -1,0 +1,125 @@
+package org.siu.fixture;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+
+/** Use the stack taken from Creative. Both generations publish a world picker, only 0.2 has a slot gesture. */
+public final class BlockVariants {
+    private final Minecraft mc = Minecraft.getInstance();
+    private final String version;
+    private final boolean legacy;
+    private final Supplier<Object> active;
+    private final String prefix;
+    private int x;
+    private int y;
+
+    public BlockVariants(String version, Supplier<Object> active) {
+        this.version = version;
+        legacy = CreativeInput.classic(version);
+        this.active = active;
+        prefix = legacy ? "betterblockz:agon_blockz_" : "betterblockz:amber_core_blockz_";
+    }
+
+    public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+                         Consumer<String> capture, Consumer<String> world) {
+        steps.add("variant-ready", () -> KeyBindings.press(mc.options.keyHotbarSlots[0]),
+                () -> active.get() == null && held(mc.player, 0), () -> {}, 5);
+        steps.add("variant-open", this::open, this::picker, () -> capture.accept("variant-open"), 10);
+        steps.add("variant-cancel", () -> CreativeInput.tap((Screen) active.get(), 256, legacy),
+                () -> active.get() == null && held(mc.player, 0), () -> {}, 6);
+        changed("variant-wheel", 1, () -> modified(false), steps, server, done, world);
+        changed("variant-reset", 0, () -> modified(true), steps, server, done, world);
+        steps.add("variant-reopen", this::open, this::picker, () -> {}, 8);
+        steps.add("variant-hover", this::hover, () -> picker() && (int) read("selectedIndex") == 1,
+                () -> capture.accept("variant-hover"), 10);
+        changed("variant-chosen", 1, () -> HostedInput.clickWindow(mc, version, x, y), steps, server, done, world);
+    }
+
+    private void changed(String label, int index, Runnable action, KeyBindings.Steps steps,
+                         Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> world) {
+        steps.add(label, action, () -> active.get() == null && held(mc.player, index),
+                () -> world.accept(label), 8);
+        authority(label, index, steps, server, done);
+    }
+
+    /** Run after the caller has hovered hotbar zero in the player inventory. */
+    public void slot(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+                     Consumer<String> capture) {
+        steps.add("variant-slot", () -> modified(false), () -> active.get() != null && held(mc.player, 2),
+                () -> capture.accept("variant-slot"), 9);
+        authority("variant-slot", 2, steps, server, done);
+    }
+
+    private void authority(String label, int index, KeyBindings.Steps steps,
+                           Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
+        steps.add(label + "-server", () -> server.accept(player -> {
+            if (player.containerMenu != player.inventoryMenu || !held(player, index))
+                throw new IllegalStateException("Expected " + prefix + index + " in server hotbar, got " + player.getMainHandItem());
+        }), done, () -> {}, 5);
+    }
+
+    private boolean held(Player player, int index) {
+        var stack = player.getMainHandItem();
+        return stack == player.getInventory().getItem(0) && stack.getCount() == 1
+                && (prefix + index).equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())
+                && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    private KeyMapping key(String name) {
+        String id = (legacy ? "key.betterblockz." : "key.z_core.") + name;
+        return Arrays.stream(mc.options.keyMappings).filter(k -> id.equals(k.getName())).findFirst().orElseThrow();
+    }
+
+    private void modified(boolean reset) {
+        var modifier = key("scroll_modifier");
+        KeyBindings.hold(modifier, true);
+        try {
+            if (reset) HostedInput.middleClick(mc, version);
+            else HostedInput.wheel(mc, version);
+        } finally {
+            KeyBindings.hold(modifier, false);
+        }
+    }
+
+    private void open() { KeyBindings.press(key(legacy ? "switch" : "selection_screen")); }
+
+    private boolean picker() {
+        String owner = legacy ? "betterblockz" : "z_core";
+        return active.get() instanceof Screen screen && screen.getClass().getName().equals(
+                "net.ricmc." + owner + ".client.screen.BlockZVariantSelectorScreen")
+                && (int) read("currentIndex") == 0;
+    }
+
+    private void hover() {
+        var screen = (Screen) active.get();
+        var entries = (List<?>) read("variants");
+        if (entries.size() < 3 || !(prefix + 1).equals(BuiltInRegistries.ITEM.getKey((Item) entries.get(1)).toString()))
+            throw new IllegalStateException("Wrong picker family " + entries);
+        // Both have five columns. Original BetterBlockZ reserves a 48px model preview plus a heading.
+        int height = ((entries.size() + 4) / 5) * 20;
+        x = screen.width / 2 - (legacy ? 50 : 48) + 20 + 8;
+        y = (legacy ? (screen.height - 67 - height) / 2 + 67 : screen.height / 2 - (height - 4) / 2) + 8;
+        HostedInput.moveWindow(mc, version, x, y);
+    }
+
+    private Object read(String name) {
+        var screen = active.get();
+        try {
+            var field = screen.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing selector " + name, failure);
+        }
+    }
+}
