@@ -107,6 +107,12 @@ text at scale 2 with the last line near the bottom edge. The 26.3
 release has a cooking fuel component where the pack releases display
 a distinct yellow fuel row under Shift.
 
+The follow-up [52070416854](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070416854) passed 73 checks and 18 captures at
+`1d5fe4507`. The observer also asks the real provider for Shift+Alt
+lines on a copy with a stack limit of 32 and the lore component removed.
+It requires one `max_stack_size=32`, one `!lore`, one unchanged
+`break_sound`, and verifies the original catalog stack still holds 64.
+
 ## HUD visibility while browsing
 
 The two pack versions open inventory over the same chest, switch Jade's
@@ -147,9 +153,6 @@ barriers and recipe bindings use the separate `ftb` profile.
 | NeoForge 26.1.2 | tooltips | [52070067267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070067267) | [52069239146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069239146) | 80 desktop checks and 20 captures at `0c68f79a2`. The chest counts match when switched on. Changed ordering of tags and defaults between processes preserves the same entries. The original GUI pixel check for both pack releases ran at `b8e61a050`. |
 | NeoForge 26.3 | tooltips | [51904575586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904575586) | [52069215011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069215011) | Earlier native category, search, hidden and advanced states match. The later original fails under Shift+Alt as documented above. 72 desktop checks and 18 captures at `0c68f79a2` include real defaults and the Alt camera controls. |
 
-The additional 26.3 check at `1d5fe4507` in [52070416854](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070416854) passed 73 checks
-with 18 captures. It verifies that the changed maximum stack size and
-removed lore each appear once next to unmodified defaults, and that the
-catalog item stays unmodified. The 26.3 bytecode regression ran against
+The 26.3 bytecode regression ran against
 the Fabric compilation of the shared plugin in [52069211754](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069211754). The hosted
 gameplay evidence for the affected renderer is on NeoForge.
