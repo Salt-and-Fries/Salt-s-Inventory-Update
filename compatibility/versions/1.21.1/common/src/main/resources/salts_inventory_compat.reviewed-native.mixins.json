@@ -6,6 +6,9 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "CraftingTweaksMatrixMixin",
+    "SculkTransmitterMixin",
+    "SculkMenuMixin",
+    "SculkFlagMixin",
     "BiblioBookSourceMixin",
     "TackleBoxOpeningMixin",
     "WalletSourceMixin",

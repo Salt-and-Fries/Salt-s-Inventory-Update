@@ -32022,6 +32022,7 @@ public final class InWorldGameplayHarness {
         private static void process(StarlightFixture fixture) {
             String label = fixture.label;
             addTankInventory(label);
+            focusTransferTarget(label);
             add(label + "-process", () -> server(() -> {
                 fixture.prepare(player(), serverLevel(), origin, serverMenu(),
                         key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));

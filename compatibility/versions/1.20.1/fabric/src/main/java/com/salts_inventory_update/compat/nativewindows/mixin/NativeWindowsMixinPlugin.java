@@ -9,6 +9,9 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".SculkMenuMixin") || mixin.endsWith(".SculkTransmitterMixin"))
+            return com.salts_inventory_update.compat.nativewindows.TransmitterRelease.affected()
+                    && present("com.kyanite.deeperdarker.content.items.SculkTransmitterItem");
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer")
                 && !present("de.mari_023.ae2wtlib.trinket.TrinketLocator"))
             return false;

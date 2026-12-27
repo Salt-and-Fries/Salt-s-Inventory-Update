@@ -6,6 +6,10 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".SculkMenuMixin") || mixin.endsWith(".SculkTransmitterMixin") || mixin.endsWith(".SculkFlagMixin"))
+            return com.salts_inventory_update.compat.nativewindows.TransmitterRelease.affected()
+                    && present("com.kyanite.deeperdarker.content.items.SculkTransmitterItem")
+                    && (!mixin.endsWith(".SculkFlagMixin") || present("com.kyanite.deeperdarker.content.DDDataAttachments"));
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
             return false;
         if (mixin.endsWith(".CraftingTweaksMatrixMixin")) {
