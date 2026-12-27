@@ -9476,6 +9476,11 @@ final class NativeReference {
                         move.matches(name, p.containerMenu, p, p.containerMenu.getCarried()), "Wrong balance at " + move.name())),
                         () -> true, 5, () -> {}));
             }
+            if (name.equals(ModularBeeFixture.CORE) && plan.scenario.equals("modbeesplain")) {
+                steps.add(new Step("mb-honey", () -> Client.hover(mc, containerScreen(),
+                        ModularBeeFixture.honeyX(mc.player.containerMenu), 43), () -> true, 9,
+                        () -> capture("mb-honey", id)));
+            }
             if (name.equals(ModularBeeFixture.FILTER)) {
                 steps.add(new Step("mb-jei-applied", () -> {
                     var page = containerScreen();

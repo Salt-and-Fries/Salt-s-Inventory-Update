@@ -15549,6 +15549,13 @@ public final class InWorldGameplayHarness {
                                 player().inventoryMenu.getCarried()) && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(move.name() + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
+            if (label.equals(ModularBeeFixture.CORE) && SCENARIO.equals("modbeesplain")) {
+                add("mb-honey", () -> {
+                    int x = ModularBeeFixture.honeyX(currentSession().menu());
+                    var point = projectedPoint(new DesktopWindowBounds(x - 1, 42, 2, 2), -1);
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> capture("mb-honey"), 9);
+            }
             if (label.equals(ModularBeeFixture.FILTER)) {
                 addCatalogSample("mb-jei", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(11),
                         menu -> !menu.getSlot(11).hasItem(), ModularBeeFixture::catalog);

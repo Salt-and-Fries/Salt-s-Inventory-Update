@@ -138,6 +138,20 @@ public final class ModularBeeFixture {
         }
     }
 
+    /** The small 100 mB yield is below a pixel of the gauge at normal scale. */
+    public static int honeyX(AbstractContainerMenu menu) {
+        try {
+            var tank = menu.getClass().getMethod("getTank", int.class);
+            for (int i = 0; i < 3; ++i) {
+                var stack = tank.invoke(menu, i);
+                if ((int) stack.getClass().getMethod("getAmount").invoke(stack) == 100) return 132 + i * 13;
+            }
+            throw new IllegalStateException("No 100 mB tank after the recipe");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate the honey gauge", failure);
+        }
+    }
+
     private static boolean wax(ItemStack stack) {
         return stack.getCount() == 1
                 && "productivebees:wax".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));

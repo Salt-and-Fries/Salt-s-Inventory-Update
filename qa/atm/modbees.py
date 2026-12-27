@@ -45,7 +45,9 @@ def screen(block):
 def states(version, plain):
     frames = {"mb-feed-filled": "mb-modular_centrifuge_import", "mb-processing": "mb-modular_centrifuge_core",
               "mb-produced": "mb-modular_centrifuge_core"}
-    if not plain:
+    if plain:
+        frames["mb-honey"] = "mb-modular_centrifuge_core"
+    else:
         frames.update({"mb-sample": FILTER, "mb-quick": FILTER, "mb-jei-applied": FILTER})
         if version == "1.21.1":
             frames["mb-buffer-filled"] = "mb-me_centrifuge_import"
