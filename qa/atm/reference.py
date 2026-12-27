@@ -816,6 +816,8 @@ def verify(plan, expected, output):
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
         equipped = plan["scenario"] == "chisel" or "trinkets" in mods or "trinkets_updated" in mods
         frames = fixture.FRAMES if equipped else fixture.BASE_FRAMES
+        if "pack-chipped" in plan["items"]:
+            frames = frames | client.corelib.addon_evidence("pack-chipped")[0]
         required.update(dict.fromkeys(frames, item_screens[fixture.ITEM]))
     if plan["scenario"] in ("atm10", "atm11"):
         client.patchouli.check_pack(plan["minecraft"], mods)
@@ -2709,7 +2711,8 @@ def verify(plan, expected, output):
             fixture = client.PANELS[plan["scenario"]]
             item = client.carving.AUTO.get(label, fixture.item)
             expected_item_menu = client.carving.AUTO.get(label, fixture.menu)
-        if plan["scenario"] in ("chisel", "corelib") and label in client.PANELS["chisel"].FRAMES:
+        if plan["scenario"] in ("chisel", "corelib") and (
+                label in client.PANELS["chisel"].FRAMES or label.startswith("pack-chipped")):
             fixture = client.PANELS["chisel"]
             item = fixture.ITEM
             expected_item_menu = fixture.MENU
@@ -3192,6 +3195,8 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      energized.ITEMS if scenario == "energized" else {}}
     if scenario == "atm11":
         plan["items"] = plan["items"] | {"dank-1": dank.ITEMS["dank-1"]}
+    if scenario == "corelib" and loader == "forge":
+        plan["items"] = plan["items"] | {"pack-chipped": client.chisel.ITEM}
     plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"
     return plan
 

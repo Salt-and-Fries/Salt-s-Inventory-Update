@@ -113,6 +113,23 @@ public final class FieldNetworkFixture {
         return ((List<?>) member(editor, "previewStacks")).stream().anyMatch(sample -> !((ItemStack) sample).isEmpty());
     }
 
+    public static boolean visibleQuery(java.nio.file.Path path, double[] origin, int width, boolean valid) {
+        try {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            double scale = image.getWidth() / (double) width;
+            int expected = valid ? 0x00ff00 : 0xff5555;
+            int ink = 0;
+            // Sample glyphs inside the publisher's 120 x 18 EditBox. Exclude its border and the stack preview.
+            for (int y = 2; y < 16; y++) for (int x = 2; x < 118; x++) {
+                int rgb = image.getRGB((int) ((origin[0] + x) * scale), (int) ((origin[1] + y) * scale));
+                if ((rgb & 0xffffff) == expected) ink++;
+            }
+            return ink >= 32;
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Cannot inspect filter query", failure);
+        }
+    }
+
     public static boolean serverValue(ItemStack stack, String label, boolean previewOnly) {
         var value = component(stack, label);
         return previewOnly ? value == null : query(label).equals(String.valueOf(value));

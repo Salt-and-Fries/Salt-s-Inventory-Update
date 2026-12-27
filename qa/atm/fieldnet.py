@@ -73,6 +73,8 @@ def pages(mc):
 def frames(mc):
     expected = pages(mc)
     expected.update({name + "-preview": menu(source) for name, source in items(mc).items()})
+    if mc == "1.21.11":
+        expected.update({name + "-invalid": menu(source) for name, source in items(mc).items()})
     if mc in ("1.21.11", "26.1.2"):
         expected["bbl-upgrade"] = "routers:exporter_menu"
     if mc == "26.1.2":

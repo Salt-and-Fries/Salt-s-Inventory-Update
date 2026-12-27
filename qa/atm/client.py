@@ -1229,6 +1229,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             menus.update(fieldnet.items(mc))
             required.update(name + suffix for name in fieldnet.items(mc)
                             for suffix in ("-client-lock", "-server-lock", "-preview-only" if mc == "1.21.11" else "-saved"))
+            if mc == "1.21.11":
+                required.update(name + suffix for name in fieldnet.items(mc) for suffix in ("-invalid-ink", "-preview-ink"))
             required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
             required.update(("mffs-enabled-server", "mffs-disabled-server"))
             if mc == "1.20.1":
@@ -1756,6 +1758,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "corelib" and loader == "fabric" and mc in ("1.21.1", "26.3"):
             frames.update(chisel.FRAMES)
             required.update(chisel.CHECKS)
+        if scenario == "corelib" and loader == "forge":
+            pictures, checks = corelib.addon_evidence("pack-chipped")
+            frames.update(pictures)
+            required.update(checks)
         if scenario in ("corelib", "magnets", "coils"):
             for panel in (("magnet-basic",) if scenario == "coils" else ("magnet-held", "magnet-advanced")):
                 required.update(panel + "-scale-" + scale + "-visible" for scale in ("2", "3"))
@@ -2195,10 +2201,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("cc-turtle-player-buttons")
             frames.add("cc-turtle-occupied")
             for tool in ("pack-chipped", "pack-create"):
-                frames.add(tool)
-                frames.update(tool + "-" + action for action in ("loaded", "search", "selected", "all", "clear"))
-                required.update(tool + "-" + action for action in ("captured-session", "client-lock",
-                                "server-lock", "menu-type", "server", "clear", "released"))
+                pictures, checks = corelib.addon_evidence(tool)
+                frames.update(pictures)
+                required.update(checks)
         # These storage blocks can inherit a built-in window without an API definition.
         frames.update(furniture(mc))
         required.update(name + "-" + suffix for name in furniture(mc) for suffix in (

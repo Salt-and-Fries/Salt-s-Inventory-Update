@@ -98,6 +98,12 @@ class AtmLedgerTest(unittest.TestCase):
                     for block, _, screen in sources.values():
                         self.assertTrue(screen.startswith(reference.SCREEN_PACKAGES[block.split(":")[0]]))
 
+    def test_forge_chipped_chisel_uses_its_publisher_recipes(self):
+        self.assertEqual({pin["file"] for pin in client.corelib.chipped_pins()}, {5813138, 5176879, 5659871, 7524469})
+        plan = reference.capture_plan("corelib", "1.20.1", "forge")
+        self.assertEqual(plan["items"]["pack-chipped"], client.chisel.ITEM)
+        self.assertNotIn("pack-chipped", reference.capture_plan("corelib", "1.20.1", "fabric")["items"])
+
     def test_every_hosted_profile_reaches_its_gradle_fixture(self):
         workflow = (ROOT / ".github/workflows/remote.yml").read_text(encoding="utf8")
         # All packaged runs reach exactly one job. Only the small shared-ci

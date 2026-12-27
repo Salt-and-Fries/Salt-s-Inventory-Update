@@ -4977,6 +4977,55 @@ final class NativeReference {
                 7, () -> require(RechiseledFixture.Selection.RETURN.saved(mc.player, bricks), "Missing chisel input")));
     }
 
+    private void heldChisel(String name, String id) {
+        boolean chipped = name.equals("pack-chipped");
+        boolean classic = CreativeInput.classic(plan.minecraft);
+        var filter = chipped ? RechiseledFixture.CHIPPED_QUERY : RechiseledFixture.QUERY;
+        var outputItem = Client.item(chipped ? RechiseledFixture.CHIPPED_ITEM : "minecraft:stone_bricks");
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
+        steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), 194, 121),
+                () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 13
+                        && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture(name + "-loaded", id)));
+        steps.add(new Step(name + "-search", () -> {
+            Client.click(containerScreen(), 38, 25);
+            CreativeInput.type(containerScreen(), filter, classic);
+        }, () -> filter.equals(RechiseledFixture.search()), 8, () -> capture(name + "-search", id)));
+        var clear = new Step(name + "-clear", () -> {
+            Client.click(containerScreen(), 38, 25);
+            RechiseledFixture.clear(containerScreen(), filter, classic);
+        }, () -> RechiseledFixture.search().isEmpty(), 5, () -> capture(name + "-clear", id));
+        if (!chipped) steps.add(clear);
+        String selected = name + (chipped ? "-selected" : "-bricks");
+        steps.add(new Step(selected, () -> {
+            int index = chipped ? RechiseledFixture.chippedIndex(containerScreen(), outputItem) : 1;
+            Client.click(containerScreen(), 20 + 20 * (index % 6), 46 + 22 * (index / 6));
+        }, () -> mc.player.containerMenu.getSlot(0).getItem().is(outputItem),
+                8, () -> capture(selected, id)));
+        steps.add(new Step(name + "-all", () -> Client.click(containerScreen(), 167, 121),
+                () -> mc.player.getInventory().getItem(10).is(outputItem),
+                8, () -> capture(name + "-all", id)));
+        steps.add(new Step(name + "-server", () -> server(p -> require(
+                RechiseledFixture.converted(p.containerMenu, p, outputItem), "Wrong chisel conversion for " + name)),
+                () -> pending.isDone(), 4, () -> {}));
+        if (chipped) {
+            steps.add(clear);
+            return;
+        }
+        chiselScale(3);
+        var bricks = Client.item("minecraft:stone_bricks");
+        for (var choice : RechiseledFixture.Selection.values()) {
+            var expected = Client.item(choice.item);
+            steps.add(new Step(choice.label, () -> Client.click(containerScreen(), choice.x, choice.y),
+                    () -> choice.matches(mc.player.containerMenu, mc.player, expected, bricks),
+                    7, () -> capture(choice.label, id)));
+            steps.add(new Step(choice.label + "-saved", () -> server(p -> require(
+                    choice.matches(p.containerMenu, p, expected, bricks) && choice.saved(p, expected),
+                    "Wrong chisel contents after " + choice.label)), () -> true, 5, () -> {}));
+        }
+        chiselScale(2);
+    }
+
     private void heldItem(String name, String id) {
         boolean compact = name.equals(RebornFixture.COMPACT);
         if (id.startsWith("computercraft:")) {
@@ -5277,6 +5326,8 @@ final class NativeReference {
         if (name.equals("bbl-mod") || name.equals("bbl-tag")) {
             steps.add(new Step(name + "-focus", () -> Client.click(containerScreen(), 48, 36), () -> true, 6, () -> {}));
             boolean previewOnly = plan.minecraft.equals("1.21.11");
+            if (previewOnly) steps.add(new Step(name + "-invalid", () -> CreativeInput.type(containerScreen(), "unknown", false),
+                    () -> !FieldNetworkFixture.preview(containerScreen()), 6, () -> capture(name + "-invalid", id)));
             steps.add(new Step(name + "-type", () -> FieldNetworkFixture.type(containerScreen(), containerScreen(), name, plan.minecraft),
                     () -> FieldNetworkFixture.preview(containerScreen())
                             && (previewOnly || FieldNetworkFixture.serverValue(mc.player.getMainHandItem(), name, false)),
@@ -5358,40 +5409,7 @@ final class NativeReference {
                 () -> true, 7, () -> {}));
         }
         if (name.equals(IndustrialFixture.DRILL) || name.equals(IndustrialFixture.BAG)) infinity(name, id);
-        if (id.equals("rechiseled:chisel")) {
-            steps.add(new Step("chisel-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
-            steps.add(new Step("chisel-loaded", () -> Client.click(containerScreen(), 194, 121),
-                    () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 13
-                            && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture("chisel-loaded", id)));
-            boolean classic = plan.minecraft.equals("1.20.1") || plan.minecraft.equals("1.21.1");
-            steps.add(new Step("chisel-search", () -> {
-                Client.click(containerScreen(), 38, 25);
-                CreativeInput.type(containerScreen(), RechiseledFixture.QUERY, classic);
-            }, () -> RechiseledFixture.QUERY.equals(RechiseledFixture.search()), 8, () -> capture("chisel-search", id)));
-            steps.add(new Step("chisel-clear", () -> {
-                Client.click(containerScreen(), 38, 25);
-                RechiseledFixture.clear(containerScreen(), RechiseledFixture.QUERY, classic);
-            }, () -> RechiseledFixture.search().isEmpty(), 5, () -> capture("chisel-clear", id)));
-            steps.add(new Step("chisel-bricks", () -> Client.click(containerScreen(), 40, 46),
-                    () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("minecraft:stone_bricks")),
-                    8, () -> capture("chisel-bricks", id)));
-            steps.add(new Step("chisel-all", () -> Client.click(containerScreen(), 167, 121),
-                    () -> mc.player.getInventory().getItem(10).is(Client.item("minecraft:stone_bricks")),
-                    8, () -> capture("chisel-all", id)));
-            chiselScale(3);
-            var bricks = Client.item("minecraft:stone_bricks");
-            for (var choice : RechiseledFixture.Selection.values()) {
-                var expected = Client.item(choice.item);
-                steps.add(new Step(choice.label, () -> Client.click(containerScreen(), choice.x, choice.y),
-                        () -> choice.matches(mc.player.containerMenu, mc.player, expected, bricks),
-                        7, () -> capture(choice.label, id)));
-                steps.add(new Step(choice.label + "-saved", () -> server(p -> require(
-                        choice.matches(p.containerMenu, p, expected, bricks) && choice.saved(p, expected),
-                        "Wrong chisel contents after " + choice.label)), () -> true, 5, () -> {}));
-            }
-            chiselScale(2);
-        }
+        if (id.equals("rechiseled:chisel")) heldChisel(name, id);
         if (name.equals("carving-tool") || compact) {
             String prefix = compact ? "carving-compact-" : "carving-";
             int input = id.equals("chisel:chisel") ? 0 : 54;
@@ -5542,7 +5560,7 @@ final class NativeReference {
         if (HeartFixture.amulet(id)) heartWear(name, id);
         if (weapon != null) heartCombat(name, weapon, true);
         if (id.equals(AutomationFixture.GLASSES)) peripheralKeyboard();
-        if (id.equals("rechiseled:chisel")) {
+        if (name.equals("chisel") && id.equals("rechiseled:chisel")) {
             chiselKey(id, false);
             if (plan.scenario.equals("chisel") || loaded.containsKey("trinkets")
                     || loaded.containsKey("trinkets_updated")) chiselKey(id, true);

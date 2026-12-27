@@ -14,11 +14,43 @@ import net.minecraft.world.item.ItemStack;
 /** Read the query owned by the publisher's widget on both the original and detached screens. */
 public final class RechiseledFixture {
     public static final String QUERY = "stone bricks";
+    public static final String CHIPPED_QUERY = "stone mini tiles";
+    public static final String CHIPPED_ITEM = "chipped:stone_mini_tiles";
 
     private static final String ROOT = "com.supermartijn642.rechiseled.";
     public static final CurioGear BELT = new CurioGear("belt", 0);
 
     private RechiseledFixture() {}
+
+    // Smooth Stone Mini Tiles also matches the query. Select the requested
+    // result by identity within the visible six-column grid on either screen.
+    public static int chippedIndex(Object screen, Item target) {
+        try {
+            var widget = screen.getClass().getMethod("getWidget").invoke(screen);
+            var field = Class.forName(ROOT + "screen.BaseChiselingContainerScreen").getDeclaredField("visibleEntries");
+            field.setAccessible(true);
+            var entries = (java.util.List<?>) field.get(widget);
+            var type = Class.forName(ROOT + "screen.DisplayEntry");
+            var has = type.getMethod("hasItem", boolean.class);
+            var value = type.getMethod("getItem", boolean.class);
+            var item = value.getReturnType().getMethod("item");
+            for (int index = 0; index < Math.min(30, entries.size()); index++) {
+                var entry = entries.get(index);
+                if ((boolean) has.invoke(entry, false) && item.invoke(value.invoke(entry, false)) == target)
+                    return index;
+            }
+            throw new IllegalStateException("No visible " + target + " in " + entries.size() + " matches");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Rechiseled results", failure);
+        }
+    }
+
+    public static boolean converted(AbstractContainerMenu menu, Player player, Item item) {
+        var selected = menu.getSlot(0).getItem();
+        var reserve = player.getInventory().getItem(10);
+        return selected.is(item) && selected.getCount() == 13 && reserve.is(item) && reserve.getCount() == 5
+                && menu.getCarried().isEmpty();
+    }
 
     public enum Selection {
         STAIRS(216, 119, "minecraft:stone_brick_stairs", 13),

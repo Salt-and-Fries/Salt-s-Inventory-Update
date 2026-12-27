@@ -8005,14 +8005,26 @@ public final class InWorldGameplayHarness {
             add(label + "-focus", () -> clickProjected(new DesktopWindowBounds(47, 35, 2, 2), -1),
                     () -> true, () -> {}, 6);
             boolean previewOnly = VersionInfo.MINECRAFT_VERSION.equals("1.21.11");
+            if (previewOnly) add(label + "-invalid", () -> CreativeInput.type(screen(), "unknown", false),
+                    () -> !FieldNetworkFixture.preview(field(field(activeWindow, "apiState"), "screen")),
+                    () -> captureFilter(label + "-invalid", false), 6);
             add(label + "-type", () -> FieldNetworkFixture.type(screen(), field(field(activeWindow, "apiState"), "screen"),
                             label, VersionInfo.MINECRAFT_VERSION),
                     () -> FieldNetworkFixture.preview(field(field(activeWindow, "apiState"), "screen"))
                             && (previewOnly || FieldNetworkFixture.serverValue(mc.player.getMainHandItem(), label, false)),
-                    () -> capture(label + "-preview"), 12);
+                    () -> captureFilter(label + "-preview", true), 12);
             add(label + "-read", () -> server(() -> FieldNetworkFixture.serverValue(player().getMainHandItem(), label, previewOnly)),
                     InWorldGameplayHarness::taskDone, () -> check(label + (previewOnly ? "-preview-only" : "-saved"),
                             Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void captureFilter(String label, boolean valid) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.11")) {
+                var origin = projectedPoint(new DesktopWindowBounds(30, 28, 1, 1), -1);
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put(label, path -> check(label + "-ink", FieldNetworkFixture.visibleQuery(path, origin, width, valid)));
+            }
+            capture(label);
         }
 
         static void opened(String label) {
@@ -12338,7 +12350,11 @@ public final class InWorldGameplayHarness {
                 BlockScenarios.addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, swapped ? filtered : plain);
                 BlockScenarios.addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
                 if (!swapped) ItemScenarios.addItemIntegration("magnet-held", MagnetFixture.ITEM);
-                if (SCENARIO.equals("corelib")) ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
+                if (SCENARIO.equals("corelib")) {
+                    ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
+                    if (loadedMods().containsKey("rechiseled_chipped"))
+                        ItemScenarios.addItemIntegration("pack-chipped", "rechiseled:chisel");
+                }
                 return;
             }
             if (SCENARIO.equals("cloudglass")) {
@@ -34791,8 +34807,8 @@ public final class InWorldGameplayHarness {
     private static void chiselActions(String label) {
         boolean chipped = label.equals("pack-chipped");
         boolean create = label.equals("pack-create");
-        String query = chipped ? "stone mini tiles" : create ? "cut limestone bricks" : "";
-        String result = chipped ? "chipped:stone_mini_tiles" : create ? "create:cut_limestone_bricks"
+        String query = chipped ? RechiseledFixture.CHIPPED_QUERY : create ? "cut limestone bricks" : "";
+        String result = chipped ? RechiseledFixture.CHIPPED_ITEM : create ? "create:cut_limestone_bricks"
                 : "minecraft:stone_bricks";
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -34814,19 +34830,8 @@ public final class InWorldGameplayHarness {
         add(selection, () -> {
             int index = query.isEmpty() ? 1 : 0;
             if (chipped) {
-                // "Smooth Stone Mini Tiles" also matches this query. Press the
-                // actual Stone Mini Tiles button regardless of recipe order.
-                var root = call(field(field(activeWindow, "apiState"), "screen"), "getWidget");
-                var entries = (List<?>) field(root, "visibleEntries");
-                var target = registryValue("ITEM", result);
-                while (index < entries.size()) {
-                    var entry = entries.get(index);
-                    if (Boolean.TRUE.equals(call(entry, "hasItem", false))
-                            && call(call(entry, "getItem", false), "item") == target) break;
-                    index++;
-                }
-                if (index >= Math.min(30, entries.size()))
-                    throw new IllegalStateException("No visible " + result + " in " + entries.size() + " matches");
+                var original = field(field(activeWindow, "apiState"), "screen");
+                index = RechiseledFixture.chippedIndex(original, (net.minecraft.world.item.Item) registryValue("ITEM", result));
             }
             machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
         },
@@ -34835,14 +34840,9 @@ public final class InWorldGameplayHarness {
         add(label + "-all", () -> machineClick(167, 121),
                 () -> mc.player.getInventory().getItem(10).getItem() == registryValue("ITEM", result),
                 () -> capture(label + "-all"), 8);
-        add(label + "-verify", () -> server(() -> {
-            var selected = serverMenu().getSlot(0).getItem();
-            var converted = player().getInventory().getItem(10);
-            var item = registryValue("ITEM", result);
-            return selected.getItem() == item && selected.getCount() == 13
-                    && converted.getItem() == item && converted.getCount() == 5
-                    && serverMenu().getCarried().isEmpty();
-        }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-verify", () -> server(() -> RechiseledFixture.converted(serverMenu(), player(),
+                (net.minecraft.world.item.Item) registryValue("ITEM", result))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         if (!query.isEmpty()) clearChiselSearch(label, filter, classic);
         else {
             chiselScale(3);
