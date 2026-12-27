@@ -160,6 +160,8 @@ def prepare(profile, directory, *, reference=False):
         destination = directory / "forge-inputs" if loader == "forge" else game
         if scenario == "villagers":
             runtime, expected, receipt = fixture.stage(version, destination, reference=reference)
+        elif scenario == "fastbench":
+            runtime, expected, receipt = fixture.stage(version, destination, recipe_patches=True)
         else:
             runtime, expected, receipt = fixture.stage(version, destination)
         if scenario == "refoxed" and version != "1.21.1":
