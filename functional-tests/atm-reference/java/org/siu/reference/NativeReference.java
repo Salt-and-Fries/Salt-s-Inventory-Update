@@ -2809,86 +2809,92 @@ final class NativeReference {
     }
 
     private void ftbSidebar() {
-        boolean legacy = plan.minecraft.equals("1.20.1");
-        if (legacy) {
-            var hud = new UltimineHud();
-            steps.add(new Step("ultimine-setup", () -> server(hud::prepare),
-                    () -> pending.isDone() && hud.ready(mc), 6, () -> {}));
-            steps.add(new Step("ultimine-hold", () -> hud.hold(mc, true),
-                    () -> Client.screen(mc) == null && hud.active(mc, false), 12, () -> worldFrame("ultimine-hold")));
-            steps.add(new Step("ultimine-wheel", () -> hud.cycle(mc),
-                    () -> Client.screen(mc) == null && hud.active(mc, true), 12, () -> worldFrame("ultimine-wheel")));
-            steps.add(new Step("ultimine-release", () -> hud.hold(mc, false),
-                    () -> Client.screen(mc) == null && hud.released(), 6, () -> worldFrame("ultimine-release")));
-            steps.add(new Step("ultimine-server", () -> server(hud::finish), () -> pending.isDone(), 6, () -> {}));
-        }
-        var ranks = new FtbRanks();
-        boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");
-        steps.add(new Step("rank-setup", () -> server(p -> ranks.setup(mc.getSingleplayerServer(), p)),
-                () -> pending.isDone(), 6, () -> {}));
-        query(FtbRanks.membership(plan.minecraft, true));
-        if (refresh) steps.add(new Step("rank-assigned-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, true)),
-                () -> pending.isDone(), 6, () -> {}));
-        steps.add(new Step("rank-active", () -> server(p -> ranks.verify(mc.getSingleplayerServer(), p, true)),
-                () -> pending.isDone(), 6, () -> {}));
-        query(FtbRanks.message(plan.minecraft, true));
-        query(FtbRanks.membership(plan.minecraft, false));
-        if (refresh) steps.add(new Step("rank-revoked-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, false)),
-                () -> pending.isDone(), 6, () -> {}));
-        steps.add(new Step("rank-cleanup", () -> server(p -> ranks.cleanup(mc.getSingleplayerServer(), p)),
-                () -> pending.isDone(), 6, () -> {}));
-        query(FtbRanks.message(plan.minecraft, false));
-        steps.add(new Step("ftb-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
-                () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
-        steps.add(new Step("ftb-inventory", () -> {
-            var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.MAP);
-            pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
-        }, () -> FtbFixture.hovered(ftbGroup(), legacy, FtbFixture.MAP), 10, () -> capture("ftb-inventory", "")));
-        steps.add(new Step("ftb-trash-seed", () -> server(p -> {
-            p.getInventory().setItem(11, new ItemStack(Items.POPPY, 3));
-            p.getInventory().setItem(12, new ItemStack(Items.APPLE, 4));
-            p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getInventory().getItem(11).getCount() == 3
-                && mc.player.getInventory().getItem(12).getCount() == 4, 5, () -> {}));
-        ftbTrash(legacy, "ftb-trash");
-        steps.add(new Step("ftb-trash-pick", () -> Client.click(containerScreen(), playerSource(11)),
-                () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
-        steps.add(new Step("ftb-trash-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3,
-                7, () -> capture("ftb-trash-filled", "")));
-        steps.add(new Step("ftb-trash-shift", () -> {
-            var screen = containerScreen();
-            var slot = playerSource(12);
-            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
-                    (int) screenField(screen, "topPos") + slot.y + 8);
-        }, () -> mc.player.containerMenu.getSlot(1).getItem().getCount() == 4, 7, () -> server(p -> {
-            var flowers = p.containerMenu.getSlot(0).getItem();
-            var apples = p.containerMenu.getSlot(1).getItem();
-            require(flowers.is(Items.POPPY) && flowers.getCount() == 3 && apples.is(Items.APPLE) && apples.getCount() == 4
-                    && p.containerMenu.getCarried().isEmpty(), "Wrong server Trash Can contents");
-        })));
-        close("ftb-trash", false);
-        steps.add(new Step("ftb-inventory-again", () -> Client.screen(mc, new InventoryScreen(mc.player)),
-                () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
-        ftbTrash(legacy, "ftb-trash-empty");
-        steps.add(new Step("ftb-trash-discard", () -> server(p -> require(
-                p.getInventory().countItem(Items.POPPY) == 0 && p.getInventory().countItem(Items.APPLE) == 0
-                        && p.containerMenu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
-                        && p.containerMenu.getCarried().isEmpty(), "Expected fresh server Trash Can")), () -> true, 5, () -> {}));
-        close("ftb-trash-empty", false);
+        new FtbProbe().schedule();
     }
 
-    private void ftbTrash(boolean legacy, String name) {
-        steps.add(new Step(name + "-hover", () -> {
-            var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.TRASH);
-            pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
-        }, () -> FtbFixture.hovered(ftbGroup(), legacy, FtbFixture.TRASH), 6, () -> {}));
-        steps.add(new Step(name + "-open", () -> {
-            var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.TRASH);
-            HostedInput.click(containerScreen(), plan.minecraft, pos.get(0) + 8, pos.get(1) + 8);
-        }, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu menu
-                && menu.slots.size() == 72 && menu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
-                && containerScreen().getTitle().getString().equals("Trash Can"), 10, () -> capture(name, "")));
+    private final class FtbProbe {
+        private void schedule() {
+            boolean legacy = plan.minecraft.equals("1.20.1");
+            if (legacy) {
+                var hud = new UltimineHud();
+                steps.add(new Step("ultimine-setup", () -> server(hud::prepare),
+                        () -> pending.isDone() && hud.ready(mc), 6, () -> {}));
+                steps.add(new Step("ultimine-hold", () -> hud.hold(mc, true),
+                        () -> Client.screen(mc) == null && hud.active(mc, false), 12, () -> worldFrame("ultimine-hold")));
+                steps.add(new Step("ultimine-wheel", () -> hud.cycle(mc),
+                        () -> Client.screen(mc) == null && hud.active(mc, true), 12, () -> worldFrame("ultimine-wheel")));
+                steps.add(new Step("ultimine-release", () -> hud.hold(mc, false),
+                        () -> Client.screen(mc) == null && hud.released(), 6, () -> worldFrame("ultimine-release")));
+                steps.add(new Step("ultimine-server", () -> server(hud::finish), () -> pending.isDone(), 6, () -> {}));
+            }
+            var ranks = new FtbRanks();
+            boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");
+            steps.add(new Step("rank-setup", () -> server(p -> ranks.setup(mc.getSingleplayerServer(), p)),
+                    () -> pending.isDone(), 6, () -> {}));
+            query(FtbRanks.membership(plan.minecraft, true));
+            if (refresh) steps.add(new Step("rank-assigned-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, true)),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("rank-active", () -> server(p -> ranks.verify(mc.getSingleplayerServer(), p, true)),
+                    () -> pending.isDone(), 6, () -> {}));
+            query(FtbRanks.message(plan.minecraft, true));
+            query(FtbRanks.membership(plan.minecraft, false));
+            if (refresh) steps.add(new Step("rank-revoked-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, false)),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("rank-cleanup", () -> server(p -> ranks.cleanup(mc.getSingleplayerServer(), p)),
+                    () -> pending.isDone(), 6, () -> {}));
+            query(FtbRanks.message(plan.minecraft, false));
+            steps.add(new Step("ftb-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
+            steps.add(new Step("ftb-inventory", () -> {
+                var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.MAP);
+                pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
+            }, () -> FtbFixture.hovered(ftbGroup(), legacy, FtbFixture.MAP), 10, () -> capture("ftb-inventory", "")));
+            steps.add(new Step("ftb-trash-seed", () -> server(p -> {
+                p.getInventory().setItem(11, new ItemStack(Items.POPPY, 3));
+                p.getInventory().setItem(12, new ItemStack(Items.APPLE, 4));
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getInventory().getItem(11).getCount() == 3
+                    && mc.player.getInventory().getItem(12).getCount() == 4, 5, () -> {}));
+            ftbTrash(legacy, "ftb-trash");
+            steps.add(new Step("ftb-trash-pick", () -> Client.click(containerScreen(), playerSource(11)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step("ftb-trash-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3,
+                    7, () -> capture("ftb-trash-filled", "")));
+            steps.add(new Step("ftb-trash-shift", () -> {
+                var screen = containerScreen();
+                var slot = playerSource(12);
+                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getSlot(1).getItem().getCount() == 4, 7, () -> server(p -> {
+                var flowers = p.containerMenu.getSlot(0).getItem();
+                var apples = p.containerMenu.getSlot(1).getItem();
+                require(flowers.is(Items.POPPY) && flowers.getCount() == 3 && apples.is(Items.APPLE) && apples.getCount() == 4
+                        && p.containerMenu.getCarried().isEmpty(), "Wrong server Trash Can contents");
+            })));
+            close("ftb-trash", false);
+            steps.add(new Step("ftb-inventory-again", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
+            ftbTrash(legacy, "ftb-trash-empty");
+            steps.add(new Step("ftb-trash-discard", () -> server(p -> require(
+                    p.getInventory().countItem(Items.POPPY) == 0 && p.getInventory().countItem(Items.APPLE) == 0
+                            && p.containerMenu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
+                            && p.containerMenu.getCarried().isEmpty(), "Expected fresh server Trash Can")), () -> true, 5, () -> {}));
+            close("ftb-trash-empty", false);
+        }
+
+        private void ftbTrash(boolean legacy, String name) {
+            steps.add(new Step(name + "-hover", () -> {
+                var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.TRASH);
+                pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
+            }, () -> FtbFixture.hovered(ftbGroup(), legacy, FtbFixture.TRASH), 6, () -> {}));
+            steps.add(new Step(name + "-open", () -> {
+                var pos = FtbFixture.layout(ftbGroup(), legacy).get(FtbFixture.TRASH);
+                HostedInput.click(containerScreen(), plan.minecraft, pos.get(0) + 8, pos.get(1) + 8);
+            }, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu menu
+                    && menu.slots.size() == 72 && menu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
+                    && containerScreen().getTitle().getString().equals("Trash Can"), 10, () -> capture(name, "")));
+        }
     }
 
     private void filters() {
