@@ -9,6 +9,7 @@ FRAMES = {pane + suffix for pane in PANES for suffix in ("", "-restored")} | {"c
 CHECKS = {pane + "-" + check for pane in PANES for check in (
     "suppressed", "inert", "restored", "pixels", "opens", "closes", "reset",
 )} | {"crafting-consumes-four-planks", "furnace-server-result", "fastbench-character-consumed"}
+CHECKS.update("fastbench-crafting-" + phase + "-server" for phase in ("blocked", "split", "craft"))
 
 
 def stage(version, game):

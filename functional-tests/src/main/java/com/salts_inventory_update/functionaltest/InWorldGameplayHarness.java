@@ -19518,18 +19518,7 @@ public final class InWorldGameplayHarness {
                 check("ftb-named-title", currentSession().title().getString().equals("Trash Can"));
             }, 12);
             automaticDeposit("ftb-named", false, 4, false);
-            add("ftb-named-log", () -> server(() -> {
-                var grid = player().inventoryMenu;
-                grid.getSlot(1).set(new ItemStack(Items.OAK_LOG));
-                grid.broadcastFullState();
-                return null;
-            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 8);
-            add("ftb-named-craft", () -> check("ftb-named-craft-sent", DesktopContainerClient.quickMoveSlot(
-                    DesktopPackets.PLAYER_MENU_SESSION, 0, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
-                    () -> !DesktopContainerClient.hasPendingSlotMutations()
-                            && !mc.player.inventoryMenu.getSlot(1).hasItem()
-                            && currentSession().menu().slots.subList(0, 36).stream().anyMatch(slot ->
-                                    slot.getItem().is(Items.OAK_PLANKS) && slot.getItem().getCount() == 4), () -> {}, 8);
+            directedCraft("ftb-named", storage, false);
             closeTrash("ftb-named");
             add("ftb-named-crafted", () -> server(() -> storage.countItem(Items.OAK_PLANKS) == 4
                             && !player().inventoryMenu.getSlot(1).hasItem() && !player().inventoryMenu.getSlot(0).hasItem()
@@ -27202,6 +27191,47 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void directedCraft(String label, net.minecraft.world.SimpleContainer storage, boolean table) {
+        boolean fastbench = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fastbench");
+        int[] chest = new int[1];
+        if (table) {
+            add(label + "-chest", () -> server(() -> {
+                player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, user) ->
+                        new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x4,
+                                id, inventory, storage, 4), net.minecraft.network.chat.Component.literal("Planks")));
+                return null;
+            }), () -> taskDone() && sessions().size() == 2, () -> {}, 8);
+        }
+        Supplier<AbstractContainerMenu> destination = () -> sessions().stream()
+                .filter(s -> s.menu().getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x4)
+                .findFirst().orElseThrow().menu();
+        Supplier<AbstractContainerMenu> source = () -> table ? currentSession().menu() : mc.player.inventoryMenu;
+        for (int pass : new int[]{0, 1, 2}) {
+            String phase = label + (pass == 0 ? "-blocked" : pass == 1 ? "-split" : "-craft");
+            int before = pass == 2 ? 1 : 2;
+            int after = 2 - pass;
+            int received = pass == 0 ? 0 : pass == 1 ? 128 : 4;
+            add(phase + "-prepare", () -> {
+                chest[0] = destination.get().containerId;
+                server(() -> {
+                    FastBenchFixture.prepare(storage, table ? serverMenu() : player().inventoryMenu, pass);
+                    serverMenu(chest[0]).broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && FastBenchFixture.recipe(source.get(), destination.get(), before,
+                    pass == 1 ? 124 : 0, fastbench), () -> {}, 8);
+            add(phase, () -> check(phase + "-sent", DesktopContainerClient.quickMoveSlot(
+                    source.get().containerId, 0, DesktopPackets.QUICK_TARGET_SESSION, chest[0])),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && FastBenchFixture.recipe(source.get(), destination.get(), after, received, fastbench),
+                    () -> {}, 8);
+            add(phase + "-verify", () -> server(() -> FastBenchFixture.recipe(
+                            table ? serverMenu() : player().inventoryMenu, serverMenu(chest[0]), after, received, fastbench)
+                            && storage.countItem(Items.OAK_PLANKS) == received && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
     private static final class FastBenchProbe {
         private static void playerRecipe() {
             add("fastbench-seed-grid", () -> server(() -> {
@@ -27275,7 +27305,10 @@ public final class InWorldGameplayHarness {
                     check(name + "-reset", rect() == null && !open() && carried() == 0);
                 }, 6);
                 if (kind.equals("character")) playerRecipe();
-                if (kind.equals("crafting")) addCrafting();
+                if (kind.equals("crafting")) {
+                    addCrafting();
+                    directedCraft(name, new net.minecraft.world.SimpleContainer(36), true);
+                }
                 if (kind.equals("furnace")) addSmelting();
                 add(name + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null
                         && sessions().isEmpty() && carried() == 0, () -> {}, 6);

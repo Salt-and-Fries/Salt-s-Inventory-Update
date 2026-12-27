@@ -134,6 +134,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopSortInventoryPay
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
@@ -4197,12 +4198,8 @@ public final class DesktopContainerSessions {
         if (!ItemStack.matches(expectedCarried, player.inventoryMenu.getCarried())) {
             throw new IllegalStateException("Quick-move callback changed the canonical cursor");
         }
-        ItemStack actualSource = source.slot.getItem();
-        if (!ItemStack.matches(expectedSource, actualSource)) {
-            throw new IllegalStateException("Quick-move source changed after its verified commit in "
-                + source.slot.getClass().getName() + " slot " + source.slot.index
-                + " expected " + expectedSource.getCount() + " found " + actualSource.getCount()
-                + " at " + new Throwable().getStackTrace()[1]);
+        if (!ItemStack.matches(expectedSource, source.slot.getItem())) {
+            throw new IllegalStateException("Quick-move source changed after its verified commit");
         }
         for (SlotMutationPlan plan : plans) {
             if (!plan.claim(physicalSlots)
@@ -4372,9 +4369,10 @@ public final class DesktopContainerSessions {
 
         ItemStack sourceAfter = sourceBefore.copy();
         sourceAfter.shrink(inserted);
-        withMenuNetworkSession(player, sessions, source.menu, () ->
-            source.slot.setByPlayer(sourceAfter.copy(), sourceBefore.copy())
-        );
+        withMenuNetworkSession(player, sessions, source.menu, () -> {
+            if (!DesktopResultSlots.writeCraftingOutput(source.menu, source.slot, sourceAfter))
+                source.slot.setByPlayer(sourceAfter.copy(), sourceBefore.copy());
+        });
         // The shared remainder is updated only after both physical slots have committed.
         moving.setCount(sourceAfter.getCount());
         verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
@@ -4398,9 +4396,10 @@ public final class DesktopContainerSessions {
         String description
     ) {
         ItemStack replaced = slot.getItem().copy();
-        withMenuNetworkSession(player, sessions, menu, () ->
-            slot.setByPlayer(snapshot.copy(), replaced)
-        );
+        withMenuNetworkSession(player, sessions, menu, () -> {
+            if (!DesktopResultSlots.writeCraftingOutput(menu, slot, snapshot))
+                slot.setByPlayer(snapshot.copy(), replaced);
+        });
         if (!ItemStack.matches(snapshot, slot.getItem())) {
             throw new IllegalStateException(description + " rollback could not be verified");
         }

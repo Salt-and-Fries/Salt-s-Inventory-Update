@@ -34,6 +34,8 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         EnderMenus.initialize();
         FtbTrash.initialize();
+        if (DesktopEnvironment.isModLoaded("fastbench"))
+            CompatibilityRegistrations.register("fastbench", FastWorkbenchResults::initialize);
         FishingMenus.initialize();
         MythMenus.initialize(true);
         GaloreMenus.initialize();

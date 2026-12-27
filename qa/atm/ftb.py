@@ -39,6 +39,7 @@ def evidence(version, loader):
               "ftb-trash-again-hover", "ftb-trash-again-return", "ftb-trash-again-restored"}
     checks.update({"ftb-named-title", "ftb-named-server", "ftb-trash-directed-sent", "ftb-trash-directed-server"})
     checks.update({"ftb-named-craft-sent", "ftb-named-craft-retained"})
+    checks.update("ftb-named-" + phase + "-server" for phase in ("blocked", "split", "craft"))
     checks.update(owner + "-" + stage for owner in ("ftb-named", "ftb-trash") for stage in (
         "menu-type", "sort-role", "sort-client", "sort-server", "request-sent", "request-client", "request-server"))
     routes = ROUTES

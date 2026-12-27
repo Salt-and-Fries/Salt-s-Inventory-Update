@@ -107,6 +107,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
 import com.salts_inventory_update.internal.desktop.DesktopSessionSynchronizer;
 import com.salts_inventory_update.internal.desktop.DesktopSynchronizerOverride;
 import com.salts_inventory_update.network.DesktopMenuOpenDataPayload;
@@ -4379,9 +4380,10 @@ public final class DesktopContainerSessions {
 
         ItemStack sourceAfter = sourceBefore.copy();
         sourceAfter.shrink(inserted);
-        withMenuNetworkSession(player, sessions, source.menu, () ->
-            source.slot.setByPlayer(sourceAfter.copy(), sourceBefore.copy())
-        );
+        withMenuNetworkSession(player, sessions, source.menu, () -> {
+            if (!DesktopResultSlots.writeCraftingOutput(source.menu, source.slot, sourceAfter))
+                source.slot.setByPlayer(sourceAfter.copy(), sourceBefore.copy());
+        });
         // The shared remainder is updated only after both physical slots have committed.
         moving.setCount(sourceAfter.getCount());
         verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
@@ -4405,9 +4407,10 @@ public final class DesktopContainerSessions {
         String description
     ) {
         ItemStack replaced = slot.getItem().copy();
-        withMenuNetworkSession(player, sessions, menu, () ->
-            slot.setByPlayer(snapshot.copy(), replaced)
-        );
+        withMenuNetworkSession(player, sessions, menu, () -> {
+            if (!DesktopResultSlots.writeCraftingOutput(menu, slot, snapshot))
+                slot.setByPlayer(snapshot.copy(), replaced);
+        });
         if (!ItemStack.matches(snapshot, slot.getItem())) {
             throw new IllegalStateException(description + " rollback could not be verified");
         }

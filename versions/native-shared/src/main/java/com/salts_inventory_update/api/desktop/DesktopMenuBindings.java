@@ -8,18 +8,32 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import com.salts_inventory_update.internal.desktop.AutomaticContainerSources;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /** Shared slot/source/gesture bindings. Register once from a common integration provider. */
 public final class DesktopMenuBindings {
+    /**
+     * Bind an exact replacement crafting output class that reads the vanilla result
+     * container and intentionally ignores slot writes. Registers client result
+     * snapshots and authorizes verified server quick-move commits and rollback
+     * only for the first physical result cell of vanilla inventory and crafting
+     * menus. The original result slot still owns consumption via onTake.
+     */
+    public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type) {
+        return DesktopResultSlots.crafting(type);
+    }
+
     /**
      * Bind the next synchronous desktop menu to the exact physical item being used.
      * Return {@code locked} without invoking the opener if the source slot is already in use.

@@ -1915,6 +1915,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 public final class DesktopMenuBindings {
+    public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type);
     public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
     public static int itemSourceSlot(AbstractContainerMenu menu);
     public static java.util.function.Predicate<ItemStack> itemSourceFilter(AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
