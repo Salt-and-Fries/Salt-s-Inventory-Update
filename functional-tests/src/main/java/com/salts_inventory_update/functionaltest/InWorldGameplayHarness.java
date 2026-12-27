@@ -31645,7 +31645,18 @@ public final class InWorldGameplayHarness {
                     com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
                     () -> com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null),
                     () -> configControl("movement_control_key"));
-            if (mods.containsKey("keybindbundles")) bindings.bundle(InWorldGameplayHarness::hudPointerAt);
+            if (mods.containsKey("keybindbundles")) {
+                bindings.bundle(InWorldGameplayHarness::hudPointerAt);
+                bindings.camera(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
+                        () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                        InWorldGameplayHarness::closeWindows);
+                new org.siu.fixture.CreativeHotbar(InWorldGameplayHarness::nativeScreen,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        InWorldGameplayHarness::capture, InWorldGameplayHarness::add)
+                        .run(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
+                                () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::closeWindows);
+                bindings.modifiedBundle();
+            }
         }
     }
 

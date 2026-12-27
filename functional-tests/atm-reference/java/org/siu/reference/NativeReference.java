@@ -1085,8 +1085,14 @@ final class NativeReference {
                     },
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
             bindings.schedule(loaded, null, null, null);
-            if (loaded.containsKey("keybindbundles"))
+            if (loaded.containsKey("keybindbundles")) {
                 bindings.bundle((x, y) -> pointer(mc, Client.screen(mc), x, y));
+                new org.siu.fixture.CreativeHotbar(() -> Client.screen(mc), NativeReference.this::server,
+                        () -> pending.isDone(), NativeReference.this::worldFrame,
+                        (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
+                        .run(null, null, null);
+                bindings.modifiedBundle();
+            }
         }
     }
 

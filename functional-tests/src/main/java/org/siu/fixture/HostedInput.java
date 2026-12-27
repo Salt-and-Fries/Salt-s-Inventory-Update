@@ -92,6 +92,34 @@ public final class HostedInput {
         }
     }
 
+    /** Use Minecraft's window callbacks so a HUD listener sees both pointer position and button events. */
+    static void rightClickHud(Minecraft mc, String version, double x, double y) {
+        try {
+            var mouse = mc.mouseHandler;
+            var window = mc.getWindow();
+            boolean classic = CreativeInput.classic(version);
+            long handle = (long) window.getClass().getMethod(classic ? "getWindow" : "handle").invoke(window);
+            var move = mouse.getClass().getDeclaredMethod("onMove", long.class, double.class, double.class);
+            move.setAccessible(true);
+            move.invoke(mouse, handle, x * window.getScreenWidth() / window.getGuiScaledWidth(),
+                    y * window.getScreenHeight() / window.getGuiScaledHeight());
+            int right = InputConstants.MOUSE_BUTTON_RIGHT;
+            if (classic) {
+                var press = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+                press.setAccessible(true);
+                press.invoke(mouse, handle, right, 1, 0);
+                press.invoke(mouse, handle, right, 0, 0);
+            } else {
+                var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                var event = info.getConstructor(int.class, int.class).newInstance(right, 0);
+                var press = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
+                press.setAccessible(true);
+                press.invoke(mouse, handle, event, 1);
+                press.invoke(mouse, handle, event, 0);
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot click HUD", e); }
+    }
+
     public static void shiftClick(Screen screen, String version, double x, double y) {
         shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }

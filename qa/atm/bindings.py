@@ -13,7 +13,8 @@ LIST = {"bind-list", "bind-search", "bind-conflicts", "bind-unbound", "bind-rese
 FRAMES = CONTROLS | LIST
 PURGE = {"bind-purge", "bind-restore"}
 DESKTOP = {"bind-toggle", "bind-shortcut"}
-BUNDLE = {"bind-bundle", "bind-editor", "bind-reordered", "bind-radial", "bind-radial-restored"}
+WORLD = {"bind-radial", "bind-radial-restored", "bind-store", "bind-load", "bind-bookmark", "bind-alt-radial"}
+BUNDLE = WORLD | {"bind-bundle", "bind-editor", "bind-reordered", "bind-camera", "bind-character"}
 CHECKS = {"bind-default", "bind-change", "bind-clear", "bind-close", "bind-shortcut", "bind-config-return"}
 
 
@@ -73,5 +74,5 @@ def screens(mc, mods):
         result["bind-bundle"] = KEYS
         editor = "com.matyrobbrt.keybindbundles.render.KeyBundleModificationScreen"
         result.update(dict.fromkeys(("bind-editor", "bind-reordered"), editor))
-        result.update(dict.fromkeys(("bind-radial", "bind-radial-restored"), ""))
+        result.update(dict.fromkeys(WORLD, ""))
     return result

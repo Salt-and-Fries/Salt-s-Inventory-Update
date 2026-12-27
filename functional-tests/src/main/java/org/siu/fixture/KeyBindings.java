@@ -125,16 +125,64 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
     }
 
     private void radial(String label, String first, String second) {
-        frame(label, () -> hold(true), () -> active.get() == null
+        frame(label, () -> hold(bundleKey(), true), () -> active.get() == null
                 && read(overlay(), "getDisplayedMapping") == bundleKey() && order(overlay(), first, second));
-        steps.add(label + "-release", () -> hold(false),
+        steps.add(label + "-release", () -> hold(bundleKey(), false),
                 () -> active.get() == null && read(overlay(), "getDisplayedMapping") == null && !bundleKey().isDown(),
                 () -> {}, 5);
     }
 
-    private static void hold(boolean down) {
-        try { HostedInput.hold(bundleKey(), down); }
-        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold bundle key", e); }
+    public void camera(KeyMapping movement, Runnable open, BooleanSupplier visible, Runnable close) {
+        var mouse = Minecraft.getInstance().mouseHandler;
+        steps.add("bind-camera-open", open, () -> visible.getAsBoolean() && !mouse.isMouseGrabbed(), () -> {}, 6);
+        frame("bind-camera", () -> hold(movement, true), () -> visible.getAsBoolean() && mouse.isMouseGrabbed()
+                && read(overlay(), "getDisplayedMapping") == null);
+        steps.add("bind-camera-release", () -> hold(movement, false),
+                () -> visible.getAsBoolean() && !mouse.isMouseGrabbed(), () -> {}, 5);
+        steps.add("bind-camera-close", close, () -> active.get() == null, () -> {}, 5);
+    }
+
+    public void modifiedBundle() {
+        // With no bookmark even unmodified K opens the radial. Set a real default first.
+        var mc = Minecraft.getInstance();
+        var sprint = mc.options.keySprint;
+        steps.add("bind-bookmark-open", () -> hold(bundleKey(), true), () -> active.get() == null
+                && read(overlay(), "getDisplayedMapping") == bundleKey(), () -> {}, 5);
+        frame("bind-bookmark", () -> HostedInput.rightClickHud(mc, version,
+                mc.getWindow().getGuiScaledWidth() / 2., mc.getWindow().getGuiScaledHeight() / 2. - 48),
+                () -> read(overlay(), "getDisplayedMapping") == bundleKey()
+                        && (int) read(bundleModel(), "getBookmark") == 0 && order(bundleModel(), "sprint", "jump"));
+        steps.add("bind-bookmark-close", () -> hold(bundleKey(), false), () -> active.get() == null
+                && read(overlay(), "getDisplayedMapping") == null && !sprint.isDown(), () -> {}, 6);
+        steps.add("bind-bookmark-sprint", () -> hold(bundleKey(), true), () -> active.get() == null
+                && read(overlay(), "getDisplayedMapping") == null && sprint.isDown(), () -> {}, 5);
+        steps.add("bind-bookmark-release", () -> hold(bundleKey(), false),
+                () -> !bundleKey().isDown() && !sprint.isDown(), () -> {}, 5);
+        steps.add("bind-alt", () -> alt(true), () -> true, () -> {}, 5);
+        steps.add("bind-alt-radial", () -> hold(bundleKey(), true), () -> true, () -> {
+            if (read(overlay(), "getDisplayedMapping") != bundleKey() || !order(overlay(), "sprint", "jump")) {
+                releaseChord();
+                throw new IllegalStateException("Alt + K did not open the bundle in " + active.get());
+            }
+            capture.accept("bind-alt-radial");
+        }, 6);
+        steps.add("bind-alt-release", KeyBindings::releaseChord, () -> active.get() == null
+                && read(overlay(), "getDisplayedMapping") == null && !bundleKey().isDown(), () -> {}, 6);
+    }
+
+    private static void releaseChord() {
+        try { hold(bundleKey(), false); }
+        finally { alt(false); }
+    }
+
+    private static void alt(boolean down) {
+        try { HostedInput.hold(InputConstants.KEY_LALT, down); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold Alt", e); }
+    }
+
+    static void hold(KeyMapping key, boolean down) {
+        try { HostedInput.hold(key, down); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold " + key.getName(), e); }
     }
 
     private static boolean order(Object source, String first, String second) {
