@@ -140,6 +140,19 @@ public final class ReactorFixture {
         }
     }
 
+    public static int fuel(ServerLevel level, BlockPos pos, boolean refuel) {
+        try {
+            var reactor = controller(level, pos);
+            var type = reactor.getClass();
+            if ((boolean) type.getMethod("isMachineActive").invoke(reactor))
+                throw new IllegalStateException("The idle fuel return fixture must not consume fuel");
+            if (refuel) type.getMethod("performRefuelingCycle").invoke(reactor);
+            return (int) type.getMethod("getFuelAmount").invoke(reactor);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot check the access-port fuel balance", failure);
+        }
+    }
+
     private static Object controller(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
         var part = level.getBlockEntity(pos);
         return ((Optional<?>) part.getClass().getMethod("getMultiblockController").invoke(part)).orElseThrow();
@@ -172,9 +185,12 @@ public final class ReactorFixture {
         }
     }
 
+    public static boolean retrieved(Inventory inventory, AbstractContainerMenu menu, Item item) {
+        return inventory.countItem(item) == 1 && !menu.getSlot(36).hasItem() && !menu.getSlot(37).hasItem();
+    }
+
     public static boolean returned(Inventory inventory, AbstractContainerMenu menu, Item battery, long charge) {
-        if (charge <= 0 || inventory.countItem(battery) != 1 || menu.getSlot(36).hasItem() || menu.getSlot(37).hasItem())
-            return false;
+        if (charge <= 0 || !retrieved(inventory, menu, battery)) return false;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             var stack = inventory.getItem(i);
             if (stack.is(battery)) return energy(stack) == charge;

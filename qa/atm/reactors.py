@@ -38,10 +38,11 @@ _route("energizer", "powerport", "PowerPort", block="powerportfe")
 _route("energizer", "chargingport", "ChargingPort", 38, block="chargingportfe")
 
 FRAMES = set(ROUTES)
-FRAMES.update(("er-start", "er-stop", "er-cyanite", "er-charging", "er-ejected"))
+FRAMES.update(("er-start", "er-stop", "er-cyanite", "er-charging", "er-ejected", "er-fuel-return"))
 CHECKS = {label + "-formed" for label in ROUTES}
 CHECKS.update(("er-start-server", "er-stop-server", "er-cyanite-server", "er-cyanite-conserved"))
-CHECKS.update(("er-fueled", "er-generated", "er-charged-return"))
+CHECKS.update(("er-fueled", "er-generated", "er-charged-return",
+               "er-fuel-inside", "er-waste-separate", "er-fuel-conserved"))
 for label, (_, _, count) in ROUTES.items():
     checks = ("layout", "conserved", "captured-session", "session-closed") if count else ("dashboard", "return")
     CHECKS.update(label + "-" + name for name in checks)

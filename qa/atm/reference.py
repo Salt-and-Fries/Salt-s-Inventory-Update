@@ -1621,12 +1621,12 @@ def verify(plan, expected, output):
             if any(frame[key] != opened[key] for key in ("block", "menu", "slots")):
                 raise RuntimeError(f"Unexpected Void Miner dialog owner for {label}: {frame}")
     if plan["scenario"] == "reactors":
-        for label in ("er-charging", "er-ejected"):
-            owner = "er-reactor-chargingport"
+        for label in ("er-charging", "er-ejected", "er-fuel-return"):
+            owner = "er-reactor-accessport" if label == "er-fuel-return" else "er-reactor-chargingport"
             required[label] = required[owner]
             frame, opened = report["frames"][label], report["frames"][owner]
             if any(frame[key] != opened[key] for key in ("block", "screen", "menu", "slots")):
-                raise RuntimeError(f"Unexpected reactor charging port for {label}: {frame}")
+                raise RuntimeError(f"Unexpected reactor port for {label}: {frame}")
     if plan["scenario"] == "fluxgrid":
         for label, screen in client.fluxgrid.ACTIONS.items():
             frame = report["frames"][label]

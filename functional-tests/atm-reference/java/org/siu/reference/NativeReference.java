@@ -14500,6 +14500,43 @@ final class NativeReference {
             }
         }
 
+        private void reactorFuel(String id) {
+            var fuel = Client.item(ReactorFixture.FUEL);
+            var loaded = new java.util.concurrent.atomic.AtomicInteger();
+            steps.add(new Step("er-fuel-seed", () -> server(p -> {
+                p.getInventory().setItem(10, new ItemStack(fuel));
+                p.containerMenu.broadcastFullState();
+            }), () -> pending.isDone() && mc.player.getInventory().getItem(10).is(fuel), 6, () -> {}));
+            steps.add(new Step("er-fuel-pick", () -> reactorPick(fuel),
+                    () -> mc.player.containerMenu.getCarried().is(fuel), 5, () -> {}));
+            steps.add(new Step("er-fuel-place", () -> reactorSlot(mc.player.containerMenu.getSlot(36), false),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+            steps.add(new Step("er-fuel-load", () -> server(p -> {
+                loaded.set(ReactorFixture.fuel(Client.level(p), origin, true));
+                require(loaded.get() > 0 && !p.containerMenu.getSlot(36).hasItem()
+                        && !p.containerMenu.getSlot(37).hasItem(), "Expected loaded fuel");
+            }), () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step("er-waste-button", () -> Client.click(containerScreen(), 60, 66),
+                    () -> true, 8, () -> server(p -> require(
+                            ReactorFixture.fuel(Client.level(p), origin, false) == loaded.get()
+                                    && !p.containerMenu.getSlot(37).hasItem(), "Waste discharged fuel"))));
+            steps.add(new Step("er-fuel-button", () -> Client.click(containerScreen(), 40, 66),
+                    () -> ReactorFixture.inSlot(mc.player.containerMenu, 37, fuel),
+                    8, () -> capture("er-fuel-return", id)));
+            steps.add(new Step("er-fuel-out", () -> reactorSlot(mc.player.containerMenu.getSlot(37), true),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.retrieved(mc.player.getInventory(), mc.player.containerMenu, fuel),
+                    8, () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.fuel(Client.level(p), origin, false) == 0
+                            && ReactorFixture.retrieved(p.getInventory(), p.containerMenu, fuel), "Wrong fuel balance"))));
+        }
+
+        private void reactorPick(net.minecraft.world.item.Item item) {
+            // ZeroCore wraps the real player cells in a PlayerInvWrapper.
+            reactorSlot(mc.player.containerMenu.slots.subList(0, 36).stream()
+                    .filter(cell -> cell.getItem().is(item)).findFirst().orElseThrow(), false);
+        }
+
         private void reactorCharge(String id) {
             var battery = Client.item(ReactorFixture.BATTERY);
             var charge = new java.util.concurrent.atomic.AtomicLong();
@@ -14507,10 +14544,9 @@ final class NativeReference {
                 p.getInventory().setItem(10, new ItemStack(battery));
                 p.containerMenu.broadcastFullState();
             }), () -> pending.isDone() && mc.player.getInventory().getItem(10).is(battery), 6, () -> {}));
-            steps.add(new Step("er-battery-pick", () -> chargingSlot(mc.player.containerMenu.slots.subList(0, 36)
-                    .stream().filter(cell -> cell.getItem().is(battery)).findFirst().orElseThrow(), false),
+            steps.add(new Step("er-battery-pick", () -> reactorPick(battery),
                     () -> mc.player.containerMenu.getCarried().is(battery), 5, () -> {}));
-            steps.add(new Step("er-battery-in", () -> chargingSlot(mc.player.containerMenu.getSlot(36), false),
+            steps.add(new Step("er-battery-in", () -> reactorSlot(mc.player.containerMenu.getSlot(36), false),
                     () -> mc.player.containerMenu.getCarried().isEmpty()
                             && ReactorFixture.inSlot(mc.player.containerMenu, 36, battery), 8, () -> {}));
             steps.add(new Step("er-charging", () -> server(p -> require(ReactorFixture.start(
@@ -14530,14 +14566,14 @@ final class NativeReference {
                 charge.set(ReactorFixture.energy(mc.player.containerMenu.getSlot(37).getItem()));
                 capture("er-ejected", id);
             }));
-            steps.add(new Step("er-battery-out", () -> chargingSlot(mc.player.containerMenu.getSlot(37), true),
+            steps.add(new Step("er-battery-out", () -> reactorSlot(mc.player.containerMenu.getSlot(37), true),
                     () -> mc.player.containerMenu.getCarried().isEmpty()
                             && ReactorFixture.returned(mc.player.getInventory(), mc.player.containerMenu, battery, charge.get()),
                     8, () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
                             && ReactorFixture.returned(p.getInventory(), p.containerMenu, battery, charge.get()), "Wrong battery"))));
         }
 
-        private void chargingSlot(Slot slot, boolean shift) {
+        private void reactorSlot(Slot slot, boolean shift) {
             var screen = containerScreen();
             int x = (int) screenField(screen, "leftPos") + slot.x + 8;
             int y = (int) screenField(screen, "topPos") + slot.y + 8;
@@ -14590,6 +14626,7 @@ final class NativeReference {
                 minerDialog(name + "-drops", id, "VoidMinerDropGUI", 24);
             }
             if (name.equals("er-reactor-chargingport")) reactorCharge(id);
+            if (name.equals("er-reactor-accessport")) reactorFuel(id);
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);

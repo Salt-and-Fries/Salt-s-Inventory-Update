@@ -28956,6 +28956,46 @@ public final class InWorldGameplayHarness {
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 6);
             if (label.equals("er-reprocessor-wasteinjector")) cyanite();
             if (label.equals("er-reactor-chargingport")) battery();
+            if (label.equals("er-reactor-accessport")) fuel();
+        }
+
+        private static void fuel() {
+            var fuel = (net.minecraft.world.item.Item) registryValue("ITEM", ReactorFixture.FUEL);
+            var loaded = new java.util.concurrent.atomic.AtomicInteger();
+            add("er-fuel-seed", () -> server(() -> {
+                player().getInventory().setItem(10, new ItemStack(fuel));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(fuel), () -> {}, 6);
+            add("er-fuel-pick", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            add("er-fuel-place", () -> clickSlot(36, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {}, 8);
+            add("er-fuel-load", () -> server(() -> {
+                loaded.set(ReactorFixture.fuel(serverLevel(), origin, true));
+                return loaded.get() > 0 && !serverMenu().getSlot(36).hasItem() && !serverMenu().getSlot(37).hasItem();
+            }), InWorldGameplayHarness::taskDone, () -> check("er-fuel-inside", Boolean.TRUE.equals(task.join())), 5);
+            // The two adjacent controls share a command channel. Waste must not release fuel.
+            add("er-waste-button", () -> clickProjected(new DesktopWindowBounds(59, 65, 2, 2), -1),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("er-waste-check", () -> server(() -> ReactorFixture.fuel(serverLevel(), origin, false) == loaded.get()
+                    && !serverMenu().getSlot(37).hasItem()), InWorldGameplayHarness::taskDone,
+                    () -> check("er-waste-separate", Boolean.TRUE.equals(task.join())), 5);
+            add("er-fuel-button", () -> clickProjected(new DesktopWindowBounds(39, 65, 2, 2), -1),
+                    () -> ReactorFixture.inSlot(currentSession().menu(), 37, fuel),
+                    () -> capture("er-fuel-return"), 8);
+            add("er-fuel-retrieve", ReactorProbe::shiftOutput,
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && ReactorFixture.retrieved(mc.player.getInventory(), currentSession().menu(), fuel),
+                    () -> {}, 8);
+            add("er-fuel-count", () -> server(() -> ReactorFixture.fuel(serverLevel(), origin, false) == 0
+                            && player().inventoryMenu.getCarried().isEmpty()
+                            && ReactorFixture.retrieved(player().getInventory(), serverMenu(), fuel)),
+                    InWorldGameplayHarness::taskDone, () -> check("er-fuel-conserved", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void shiftOutput() {
+            var point = slotPoint(37);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }
 
         private static void battery() {
@@ -28982,10 +29022,8 @@ public final class InWorldGameplayHarness {
                         charge.set(ReactorFixture.energy(currentSession().menu().getSlot(37).getItem()));
                         capture("er-ejected");
                     }, 8);
-            add("er-battery-out", () -> {
-                var point = slotPoint(37);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+            add("er-battery-out", ReactorProbe::shiftOutput,
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
                     && ReactorFixture.returned(mc.player.getInventory(), currentSession().menu(), battery, charge.get()),
                     () -> {}, 8);
             add("er-battery-count", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
