@@ -35,10 +35,12 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             var create = createBody(label);
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
+            boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || pipe || create != null || label.equals("crashed-ship") || label.startsWith("energy-") || label.startsWith("collector-")
+                if (attachment || water || pipe || create != null || label.equals("crashed-ship")
+                        || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
@@ -54,6 +56,7 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
+            if (water) observation = compareWater(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
@@ -442,6 +445,27 @@ class FrameReview {
                 + " upgrades=" + rail + " recipe=" + (recipes ? recipe : "absent") + " folded tab=" + tab;
         if (grid.pixels + buttons + limit + rail + recipe + tab != 0)
             missing.add(label + " attachment artwork differs " + result);
+        return result;
+    }
+
+    private static String compareWater(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Modern Dynamics requires the hosted scale-2 capture");
+        // Anchor on the other four columns. Average the central 12x12 GUI pixels
+        // to tolerate different animation frames without accepting washed-out water.
+        var anchor = align(b, a.getRGB(586, 284, 144, 108, null, 0, 144), 586, 284, 144, 108, -4, 4, 2, 450);
+        int delta = 0;
+        for (int shift : new int[]{0, 8, 16}) {
+            int sum = 0;
+            for (int y = 290; y < 314; ++y)
+                for (int x = 556; x < 580; ++x)
+                    sum += ((a.getRGB(x, y) >>> shift) & 255)
+                            - ((b.getRGB(x + anchor.dx, y + anchor.dy) >>> shift) & 255);
+            delta = Math.max(delta, Math.abs(sum) / (24 * 24));
+        }
+        String result = "grid=" + anchor.pixels + " largest mean water channel change=" + delta;
+        if (anchor.pixels != 0 || delta > 12) missing.add(label + " changed water sample " + result);
         return result;
     }
 

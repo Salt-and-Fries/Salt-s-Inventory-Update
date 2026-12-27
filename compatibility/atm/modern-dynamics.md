@@ -70,3 +70,44 @@ reference driver records any missed SDL click before a diagnostic attempt
 using the legacy value. Such captures carry a diagnostic suffix. Any missed
 physical toggle fails the reference run even if the later steps succeed.
 The SIU path always requires ordinary SDL clicks.
+
+## Regression evidence
+
+Before adding the comparator actions, the following focused GitHub runs proved
+the rendering and single-dispatch corrections.
+
+| Release | Original | Desktop | Observed result |
+| --- | --- | --- | --- |
+| 1.20.1 Fabric | [52039330900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039330900) | [52041000562](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041000562) | 135 checks, 18 frames, both flyouts legible |
+| 1.21.1 NeoForge | [52040700560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040700560) | [52041003575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041003575) | 144 checks, 19 frames, both flyouts legible, Shift sample leaves the bucket in place |
+| 26.1.2 NeoForge | [52039323987](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039323987) | [52040697332](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040697332) | 145 checks, 20 frames, refill survives the JEI round trip |
+| 26.2 NeoForge | [52040706984](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040706984) | [52040703644](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040703644) | 145 checks, 20 frames, refill and server restoration |
+| 26.3 NeoForge | [52040713922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040713922) **failed** | [52040710323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040710323) | 145 desktop checks, 20 frames with physical SDL input |
+
+The two legacy desktop jobs at `b85c5d5c5` each counted 177 gold title
+pixels and 634 light text and control pixels on both open flyouts. Water
+occupied all 144 sampled pixels. Looking at the images still exposed a
+colour discrepancy. The water in `pipe-md-fluid-signal` on 1.20.1 and
+`pipe-md-fluid-refilled` on 1.21.1 looked lighter than the original.
+The raw sprite draw had replaced the opaque well's alpha, so the final
+desktop composite added the background a second time. The legacy capture
+preserves that alpha during the sprite draw and restores the original colour
+mask afterwards. Pair review now measures mean RGB channel changes on the
+central 12×12 GUI pixels, allowing independent texture animation.
+
+The three 26.x desktop jobs at `31e990536` kept the bucket in its original
+cell after filling the empty attachment. The 26.3 reference on that revision
+recorded each failed physical click in `pipe-md-open-tab`, `pipe-md-folded`,
+`pipe-md-fluid-open-tab` and `pipe-md-fluid-folded`. It saved each failure
+with a `-missed-physical` suffix, then tried the old button number. The two
+`-signal-diagnostic` views show the expected high signal, control status
+and three buttons. They were useful for comparison with the SIU signals.
+The deliberate final `pipe-md-physical-tabs` assertion failed after all six
+openings and the reload. These 22 reference frames do not constitute a
+passing original run.
+
+The five publisher files expose the same buttons. `IoAttachmentItem` enables
+the extraction count and routing for both extractor and attractor. Filters
+omit those two controls. The standard attachments do not enable a destination
+stock cap or oversending button. The packet handler checks the attachment's
+own supported settings before applying an update.

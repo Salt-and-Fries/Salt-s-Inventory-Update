@@ -54,3 +54,27 @@ is gone and verify stock and filters on the new server menu.
   `pipe-jei-applied` follows the pointer over the sample. No physical table
   appears. Files 8351633, 8351634, 8630085 and 9027386 lack that plugin.
   They retain the physical sample and typing paths.
+
+## Hosted results
+
+These pairs reached the marked destination, physical editor samples, control
+changes and the final reopen on both sides. The desktop counts include
+explicit checks that the wrong focus and a directed transfer cannot add
+a filter. JEI interaction applies only on the two releases with the plugin.
+
+| Release | Source revision | Original | Desktop | Desktop checks / captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | `b85c5d5c5` | [52041036027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041036027) | [52041032912](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041032912) | 157 / 29 |
+| 1.21.1 NeoForge | `153b89eea` | [52040449009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040449009) | [52040445458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040445458) | 157 / 29 |
+| 1.21.11 NeoForge | `b85c5d5c5` | [52041042357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041042357) | [52041039227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041039227) | 136 / 25 |
+| 26.1.2 NeoForge | `153b89eea` | [52040455815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040455815) | [52040452547](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040452547) | 136 / 25 |
+| 26.2 NeoForge | `b85c5d5c5` | [52041048566](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041048566) | [52041045595](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041045595) | 136 / 25 |
+| 26.3 NeoForge | `b85c5d5c5` | [52041054676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041054676) | [52041051623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041051623) | 136 / 25 |
+
+In the two pack-version `pipe-route` pairs, diamond stays visible above the
+destination well. The tool tooltip follows the player inventory cell below
+the window. The editor's values match the selected tool, including north
+face. Barrel coordinates naturally vary across worlds. The comparison
+therefore excludes the coordinate string while the two clients check the
+actual destination on their own server. The `pipe-controls` views show the
+same ordered three sample rows, three type icons and the barrel on diamond.

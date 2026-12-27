@@ -375,6 +375,13 @@ The related chemical storage regression [52039745257](https://github.com/Salt-an
 `67eb25862274624faadf68c7ec0fac635d11bcca` passed 252 checks with
 37 captures using the same gauge fixture.
 
+The explicit title-hover checks [52041006810](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041006810) and [52041009952](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041009952)
+at `b85c5d5c5e618ede9db4ee084a35b43034a417f8` passed 81 checks with
+14 frames each. Each title fits in full. Hovering the caption, controls
+or adjacent artwork produces no clipped-title hint. In
+`rs-type-essentia-title` the translated name ends 24 pixels before
+the first button and the old translation key stays hidden.
+
 ### Worn sources and chemical storage
 
 The Curios integration stores the group and slot on the grid's slot
@@ -612,6 +619,22 @@ all three side buttons. The Fabric runs on 1.21.1 [51231162969](https://github.c
 and 26.1.2 [51231168853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231168853) at `cd875672dac2a46ca7fb8d2b4b0ad32079ce7f98`
 each passed 286 checks with 34 captures.
 
+The Elite Disk Interface check inserts an empty 1K disk, waits for
+the network to put it in the output and shift-clicks it back. On
+NeoForge the sequence also inserts the 256K Extra Disks and Extra
+Storage disks. The server verifies one copy of each output and
+compares the returned items, including their components. The
+player slots at the same horizontal position are excluded when
+finding the input. In [52038918588](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038918588) the driver had tried to click
+a detached player slot instead of the machine.
+
+On 1.21.1 NeoForge [52039748360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039748360) at
+`67eb25862274624faadf68c7ec0fac635d11bcca` passed 469 checks with 59
+captures. Its original [52040473191](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040473191) at
+`153b89eea6a1aa7ce388b4f4c98e3ad42de253c7` captured 56 frames.
+On the latter revision 26.1.2 Fabric [52040466948](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040466948) passed 349
+checks with 45 frames and [52040470107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040470107) captured 42 originals.
+
 ### Forge tier and upgrade add-ons
 
 The Forge 1.20.1 path binds 21 Cable Tiers, 14 Extra Storage, 13 Extra
@@ -661,6 +684,16 @@ captured 50 frames. Pressing 2 selects the second grid on the server.
 It keeps the lock and receives each mode change. The equally bound
 first item stays unchanged and unlocked. After closing, pressing 1
 restores the first slot on the server.
+
+The first Forge disk test [52039337833](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039337833) found that direct block
+placement skipped the Forge placement event for Cable Tiers subclasses.
+Using the same placement path as their RS base also powered all three
+destructors. Each mined one dirt support. Both [52040463517](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040463517)
+and [52040460041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040460041) already show three dirt in storage before the
+wireless travel check. The out-of-range message appeared correctly.
+The test stopped because storage had to be empty before sending stone.
+The three specific destructor fixtures now use bedrock, keeping the
+empty-storage requirement intact.
 
 The initial Forge JUnit discovery [52031487990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031487990) used the patched
 Minecraft archive. The legacy compatibility test task now uses the full
