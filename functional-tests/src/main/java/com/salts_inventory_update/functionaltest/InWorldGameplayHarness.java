@@ -31723,8 +31723,10 @@ public final class InWorldGameplayHarness {
                         try {
                             var image = area.read(path);
                             int blue = image.color(0x5555ff, 0, 9);
-                            int purple = image.color(0xaa00aa, 0, 9);
-                            boolean visible = blue > 120 && (!sample.query().startsWith("#") || purple > 120);
+                            // The matched tag occupies the line below the blue category.
+                            boolean tag = sample.query().startsWith("#");
+                            int purple = tag ? image.color(0xaa00aa, 10, 9) : 0;
+                            boolean visible = blue > 120 && (!tag || purple > 120);
                             record(mod + "-label", visible ? "PASS" : "FAIL",
                                     sample.id() + " / " + sample.query() + " / " + blue + " blue, " + purple + " purple pixels");
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
