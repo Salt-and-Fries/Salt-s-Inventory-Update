@@ -17,6 +17,7 @@ BLOCKS.update({"mi-" + kind + "-" + flow: IO + "me_" + kind + "_" + flow + "_hat
 
 
 JEI_BLOCKS = {"mi-ghost": MI + "electric_furnace", "mi-wiremill": MI + "electric_wiremill"}
+JEI_DESKTOP = {"mi-prelocked": MI + "electric_wiremill", **JEI_BLOCKS}
 
 
 def blocks(mc):

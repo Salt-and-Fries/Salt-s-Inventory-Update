@@ -1580,12 +1580,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "layout", "inventory", "session-closed", "client", "server"))
     elif scenario == "mijei":
         menus = set()
-        frames.update(miaddons.JEI_BLOCKS)
-        required.update(key + suffix for key in miaddons.JEI_BLOCKS
+        frames.update(miaddons.JEI_DESKTOP)
+        required.update(key + suffix for key in miaddons.JEI_DESKTOP
                         for suffix in ("-menu-type", "-api-definition", "-inventory", "-layout", "-session-closed"))
         frames.update(("mi-lock-drag", "mi-lock-applied", "mi-wire-preview", "mi-wire", "mi-wire-locked"))
         required.update(("mi-lock-cancelled", "mi-lock-server", "mi-lock-click", "mi-wire-target",
-                         "mi-wire-empty", "mi-wire-server"))
+                         "mi-wire-empty", "mi-wire-server", "mi-copper-cancelled", "mi-copper-server",
+                         "mi-copper-click", "mi-relock-target", "mi-relock-prefilled", "mi-relock-server"))
+        frames.update(("mi-copper-drag", "mi-copper-applied", "mi-relock-preview", "mi-relock", "mi-relock-locked"))
     elif scenario == "miaddons":
         menus = set()
         frames.update(miaddons.blocks(mc))
@@ -2846,7 +2848,7 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={menu}" for label, (block, menu, _) in witchery.machines(platform).items())
     if scenario in ("miaddons", "mijei"):
-        machines = miaddons.JEI_BLOCKS if scenario == "mijei" else miaddons.blocks(mc)
+        machines = miaddons.JEI_DESKTOP if scenario == "mijei" else miaddons.blocks(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={miaddons.menu(label)}" for label, block in machines.items())
     if scenario == "stellaris":

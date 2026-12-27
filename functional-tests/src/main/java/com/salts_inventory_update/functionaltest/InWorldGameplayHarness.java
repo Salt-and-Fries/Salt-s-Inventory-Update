@@ -27930,17 +27930,22 @@ public final class InWorldGameplayHarness {
             var copper = (net.minecraft.world.item.Item) registryValue("ITEM", "modern_industrialization:copper_wire");
             var fine = (net.minecraft.world.item.Item) registryValue("ITEM", "modern_industrialization:copper_fine_wire");
             var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
-            var point = nativeCraftingButton("mi-wire", fine, true, transfer, () ->
-                    add("mi-wire-preview", () -> {}, () -> windowKind("JEI") != null, () -> {
-                        check("mi-wire-empty", locks(currentSession().menu(), null, null));
-                        InWorldGameplayHarness.capture("mi-wire-preview");
+            boolean preset = label.equals("mi-prelocked");
+            if (preset) addCatalogSample("mi-copper", copper, "copper wire",
+                    () -> slotPoint(input(currentSession().menu()).index),
+                    menu -> locks(menu, null, null), menu -> locks(menu, copper, null));
+            String key = preset ? "mi-relock" : "mi-wire";
+            var point = nativeCraftingButton(key, fine, true, transfer, () ->
+                    add(key + "-preview", () -> {}, () -> windowKind("JEI") != null, () -> {
+                        check(key + (preset ? "-prefilled" : "-empty"), locks(currentSession().menu(), preset ? copper : null, null));
+                        InWorldGameplayHarness.capture(key + "-preview");
                     }, 6));
-            add("mi-wire-click", () -> clickAt(point[0], point[1]),
+            add(key + "-click", () -> clickAt(point[0], point[1]),
                     () -> carried() == 0 && locks(currentSession().menu(), copper, fine),
-                    () -> InWorldGameplayHarness.capture("mi-wire-locked"), 10);
-            add("mi-wire-check", () -> InWorldGameplayHarness.server(() -> locks(serverMenu(), copper, fine)
+                    () -> InWorldGameplayHarness.capture(key + "-locked"), 10);
+            add(key + "-check", () -> InWorldGameplayHarness.server(() -> locks(serverMenu(), copper, fine)
                             && player().getInventory().countItem(copper) == 0 && player().getInventory().countItem(fine) == 0),
-                    InWorldGameplayHarness::taskDone, () -> check("mi-wire-server", Boolean.TRUE.equals(task.join())), 5);
+                    InWorldGameplayHarness::taskDone, () -> check(key + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         @Override protected Object machineScreen() { return field(field(activeWindow, "apiState"), "screen"); }

@@ -2089,14 +2089,19 @@ final class NativeReference {
             var output = sample ? null : Client.item("modern_industrialization:copper_fine_wire");
             String loaded = sample ? "mi-lock-applied" : "mi-wire-locked";
             step(label + "-empty", () -> {}, () -> locks(active(), null, null), () -> {});
-            if (sample) {
+            // 1.8.6 constructs an ItemStack from a null input during a transfer (native 52108771007).
+            // Set the input via its sample handler so that original can also demonstrate output locking.
+            if (sample || plan.minecraft.equals("1.20.1")) {
                 step(label + "-sample", () -> {
                     var screen = containerScreen();
                     var hit = input(active());
                     NativeJei.sample(screen, new ItemStack(input), (int) screenField(screen, "leftPos") + hit.x + 8,
                             (int) screenField(screen, "topPos") + hit.y + 8);
-                }, () -> locks(active(), input, null), () -> NativeReference.this.capture(loaded, id));
-            } else {
+                }, () -> locks(active(), input, null), () -> {
+                    if (sample) NativeReference.this.capture(loaded, id);
+                });
+            }
+            if (!sample) {
                 step(label + "-show", () -> NativeJei.show(new ItemStack(output)),
                         () -> NativeJei.open(Client.screen(mc)), () -> {});
                 step(label, () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)),
