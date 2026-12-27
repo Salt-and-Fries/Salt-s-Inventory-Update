@@ -2987,6 +2987,56 @@ public final class InWorldGameplayHarness {
             call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
             SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
         }, () -> true, () -> {}, 2);
+        add("keybinds-hotbar-ready", HotbarProbe::schedule, () -> true, () -> {}, 1);
+    }
+
+    private static final class HotbarProbe implements org.siu.fixture.CreativeHotbar.Desktop {
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+
+        static void schedule() {
+            var planned = new ArrayDeque<Step>();
+            new org.siu.fixture.CreativeHotbar(InWorldGameplayHarness::nativeScreen,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    InWorldGameplayHarness::capture, (label, start, ready, verify, ticks) ->
+                    planned.addLast(new Step(label, start, ready, verify, ticks)))
+                    .run(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
+                            () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::closeWindows, new HotbarProbe());
+            while (!planned.isEmpty()) STEPS.addFirst(planned.removeLast());
+        }
+
+        public boolean creativeWindow() {
+            return nativeScreen() instanceof InventoryDesktopScreen && windowKind("CREATIVE") != null;
+        }
+
+        public void lockFirst() {
+            var inv = mc.player.getInventory();
+            var source = new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                    0, "siu-hotbar-fixture", inv.getItem(0));
+            lease = (com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease)
+                    call(com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.class,
+                            "acquireSources", inv, List.of(source));
+            check("bind-source-held", com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 0));
+        }
+
+        public boolean warningVisible() {
+            Object hud = switch (VersionInfo.MINECRAFT_VERSION) {
+                case "26.2", "26.3" -> field(mc.gui, "hud");
+                default -> mc.gui;
+            };
+            var warning = net.minecraft.network.chat.Component.translatable("message.salts_inventory_update.locked_hotbar");
+            return number(hud, "overlayMessageTime") > 0 && field(hud, "overlayMessageString") instanceof net.minecraft.network.chat.Component text
+                    && text.getString().equals(warning.getString()) && !text.getString().equals("message.salts_inventory_update.locked_hotbar");
+        }
+
+        public void unlock() {
+            lease.close();
+            check("bind-source-released", !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 0));
+        }
+
+        public void enable(boolean enabled) {
+            com.salts_inventory_update.SaltsInventoryRuntime.setConfiguredEnabled(enabled);
+            check(enabled ? "bind-enabled" : "bind-disabled", com.salts_inventory_update.SaltsInventoryRuntime.isEnabled() == enabled);
+        }
     }
 
     private static void checkInventoryHoldHelpBinding() {

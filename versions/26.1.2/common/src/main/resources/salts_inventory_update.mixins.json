@@ -52,6 +52,7 @@
     "client.AutomaticRenderNodeAccessor",
     "client.AutomaticRenderStateAccessor",
     "client.AutomaticScreenBackgroundMixin",
+    "client.CreativeHotbarMixin",
     "client.CreativeTooltipMixin",
     "client.AutomaticTextStateAccessor",
     "client.AutomaticGraphicsCaptureAccessor",

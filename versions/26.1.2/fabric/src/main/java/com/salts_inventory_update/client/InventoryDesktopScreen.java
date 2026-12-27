@@ -5817,9 +5817,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 boolean savePressed = this.modifierHeld(this.minecraft.options.keySaveHotbarActivator);
                 if (!loadPressed && !savePressed) return false;
                 this.hotbarShortcut.usedPreset();
-                if (this.minecraft.player != null && DesktopItemSourceLocks.isInventorySlotLocked(this.minecraft.player, i)) {
-                    return true;
-                }
                 CreativeModeInventoryScreen.handleHotbarLoadOrSave(this.minecraft, i, loadPressed, savePressed);
                 this.refreshVisibleCreativeWindows();
                 return true;

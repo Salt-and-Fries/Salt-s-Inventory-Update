@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
@@ -32,24 +33,29 @@ public final class CreativeHotbarShortcut {
         var character = WindowedInventoryClient.characterWindowKey();
         while (character.consumeClick()) WORLD.modifier = shared;
         while (shared.consumeClick()) WORLD.modifier = shared;
+        if (!SaltsInventoryRuntime.isEnabled()) WORLD.usedPreset();
         if (WORLD.modifier == shared && character.isDown() && !shared.isDown()) {
             shared.setDown(true);
             WORLD.mirrored = true;
         }
     }
 
-    public static void usedWorldPreset() {
+    /** A preset reads or replaces the whole bar. Its number is unrelated to the slot being protected. */
+    public static boolean allowPreset(Minecraft minecraft) {
         WORLD.usedPreset();
+        if (!SaltsInventoryRuntime.isEnabled() || minecraft.player == null
+                || !DesktopItemSourceLocks.hasLockedSourceInRange(minecraft.player, 0, 9)) return true;
+        WindowedInventoryClient.notifyLockedHotbar(minecraft);
+        return false;
     }
 
     static void afterWorldInput(Minecraft minecraft, boolean inWorld) {
         if (!WORLD.pending()) return;
         WORLD.clearMirror();
-        if (!inWorld || !minecraft.isWindowActive() || !SaltsInventoryRuntime.isEnabled()
-                || WORLD.modifier != sharedModifier(minecraft)) {
+        if (!inWorld || !minecraft.isWindowActive() || WORLD.modifier != sharedModifier(minecraft)) {
             WORLD.cancel();
         } else if (!WORLD.modifier.isDown() && !WindowedInventoryClient.characterWindowKey().isDown()
-                && WORLD.finish()) {
+                && WORLD.finish() && SaltsInventoryRuntime.isEnabled()) {
             InventoryDesktopScreen.openOrToggleCharacter(minecraft);
         }
     }

@@ -242,6 +242,11 @@ public final class WindowedInventoryClient {
         return true;
     }
 
+    static void notifyLockedHotbar(Minecraft minecraft) {
+        minecraft.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.translatable(
+                "message.salts_inventory_update.locked_hotbar"), false);
+    }
+
     private static void onClientTick(Minecraft minecraft) {
         CreativeHotbarShortcut.afterWorldInput(minecraft, minecraft.gui.screen() == null);
         DesktopContainerClient.tick(minecraft);
