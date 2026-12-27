@@ -798,6 +798,8 @@ def verify(plan, expected, output):
         required.update(aeemc.SCREENS)
         item_screens.update(dict.fromkeys(plan["items"].values(), aeemc.BUS))
     requester = ae2.requester_actions(plan["minecraft"]) if "ae2-requester" in plan["blocks"] else {}
+    if plan["scenario"] == "aerequests":
+        requester.update(ae2.REQUESTER_CHANGES)
     required.update({label: ae2.REQUESTER_SCREENS[item] for label, item in requester.items()})
     if plan["scenario"] == "aefabric":
         item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)

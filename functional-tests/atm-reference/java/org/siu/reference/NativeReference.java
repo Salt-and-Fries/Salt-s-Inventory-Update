@@ -7407,6 +7407,20 @@ final class NativeReference {
                 plan.minecraft, false), () -> RequestState.ACTIVE.shown(containerScreen()), 6,
                 () -> capture("ae2-request-return", id)));
         requesterAuthority("ae2-request-return", RequestState.ACTIVE);
+        if (plan.scenario.equals("aerequests")) for (var step : AeRequesterFixture.Change.values()) {
+            steps.add(new Step(step.label, () -> {
+                if (step.typing()) step.search(containerScreen(), containerScreen(),
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y), plan.minecraft);
+                else server(p -> step.change(mc.getSingleplayerServer(), origin));
+            }, () -> (step.typing() || pending.isDone()) && (step == AeRequesterFixture.Change.DISCONNECT
+                    || step.shown(containerScreen())), 12, () -> {
+                // Record whether the unmodified terminal retains its cached rows without power.
+                if (step == AeRequesterFixture.Change.DISCONNECT)
+                    System.out.println("Native requester cleared while offline=" + step.shown(containerScreen()));
+                capture(step.label, id);
+            }));
+        }
+        if (plan.scenario.equals("aerequests")) requesterAuthority("ae2-request-reconnect", RequestState.ACTIVE);
     }
 
     private void requesterNumbers(String label, String id, RequestState before, RequestState after) {

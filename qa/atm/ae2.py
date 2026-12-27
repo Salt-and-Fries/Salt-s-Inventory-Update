@@ -239,6 +239,10 @@ REQUESTER_SCREENS = {REQUESTER: REQUESTER_CLIENT + "client.RequesterScreen",
                      REQUESTER_WT: REQUESTER_CLIENT + "compat.wtlib.ReqWirelessTerminalScreen"}
 
 
+REQUESTER_CHANGES = {"ae2-request-" + step: REQUESTER_TERM for step in (
+    "rename", "filter", "remove", "clear", "replace", "disconnect", "reconnect")}
+
+
 def requester_actions(version):
     actions = {"ae2-request-disabled": REQUESTER, "ae2-request-template": REQUESTER,
                "ae2-request-submit": REQUESTER, "ae2-request-enter": REQUESTER_TERM,

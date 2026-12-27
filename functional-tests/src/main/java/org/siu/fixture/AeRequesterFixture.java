@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
@@ -38,11 +39,73 @@ public final class AeRequesterFixture {
         int number = 0;
         for (BlockPos extra : neighbors(pos)) {
             place(server, extra, BLOCK);
-            var block = server.overworld().getBlockEntity(extra);
+            rename(server, extra, "Warehouse " + ++number);
+        }
+    }
+
+    private static void rename(MinecraftServer server, BlockPos pos, String name) {
+        var block = server.overworld().getBlockEntity(pos);
+        try {
+            block.getClass().getMethod("setName", String.class).invoke(block, name);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot name neighboring requester", failure);
+        }
+    }
+
+    public enum Change {
+        RENAME, FILTER, REMOVE, CLEAR, REPLACE, DISCONNECT, RECONNECT;
+
+        public final String label = "ae2-request-" + name().toLowerCase(java.util.Locale.ROOT);
+
+        public boolean typing() {
+            return this == FILTER || this == CLEAR;
+        }
+
+        public void change(MinecraftServer server, BlockPos pos) {
+            var last = neighbors(pos).get(2);
+            switch (this) {
+                case RENAME -> rename(server, last, "Annex");
+                case REMOVE -> server.overworld().removeBlock(last, false);
+                case REPLACE -> {
+                    place(server, last, BLOCK);
+                    rename(server, last, "Warehouse 3");
+                }
+                case DISCONNECT -> server.overworld().removeBlock(pos.south(), false);
+                case RECONNECT -> place(server, pos.south(), "ae2:creative_energy_cell");
+                default -> throw new IllegalStateException("Expected server network change");
+            }
+        }
+
+        public void search(Object content, Screen screen, BiConsumer<Integer, Integer> click, String version) {
             try {
-                block.getClass().getMethod("setName", String.class).invoke(block, "Warehouse " + ++number);
+                var box = (EditBox) member(content, "searchField");
+                click.accept(box.getX() + box.getWidth() / 2, box.getY() + box.getHeight() / 2);
+                if (!box.isFocused()) throw new IllegalStateException("Requester search did not take focus");
+                CreativeInput.replace(screen, box, this == FILTER ? "annex" : "", version.startsWith("1."));
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot name neighboring requester", failure);
+                throw new IllegalStateException("Cannot type a terminal query", failure);
+            }
+        }
+
+        public boolean shown(Object content) {
+            try {
+                var owners = (Map<?, ?>) member(content, "byId");
+                var lines = (List<?>) member(content, "lines");
+                boolean annex = false;
+                for (var reference : owners.values()) {
+                    if ("Annex".equals(reference.getClass().getMethod("getDisplayName").invoke(reference))) annex = true;
+                }
+                return switch (this) {
+                    case RENAME -> owners.size() == 4 && annex;
+                    case FILTER -> owners.size() == 4 && annex && !lines.isEmpty() && lines.contains("Annex")
+                            && !lines.contains("Warehouse 1");
+                    case REMOVE -> owners.size() == 3 && !annex && lines.isEmpty();
+                    case CLEAR -> owners.size() == 3 && RequestState.ACTIVE.shown(content);
+                    case REPLACE, RECONNECT -> owners.size() == 4 && !annex && RequestState.ACTIVE.shown(content);
+                    case DISCONNECT -> owners.isEmpty() && lines.isEmpty();
+                };
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read requester network", failure);
             }
         }
     }

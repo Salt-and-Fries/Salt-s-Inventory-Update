@@ -9065,6 +9065,16 @@ public final class InWorldGameplayHarness {
             add("ae2-request-return", () -> AeRequesterFixture.scroll(content(), screen(), version, false),
                     () -> RequestState.ACTIVE.shown(content()), () -> capture("ae2-request-return"), 6);
             requesterAuthority("ae2-request-return", RequestState.ACTIVE);
+            if (SCENARIO.equals("aerequests")) for (var step : AeRequesterFixture.Change.values()) {
+                add(step.label, () -> {
+                    if (step.typing()) step.search(content(), screen(), InWorldGameplayHarness::clickAt, version);
+                    else server(() -> {
+                        step.change(mc.getSingleplayerServer(), origin);
+                        return null;
+                    });
+                }, () -> (step.typing() || taskDone()) && step.shown(content()), () -> capture(step.label), 12);
+            }
+            if (SCENARIO.equals("aerequests")) requesterAuthority("ae2-request-reconnect", RequestState.ACTIVE);
         }
 
         static void requesterNumbers(String label, boolean terminal, RequestState before, RequestState after) {
@@ -9224,6 +9234,7 @@ public final class InWorldGameplayHarness {
                      "ae2-part-flow_terminal", "ae2-part-flow_monitor", "ae2-part-flow_level_emitter",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "table-ae-wired", "table-ae-wireless", "table-ae-wired-enabled", "table-ae-wireless-enabled",
+                     "ae2-part-requester_terminal", "ae2-wireless_requester_terminal",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
                     Object content = field(state, "content");

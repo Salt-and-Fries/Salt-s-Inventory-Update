@@ -1952,6 +1952,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("ae2-survival")
         required.update(name + "-item-menu" for name in terminals)
         frames.update(ae2.requester_actions(mc))
+        frames.update(ae2.REQUESTER_CHANGES)
+        required.add("ae2-request-reconnect-authority")
+        required.update(name + suffix for name in terminals for suffix in ("-title-clearance", "-full-title"))
         required.update(name + "-authority" for name in ae2.requester_actions(mc))
     elif scenario == "aefabric":
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)

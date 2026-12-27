@@ -37,6 +37,14 @@ public final class AENativeWidgets {
         if (!screen.getClass().getName().startsWith("com.almostreliable.merequester.")) return;
         var widgets = (Map<String, AbstractWidget>) field(container, "widgets");
         var styles = (Map<String, WidgetStyle>) field(screen.getStyle(), "widgets");
+        // The native terminal's free-standing search box starts 104 px from the left.
+        // Make room for the two desktop controls without moving any request row. Keep
+        // its right edge inside the 176 px panel even when filtering hides the rail.
+        var search = styles.get("search");
+        if (search != null && widgets.get("search") instanceof AETextField) {
+            search.setLeft(129);
+            search.setWidth(44);
+        }
         for (var entry : widgets.entrySet()) {
             if (!styles.containsKey(entry.getKey())) styles.put(entry.getKey(), geometry(screen, entry.getValue()));
         }
