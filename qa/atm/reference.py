@@ -1459,6 +1459,10 @@ def verify(plan, expected, output):
         tp = client.tempad
         legacy = plan["minecraft"] == "1.20.1"
         routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if legacy else dict(tp.ROUTES)
+        if not legacy:
+            routes.update(dict.fromkeys(tp.CARD, routes["tp-map"]))
+            routes.update(dict.fromkeys(tp.STATION, ("tempad:workstation_child", "tempad:portal_setup",
+                                                     tp.ROOT + "tempad.PortalSetupScreen", 36)))
         for label in tp.TRAVEL:
             routes[label] = ((tp.MAP, "tempad:new_location", tp.ROOT + "tempad.NewLocationScreen", 36)
                              if label in tp.EDITOR and not legacy else routes["tp-map"])

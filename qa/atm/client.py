@@ -1754,7 +1754,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(label + "-route" for label in galore.routes(mc))
         if scenario == "tempad" and mc == "1.21.1":
             frames.update(tempad.ROUTES)
-            frames.update({"tp-lock", "tp-wallet-loaded"})
+            frames.update({"tp-lock", "tp-wallet-loaded"} | tempad.STATION | tempad.CARD)
+            required.update(f"{name}-standalone" for name in tempad.STATION | tempad.CARD)
             required.update({"tp-lock-server", "tp-wallet-restored", "tp-wallet-server-restored"})
             required.update({"tp-metronome-menu-type", "tp-metronome-layout", "tp-wallet-layout",
                              "tp-wallet-client-lock", "tp-wallet-server-lock", "tp-wallet-released"})

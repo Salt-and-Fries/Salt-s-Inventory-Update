@@ -1568,16 +1568,24 @@ class FrameReview {
             changed = differences(a, b, 220, 490, 160, 160, 0, 0)
                     + differences(a, b, 226, 654, 158, 22, 0, 0)
                     + differences(a, b, 528, 224, label.endsWith("hive") ? 38 : 32, 16, 0, 0);
-            int letters = 0;
+            int letters = 0, decoration = changed, partial = 0, peak = 0;
             for (int y = 350; y < 678; y++) for (int x = 350; x < 890; x++) {
-                if (y > 424 && (x < 396 || y < 490)) continue;
+                if (y > 424 && (x < (y < 650 ? 382 : 396) || y < 490)) continue;
                 int rgb = a.getRGB(x, y);
                 if ((rgb >> 16 & 255) < 220 || (rgb >> 8 & 255) < 220) continue;
                 letters++;
-                if (rgb != b.getRGB(x, y)) changed++;
+                int other = b.getRGB(x, y);
+                if (rgb == other) continue;
+                if (y >= 550 && y < 620 && rgb != 0xfffcfcfc) {
+                    partial++;
+                    for (int bit = 0; bit < 24; bit += 8)
+                        peak = Math.max(peak, Math.abs((rgb >>> bit & 255) - (other >>> bit & 255)));
+                }
+                changed++;
             }
             if (letters < 2000) missing.add(label + " missing style title " + letters);
-            detail = " style ink=" + letters;
+            detail = " style ink=" + letters + " icon, Select and filter=" + decoration
+                    + " blended text=" + partial + " peak=" + peak;
         } else if (label.equals("colony-piston") || label.equals("colony-range")) {
             // Include both color selectors, Range, Speed and Confirm. Stop at
             // the end of the digit to leave out the native blinking caret.
@@ -1594,9 +1602,20 @@ class FrameReview {
             // parts and verify the empty corner from the adjacent cell.
             var shift = align(b, a.getRGB(408, 326, 288, 108, null, 0, 288), 408, 326, 288, 108, -24);
             int dx = shift.dx, dy = shift.dy;
-            changed = shift.pixels + differences(a, b, 696, 344, 36, 90, dx, dy)
-                    + differences(a, b, 660, 326, 36, 18, dx + 36, dy)
-                    + differences(a, b, 838, 344, 36, 126, dx, dy);
+            changed = shift.pixels + differences(a, b, 696, 362, 36, 72, dx, dy)
+                    + differences(a, b, 660, 326, 36, 36, dx + 36, dy)
+                    + differences(a, b, 838, 326, 36, 11, dx, dy)
+                    + differences(a, b, 838, 351, 36, 119, dx, dy);
+            // The nameplate covers y=337..350. Recover just those rows
+            // from the clean armor slot background and the head silhouette
+            // in the unobscured NeoForge menu. Retain both eyes and edges.
+            int outline = a.getRGB(850, 334);
+            for (int row = 337; row <= 350; row++) for (int col = 0; col < 36; col++) {
+                int v = (row - 326) / 2, u = Math.min(col, 35 - col) / 2;
+                boolean icon = v == 5 || v >= 11 ? u == 5 : u == 4 || v == 9 && (u == 6 || u == 7);
+                int rgb = icon ? outline : a.getRGB(660 + col, row);
+                if (b.getRGB(838 + col + dx, row + dy) != rgb) changed++;
+            }
             int letters = 0;
             for (int y = 300; y < 316; y++) for (int x = 554; x < 762; x++) {
                 boolean glyph = (a.getRGB(x, y) & 255) < 120;
@@ -1626,7 +1645,9 @@ class FrameReview {
             var shift = align(b, a.getRGB(x, 316, width, 108, null, 0, width), x, 316, width, 108,
                     label.equals("colony-result") ? -408 : -110, 24, 2, 320);
             changed = shift.pixels;
-            if (brew) changed += differences(a, b, 574, 424, 128, 10, shift.dx, shift.dy);
+            // The trailing y of Inventory reaches x=577 below the left
+            // bottle. Only the middle bottle extends into the label band.
+            if (brew) changed += differences(a, b, 578, 424, 124, 10, shift.dx, shift.dy);
             if (smelt) changed += differences(a, b, 574, 352, 40, 72, shift.dx, shift.dy);
             // Done is re-centered below the workspace after removing the hotbar.
             changed += differences(a, b, 466, 624, 300, 40, shift.dx + 24, shift.dy - (brew ? 180 : 184));

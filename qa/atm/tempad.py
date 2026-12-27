@@ -4,6 +4,8 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1")
 EDITOR = {"tp-create", "tp-name"}
 TRAVEL = EDITOR | {"tp-saved", "tp-selected"}
+STATION = {"tp-station", "tp-station-select", "tp-station-reopened"}
+CARD = {"tp-wallet-map", "tp-wallet-find", "tp-wallet-select"}
 FRAMES = {"tp-map"} | TRAVEL
 CHECKS = {"tp-map-return", "tp-map-menu", "tp-travel-return"} | {f"{name}-standalone" for name in TRAVEL}
 MAP = "tempad:tempad"

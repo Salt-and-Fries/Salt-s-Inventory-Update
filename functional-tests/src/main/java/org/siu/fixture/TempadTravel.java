@@ -10,13 +10,18 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 /** Create a point from the held map, select it on a fresh open, then enter the actual source portal. */
@@ -55,6 +60,47 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 () -> done.getAsBoolean() && trip.arrived(mc.player), () -> {}, 8);
         steps.add("tp-returned", () -> server.accept(trip::verify),
                 () -> done.getAsBoolean() && trip.arrived(mc.player) && closed(), () -> {}, 5);
+        if (!legacy()) devices(mc, trip, open);
+    }
+
+    private void devices(Minecraft mc, Trip trip, Runnable open) {
+        steps.add("tp-place-station", () -> server.accept(trip::placeStation),
+                () -> done.getAsBoolean() && trip.placed(mc.level), () -> {}, 8);
+        steps.add("tp-insert-device", () -> use(mc, trip.station),
+                () -> closed() && mc.player.getMainHandItem().isEmpty(), () -> {}, 8);
+        for (boolean reopen : List.of(false, true)) {
+            String label = reopen ? "tp-station-reopened" : "tp-station";
+            steps.add(label, () -> use(mc, trip.station.east()),
+                    () -> screen() != null && screen().getClass().getSimpleName().equals("PortalSetupScreen")
+                            && (!reopen || trip.chosen()), () -> capture.accept(label), 9);
+            if (!reopen) steps.add("tp-station-select", () -> click(0, 0, 122, 54), trip::chosen,
+                    () -> capture.accept("tp-station-select"), 6);
+            steps.add(label + "-close", () -> screen().onClose(), this::closed, () -> {}, 8);
+            steps.add(label + "-persist", () -> server.accept(trip::stationSaved), done, () -> {}, 4);
+        }
+        steps.add("tp-eject-device", () -> use(mc, trip.station), () -> trip.held(mc.player, trip.charged - trip.cost),
+                () -> {}, 8);
+        steps.add("tp-wallet-stock", () -> server.accept(trip::wallet),
+                () -> done.getAsBoolean() && trip.card(mc.player), () -> {}, 7);
+        steps.add("tp-wallet-map", open, this::map, () -> capture.accept("tp-wallet-map"), 8);
+        steps.add("tp-wallet-find", () -> {
+            click(0, 0, 44, 28);
+            CreativeInput.type(screen(), "depot", true);
+        }, () -> map() && "depot".equals(read(read(screen(), "getSearch"), "get")),
+                () -> capture.accept("tp-wallet-find"), 7);
+        steps.add("tp-wallet-select", () -> click(0, 0, 48, 56), trip::walletSelected,
+                () -> capture.accept("tp-wallet-select"), 7);
+        steps.add("tp-wallet-summon", () -> click(0, 0, 154, 105), this::closed, () -> {}, 12);
+        steps.add("tp-wallet-enter", () -> server.accept(trip::enter),
+                () -> done.getAsBoolean() && trip.arrived(mc.player) && trip.card(mc.player), () -> {}, 8);
+        steps.add("tp-wallet-destination", () -> server.accept(player -> {
+            if (!trip.arrived(player) || !trip.card(player) || player.containerMenu != player.inventoryMenu)
+                throw new IllegalStateException("Wallet destination, payment or card lost at " + player.position());
+        }), () -> done.getAsBoolean() && closed(), () -> {}, 4);
+    }
+
+    private static void use(Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, pos));
     }
 
     private Screen screen() { return (Screen) active.get(); }
@@ -124,6 +170,9 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
         private ItemStack device;
         private int charged;
         private int cost;
+        private BlockPos station;
+        private UUID saved;
+        private int walletSlot;
 
         void prepare(ServerPlayer player) {
             device = player.getMainHandItem().copy();
@@ -166,6 +215,9 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 }
                 if (points.size() != 1) throw new IllegalStateException("Expected one saved point, got " + points);
                 Object point = points.values().iterator().next();
+                UUID id = (UUID) points.keySet().iterator().next();
+                if (saved == null) saved = id;
+                if (!saved.equals(id)) throw new IllegalStateException("TemPad point changed identity");
                 boolean matches = legacy() ? read(point, "getBlockPos").equals(BlockPos.containing(base.x, Math.ceil(base.y), base.z))
                         : read(point, "getPos").equals(base);
                 if (!matches || !named(point) || !player.level().dimension().equals(read(point, legacy() ? "getLevelKey" : "getDimension")))
@@ -173,6 +225,109 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Missing saved TemPad points", error);
             }
+        }
+
+        void placeStation(ServerPlayer player) {
+            var blocks = BuiltInRegistries.BLOCK;
+            Block block = blocks.stream().filter(b -> "tempad:workstation".equals(String.valueOf(blocks.getKey(b))))
+                    .findFirst().orElseThrow();
+            station = player.blockPosition().north(2);
+            var state = block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+            var level = player.level();
+            if (!level.isEmptyBlock(station) || !level.isEmptyBlock(station.east()) || !level.setBlockAndUpdate(station, state))
+                throw new IllegalStateException("No space for TemPad workstation at " + station);
+            block.setPlacedBy(level, station, state, player, new ItemStack(block.asItem()));
+            if (!placed(level)) throw new IllegalStateException("Workstation is missing one of its two halves");
+        }
+
+        boolean placed(Level level) {
+            return level.getBlockEntity(station) != null && "tempad:workstation_child".equals(
+                    String.valueOf(BuiltInRegistries.BLOCK.getKey(level.getBlockState(station.east()).getBlock())));
+        }
+
+        boolean chosen() {
+            try {
+                var field = screen().getClass().getDeclaredField("selected");
+                field.setAccessible(true);
+                var selection = field.get(screen());
+                return selection != null && saved.equals(read(selection, "getSecond"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing Portal Setup selection", failure);
+            }
+        }
+
+        private ItemStack stored(Object handler) throws ReflectiveOperationException {
+            return (ItemStack) handler.getClass().getMethod("getStackInSlot", int.class).invoke(handler, 0);
+        }
+
+        private Object component(ItemStack stack, String name) throws ReflectiveOperationException {
+            return Class.forName(MOD + "common.registries.ModComponentsKt")
+                    .getMethod(name, Class.forName("net.neoforged.neoforge.common.MutableDataComponentHolder"))
+                    .invoke(null, stack);
+        }
+
+        void stationSaved(ServerPlayer player) {
+            try {
+                var inventory = read(player.level().getBlockEntity(station), "getInventory");
+                var stack = stored(inventory);
+                var target = component(stack, "getSelectedPos");
+                if (!player.getMainHandItem().isEmpty() || !stack.is(device.getItem())
+                        || target == null || !saved.equals(read(target, "getId")))
+                    throw new IllegalStateException("Workstation did not keep the selected location");
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect workstation contents", error);
+            }
+        }
+
+        private static Item item(String id) {
+            var items = BuiltInRegistries.ITEM;
+            return items.stream().filter(i -> id.equals(String.valueOf(items.getKey(i)))).findFirst().orElseThrow();
+        }
+
+        private static Object cards(ItemStack wallet) throws ReflectiveOperationException {
+            return Class.forName(MOD + "common.items.WalletItemKt").getMethod("getItems", ItemStack.class).invoke(null, wallet);
+        }
+
+        void wallet(ServerPlayer player) {
+            try {
+                if (!stored(read(player.level().getBlockEntity(station), "getInventory")).isEmpty())
+                    throw new IllegalStateException("Device remained in workstation after pickup");
+                charged -= cost;
+                if (!funded(player) || charged < cost) throw new IllegalStateException("Unexpected remaining device power");
+                // A separate point forces travel through the wallet handler instead of the saved map point.
+                base = base.add(0, 0, 10);
+                var wallet = new ItemStack(item("tempad:card_wallet"));
+                var card = TempadFixture.program(new ItemStack(item(TempadFixture.CARD)), "depot", base);
+                var contents = cards(wallet);
+                var rest = (ItemStack) contents.getClass().getMethod("insertItem", ItemStack.class, boolean.class)
+                        .invoke(contents, card, false);
+                if (!rest.isEmpty()) throw new IllegalStateException("Wallet rejected programmed card");
+                for (walletSlot = 9; walletSlot < 36 && !player.getInventory().getItem(walletSlot).isEmpty(); walletSlot++) {}
+                if (walletSlot == 36) throw new IllegalStateException("No room for card wallet");
+                player.getInventory().setItem(walletSlot, wallet);
+                player.inventoryMenu.broadcastFullState();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot prepare card wallet", error);
+            }
+        }
+
+        boolean card(Player player) {
+            var wallet = player.getInventory().getItem(walletSlot);
+            if (wallet.isEmpty()) return false;
+            try {
+                var card = stored(cards(wallet));
+                if (card.isEmpty()) return false;
+                var target = component(card, "getPortalTarget");
+                return target != null && base.equals(read(read(target, "getLocation"), "getPos"));
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect the programmed card", error);
+            }
+        }
+
+        boolean walletSelected() {
+            var selected = read(screen(), "getSelected");
+            return selected != null && "tempad:wallet".equals(String.valueOf(read(selected, "getFirst")))
+                    && base.equals(read(read(selected, "getThird"), "getPos"));
         }
 
         void depart(ServerPlayer player) {

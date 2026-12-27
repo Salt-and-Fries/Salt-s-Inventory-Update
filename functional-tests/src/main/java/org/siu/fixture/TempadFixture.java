@@ -15,13 +15,17 @@ public final class TempadFixture {
     /** A blank card is not a valid insert. Program a real DirectLocation so
      * both the transfer and wallet serialization exercise TemPad's codecs. */
     public static ItemStack program(ServerPlayer owner, ItemStack card) {
+        return program(card, "Base", owner.position());
+    }
+
+    static ItemStack program(ItemStack card, String name, Vec3 position) {
         try {
             var color = Class.forName("com.teamresourceful.resourcefullib.common.color.Color");
             String locations = "earth.terrarium.tempad.api.locations.";
             var point = Class.forName(locations + "NamedGlobalVec3");
             var direct = Class.forName(locations + "DirectLocation");
             var origin = point.getConstructor(Component.class, Vec3.class, ResourceKey.class, float.class, color)
-                    .newInstance(Component.literal("Base"), owner.position(), Level.OVERWORLD, 0F,
+                    .newInstance(Component.literal(name), position, Level.OVERWORLD, 0F,
                             color.getField("DEFAULT").get(null));
             Class.forName("earth.terrarium.tempad.common.registries.ModComponentsKt")
                     .getMethod("setPortalTarget", Class.forName("net.neoforged.neoforge.common.MutableDataComponentHolder"),
