@@ -39,12 +39,18 @@ packet handlers.
 | 1.20.1 Forge | [52056127011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056127011) | [52056123740](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056123740) | 66 / 22 |
 | 1.21.1 NeoForge | [52053667725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053667725) | [52053664352](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053664352) | 66 / 22 |
 | 26.1.2 NeoForge | [52054585044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054585044) | [52054582130](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054582130) | 66 / 22 |
+| 1.21.11 NeoForge | [52057197701](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057197701) | [52057194379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057194379) | 40 / 12 |
+| 1.21.11 Fabric | [52057204660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057204660) | [52057201146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057201146) | 40 / 12 |
+| 26.1.2 Fabric | [52057212040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057212040) | [52057208310](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057208310) | 40 / 12 |
+| 26.2 NeoForge | [52057184370](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057184370) | [52057181090](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057181090) | 40 / 12 |
+| 26.2 Fabric | [52057218798](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057218798) | [52057215572](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057215572) | 40 / 12 |
+| 26.3 NeoForge | [52057191222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057191222) | [52057187530](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057187530) | 40 / 12 |
 | 26.3 Fabric | [52056108404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056108404) | [52056105386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056105386) | 40 / 12 |
 
-The Forge captures at `e602b3fae`, 1.21.1 NeoForge at `ae836e043` and
-26.1.2 NeoForge at `af9c47aee` show the same controls before and after
-the directional change,
-including the green east marker, disabled reset button after removing
+The [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056926533)
+uses the `e602b3fae` captures. Those and the NeoForge captures at
+`ae836e043` and `af9c47aee` show matching controls before and after
+the directional change, including the green east marker, disabled reset button after removing
 camouflage and persistent hidden arrow. All three amber shulker comparisons
 show the dye in the lower right after reopening.
 
@@ -65,6 +71,12 @@ Fabric's page controls. Both views check the displayed items against
 the category contents. The [26.3 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056654310) at `e602b3fae` shows
 all sixteen colors in the same two rows. The options retain the same
 footprint as the compass appears and disappears.
+
+The six further pairs at `998655759` cover both 1.21.11 loaders,
+Fabric 26.1.2, both 26.2 loaders and NeoForge 26.3. Each displayed
+the same sixteen colors in two rows. The reopened compass kept the
+selected facing and hidden arrow, and the reset control stayed
+disabled. The desktop controls remain in their original positions.
 
 The tests use default elevator settings. Other server costs, obstruction
 rules, multi-floor routes, cross-color travel and concurrent editors
