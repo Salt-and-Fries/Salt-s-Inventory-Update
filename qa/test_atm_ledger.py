@@ -146,10 +146,10 @@ class AtmLedgerTest(unittest.TestCase):
             prefix = "def stagedClient = fullGameplay && " if variable == "fullScenario" else "!("
             scenarios = re.search(rf"{re.escape(prefix)}{variable} in \[([^\]]+)\]", config)
             self.assertIsNotNone(scenarios, script)
-            # Distinguish dependency variants from distinct Gradle scenarios.
+            # Dependency and saved-config variants reuse the same gameplay steps.
             routed = {profile: client.scenario_for(profile) for profile in profiles}
             self.assertEqual({p: route for p, route in routed.items() if route != p.partition("-")[0]},
-                             {"mekjei-1.20.1": "mekanism"}, script)
+                             {"mekjei-1.20.1": "mekanism", "compasssaved-1.21.11-fabric": "compasses"}, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])), set(routed.values()), script)
             catalog = "qa/atm/fabric-profiles.txt"
             self.assertIn(f"loader == 'fabric' && ({variable} + '-' + mc + '-fabric') in "
@@ -172,6 +172,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
             (("jade",), all_versions),
+            (("compasssaved",), ("1.21.11",)),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("villagesprod",), ("26.1.2", "26.2", "26.3")),

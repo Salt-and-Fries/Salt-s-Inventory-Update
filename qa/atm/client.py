@@ -127,6 +127,8 @@ def loader_for(version):
 
 
 def scenario_for(profile):
+    if profile == compasses.SAVED:
+        return "compasses"
     # Same routes, independent receipts for the Forge machines with and without JEI.
     return "mekanism" if profile == "mekjei-1.20.1" else profile.partition("-")[0]
 
@@ -152,6 +154,8 @@ def prepare(profile, directory, *, reference=False):
         ftb.configure(version, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
+        if profile == compasses.SAVED:
+            data["savedCompass"] = compasses.configure_saved(game)
         if scenario == "villagesdata":
             data["resources"] = villages.Data.extract(version, game)
         fixture = directory / "fixture.json"
@@ -2736,6 +2740,8 @@ def launch(profile):
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
         gameplay_checks(scenario, mc, loader, expected, report, output, game)
+        if profile == compasses.SAVED:
+            receipt["savedBiomeCosts"] = compasses.verify_saved(game)
         if scenario in ("atm10", "colorwheel"):
             verify_colorwheel(log)
         receipt.update(status="passed", expected=expected, elapsedMs=report["elapsedMs"])

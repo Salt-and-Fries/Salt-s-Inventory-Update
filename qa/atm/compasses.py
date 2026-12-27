@@ -13,6 +13,24 @@ WORLD = ("target", "restored", "reset")
 VILLAGE_ACTIONS = ("next", "group-ready", "group", "travel-ready", "travel")
 FRAMES = {f"compass-{kind}-{step}" for kind in MODS for step in (*SELECTOR, *WORLD, "inventory")}
 CHECKS = {name + "-owned" for name in FRAMES}
+SAVED = "compasssaved-1.21.11-fabric"
+SAVED_COSTS = {"minecraft:desert": 2, "minecraft:*caves": 3}
+
+
+def configure_saved(game):
+    path = game / "config/naturescompass.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    config = {"common": {"perBiomeXpLevels": SAVED_COSTS, "maxNextSearches": 3}, "client": {}}
+    path.write_text(json.dumps(config), encoding="utf-8")
+    return config
+
+
+def verify_saved(game):
+    # The publisher writes default properties and comments alongside the provided values.
+    common = json.loads((game / "config/naturescompass.json").read_bytes())["common"]
+    if common["perBiomeXpLevels"] != SAVED_COSTS or common["maxNextSearches"] != 3:
+        raise RuntimeError("Nature's Compass changed saved costs or the next-search limit")
+    return common["perBiomeXpLevels"]
 
 
 def village_actions(version, mods):

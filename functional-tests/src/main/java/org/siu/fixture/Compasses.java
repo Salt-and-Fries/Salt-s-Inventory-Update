@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -24,9 +25,35 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
 
     public void schedule(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
                          Path output, boolean neoForge, Runnable desktopSteps) {
-        new Route(true).run(openInventory, inventoryOpen, closeInventory, output, desktopSteps, false);
+        new Route(true).run(openInventory, inventoryOpen, closeInventory, output, desktopSteps,
+                false, !neoForge && version.equals("1.21.11"));
         new Route(false).run(openInventory, inventoryOpen, closeInventory, output, desktopSteps,
-                neoForge && (version.equals("1.21.1") || version.equals("26.1.2")));
+                neoForge && (version.equals("1.21.1") || version.equals("26.1.2")), false);
+    }
+
+    // Fabric 2.5.0 publishes its server-side cost map in the response to the first use.
+    private static void verifyBiomeCosts() {
+        try {
+            String pkg = "com.chaosthedude.naturescompass.";
+            var config = Class.forName(pkg + "config.NaturesCompassConfig");
+            int limit = config.getField("maxNextSearches").getInt(null);
+            var saved = switch (limit) {
+                case 25 -> Map.of();
+                case 3 -> Map.of("minecraft:desert", 2, "minecraft:*caves", 3);
+                default -> throw new IllegalStateException("Unexpected next-search limit " + limit);
+            };
+            var costs = config.getField("perBiomeXpLevels").get(null);
+            if (!saved.equals(costs)) throw new IllegalStateException("Biome costs changed " + costs);
+            var sync = (Map<?, ?>) Class.forName(pkg + "NaturesCompass")
+                    .getField("xpLevelsForAllowedBiomes").get(null);
+            for (String biome : new String[]{"minecraft:desert", "minecraft:lush_caves", "minecraft:plains"}) {
+                int expected = limit == 25 || biome.endsWith("plains") ? 0 : biome.endsWith("desert") ? 2 : 3;
+                var value = sync.entrySet().stream().filter(e -> biome.equals(e.getKey().toString()))
+                        .findFirst().orElseThrow().getValue();
+                if (!Integer.valueOf(expected).equals(value))
+                    throw new IllegalStateException(biome + " received " + value + " XP cost, expected " + expected);
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing biome costs", e); }
     }
 
     private record Location(String id, int x, int z) {}
@@ -84,7 +111,7 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
         }
 
         void run(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
-                 Path output, Runnable desktopSteps, boolean villageActions) {
+                 Path output, Runnable desktopSteps, boolean villageActions, boolean verifyCosts) {
             var registry = BuiltInRegistries.ITEM;
             var item = registry.stream().filter(i -> source.equals(registry.getKey(i).toString())).findFirst().orElseThrow();
             steps.add(label + "equip", () -> server.accept(p -> {
@@ -92,6 +119,7 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
                 p.inventoryMenu.broadcastChanges();
             }), () -> done.getAsBoolean() && held().is(item), () -> {}, 6);
             frame("open", this::use, this::loaded);
+            if (verifyCosts) steps.add(label + "costs", () -> {}, this::loaded, Compasses::verifyBiomeCosts, 3);
             frame("sort", () -> {
                 initialSort = field("sortingCategory");
                 press("sortByButton");

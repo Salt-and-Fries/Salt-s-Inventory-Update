@@ -151,7 +151,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"kkmrDlKT": "terrablender", "Tkikq67H": "regions_unexplored",
                                       "XaDC71GB": "lithostitched", "ccKDOlHs": "owo", "419699": "architectury",
                                       "227639": "twilightforest", "1294777": "exoconfig"})
-                    if profile.startswith("compasses-"):
+                    if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith("macaw-"):
                         mod = pin["mod"]
@@ -167,7 +167,8 @@ class FabricFixtureTests(unittest.TestCase):
                 data = json.loads(fixture.read_bytes())
                 self.assertEqual(data["loader"], "fabric")
                 self.assertEqual(data["minecraft"], mc)
-                self.assertEqual(data["scenario"], profile.split("-")[0])
+                self.assertEqual(data["scenario"], "compasses" if profile == "compasssaved-1.21.11-fabric"
+                                 else profile.split("-")[0])
                 self.assertEqual(data["runtime"]["fabric_loader"], expected["fabricloader"])
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if mc == "26.1.2" and "balm" in expected:
@@ -461,8 +462,15 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc == "1.20.1":
                         components.update({"overloadedarmorbar", "jade"})
                     self.assertEqual(set(expected), components)
-                elif profile.startswith("compasses-"):
+                elif profile.startswith(("compasses-", "compasssaved-")):
                     components = {"fabric-api", "fabricloader", "naturescompass", "explorerscompass"}
+                    config = root / "game/config/naturescompass.json"
+                    if profile.startswith("compasssaved-"):
+                        self.assertEqual(json.loads(config.read_bytes()), data["savedCompass"])
+                        self.assertEqual(client.compasses.verify_saved(root / "game"),
+                                         {"minecraft:desert": 2, "minecraft:*caves": 3})
+                    else:
+                        self.assertFalse(config.exists())
                     if mc.startswith("26."):
                         components.add("architectury")
                     self.assertEqual(set(expected), components)
