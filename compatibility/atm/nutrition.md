@@ -100,6 +100,17 @@ The HUD keeps the gold saturation outline after the preview ends.
 | 26.3 NeoForge | `127104e38` | [52078606904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078606904) | [52078603556](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078603556) | 44 / 13 |
 | 26.3 Fabric | `127104e38` | [52078613705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078613705) | [52078610312](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078610312) | 31 / 8 |
 
+Each of the three remaining NeoForge comparison sheets contains
+12 common frames. See [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080256676),
+[26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080619353)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080626939).
+Each AppleSkin-only Fabric sheet contains all seven common frames.
+See [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080253190),
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080260224),
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080263744),
+[26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080623144)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082137141).
+
 These are hosted comparisons of the isolated publisher profiles.
 The test covers the book's configuration summary, not editing files
 or separate mod-list settings panels. It uses one new food below

@@ -30,6 +30,21 @@ and zero on the other books and sword. The rendered colors were
 The 26.1.2 pair works without Bookshelf, which these newer
 Enchantment Descriptions releases no longer require.
 
+## Legacy Prism and Bookshelf
+
+The [first Forge probe](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080615261)
+could not read the color. Prism 1.20.1 exposes a different mapped
+method for its single integer color getter. The fixture now locates
+it by signature. Both 1.20.1 pairs show the same 312 teal pixels
+on Arcana and none on the sword or plain book. The Sharpness
+explanation remains visible below the level on both enchanted items.
+Both legacy Bookshelf clients use `/bookshelf hand ID`. The reply
+names the held sword on the original and on SIU. The additional
+Forge-only LibTooltips hint expands in place on Shift.
+The paired sheets for [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083084097)
+and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083087249)
+use the 1.20.1 captures in the table below.
+
 ## 1.21.11 slot lookup
 
 NeoForge [52078918808](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078918808) and Fabric
@@ -41,14 +56,36 @@ and [52078928315](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/acti
 slot on an `AbstractContainerScreen`. The desktop hosts several menus
 without becoming a single vanilla container screen.
 
+The first fix at `672c5b9f8` supplied the stack during
+`Screen.getTooltipFromItem`. The NeoForge comparison
+[52081314804](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081314804) / [52081311588](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081311588)
+matched. On Fabric the desktop [52081318005](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081318005)
+passed the event and text checks but the screenshot omitted the
+explanation shown in [52081321505](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081321505). Iceberg
+`LLsFLOI1` recomputes the lines in
+`GuiGraphicsMixin.preRenderTooltip` via `ItemStack.getTooltipLines`
+after the screen helper has returned. The new image check requires
+the 1,380 dark gray glyph pixels measured on both originals for the
+enchanted book, sword, return and chest at GUI scale two in English.
+The plain book must have zero. This guards the final image in
+addition to checking the localized text.
+
 The 1.21.11 Compatibility client checks the publisher's exact slot
 accessor before enabling [the scope](../versions/1.21.11/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/EnchantmentHover.java).
-During the desktop's call to `Screen.getTooltipFromItem` an empty
-publisher lookup can see that same stack. A nested call restores the
-prior item even on failure. The publisher still controls whether
-descriptions are enabled, how they are formatted and which items
-qualify. The Creative search context cannot supply ordinary player
-and chest hovers.
+During the desktop's client-thread call to `ItemStack.getTooltipLines`
+an empty publisher lookup can see that same stack. A nested call
+restores the prior item even on failure. The publisher still controls
+whether descriptions are enabled, how they are formatted and which
+items qualify. The Creative search context cannot supply ordinary
+player and chest hovers.
+
+At `d39ebce8a`, both 1.21.11 pairs in the table passed the
+rendered-image check. Reviewing those frames confirmed a single
+explanation in each enchanted tooltip, including the chest. The
+plain book has only its name. [EnchantmentHoverTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081280821)
+exercised the lookup guard and nesting, including exception cleanup,
+on the earlier `672c5b9f8` scope. The in-game pairs exercise the
+subsequent change in where that scope is entered.
 
 ## Transfer and command evidence
 
@@ -65,5 +102,9 @@ It does not exercise every generic library adapter.
 
 | Minecraft and loader | Revision | Original | SIU | Desktop checks / captures |
 |---|---|---|---|---|
+| 1.20.1 Forge | `39d7b78a4` | [52082084389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082084389) | [52082080983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082080983) | 42 / 11 |
+| 1.20.1 Fabric | `39d7b78a4` | [52082092026](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082092026) | [52082087688](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082087688) | 33 / 8 |
 | 1.21.1 NeoForge | `fc4895d9e` | [52080598267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080598267) | [52080593583](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080593583) | 49 / 12 |
+| 1.21.11 NeoForge | `d39ebce8a` | [52082651631](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082651631) | [52082648695](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082648695) | 35 / 7 |
+| 1.21.11 Fabric | `d39ebce8a` | [52082645613](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082645613) | [52082641936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082641936) | 35 / 7 |
 | 26.1.2 NeoForge | `fc4895d9e` | [52080607283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080607283) | [52080602853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080602853) | 49 / 12 |

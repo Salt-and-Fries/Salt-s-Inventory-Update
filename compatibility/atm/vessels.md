@@ -14,7 +14,7 @@ For each registered pair of signs, the player opens the standing and suspended e
 | Baobab | Regions Unexplored | `baobab_chest_boat` and the 26.1.2 plain-boat control |
 | Canopy | Twilight Forest | `canopy_chest_boat` |
 | Grongle | The Undergarden | `grongle_chest_boat` |
-| Aurum | Forbidden & Arcanus | `aurum_chest_boat` |
+| Aurum and Edelwood | Forbidden & Arcanus | `aurum_chest_boat` and a second 26.3 name check for `edelwood_chest_boat` |
 | Alder | Witchery | `alder_chest_boat` with actual storage only on the 26.1.2 release |
 | Banyin and Jinglestem | Eternal Starlight | `banyin_chest_boat` and `jinglestem_chest_raft` |
 | Otherplanks | Occultism | `otherplanks_chest_boat` |
@@ -38,6 +38,12 @@ The `SIU_VESSEL` receipts show `baobab_boat` with `storage=false` for the normal
 ### Witchery 1.21.1
 
 NeoForge 0.5.43 and Fabric 0.3.7 register `witchery:custom_chest_boat` as a plain boat with neither `Container` nor `HasCustomInventoryScreen`. Crouching must leave the inventory closed. The boat still mounts, and SIU must decline a ridden inventory. Adding storage would require a new save format and a change to the publisher's entity. On 26.1.2, 0.6.5 registers a true chest boat and the full storage assertions apply.
+
+### Forbidden & Arcanus 2.8.0 on NeoForge 26.3
+
+The [original comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52079682600) exposed a raw `entity.forbidden_arcanus.aurum_chest_boat` translation key extending beyond the original panel, with 344 of the first 1,344 ink pixels cut off in SIU's title bar. The publisher supplies translated boat items. On 26.3, Compatibility fills missing Aurum and Edelwood boat and chest boat names from those item translations when Minecraft assembles the selected language. A resource pack that supplies its own entity names keeps precedence. No server-side identity or stack data changes.
+
+At `672c5b9f8`, the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081328266) also captured each boat's item tooltip. [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081325023) passed 142 checks with 18 frames. [Paired review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082661782) matched every white tooltip glyph to the corresponding dark title glyph on opening, mounting and withdrawing. Aurum used 904 ink pixels across 218 physical pixels. Edelwood used 1,084 across 248 pixels. The 34,992 storage pixels matched separately for both boats, Canopy and Otherplanks.
 
 ### Deeper and Darker signs on Fabric 1.21.1
 
@@ -64,6 +70,8 @@ On `897e4d186`, the [original](https://github.com/Salt-and-Fries/Salt-s-Inventor
 | Vessels 26.3 NeoForge `85d238446` | [52078309450](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078309450) | [52078306542](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078306542) | 115 / 15 |
 
 The [26.1.2 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078330869) matched all 34,992 grid pixels and every title pixel on Baobab, Canopy and Lunar before deposit, while mounted and after withdrawal.
+
+The [1.21.1 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078943352) against [52074611580](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074611580) matched Banyin, Baobab, Echo, Jinglestem and both barrel states. Both catalog label masks also matched, with 820 blue pixels for Deeper and Darker and 1,492 for Regions Unexplored. On 26.2, the [NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52079676096) matched Canopy and Otherplanks. The [Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52079679170) matched Canopy. These include the opposite-corner stack counts on every open, mount and withdrawal.
 
 The Skyroot and Jinglestem frames show that the full title fits before the SIU controls. The Canopy case runs before seeding Twilight's Skull Chest. In [the earlier sequence](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52071946053) replacing a populated chest dropped five diamonds that the player then picked up. Running the cases in this order preserves both exact item-balance assertions.
 
@@ -98,7 +106,11 @@ The second transmitter checks on `08556c54f` passed on [NeoForge 1.21.1](https:/
 
 Deeper and Darker and Regions Unexplored publish categories containing the same boats. The probes select the exact registered tab, verify its contents, then search for the full stack name in global Search. In the 26.1.2 NeoForge captures above, the first five Baobab category rows have the same items in the same order. The single global result is Baobab Boat with Chest with one blue Regions Unexplored category line. SIU uses its common Creative title, tab icons, page buttons and controls. The publisher's 102 × 9 logo appears in the original category header only.
 
-On [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073660402) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073664576), the original Regions Unexplored tab also has its **own** search editor. The tab is a category, so recognizing only Minecraft's Search tab hid this control. SIU now uses each loader's category name and tag indexes, rebuilds the indexes alongside the creative contents and keeps the global query separate. The category probe types `boat`, checks the filtered results, confirms an ordinary secondary click preserves the query and clears it with Backspace. Category items keep their ordinary tooltip. The global catalog still lists matching categories.
+On [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073660402) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073664576), the original Regions Unexplored tab also has its **own** search editor. The tab is a category, so recognizing only Minecraft's Search tab hid this control. SIU now uses each loader's category name and tag indexes, rebuilds the indexes alongside the creative contents and keeps the global query separate. The category probe types `boat`, checks the filtered results, confirms an ordinary secondary click preserves the query and clears it with Backspace.
+
+The [NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078939709) found a related issue in global Search. Forge and NeoForge exclude owners with a search bar from blue category labels. The desktop checked only the vanilla tab type. That added 868 pixels of Regions Unexplored lettering below Baobab Boat with Chest. The default SIU tooltip now asks the same loader-specific predicate as the search editor. The paired check requires both white item titles intact and no blue owner label in either scoped or global searches for this tab. Ordinary owners still require the full blue label.
+
+The `fc4895d9e` fixes passed [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080569077) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080564796) with 265 and 370 checks respectively. The [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082123399) against [52080573379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52080573379) and [NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082126856) against [52075232453](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075232453) matched the 588 scoped and 1,016 global Baobab title pixels exactly. Both had zero blue pixels. The corresponding Echo search retained all 820 blue pixels on each loader.
 
 ### Isolation and limits
 

@@ -72,6 +72,8 @@ The following paired captures show the complete Double Feeding Slab title, both 
 
 The originals ran at `a6663f9b9` on Forge and `08556c54f` on NeoForge. The desktops ran at `5af238ac7` and `b83582804` respectively.
 
+The revised comparisons at `672c5b9f8` reproduce every molten iron texel. For 1.21.1 ([52081331829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081331829)) the original and desktop use frames 3 and 12 before reordering, 9 and 7 after. On 26.1.2 ([52081335016](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081335016)) they use 7 and 8 before, 12 and 3 after. The water measurements before and after are 0 and 1 on 1.21.1 and 0 and 0 on 26.1.2. The latter's original water sprite is silver, unlike the blue on 1.21.1. The desktop retains the respective tint. Both comparisons found zero differences across the empty wells, viewport, upgrade strip and tank borders in the small and large controllers, including the final ingot after scrolling.
+
 ## Modular Bees
 
 The two controllers open after the upstream multiblocks form. The remaining routes cover the extractor, alveary, feeder, treater, dragon hive, both overclockers, centrifuge import, heater, gearbox and the AE2 hatches. The two export hatches share a menu and the two overclockers share another. The 26.1.2 beta has no ME import hatch. Both profiles include Productive Bees, AE2, GuideME and Glodium from the matching pack.
