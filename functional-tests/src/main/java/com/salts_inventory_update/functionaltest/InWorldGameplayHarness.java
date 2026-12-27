@@ -341,13 +341,13 @@ public final class InWorldGameplayHarness {
         else if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
         addLocalWindows();
         addExpansion();
-        addContainer("chest", "minecraft:chest", 0);
+        BlockScenarios.addContainer("chest", "minecraft:chest", 0);
         addChestInteractions();
         for (String block : List.of("trapped_chest","barrel","ender_chest","shulker_box","hopper","dispenser","dropper",
             "furnace","blast_furnace","smoker","brewing_stand","crafting_table","enchanting_table","anvil","grindstone",
             "loom","smithing_table","stonecutter","cartography_table","beacon","crafter")) {
             if (block.equals("crafter") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
-            addContainer(block, "minecraft:"+block, 0);
+            BlockScenarios.addContainer(block, "minecraft:"+block, 0);
         }
         for(String mount:List.of("horse","donkey","llama","camel"))addMount(mount);
         }
@@ -1017,7 +1017,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addInventorySortRegression() {
-        addContainer("chest", "minecraft:chest", 0);
+        BlockScenarios.addContainer("chest", "minecraft:chest", 0);
         add("inner-sort-seed-chest", () -> server(() -> {
             var menu = serverMenu();
             for (int i = 0; i < 27; i++) menu.getSlot(i).set(ItemStack.EMPTY);
@@ -1134,7 +1134,7 @@ public final class InWorldGameplayHarness {
                 check("outer-sort-hotbar-preserved",player().getInventory().getItem(0).is(Items.DIAMOND_SWORD)); return null;
             }), 10);
         add("outer-sort-server-confirm", () -> {}, InWorldGameplayHarness::taskDone, () -> {}, 3);
-        addContainer("inner-sort-furnace","minecraft:furnace",0);
+        BlockScenarios.addContainer("inner-sort-furnace","minecraft:furnace",0);
         STEPS.removeLast(); // Inspect this processor before the helper closes it.
         add("inner-sort-processors-excluded", () -> {}, () -> true, () -> {
             Object w = windowSession(activeSession.sessionId());
@@ -1281,7 +1281,7 @@ public final class InWorldGameplayHarness {
         spatialTransitionCase("transitions-persistent-restore",()->InventoryDesktopScreen.openOrToggleInventory(mc));
         spatialCloseCase("transitions-persistent-cleanup",InWorldGameplayHarness::closeWindows);
         add("transitions-container-configure",()->{spatialSet("firstPersonModeContainers",false);spatialSet("curvedScreenEnabled",false);},()->true,()->{},3);
-        addContainer("transitions-chest","minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("transitions-chest","minecraft:chest",0);STEPS.removeLast();
         spatialTransitionCase("transitions-container-add-inventory",()->InventoryDesktopScreen.openOrToggleInventory(mc));
         add("transitions-render-hit-agreement",()->{var p=slotPoint(0);spatialClick(p[0],p[1]);},()->carried()==32,()->assertContainer("transitions-server-pickup",0,0,32),3);
         add("transitions-render-hit-place",()->{var p=slotPoint(1);spatialClick(p[0],p[1]);},()->carried()==0&&currentSession().menu().getSlot(1).getItem().getCount()==32,()->assertContainer("transitions-server-place",1,32,0),3);
@@ -1450,7 +1450,7 @@ public final class InWorldGameplayHarness {
             setMovementBinding("KEY_LALT");
             if(!absent){spatialSet("enabled",true);spatialSet("firstPersonModeInventory",false);spatialSet("firstPersonModeContainers",false);spatialSet("useCrosshairForFirstPerson",false);}
         },()->true,()->check("spatial-mod-presence",(loadedMods().containsKey("spatial-gui")||loadedMods().containsKey("spatial_gui"))!=absent),3);
-        addContainer("spatial-chest","minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("spatial-chest","minecraft:chest",0);STEPS.removeLast();
         add("spatial-inventory-window",()->InventoryDesktopScreen.openOrToggleInventory(mc),()->windowKind("INVENTORY")!=null,()->{
             for(var w:screen().workspaceAccess().windows())w.handle().moveTo(w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY?240:8,30);
             check("spatial-two-windows-one-desktop",screen().workspaceAccess().windows().size()==2);
@@ -1671,7 +1671,7 @@ public final class InWorldGameplayHarness {
     }
     private static void addSpatialHotbarProbe() {
         add("findings-hud-config",()->{closeWindows();SaltsInventoryConfig.update(c->{c.hasSeenInstructionsWindow=true;c.expandableInventory=false;c.returnHotbarToInventory=false;c.toggleMovementControl=true;});spatialSet("firstPersonModeInventory",false);spatialSet("firstPersonModeContainers",false);},()->true,()->{},3);
-        addContainer("findings-hud-chest","minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("findings-hud-chest","minecraft:chest",0);STEPS.removeLast();
         spatialFinding("hud-probe-baseline",()->{InventoryDesktopScreen.openOrToggleInventory(mc);for(var w:screen().workspaceAccess().windows())w.handle().moveTo(w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY?260:30,110);spatialMove(640,450,0,0);});
         add("findings-hud-pickup",()->{var p=slotPoint(0);spatialClick(p[0],p[1]);},()->carried()==32,()->{},8);
         spatialFinding("hud-probe-hover",()->{var p=hudPoint(2);spatialPoint(p[0],p[1]);});
@@ -1724,7 +1724,7 @@ public final class InWorldGameplayHarness {
             closeWindows();SaltsInventoryConfig.update(c->{c.hasSeenInstructionsWindow=true;c.expandableInventory=false;c.persistentWindows=false;c.returnHotbarToInventory=false;c.toggleMovementControl=true;c.enableWindowSnapping=false;});
             setMovementBinding("KEY_LALT");spatialSet("enabled",true);spatialSet("firstPersonModeInventory",false);spatialSet("firstPersonModeContainers",false);spatialSet("useCrosshairForFirstPerson",false);
         },()->true,()->{},3);
-        addContainer("findings-chest","minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("findings-chest","minecraft:chest",0);STEPS.removeLast();
         spatialFinding("baseline",()->{InventoryDesktopScreen.openOrToggleInventory(mc);for(var w:screen().workspaceAccess().windows())w.handle().moveTo(w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY?260:30,110);spatialMove(640,450,0,0);});
         spatialFinding("left-mid",()->{screen().workspaceAccess().windows().stream().filter(w->w.kind()==DesktopWorkspaceWindow.Kind.OTHER).findFirst().orElseThrow().handle().moveTo(0,210);});
         spatialFinding("left-bottom",()->{screen().workspaceAccess().windows().stream().filter(w->w.kind()==DesktopWorkspaceWindow.Kind.OTHER).findFirst().orElseThrow().handle().moveTo(0,290);});
@@ -1792,7 +1792,7 @@ public final class InWorldGameplayHarness {
         add("spatial-report-hide-hud",()->{SaltsInventoryConfig.update(c->c.returnHotbarToInventory=false);screen().refreshInventoryWindowLayout(true);spatialSet("hideHud",true);},()->true,()->check("report-spatial-hide-hud-respected",(Boolean)call(ClassFor("org.tastytrash.spatialGUI.client.SpatialGUIClient"),"shouldHideHud")),25);
         add("spatial-report-hide-hotbar",()->{spatialSet("hideHud",false);spatialSet("hideHotbar",true);},()->true,()->check("report-spatial-hide-hotbar-respected",(Boolean)call(ClassFor("org.tastytrash.spatialGUI.client.SpatialGUIClient"),"shouldHideHotbar")),25);
         add("spatial-report-hud-restored",()->{spatialSet("hideHotbar",false);SaltsInventoryConfig.update(c->c.returnHotbarToInventory=true);screen().refreshInventoryWindowLayout(true);},()->true,()->{},25);
-        addContainer("report-manual-chest","minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("report-manual-chest","minecraft:chest",0);STEPS.removeLast();
         add("spatial-report-manual-layout",()->{InventoryDesktopScreen.openOrToggleInventory(mc);for(var w:screen().workspaceAccess().windows())w.handle().moveTo(w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY?240:8,35);},InWorldGameplayHarness::spatialActive,()->{},25);
     }
 
@@ -2219,7 +2219,7 @@ public final class InWorldGameplayHarness {
         }, InWorldGameplayHarness::taskDone, () -> {
             check("raised-presence", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("raised") != RAISED_ABSENT);
         }, 5);
-        addContainer("raised-chest", "minecraft:chest", 0); STEPS.removeLast();
+        BlockScenarios.addContainer("raised-chest", "minecraft:chest", 0); STEPS.removeLast();
         add("raised-player-window", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
             () -> windowKind("INVENTORY") != null, () -> {
                 for (var window : screen().workspaceAccess().windows()) {
@@ -2337,7 +2337,7 @@ public final class InWorldGameplayHarness {
             check("mouse-tweaks-installed-as-requested", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mousetweaks") != MT_ABSENT);
             check("compatibility-absent", !com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("salts_inventory_compat"));
         }, 2);
-        addContainer("mt-chest", "minecraft:chest", 0); STEPS.removeLast();
+        BlockScenarios.addContainer("mt-chest", "minecraft:chest", 0); STEPS.removeLast();
         add("mt-api-detection", () -> {}, () -> true, () -> {
             boolean adapted;
             try { adapted = Class.forName("yalter.mousetweaks.api.IMTModGuiContainer3Ex").isInstance(screen()); }
@@ -2451,7 +2451,7 @@ public final class InWorldGameplayHarness {
         }
         add("mt-close-native", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
         add("mt-register-api-window", InWorldGameplayHarness::mtRegisterWindow, () -> true, () -> {},3);
-        addContainer("mt-api-chest", "minecraft:chest",0);STEPS.removeLast();
+        BlockScenarios.addContainer("mt-api-chest", "minecraft:chest",0);STEPS.removeLast();
         mtSeed("api",32,16,0,0);
         add("mt-api-geometry", () -> {}, () -> true, () -> {
             var p=slotPoint(0); Object proxy=call(screen(),"mouseTweaksSlotAt",p[0],p[1]);
@@ -2473,7 +2473,7 @@ public final class InWorldGameplayHarness {
             mtEvent("mouseClicked",0,right());mtEvent("mouseDragged",1,right());mtEvent("mouseDragged",2,right());mtEvent("mouseReleased",2,right());
         }, () -> carried()==10, () -> mtAuthoritative("api-virtual-excluded",1,1,0,10),5);
         add("mt-close-api", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
-        addContainer("mt-crafting", "minecraft:crafting_table",0);STEPS.removeLast();
+        BlockScenarios.addContainer("mt-crafting", "minecraft:crafting_table",0);STEPS.removeLast();
         add("mt-craft-seed", () -> server(() -> {
             player().getInventory().clearContent();player().inventoryMenu.setCarried(ItemStack.EMPTY);
             player().getInventory().setItem(9,new ItemStack(Items.STONE,20));
@@ -2731,7 +2731,7 @@ public final class InWorldGameplayHarness {
                         () -> windowKind("CHARACTER") != null, () -> activeWindow = windowKind("CHARACTER"), 4);
                 } else {
                     String fixture = kind.equals("furnace") && attempt == 0 ? "recipe-furnace-named" : "recipe-" + kind;
-                    addContainer(fixture, "minecraft:" + kind, 0);
+                    BlockScenarios.addContainer(fixture, "minecraft:" + kind, 0);
                     // Retain only native opening, without crafting/smelting probes or auto-close.
                     if (!STEPS.removeLast().name().equals("close-" + fixture))
                         throw new IllegalStateException("Expected container fixture close step");
@@ -3040,7 +3040,7 @@ public final class InWorldGameplayHarness {
         add("native-view-configure",()->SaltsInventoryConfig.update(c->{
             c.hasSeenInstructionsWindow=true;c.persistentWindows=true;c.eHoldCloseAllSeconds=4.0;c.showTopDropdown=true;
         }),()->true,()->{},2);
-        addContainer("chest","minecraft:chest",0);
+        BlockScenarios.addContainer("chest","minecraft:chest",0);
         add("native-view-workspace",()->{
             InventoryDesktopScreen.openOrToggleInventory(mc);
             InventoryDesktopScreen.openOrToggleCharacter(mc);
@@ -3154,7 +3154,7 @@ public final class InWorldGameplayHarness {
             check("native-view-no-leftover-held-key",!(Boolean)call(hold,"isHolding"));
             check("native-view-tab-restarts-tucked",((Number)call(field(tab,"STATE"),"y")).intValue()==-29);
         },4);
-        addContainer("native-crafting","minecraft:crafting_table",3);
+        BlockScenarios.addContainer("native-crafting","minecraft:crafting_table",3);
         add("native-view-crafting-input-seed",()->server(()->{
             serverMenu().getSlot(1).set(new ItemStack(Items.OAK_PLANKS,8));
             serverMenu().broadcastChanges();
@@ -3238,7 +3238,7 @@ public final class InWorldGameplayHarness {
             check("native-view-desktop-close-all-press",(Boolean)call(tab,"mouseButton",mc,left(),nativeInputAction("PRESS")));
             check("native-view-desktop-close-all-release",(Boolean)call(tab,"mouseButton",mc,left(),nativeInputAction("RELEASE")));
         },()->sessions().isEmpty()&&nativeScreen()==null,()->check("native-view-clean-shutdown",carried()==0),5);
-        addContainer("native-anvil","minecraft:anvil",4);
+        BlockScenarios.addContainer("native-anvil","minecraft:anvil",4);
         add("native-view-anvil-input",()->server(()->{
             serverMenu().getSlot(0).set(new ItemStack(Items.IRON_SWORD));
             player().giveExperienceLevels(20);
@@ -3386,7 +3386,7 @@ public final class InWorldGameplayHarness {
                         return null;
                     });
                 }, InWorldGameplayHarness::taskDone, () -> {}, 5);
-                addContainer("chest", "minecraft:chest", 0);
+                BlockScenarios.addContainer("chest", "minecraft:chest", 0);
                 add(label + "-open-state", () -> server(InWorldGameplayHarness::chestCloseSnapshot),
                     InWorldGameplayHarness::taskDone, () -> {
                         List<Integer> snapshot = (List<Integer>) task.join();
@@ -3621,7 +3621,7 @@ public final class InWorldGameplayHarness {
                     c.returnHotbarToInventory = true;
                 });
             }, () -> true, () -> {}, 2);
-            addContainer("chest", "minecraft:chest", 0);
+            BlockScenarios.addContainer("chest", "minecraft:chest", 0);
             addInstructionsChecks();
             add("lifecycle-language-baseline", () -> {
                 initialLanguage = mc.getLanguageManager().getSelected();
@@ -4085,8 +4085,8 @@ public final class InWorldGameplayHarness {
         return ((net.minecraft.client.gui.components.AbstractWidget) field(screen, "encodeButton")).visible;
     }
 
-    private static void addContainer(String label, String blockId, int offset) {
-        addContainer(label, blockId, offset, null);
+    private static void BlockScenarios.addContainer(String label, String blockId, int offset) {
+        BlockScenarios.addContainer(label, blockId, offset, null);
     }
 
     private static void astraLayout(String label, String expectedMenu) {
@@ -4377,2011 +4377,2015 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && !mc.player.isCreative(), () -> {}, 6);
     }
 
-    private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
-        addContainer(label, blockId, offset, expectedMenu, -1);
-    }
+    // Keep the three large scenario groups in separate class files. Each group spins
+    // up hundreds of lambdas, which otherwise exhaust one JVM constant pool.
+    private static final class BlockScenarios {
+        private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
+            addContainer(label, blockId, offset, expectedMenu, -1);
+        }
 
-    private static void addContainer(String label, String blockId, int offset, String expectedMenu, int expectedSlots) {
-        var aetherCycle = AetherFixture.Cycle.find(SCENARIO, blockId);
-        if (label.startsWith("ht-")) add(label + "-style",
-                () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
-        var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
-        var extreme = SCENARIO.equals("reactors") ? new ReactorFixture(label) : null;
-        var factory = label.startsWith("ie-formed-") ? new EngineeringStructure() : null;
-        boolean connectedCable = label.equals("powah-energy_cable");
-        boolean powah = SCENARIO.equals("powah");
-        boolean reactor = label.equals(PowahFixture.REACTOR);
-        java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
-                ? origin.south() : McJtyFixture.position(origin.offset(offset, 0, 0), label);
-        if (label.startsWith("mek-") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add(label + "-clear", () -> server(() -> {
-            MekanismStructures.clear(serverLevel(), position.get());
-            return null;
-        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
-                () -> {}, 2);
-        // Removing a Dyson controller removes all of its structure blocks.
-        // Let that cascade finish before placing the next controller.
-        if (label.startsWith("dyson-")) add(label + "-clear", () -> server(() -> {
-            serverLevel().removeBlock(position.get(), false);
-            return null;
-        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
-                () -> {}, 5);
-        if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
-            TransportFixture.clear(serverLevel(), position.get());
-            return null;
-        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
-                () -> {}, 4);
-        add("fixture-"+label, () -> {
-            closeWindows();
-            server(() -> {
-                var p=player(); BlockPos pos=position.get();
-                if (org.siu.fixture.FlyMenu.mounted(label)) {
-                    org.siu.fixture.FlyMenu.prepare(serverLevel(p), pos, p,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", blockId), label);
-                    return null;
-                }
-                Object block=registryValue("BLOCK",blockId);
-                if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
-                var level=serverLevel(p);
-                if (MythMachine.INLET.equals(blockId)) {
-                    MythMachine.assemble(level, pos, name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
-                    return null;
-                }
-                // Setting the same block state keeps the previous furnace's custom name.
-                if (label.equals("recipe-furnace")) level.removeBlock(pos, false);
-                // Replacing a furnace drops installed augments. Picking one up
-                // turns the next empty-hand use into an in-world upgrade.
-                if ((SCENARIO.equals("furnaces") || SCENARIO.equals("decor"))
-                        && level.getBlockEntity(pos) instanceof Container previous)
-                    previous.clearContent();
-                if (label.startsWith("de-")) {
-                    DraconicFixture.place(p, level, pos, blockId,
+        private static void addContainer(String label, String blockId, int offset, String expectedMenu, int expectedSlots) {
+            var aetherCycle = AetherFixture.Cycle.find(SCENARIO, blockId);
+            if (label.startsWith("ht-")) add(label + "-style",
+                    () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
+            var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
+            var extreme = SCENARIO.equals("reactors") ? new ReactorFixture(label) : null;
+            var factory = label.startsWith("ie-formed-") ? new EngineeringStructure() : null;
+            boolean connectedCable = label.equals("powah-energy_cable");
+            boolean powah = SCENARIO.equals("powah");
+            boolean reactor = label.equals(PowahFixture.REACTOR);
+            java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
+                    ? origin.south() : McJtyFixture.position(origin.offset(offset, 0, 0), label);
+            if (label.startsWith("mek-") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add(label + "-clear", () -> server(() -> {
+                MekanismStructures.clear(serverLevel(), position.get());
+                return null;
+            }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                    () -> {}, 2);
+            // Removing a Dyson controller removes all of its structure blocks.
+            // Let that cascade finish before placing the next controller.
+            if (label.startsWith("dyson-")) add(label + "-clear", () -> server(() -> {
+                serverLevel().removeBlock(position.get(), false);
+                return null;
+            }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                    () -> {}, 5);
+            if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
+                TransportFixture.clear(serverLevel(), position.get());
+                return null;
+            }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                    () -> {}, 4);
+            add("fixture-"+label, () -> {
+                closeWindows();
+                server(() -> {
+                    var p=player(); BlockPos pos=position.get();
+                    if (org.siu.fixture.FlyMenu.mounted(label)) {
+                        org.siu.fixture.FlyMenu.prepare(serverLevel(p), pos, p,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", blockId), label);
+                        return null;
+                    }
+                    Object block=registryValue("BLOCK",blockId);
+                    if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
+                    var level=serverLevel(p);
+                    if (MythMachine.INLET.equals(blockId)) {
+                        MythMachine.assemble(level, pos, name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+                        return null;
+                    }
+                    // Setting the same block state keeps the previous furnace's custom name.
+                    if (label.equals("recipe-furnace")) level.removeBlock(pos, false);
+                    // Replacing a furnace drops installed augments. Picking one up
+                    // turns the next empty-hand use into an in-world upgrade.
+                    if ((SCENARIO.equals("furnaces") || SCENARIO.equals("decor"))
+                            && level.getBlockEntity(pos) instanceof Container previous)
+                        previous.clearContent();
+                    if (label.startsWith("de-")) {
+                        DraconicFixture.place(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        if (label.equals("de-reactor_stabilizer")) {
+                            p.getInventory().setItem(9, new ItemStack(DraconicProbe.deItem("awakened_draconium_ingot"), 2));
+                            p.inventoryMenu.broadcastFullState();
+                        }
+                        if (label.equals("de-draconium_chest")) {
+                            p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                            p.inventoryMenu.broadcastFullState();
+                        }
+                        if (label.equals("de-grinder")) {
+                            p.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
+                            p.inventoryMenu.broadcastFullState();
+                        }
+                        if (label.equals("de-disenchanter")) {
+                            QuarryFixture.prepareMover(p, Items.BOOK, VersionInfo.MINECRAFT_VERSION);
+                            p.giveExperienceLevels(30);
+                        }
+                        return null;
+                    }
+                    if (label.startsWith("fa-")) {
+                        ForbiddenProbe.place(blockId);
+                        return null;
+                    }
+                    if (label.equals("logic-table")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
+                    if (SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")) {
+                        FieldNetworkFixture.place(p, level, pos, label, SCENARIO.equals("fieldchem"), (net.minecraft.world.level.block.Block) block,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (SCENARIO.equals("automation") || label.equals("ap-inventory")) {
+                        AutomationFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (label.startsWith("evil-")) {
+                        EvilFixture.place(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (label.startsWith("idnet-")) {
+                        DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (extreme != null) {
+                        extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (blockId.startsWith("oritech:")) {
+                        OritechFixture.place(p, level, pos, label, blockId, VersionInfo.MINECRAFT_VERSION,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (blockId.startsWith("stevescarts:")) {
+                        SteveCartFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block);
+                        return null;
+                    }
+                    if (label.startsWith("rail-formed-")) {
+                        RailFixture.form(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (label.startsWith("rail-")) {
+                        RailFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR));
+                        return null;
+                    }
+                    if (factory != null) {
+                        factory.form(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
+                        if (label.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", EngineeringStructure.CRATE));
+                        return null;
+                    }
+                    if (structure != null) {
+                        structure.build(level, pos, label, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (label.equals("ae2-radio")) {
+                        AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, pos,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
+                        return null;
+                    }
+                    if (label.equals("ae2-flux-provider")) AeFluxFixture.prepare(p, AeNetworkProbe::item);
+                    if (blockId.equals(AeRequesterFixture.BLOCK)) {
+                        AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, pos);
+                        return null;
+                    }
+                    if (label.startsWith("rs-")) {
+                        RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
+                                registryValue("BLOCK", id));
+                        if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
+                            StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
+                                    registryValue("BLOCK", "stepcrafter:step_crafter"));
+                        return null;
+                    }
+                    if (label.equals("fb-double")) {
+                        org.siu.fixture.FramingFixture.doubleChest(level, pos, (net.minecraft.world.level.block.Block) block);
+                        return null;
+                    }
+                    if (label.startsWith("pipe-md-")) {
+                        PipeFixture.prepareIo(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)), label);
+                        return null;
+                    }
+                    if (label.startsWith("pipe-")) {
+                        p.getInventory().clearContent();
+                        p.inventoryMenu.broadcastFullState();
+                        PipeFixture.place(level, pos, (net.minecraft.world.level.block.Block) block,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", "pipez:ultimate_upgrade"));
+                        return null;
+                    }
+                    if (TransportFixture.matches(label)) {
+                        TransportFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                                (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
+                        return null;
+                    }
+                    if (label.equals("aura-crate")) {
+                        var crate = (net.minecraft.world.level.block.Block) block;
+                        level.setBlock(pos, crate.defaultBlockState(), 3);
+                        crate.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(crate.asItem()));
+                        AuraFixture.name(p, level, pos);
+                        return null;
+                    }
+                    if (label.startsWith("astral-")) {
+                        var altar = (net.minecraft.world.level.block.Block) block;
+                        level.setBlock(pos, altar.defaultBlockState(), 3);
+                        altar.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(altar.asItem()));
+                        AstralFixture.materials(p);
+                        return null;
+                    }
+                    if (label.startsWith("magica-")) {
+                        MagicaFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                                blockId, VersionInfo.MINECRAFT_VERSION);
+                        return null;
+                    }
+                    if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
+                            || label.startsWith("sushi-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
+                        p.getInventory().clearContent();
+                        if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
+                        p.inventoryMenu.broadcastFullState();
+                        var tile = (net.minecraft.world.level.block.Block) block;
+                        if (label.startsWith("rf-")) McJtyFixture.place(p, level, pos, tile, label);
+                        else {
+                            level.setBlock(pos, tile.defaultBlockState(), 3);
+                            tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
+                        }
+                        if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
+                        if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
+                        if (blockId.equals(ArsFixture.JAR)) ArsFixture.jar(label).contain(p, level, pos);
+                        if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
+                        if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
+                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
+                        return null;
+                    }
+                    if (label.startsWith("furniture-") && blockId.startsWith(WorkshopFixture.MOD)) {
+                        WorkshopFixture.storage(p, level, pos, blockId, WorkshopProbe::block);
+                        return null;
+                    }
+                    if (label.startsWith("workshop-")) {
+                        WorkshopFixture.place(p, level, pos, blockId, WorkshopProbe::block);
+                        return null;
+                    }
+                    if (label.startsWith("appliance-")) {
+                        ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                                "forge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
+                        return null;
+                    }
+                    if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
+                    if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+                    if (ConnectedKitchen.applies(label, VersionInfo.MINECRAFT_VERSION))
+                        ConnectedKitchen.place(level, pos, p, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.startsWith("villager-")) {
+                        var inhabitant = label.equals(EasyVillagerFixture.BARTERER)
+                                ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
+                        EasyVillagerFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", inhabitant), label);
+                        return null;
+                    }
+                    if (label.startsWith("gadget-")) {
+                        GadgetFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                                item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
+                        return null;
+                    }
+                    if (PneumaticTools.charging(label)) {
+                        PneumaticTools.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (label.startsWith("pnc-")) {
+                        PneumaticFixture.place(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        if (label.equals(PneumaticWork.PUZZLE))
+                            PneumaticWork.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
+                                    id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (label.equals(LogisticsFixture.NODE)) {
+                        LogisticsFixture.placeNode(p, level, pos,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", LogisticsFixture.WRENCH));
+                        return null;
+                    }
+                    if (label.startsWith("tl-")) {
+                        TransferLabelFixture.place(p, level, pos, label,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
+                        return null;
+                    }
+                    if (blockId.startsWith("agritechevolved:") || SCENARIO.equals("equipment") || SCENARIO.equals("coven")) {
+                        MachineTransfer.placeStation(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                        return null;
+                    }
+                    if (blockId.startsWith("bibliocraft:")) {
+                        BiblioFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                        return null;
+                    }
+                    if (blockId.startsWith("securitycraft:")) {
+                        OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                                VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                        if (OwnedDeviceFixture.storage(label))
+                            OwnedDeviceFixture.fitStorage(label, p, level, pos, VersionInfo.MINECRAFT_VERSION,
+                                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                        return null;
+                    }
+                    if (label.startsWith("classic-")) {
+                        ClassicPipeFixture.place(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (label.startsWith("quarry-")) {
+                        QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
+                        if (label.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.BASE), VersionInfo.MINECRAFT_VERSION);
+                        return null;
+                    }
+                    if (label.startsWith("mystical-")) {
+                        MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", MysticalFixture.PICK));
+                        return null;
+                    }
+                    if (label.startsWith("farm-")) {
+                        FarmingFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label);
+                        return null;
+                    }
+                    if (label.startsWith("kitchen-")) {
+                        KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (label.startsWith("inherited-")) {
+                        InheritedMenus.forLabel(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block);
+                        return null;
+                    }
+                    if (blockId.startsWith("botanypots:")) HostFixture.preparePot(p, level, pos);
+                    if (label.equals(CataclysmFixture.ANVIL)) CataclysmFixture.stock(p);
+                    if (SCENARIO.equals("workbenches")) {
+                        Workbenches.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId);
+                        return null;
+                    }
+                    if (SCENARIO.equals("pantry") || label.equals(HostFixture.RICE.label) || HostFixture.gift(label))
+                        HostFixture.preparePantry(p, level, pos, blockId);
+                    if (label.startsWith("station-")) {
+                        StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
+                        return null;
+                    }
+                    if (label.startsWith("loot-")) {
+                        LootrFixture.place(level, pos, (net.minecraft.world.level.block.Block) block);
+                        return null;
+                    }
+                    if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), VersionInfo.MINECRAFT_VERSION)) return null;
+                    if (SCENARIO.equals("productive"))
+                        ProductiveFixture.prepare(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
+                    var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
+                    if (label.startsWith("ht-") || label.startsWith("ie-")) level.setBlockAndUpdate(pos,
+                            net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    if (label.equals(EngineeringFixture.BATCHER)) EngineeringFixture.supply(p);
+                    if (label.equals("shell-forge")) initial = initial.setValue(
+                                net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
+                                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+                    if (SCENARIO.equals("bumblezone")) BumblezoneFixture.prepare(p, level, pos, blockId);
+                    level.setBlock(pos, initial, 3);
+                    // Preserve native placement initialization (including third-party ownership checks).
+                    call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                    if (VitaeFixture.SEAL.equals(blockId)) {
+                        VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
+                        return null;
+                    }
+                    if (SCENARIO.equals("fishing")) {
+                        if (label.equals("fish-bin")) {
+                            p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SellingFixture.PEARL), 2));
+                            p.inventoryMenu.broadcastFullState();
+                        }
+                        if (label.equals("fish-box")) {
+                            p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", FishingProbe.ROD)));
+                            p.inventoryMenu.broadcastFullState();
+                        }
+                        return null;
+                    }
+                    if (label.startsWith("fly-")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    if (label.equals("de-reactor_stabilizer")) {
-                        p.getInventory().setItem(9, new ItemStack(DraconicProbe.deItem("awakened_draconium_ingot"), 2));
+                    if (SCENARIO.equals("miaddons") || label.startsWith("fly-")) return null;
+                    if (blockId.equals("tempad:metronome")) {
+                        TempadFixture.power(p, level.getBlockEntity(pos));
+                        return null;
+                    }
+                    if (SCENARIO.equals("vitae")) {
+                        VitaeFixture.prepare(p, blockId);
+                        return null;
+                    }
+                    if (SCENARIO.equals("forcecraft")) {
+                        ForceCraftFixture.prepare(p, blockId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (SCENARIO.equals("mgu")) {
+                        GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (SCENARIO.equals("modbees")) {
+                        ModularBeeFixture.structure(p, level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (SCENARIO.equals("productive")) {
+                        ProductiveFixture.structure(level, pos, blockId,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    }
+                    if (label.equals(ArsenalFixture.STORAGE)) {
+                        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                                new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ArsenalFixture.KEY)));
                         p.inventoryMenu.broadcastFullState();
                     }
-                    if (label.equals("de-draconium_chest")) {
+                    if (label.startsWith("shell-")) {
+                        boolean forge = label.equals("shell-forge");
+                        ShellFixture.supply(p, level.getBlockEntity(pos),
+                                new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ShellFixture.sample(forge))),
+                                forge, VersionInfo.MINECRAFT_VERSION);
+                    }
+                    if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
+                    if (DungeonStorage.of(blockId) != null) {
+                        DungeonStorage.of(blockId).stock(level, pos);
+                        return null;
+                    }
+                    if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
                         p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                         p.inventoryMenu.broadcastFullState();
                     }
-                    if (label.equals("de-grinder")) {
-                        p.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
-                        p.inventoryMenu.broadcastFullState();
+                    if (label.equals("mek-qio-linked")) prepareQio(pos);
+                    if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module(), RouterProbe.filter());
+                    if (connectedCable) {
+                        var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
+                        var south = pos.south();
+                        level.setBlock(south, cell.defaultBlockState(), 3);
+                        cell.setPlacedBy(level, south, level.getBlockState(south), p, new ItemStack(cell.asItem()));
                     }
-                    if (label.equals("de-disenchanter")) {
-                        QuarryFixture.prepareMover(p, Items.BOOK, VersionInfo.MINECRAFT_VERSION);
-                        p.giveExperienceLevels(30);
+                    if(label.equals("toms-inventory_cable_connector")){
+                        Object direction=call(level.getBlockState(pos),"getValue",field(ClassFor("com.tom.storagemod.block.InventoryCableConnectorBlock"),"FACING"));
+                        BlockPos beaconPos=(BlockPos)call(pos,"relative",direction);
+                        Object iron=registryValue("BLOCK","minecraft:iron_block"),beacon=registryValue("BLOCK","minecraft:beacon");
+                        for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)level.setBlock(beaconPos.offset(x,-1,z),(net.minecraft.world.level.block.state.BlockState)call(iron,"defaultBlockState"),3);
+                        level.setBlock(beaconPos,(net.minecraft.world.level.block.state.BlockState)call(beacon,"defaultBlockState"),3);
                     }
-                    return null;
-                }
-                if (label.startsWith("fa-")) {
-                    ForbiddenProbe.place(blockId);
-                    return null;
-                }
-                if (label.equals("logic-table")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
-                if (SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")) {
-                    FieldNetworkFixture.place(p, level, pos, label, SCENARIO.equals("fieldchem"), (net.minecraft.world.level.block.Block) block,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (SCENARIO.equals("automation") || label.equals("ap-inventory")) {
-                    AutomationFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (label.startsWith("evil-")) {
-                    EvilFixture.place(p, level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (label.startsWith("idnet-")) {
-                    DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (extreme != null) {
-                    extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (blockId.startsWith("oritech:")) {
-                    OritechFixture.place(p, level, pos, label, blockId, VersionInfo.MINECRAFT_VERSION,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (blockId.startsWith("stevescarts:")) {
-                    SteveCartFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block);
-                    return null;
-                }
-                if (label.startsWith("rail-formed-")) {
-                    RailFixture.form(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (label.startsWith("rail-")) {
-                    RailFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR));
-                    return null;
-                }
-                if (factory != null) {
-                    factory.form(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
-                    if (label.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", EngineeringStructure.CRATE));
-                    return null;
-                }
-                if (structure != null) {
-                    structure.build(level, pos, label, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (label.equals("ae2-radio")) {
-                    AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, pos,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
-                    return null;
-                }
-                if (label.equals("ae2-flux-provider")) AeFluxFixture.prepare(p, AeNetworkProbe::item);
-                if (blockId.equals(AeRequesterFixture.BLOCK)) {
-                    AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, pos);
-                    return null;
-                }
-                if (label.startsWith("rs-")) {
-                    RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
-                            registryValue("BLOCK", id));
-                    if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
-                        StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
-                                registryValue("BLOCK", "stepcrafter:step_crafter"));
-                    return null;
-                }
-                if (label.equals("fb-double")) {
-                    org.siu.fixture.FramingFixture.doubleChest(level, pos, (net.minecraft.world.level.block.Block) block);
-                    return null;
-                }
-                if (label.startsWith("pipe-md-")) {
-                    PipeFixture.prepareIo(p, level, pos, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)), label);
-                    return null;
-                }
-                if (label.startsWith("pipe-")) {
-                    p.getInventory().clearContent();
-                    p.inventoryMenu.broadcastFullState();
-                    PipeFixture.place(level, pos, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", "pipez:ultimate_upgrade"));
-                    return null;
-                }
-                if (TransportFixture.matches(label)) {
-                    TransportFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
-                    return null;
-                }
-                if (label.equals("aura-crate")) {
-                    var crate = (net.minecraft.world.level.block.Block) block;
-                    level.setBlock(pos, crate.defaultBlockState(), 3);
-                    crate.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(crate.asItem()));
-                    AuraFixture.name(p, level, pos);
-                    return null;
-                }
-                if (label.startsWith("astral-")) {
-                    var altar = (net.minecraft.world.level.block.Block) block;
-                    level.setBlock(pos, altar.defaultBlockState(), 3);
-                    altar.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(altar.asItem()));
-                    AstralFixture.materials(p);
-                    return null;
-                }
-                if (label.startsWith("magica-")) {
-                    MagicaFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block,
-                            blockId, VersionInfo.MINECRAFT_VERSION);
-                    return null;
-                }
-                if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
-                        || label.startsWith("sushi-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
-                    p.getInventory().clearContent();
-                    if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
-                    p.inventoryMenu.broadcastFullState();
-                    var tile = (net.minecraft.world.level.block.Block) block;
-                    if (label.startsWith("rf-")) McJtyFixture.place(p, level, pos, tile, label);
-                    else {
-                        level.setBlock(pos, tile.defaultBlockState(), 3);
-                        tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
+                    Object entity=level.getBlockEntity(pos);
+                    if (label.equals("recipe-furnace-named")) nameFurnace(entity);
+                    if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
+                        container.clearContent();
+                        if (SCENARIO.equals("railvoid")) return null;
+                        if (aetherCycle != null) {
+                            aetherCycle.seed(p, AetherProbe::item);
+                        } else if (SCENARIO.equals("adastra")) {
+                            AstraMachine.supply(blockId, container, p, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+                        } else if (blockId.startsWith("iceandfire:")) {
+                            MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+                        } else if (blockId.startsWith("ironfurnaces:")) {
+                            if (label.equals("if-copper")) container.setItem(0, new ItemStack(Items.RAW_IRON));
+                        } else if (label.startsWith("starlight-")) {
+                            StarlightFixture.find(blockId).seed(container);
+                        } else if (label.equals("cc-printer")) {
+                            container.setItem(0, ComputerCraftProbe.stack("black_dye"));
+                            container.setItem(1, ComputerCraftProbe.stack("paper"));
+                        } else if (label.equals("cc-disk")) {
+                            container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
+                        } else if (!label.startsWith("host-") && !blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
+                                && !blockId.startsWith("stellaris:") && !blockId.equals(DisenchantProbe.TABLE)
+                                && !SilentWork.needsEmptyInput(blockId)
+                                && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                     }
-                    if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
-                    if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
-                    if (blockId.equals(ArsFixture.JAR)) ArsFixture.jar(label).contain(p, level, pos);
-                    if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
-                    if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
-                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
-                    return null;
-                }
-                if (label.startsWith("furniture-") && blockId.startsWith(WorkshopFixture.MOD)) {
-                    WorkshopFixture.storage(p, level, pos, blockId, WorkshopProbe::block);
-                    return null;
-                }
-                if (label.startsWith("workshop-")) {
-                    WorkshopFixture.place(p, level, pos, blockId, WorkshopProbe::block);
-                    return null;
-                }
-                if (label.startsWith("appliance-")) {
-                    ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block,
-                            "forge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
-                    return null;
-                }
-                if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
-                if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
-                if (ConnectedKitchen.applies(label, VersionInfo.MINECRAFT_VERSION))
-                    ConnectedKitchen.place(level, pos, p, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                if (label.startsWith("villager-")) {
-                    var inhabitant = label.equals(EasyVillagerFixture.BARTERER)
-                            ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
-                    EasyVillagerFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", inhabitant), label);
-                    return null;
-                }
-                if (label.startsWith("gadget-")) {
-                    GadgetFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
-                            item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
-                    return null;
-                }
-                if (PneumaticTools.charging(label)) {
-                    PneumaticTools.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (label.startsWith("pnc-")) {
-                    PneumaticFixture.place(p, level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    if (label.equals(PneumaticWork.PUZZLE))
-                        PneumaticWork.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
-                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (label.equals(LogisticsFixture.NODE)) {
-                    LogisticsFixture.placeNode(p, level, pos,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", LogisticsFixture.WRENCH));
-                    return null;
-                }
-                if (label.startsWith("tl-")) {
-                    TransferLabelFixture.place(p, level, pos, label,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
-                    return null;
-                }
-                if (blockId.startsWith("agritechevolved:") || SCENARIO.equals("equipment") || SCENARIO.equals("coven")) {
-                    MachineTransfer.placeStation(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
-                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                    return null;
-                }
-                if (blockId.startsWith("bibliocraft:")) {
-                    BiblioFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
-                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                    return null;
-                }
-                if (blockId.startsWith("securitycraft:")) {
-                    OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
-                            VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                    if (OwnedDeviceFixture.storage(label))
-                        OwnedDeviceFixture.fitStorage(label, p, level, pos, VersionInfo.MINECRAFT_VERSION,
-                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                    return null;
-                }
-                if (label.startsWith("classic-")) {
-                    ClassicPipeFixture.place(p, level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (label.startsWith("quarry-")) {
-                    QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
-                    if (label.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.BASE), VersionInfo.MINECRAFT_VERSION);
-                    return null;
-                }
-                if (label.startsWith("mystical-")) {
-                    MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", MysticalFixture.PICK));
-                    return null;
-                }
-                if (label.startsWith("farm-")) {
-                    FarmingFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label);
-                    return null;
-                }
-                if (label.startsWith("kitchen-")) {
-                    KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (label.startsWith("inherited-")) {
-                    InheritedMenus.forLabel(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block);
-                    return null;
-                }
-                if (blockId.startsWith("botanypots:")) HostFixture.preparePot(p, level, pos);
-                if (label.equals(CataclysmFixture.ANVIL)) CataclysmFixture.stock(p);
-                if (SCENARIO.equals("workbenches")) {
-                    Workbenches.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId);
-                    return null;
-                }
-                if (SCENARIO.equals("pantry") || label.equals(HostFixture.RICE.label) || HostFixture.gift(label))
-                    HostFixture.preparePantry(p, level, pos, blockId);
-                if (label.startsWith("station-")) {
-                    StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
-                    return null;
-                }
-                if (label.startsWith("loot-")) {
-                    LootrFixture.place(level, pos, (net.minecraft.world.level.block.Block) block);
-                    return null;
-                }
-                if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
-                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), VersionInfo.MINECRAFT_VERSION)) return null;
-                if (SCENARIO.equals("productive"))
-                    ProductiveFixture.prepare(p, level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
-                var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
-                if (label.startsWith("ht-") || label.startsWith("ie-")) level.setBlockAndUpdate(pos,
-                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
-                if (label.equals(EngineeringFixture.BATCHER)) EngineeringFixture.supply(p);
-                if (label.equals("shell-forge")) initial = initial.setValue(
-                            net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
-                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
-                if (SCENARIO.equals("bumblezone")) BumblezoneFixture.prepare(p, level, pos, blockId);
-                level.setBlock(pos, initial, 3);
-                // Preserve native placement initialization (including third-party ownership checks).
-                call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
-                if (VitaeFixture.SEAL.equals(blockId)) {
-                    VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
-                    return null;
-                }
-                if (SCENARIO.equals("fishing")) {
-                    if (label.equals("fish-bin")) {
-                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SellingFixture.PEARL), 2));
-                        p.inventoryMenu.broadcastFullState();
+                    if (label.equals("ae2-sky_stone_chest")) {
+                        call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
                     }
-                    if (label.equals("fish-box")) {
-                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", FishingProbe.ROD)));
-                        p.inventoryMenu.broadcastFullState();
-                    }
-                    return null;
-                }
-                if (label.startsWith("fly-")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
-                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                if (SCENARIO.equals("miaddons") || label.startsWith("fly-")) return null;
-                if (blockId.equals("tempad:metronome")) {
-                    TempadFixture.power(p, level.getBlockEntity(pos));
-                    return null;
-                }
-                if (SCENARIO.equals("vitae")) {
-                    VitaeFixture.prepare(p, blockId);
-                    return null;
-                }
-                if (SCENARIO.equals("forcecraft")) {
-                    ForceCraftFixture.prepare(p, blockId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (SCENARIO.equals("mgu")) {
-                    GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (SCENARIO.equals("modbees")) {
-                    ModularBeeFixture.structure(p, level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (SCENARIO.equals("productive")) {
-                    ProductiveFixture.structure(level, pos, blockId,
-                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    return null;
-                }
-                if (label.equals(ArsenalFixture.STORAGE)) {
-                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
-                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ArsenalFixture.KEY)));
-                    p.inventoryMenu.broadcastFullState();
-                }
-                if (label.startsWith("shell-")) {
-                    boolean forge = label.equals("shell-forge");
-                    ShellFixture.supply(p, level.getBlockEntity(pos),
-                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ShellFixture.sample(forge))),
-                            forge, VersionInfo.MINECRAFT_VERSION);
-                }
-                if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
-                if (DungeonStorage.of(blockId) != null) {
-                    DungeonStorage.of(blockId).stock(level, pos);
-                    return null;
-                }
-                if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
-                    p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
-                    p.inventoryMenu.broadcastFullState();
-                }
-                if (label.equals("mek-qio-linked")) prepareQio(pos);
-                if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module(), RouterProbe.filter());
-                if (connectedCable) {
-                    var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
-                    var south = pos.south();
-                    level.setBlock(south, cell.defaultBlockState(), 3);
-                    cell.setPlacedBy(level, south, level.getBlockState(south), p, new ItemStack(cell.asItem()));
-                }
-                if(label.equals("toms-inventory_cable_connector")){
-                    Object direction=call(level.getBlockState(pos),"getValue",field(ClassFor("com.tom.storagemod.block.InventoryCableConnectorBlock"),"FACING"));
-                    BlockPos beaconPos=(BlockPos)call(pos,"relative",direction);
-                    Object iron=registryValue("BLOCK","minecraft:iron_block"),beacon=registryValue("BLOCK","minecraft:beacon");
-                    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)level.setBlock(beaconPos.offset(x,-1,z),(net.minecraft.world.level.block.state.BlockState)call(iron,"defaultBlockState"),3);
-                    level.setBlock(beaconPos,(net.minecraft.world.level.block.state.BlockState)call(beacon,"defaultBlockState"),3);
-                }
-                Object entity=level.getBlockEntity(pos);
-                if (label.equals("recipe-furnace-named")) nameFurnace(entity);
-                if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
-                    container.clearContent();
-                    if (SCENARIO.equals("railvoid")) return null;
-                    if (aetherCycle != null) {
-                        aetherCycle.seed(p, AetherProbe::item);
-                    } else if (SCENARIO.equals("adastra")) {
-                        AstraMachine.supply(blockId, container, p, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
-                    } else if (blockId.startsWith("iceandfire:")) {
-                        MythMachine.supply(blockId, container, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
-                    } else if (blockId.startsWith("ironfurnaces:")) {
-                        if (label.equals("if-copper")) container.setItem(0, new ItemStack(Items.RAW_IRON));
-                    } else if (label.startsWith("starlight-")) {
-                        StarlightFixture.find(blockId).seed(container);
-                    } else if (label.equals("cc-printer")) {
-                        container.setItem(0, ComputerCraftProbe.stack("black_dye"));
-                        container.setItem(1, ComputerCraftProbe.stack("paper"));
-                    } else if (label.equals("cc-disk")) {
-                        container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!label.startsWith("host-") && !blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
-                            && !blockId.startsWith("stellaris:") && !blockId.equals(DisenchantProbe.TABLE)
-                            && !SilentWork.needsEmptyInput(blockId)
-                            && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
-                }
-                if (label.equals("ae2-sky_stone_chest")) {
-                    call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
-                }
-                return null;
-            });
-        }, () -> taskDone() && (!label.startsWith("rf-") || McJtyFixture.ready(mc.level, position.get(),
-                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)))
-                && (!MythMachine.INLET.equals(blockId) || MythMachine.assembled(mc.level, position.get(),
-                        name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name)))
-                && (!blockId.startsWith("botanypots:") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
-                        && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()
-                        && mc.player.getOffhandItem().isEmpty())
-                && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
-                && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
-                && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
-                        && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
-                () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
-        if (label.startsWith("tl-")) {
-            add(label + "-equip", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, label).getLocation()),
-                    () -> mc.player.getMainHandItem().getCount() == 2
-                    && mc.level.getBlockState(TransferLabelFixture.position(origin, label)).getBlock() == registryValue("BLOCK", blockId),
-                    () -> {}, 6);
-            add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
-                    () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
-        }
-        if (extreme != null) {
-            add(label + "-assemble", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
-                    () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
-                            && ReactorFixture.formed(mc.level, position.get()), () -> {}, 12);
-            add(label + "-verify-formed", () -> server(() -> ReactorFixture.formed(serverLevel(), position.get())),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
-            if (expectedSlots == 0) {
-                ReactorProbe.dashboard(label, expectedMenu, extreme);
-                return;
-            }
-        }
-        if (label.startsWith("rail-formed-")) {
-            add(label + "-assembled", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
-                    () -> mc.level.getBlockState(position.get()).is((net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId))
-                            && RailFixture.formed(mc.level, position.get()), () -> {}, 10);
-            add(label + "-server", () -> server(() -> RailFixture.formed(serverLevel(), position.get())),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
-        }
-        if (label.startsWith("rail-")) add(label + "-ready", () -> {},
-                () -> RailFixture.ready(mc, position.get(), blockId, (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId),
-                        (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR)), () -> {}, 8);
-        if (factory != null) add(label + "-formed", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
-                () -> EngineeringStructure.formed(mc.level, position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)),
-                () -> {}, 9);
-        if (label.equals(EngineeringStructure.SHELF)) {
-            add("ie-shelf-ready", () -> {}, () -> mc.player.getMainHandItem().getItem()
-                    == registryValue("ITEM", EngineeringStructure.CRATE), () -> {}, 5);
-            add("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, position.get()),
-                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null && sessions().isEmpty(),
-                    () -> {}, 8);
-        }
-        if (structure != null) add(label + "-build", () -> {},
-                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
-                        && MekanismStructures.formed(mc.level, position.get()), () -> {
-                    var formed = server(() -> MekanismStructures.formed(serverLevel(), position.get()));
-                    addFirst(label + "-verify", () -> {}, formed::isDone, () -> check(label + "-formed", formed.join()), 3);
-                }, 15);
-        if (label.startsWith("kitchen-")) {
-            var fixture = KitchenFixture.find(label);
-            if (fixture.upgrade() != null) {
-                add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(
-                        (net.minecraft.world.item.Item) registryValue("ITEM", fixture.upgrade())), () -> {}, 5);
-                add(label + "-upgrade", () -> fixture.install(mc, position.get()),
-                        () -> mc.player.getMainHandItem().isEmpty() && sessions().isEmpty() && nativeScreen() == null, () -> {}, 10);
-            }
-        }
-        if (label.startsWith("rs-")) add(label + "-network", () -> {},
-                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
-        if (label.startsWith("rs-type-")) add(label + "-seed",
-                () -> server(() -> RefinedStorageGauge.seed(serverLevel(), position.get(), label)),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
-        if (label.startsWith("rs-chemical-")) add(label + "-seed", () -> server(() ->
-                RefinedChemical.seed(player(), serverLevel(), position.get(),
-                        (net.minecraft.world.item.Item) registryValue("ITEM", RefinedChemical.TANK))),
-                () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1,
-                () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
-        if (TransportFixture.matches(label)) {
-            add(label + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, position.get(), label), () -> {}, 5);
-            add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
-                    () -> true, () -> {}, 7);
-        }
-        if (label.startsWith("pipe-md-")) {
-            add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem()
-                    == registryValue("ITEM", PipeFixture.attachment(label)), () -> {}, 6);
-            add(label + "-attach", () -> PipeFixture.mount(mc, position.get()),
-                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 9);
-        }
-        if (label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
-                () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
-                        : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
-                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        if (org.siu.fixture.FlyMenu.mounted(label)) {
-            add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem() == registryValue("ITEM", blockId)
-                    && org.siu.fixture.FlyMenu.aimed(mc, position.get(), label), () -> {}, 6);
-            add(label + "-place", () -> org.siu.fixture.FlyMenu.place(mc, position.get(), label),
-                    () -> org.siu.fixture.FlyMenu.placed(mc, position.get(), label)
-                            && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
-        }
-        if (label.equals("fly-stock")) add(label + "-keeper", () -> {},
-                () -> org.siu.fixture.FlyMenu.ready(mc.level, position.get()), () -> {}, 10);
-        if (DireFixture.needsStack(label)) add(label + "-seed", () -> server(() -> {
-            DireFixture.seed(player());
-            return null;
-        }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
-        if (RfTool.hasCardEditor(label)) add(label + "-seed", () -> server(() -> {
-            player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item)));
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", RfTool.SHAPE.item), () -> {}, 6);
-        if (label.equals(HostFixture.INFERIUM.label))
-            add(label + "-aim", () -> HostedInput.aim(mc, HostedInput.hit(mc, position.get()).getLocation()),
-                    () -> mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty(), () -> {}, 6);
-        if (label.equals("rf-modular_storage")) {
-            var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
-            add("rf-modular-seed", () -> server(() -> {
-                RfStorage.seed(player(), module);
-                return null;
-            }), () -> taskDone() && RfStorage.seeded(mc.player, module), () -> {}, 6);
-        }
-        if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
-            McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
-            return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 9, () -> {}, 6);
-        if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
-            LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID),
-                    (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CLONER_ID));
-            return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
-                () -> {}, 6);
-        if (label.equals(ArsenalFixture.STORAGE)) {
-            add("ht-key", () -> {}, () -> mc.player.getMainHandItem().getItem()
-                    == registryValue("ITEM", ArsenalFixture.KEY), () -> {}, 6);
-            add("ht-unlock", () -> ArsenalFixture.unlock(mc, position.get()),
-                    () -> ArsenalFixture.unlocked(mc, position.get()), () -> {}, 6);
-            add("ht-stow-key", () -> server(() -> {
-                ArsenalFixture.supply(player(), key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
-                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                player().inventoryMenu.broadcastFullState();
-                return null;
-            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
-        }
-        if (OritechFixture.controlOnly(label)) {
-            if (label.equals("ori-modifier")) {
-                add(label + "-synced", () -> {}, () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
-                        && mc.level.getBlockEntity(position.get()) != null, () -> {}, 5);
-                add(label + "-enter", () -> server(() -> {
-                    OritechFixture.enter(player(), position.get());
-                    return null;
-                }), () -> taskDone() && mc.player.blockPosition().equals(position.get()), () -> {}, 7);
-            }
-            nativeMenu(label, expectedMenu, () -> OritechFixture.openControl(mc, label, position.get()));
-            return;
-        }
-        if (label.equals("cov-altar") || label.equals("sc-activator") || label.equals("sc-distributor")) {
-            nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, position.get())));
-            return;
-        }
-        if ((label.startsWith("nv-") || label.equals("fish-stand")) && expectedSlots == 0) {
-            nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
-                            net.minecraft.core.Direction.NORTH, position.get(), false)));
-            return;
-        }
-        if (label.equals(ArsenalFixture.MODERN)) {
-            add(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
-                            net.minecraft.core.Direction.NORTH, position.get(), false)),
-                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(
-                            "com.titammods.hephaestus_tools.tables.screen.WorkbenchScreen"), () -> {
-                        check("ht-camera", sessions().isEmpty() && mc.player.containerMenu.getType()
-                                == registryValue("MENU", expectedMenu));
-                        capture(label);
-                    }, 22);
-            add("ht-modern-close", () -> call(nativeScreen(), "onClose"),
-                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                    () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
-            return;
-        }
-        boolean crouch = blockId.equals(BiblioFixture.LABEL) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
-                || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
-        if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isCrouching(), () -> {}, 6);
-        if (reactor) {
-            add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
-                    () -> PowahFixture.built(mc.level, origin, mc.player), () -> {}, 8);
-            add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
-                    InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
-        }
-        if (powah && label.equals("powah-player_transmitter")) {
-            add("powah-card-use", () -> PowahFixture.bind(mc), () -> true, () -> {}, 8);
-            add("powah-card-bound", () -> server(() -> {
-                PowahFixture.stowCard(player(), serverLevel());
-                return true;
-            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
-                    && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
-        }
-        if (EasyVillagerFixture.trader(label)) {
-            for (boolean job : new boolean[]{false, true}) {
-                var action = label + (job ? "-composter" : "-villager");
-                var item = (net.minecraft.world.item.Item) registryValue("ITEM", job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
-                add(action + "-hold", () -> server(() -> {
-                    EasyVillagerFixture.equip(player(), item);
-                    return true;
-                }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 6);
-                add(action + "-use", () -> EasyVillagerFixture.install(mc, position.get()),
-                    () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, position.get(), job),
-                    () -> {}, 8);
-                add(action + "-check", () -> server(() -> player().containerMenu == player().inventoryMenu
-                        && player().getMainHandItem().isEmpty() && EasyVillagerFixture.installed(serverLevel(), origin, job)),
-                    InWorldGameplayHarness::taskDone, () -> check(action + "-installed", Boolean.TRUE.equals(task.join())), 5);
-            }
-        }
-        if (ProductiveFixture.inactive(label, VersionInfo.MINECRAFT_VERSION)) {
-            add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                            ProductiveFixture.hit(position.get())),
-                    () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                    () -> {}, 12);
-            add(label + "-check", () -> server(() -> ProductiveFixture.noMenu(player(), serverLevel(), position.get(), label)),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-inactive", Boolean.TRUE.equals(task.join())), 6);
-            return;
-        }
-        if (ForbiddenFixture.gated(label, SCENARIO.equals("fapreview"))) {
-            ForbiddenProbe.disabled(label, blockId);
-            return;
-        }
-        if (label.equals("fa-forge") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-            add(label + "-activate", () -> ForbiddenFixture.click(mc, origin),
-                    () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
-        if (label.equals("meter-monitor")) add(label + "-formed",
-                () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
-        if (blockId.equals(EquipmentFixture.TANK)) {
-            add(label + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), () -> {}, 6);
-            add(label + "-pour", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, position.get())), () -> mc.player.getMainHandItem().is(Items.BUCKET)
-                    && sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-            add(label + "-stow", () -> server(() -> {
-                EquipmentFixture.stowBucket(player());
-                return null;
-            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
-                    && mc.player.getInventory().getItem(10).is(Items.BUCKET), () -> {}, 6);
-        }
-        add("open-"+label, () -> {
-            if (isStagedClient()) {
-                if (org.siu.fixture.FlyMenu.mounted(label)) {
-                    org.siu.fixture.FlyMenu.edit(mc, position.get(), label, VersionInfo.MINECRAFT_VERSION);
-                    return;
-                }
-                if (reactor) {
-                    mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
-                    return;
-                }
-                // Go through the ordinary client use packet. Opening a provider directly
-                // bypasses mod-specific opening data, checks and side selection.
-                BlockPos pos = position.get();
-                // A thin cable has no surface at the block boundary. Aim at the connected
-                // arm so the opening packet has to preserve a non-default direction.
-                var hit = extreme != null ? extreme.hit(pos)
-                        : connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
-                        mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
-                        net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
-                        : MythMachine.INLET.equals(blockId) ? HostedInput.hit(mc, pos)
-                        : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
-                        : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
-                        : label.startsWith("pipe-") ? PipeFixture.hit(pos)
-                        : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
-                                || label.startsWith("xy-") || label.startsWith("station-")
-                                || label.startsWith("inherited-") || label.equals(HostFixture.INFERIUM.label) ? HostedInput.hit(mc, pos)
-                        : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
-                        : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
-                        : label.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(pos)
-                        : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
-                        : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
-                        : new net.minecraft.world.phys.BlockHitResult(
-                                new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
-                                net.minecraft.core.Direction.NORTH, pos, false);
-                if (connectedCable) check(label+"-arm-hit", hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                        && hit.getBlockPos().equals(pos));
-                var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-                if (label.equals(HostFixture.INFERIUM.label))
-                    check(label + "-accepted", result.consumesAction());
-                return;
-            }
-            server(() -> {
-            var p=player(); var level=serverLevel(p); BlockPos pos=position.get();
-            Object entity=level.getBlockEntity(pos);
-                Object provider=call(level.getBlockState(pos),"getMenuProvider",level,pos);
-                if(provider==null && entity instanceof net.minecraft.world.MenuProvider) provider=entity;
-                // Sophisticated chests build a different provider during real block use, including opening data.
-                if(provider!=null && !label.startsWith("sophisticated-")) p.openMenu((net.minecraft.world.MenuProvider)provider);
-                else {
-                    Object vec=construct(ClassFor("net.minecraft.world.phys.Vec3"),pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
-                    Object hit=construct(ClassFor("net.minecraft.world.phys.BlockHitResult"),vec,enumValue("net.minecraft.core.Direction","UP"),pos,false);
-                    try{call(level.getBlockState(pos),"useWithoutItem",level,p,hit);}
-                    catch(IllegalArgumentException legacy){call(level.getBlockState(pos),"use",level,p,enumValue("net.minecraft.world.InteractionHand","MAIN_HAND"),hit);}
-                }
-                return null;
-            });
-        }, () -> taskDone() && !sessions().isEmpty(), () -> {
-            activeSession = label.equals("ae2-flux-provider") ? sessions().stream()
-                    .filter(s -> s.menu().getClass().getName().equals("appeng.menu.implementations.PatternProviderMenu"))
-                    .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
-            activeWindow=windowSession(activeSession.sessionId());
-            check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
-            if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED)) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-            }
-            if (label.startsWith("bench-")) {
-                var definition = field(activeWindow, "apiDefinition");
-                check(label + "-bench", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
-                        && definition != null && definition.getClass().getName().endsWith(".chipped.ChippedWindow")
-                        && number(activeWindow, "width") == 270 && number(activeWindow, "height") == 181);
-            }
-            if (label.startsWith("host-")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                if (expectedMenu.startsWith("botanypots:")) {
-                    check(label + "-api-definition", field(activeWindow, "apiDefinition")
-                            instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow);
-                } else if (label.equals(HostFixture.RICE.label) || HostFixture.gift(label)) {
-                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-                }
-                // Probe the desktop's real mouse hit map, including automatic windows
-                // with no registered DesktopNativeTemplate.
-                int cells = 0;
-                for (var slot : menu.slots) {
-                    if (slot.container == mc.player.getInventory() || !slot.isActive()) continue;
-                    var at = slotPoint(slot.index);
-                    var hit = call(screen(), "slotAt", at[0], at[1]);
-                    if (hit == null || ((Number) call(hit, "slotId")).intValue() != slot.index
-                            || ((Number) call(hit, "sessionId")).intValue() != currentSession().sessionId())
-                        throw new IllegalStateException("Wrong slot under " + label + " cell " + slot.index);
-                    cells++;
-                }
-                check(label + "-targets", cells > 0);
-            }
-            if (label.equals("mr-router")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-                RouterProbe.layout(label, "router");
-            }
-            if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
-                    || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || label.equals("ap-inventory") || label.startsWith("sfm-") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")
-                    || label.equals("carving-auto")) {
-                check(label + "-menu-type", currentSession().menu().getType()
-                        == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
-                var definition = field(activeWindow, "apiDefinition");
-                check(label + "-api-definition", definition != null);
-                check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
-                        && Boolean.FALSE.equals(field(definition, "failed"))
-                        && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
-                        && plan.regions().stream().anyMatch(region -> region.id().equals(
-                                label.startsWith("aether-") ? label :
-                                label.equals("colony-rack") || label.equals("colony-grave") ? "native-slots" : "machine")));
-            }
-            if (label.startsWith("evil-") && !label.equals("evil-blood_chest")) {
-                int sockets = 0;
-                var menu = currentSession().menu();
-                for (int i = 0; i < menu.slots.size(); i++) {
-                    var slot = menu.getSlot(i);
-                    if (slot.x != 6 || slot.container == mc.player.getInventory()) continue;
-                    var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
-                    if (machineLayout().placements(bounds).stream()
-                            .anyMatch(cell -> cell.interactive() && cell.regionId().equals("upgrades"))) {
-                        projectedPoint(bounds, i);
-                        sockets++;
-                    }
-                }
-                check(label + "-sockets", sockets == 4);
-            }
-            if (TransportFixture.matches(label))
-                check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
-            if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
-            if (label.equals("id-mechanical_drying_basin") || label.equals("id-mechanical_squeezer")) {
-                var gauge = projectedPoint(new DesktopWindowBounds(150, 22, 2, 2), -1);
-                int viewport = mc.getWindow().getGuiScaledWidth();
-                CAPTURE_CHECKS.put(label, path ->
-                        check(label + "-glass", DynamicsFixture.gauge(path, viewport, gauge[0], gauge[1])));
-            }
-            if (label.equals("aura-crate"))
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
-                        && currentSession().menu().slots.size() == 63);
-            if (label.startsWith("astral-")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
-                        && menu.slots.size() == AstralFixture.slots(label));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null
-                        && translatedTitle("block.astralsorcery.altar_" + label.substring("astral-".length())));
-            }
-            if (label.startsWith("ars-"))
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-            if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.startsWith("meter-"))
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
-            if (label.startsWith("pylon-")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", blockId));
-                check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
-                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
-                                menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
-            }
-            if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
-                    || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
-                    || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
-                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.equals("pb-feeder") || label.startsWith("mb-")) {
-                var title = call(screen(), "apiTitle", activeWindow);
-                check(label + "-full-title", title instanceof net.minecraft.network.chat.Component component
-                        && !component.getString().isBlank()
-                        && component.getString().equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
-            }
-            if (label.startsWith("tl-")) check(label + "-provider", TransferLabelFixture.opened(
-                    currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label))));
-            if (label.startsWith("mystical-")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                if (label.equals("mystical-inferium_furnace"))
-                    check(label + "-vanilla-furnace", menu instanceof net.minecraft.world.inventory.FurnaceMenu);
-                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.startsWith("villager-")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                if (label.equals(EasyVillagerFixture.TRADER))
-                    check(label + "-merchant", menu instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess);
-                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.equals(KitchenFixture.BOARD)) {
-                var board = currentSession().menu();
-                check(label + "-menu-type", board.getType() == registryValue("MENU", expectedMenu) && board.slots.size() == 46);
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                    check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
-                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
-            if (label.startsWith("fish-")) {
-                boolean bin = label.equals("fish-bin");
-                RouterProbe.layout(label, bin ? "stall" : "gear");
-                String key = (VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "block." : "item.")
-                        + (bin ? "selling_bin.selling_bin" : "starcatcher.tackle_box");
-                check(label + "-title", translatedTitle(key));
-                check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
-            }
-            if (label.startsWith("fly-")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-                checkFly(label, expectedMenu);
-            }
-            if (SCENARIO.equals("coven")) RouterProbe.layout(label, "witchery-machine");
-            if (SCENARIO.equals("miaddons")) {
-                RouterProbe.layout(label, "native-working-body");
-                var screen = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
-                check(label + "-no-sidebar", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ftblibrary")
-                        && screen.children().stream().noneMatch(w -> w.getClass().getName().equals(
-                        "dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")));
-            }
-            if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
-            if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
-            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
-                    || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-                check(label + "-inventory", menu.slots.stream().filter(slot ->
-                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
-                                menu, slot, mc.player.getInventory())).count() == 36);
-            }
-            if (label.startsWith("fb-") || label.equals("tf-uncraft")) {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-                if (label.equals("fb-encoder")) check("fb-encoder-initial", !encoderArrowVisible());
-                int count = switch (label) {
-                    case "fb-chest", "fb-secret" -> 63;
-                    case "fb-double" -> 90;
-                    case "fb-encoder" -> 43;
-                    case "tf-uncraft" -> 56;
-                    case "fb-saw", "fb-powered" -> 41;
-                    default -> throw new IllegalArgumentException(label);
-                };
-                check(label + "-slots", menu.slots.size() == count && menu.slots.stream().filter(slot ->
-                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
-                                menu, slot, mc.player.getInventory())).count() == 36);
-            }
-            if (SCENARIO.equals("adastra")) astraLayout(label, expectedMenu);
-            if (label.startsWith("rf-")) checkMcJtyLayout(label);
-            if (label.startsWith("neural-")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (label.startsWith("eio-")) check(label + "-menu-type",
-                    currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
-            if (label.startsWith("energy-")) check(label + "-menu-type",
-                    currentSession().menu().getType() == registryValue("MENU", "energizedpower:" + label.substring(7)));
-            if (label.startsWith("rs-")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", RefinedFixture.menu(label)));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            }
-            if (connectedCable) check(label+"-south-arm",
-                    call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
-            check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-")||label.startsWith("energy-")||label.startsWith("eio-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
-            if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
-                Object context=call(screen(),"apiContext",activeWindow,null,0,0);
-                int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
-                check(label+"-controls-inside-frame",((Number)call(context,"contentX")).doubleValue()+rightExtent<=number(activeWindow,"x")+number(activeWindow,"width")-4
-                    && ((Number)call(context,"contentY")).doubleValue()+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
-                if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
-            }
-            if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
-            if (extreme != null) ReactorProbe.layout(label, expectedMenu);
-            if (SCENARIO.equals("galore")) {
-                checkNativeCells(label, expectedMenu, "machine");
-                if (label.equals("gg-iron")) verifyGeneratorTerminal();
-            }
-            if (SCENARIO.equals("furnaces")) IronFurnaceProbe.layout(label, expectedMenu);
-            if (blockId.startsWith("bibliocraft:")) BiblioProbe.layout(label, expectedMenu, expectedSlots);
-            if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
-            if (SCENARIO.equals("myths")) {
-                checkNativeCells(label, expectedMenu, "machine");
-                if (expectedMenu.equals("iceandfire:dragon_forge")) {
-                    String element = MythMachine.INLET.equals(blockId) ? "fire" : label.substring(4);
-                    check(label + "-caption", translatedTitle("block.iceandfire.dragonforge_" + element + "_core"));
-                }
-                if (label.equals("iaf-lectern")) MythProbe.verifyChoices();
-            }
-            if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
-            if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
-            if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
-            if (label.startsWith("det-")) DisenchantProbe.layout(label, expectedMenu);
-            if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
-            // Flow draws only a dark backdrop while waiting on its first snapshot.
-            if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
-                    && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                check(label + "-title", translatedTitle("block.silentgear." + label.substring("silent-".length())));
-            if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                silentStructureCheck(label);
-            if (!label.equals("rs-flow_grid")) capture(label);
-        }, switch (label) {
-            case "toms-inventory_cable_connector" -> 100;
-            case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
-            default -> 12;
-        });
-        if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
-        if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
-        if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
-        if (SCENARIO.equals("bumblezone")) BumbleProbe.machine(label, expectedMenu);
-        if (aetherCycle != null) AetherProbe.cycle(label, aetherCycle, position);
-        if (label.equals(CataclysmFixture.ANVIL)) fusionAnvil();
-        if (label.equals(Workbenches.MASON)) masonBench(position);
-        if (label.startsWith("host-")) {
-            if (label.equals("host-solder")) solderingRecipe();
-            showSeparateInventory(label, expectedMenu);
-            workstation(label);
-            if (HostFixture.gift(label)) packGift(label, position);
-            if (label.equals(HostFixture.CABINET)) {
-                java.util.function.Supplier<net.minecraft.world.item.Item> pie = () -> HostFixture.cabinetPie(
-                        VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                transferMaterial(label, 0, pie);
-                add("cabinet-hover", () -> {
-                    var point = slotPoint(0, HostFixture.TRANSFER_SLOT, windowKind("INVENTORY"));
-                    hudPointerAt(point[0], point[1]);
-                }, () -> true, () -> {
-                    check("cabinet-description", HostFixture.pieTooltip(mc, pie.get()));
-                    capture("cabinet-tooltip");
-                }, 9);
-                add("cabinet-held", () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), true)),
-                        InWorldGameplayHarness::taskDone, () -> check("cabinet-open", Boolean.TRUE.equals(task.join())), 6);
-            }
-            if (label.equals("host-supp-cannon")) add("cannon-power", () ->
-                    clickProjected(new DesktopWindowBounds(23, 37, 1, 1), -1),
-                    () -> number(field(field(field(activeWindow, "apiState"), "screen"), "powerSelector"), "power") == 3,
-                    () -> capture("cannon-power"), 7);
-        }
-        if (label.startsWith("pipe-md-")) {
-            // Opening the player inventory with containers is off by default.
-            add(label + "-show-player", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> {
-                var slots = currentSession().menu().slots;
-                check(label + "-inventory", slots.size() == 55 && slots.subList(36, 40).stream()
-                        .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
-                        && slots.subList(40, 55).stream().allMatch(slot ->
-                                slot.getClass().getSimpleName().endsWith("ConfigSlot"))
-                        && inventoryClearOfActiveWindow());
-            }, 7);
-        }
-        if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
-            HatchProbe.controls(label);
-        }
-        if (label.startsWith("de-")) DraconicProbe.controls(label);
-        if (label.startsWith("bin-")) DisposalProbe.controls(label);
-        if (label.startsWith("det-")) DisenchantProbe.controls(label);
-        if (extreme != null) ReactorProbe.controls(label);
-        if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
-        if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
-        if (SCENARIO.equals("myths")) MythProbe.controls(label);
-        if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
-        if (label.equals("if-iron")) IronFurnaceProbe.settings();
-        if (label.equals("if-copper")) IronFurnaceProbe.smelt();
-        if (label.equals("if-heater")) IronFurnaceProbe.heater();
-        if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
-        if (label.equals("if-netherite")) IronFurnaceProbe.upgrade("factory", 9);
-        if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
-        if (label.startsWith("aa-")) ActuallyProbe.controls(label);
-        if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
-        if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
-        if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
-        if(label.equals("sophisticated-tank")) addTankInteractions();
-        if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
-        if (label.equals("artifice-chest")) SelectionWheelProbe.artifice();
-        if (label.equals("table-workbench")) {
-            add("table-seed", () -> server(() -> {
-                CraftingTweakFixture.seed(serverMenu());
-                return null;
-            }), () -> taskDone() && currentSession().menu().getSlot(1).getItem().getCount() == 7,
-                    () -> capture("table-seed"), 8);
-            for (var action : CraftingTweakFixture.values()) {
-                CraftingTweakProbe.verify(action.label, () -> CraftingTweakProbe.button(action.row, false),
-                        action::matches, true);
-            }
-            CraftingTweakProbe.modifiedActions();
-            addCraftStack();
-            CraftingTweakProbe.refill();
-        }
-        if (label.equals("table-hotkeys") || label.equals("table-buttons") || label.equals("table-disabled"))
-            CraftingTweakProbe.mode(label);
-        if(label.equals("sophisticated-decoration")) addDecorationTable();
-        if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED))
-            new MovingStorageProbe().placedBarrel(label, label.equals(DecorationFixture.LIMITED));
-        if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
-        if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
-        if (blockId.equals(AeRequesterFixture.BLOCK)) AdvancedAeProbe.requesterTemplate();
-        if (label.equals("ae2-radio")) {
-            AeNetworkProbe.radio();
-            if (StickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.linkStick();
-        }
-        if (label.equals("ae2-arcane_assembler")) {
-            for (boolean available : List.of(false, true)) {
-                String hover = available ? "ae2-arcane-available" : "ae2-arcane-primal";
-                add(hover, () -> {
-                    var content = AdvancedAeProbe.content();
-                    int x = (int) call(content, "getGuiLeft") + (available ? 134 : 12);
-                    int y = (int) call(content, "getGuiTop") + (available ? 41 : 31);
-                    hudPointerAt(x, y);
-                    call(screen(), "mouseMoved", (double) x, (double) y);
-                }, () -> currentSession().menu().getType() == registryValue("MENU", blockId),
-                        () -> capture(hover), 8);
-            }
-        }
-        if (label.equals("ae2-flux-provider")) AeFluxProbe.provider();
-        if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
-        if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
-        if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
-        if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
-        if (AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeemc")) {
-            var panel = AePanelFixture.forMenu(label);
-            if (panel != null) AdvancedAeProbe.poweredPanel(panel);
-        }
-        if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
-        if (label.equals("energy-powered_furnace")) addEnergyFurnace();
-        if (label.startsWith("energy-")) {
-            for (var target : EnergizedFixture.Reservoir.values())
-                if (target.active(label, VersionInfo.MINECRAFT_VERSION)) addEnergyTank(target);
-        }
-        if (label.startsWith("energy-") && label.endsWith("auto_crafter")) addEnergyPattern(label);
-        if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
-            add(control.label, () -> {
-                control.start(currentSession().menu());
-                int x = number(activeWindow, "x"), y = number(activeWindow, "y");
-                int body = (number(activeWindow, "width") - 176) / 2;
-                if (control.x < 0) clickAt(x + control.x, y + control.y);
-                else clickAt(x + body + control.x, y + control.y + (control.y >= 83 ? 5 : 4));
-            }, () -> control.changed(currentSession().menu()), () -> capture(control.label), 10);
-            add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
-        }
-        if (label.startsWith("energy-") && label.endsWith("auto_crafter")
-                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) addEnergyTransfer(label);
-        if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
-                () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
-        if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
-        if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
-        if (RefinedCrafterName.applies(label)) AnalyticsProbe.autocrafter(label);
-        if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
-        if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
-        if (label.equals("rs-step_crafter")) {
-            addStepName();
-            addStepEditor(StepCrafterFixture.Device.CRAFTER);
-        }
-        if (label.equals("rs-step_crafter_manager") || label.equals("rs-step_requester_manager")) {
-            java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
-            add(label + "-group", () -> {}, () -> StepCrafterFixture.group(activeSession.menu(), true),
-                    () -> capture(label + "-group"), 6);
-            add(label + "-search", () -> {
-                var box = StepCrafterFixture.searchField(owner.get());
-                clickProjected(new DesktopWindowBounds(box.getX() - number(owner.get(), "leftPos"),
-                        box.getY() - number(owner.get(), "topPos"), box.getWidth(), box.getHeight()), -1);
-                StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, false);
-            }, () -> StepCrafterFixture.group(activeSession.menu(), false), () -> capture(label + "-search"), 6);
-            add(label + "-clear", () -> StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, true),
-                    () -> StepCrafterFixture.group(activeSession.menu(), true), () -> {}, 6);
-        }
-        if (label.equals("rs-step_requester")) addStepEditor(StepCrafterFixture.Device.REQUESTER);
-        if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
-        if (label.equals("rs-step_crafting_monitor")) addStepCancel();
-        if (label.equals("rs-cable-elite_importer")) addRefinedTag();
-        if (RefinedDisks.applies(label)) TierDiskProbe.exercise();
-        if (label.startsWith("villager-")) addVillagerControls(label);
-        if (label.startsWith("gadget-")) gadgetControls(label, position);
-        if (LaserFixture.NODE.equals(label)) laserNodeControls();
-        if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
-        if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
-        boolean pipeCatalog = SCENARIO.equals("classicpipes")
-                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei");
-        if (pipeCatalog && label.equals("classic-routing"))
-            addCatalogSample("classic-ghost", Items.CRAFTING_TABLE, "crafting table", 0);
-        var pipeRecipe = pipeCatalog && label.equals("classic-recipe")
-                ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
-        if (pipeRecipe != null) ironPattern("classic-jei", ClassicPipeFixture::ironPattern, pipeRecipe);
-        if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
-        if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
-        if (label.equals("sushi-roller")) {
-            for (int choice = 1; choice <= 6; choice++) {
-                int index = choice % 6;
-                String frame = label + "-food-" + index;
-                add(frame, () -> clickProjected(new DesktopWindowBounds(-11, 19 + 20 * index, 1, 1), -1),
-                        () -> RollerFixture.selected(currentSession().menu(), index), () -> capture(frame), 7);
-                add(frame + "-verify", () -> server(() -> RollerFixture.selected(serverMenu(), index)),
-                        InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
-            }
-        }
-        if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
-                || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
-            MachineProbe.controls(label, blockId);
-        if (SCENARIO.equals("agritech")) EquipmentProbe.agritechCycle(label, position);
-        if (label.equals("cov-oven")) witcheryOven();
-        if (SCENARIO.equals("equipment")) EquipmentProbe.equipmentControls(label, blockId, position);
-        if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
-        if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
-        if (label.startsWith("mgu-")) grindingControls(label);
-        if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
-        if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
-        if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
-        if (SilentFixture.MACHINES.contains(label)) silentControls(label);
-        if (label.startsWith("silent-")) {
-            for (var work : SilentWork.values()) if (work.label.equals(label)) silentWork(work, position);
-        }
-        if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
-        if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
-        if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
-        if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
-        if (label.startsWith("dire-")) direControls(label);
-        if (label.startsWith("quarry-")) addQuarryControls(label);
-        if (label.startsWith("mystical-")) {
-            addMysticalControls(label);
-            if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
-                addMachineSourceCheck(label, position, label.equals("mystical-enchanter"));
-        }
-        if (label.startsWith("farm-")) addFarmControls(label, position);
-        if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
-        if (label.startsWith("cookbook-")) addCookbookControls(label);
-        if (label.equals("cookbook-table")) {
-            add(label + "-replace", () -> server(() -> {
-                var menu = serverMenu();
-                var level = serverLevel();
-                var pos = position.get();
-                var table = level.getBlockEntity(pos);
-                if (table == null || !menu.stillValid(player())) return false;
-                var state = level.getBlockState(pos);
-                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                level.setBlock(pos, state, 3);
-                var next = level.getBlockEntity(pos);
-                return next != null && next != table && !menu.stillValid(player());
-            }), () -> taskDone() && sessions().isEmpty(),
-                    () -> check(label + "-replaced-closed", Boolean.TRUE.equals(task.join())), 6);
-        }
-        if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
-        if (label.startsWith("neural-")) addNeuralControls(label, blockId);
-        if (label.equals("xy-fabricator")) {
-            for (int mode : new int[]{1, 2, 0}) {
-                String shot = "xy-mode-" + mode;
-                add(shot, () -> {
-                    var rail = machineLayout().regions().stream().filter(r -> r.exterior()
-                            && r.id().equals("modes")).findFirst().orElseThrow();
-                    int x = XyFixture.modeX(VersionInfo.MINECRAFT_VERSION);
-                    int y = XyFixture.modeY(VersionInfo.MINECRAFT_VERSION, mode);
-                    clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
-                            number(activeWindow, "y") + rail.y() + y - rail.source().y());
-                }, () -> XyFixture.mode(currentSession().menu()) == mode, () -> capture(shot), 6);
-                add(shot + "-verify", () -> server(() -> XyFixture.mode(serverMenu()) == mode),
-                        InWorldGameplayHarness::taskDone, () -> check(shot + "-server", Boolean.TRUE.equals(task.join())), 4);
-            }
-            add("xy-inventory", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 4,
-                    () -> screen().workspaceAccess().windows().stream()
-                            .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
-                            .forEach(w -> w.handle().moveTo(330, 250)), 6);
-            add("xy-take", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 4);
-            add("xy-hover", () -> {
-                var point = slotPoint(XyFixture.recipe(currentSession().menu()).index);
-                hudPointerAt(point[0], point[1]);
-            }, () -> true, () -> {}, 5);
-            add("xy-template", () -> clickSlot(XyFixture.recipe(currentSession().menu()).index, left()),
-                    () -> XyFixture.copied(currentSession().menu()) && carried() == 4, () -> {}, 6);
-            add("xy-return", () -> pickPlayer(9),
-                    () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 4, () -> capture("xy-pattern"), 6);
-            add("xy-server", () -> server(() -> XyFixture.copied(serverMenu())
-                            && player().getInventory().getItem(9).getCount() == 4 && player().inventoryMenu.getCarried().isEmpty()),
-                    InWorldGameplayHarness::taskDone, () -> check("xy-pattern-server", Boolean.TRUE.equals(task.join())), 4);
-        }
-        if (label.equals("torch-lantern")) {
-            boolean[] previous = new boolean[1];
-            for (String step : List.of("torch-changed", "torch-restored")) {
-                add(step, () -> {
-                    previous[0] = LanternFixture.lineOfSight(currentSession().menu());
-                    machineClick(88, 65);
-                }, () -> previous[0] != LanternFixture.lineOfSight(currentSession().menu()), () -> capture(step), 6);
-                add(step + "-verify", () -> server(() -> previous[0] != LanternFixture.lineOfSight(serverMenu())),
-                        InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 4);
-            }
-        }
-        if (label.equals("meter-meter")) meterActions();
-        if (label.equals("pipe-universal")) {
-            pipeTab(1);
-            pipeTab(0);
-            machinePage("pipe-filter", () -> machineClick(48, 89), "pipez:filter");
-            machinePage("pipe-return", () -> machineClick(55, 115), "pipez:extract");
-            machinePage("pipe-edit", () -> machineClick(48, 89), "pipez:filter");
-            add("pipe-type", () -> {
-                machineClick(60, 26);
-                CreativeInput.type(screen(), PipeFixture.ITEM, PipeFixture.classic(VersionInfo.MINECRAFT_VERSION));
-            }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue()),
-                    () -> capture("pipe-typed"), 6);
-            machinePage("pipe-saved", () -> machineClick(121, 115), "pipez:extract");
-            add("pipe-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
-                    InWorldGameplayHarness::taskDone, () -> check("pipe-server", Boolean.TRUE.equals(task.join())), 5);
-            addTankInventory("pipe-quick");
-            addTransferFocus("pipe-quick");
-            add("pipe-quick-stock", () -> server(() -> {
-                PipeFixture.quickStock(player(), serverMenu(), (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.TOOL));
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 5);
-            add("pipe-direct", () -> check("pipe-direct-sent", DesktopContainerClient.quickMoveSlot(
-                    DesktopPackets.PLAYER_MENU_SESSION, 9, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
-                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-            add("pipe-direct-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
-                    InWorldGameplayHarness::taskDone, () -> check("pipe-direct-unchanged", Boolean.TRUE.equals(task.join())
-                            && PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM)
-                            && mc.player.getInventory().getItem(9).getCount() == 3), 5);
-            machinePage("pipe-quick", () -> {
-                var point = slotPoint(0, 9, windowKind("INVENTORY"));
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, "pipez:extract");
-            add("pipe-quick-check", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check("pipe-quick-authority", Boolean.TRUE.equals(task.join())
-                            && PipeFixture.quickSaved(mc.player, currentSession().menu()) && carried() == 0), 5);
-            add("pipe-other-focus", () -> {
-                screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
-                        .filter(handle -> handle.state().instanceId().equals(field(windowKind("INVENTORY"), "apiInstanceId")))
-                        .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS);
-                server(() -> {
-                    player().getInventory().setItem(10, new ItemStack(Items.APPLE, 2));
-                    player().inventoryMenu.broadcastFullState();
                     return null;
                 });
-            }, () -> taskDone() && call(screen(), "focusedWindow") == windowKind("INVENTORY")
-                    && mc.player.getInventory().getItem(10).is(Items.APPLE), () -> {}, 6);
-            add("pipe-other-click", () -> {
-                var point = slotPoint(0, 10, windowKind("INVENTORY"));
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
-            add("pipe-other-verify", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())
-                            && player().getInventory().countItem(Items.APPLE) == 2),
-                    InWorldGameplayHarness::taskDone, () -> check("pipe-other-unchanged", Boolean.TRUE.equals(task.join())
-                            && PipeFixture.quickSaved(mc.player, currentSession().menu())
-                            && mc.player.getInventory().countItem(Items.APPLE) == 2), 5);
-            pipeControls();
-        }
-        if (label.startsWith("pylon-")) pylonActions(label);
-        if (label.equals("carving-auto")) autoCarvingActions();
-        if (label.equals("rs-interdimensional")) addRefinedTransmitter();
-        if (label.startsWith("rs-chemical-") || label.startsWith("rs-type-")) {
-            boolean chemical = label.startsWith("rs-chemical-");
-            addTitleHover(label, chemical && !label.equals("rs-chemical-64b"));
-            add(label + "-gauge", () -> {
-                double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
-                double y = number(activeWindow, "y") + 107;
-                hudPointerAt(x, y);
-                call(screen(), "mouseMoved", x, y);
-            }, () -> true, () -> {
-                check(label + "-capacity", chemical ? RefinedChemical.gauge(currentSession().menu(), label)
-                        : RefinedStorageGauge.forType(label).matches(currentSession().menu()));
-                if (!chemical) {
-                    var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
-                    var item = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", blockId));
-                    String text = title.getString();
-                    check(label + "-localized", text.equals(item.getHoverName().getString())
-                            && !text.startsWith("block.refinedtypes.") && !text.startsWith("item.refinedtypes."));
+            }, () -> taskDone() && (!label.startsWith("rf-") || McJtyFixture.ready(mc.level, position.get(),
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)))
+                    && (!MythMachine.INLET.equals(blockId) || MythMachine.assembled(mc.level, position.get(),
+                            name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name)))
+                    && (!blockId.startsWith("botanypots:") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()
+                            && mc.player.getOffhandItem().isEmpty())
+                    && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
+                    && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
+                    && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
+                    () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+            if (label.startsWith("tl-")) {
+                add(label + "-equip", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, label).getLocation()),
+                        () -> mc.player.getMainHandItem().getCount() == 2
+                        && mc.level.getBlockState(TransferLabelFixture.position(origin, label)).getBlock() == registryValue("BLOCK", blockId),
+                        () -> {}, 6);
+                add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
+                        () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
+            }
+            if (extreme != null) {
+                add(label + "-assemble", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                        () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                                && ReactorFixture.formed(mc.level, position.get()), () -> {}, 12);
+                add(label + "-verify-formed", () -> server(() -> ReactorFixture.formed(serverLevel(), position.get())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
+                if (expectedSlots == 0) {
+                    ReactorProbe.dashboard(label, expectedMenu, extreme);
+                    return;
                 }
-                capture(label + "-gauge");
-            }, 8);
-            if (chemical) addRefinedFilter(label);
-        }
-        if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
-        String priorityProbe = RefinedFixture.priorityProbe(label);
-        if (priorityProbe != null) addRefinedPriority(priorityProbe, label.startsWith("rs-classic-"));
-        if (label.startsWith("magnet-"))
-            magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
-        if (SCENARIO.equals("adastra")) astraControls(label);
-        if (label.equals("mek-energized_smelter")) mekanismSmelter();
-        if (StorageOpeners.personal(label)) personalOpeners(label, position, true);
-        if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
-        if (label.equals("mek-qio_dashboard")) mekanismSort();
-        if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
-        if (label.equals("mek-qio-linked")) qioTransfers();
-        if (label.startsWith("ec-")) extendedCrafting(label);
-        for (var control : org.siu.fixture.FramingFixture.actions(label)) {
-            add(control.name(), () -> clickProjected(new DesktopWindowBounds(
-                    control.x() - 1, control.y() - 1, 2, 2), -1),
-                    () -> label.equals("tf-uncraft") || control.applied(currentSession().menu()), () -> {
-                        if (label.equals("fb-encoder"))
-                            check(control.name() + "-arrow", encoderArrowVisible() == (control.expected() != 0));
-                        if (!label.equals("tf-uncraft")) capture(control.name());
-                    }, 8);
-            add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
-                            Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
-        }
-        if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
-        if (label.startsWith("dyson-")) {
-            dysonSubscription(label, true);
-            dysonSubscription(label, false);
-        }
-        if (label.equals("tp-metronome")) {
-            var prior = new java.util.concurrent.atomic.AtomicBoolean();
-            add("tp-before", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
-                    InWorldGameplayHarness::taskDone, () -> prior.set((boolean) task.join()), 5);
-            add("tp-toggle", () -> clickProjected(new DesktopWindowBounds(166, 24, 1, 1), -1),
-                    () -> currentSession() != null && !DesktopContainerClient.hasPendingSlotMutations(),
-                    () -> capture("tp-lock"), 8);
-            add("tp-authority", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
-                    InWorldGameplayHarness::taskDone,
-                    () -> check("tp-lock-server", prior.get() != (boolean) task.join() && currentSession() != null), 6);
-        }
-        if (label.equals("fish-box")) FishingProbe.rod(label);
-        if (label.equals("fish-bin")) FishingProbe.sell(label);
-        if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
-        if (label.equals("nv-sanguine_crafter")) VitaeProbe.samples(false);
-        if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
-        if (label.equals("ht-classic")) {
-            for (var choice : ArsenalFixture.CHOICES) {
-                add(choice.name(), () -> clickProjected(new DesktopWindowBounds(choice.x(), choice.y(), 1, 1), -1),
-                        () -> choice.selected(currentSession().menu()), () -> capture(choice.name()), 8);
-                add(choice.name() + "-server", () -> server(() -> choice.selected(serverMenu())),
-                        InWorldGameplayHarness::taskDone,
-                        () -> check(choice.name() + "-authority", Boolean.TRUE.equals(task.join())), 5);
             }
-        }
-        if (label.startsWith("shell-")) shellProduction(label);
-        if (label.equals("tf-uncraft")) uncrafting();
-        DungeonStorage dungeon = DungeonStorage.of(blockId);
-        if (dungeon != null) {
-            add(label + "-pickup", () -> {
-                var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu) && menu.slots.size() == dungeon.size + 36);
-                clickSlot(dungeon.size - 1, left());
-            }, () -> carried() == 5 && !currentSession().menu().getSlot(dungeon.size - 1).hasItem(), () -> {}, 6);
-            add(label + "-move", () -> clickSlot(0, left()), () -> carried() == 0
-                    && currentSession().menu().getSlot(0).getItem().is(Items.DIAMOND)
-                    && currentSession().menu().getSlot(0).getItem().getCount() == 5, () -> {}, 18);
-            dungeonOpeners(label, dungeon, true);
-        }
-        if (PipeFixture.EXTRACTOR.equals(label) || PipeFixture.FLUID.equals(label)) {
-            boolean fluid = PipeFixture.FLUID.equals(label);
-            String io = fluid ? "pipe-md-fluid" : "pipe-md";
-            int amount = fluid ? 1 : 13;
-            addTransferFocus(io);
-            add(io + "-upgrade", () -> {
-                var point = slotPoint(0, 9, windowKind("INVENTORY"));
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> PipeFixture.upgraded(currentSession().menu()),
-                    () -> check(io + "-upgrade", carried() == 0), 8);
-            if (!fluid) {
-                var route = PipeFixture.FlowButton.ROUTE;
-                Object[] before = new Object[1];
-                add(io + "-locked", () -> {
-                    check(io + "-basic", !PipeFixture.advanced(currentSession().menu()));
-                    before[0] = route.value(currentSession().menu());
-                    clickProjected(new DesktopWindowBounds(route.x - 1, route.y - 1, 2, 2), -1);
-                }, () -> true, () -> {}, 6);
-                addTransferFocus(io + "-comparator");
-                add(io + "-advanced", () -> {
-                    var point = slotPoint(0, 11, windowKind("INVENTORY"));
-                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-                }, () -> PipeFixture.advanced(currentSession().menu()), () -> {}, 7);
-                add(io + "-unlocked", () -> server(() -> PipeFixture.advanced(serverMenu())
-                                && route.value(serverMenu()).equals(before[0])), InWorldGameplayHarness::taskDone,
-                        () -> check(io + "-gated", Boolean.TRUE.equals(task.join())
-                                && route.value(currentSession().menu()).equals(before[0]) && carried() == 0), 5);
+            if (label.startsWith("rail-formed-")) {
+                add(label + "-assembled", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                        () -> mc.level.getBlockState(position.get()).is((net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId))
+                                && RailFixture.formed(mc.level, position.get()), () -> {}, 10);
+                add(label + "-server", () -> server(() -> RailFixture.formed(serverLevel(), position.get())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
             }
-            for (var button : PipeFixture.FlowButton.values()) {
-                if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
-                Object[] before = new Object[1];
-                add(button.label(), () -> {
-                    before[0] = button.value(currentSession().menu());
-                    clickProjected(new DesktopWindowBounds(button.x - 1, button.y - 1, 2, 2), -1);
-                }, () -> button.changed(currentSession().menu(), before[0]), () -> {}, 6);
-                add(button.label() + "-verify", () -> server(() -> button.value(serverMenu())),
-                        InWorldGameplayHarness::taskDone, () -> check(button.label() + "-server",
-                                button.value(currentSession().menu()).equals(task.join())), 4);
+            if (label.startsWith("rail-")) add(label + "-ready", () -> {},
+                    () -> RailFixture.ready(mc, position.get(), blockId, (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR)), () -> {}, 8);
+            if (factory != null) add(label + "-formed", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                    () -> EngineeringStructure.formed(mc.level, position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)),
+                    () -> {}, 9);
+            if (label.equals(EngineeringStructure.SHELF)) {
+                add("ie-shelf-ready", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                        == registryValue("ITEM", EngineeringStructure.CRATE), () -> {}, 5);
+                add("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, position.get()),
+                        () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null && sessions().isEmpty(),
+                        () -> {}, 8);
             }
-            add(io + "-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == amount, () -> {}, 5);
-            Runnable sample = () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40);
-            add(io + "-copy", sample, () -> carried() == amount
-                    && PipeFixture.sampled(currentSession().menu(), fluid, true), () -> {}, 6);
-            add(io + "-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
-                    () -> capture(io + "-sample"), 6);
-            Runnable tab = () -> clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
-            add(io + "-open-tab", tab, () -> machineLayout().regions().stream()
-                    .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
-            add(io + "-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
-                    () -> PipeFixture.high(currentSession().menu()), () -> {
-                        checkFlowSignal(io + "-signal", fluid);
-                        capture(io + "-signal");
-                    }, 8);
-            add(io + "-folded", tab, () -> machineLayout().regions().stream()
-                    .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 22),
-                    () -> capture(io + "-folded"), 8);
-            if (fluid && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
-                add(io + "-upgrades", () -> clickProjected(new DesktopWindowBounds(-17, 83, 14, 14), -1),
-                        () -> JeiLookup.selected(nativeScreen(), PipeFixture.UPGRADES),
-                        () -> capture(io + "-upgrades"), 9);
-                add(io + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                        () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
-                        () -> check(io + "-returned", windowSession(activeSession.sessionId()) == activeWindow
-                                && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
+            if (structure != null) add(label + "-build", () -> {},
+                    () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && MekanismStructures.formed(mc.level, position.get()), () -> {
+                        var formed = server(() -> MekanismStructures.formed(serverLevel(), position.get()));
+                        addFirst(label + "-verify", () -> {}, formed::isDone, () -> check(label + "-formed", formed.join()), 3);
+                    }, 15);
+            if (label.startsWith("kitchen-")) {
+                var fixture = KitchenFixture.find(label);
+                if (fixture.upgrade() != null) {
+                    add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", fixture.upgrade())), () -> {}, 5);
+                    add(label + "-upgrade", () -> fixture.install(mc, position.get()),
+                            () -> mc.player.getMainHandItem().isEmpty() && sessions().isEmpty() && nativeScreen() == null, () -> {}, 10);
+                }
             }
-            add(io + "-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, true)),
-                    InWorldGameplayHarness::taskDone, () -> check(io + "-authority", Boolean.TRUE.equals(task.join())
-                            && PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true)), 5);
-            add(io + "-clear", sample, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, false),
+            if (label.startsWith("rs-")) add(label + "-network", () -> {},
+                    () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
+            if (label.startsWith("rs-type-")) add(label + "-seed",
+                    () -> server(() -> RefinedStorageGauge.seed(serverLevel(), position.get(), label)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
+            if (label.startsWith("rs-chemical-")) add(label + "-seed", () -> server(() ->
+                    RefinedChemical.seed(player(), serverLevel(), position.get(),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", RefinedChemical.TANK))),
+                    () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1,
+                    () -> check(label + "-network-stored", Boolean.TRUE.equals(task.join())), 5);
+            if (TransportFixture.matches(label)) {
+                add(label + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, position.get(), label), () -> {}, 5);
+                add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
+                        () -> true, () -> {}, 7);
+            }
+            if (label.startsWith("pipe-md-")) {
+                add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                        == registryValue("ITEM", PipeFixture.attachment(label)), () -> {}, 6);
+                add(label + "-attach", () -> PipeFixture.mount(mc, position.get()),
+                        () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 9);
+            }
+            if (label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
+                    () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
+                            : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                    () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+            if (org.siu.fixture.FlyMenu.mounted(label)) {
+                add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem() == registryValue("ITEM", blockId)
+                        && org.siu.fixture.FlyMenu.aimed(mc, position.get(), label), () -> {}, 6);
+                add(label + "-place", () -> org.siu.fixture.FlyMenu.place(mc, position.get(), label),
+                        () -> org.siu.fixture.FlyMenu.placed(mc, position.get(), label)
+                                && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+            }
+            if (label.equals("fly-stock")) add(label + "-keeper", () -> {},
+                    () -> org.siu.fixture.FlyMenu.ready(mc.level, position.get()), () -> {}, 10);
+            if (DireFixture.needsStack(label)) add(label + "-seed", () -> server(() -> {
+                DireFixture.seed(player());
+                return null;
+            }), () -> taskDone() && DireFixture.stairs(mc.player.getInventory().getItem(9), 3), () -> {}, 6);
+            if (RfTool.hasCardEditor(label)) add(label + "-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", RfTool.SHAPE.item), () -> {}, 6);
+            if (label.equals(HostFixture.INFERIUM.label))
+                add(label + "-aim", () -> HostedInput.aim(mc, HostedInput.hit(mc, position.get()).getLocation()),
+                        () -> mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty(), () -> {}, 6);
+            if (label.equals("rf-modular_storage")) {
+                var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
+                add("rf-modular-seed", () -> server(() -> {
+                    RfStorage.seed(player(), module);
+                    return null;
+                }), () -> taskDone() && RfStorage.seeded(mc.player, module), () -> {}, 6);
+            }
+            if (label.equals("rf-machine_infuser")) add("rf-infuser-seed", () -> server(() -> {
+                McJtyFixture.seedInfuser(player(), (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD));
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 9, () -> {}, 6);
+            if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
+                LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CLONER_ID));
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
                     () -> {}, 6);
-            add(io + "-restore", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, false)),
-                    InWorldGameplayHarness::taskDone, () -> check(io + "-cleared", Boolean.TRUE.equals(task.join())), 5);
-            if (!fluid && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))
-                addCatalogSample("pipe-md-jei", Items.CRAFTING_TABLE, "crafting table",
-                        () -> projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40),
-                        menu -> !menu.getSlot(40).hasItem(), menu -> catalogSample(menu, 40, Items.CRAFTING_TABLE));
-            else {
-                addTransferFocus(io + "-refill");
-                add(io + "-refill", () -> {
-                    var point = slotPoint(0, 10, windowKind("INVENTORY"));
-                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-                }, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true),
-                        () -> capture(io + "-refilled"), 8);
+            if (label.equals(ArsenalFixture.STORAGE)) {
+                add("ht-key", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                        == registryValue("ITEM", ArsenalFixture.KEY), () -> {}, 6);
+                add("ht-unlock", () -> ArsenalFixture.unlock(mc, position.get()),
+                        () -> ArsenalFixture.unlocked(mc, position.get()), () -> {}, 6);
+                add("ht-stow-key", () -> server(() -> {
+                    ArsenalFixture.supply(player(), key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                    player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player().inventoryMenu.broadcastFullState();
+                    return null;
+                }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
             }
-        }
-        if (RfTool.hasCardEditor(label)) {
-            var card = (net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item);
-            var edit = new RfTool.ShapeEdit();
-            addTankInventory(label);
-            add(label + "-pickup", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
-            add(label + "-loaded", () -> clickSlot(RfTool.cardSlot(currentSession().menu(), label).index, left()), () -> carried() == 0
-                    && RfTool.cardSlot(currentSession().menu(), label).getItem().is(card), () -> capture(label + "-loaded"), 10);
-            add(label + "-installed", () -> server(() -> {
-                var p = player();
-                var inventory = p.inventoryMenu;
-                if (inventory.getSlot(1).hasItem()) throw new IllegalStateException("Occupied crafting grid before edit");
-                inventory.getSlot(1).set(new ItemStack(Items.OAK_LOG));
-                inventory.broadcastFullState();
-                return RfTool.cardSlot(serverMenu(), label).getItem().is(card) && p.getInventory().countItem(card) == 0
-                        && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
-            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG),
-                    () -> check(label + "-loaded-server", Boolean.TRUE.equals(task.join())), 6);
-            add(label + "-edit", () -> clickProjected(new DesktopWindowBounds(89, label.equals("rf-builder") ? 18 : 14, 1, 1), -1),
-                    () -> RfTool.SHAPE.shown(nativeScreen()), () -> capture(label + "-edit"), 9);
-            add(label + "-toggle", () -> edit.toggle(nativeScreen(), (x, y) -> {
-                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
-                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
-            }), () -> edit.changed(nativeScreen()), () -> capture(label + "-toggle"), 8);
-            add(label + "-return", () -> call(nativeScreen(), "onClose"),
-                    () -> screen() != null && sessions().size() == 1
-                            && sessions().get(0).menu().getType() == registryValue("MENU", blockId)
-                            && edit.saved(RfTool.cardSlot(sessions().get(0).menu(), label).getItem(), card), () -> {
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
-                check(label + "-grid", mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG)
-                        && mc.player.getInventory().countItem(card) == 0 && carried() == 0);
-                capture(label + "-return");
-            }, 9);
-            add(label + "-saved", () -> server(() -> {
-                var p = player();
-                var inventory = p.inventoryMenu;
-                boolean retained = edit.saved(RfTool.cardSlot(serverMenu(), label).getItem(), card) && p.getInventory().countItem(card) == 0
-                        && p.containerMenu == inventory && inventory.getSlot(1).getItem().is(Items.OAK_LOG)
-                        && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
-                inventory.getSlot(1).set(ItemStack.EMPTY);
-                inventory.broadcastFullState();
-                return retained;
-            }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(1).hasItem(),
-                    () -> check(label + "-return-server", Boolean.TRUE.equals(task.join())), 5);
-            if (label.equals("rf-builder")) {
-                var stale = new RfTool.ShapeEdit();
-                add("rf-builder-repeat", () -> clickProjected(new DesktopWindowBounds(89, 18, 1, 1), -1),
-                        () -> RfTool.SHAPE.shown(nativeScreen()), () -> {}, 9);
-                add("rf-builder-replace", () -> server(() -> {
-                    RfTool.replaceBuilder(player(), serverLevel(), position.get());
-                    return edit.saved(RfTool.installedCard(serverLevel(), position.get()), card);
-                }), () -> taskDone() && sessions().isEmpty(),
-                        () -> check("rf-builder-replaced", Boolean.TRUE.equals(task.join())), 8);
-                add("rf-builder-late-edit", () -> stale.toggle(nativeScreen(), (x, y) -> {
-                    mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
-                    mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
-                }), () -> stale.changed(nativeScreen()), () -> {}, 6);
-                var until = new long[1];
-                add("rf-builder-late-close", () -> {
-                    call(nativeScreen(), "onClose");
-                    until[0] = System.nanoTime() + 500_000_000L;
-                }, () -> System.nanoTime() >= until[0],
-                        () -> check("rf-builder-no-reopen", sessions().isEmpty() && carried() == 0), 6);
-                add("rf-builder-late-server", () -> server(() -> {
-                    var installed = RfTool.installedCard(serverLevel(), position.get());
-                    return edit.saved(installed, card) && !stale.saved(installed, card)
-                            && player().containerMenu == player().inventoryMenu && player().getInventory().countItem(card) == 0;
-                }), InWorldGameplayHarness::taskDone,
-                        () -> check("rf-builder-stale-rejected", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 6);
+            if (OritechFixture.controlOnly(label)) {
+                if (label.equals("ori-modifier")) {
+                    add(label + "-synced", () -> {}, () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && mc.level.getBlockEntity(position.get()) != null, () -> {}, 5);
+                    add(label + "-enter", () -> server(() -> {
+                        OritechFixture.enter(player(), position.get());
+                        return null;
+                    }), () -> taskDone() && mc.player.blockPosition().equals(position.get()), () -> {}, 7);
+                }
+                nativeMenu(label, expectedMenu, () -> OritechFixture.openControl(mc, label, position.get()));
+                return;
             }
-        }
-        if (label.equals("rf-machine_infuser")) {
-            var shard = (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD);
-            addTankInventory("rf-infuser");
-            add("rf-infuser-pickup", () -> pickPlayer(9), () -> carried() == 9, () -> {}, 6);
-            add("rf-infuser-split", () -> clickSlot(0, right()), () -> carried() == 8
-                    && currentSession().menu().getSlot(0).getItem().getCount() == 1, () -> {}, 6);
-            add("rf-infuser-loaded", () -> clickSlot(0, left()), () -> carried() == 0
-                    && McJtyFixture.shards(mc.player, currentSession().menu(), shard, true),
-                    () -> capture("rf-infuser-loaded"), 8);
-            add("rf-infuser-check", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
-                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-loaded-server", Boolean.TRUE.equals(task.join())), 5);
-            add("rf-infuser-close", InWorldGameplayHarness::closeWindows,
-                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
-            add("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, position.get())), () -> screen() != null && sessions().size() == 1
-                    && McJtyFixture.shards(mc.player, sessions().get(0).menu(), shard, true), () -> {
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
-                capture("rf-infuser-reopened");
-            }, 9);
-            add("rf-infuser-saved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
-                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-reopened-server", Boolean.TRUE.equals(task.join())), 5);
-            addTankInventory("rf-infuser-move");
-            add("rf-infuser-move", () -> {
-                var point = slotPoint(0);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> carried() == 0 && McJtyFixture.shards(mc.player, currentSession().menu(), shard, false),
-                    () -> capture("rf-infuser-returned"), 8);
-            add("rf-infuser-conserved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, false)),
-                    InWorldGameplayHarness::taskDone, () -> check("rf-infuser-returned-server", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (label.equals("rf-modular_storage")) {
-            var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
-            addTankInventory("rf-modular");
-            for (var step : RfStorage.steps(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))) {
-                add(step.label, () -> {
-                    if (step.playerSlot >= 0) pickPlayer(step.playerSlot);
-                    else if (step == RfStorage.STAMP || step == RfStorage.CLEAR)
-                        clickSlot(step.ghost(currentSession().menu()).index, step == RfStorage.CLEAR ? right() : left());
+            if (label.equals("cov-altar") || label.equals("sc-activator") || label.equals("sc-distributor")) {
+                nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())));
+                return;
+            }
+            if ((label.startsWith("nv-") || label.equals("fish-stand")) && expectedSlots == 0) {
+                nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
+                                net.minecraft.core.Direction.NORTH, position.get(), false)));
+                return;
+            }
+            if (label.equals(ArsenalFixture.MODERN)) {
+                add(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
+                                net.minecraft.core.Direction.NORTH, position.get(), false)),
+                        () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(
+                                "com.titammods.hephaestus_tools.tables.screen.WorkbenchScreen"), () -> {
+                            check("ht-camera", sessions().isEmpty() && mc.player.containerMenu.getType()
+                                    == registryValue("MENU", expectedMenu));
+                            capture(label);
+                        }, 22);
+                add("ht-modern-close", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                        () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
+                return;
+            }
+            boolean crouch = blockId.equals(BiblioFixture.LABEL) || label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+                    || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
+            if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), () -> {}, 6);
+            if (reactor) {
+                add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
+                        () -> PowahFixture.built(mc.level, origin, mc.player), () -> {}, 8);
+                add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
+                        InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
+            }
+            if (powah && label.equals("powah-player_transmitter")) {
+                add("powah-card-use", () -> PowahFixture.bind(mc), () -> true, () -> {}, 8);
+                add("powah-card-bound", () -> server(() -> {
+                    PowahFixture.stowCard(player(), serverLevel());
+                    return true;
+                }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                        && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
+            }
+            if (EasyVillagerFixture.trader(label)) {
+                for (boolean job : new boolean[]{false, true}) {
+                    var action = label + (job ? "-composter" : "-villager");
+                    var item = (net.minecraft.world.item.Item) registryValue("ITEM", job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
+                    add(action + "-hold", () -> server(() -> {
+                        EasyVillagerFixture.equip(player(), item);
+                        return true;
+                    }), () -> taskDone() && mc.player.getMainHandItem().is(item), () -> {}, 6);
+                    add(action + "-use", () -> EasyVillagerFixture.install(mc, position.get()),
+                        () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, position.get(), job),
+                        () -> {}, 8);
+                    add(action + "-check", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && player().getMainHandItem().isEmpty() && EasyVillagerFixture.installed(serverLevel(), origin, job)),
+                        InWorldGameplayHarness::taskDone, () -> check(action + "-installed", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            if (ProductiveFixture.inactive(label, VersionInfo.MINECRAFT_VERSION)) {
+                add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                                ProductiveFixture.hit(position.get())),
+                        () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                        () -> {}, 12);
+                add(label + "-check", () -> server(() -> ProductiveFixture.noMenu(player(), serverLevel(), position.get(), label)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-inactive", Boolean.TRUE.equals(task.join())), 6);
+                return;
+            }
+            if (ForbiddenFixture.gated(label, SCENARIO.equals("fapreview"))) {
+                ForbiddenProbe.disabled(label, blockId);
+                return;
+            }
+            if (label.equals("fa-forge") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                add(label + "-activate", () -> ForbiddenFixture.click(mc, origin),
+                        () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            if (label.equals("meter-monitor")) add(label + "-formed",
+                    () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
+            if (blockId.equals(EquipmentFixture.TANK)) {
+                add(label + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), () -> {}, 6);
+                add(label + "-pour", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())), () -> mc.player.getMainHandItem().is(Items.BUCKET)
+                        && sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+                add(label + "-stow", () -> server(() -> {
+                    EquipmentFixture.stowBucket(player());
+                    return null;
+                }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                        && mc.player.getInventory().getItem(10).is(Items.BUCKET), () -> {}, 6);
+            }
+            add("open-"+label, () -> {
+                if (isStagedClient()) {
+                    if (org.siu.fixture.FlyMenu.mounted(label)) {
+                        org.siu.fixture.FlyMenu.edit(mc, position.get(), label, VersionInfo.MINECRAFT_VERSION);
+                        return;
+                    }
+                    if (reactor) {
+                        mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
+                        return;
+                    }
+                    // Go through the ordinary client use packet. Opening a provider directly
+                    // bypasses mod-specific opening data, checks and side selection.
+                    BlockPos pos = position.get();
+                    // A thin cable has no surface at the block boundary. Aim at the connected
+                    // arm so the opening packet has to preserve a non-default direction.
+                    var hit = extreme != null ? extreme.hit(pos)
+                            : connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
+                            mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
+                            net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                            net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                            : MythMachine.INLET.equals(blockId) ? HostedInput.hit(mc, pos)
+                            : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
+                            : label.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, pos.above())
+                            : label.startsWith("pipe-") ? PipeFixture.hit(pos)
+                            : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
+                                    || label.startsWith("xy-") || label.startsWith("station-")
+                                    || label.startsWith("inherited-") || label.equals(HostFixture.INFERIUM.label) ? HostedInput.hit(mc, pos)
+                            : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
+                            : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
+                            : label.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(pos)
+                            : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
+                            : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
+                            : new net.minecraft.world.phys.BlockHitResult(
+                                    new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
+                                    net.minecraft.core.Direction.NORTH, pos, false);
+                    if (connectedCable) check(label+"-arm-hit", hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                            && hit.getBlockPos().equals(pos));
+                    var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                    if (label.equals(HostFixture.INFERIUM.label))
+                        check(label + "-accepted", result.consumesAction());
+                    return;
+                }
+                server(() -> {
+                var p=player(); var level=serverLevel(p); BlockPos pos=position.get();
+                Object entity=level.getBlockEntity(pos);
+                    Object provider=call(level.getBlockState(pos),"getMenuProvider",level,pos);
+                    if(provider==null && entity instanceof net.minecraft.world.MenuProvider) provider=entity;
+                    // Sophisticated chests build a different provider during real block use, including opening data.
+                    if(provider!=null && !label.startsWith("sophisticated-")) p.openMenu((net.minecraft.world.MenuProvider)provider);
                     else {
-                        var point = step.target(currentSession().menu());
-                        clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1),
-                                step == RfStorage.INSTALL || step == RfStorage.REMOVE_LOCKED ? 0 : -1);
-                        if (step == RfStorage.FILTER) {
-                            boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
-                            CreativeInput.type(screen(), RfStorage.QUERY, classic);
-                            CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, classic);
+                        Object vec=construct(ClassFor("net.minecraft.world.phys.Vec3"),pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5);
+                        Object hit=construct(ClassFor("net.minecraft.world.phys.BlockHitResult"),vec,enumValue("net.minecraft.core.Direction","UP"),pos,false);
+                        try{call(level.getBlockState(pos),"useWithoutItem",level,p,hit);}
+                        catch(IllegalArgumentException legacy){call(level.getBlockState(pos),"use",level,p,enumValue("net.minecraft.world.InteractionHand","MAIN_HAND"),hit);}
+                    }
+                    return null;
+                });
+            }, () -> taskDone() && !sessions().isEmpty(), () -> {
+                activeSession = label.equals("ae2-flux-provider") ? sessions().stream()
+                        .filter(s -> s.menu().getClass().getName().equals("appeng.menu.implementations.PatternProviderMenu"))
+                        .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
+                activeWindow=windowSession(activeSession.sessionId());
+                check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+                if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED)) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                }
+                if (label.startsWith("bench-")) {
+                    var definition = field(activeWindow, "apiDefinition");
+                    check(label + "-bench", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
+                            && definition != null && definition.getClass().getName().endsWith(".chipped.ChippedWindow")
+                            && number(activeWindow, "width") == 270 && number(activeWindow, "height") == 181);
+                }
+                if (label.startsWith("host-")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                    if (expectedMenu.startsWith("botanypots:")) {
+                        check(label + "-api-definition", field(activeWindow, "apiDefinition")
+                                instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow);
+                    } else if (label.equals(HostFixture.RICE.label) || HostFixture.gift(label)) {
+                        check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    }
+                    // Probe the desktop's real mouse hit map, including automatic windows
+                    // with no registered DesktopNativeTemplate.
+                    int cells = 0;
+                    for (var slot : menu.slots) {
+                        if (slot.container == mc.player.getInventory() || !slot.isActive()) continue;
+                        var at = slotPoint(slot.index);
+                        var hit = call(screen(), "slotAt", at[0], at[1]);
+                        if (hit == null || ((Number) call(hit, "slotId")).intValue() != slot.index
+                                || ((Number) call(hit, "sessionId")).intValue() != currentSession().sessionId())
+                            throw new IllegalStateException("Wrong slot under " + label + " cell " + slot.index);
+                        cells++;
+                    }
+                    check(label + "-targets", cells > 0);
+                }
+                if (label.equals("mr-router")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    RouterProbe.layout(label, "router");
+                }
+                if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
+                        || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
+                        || label.equals("ap-inventory") || label.startsWith("sfm-") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
+                        || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")
+                        || label.equals("carving-auto")) {
+                    check(label + "-menu-type", currentSession().menu().getType()
+                            == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
+                    var definition = field(activeWindow, "apiDefinition");
+                    check(label + "-api-definition", definition != null);
+                    check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                            && Boolean.FALSE.equals(field(definition, "failed"))
+                            && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
+                            && plan.regions().stream().anyMatch(region -> region.id().equals(
+                                    label.startsWith("aether-") ? label :
+                                    label.equals("colony-rack") || label.equals("colony-grave") ? "native-slots" : "machine")));
+                }
+                if (label.startsWith("evil-") && !label.equals("evil-blood_chest")) {
+                    int sockets = 0;
+                    var menu = currentSession().menu();
+                    for (int i = 0; i < menu.slots.size(); i++) {
+                        var slot = menu.getSlot(i);
+                        if (slot.x != 6 || slot.container == mc.player.getInventory()) continue;
+                        var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+                        if (machineLayout().placements(bounds).stream()
+                                .anyMatch(cell -> cell.interactive() && cell.regionId().equals("upgrades"))) {
+                            projectedPoint(bounds, i);
+                            sockets++;
                         }
                     }
-                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && step.matches(mc.player, currentSession().menu(), mc.level, position.get(), module, carried()),
-                        () -> { if (step.capture) capture(step.label); }, 10);
-                if (step.verifyServer()) add(step.label + "-authority", () -> server(() ->
-                        step.matches(player(), serverMenu(), serverLevel(), position.get(), module, 0)
-                                && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
-                        InWorldGameplayHarness::taskDone, () -> check(step.label + "-server", Boolean.TRUE.equals(task.join())), 5);
+                    check(label + "-sockets", sockets == 4);
+                }
+                if (TransportFixture.matches(label))
+                    check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
+                if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
+                if (label.equals("id-mechanical_drying_basin") || label.equals("id-mechanical_squeezer")) {
+                    var gauge = projectedPoint(new DesktopWindowBounds(150, 22, 2, 2), -1);
+                    int viewport = mc.getWindow().getGuiScaledWidth();
+                    CAPTURE_CHECKS.put(label, path ->
+                            check(label + "-glass", DynamicsFixture.gauge(path, viewport, gauge[0], gauge[1])));
+                }
+                if (label.equals("aura-crate"))
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
+                            && currentSession().menu().slots.size() == 63);
+                if (label.startsWith("astral-")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
+                            && menu.slots.size() == AstralFixture.slots(label));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null
+                            && translatedTitle("block.astralsorcery.altar_" + label.substring("astral-".length())));
+                }
+                if (label.startsWith("ars-"))
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.startsWith("meter-"))
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
+                if (label.startsWith("pylon-")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", blockId));
+                    check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
+                            com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                    menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
+                }
+                if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
+                        || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
+                        || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
+                        || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.equals("pb-feeder") || label.startsWith("mb-")) {
+                    var title = call(screen(), "apiTitle", activeWindow);
+                    check(label + "-full-title", title instanceof net.minecraft.network.chat.Component component
+                            && !component.getString().isBlank()
+                            && component.getString().equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
+                }
+                if (label.startsWith("tl-")) check(label + "-provider", TransferLabelFixture.opened(
+                        currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label))));
+                if (label.startsWith("mystical-")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                    if (label.equals("mystical-inferium_furnace"))
+                        check(label + "-vanilla-furnace", menu instanceof net.minecraft.world.inventory.FurnaceMenu);
+                    else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.startsWith("villager-")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                    if (label.equals(EasyVillagerFixture.TRADER))
+                        check(label + "-merchant", menu instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess);
+                    else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.equals(KitchenFixture.BOARD)) {
+                    var board = currentSession().menu();
+                    check(label + "-menu-type", board.getType() == registryValue("MENU", expectedMenu) && board.slots.size() == 46);
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                        check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
+                    else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
+                if (label.startsWith("fish-")) {
+                    boolean bin = label.equals("fish-bin");
+                    RouterProbe.layout(label, bin ? "stall" : "gear");
+                    String key = (VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? "block." : "item.")
+                            + (bin ? "selling_bin.selling_bin" : "starcatcher.tackle_box");
+                    check(label + "-title", translatedTitle(key));
+                    check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
+                }
+                if (label.startsWith("fly-")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    checkFly(label, expectedMenu);
+                }
+                if (SCENARIO.equals("coven")) RouterProbe.layout(label, "witchery-machine");
+                if (SCENARIO.equals("miaddons")) {
+                    RouterProbe.layout(label, "native-working-body");
+                    var screen = (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+                    check(label + "-no-sidebar", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ftblibrary")
+                            && screen.children().stream().noneMatch(w -> w.getClass().getName().equals(
+                            "dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")));
+                }
+                if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
+                if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
+                if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
+                        || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    check(label + "-inventory", menu.slots.stream().filter(slot ->
+                            com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                    menu, slot, mc.player.getInventory())).count() == 36);
+                }
+                if (label.startsWith("fb-") || label.equals("tf-uncraft")) {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    if (label.equals("fb-encoder")) check("fb-encoder-initial", !encoderArrowVisible());
+                    int count = switch (label) {
+                        case "fb-chest", "fb-secret" -> 63;
+                        case "fb-double" -> 90;
+                        case "fb-encoder" -> 43;
+                        case "tf-uncraft" -> 56;
+                        case "fb-saw", "fb-powered" -> 41;
+                        default -> throw new IllegalArgumentException(label);
+                    };
+                    check(label + "-slots", menu.slots.size() == count && menu.slots.stream().filter(slot ->
+                            com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                    menu, slot, mc.player.getInventory())).count() == 36);
+                }
+                if (SCENARIO.equals("adastra")) astraLayout(label, expectedMenu);
+                if (label.startsWith("rf-")) checkMcJtyLayout(label);
+                if (label.startsWith("neural-")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (label.startsWith("eio-")) check(label + "-menu-type",
+                        currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
+                if (label.startsWith("energy-")) check(label + "-menu-type",
+                        currentSession().menu().getType() == registryValue("MENU", "energizedpower:" + label.substring(7)));
+                if (label.startsWith("rs-")) {
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", RefinedFixture.menu(label)));
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                }
+                if (connectedCable) check(label+"-south-arm",
+                        call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
+                check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
+                if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-")||label.startsWith("energy-")||label.startsWith("eio-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+                if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
+                    Object context=call(screen(),"apiContext",activeWindow,null,0,0);
+                    int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
+                    check(label+"-controls-inside-frame",((Number)call(context,"contentX")).doubleValue()+rightExtent<=number(activeWindow,"x")+number(activeWindow,"width")-4
+                        && ((Number)call(context,"contentY")).doubleValue()+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
+                    if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
+                }
+                if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
+                if (extreme != null) ReactorProbe.layout(label, expectedMenu);
+                if (SCENARIO.equals("galore")) {
+                    checkNativeCells(label, expectedMenu, "machine");
+                    if (label.equals("gg-iron")) verifyGeneratorTerminal();
+                }
+                if (SCENARIO.equals("furnaces")) IronFurnaceProbe.layout(label, expectedMenu);
+                if (blockId.startsWith("bibliocraft:")) BiblioProbe.layout(label, expectedMenu, expectedSlots);
+                if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
+                if (SCENARIO.equals("myths")) {
+                    checkNativeCells(label, expectedMenu, "machine");
+                    if (expectedMenu.equals("iceandfire:dragon_forge")) {
+                        String element = MythMachine.INLET.equals(blockId) ? "fire" : label.substring(4);
+                        check(label + "-caption", translatedTitle("block.iceandfire.dragonforge_" + element + "_core"));
+                    }
+                    if (label.equals("iaf-lectern")) MythProbe.verifyChoices();
+                }
+                if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
+                if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
+                if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
+                if (label.startsWith("det-")) DisenchantProbe.layout(label, expectedMenu);
+                if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
+                // Flow draws only a dark backdrop while waiting on its first snapshot.
+                if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
+                        && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    check(label + "-title", translatedTitle("block.silentgear." + label.substring("silent-".length())));
+                if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    silentStructureCheck(label);
+                if (!label.equals("rs-flow_grid")) capture(label);
+            }, switch (label) {
+                case "toms-inventory_cable_connector" -> 100;
+                case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
+                default -> 12;
+            });
+            if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
+            if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
+            if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+            if (SCENARIO.equals("bumblezone")) BumbleProbe.machine(label, expectedMenu);
+            if (aetherCycle != null) AetherProbe.cycle(label, aetherCycle, position);
+            if (label.equals(CataclysmFixture.ANVIL)) fusionAnvil();
+            if (label.equals(Workbenches.MASON)) masonBench(position);
+            if (label.startsWith("host-")) {
+                if (label.equals("host-solder")) solderingRecipe();
+                showSeparateInventory(label, expectedMenu);
+                workstation(label);
+                if (HostFixture.gift(label)) packGift(label, position);
+                if (label.equals(HostFixture.CABINET)) {
+                    java.util.function.Supplier<net.minecraft.world.item.Item> pie = () -> HostFixture.cabinetPie(
+                            VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    transferMaterial(label, 0, pie);
+                    add("cabinet-hover", () -> {
+                        var point = slotPoint(0, HostFixture.TRANSFER_SLOT, windowKind("INVENTORY"));
+                        hudPointerAt(point[0], point[1]);
+                    }, () -> true, () -> {
+                        check("cabinet-description", HostFixture.pieTooltip(mc, pie.get()));
+                        capture("cabinet-tooltip");
+                    }, 9);
+                    add("cabinet-held", () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), true)),
+                            InWorldGameplayHarness::taskDone, () -> check("cabinet-open", Boolean.TRUE.equals(task.join())), 6);
+                }
+                if (label.equals("host-supp-cannon")) add("cannon-power", () ->
+                        clickProjected(new DesktopWindowBounds(23, 37, 1, 1), -1),
+                        () -> number(field(field(field(activeWindow, "apiState"), "screen"), "powerSelector"), "power") == 3,
+                        () -> capture("cannon-power"), 7);
             }
-        }
-        var rfRecipe = rfGrid(label);
-        if (label.equals("rf-controller")) {
-            java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");
-            for (var step : org.siu.fixture.XNetChannel.values()) {
-                add(step.frame, () -> {
-                    var point = step.target(gui.get());
-                    clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), -1);
-                    step.type(screen(), VersionInfo.MINECRAFT_VERSION);
-                }, () -> step.displayed(gui.get()), () -> capture(step.frame), 10);
-                add(step.frame + "-authority", () -> server(() -> step.saved(serverLevel(), position.get())),
-                        InWorldGameplayHarness::taskDone, () -> check(step.frame + "-server", Boolean.TRUE.equals(task.join())), 5);
-            }
-        }
-        if (label.equals("rf-timer")) {
-            for (boolean pause : new boolean[]{true, false}) {
-                String state = pause ? "rf-timer-paused" : "rf-timer-running";
-                add(state, () -> machineClick(11, 38),
-                        () -> McJtyFixture.pauses(mc.level, position.get(), VersionInfo.MINECRAFT_VERSION) == pause,
-                        () -> capture(state), 8);
-                add(state + "-authority", () -> server(() ->
-                                McJtyFixture.pauses(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
-                        InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
-            }
-        }
-        if (label.equals(EvilFixture.INFUSER)) evilInfusion();
-        if (label.startsWith("idnet-")) {
-            for (var page : DynamicsFixture.pages(label))
-                machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
-                        page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
-            networkActions(label, position);
-        }
-        if (label.startsWith("id-")) dynamicsActions(label);
-        if (label.equals("mr-router")) RouterProbe.placed();
-        if (label.startsWith("mek-formed-logic-")) {
-            boolean fusion = label.endsWith("fusion");
-            add(label + "-select", () -> {
-                machineClick(60, 65);
-                if (fusion) machineClick(MekanismStructures.coolingX(VersionInfo.MINECRAFT_VERSION), 24);
-            }, () -> MekanismStructures.logicSelected(mc.level, position.get(), fusion),
-                    () -> capture(label + "-selected"), 8);
-            add(label + "-server", () -> server(() -> MekanismStructures.logicSelected(serverLevel(), position.get(), fusion)),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
-        }
-        for (var page : MekanismStructures.pages(label)) {
-            machinePage(page.label(), () -> {
-                if (page.x() < 0) machineTab(-26, page.y() - 13);
-                else machineClick(page.x(), page.y());
-            }, page.menu());
-        }
-        if (label.equals("rs-pattern_grid")) addRefinedPatterns();
-        if (powah) {
-            for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
-            if (label.equals(PowahFixture.REACTOR)) powahReactorEdges();
-            if (label.equals("powah-player_transmitter")) powahCardReturn();
-        }
-        if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
-        if (label.startsWith("mffs-")) FieldProbe.opened(label);
-        if (label.startsWith("bbl-")) FieldProbe.router(label);
-        if (label.equals("colony-cutter")) ColonyProbe.cutter();
-        if (SCENARIO.equals("railfilters") && label.equals("rail-item_loader"))
-            addCatalogSample("rail-sample", Items.CRAFTING_TABLE, "crafting table", 0);
-        if (SCENARIO.equals("railvoid")) voidStorage(label, blockId);
-        if (label.equals("rail-fluid_loader"))
-            add("rail-water", () -> server(() -> RailFixture.fill(serverMenu())),
-                    () -> taskDone() && RailFixture.filled(currentSession().menu()), () -> {
-                        check("rail-water-server", Boolean.TRUE.equals(task.join()));
-                        capture("rail-water");
-                    }, 8);
-        if (label.equals("ori-pulverizer") || label.equals("ori-pulverizer_block")) {
-            java.util.function.BooleanSupplier popup = () -> OritechFixture.addons(field(field(activeWindow, "apiState"), "screen"));
-            add("ori-addons", () -> {
-                var hit = projectedPoint(new DesktopWindowBounds(209, 86, 2, 2), -1);
-                clickAt(hit[0], hit[1]);
-            }, () -> popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
-                    () -> capture("ori-addons"), 10);
-            add("ori-dismiss", () -> {
-                var panel = machineLayout().regions().stream().filter(r -> r.id().equals("overlay")).findFirst().orElseThrow();
-                var hit = projectedPoint(new DesktopWindowBounds(panel.source().x() + 2, panel.source().y() + 2, 2, 2), -1);
-                clickAt(hit[0], hit[1]);
-            }, () -> !popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
-                    () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
-        }
-        if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
-        if (label.equals("ori-equipment_charger") || label.equals("ori-charger_block")) addOritechEquipment();
-        if (label.equals("ori-energy_transmission_pole")) {
-            java.util.function.BooleanSupplier history = () -> OritechFixture.history(field(field(activeWindow, "apiState"), "screen"));
-            add("ori-history", () -> machineClick(141, 12),
-                    () -> history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
-                    () -> capture("ori-history"), 10);
-            add("ori-history-return", InWorldGameplayHarness::pressEscape,
-                    () -> !history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
-                    () -> check("ori-history-restored", sessions().size() == 1 && screen() != null), 6);
-        }
-        if (label.equals("ori-filter")) addOritechFilter();
-        if (label.equals("sc-cargo")) {
-            add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
-                    () -> capture("sc-grouped"), 8);
-            add("sc-grouped-server", () -> server(() -> SteveCartFixture.grouped(serverMenu())), InWorldGameplayHarness::taskDone,
-                    () -> check("sc-grouped-server", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (label.equals("rail-item_detector")) {
-            add("rail-filter", () -> machineClick(156, 26), () -> RailFixture.filtered(currentSession().menu()),
-                    () -> capture("rail-filter"), 8);
-            add("rail-mode", () -> server(() -> RailFixture.filtered(serverMenu())), InWorldGameplayHarness::taskDone,
-                    () -> check("rail-filter-server", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
-        var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
-                ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
-        var ieToggle = EngineeringStructure.toggle(label);
-        if (label.equals(EngineeringStructure.SHELF))
-            add("ie-shelf-front", () -> server(() -> EngineeringStructure.activeCells(serverMenu())),
-                    () -> taskDone() && EngineeringStructure.activeCells(currentSession().menu()) == 27,
-                    () -> check("ie-crate-visible", Integer.valueOf(27).equals(task.join())), 8);
-        if (ieToggle != null) {
-            var before = new java.util.concurrent.atomic.AtomicBoolean();
-            add(ieToggle.frame(), () -> {
-                before.set(ieToggle.read(currentSession().menu()));
-                var at = projectedPoint(new DesktopWindowBounds(ieToggle.x(), ieToggle.y(), ieToggle.width(), 16), -1);
-                clickAt(at[0], at[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ieToggle.read(currentSession().menu()) != before.get()
-                            && (!label.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(currentSession().menu()) == 0),
-                    () -> capture(ieToggle.frame()), 9);
-            add(ieToggle.frame() + "-read", () -> server(() -> ieToggle.read(serverMenu()) != before.get()),
-                    InWorldGameplayHarness::taskDone, () -> check(ieToggle.frame() + "-server", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (assembler != null) {
-            addTankInventory("ie-jei");
-            var point = nativeCraftingButton("ie-jei", Items.IRON_BLOCK, true, assembler);
-            add("ie-jei-fill", () -> clickAt(point[0], point[1]),
-                    () -> EngineeringStructure.pattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
-                    () -> capture("ie-jei-preview"), 12);
-            add("ie-jei-read", () -> server(() -> EngineeringStructure.pattern(serverMenu())
-                            && player().getInventory().countItem(Items.IRON_INGOT) == 0), InWorldGameplayHarness::taskDone,
-                    () -> check("ie-jei-server", Boolean.TRUE.equals(task.join())), 5);
-            add("ie-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
-                    () -> windowKind("JEI") == null, () -> {}, 6);
-            addCatalogSample("ie-ghost", Items.CRAFTING_TABLE, "crafting table", 10);
-        }
-        if (label.equals("ie-crate") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-            add("ie-editor", () -> machineClick(24, 10), () -> true, () -> {}, 4);
-            add("ie-rename", () -> EngineeringFixture.rename(screen()),
-                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ie-rename"), 10);
-            add("ie-renamed", () -> server(() -> EngineeringFixture.renamed(serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check("ie-rename-server", Boolean.TRUE.equals(task.join())), 4);
-        }
-        if (label.equals(EngineeringFixture.CIRCUIT)) add("ie-charge",
-                () -> server(() -> EngineeringFixture.charge(player(), serverMenu(), true)),
-                () -> taskDone() && EngineeringFixture.charged(currentSession().menu()),
-                () -> {
-                    check("ie-addressed-only", Boolean.TRUE.equals(task.join()));
-                    capture("ie-charge");
+            if (label.startsWith("pipe-md-")) {
+                // Opening the player inventory with containers is off by default.
+                add(label + "-show-player", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> {
+                    var slots = currentSession().menu().slots;
+                    check(label + "-inventory", slots.size() == 55 && slots.subList(36, 40).stream()
+                            .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
+                            && slots.subList(40, 55).stream().allMatch(slot ->
+                                    slot.getClass().getSimpleName().endsWith("ConfigSlot"))
+                            && inventoryClearOfActiveWindow());
                 }, 7);
-        if (label.equals("pen-box")) FieldProbe.controlBox();
-        if (label.equals("logic-table")) FieldProbe.board();
-        if(label.equals("ap-inventory")) PeripheralProbe.card();
-        if(label.equals("ftb-machine")) FtbProbe.machineOnly();
-        if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
-        if (label.equals("jewelry-station")) jewelcrafting();
-        if (label.equals("magica-table")) {
-            add("magica-focus", () -> {
-                var panel = machineLayout().regions().stream().filter(r -> r.id().equals("panel")).findFirst().orElseThrow();
-                if (!panel.contains(90, 99)) throw new IllegalStateException("Clipped inscription field");
-                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-                clickAt((int) call(context, "contentX") + 90, (int) call(context, "contentY") + 99);
-            }, () -> true, () -> {}, 5);
-            add("magica-type", () -> CreativeInput.type(screen(), "Arcana", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")),
-                    () -> true, () -> capture("magica-name"), 8);
-        }
-        if (label.startsWith("spells-")) spellcraft(label);
-        if (label.startsWith("astral-")) AstralProbe.grid(label);
-        if (label.equals("aura-crate")) AuraProbe.stock();
-        if (label.equals("ars-lectern")) arsTerminal(position);
-        if (label.equals("ars-nexus")) arsNexus();
-        if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
-        if (label.startsWith("apoth-")) apothControls(label);
-        if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
-        if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
-        for (var control : IndustrialFixture.controls(label)) {
-            var action = label + "-" + control.setting();
-            var hit = new DesktopWindowBounds(control.x() - 1, control.y() - 1, 2, 2);
-            add(action, () -> clickProjected(hit, -1), () -> true, () -> capture(action), 9);
-            add(action + "-authority", () -> server(() -> control.applied(serverLevel(), position.get(), serverMenu(),
-                    label, VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone,
-                    () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 3);
-        }
-        if (TransportFixture.filter(label)) transportFilter(label);
-        if (IndustrialFixture.help(label, VersionInfo.MINECRAFT_VERSION)) add(label + "-help", () -> {
-            var point = projectedPoint(new DesktopWindowBounds(158, 4, 14, 14), -1);
-            hudPointerAt(point[0], point[1]);
-            call(screen(), "mouseMoved", point[0], point[1]);
-        }, () -> true, () -> capture(label + "-help"), 8);
-        if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
-        if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
-        if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
-        if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
-            addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
-        if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-            if (label.equals("toms-inventory_cable_connector")) {
-                add("legacy-link-privacy-edge", () -> {
-                    Object win = windowSession(activeSession.sessionId());
-                    Object state = field(win, "apiState");
-                    Object context = call(screen(), "apiContext", win, null, 0, 0);
-                    boolean before = (Boolean) field(state, "publicChannel");
-                    double x = ((Number) call(context, "contentX")).doubleValue() + 157;
-                    double y = ((Number) call(context, "contentY")).doubleValue();
-                    clickAt(x, y + 14);
-                    check("legacy-link-first-privacy-row", (Boolean) field(state, "publicChannel") != before);
-                    clickAt(x, y + 15);
-                    check("legacy-link-second-privacy-row", (Boolean) field(state, "publicChannel") == before);
-                }, () -> true, () -> {}, 3);
             }
-            if(label.equals("toms-inventory_cable_connector_filtered"))addTomLegacyConnectorControls();
-            if(label.equals("toms-level_emitter"))addTomLegacyEmitterControls();
-        }
-        if (label.startsWith("furniture-")) {
-            var fixture = FurnitureFixture.forLabel(label);
-            String type = expectedMenu != null ? expectedMenu : fixture.menu;
-            add(label + "-menu", () -> {}, () -> fixture.matches(currentSession().menu().getSlot(0).getItem()),
-                    () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", type)), 6);
-            for (boolean held : new boolean[] {true, false}) {
-                String action = label + (held ? "-pickup" : "-return");
-                add(action, () -> clickSlot(0, left()), () -> carried() == (held ? fixture.count() : 0)
-                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
-                add(action + "-server", () -> server(() -> {
-                    fixture.assertServer(serverMenu(), player().inventoryMenu.getCarried(), held);
-                    return !fixture.refurbished() || ApplianceFixture.openers(serverLevel(), position.get()) == 1;
-                }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
+            if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
+                HatchProbe.controls(label);
             }
-            if (fixture == FurnitureFixture.MAILBOX) WorkshopProbe.takeParcel();
-            if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, true);
-            if (SCENARIO.equals("decor")) {
-                if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage("decor");
-                if (label.equals(FurnitureFixture.DELIGHT.label)) FurnitureProbe.storage("delight");
-                if (fixture == FurnitureFixture.OVEN) FurnitureProbe.smoke();
-            }
-        }
-        if (label.equals("fly-toolbox")) flyToolbox();
-        boolean animatedCreate = label.equals("fly-toolbox") || label.equals("fly-frog") || label.equals("fly-post");
-        if (label.equals("fly-cannon")) flyCannon();
-        if (label.equals("fly-categories")) flyCategories();
-        if (label.equals("fly-request")) CreateProbe.requester();
-        if (label.equals("fly-stock")) CreateProbe.stock(position);
-        if (label.equals("fly-frog") || label.equals("fly-post")) {
-            CreateProbe.parcels(label);
-            flyAddress(label);
-        }
-        if (animatedCreate) CreateProbe.openers(label, position, true);
-        if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
-        if (label.equals("ae2-sky_stone_chest")) {
-            AeNetworkProbe.skyOpeners(true);
-            var gestures = SCENARIO.equals("atm10") || SCENARIO.equals("atm11") ? new PackMouseProbe() : null;
-            if (gestures != null) gestures.wheel();
-            add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
-                var actual=server(()->player().inventoryMenu.getCarried().getCount());
-                addFirst("ae2-shared-cursor-authoritative",()->{},actual::isDone,
-                        ()->check("ae2-cursor-conserved",actual.join().equals(32)),3);
-                capture("ae2-sky-chest-pickup");
-            },8);
-            if (gestures != null) gestures.drag();
-            add("ae2-store-in-player",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},8);
-        }
-        if (PipeFixture.extractor(label)) reopenPipe(label, position);
-        if (!label.equals("chest") && !label.startsWith("loot-") &&
-                !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
-            add("close-"+label, InWorldGameplayHarness::closeWindows,
-            () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
-        if (label.equals("ae2-sky_stone_chest")) AeNetworkProbe.skyOpeners(false);
-        if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
-                () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
-                InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
-        if (dungeon != null) dungeonOpeners(label, dungeon, false);
-        if (StorageOpeners.personal(label)) personalOpeners(label, position, false);
-        if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, false);
-        if (label.equals("host-supp-cannon")) add("cannon-verify",
-                () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
-                InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
-        if (label.equals("void-control")) add(label + "-release", () -> server(() -> {
-            RailFixture.releaseControl(serverLevel(), origin, true);
-            return null;
-        }), InWorldGameplayHarness::taskDone, () -> {}, 4);
-        if (blockId.equals(RailFixture.VOID)) add(label + "-closed",
-                () -> server(() -> StorageOpeners.count(serverLevel(), origin) == 0),
-                () -> taskDone() && StorageOpeners.lid(mc.level, origin, false),
-                () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
-        if (animatedCreate) CreateProbe.openers(label, position, false);
-        if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
-                () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
-        if (label.equals("fly-stock")) add(label + "-persisted",
-                () -> server(() -> CreateProbe.DESTINATION.equals(field(serverLevel().getBlockEntity(position.get().east()), "previouslyUsedAddress"))),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
-        if (label.equals("fly-request")) add(label + "-persisted",
-                () -> server(() -> CreateProbe.requestSaved(serverLevel().getBlockEntity(position.get()))),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
-        if (label.equals("fly-categories")) add(label + "-persisted", () -> server(() -> {
-            var categories = (List<?>) field(serverLevel().getBlockEntity(position.get()), "categories");
-            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "create:filter");
-            return categories.size() == 1 && categories.get(0) instanceof ItemStack entry
-                    && entry.is(item) && entry.getCount() == 1 && entry.getHoverName().getString().equals("Supplies")
-                    && player().getInventory().countItem(item) == 0 && player().inventoryMenu.getCarried().isEmpty();
-        }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
-        if (label.equals("gg-magmatic")) addMagmaticCycle(position);
-        if (blockId.equals(EquipmentFixture.CHEST))
-            addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
-        if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
-                MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
-                InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
-        if (label.equals("ars-nexus")) {
-            add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                        HostedInput.hit(mc, position.get())),
-                () -> OccultGuide.displayed(mc, nativeScreen(), ArsFixture.DESTINATIONS), () -> {
-                    check("ars-destination-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
-                    capture("ars-destination");
-                }, 8);
-            add("ars-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                () -> check("ars-destination-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
-        }
-        if (SpellbookFixture.BOOK.equals(label)) {
-            add(label + "-release", () -> server(() -> SpellbookFixture.equipped(player(), false)),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (label.equals("transporter-item") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
-            for (boolean replace : List.of(true, false)) {
-                add(label + (replace ? "-replaced" : "-removed"), () -> server(() -> {
-                    TransportFixture.changeParts(serverLevel(), position.get(), replace);
+            if (label.startsWith("de-")) DraconicProbe.controls(label);
+            if (label.startsWith("bin-")) DisposalProbe.controls(label);
+            if (label.startsWith("det-")) DisenchantProbe.controls(label);
+            if (extreme != null) ReactorProbe.controls(label);
+            if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
+            if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
+            if (SCENARIO.equals("myths")) MythProbe.controls(label);
+            if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
+            if (label.equals("if-iron")) IronFurnaceProbe.settings();
+            if (label.equals("if-copper")) IronFurnaceProbe.smelt();
+            if (label.equals("if-heater")) IronFurnaceProbe.heater();
+            if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
+            if (label.equals("if-netherite")) IronFurnaceProbe.upgrade("factory", 9);
+            if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
+            if (label.startsWith("aa-")) ActuallyProbe.controls(label);
+            if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
+            if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
+            if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
+            if(label.equals("sophisticated-tank")) addTankInteractions();
+            if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
+            if (label.equals("artifice-chest")) SelectionWheelProbe.artifice();
+            if (label.equals("table-workbench")) {
+                add("table-seed", () -> server(() -> {
+                    CraftingTweakFixture.seed(serverMenu());
                     return null;
-                }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
+                }), () -> taskDone() && currentSession().menu().getSlot(1).getItem().getCount() == 7,
+                        () -> capture("table-seed"), 8);
+                for (var action : CraftingTweakFixture.values()) {
+                    CraftingTweakProbe.verify(action.label, () -> CraftingTweakProbe.button(action.row, false),
+                            action::matches, true);
+                }
+                CraftingTweakProbe.modifiedActions();
+                addCraftStack();
+                CraftingTweakProbe.refill();
             }
+            if (label.equals("table-hotkeys") || label.equals("table-buttons") || label.equals("table-disabled"))
+                CraftingTweakProbe.mode(label);
+            if(label.equals("sophisticated-decoration")) addDecorationTable();
+            if (label.equals(DecorationFixture.PLACED) || label.equals(DecorationFixture.LIMITED))
+                new MovingStorageProbe().placedBarrel(label, label.equals(DecorationFixture.LIMITED));
+            if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
+            if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
+            if (blockId.equals(AeRequesterFixture.BLOCK)) AdvancedAeProbe.requesterTemplate();
+            if (label.equals("ae2-radio")) {
+                AeNetworkProbe.radio();
+                if (StickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.linkStick();
+            }
+            if (label.equals("ae2-arcane_assembler")) {
+                for (boolean available : List.of(false, true)) {
+                    String hover = available ? "ae2-arcane-available" : "ae2-arcane-primal";
+                    add(hover, () -> {
+                        var content = AdvancedAeProbe.content();
+                        int x = (int) call(content, "getGuiLeft") + (available ? 134 : 12);
+                        int y = (int) call(content, "getGuiTop") + (available ? 41 : 31);
+                        hudPointerAt(x, y);
+                        call(screen(), "mouseMoved", (double) x, (double) y);
+                    }, () -> currentSession().menu().getType() == registryValue("MENU", blockId),
+                            () -> capture(hover), 8);
+                }
+            }
+            if (label.equals("ae2-flux-provider")) AeFluxProbe.provider();
+            if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
+            if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
+            if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
+            if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
+            if (AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeemc")) {
+                var panel = AePanelFixture.forMenu(label);
+                if (panel != null) AdvancedAeProbe.poweredPanel(panel);
+            }
+            if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
+            if (label.equals("energy-powered_furnace")) addEnergyFurnace();
+            if (label.startsWith("energy-")) {
+                for (var target : EnergizedFixture.Reservoir.values())
+                    if (target.active(label, VersionInfo.MINECRAFT_VERSION)) addEnergyTank(target);
+            }
+            if (label.startsWith("energy-") && label.endsWith("auto_crafter")) addEnergyPattern(label);
+            if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label, VersionInfo.MINECRAFT_VERSION)) {
+                add(control.label, () -> {
+                    control.start(currentSession().menu());
+                    int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+                    int body = (number(activeWindow, "width") - 176) / 2;
+                    if (control.x < 0) clickAt(x + control.x, y + control.y);
+                    else clickAt(x + body + control.x, y + control.y + (control.y >= 83 ? 5 : 4));
+                }, () -> control.changed(currentSession().menu()), () -> capture(control.label), 10);
+                add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+            if (label.startsWith("energy-") && label.endsWith("auto_crafter")
+                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) addEnergyTransfer(label);
+            if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+                    () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
+            if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
+            if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
+            if (RefinedCrafterName.applies(label)) AnalyticsProbe.autocrafter(label);
+            if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
+            if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
+            if (label.equals("rs-step_crafter")) {
+                addStepName();
+                addStepEditor(StepCrafterFixture.Device.CRAFTER);
+            }
+            if (label.equals("rs-step_crafter_manager") || label.equals("rs-step_requester_manager")) {
+                java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+                add(label + "-group", () -> {}, () -> StepCrafterFixture.group(activeSession.menu(), true),
+                        () -> capture(label + "-group"), 6);
+                add(label + "-search", () -> {
+                    var box = StepCrafterFixture.searchField(owner.get());
+                    clickProjected(new DesktopWindowBounds(box.getX() - number(owner.get(), "leftPos"),
+                            box.getY() - number(owner.get(), "topPos"), box.getWidth(), box.getHeight()), -1);
+                    StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, false);
+                }, () -> StepCrafterFixture.group(activeSession.menu(), false), () -> capture(label + "-search"), 6);
+                add(label + "-clear", () -> StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, true),
+                        () -> StepCrafterFixture.group(activeSession.menu(), true), () -> {}, 6);
+            }
+            if (label.equals("rs-step_requester")) addStepEditor(StepCrafterFixture.Device.REQUESTER);
+            if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
+            if (label.equals("rs-step_crafting_monitor")) addStepCancel();
+            if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+            if (RefinedDisks.applies(label)) TierDiskProbe.exercise();
+            if (label.startsWith("villager-")) addVillagerControls(label);
+            if (label.startsWith("gadget-")) gadgetControls(label, position);
+            if (LaserFixture.NODE.equals(label)) laserNodeControls();
+            if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
+            if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
+            boolean pipeCatalog = SCENARIO.equals("classicpipes")
+                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei");
+            if (pipeCatalog && label.equals("classic-routing"))
+                addCatalogSample("classic-ghost", Items.CRAFTING_TABLE, "crafting table", 0);
+            var pipeRecipe = pipeCatalog && label.equals("classic-recipe")
+                    ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
+            if (pipeRecipe != null) ironPattern("classic-jei", ClassicPipeFixture::ironPattern, pipeRecipe);
+            if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
+            if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+            if (label.equals("sushi-roller")) {
+                for (int choice = 1; choice <= 6; choice++) {
+                    int index = choice % 6;
+                    String frame = label + "-food-" + index;
+                    add(frame, () -> clickProjected(new DesktopWindowBounds(-11, 19 + 20 * index, 1, 1), -1),
+                            () -> RollerFixture.selected(currentSession().menu(), index), () -> capture(frame), 7);
+                    add(frame + "-verify", () -> server(() -> RollerFixture.selected(serverMenu(), index)),
+                            InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
+                    || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
+                MachineProbe.controls(label, blockId);
+            if (SCENARIO.equals("agritech")) EquipmentProbe.agritechCycle(label, position);
+            if (label.equals("cov-oven")) witcheryOven();
+            if (SCENARIO.equals("equipment")) EquipmentProbe.equipmentControls(label, blockId, position);
+            if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
+            if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
+            if (label.startsWith("mgu-")) grindingControls(label);
+            if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
+            if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
+            if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
+            if (SilentFixture.MACHINES.contains(label)) silentControls(label);
+            if (label.startsWith("silent-")) {
+                for (var work : SilentWork.values()) if (work.label.equals(label)) silentWork(work, position);
+            }
+            if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
+            if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
+            if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
+            if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
+            if (label.startsWith("dire-")) direControls(label);
+            if (label.startsWith("quarry-")) addQuarryControls(label);
+            if (label.startsWith("mystical-")) {
+                addMysticalControls(label);
+                if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
+                    addMachineSourceCheck(label, position, label.equals("mystical-enchanter"));
+            }
+            if (label.startsWith("farm-")) addFarmControls(label, position);
+            if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
+            if (label.startsWith("cookbook-")) addCookbookControls(label);
+            if (label.equals("cookbook-table")) {
+                add(label + "-replace", () -> server(() -> {
+                    var menu = serverMenu();
+                    var level = serverLevel();
+                    var pos = position.get();
+                    var table = level.getBlockEntity(pos);
+                    if (table == null || !menu.stillValid(player())) return false;
+                    var state = level.getBlockState(pos);
+                    level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(pos, state, 3);
+                    var next = level.getBlockEntity(pos);
+                    return next != null && next != table && !menu.stillValid(player());
+                }), () -> taskDone() && sessions().isEmpty(),
+                        () -> check(label + "-replaced-closed", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
+            if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+            if (label.equals("xy-fabricator")) {
+                for (int mode : new int[]{1, 2, 0}) {
+                    String shot = "xy-mode-" + mode;
+                    add(shot, () -> {
+                        var rail = machineLayout().regions().stream().filter(r -> r.exterior()
+                                && r.id().equals("modes")).findFirst().orElseThrow();
+                        int x = XyFixture.modeX(VersionInfo.MINECRAFT_VERSION);
+                        int y = XyFixture.modeY(VersionInfo.MINECRAFT_VERSION, mode);
+                        clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
+                                number(activeWindow, "y") + rail.y() + y - rail.source().y());
+                    }, () -> XyFixture.mode(currentSession().menu()) == mode, () -> capture(shot), 6);
+                    add(shot + "-verify", () -> server(() -> XyFixture.mode(serverMenu()) == mode),
+                            InWorldGameplayHarness::taskDone, () -> check(shot + "-server", Boolean.TRUE.equals(task.join())), 4);
+                }
+                add("xy-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 4,
+                        () -> screen().workspaceAccess().windows().stream()
+                                .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                                .forEach(w -> w.handle().moveTo(330, 250)), 6);
+                add("xy-take", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 4);
+                add("xy-hover", () -> {
+                    var point = slotPoint(XyFixture.recipe(currentSession().menu()).index);
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {}, 5);
+                add("xy-template", () -> clickSlot(XyFixture.recipe(currentSession().menu()).index, left()),
+                        () -> XyFixture.copied(currentSession().menu()) && carried() == 4, () -> {}, 6);
+                add("xy-return", () -> pickPlayer(9),
+                        () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 4, () -> capture("xy-pattern"), 6);
+                add("xy-server", () -> server(() -> XyFixture.copied(serverMenu())
+                                && player().getInventory().getItem(9).getCount() == 4 && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check("xy-pattern-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (label.equals("torch-lantern")) {
+                boolean[] previous = new boolean[1];
+                for (String step : List.of("torch-changed", "torch-restored")) {
+                    add(step, () -> {
+                        previous[0] = LanternFixture.lineOfSight(currentSession().menu());
+                        machineClick(88, 65);
+                    }, () -> previous[0] != LanternFixture.lineOfSight(currentSession().menu()), () -> capture(step), 6);
+                    add(step + "-verify", () -> server(() -> previous[0] != LanternFixture.lineOfSight(serverMenu())),
+                            InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 4);
+                }
+            }
+            if (label.equals("meter-meter")) meterActions();
+            if (label.equals("pipe-universal")) {
+                pipeTab(1);
+                pipeTab(0);
+                machinePage("pipe-filter", () -> machineClick(48, 89), "pipez:filter");
+                machinePage("pipe-return", () -> machineClick(55, 115), "pipez:extract");
+                machinePage("pipe-edit", () -> machineClick(48, 89), "pipez:filter");
+                add("pipe-type", () -> {
+                    machineClick(60, 26);
+                    CreativeInput.type(screen(), PipeFixture.ITEM, PipeFixture.classic(VersionInfo.MINECRAFT_VERSION));
+                }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue()),
+                        () -> capture("pipe-typed"), 6);
+                machinePage("pipe-saved", () -> machineClick(121, 115), "pipez:extract");
+                add("pipe-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
+                        InWorldGameplayHarness::taskDone, () -> check("pipe-server", Boolean.TRUE.equals(task.join())), 5);
+                addTankInventory("pipe-quick");
+                addTransferFocus("pipe-quick");
+                add("pipe-quick-stock", () -> server(() -> {
+                    PipeFixture.quickStock(player(), serverMenu(), (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.TOOL));
+                    return null;
+                }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 5);
+                add("pipe-direct", () -> check("pipe-direct-sent", DesktopContainerClient.quickMoveSlot(
+                        DesktopPackets.PLAYER_MENU_SESSION, 9, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add("pipe-direct-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
+                        InWorldGameplayHarness::taskDone, () -> check("pipe-direct-unchanged", Boolean.TRUE.equals(task.join())
+                                && PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM)
+                                && mc.player.getInventory().getItem(9).getCount() == 3), 5);
+                machinePage("pipe-quick", () -> {
+                    var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, "pipez:extract");
+                add("pipe-quick-check", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("pipe-quick-authority", Boolean.TRUE.equals(task.join())
+                                && PipeFixture.quickSaved(mc.player, currentSession().menu()) && carried() == 0), 5);
+                add("pipe-other-focus", () -> {
+                    screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
+                            .filter(handle -> handle.state().instanceId().equals(field(windowKind("INVENTORY"), "apiInstanceId")))
+                            .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS);
+                    server(() -> {
+                        player().getInventory().setItem(10, new ItemStack(Items.APPLE, 2));
+                        player().inventoryMenu.broadcastFullState();
+                        return null;
+                    });
+                }, () -> taskDone() && call(screen(), "focusedWindow") == windowKind("INVENTORY")
+                        && mc.player.getInventory().getItem(10).is(Items.APPLE), () -> {}, 6);
+                add("pipe-other-click", () -> {
+                    var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+                add("pipe-other-verify", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())
+                                && player().getInventory().countItem(Items.APPLE) == 2),
+                        InWorldGameplayHarness::taskDone, () -> check("pipe-other-unchanged", Boolean.TRUE.equals(task.join())
+                                && PipeFixture.quickSaved(mc.player, currentSession().menu())
+                                && mc.player.getInventory().countItem(Items.APPLE) == 2), 5);
+                pipeControls();
+            }
+            if (label.startsWith("pylon-")) pylonActions(label);
+            if (label.equals("carving-auto")) autoCarvingActions();
+            if (label.equals("rs-interdimensional")) addRefinedTransmitter();
+            if (label.startsWith("rs-chemical-") || label.startsWith("rs-type-")) {
+                boolean chemical = label.startsWith("rs-chemical-");
+                addTitleHover(label, chemical && !label.equals("rs-chemical-64b"));
+                add(label + "-gauge", () -> {
+                    double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
+                    double y = number(activeWindow, "y") + 107;
+                    hudPointerAt(x, y);
+                    call(screen(), "mouseMoved", x, y);
+                }, () -> true, () -> {
+                    check(label + "-capacity", chemical ? RefinedChemical.gauge(currentSession().menu(), label)
+                            : RefinedStorageGauge.forType(label).matches(currentSession().menu()));
+                    if (!chemical) {
+                        var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+                        var item = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", blockId));
+                        String text = title.getString();
+                        check(label + "-localized", text.equals(item.getHoverName().getString())
+                                && !text.startsWith("block.refinedtypes.") && !text.startsWith("item.refinedtypes."));
+                    }
+                    capture(label + "-gauge");
+                }, 8);
+                if (chemical) addRefinedFilter(label);
+            }
+            if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
+            String priorityProbe = RefinedFixture.priorityProbe(label);
+            if (priorityProbe != null) addRefinedPriority(priorityProbe, label.startsWith("rs-classic-"));
+            if (label.startsWith("magnet-"))
+                magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
+            if (SCENARIO.equals("adastra")) astraControls(label);
+            if (label.equals("mek-energized_smelter")) mekanismSmelter();
+            if (StorageOpeners.personal(label)) personalOpeners(label, position, true);
+            if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
+            if (label.equals("mek-qio_dashboard")) mekanismSort();
+            if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
+            if (label.equals("mek-qio-linked")) qioTransfers();
+            if (label.startsWith("ec-")) extendedCrafting(label);
+            for (var control : org.siu.fixture.FramingFixture.actions(label)) {
+                add(control.name(), () -> clickProjected(new DesktopWindowBounds(
+                        control.x() - 1, control.y() - 1, 2, 2), -1),
+                        () -> label.equals("tf-uncraft") || control.applied(currentSession().menu()), () -> {
+                            if (label.equals("fb-encoder"))
+                                check(control.name() + "-arrow", encoderArrowVisible() == (control.expected() != 0));
+                            if (!label.equals("tf-uncraft")) capture(control.name());
+                        }, 8);
+                add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
+                                Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            }
+            if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
+            if (label.startsWith("dyson-")) {
+                dysonSubscription(label, true);
+                dysonSubscription(label, false);
+            }
+            if (label.equals("tp-metronome")) {
+                var prior = new java.util.concurrent.atomic.AtomicBoolean();
+                add("tp-before", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
+                        InWorldGameplayHarness::taskDone, () -> prior.set((boolean) task.join()), 5);
+                add("tp-toggle", () -> clickProjected(new DesktopWindowBounds(166, 24, 1, 1), -1),
+                        () -> currentSession() != null && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> capture("tp-lock"), 8);
+                add("tp-authority", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check("tp-lock-server", prior.get() != (boolean) task.join() && currentSession() != null), 6);
+            }
+            if (label.equals("fish-box")) FishingProbe.rod(label);
+            if (label.equals("fish-bin")) FishingProbe.sell(label);
+            if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
+            if (label.equals("nv-sanguine_crafter")) VitaeProbe.samples(false);
+            if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
+            if (label.equals("ht-classic")) {
+                for (var choice : ArsenalFixture.CHOICES) {
+                    add(choice.name(), () -> clickProjected(new DesktopWindowBounds(choice.x(), choice.y(), 1, 1), -1),
+                            () -> choice.selected(currentSession().menu()), () -> capture(choice.name()), 8);
+                    add(choice.name() + "-server", () -> server(() -> choice.selected(serverMenu())),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check(choice.name() + "-authority", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            if (label.startsWith("shell-")) shellProduction(label);
+            if (label.equals("tf-uncraft")) uncrafting();
+            DungeonStorage dungeon = DungeonStorage.of(blockId);
+            if (dungeon != null) {
+                add(label + "-pickup", () -> {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu) && menu.slots.size() == dungeon.size + 36);
+                    clickSlot(dungeon.size - 1, left());
+                }, () -> carried() == 5 && !currentSession().menu().getSlot(dungeon.size - 1).hasItem(), () -> {}, 6);
+                add(label + "-move", () -> clickSlot(0, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(0).getItem().is(Items.DIAMOND)
+                        && currentSession().menu().getSlot(0).getItem().getCount() == 5, () -> {}, 18);
+                dungeonOpeners(label, dungeon, true);
+            }
+            if (PipeFixture.EXTRACTOR.equals(label) || PipeFixture.FLUID.equals(label)) {
+                boolean fluid = PipeFixture.FLUID.equals(label);
+                String io = fluid ? "pipe-md-fluid" : "pipe-md";
+                int amount = fluid ? 1 : 13;
+                addTransferFocus(io);
+                add(io + "-upgrade", () -> {
+                    var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> PipeFixture.upgraded(currentSession().menu()),
+                        () -> check(io + "-upgrade", carried() == 0), 8);
+                if (!fluid) {
+                    var route = PipeFixture.FlowButton.ROUTE;
+                    Object[] before = new Object[1];
+                    add(io + "-locked", () -> {
+                        check(io + "-basic", !PipeFixture.advanced(currentSession().menu()));
+                        before[0] = route.value(currentSession().menu());
+                        clickProjected(new DesktopWindowBounds(route.x - 1, route.y - 1, 2, 2), -1);
+                    }, () -> true, () -> {}, 6);
+                    addTransferFocus(io + "-comparator");
+                    add(io + "-advanced", () -> {
+                        var point = slotPoint(0, 11, windowKind("INVENTORY"));
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    }, () -> PipeFixture.advanced(currentSession().menu()), () -> {}, 7);
+                    add(io + "-unlocked", () -> server(() -> PipeFixture.advanced(serverMenu())
+                                    && route.value(serverMenu()).equals(before[0])), InWorldGameplayHarness::taskDone,
+                            () -> check(io + "-gated", Boolean.TRUE.equals(task.join())
+                                    && route.value(currentSession().menu()).equals(before[0]) && carried() == 0), 5);
+                }
+                for (var button : PipeFixture.FlowButton.values()) {
+                    if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
+                    Object[] before = new Object[1];
+                    add(button.label(), () -> {
+                        before[0] = button.value(currentSession().menu());
+                        clickProjected(new DesktopWindowBounds(button.x - 1, button.y - 1, 2, 2), -1);
+                    }, () -> button.changed(currentSession().menu(), before[0]), () -> {}, 6);
+                    add(button.label() + "-verify", () -> server(() -> button.value(serverMenu())),
+                            InWorldGameplayHarness::taskDone, () -> check(button.label() + "-server",
+                                    button.value(currentSession().menu()).equals(task.join())), 4);
+                }
+                add(io + "-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == amount, () -> {}, 5);
+                Runnable sample = () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40);
+                add(io + "-copy", sample, () -> carried() == amount
+                        && PipeFixture.sampled(currentSession().menu(), fluid, true), () -> {}, 6);
+                add(io + "-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
+                        () -> capture(io + "-sample"), 6);
+                Runnable tab = () -> clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
+                add(io + "-open-tab", tab, () -> machineLayout().regions().stream()
+                        .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
+                add(io + "-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
+                        () -> PipeFixture.high(currentSession().menu()), () -> {
+                            checkFlowSignal(io + "-signal", fluid);
+                            capture(io + "-signal");
+                        }, 8);
+                add(io + "-folded", tab, () -> machineLayout().regions().stream()
+                        .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 22),
+                        () -> capture(io + "-folded"), 8);
+                if (fluid && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                    add(io + "-upgrades", () -> clickProjected(new DesktopWindowBounds(-17, 83, 14, 14), -1),
+                            () -> JeiLookup.selected(nativeScreen(), PipeFixture.UPGRADES),
+                            () -> capture(io + "-upgrades"), 9);
+                    add(io + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                            () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
+                            () -> check(io + "-returned", windowSession(activeSession.sessionId()) == activeWindow
+                                    && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
+                }
+                add(io + "-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, true)),
+                        InWorldGameplayHarness::taskDone, () -> check(io + "-authority", Boolean.TRUE.equals(task.join())
+                                && PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true)), 5);
+                add(io + "-clear", sample, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, false),
+                        () -> {}, 6);
+                add(io + "-restore", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, false)),
+                        InWorldGameplayHarness::taskDone, () -> check(io + "-cleared", Boolean.TRUE.equals(task.join())), 5);
+                if (!fluid && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))
+                    addCatalogSample("pipe-md-jei", Items.CRAFTING_TABLE, "crafting table",
+                            () -> projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40),
+                            menu -> !menu.getSlot(40).hasItem(), menu -> catalogSample(menu, 40, Items.CRAFTING_TABLE));
+                else {
+                    addTransferFocus(io + "-refill");
+                    add(io + "-refill", () -> {
+                        var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    }, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true),
+                            () -> capture(io + "-refilled"), 8);
+                }
+            }
+            if (RfTool.hasCardEditor(label)) {
+                var card = (net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item);
+                var edit = new RfTool.ShapeEdit();
+                addTankInventory(label);
+                add(label + "-pickup", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+                add(label + "-loaded", () -> clickSlot(RfTool.cardSlot(currentSession().menu(), label).index, left()), () -> carried() == 0
+                        && RfTool.cardSlot(currentSession().menu(), label).getItem().is(card), () -> capture(label + "-loaded"), 10);
+                add(label + "-installed", () -> server(() -> {
+                    var p = player();
+                    var inventory = p.inventoryMenu;
+                    if (inventory.getSlot(1).hasItem()) throw new IllegalStateException("Occupied crafting grid before edit");
+                    inventory.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+                    inventory.broadcastFullState();
+                    return RfTool.cardSlot(serverMenu(), label).getItem().is(card) && p.getInventory().countItem(card) == 0
+                            && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
+                }), () -> taskDone() && mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG),
+                        () -> check(label + "-loaded-server", Boolean.TRUE.equals(task.join())), 6);
+                add(label + "-edit", () -> clickProjected(new DesktopWindowBounds(89, label.equals("rf-builder") ? 18 : 14, 1, 1), -1),
+                        () -> RfTool.SHAPE.shown(nativeScreen()), () -> capture(label + "-edit"), 9);
+                add(label + "-toggle", () -> edit.toggle(nativeScreen(), (x, y) -> {
+                    mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                    mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+                }), () -> edit.changed(nativeScreen()), () -> capture(label + "-toggle"), 8);
+                add(label + "-return", () -> call(nativeScreen(), "onClose"),
+                        () -> screen() != null && sessions().size() == 1
+                                && sessions().get(0).menu().getType() == registryValue("MENU", blockId)
+                                && edit.saved(RfTool.cardSlot(sessions().get(0).menu(), label).getItem(), card), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(label + "-grid", mc.player.inventoryMenu.getSlot(1).getItem().is(Items.OAK_LOG)
+                            && mc.player.getInventory().countItem(card) == 0 && carried() == 0);
+                    capture(label + "-return");
+                }, 9);
+                add(label + "-saved", () -> server(() -> {
+                    var p = player();
+                    var inventory = p.inventoryMenu;
+                    boolean retained = edit.saved(RfTool.cardSlot(serverMenu(), label).getItem(), card) && p.getInventory().countItem(card) == 0
+                            && p.containerMenu == inventory && inventory.getSlot(1).getItem().is(Items.OAK_LOG)
+                            && inventory.getCarried().isEmpty() && serverMenu().getCarried().isEmpty();
+                    inventory.getSlot(1).set(ItemStack.EMPTY);
+                    inventory.broadcastFullState();
+                    return retained;
+                }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(1).hasItem(),
+                        () -> check(label + "-return-server", Boolean.TRUE.equals(task.join())), 5);
+                if (label.equals("rf-builder")) {
+                    var stale = new RfTool.ShapeEdit();
+                    add("rf-builder-repeat", () -> clickProjected(new DesktopWindowBounds(89, 18, 1, 1), -1),
+                            () -> RfTool.SHAPE.shown(nativeScreen()), () -> {}, 9);
+                    add("rf-builder-replace", () -> server(() -> {
+                        RfTool.replaceBuilder(player(), serverLevel(), position.get());
+                        return edit.saved(RfTool.installedCard(serverLevel(), position.get()), card);
+                    }), () -> taskDone() && sessions().isEmpty(),
+                            () -> check("rf-builder-replaced", Boolean.TRUE.equals(task.join())), 8);
+                    add("rf-builder-late-edit", () -> stale.toggle(nativeScreen(), (x, y) -> {
+                        mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                        mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+                    }), () -> stale.changed(nativeScreen()), () -> {}, 6);
+                    var until = new long[1];
+                    add("rf-builder-late-close", () -> {
+                        call(nativeScreen(), "onClose");
+                        until[0] = System.nanoTime() + 500_000_000L;
+                    }, () -> System.nanoTime() >= until[0],
+                            () -> check("rf-builder-no-reopen", sessions().isEmpty() && carried() == 0), 6);
+                    add("rf-builder-late-server", () -> server(() -> {
+                        var installed = RfTool.installedCard(serverLevel(), position.get());
+                        return edit.saved(installed, card) && !stale.saved(installed, card)
+                                && player().containerMenu == player().inventoryMenu && player().getInventory().countItem(card) == 0;
+                    }), InWorldGameplayHarness::taskDone,
+                            () -> check("rf-builder-stale-rejected", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 6);
+                }
+            }
+            if (label.equals("rf-machine_infuser")) {
+                var shard = (net.minecraft.world.item.Item) registryValue("ITEM", McJtyFixture.SHARD);
+                addTankInventory("rf-infuser");
+                add("rf-infuser-pickup", () -> pickPlayer(9), () -> carried() == 9, () -> {}, 6);
+                add("rf-infuser-split", () -> clickSlot(0, right()), () -> carried() == 8
+                        && currentSession().menu().getSlot(0).getItem().getCount() == 1, () -> {}, 6);
+                add("rf-infuser-loaded", () -> clickSlot(0, left()), () -> carried() == 0
+                        && McJtyFixture.shards(mc.player, currentSession().menu(), shard, true),
+                        () -> capture("rf-infuser-loaded"), 8);
+                add("rf-infuser-check", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
+                        InWorldGameplayHarness::taskDone, () -> check("rf-infuser-loaded-server", Boolean.TRUE.equals(task.join())), 5);
+                add("rf-infuser-close", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+                add("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())), () -> screen() != null && sessions().size() == 1
+                        && McJtyFixture.shards(mc.player, sessions().get(0).menu(), shard, true), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    capture("rf-infuser-reopened");
+                }, 9);
+                add("rf-infuser-saved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, true)),
+                        InWorldGameplayHarness::taskDone, () -> check("rf-infuser-reopened-server", Boolean.TRUE.equals(task.join())), 5);
+                addTankInventory("rf-infuser-move");
+                add("rf-infuser-move", () -> {
+                    var point = slotPoint(0);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> carried() == 0 && McJtyFixture.shards(mc.player, currentSession().menu(), shard, false),
+                        () -> capture("rf-infuser-returned"), 8);
+                add("rf-infuser-conserved", () -> server(() -> McJtyFixture.shards(player(), serverMenu(), shard, false)),
+                        InWorldGameplayHarness::taskDone, () -> check("rf-infuser-returned-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (label.equals("rf-modular_storage")) {
+                var module = (net.minecraft.world.item.Item) registryValue("ITEM", RfStorage.MODULE);
+                addTankInventory("rf-modular");
+                for (var step : RfStorage.steps(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))) {
+                    add(step.label, () -> {
+                        if (step.playerSlot >= 0) pickPlayer(step.playerSlot);
+                        else if (step == RfStorage.STAMP || step == RfStorage.CLEAR)
+                            clickSlot(step.ghost(currentSession().menu()).index, step == RfStorage.CLEAR ? right() : left());
+                        else {
+                            var point = step.target(currentSession().menu());
+                            clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1),
+                                    step == RfStorage.INSTALL || step == RfStorage.REMOVE_LOCKED ? 0 : -1);
+                            if (step == RfStorage.FILTER) {
+                                boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+                                CreativeInput.type(screen(), RfStorage.QUERY, classic);
+                                CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, classic);
+                            }
+                        }
+                    }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && step.matches(mc.player, currentSession().menu(), mc.level, position.get(), module, carried()),
+                            () -> { if (step.capture) capture(step.label); }, 10);
+                    if (step.verifyServer()) add(step.label + "-authority", () -> server(() ->
+                            step.matches(player(), serverMenu(), serverLevel(), position.get(), module, 0)
+                                    && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                            InWorldGameplayHarness::taskDone, () -> check(step.label + "-server", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            var rfRecipe = rfGrid(label);
+            if (label.equals("rf-controller")) {
+                java.util.function.Supplier<Object> gui = () -> field(field(activeWindow, "apiState"), "screen");
+                for (var step : org.siu.fixture.XNetChannel.values()) {
+                    add(step.frame, () -> {
+                        var point = step.target(gui.get());
+                        clickProjected(new DesktopWindowBounds(point.x, point.y, 1, 1), -1);
+                        step.type(screen(), VersionInfo.MINECRAFT_VERSION);
+                    }, () -> step.displayed(gui.get()), () -> capture(step.frame), 10);
+                    add(step.frame + "-authority", () -> server(() -> step.saved(serverLevel(), position.get())),
+                            InWorldGameplayHarness::taskDone, () -> check(step.frame + "-server", Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            if (label.equals("rf-timer")) {
+                for (boolean pause : new boolean[]{true, false}) {
+                    String state = pause ? "rf-timer-paused" : "rf-timer-running";
+                    add(state, () -> machineClick(11, 38),
+                            () -> McJtyFixture.pauses(mc.level, position.get(), VersionInfo.MINECRAFT_VERSION) == pause,
+                            () -> capture(state), 8);
+                    add(state + "-authority", () -> server(() ->
+                                    McJtyFixture.pauses(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
+                            InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
+                }
+            }
+            if (label.equals(EvilFixture.INFUSER)) evilInfusion();
+            if (label.startsWith("idnet-")) {
+                for (var page : DynamicsFixture.pages(label))
+                    machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
+                            page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
+                networkActions(label, position);
+            }
+            if (label.startsWith("id-")) dynamicsActions(label);
+            if (label.equals("mr-router")) RouterProbe.placed();
+            if (label.startsWith("mek-formed-logic-")) {
+                boolean fusion = label.endsWith("fusion");
+                add(label + "-select", () -> {
+                    machineClick(60, 65);
+                    if (fusion) machineClick(MekanismStructures.coolingX(VersionInfo.MINECRAFT_VERSION), 24);
+                }, () -> MekanismStructures.logicSelected(mc.level, position.get(), fusion),
+                        () -> capture(label + "-selected"), 8);
+                add(label + "-server", () -> server(() -> MekanismStructures.logicSelected(serverLevel(), position.get(), fusion)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            for (var page : MekanismStructures.pages(label)) {
+                machinePage(page.label(), () -> {
+                    if (page.x() < 0) machineTab(-26, page.y() - 13);
+                    else machineClick(page.x(), page.y());
+                }, page.menu());
+            }
+            if (label.equals("rs-pattern_grid")) addRefinedPatterns();
+            if (powah) {
+                for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
+                if (label.equals(PowahFixture.REACTOR)) powahReactorEdges();
+                if (label.equals("powah-player_transmitter")) powahCardReturn();
+            }
+            if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
+            if (label.startsWith("mffs-")) FieldProbe.opened(label);
+            if (label.startsWith("bbl-")) FieldProbe.router(label);
+            if (label.equals("colony-cutter")) ColonyProbe.cutter();
+            if (SCENARIO.equals("railfilters") && label.equals("rail-item_loader"))
+                addCatalogSample("rail-sample", Items.CRAFTING_TABLE, "crafting table", 0);
+            if (SCENARIO.equals("railvoid")) voidStorage(label, blockId);
+            if (label.equals("rail-fluid_loader"))
+                add("rail-water", () -> server(() -> RailFixture.fill(serverMenu())),
+                        () -> taskDone() && RailFixture.filled(currentSession().menu()), () -> {
+                            check("rail-water-server", Boolean.TRUE.equals(task.join()));
+                            capture("rail-water");
+                        }, 8);
+            if (label.equals("ori-pulverizer") || label.equals("ori-pulverizer_block")) {
+                java.util.function.BooleanSupplier popup = () -> OritechFixture.addons(field(field(activeWindow, "apiState"), "screen"));
+                add("ori-addons", () -> {
+                    var hit = projectedPoint(new DesktopWindowBounds(209, 86, 2, 2), -1);
+                    clickAt(hit[0], hit[1]);
+                }, () -> popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
+                        () -> capture("ori-addons"), 10);
+                add("ori-dismiss", () -> {
+                    var panel = machineLayout().regions().stream().filter(r -> r.id().equals("overlay")).findFirst().orElseThrow();
+                    var hit = projectedPoint(new DesktopWindowBounds(panel.source().x() + 2, panel.source().y() + 2, 2, 2), -1);
+                    clickAt(hit[0], hit[1]);
+                }, () -> !popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                        () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
+            }
+            if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
+            if (label.equals("ori-equipment_charger") || label.equals("ori-charger_block")) addOritechEquipment();
+            if (label.equals("ori-energy_transmission_pole")) {
+                java.util.function.BooleanSupplier history = () -> OritechFixture.history(field(field(activeWindow, "apiState"), "screen"));
+                add("ori-history", () -> machineClick(141, 12),
+                        () -> history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
+                        () -> capture("ori-history"), 10);
+                add("ori-history-return", InWorldGameplayHarness::pressEscape,
+                        () -> !history.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                        () -> check("ori-history-restored", sessions().size() == 1 && screen() != null), 6);
+            }
+            if (label.equals("ori-filter")) addOritechFilter();
+            if (label.equals("sc-cargo")) {
+                add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
+                        () -> capture("sc-grouped"), 8);
+                add("sc-grouped-server", () -> server(() -> SteveCartFixture.grouped(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check("sc-grouped-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (label.equals("rail-item_detector")) {
+                add("rail-filter", () -> machineClick(156, 26), () -> RailFixture.filtered(currentSession().menu()),
+                        () -> capture("rail-filter"), 8);
+                add("rail-mode", () -> server(() -> RailFixture.filtered(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check("rail-filter-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
+            var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
+                    ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
+            var ieToggle = EngineeringStructure.toggle(label);
+            if (label.equals(EngineeringStructure.SHELF))
+                add("ie-shelf-front", () -> server(() -> EngineeringStructure.activeCells(serverMenu())),
+                        () -> taskDone() && EngineeringStructure.activeCells(currentSession().menu()) == 27,
+                        () -> check("ie-crate-visible", Integer.valueOf(27).equals(task.join())), 8);
+            if (ieToggle != null) {
+                var before = new java.util.concurrent.atomic.AtomicBoolean();
+                add(ieToggle.frame(), () -> {
+                    before.set(ieToggle.read(currentSession().menu()));
+                    var at = projectedPoint(new DesktopWindowBounds(ieToggle.x(), ieToggle.y(), ieToggle.width(), 16), -1);
+                    clickAt(at[0], at[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ieToggle.read(currentSession().menu()) != before.get()
+                                && (!label.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(currentSession().menu()) == 0),
+                        () -> capture(ieToggle.frame()), 9);
+                add(ieToggle.frame() + "-read", () -> server(() -> ieToggle.read(serverMenu()) != before.get()),
+                        InWorldGameplayHarness::taskDone, () -> check(ieToggle.frame() + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (assembler != null) {
+                addTankInventory("ie-jei");
+                var point = nativeCraftingButton("ie-jei", Items.IRON_BLOCK, true, assembler);
+                add("ie-jei-fill", () -> clickAt(point[0], point[1]),
+                        () -> EngineeringStructure.pattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> capture("ie-jei-preview"), 12);
+                add("ie-jei-read", () -> server(() -> EngineeringStructure.pattern(serverMenu())
+                                && player().getInventory().countItem(Items.IRON_INGOT) == 0), InWorldGameplayHarness::taskDone,
+                        () -> check("ie-jei-server", Boolean.TRUE.equals(task.join())), 5);
+                add("ie-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                        () -> windowKind("JEI") == null, () -> {}, 6);
+                addCatalogSample("ie-ghost", Items.CRAFTING_TABLE, "crafting table", 10);
+            }
+            if (label.equals("ie-crate") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("ie-editor", () -> machineClick(24, 10), () -> true, () -> {}, 4);
+                add("ie-rename", () -> EngineeringFixture.rename(screen()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ie-rename"), 10);
+                add("ie-renamed", () -> server(() -> EngineeringFixture.renamed(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("ie-rename-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (label.equals(EngineeringFixture.CIRCUIT)) add("ie-charge",
+                    () -> server(() -> EngineeringFixture.charge(player(), serverMenu(), true)),
+                    () -> taskDone() && EngineeringFixture.charged(currentSession().menu()),
+                    () -> {
+                        check("ie-addressed-only", Boolean.TRUE.equals(task.join()));
+                        capture("ie-charge");
+                    }, 7);
+            if (label.equals("pen-box")) FieldProbe.controlBox();
+            if (label.equals("logic-table")) FieldProbe.board();
+            if(label.equals("ap-inventory")) PeripheralProbe.card();
+            if(label.equals("ftb-machine")) FtbProbe.machineOnly();
+            if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
+            if (label.equals("jewelry-station")) jewelcrafting();
+            if (label.equals("magica-table")) {
+                add("magica-focus", () -> {
+                    var panel = machineLayout().regions().stream().filter(r -> r.id().equals("panel")).findFirst().orElseThrow();
+                    if (!panel.contains(90, 99)) throw new IllegalStateException("Clipped inscription field");
+                    var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                    clickAt((int) call(context, "contentX") + 90, (int) call(context, "contentY") + 99);
+                }, () -> true, () -> {}, 5);
+                add("magica-type", () -> CreativeInput.type(screen(), "Arcana", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")),
+                        () -> true, () -> capture("magica-name"), 8);
+            }
+            if (label.startsWith("spells-")) spellcraft(label);
+            if (label.startsWith("astral-")) AstralProbe.grid(label);
+            if (label.equals("aura-crate")) AuraProbe.stock();
+            if (label.equals("ars-lectern")) arsTerminal(position);
+            if (label.equals("ars-nexus")) arsNexus();
+            if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
+            if (label.startsWith("apoth-")) apothControls(label);
+            if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
+            if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
+            for (var control : IndustrialFixture.controls(label)) {
+                var action = label + "-" + control.setting();
+                var hit = new DesktopWindowBounds(control.x() - 1, control.y() - 1, 2, 2);
+                add(action, () -> clickProjected(hit, -1), () -> true, () -> capture(action), 9);
+                add(action + "-authority", () -> server(() -> control.applied(serverLevel(), position.get(), serverMenu(),
+                        label, VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone,
+                        () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 3);
+            }
+            if (TransportFixture.filter(label)) transportFilter(label);
+            if (IndustrialFixture.help(label, VersionInfo.MINECRAFT_VERSION)) add(label + "-help", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(158, 4, 14, 14), -1);
+                hudPointerAt(point[0], point[1]);
+                call(screen(), "mouseMoved", point[0], point[1]);
+            }, () -> true, () -> capture(label + "-help"), 8);
+            if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
+            if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
+            if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
+            if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
+                addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
+            if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                if (label.equals("toms-inventory_cable_connector")) {
+                    add("legacy-link-privacy-edge", () -> {
+                        Object win = windowSession(activeSession.sessionId());
+                        Object state = field(win, "apiState");
+                        Object context = call(screen(), "apiContext", win, null, 0, 0);
+                        boolean before = (Boolean) field(state, "publicChannel");
+                        double x = ((Number) call(context, "contentX")).doubleValue() + 157;
+                        double y = ((Number) call(context, "contentY")).doubleValue();
+                        clickAt(x, y + 14);
+                        check("legacy-link-first-privacy-row", (Boolean) field(state, "publicChannel") != before);
+                        clickAt(x, y + 15);
+                        check("legacy-link-second-privacy-row", (Boolean) field(state, "publicChannel") == before);
+                    }, () -> true, () -> {}, 3);
+                }
+                if(label.equals("toms-inventory_cable_connector_filtered"))addTomLegacyConnectorControls();
+                if(label.equals("toms-level_emitter"))addTomLegacyEmitterControls();
+            }
+            if (label.startsWith("furniture-")) {
+                var fixture = FurnitureFixture.forLabel(label);
+                String type = expectedMenu != null ? expectedMenu : fixture.menu;
+                add(label + "-menu", () -> {}, () -> fixture.matches(currentSession().menu().getSlot(0).getItem()),
+                        () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", type)), 6);
+                for (boolean held : new boolean[] {true, false}) {
+                    String action = label + (held ? "-pickup" : "-return");
+                    add(action, () -> clickSlot(0, left()), () -> carried() == (held ? fixture.count() : 0)
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+                    add(action + "-server", () -> server(() -> {
+                        fixture.assertServer(serverMenu(), player().inventoryMenu.getCarried(), held);
+                        return !fixture.refurbished() || ApplianceFixture.openers(serverLevel(), position.get()) == 1;
+                    }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
+                }
+                if (fixture == FurnitureFixture.MAILBOX) WorkshopProbe.takeParcel();
+                if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, true);
+                if (SCENARIO.equals("decor")) {
+                    if (label.equals(FurnitureFixture.MACAW.label)) FurnitureProbe.storage("decor");
+                    if (label.equals(FurnitureFixture.DELIGHT.label)) FurnitureProbe.storage("delight");
+                    if (fixture == FurnitureFixture.OVEN) FurnitureProbe.smoke();
+                }
+            }
+            if (label.equals("fly-toolbox")) flyToolbox();
+            boolean animatedCreate = label.equals("fly-toolbox") || label.equals("fly-frog") || label.equals("fly-post");
+            if (label.equals("fly-cannon")) flyCannon();
+            if (label.equals("fly-categories")) flyCategories();
+            if (label.equals("fly-request")) CreateProbe.requester();
+            if (label.equals("fly-stock")) CreateProbe.stock(position);
+            if (label.equals("fly-frog") || label.equals("fly-post")) {
+                CreateProbe.parcels(label);
+                flyAddress(label);
+            }
+            if (animatedCreate) CreateProbe.openers(label, position, true);
+            if (label.equals("fly-gauge") || label.equals("fly-blueprint")) flyGhost(label);
+            if (label.equals("ae2-sky_stone_chest")) {
+                AeNetworkProbe.skyOpeners(true);
+                var gestures = SCENARIO.equals("atm10") || SCENARIO.equals("atm11") ? new PackMouseProbe() : null;
+                if (gestures != null) gestures.wheel();
+                add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
+                    var actual=server(()->player().inventoryMenu.getCarried().getCount());
+                    addFirst("ae2-shared-cursor-authoritative",()->{},actual::isDone,
+                            ()->check("ae2-cursor-conserved",actual.join().equals(32)),3);
+                    capture("ae2-sky-chest-pickup");
+                },8);
+                if (gestures != null) gestures.drag();
+                add("ae2-store-in-player",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},8);
+            }
+            if (PipeFixture.extractor(label)) reopenPipe(label, position);
+            if (!label.equals("chest") && !label.startsWith("loot-") &&
+                    !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
+                add("close-"+label, InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+            if (label.equals("ae2-sky_stone_chest")) AeNetworkProbe.skyOpeners(false);
+            if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
+                    () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
+            if (dungeon != null) dungeonOpeners(label, dungeon, false);
+            if (StorageOpeners.personal(label)) personalOpeners(label, position, false);
+            if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, false);
+            if (label.equals("host-supp-cannon")) add("cannon-verify",
+                    () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
+            if (label.equals("void-control")) add(label + "-release", () -> server(() -> {
+                RailFixture.releaseControl(serverLevel(), origin, true);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 4);
+            if (blockId.equals(RailFixture.VOID)) add(label + "-closed",
+                    () -> server(() -> StorageOpeners.count(serverLevel(), origin) == 0),
+                    () -> taskDone() && StorageOpeners.lid(mc.level, origin, false),
+                    () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
+            if (animatedCreate) CreateProbe.openers(label, position, false);
+            if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
+                    () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals("fly-stock")) add(label + "-persisted",
+                    () -> server(() -> CreateProbe.DESTINATION.equals(field(serverLevel().getBlockEntity(position.get().east()), "previouslyUsedAddress"))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("fly-request")) add(label + "-persisted",
+                    () -> server(() -> CreateProbe.requestSaved(serverLevel().getBlockEntity(position.get()))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("fly-categories")) add(label + "-persisted", () -> server(() -> {
+                var categories = (List<?>) field(serverLevel().getBlockEntity(position.get()), "categories");
+                var item = (net.minecraft.world.item.Item) registryValue("ITEM", "create:filter");
+                return categories.size() == 1 && categories.get(0) instanceof ItemStack entry
+                        && entry.is(item) && entry.getCount() == 1 && entry.getHoverName().getString().equals("Supplies")
+                        && player().getInventory().countItem(item) == 0 && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("gg-magmatic")) addMagmaticCycle(position);
+            if (blockId.equals(EquipmentFixture.CHEST))
+                ItemScenarios.addItemIntegration("eq-dimensional_tablet", EquipmentFixture.TABLET, EquipmentFixture.TABLET);
+            if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
+                    MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
+                    InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals("ars-nexus")) {
+                add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.hit(mc, position.get())),
+                    () -> OccultGuide.displayed(mc, nativeScreen(), ArsFixture.DESTINATIONS), () -> {
+                        check("ars-destination-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                        capture("ars-destination");
+                    }, 8);
+                add("ars-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ars-destination-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
+            }
+            if (SpellbookFixture.BOOK.equals(label)) {
+                add(label + "-release", () -> server(() -> SpellbookFixture.equipped(player(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (label.equals("transporter-item") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                for (boolean replace : List.of(true, false)) {
+                    add(label + (replace ? "-replaced" : "-removed"), () -> server(() -> {
+                        TransportFixture.changeParts(serverLevel(), position.get(), replace);
+                        return null;
+                    }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
+                }
+            }
+            if (assembler != null) stalePattern("ie-jei", assembler);
+            if (pipeRecipe != null) stalePattern("classic-jei", pipeRecipe);
+            if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
+            if (extreme != null) ReactorProbe.restore(label, extreme);
+            if (factory != null) add(label + "-dismantle", () -> server(() -> {
+                factory.restore(serverLevel(), position.get());
+                return null;
+            }), () -> taskDone() && mc.level.isEmptyBlock(position.get()), () -> {}, 5);
+            if (structure != null) add(label + "-dismantle", () -> server(() -> {
+                structure.restore(serverLevel());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
         }
-        if (assembler != null) stalePattern("ie-jei", assembler);
-        if (pipeRecipe != null) stalePattern("classic-jei", pipeRecipe);
-        if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
-        if (extreme != null) ReactorProbe.restore(label, extreme);
-        if (factory != null) add(label + "-dismantle", () -> server(() -> {
-            factory.restore(serverLevel(), position.get());
-            return null;
-        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()), () -> {}, 5);
-        if (structure != null) add(label + "-dismantle", () -> server(() -> {
-            structure.restore(serverLevel());
-            return null;
-        }), InWorldGameplayHarness::taskDone, () -> {}, 5);
     }
 
     private static void addExpansion() {
@@ -6617,7 +6621,7 @@ public final class InWorldGameplayHarness {
                 String label = "table-" + mode.toLowerCase(java.util.Locale.ROOT);
                 add(label + "-configure", () -> CraftingTweakFixture.configure(mode, false, true),
                         () -> true, () -> {}, 2);
-                if (!mode.equals("DEFAULT")) addContainer(label, "minecraft:crafting_table", 0);
+                if (!mode.equals("DEFAULT")) BlockScenarios.addContainer(label, "minecraft:crafting_table", 0);
             }
         }
 
@@ -6894,7 +6898,7 @@ public final class InWorldGameplayHarness {
 
         void targets() {
             inventoryOnly();
-            addContainer("table-first", "minecraft:crafting_table", 0);
+            BlockScenarios.addContainer("table-first", "minecraft:crafting_table", 0);
             if (!STEPS.removeLast().name().equals("close-table-first"))
                 throw new IllegalStateException("Missing close step for first table");
             // addContainer starts with a clean workspace. Use the adjacent
@@ -7071,8 +7075,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void packMachines() {
-            addContainer("cc-printer", "computercraft:printer", 0);
-            addContainer("cc-disk", "computercraft:disk_drive", 0);
+            BlockScenarios.addContainer("cc-printer", "computercraft:printer", 0);
+            BlockScenarios.addContainer("cc-disk", "computercraft:disk_drive", 0);
             terminal("cc-turtle", "turtle_advanced", "TurtleScreen");
         }
 
@@ -7499,7 +7503,7 @@ public final class InWorldGameplayHarness {
             labelGun();
             if (SCENARIO.equals("factory")) return;
             if (!VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
-                addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
+                BlockScenarios.addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
                         "advancedperipherals:memory_card_container");
             }
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
@@ -8409,7 +8413,7 @@ public final class InWorldGameplayHarness {
     private static final class AeFluxProbe {
         static void schedule() {
             AdvancedAeProbe.survival();
-            addContainer("ae2-flux-provider", AeFluxFixture.PROVIDER, 0);
+            BlockScenarios.addContainer("ae2-flux-provider", AeFluxFixture.PROVIDER, 0);
             add("ae2-flux-after-provider", () -> server(() -> {
                 player().getInventory().setItem(12, ItemStack.EMPTY);
                 player().inventoryMenu.broadcastFullState();
@@ -8417,7 +8421,7 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getInventory().getItem(12).isEmpty(),
                     () -> check("ae2-flux-toolbox-closed", sessions().isEmpty() && nativeScreen() == null), 5);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) settings();
-            addItemIntegration("ae2-fe-cell", AeFluxFixture.PORTABLE);
+            ItemScenarios.addItemIntegration("ae2-fe-cell", AeFluxFixture.PORTABLE);
             for (var disk : AeFluxFixture.disks()) frequency(disk);
         }
 
@@ -8913,10 +8917,10 @@ public final class InWorldGameplayHarness {
         }
 
         static void requester() {
-            addContainer("ae2-requester", AeRequesterFixture.BLOCK, 0);
-            addItemIntegration("ae2-part-requester_terminal", AeRequesterFixture.TERMINAL);
+            BlockScenarios.addContainer("ae2-requester", AeRequesterFixture.BLOCK, 0);
+            ItemScenarios.addItemIntegration("ae2-part-requester_terminal", AeRequesterFixture.TERMINAL);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addItemIntegration("ae2-wireless_requester_terminal", AeRequesterFixture.WIRELESS);
+                ItemScenarios.addItemIntegration("ae2-wireless_requester_terminal", AeRequesterFixture.WIRELESS);
             add("ae2-request-reset", () -> server(() -> {
                 AeRequesterFixture.remove(mc.getSingleplayerServer(), origin);
                 return null;
@@ -9152,18 +9156,18 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-            addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
+            BlockScenarios.addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
             requester();
             boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             if (legacy) {
-                addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
-                addItemIntegration("ae2-pattern_modifier", "expatternprovider:pattern_modifier");
+                ItemScenarios.addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
+                ItemScenarios.addItemIntegration("ae2-pattern_modifier", "expatternprovider:pattern_modifier");
             } else {
                 for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
-                    addItemIntegration("ae2-" + tool, "extendedae:" + tool);
-                addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
+                    ItemScenarios.addItemIntegration("ae2-" + tool, "extendedae:" + tool);
+                ItemScenarios.addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
                 if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                    addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
+                    ItemScenarios.addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
             }
             terminalsAndParts();
             armor();
@@ -9171,13 +9175,13 @@ public final class InWorldGameplayHarness {
 
         static void terminalsAndParts() {
             for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC)) {
-                addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
+                ItemScenarios.addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
             if (AeCardFixture.hasPicker(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
-                addItemIntegration(AeCardFixture.PICKER, AeCardFixture.ITEM);
+                ItemScenarios.addItemIntegration(AeCardFixture.PICKER, AeCardFixture.ITEM);
             if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) return;
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
-                addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
+                ItemScenarios.addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
         }
 
         static void survival() {
@@ -9191,11 +9195,11 @@ public final class InWorldGameplayHarness {
             survival();
             for (String name : List.of("caner", "ex_drive", "ex_inscriber", "ex_interface", "ex_io_port",
                     "ex_molecular_assembler", "ex_pattern_provider", "ingredient_buffer", "wireless_connect"))
-                addContainer("ae2-" + name, "extendedae:" + name, 0);
+                BlockScenarios.addContainer("ae2-" + name, "extendedae:" + name, 0);
             for (String name : List.of("mega_interface", "mega_pattern_provider"))
-                addContainer("ae2-" + name, "megacells:" + name, 0);
+                BlockScenarios.addContainer("ae2-" + name, "megacells:" + name, 0);
             requester();
-            addItemIntegration("ae2-pattern_modifier", "extendedae:pattern_modifier");
+            ItemScenarios.addItemIntegration("ae2-pattern_modifier", "extendedae:pattern_modifier");
             terminalsAndParts();
         }
 
@@ -10530,8 +10534,8 @@ public final class InWorldGameplayHarness {
         }
 
         private static void schedule() {
-            addContainer("bz-cocoon", BumblezoneFixture.COCOON, 0, BumblezoneFixture.STORAGE);
-            addContainer("bz-flower", BumblezoneFixture.FLOWER, 0, BumblezoneFixture.FLOWER);
+            BlockScenarios.addContainer("bz-cocoon", BumblezoneFixture.COCOON, 0, BumblezoneFixture.STORAGE);
+            BlockScenarios.addContainer("bz-flower", BumblezoneFixture.FLOWER, 0, BumblezoneFixture.FLOWER);
             int[] id = new int[1];
             add("bz-spawn", () -> server(() -> id[0] = BumblezoneFixture.spawn(player(), serverLevel(player()), origin,
                     VersionInfo.MINECRAFT_VERSION, BumbleProbe::item)), () -> taskDone() && mc.level.getEntity(id[0]) != null
@@ -10676,8 +10680,8 @@ public final class InWorldGameplayHarness {
             // Keep the same recipe history as the original client.
             new AetherProbe().cloud();
             for (String key : List.of("altar", "freezer", "incubator"))
-                addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
-            addContainer("treasure-chest", "aether:treasure_chest", 0, "minecraft:generic_9x3");
+                BlockScenarios.addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
+            BlockScenarios.addContainer("treasure-chest", "aether:treasure_chest", 0, "minecraft:generic_9x3");
             add("aether-lore-prepare", () -> server(() -> {
                 var p = player();
                 p.getInventory().clearContent();
@@ -11044,8 +11048,8 @@ public final class InWorldGameplayHarness {
             guidebookReturn();
             for (String block : List.of("skyroot_crafting_table", "holystone_furnace", "holystone_smoker",
                     "amber_hourglass", "altar", "artisans_bench", "arkenium_forge", "alkahest_purifier"))
-                addContainer("aetherii-" + block, "aether_ii:" + block, 0);
-            addContainer("sentry-crate", "aether_ii:sentry_crate", 0, "minecraft:generic_9x3");
+                BlockScenarios.addContainer("aetherii-" + block, "aether_ii:" + block, 0);
+            BlockScenarios.addContainer("sentry-crate", "aether_ii:sentry_crate", 0, "minecraft:generic_9x3");
         }
     }
 
@@ -11398,1276 +11402,1278 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void addStagedClientInteractions() {
-        if (SCENARIO.equals("tweaks")) {
-            addContainer("table-workbench", "minecraft:crafting_table", 0);
-            CraftingTweakProbe.modes();
-            CraftingTweakProbe.character();
-            new CraftingTweakProbe().targets();
-            CraftingTweakProbe.terminals();
-            return;
-        }
-        if (SCENARIO.equals("adastra")) {
-            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                var route = entry.split("=", 4);
-                addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+    private static final class StagedScenarios {
+        private static void register() {
+            if (SCENARIO.equals("tweaks")) {
+                BlockScenarios.addContainer("table-workbench", "minecraft:crafting_table", 0);
+                CraftingTweakProbe.modes();
+                CraftingTweakProbe.character();
+                new CraftingTweakProbe().targets();
+                CraftingTweakProbe.terminals();
+                return;
             }
-            astraFlight();
-            return;
-        }
-        boolean mcjty = SCENARIO.equals("rftools") || SCENARIO.equals("rfstorage");
-        if (mcjty || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
-                || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial") || SCENARIO.equals("dyson")
-                || SCENARIO.equals("infinity")) {
-            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                var pair = entry.split("=", 3);
-                if (pair[0].startsWith("rf-item-")) addItemIntegration(pair[0], pair[1], pair[2]);
-                else if (SCENARIO.equals("mekanism") || mcjty) addContainer(pair[0], pair[1], 0, pair[2]);
-                else if (SCENARIO.equals("industrial") || SCENARIO.equals("dyson")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
-                else if (TransportFixture.matches(pair[0])) addContainer(pair[0], pair[1], 0, pair[1]);
-                else if (SCENARIO.equals("infinity")) addItemIntegration(pair[0], pair[1]);
-                else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
-                else addContainer(pair[0], pair[1], 0);
+            if (SCENARIO.equals("adastra")) {
+                for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    var route = entry.split("=", 4);
+                    BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                }
+                astraFlight();
+                return;
             }
-            if (SCENARIO.equals("rftools")) {
-                breakProjectors();
-                rfTools();
-            }
-            if (SCENARIO.equals("mekdevices")) {
-                addModuleTweaker();
-                addRobit();
-            }
-            if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
-            if (SCENARIO.equals("endfilter")) enderCoordinates();
-            if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
-            if (!SCENARIO.equals("energized")) return;
-            for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
-                addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
-            addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
-            addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
-            addEnergyGuide();
-            return;
-        }
-        if (SCENARIO.equals("railvoid")) {
-            addContainer("void-control", "minecraft:barrel", 0);
-            addContainer("void-chest", RailFixture.VOID, 0);
-            return;
-        }
-        if (SCENARIO.equals("railfleet")) {
-            for (var cart : RailFixture.Cart.values())
-                if (cart.supported(VersionInfo.MINECRAFT_VERSION))
+            boolean mcjty = SCENARIO.equals("rftools") || SCENARIO.equals("rfstorage");
+            if (mcjty || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
+                    || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial") || SCENARIO.equals("dyson")
+                    || SCENARIO.equals("infinity")) {
+                for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    var pair = entry.split("=", 3);
+                    if (pair[0].startsWith("rf-item-")) ItemScenarios.addItemIntegration(pair[0], pair[1], pair[2]);
+                    else if (SCENARIO.equals("mekanism") || mcjty) BlockScenarios.addContainer(pair[0], pair[1], 0, pair[2]);
+                    else if (SCENARIO.equals("industrial") || SCENARIO.equals("dyson")) BlockScenarios.addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
+                    else if (TransportFixture.matches(pair[0])) BlockScenarios.addContainer(pair[0], pair[1], 0, pair[1]);
+                    else if (SCENARIO.equals("infinity")) ItemScenarios.addItemIntegration(pair[0], pair[1]);
+                    else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) ItemScenarios.addItemIntegration(pair[0], pair[1]);
+                    else BlockScenarios.addContainer(pair[0], pair[1], 0);
+                }
+                if (SCENARIO.equals("rftools")) {
+                    breakProjectors();
+                    rfTools();
+                }
+                if (SCENARIO.equals("mekdevices")) {
+                    addModuleTweaker();
+                    addRobit();
+                }
+                if (SCENARIO.equals("mekanism")) BlockScenarios.addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
+                if (SCENARIO.equals("endfilter")) enderCoordinates();
+                if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
+                if (!SCENARIO.equals("energized")) return;
+                for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
                     addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
-            return;
-        }
-        if (SCENARIO.equals("sticks")) {
-            PortableStations.schedule();
-            return;
-        }
-        if (SCENARIO.equals("automation") || SCENARIO.equals("factory")) {
-            FactoryProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
-                || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")) {
-            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                String[] route = entry.split("=", 3);
-                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
-                        List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration",
-                                "logic-array", "logic-sequencer", "bbl-tag", "bbl-mod").contains(route[0]))
-                    addItemIntegration(route[0], route[1], route[2]);
-                else addContainer(route[0], route[1], 0, route[2]);
-                if (route[0].equals("logic-sequencer")) FieldProbe.notes();
+                ItemScenarios.addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
+                ItemScenarios.addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
+                addEnergyGuide();
+                return;
             }
-            if (SCENARIO.equals("colony")) {
-                ColonyProbe.blockUi();
-                ColonyProbe.settlement();
+            if (SCENARIO.equals("railvoid")) {
+                BlockScenarios.addContainer("void-control", "minecraft:barrel", 0);
+                BlockScenarios.addContainer("void-chest", RailFixture.VOID, 0);
+                return;
             }
-            if (SCENARIO.equals("engineering")) crateCart();
-            if (SCENARIO.equals("steves")) addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
-                    () -> SteveCartFixture.vehicle(player(), serverLevel(), origin));
-            return;
-        }
-        if (SCENARIO.equals("modular")) {
-            addContainer("mr-router", "modularrouters:modular_router", 0, "modularrouters:modular_router");
-            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                String[] route = entry.split("=", 3);
-                addItemIntegration(route[0], route[1], route[2]);
+            if (SCENARIO.equals("railfleet")) {
+                for (var cart : RailFixture.Cart.values())
+                    if (cart.supported(VersionInfo.MINECRAFT_VERSION))
+                        addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("bumblezone")) {
-            BumbleProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("aether")) {
-            AetherProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("aetherii")) {
-            new AetherIIProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("cc") || SCENARIO.equals("ccnext")) {
-            ComputerCraftProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("aearcane")) {
-            AdvancedAeProbe.survival();
-            addContainer("ae2-arcane_assembler", "appliedthaumaturge:arcane_assembler", 0);
-            addItemIntegration("ae2-wireless_arcane_terminal", AeKeyFixture.ARCANE_WT);
-            addItemIntegration("ae2-wireless_essentia_terminal", AeKeyFixture.ESSENTIA_WT);
-            addItemIntegration("ae2-essentia", AeKeyFixture.ESSENTIA);
-            for (var part : List.of("arcane_terminal", "arcane_inscriber", "essentia_import_bus", "essentia_export_bus",
-                    "essentia_storage_bus", "essentia_level_emitter", "essentia_terminal"))
-                addItemIntegration("ae2-part-" + part, "appliedthaumaturge:" + part);
-            return;
-        }
-        if (SCENARIO.equals("aekeys")) {
-            AdvancedAeProbe.survival();
-            String version = VersionInfo.MINECRAFT_VERSION;
-            if (!version.equals("26.1.2")) {
-                addItemIntegration("ae2-chemical", version.equals("1.20.1") ? AeKeyFixture.GAS : AeKeyFixture.CHEMICAL);
-                addItemIntegration("ae2-source", AeKeyFixture.SOURCE);
+            if (SCENARIO.equals("sticks")) {
+                PortableStations.schedule();
+                return;
             }
-            if (!version.equals("1.20.1")) addItemIntegration("ae2-souls", AeKeyFixture.SOULS);
-            return;
-        }
-        if (SCENARIO.equals("aeflux")) {
-            AeFluxProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("aeemc")) {
-            String owner = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "expatternprovider:" : "extendedae:";
-            AdvancedAeProbe.survival();
-            addContainer("ae2-mega_emc_interface", "megacells:mega_emc_interface", 0);
-            addContainer("ae2-ex_emc_interface", owner + "ex_emc_interface", 0);
-            for (String part : List.of("ex_emc_import_bus_part", "ex_emc_export_bus_part"))
-                addItemIntegration("ae2-part-" + part, owner + part);
-            return;
-        }
-        if (SCENARIO.equals("aeworn")) {
-            AeNetworkProbe.wornTerminal();
-            return;
-        }
-        if (SCENARIO.equals("aenet")) {
-            AdvancedAeProbe.survival();
-            addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
-            addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
-            if (StickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.stickOptions();
-            if (!WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
-                AeNetworkProbe.instrument("ae2-analyser", AeNetworkFixture.ANALYSER);
-                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                    AeNetworkProbe.instrument("ae2-profiler", AeNetworkFixture.PROFILER);
+            if (SCENARIO.equals("automation") || SCENARIO.equals("factory")) {
+                FactoryProbe.schedule();
+                return;
             }
-            if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)
-                    && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("guideme")) guideMe();
-            AeNetworkProbe.remoteTerminal();
-            return;
-        }
-        if (AE_FABRIC) {
-            AdvancedAeProbe.fabric();
-            return;
-        }
-        if (SCENARIO.equals("aeaddons")) {
-            if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
+            if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
+                    || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
+                    || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")) {
+                for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    String[] route = entry.split("=", 3);
+                    if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
+                            List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration",
+                                    "logic-array", "logic-sequencer", "bbl-tag", "bbl-mod").contains(route[0]))
+                        ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
+                    else BlockScenarios.addContainer(route[0], route[1], 0, route[2]);
+                    if (route[0].equals("logic-sequencer")) FieldProbe.notes();
+                }
+                if (SCENARIO.equals("colony")) {
+                    ColonyProbe.blockUi();
+                    ColonyProbe.settlement();
+                }
+                if (SCENARIO.equals("engineering")) crateCart();
+                if (SCENARIO.equals("steves")) addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
+                        () -> SteveCartFixture.vehicle(player(), serverLevel(), origin));
+                return;
+            }
+            if (SCENARIO.equals("modular")) {
+                BlockScenarios.addContainer("mr-router", "modularrouters:modular_router", 0, "modularrouters:modular_router");
+                for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    String[] route = entry.split("=", 3);
+                    ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
+                }
+                return;
+            }
+            if (SCENARIO.equals("bumblezone")) {
+                BumbleProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("aether")) {
+                AetherProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("aetherii")) {
+                new AetherIIProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("cc") || SCENARIO.equals("ccnext")) {
+                ComputerCraftProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("aearcane")) {
                 AdvancedAeProbe.survival();
-                AdvancedAeProbe.terminalsAndParts();
+                BlockScenarios.addContainer("ae2-arcane_assembler", "appliedthaumaturge:arcane_assembler", 0);
+                ItemScenarios.addItemIntegration("ae2-wireless_arcane_terminal", AeKeyFixture.ARCANE_WT);
+                ItemScenarios.addItemIntegration("ae2-wireless_essentia_terminal", AeKeyFixture.ESSENTIA_WT);
+                ItemScenarios.addItemIntegration("ae2-essentia", AeKeyFixture.ESSENTIA);
+                for (var part : List.of("arcane_terminal", "arcane_inscriber", "essentia_import_bus", "essentia_export_bus",
+                        "essentia_storage_bus", "essentia_level_emitter", "essentia_terminal"))
+                    ItemScenarios.addItemIntegration("ae2-part-" + part, "appliedthaumaturge:" + part);
                 return;
             }
-            for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
-                addContainer("ae2-" + name, "advanced_ae:" + name, 0);
-            boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-            String extended = forge ? "expatternprovider:" : "extendedae:";
-            if (!forge) {
-                addContainer("ae2-vacuum_interface", "extendedae:vacuum_interface", 0);
-                addContainer("ae2-crystal_assembler", "extendedae:crystal_assembler", 0);
+            if (SCENARIO.equals("aekeys")) {
+                AdvancedAeProbe.survival();
+                String version = VersionInfo.MINECRAFT_VERSION;
+                if (!version.equals("26.1.2")) {
+                    ItemScenarios.addItemIntegration("ae2-chemical", version.equals("1.20.1") ? AeKeyFixture.GAS : AeKeyFixture.CHEMICAL);
+                    ItemScenarios.addItemIntegration("ae2-source", AeKeyFixture.SOURCE);
+                }
+                if (!version.equals("1.20.1")) ItemScenarios.addItemIntegration("ae2-souls", AeKeyFixture.SOULS);
+                return;
             }
-            for (String name : List.of("circuit_cutter", "caner", "ex_drive",
-                    "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
-                    "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"))
-                addContainer("ae2-" + name, extended + name, 0);
-            if (forge || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                addContainer("ae2-ex_inscriber", extended + "ex_inscriber", 0);
-                for (String name : List.of("mega_interface", "mega_pattern_provider"))
-                    addContainer("ae2-" + name, "megacells:" + name, 0);
-                for (String name : List.of("exp_io_port", "exp_pattern_provider"))
-                    addContainer("ae2-" + name, "expandedae:" + name, 0);
-                if (forge) addContainer("ae2-giga_pattern_provider", "expandedae:giga_pattern_provider", 0);
-            } else {
-                addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
+            if (SCENARIO.equals("aeflux")) {
+                AeFluxProbe.schedule();
+                return;
             }
-            AdvancedAeProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("ftb")) {
-            new FtbProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("esm")) {
-            new MufflerProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("cosmetic")) {
-            new CosmeticArmorProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("trashslot")) {
-            new TrashSlotProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("essentials")) {
-            new EssentialsProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("stations")) {
-            StationProbe.schedule(false);
-            StationProbe.schedule(true);
-            return;
-        }
-        if (SCENARIO.equals("fastbench")) {
-            FastBenchProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("lootr")) {
-            for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
-            return;
-        }
-        if (SCENARIO.equals("xycraft")) {
-            for (String name : List.of("engineering_table", "fabricator", "soaryn_box", "collector",
-                    "buffer", "charger", "proto")) {
-                if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
-                String block = "xycraft_machines:" + name;
-                String label = "xy-" + name;
-                if (XyFixture.experimental(label)) {
-                    add(label + "-gated", () -> {}, () -> true, () -> check(label + "-disabled",
-                            XyFixture.disabled(mc, (net.minecraft.world.level.block.Block) registryValue("BLOCK", block))), 1);
+            if (SCENARIO.equals("aeemc")) {
+                String owner = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "expatternprovider:" : "extendedae:";
+                AdvancedAeProbe.survival();
+                BlockScenarios.addContainer("ae2-mega_emc_interface", "megacells:mega_emc_interface", 0);
+                BlockScenarios.addContainer("ae2-ex_emc_interface", owner + "ex_emc_interface", 0);
+                for (String part : List.of("ex_emc_import_bus_part", "ex_emc_export_bus_part"))
+                    ItemScenarios.addItemIntegration("ae2-part-" + part, owner + part);
+                return;
+            }
+            if (SCENARIO.equals("aeworn")) {
+                AeNetworkProbe.wornTerminal();
+                return;
+            }
+            if (SCENARIO.equals("aenet")) {
+                AdvancedAeProbe.survival();
+                BlockScenarios.addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
+                BlockScenarios.addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
+                if (StickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.stickOptions();
+                if (!WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
+                    AeNetworkProbe.instrument("ae2-analyser", AeNetworkFixture.ANALYSER);
+                    if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                        AeNetworkProbe.instrument("ae2-profiler", AeNetworkFixture.PROFILER);
+                }
+                if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)
+                        && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("guideme")) guideMe();
+                AeNetworkProbe.remoteTerminal();
+                return;
+            }
+            if (AE_FABRIC) {
+                AdvancedAeProbe.fabric();
+                return;
+            }
+            if (SCENARIO.equals("aeaddons")) {
+                if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
+                    AdvancedAeProbe.survival();
+                    AdvancedAeProbe.terminalsAndParts();
+                    return;
+                }
+                for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
+                    BlockScenarios.addContainer("ae2-" + name, "advanced_ae:" + name, 0);
+                boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                String extended = forge ? "expatternprovider:" : "extendedae:";
+                if (!forge) {
+                    BlockScenarios.addContainer("ae2-vacuum_interface", "extendedae:vacuum_interface", 0);
+                    BlockScenarios.addContainer("ae2-crystal_assembler", "extendedae:crystal_assembler", 0);
+                }
+                for (String name : List.of("circuit_cutter", "caner", "ex_drive",
+                        "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
+                        "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"))
+                    BlockScenarios.addContainer("ae2-" + name, extended + name, 0);
+                if (forge || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                    BlockScenarios.addContainer("ae2-ex_inscriber", extended + "ex_inscriber", 0);
+                    for (String name : List.of("mega_interface", "mega_pattern_provider"))
+                        BlockScenarios.addContainer("ae2-" + name, "megacells:" + name, 0);
+                    for (String name : List.of("exp_io_port", "exp_pattern_provider"))
+                        BlockScenarios.addContainer("ae2-" + name, "expandedae:" + name, 0);
+                    if (forge) BlockScenarios.addContainer("ae2-giga_pattern_provider", "expandedae:giga_pattern_provider", 0);
                 } else {
-                    addContainer(label, block, 0, block + "_menu");
+                    BlockScenarios.addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
                 }
-            }
-            return;
-        }
-        if (SCENARIO.equals("lantern")) {
-            addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
-            return;
-        }
-        if (SCENARIO.equals("witchmagic")) {
-            for (var route : WitchMagic.values()) witchMagic(route);
-            return;
-        }
-        if (SCENARIO.equals("witchtrades")) {
-            witchTrade(new WitchTrade());
-            for (var trade : WitchTrade.routes(VersionInfo.MINECRAFT_VERSION)) witchTrade(trade);
-            return;
-        }
-        if (SCENARIO.equals("compactrooms")) {
-            CompactRoomProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("enderlinks")) {
-            EnderLinkProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("crashui")) {
-            add("cu-prepare", () -> server(() -> {
-                CrashUtilitiesFixture.prepare(player());
-                return true;
-            }), () -> taskDone() && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 7);
-            add("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),
-                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.DASHBOARD),
-                    () -> capture("cu-dashboard"), 12);
-            add("cu-player", () -> CrashUtilitiesFixture.request(mc.player),
-                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
-                            && CrashUtilitiesFixture.inspecting(mc.player), () -> {
-                        check("cu-native", sessions().isEmpty());
-                        capture("cu-player");
-                    }, 12);
-            add("cu-close", () -> call(nativeScreen(), "onClose"),
-                    () -> nativeScreen() == null && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 8);
-            for (boolean ender : new boolean[]{false, true}) {
-                String name = ender ? "cu-ender" : "cu-open";
-                // Forge redirects the inventory command to the packet viewer if installed on the client.
-                boolean viewer = !ender && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-                add(name, () -> server(() -> {
-                    CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), player(), ender);
-                    return null;
-                }), () -> taskDone() && (viewer
-                        ? sessions().isEmpty() && nativeScreen() != null
-                                && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
-                                && CrashUtilitiesFixture.inspecting(mc.player)
-                        : sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
-                                && CrashUtilitiesFixture.commandMenu(sessions().get(0).menu(), ender)),
-                        () -> capture(name), 10);
-                add(name + "-close", () -> {
-                    if (viewer) call(nativeScreen(), "onClose");
-                    else closeWindows();
-                },
-                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-            }
-            add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())
-                            && player().getEnderChestInventory().getItem(9).is(Items.EMERALD)
-                            && player().getEnderChestInventory().getItem(9).getCount() == 7),
-                    InWorldGameplayHarness::taskDone, () -> check("cu-conserved", Boolean.TRUE.equals(task.join())
-                            && sessions().isEmpty()), 5);
-            return;
-        }
-        if (SCENARIO.equals("epitaphs")) {
-            var backup = new EpitaphFixture();
-            add("ep-save", () -> server(() -> {
-                backup.save(mc.getSingleplayerServer(), player());
-                return true;
-            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
-            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
-                add("ep-preview", () -> server(() -> {
-                    backup.preview(mc.getSingleplayerServer(), player());
-                    return true;
-                }), () -> taskDone() && nativeScreen() != null && EpitaphFixture.previewing(mc.player), () -> {
-                    check("ep-preview-native", sessions().isEmpty()
-                            && nativeScreen().getClass().getName().equals("dev.satherov.epitaphs.client.screen.PreviewScreen"));
-                    capture("ep-preview");
-                }, 9);
-                add("ep-close-preview", () -> call(nativeScreen(), "onClose"),
-                        () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
-            }
-            add("ep-recover", () -> server(() -> {
-                backup.recover(mc.getSingleplayerServer(), player());
-                return EpitaphFixture.restored(player());
-            }), () -> taskDone() && EpitaphFixture.restored(mc.player),
-                    () -> check("ep-conserved", Boolean.TRUE.equals(task.join())), 10);
-            add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                    () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
-                    () -> capture("ep-restored"), 8);
-            return;
-        }
-        if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
-            if (SCENARIO.equals("flycolor") && VersionInfo.MINECRAFT_VERSION.equals("1.21.11"))
-                add("fly-startup", InWorldGameplayHarness::flyJeiStartup, () -> true, () -> {}, 1);
-            add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                () -> windowKind("INVENTORY") != null, () -> {}, 8);
-            flyPonder(FlyPonder.FLY_PRESS);
-            for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
-            for (var recipe : FlyRecipe.pages(SCENARIO)) flyRecipe(recipe);
-            add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            if (SCENARIO.equals("flyjei")) flyGoggles();
-            return;
-        }
-        if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                String[] route = entry.split("=");
-                if (route[3].equals("item")) addItemIntegration(route[0], route[1], route[2]);
-                else addContainer(route[0], route[1], 0, route[2]);
-            }
-            return;
-        }
-        if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                String[] fields = entry.split("=");
-                addContainer(fields[0], fields[1], 0, fields[2]);
-            }
-            return;
-        }
-        if (SCENARIO.equals("tombstone")) {
-            for (var page : TombstoneFixture.values()) {
-                double[] scale = new double[1];
-                add(page.label + "-open", () -> {
-                    scale[0] = mc.getWindow().getGuiScale();
-                    page.open(VersionInfo.MINECRAFT_VERSION);
-                }, () -> page.visible(nativeScreen()), () -> {
-                    check(page.label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
-                    capture(page.label);
-                }, 10);
-                add(page.label + "-close", () -> call(nativeScreen(), "onClose"),
-                        () -> nativeScreen() == null && page.restored(mc, scale[0]),
-                        () -> check(page.label + "-return", sessions().isEmpty()), 8);
-            }
-            GraveProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("tempad")) {
-            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-            if (!legacy) {
-                addContainer("tp-metronome", "tempad:metronome", 0, "tempad:metronome", 44);
-                addItemIntegration("tp-wallet", "tempad:card_wallet", "tempad:wallet");
-            }
-            String id = "tempad:tempad";
-            String type = legacy ? "me.codexadrian.tempad.client.gui.ConsolidatedScreen"
-                    : "earth.terrarium.tempad.client.screen.tempad.TeleportScreen";
-            ActuallyProbe.equip("tp-map", id);
-            add("tp-map-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(type)
-                            && sessions().isEmpty(), () -> {
-                        check("tp-map-menu", legacy ? mc.player.containerMenu == mc.player.inventoryMenu
-                                : mc.player.containerMenu.getType() == registryValue("MENU", "tempad:teleport")
-                                && mc.player.containerMenu.slots.size() == 36);
-                        capture("tp-map");
-                    }, 10);
-            add("tp-map-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
-                    () -> check("tp-map-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
-                            && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 8);
-            return;
-        }
-        if (SCENARIO.equals("fishing")) {
-            FishingProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("vitae")) {
-            VitaeProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("arsenal") || SCENARIO.equals("arsenalnext")) {
-            String block = "hephaestus_tools:arsenal_table";
-            addContainer("ht-classic", block, 0, block, 42);
-            addContainer(ArsenalFixture.STORAGE, block, 0, "hephaestus_tools:forge_storage", 90);
-            addContainer(ArsenalFixture.MODERN, block, 0, "hephaestus_tools:arsenal_workbench");
-            return;
-        }
-        if (SCENARIO.equals("shell")) {
-            addContainer("shell-centrifuge", "playershells:centrifuge", 0, "playershells:centrifuge", 38);
-            addContainer("shell-forge", "playershells:shell_forge", 0, "playershells:shell_forge", 37);
-            return;
-        }
-        if (SCENARIO.equals("extcraft")) {
-            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                var pair = entry.split("=");
-                addContainer("ec-" + pair[0].split(":")[1], pair[0], 0, pair[0], Integer.parseInt(pair[1]));
-            }
-            return;
-        }
-        if (SCENARIO.equals("framing")) {
-            addContainer("fb-chest", "framedblocks:framed_chest", 0, "framedblocks:framed_chest");
-            addContainer("fb-secret", "framedblocks:framed_secret_storage", 0, "framedblocks:framed_chest");
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer("fb-double", "framedblocks:framed_chest", 0, "framedblocks:framed_double_chest");
-            addContainer("fb-saw", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
-            addContainer("fb-powered", "framedblocks:powered_framing_saw", 0, "framedblocks:powered_framing_saw");
-            return;
-        }
-        if (SCENARIO.equals("framingae")) {
-            addContainer("fb-encoder", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
-            return;
-        }
-        if (SCENARIO.equals("uncraft")) {
-            addContainer("tf-uncraft", "twilightforest:uncrafting_table", 0, "twilightforest:uncrafting");
-            addContainer("tf-casket", "twilightforest:keepsake_casket", 0, "minecraft:generic_9x5");
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer("tf-skull", "twilightforest:skull_chest", 0, "minecraft:generic_9x5");
-            return;
-        }
-        if (SCENARIO.equals("flow")) {
-            for (String type : List.of("item", "fluid")) for (String part : List.of("extractor", "attractor", "filter"))
-                addContainer("pipe-md-" + type + "-" + part, "moderndynamics:" + type + "_pipe",
-                        0, "moderndynamics:" + type + "_io");
-            return;
-        }
-        if (SCENARIO.equals("pipez")) {
-            for (var kind : List.of("item", "universal"))
-                addContainer("pipe-" + kind, "pipez:" + kind + "_pipe", 0, "pipez:extract");
-            return;
-        }
-        if (SCENARIO.equals("meter")) {
-            addContainer("meter-meter", "energymeter:meter", 0, "energymeter:meter");
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer("meter-monitor", "energymeter:monitor", 0, "energymeter:monitor");
-            return;
-        }
-        if (SCENARIO.equals("pylons")) {
-            for (var kind : List.of("harvester", "infusion", "interdiction", "expulsion", "protection")) {
-                if (kind.equals("protection") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
-                String id = "pylons:" + kind + "_pylon";
-                addContainer("pylon-" + kind, id, 0, id);
-            }
-            return;
-        }
-        if (SCENARIO.equals("tabfocus")) {
-            addPackCreativeSearch();
-            return;
-        }
-        if (SCENARIO.equals("witchery")) {
-            WitcheryProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("lights")) {
-            new LightsProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("scans")) {
-            ScansProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("relics")) {
-            new RelicsProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("transmog")) {
-            TransmogProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("tooltips")) {
-            TooltipsProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("derivatives")) {
-            derivatives();
-            return;
-        }
-        if (SCENARIO.equals("modonomicon")) {
-            modonomicon();
-            return;
-        }
-        if (SCENARIO.equals("patchouli")) {
-            new PatchouliProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("overlays")) {
-            OverlayProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("fuel")) {
-            FuelProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("reborn") || SCENARIO.equals("teamchisel")) {
-            boolean team = SCENARIO.equals("teamchisel");
-            addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
-            if (team) {
-                offhandCarving();
-                addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
-            } else addItemIntegration(RebornFixture.COMPACT, "chisel:chisel");
-            return;
-        }
-        if (SCENARIO.equals("chisel")) {
-            addItemIntegration("chisel", "rechiseled:chisel");
-            return;
-        }
-        if (SCENARIO.equals("magnets") || SCENARIO.equals("corelib") || SCENARIO.equals("coils")) {
-            boolean swapped = SCENARIO.equals("coils");
-            String plain = "simplemagnets:demagnetization_coil_container";
-            String filtered = "simplemagnets:filtered_demagnetization_coil_container";
-            addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, swapped ? filtered : plain);
-            addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
-            if (!swapped) addItemIntegration("magnet-held", MagnetFixture.ITEM);
-            if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
-            return;
-        }
-        if (SCENARIO.equals("villages")) {
-            VillageProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs")) {
-            DiscoveryProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("landmarks")) {
-            for (var site : Landmark.ORIGINALS) visitLandmark(site);
-            merchant(HostedMerchant.vagabond());
-            return;
-        }
-        if (SCENARIO.equals("cataclysm")) {
-            var encounter = new CataclysmFixture.Encounter();
-            add("ignis-summon", () -> {
-                closeWindows();
-                server(() -> {
-                    encounter.start(player(), serverLevel(player()), InWorldGameplayHarness::command);
-                    return null;
-                });
-            }, () -> taskDone() && nativeScreen() == null && encounter.visible(mc.player, mc.level),
-                    () -> capture("ignis-hud"), 20);
-            add("ignis-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
-                    () -> windowKind("CHARACTER") != null && encounter.visible(mc.player, mc.level),
-                    () -> capture("ignis-gear"), 10);
-            add("ignis-remove", () -> {
-                closeWindows();
-                server(() -> {
-                    encounter.end(player(), serverLevel(player()), InWorldGameplayHarness::command);
-                    return null;
-                });
-            }, () -> taskDone() && nativeScreen() == null && encounter.gone(mc.player, mc.level),
-                    () -> capture("ignis-clear"), 12);
-            entityInventory(CataclysmFixture.PET, "salts_inventory_compat:ministrosity",
-                    () -> CataclysmFixture.spawn(player(), serverLevel(player()), origin),
-                    CataclysmFixture::companion, 14, Items.DIAMOND, CataclysmFixture.CARGO, false, "native-gold-slots");
-            addContainer(CataclysmFixture.ANVIL, "cataclysm:mechanical_fusion_anvil", 0, CataclysmFixture.MENU, 39);
-            return;
-        }
-        if (SCENARIO.equals("tamed")) {
-            for (var mount : TamedMount.values())
-                entityInventory(mount.label, mount.menu, () -> mount.spawn(player(), serverLevel(player()), origin,
-                        VersionInfo.MINECRAFT_VERSION), mount::open, mount.slot(), mount.cargo(), mount.count());
-            return;
-        }
-        if (SCENARIO.equals("stellarcraft")) {
-            for (var vehicle : StellarVehicle.values())
-                entityInventory(vehicle.label, vehicle.menu, () -> vehicle.spawn(player(), serverLevel(player()), origin,
-                        VersionInfo.MINECRAFT_VERSION), vehicle::open, 8, Items.DIAMOND, 11);
-            return;
-        }
-        if (SCENARIO.equals("security")) {
-            SecurityProbe.securityBoat();
-            SecurityProbe.securityLectern();
-            SecurityProbe.securityGuest(null);
-        }
-        if (SCENARIO.equals("keypads")) {
-            for (var device : KeypadFixture.values()) SecurityProbe.keypad(device);
-            return;
-        }
-        if (SCENARIO.equals("cloudcurios")) {
-            new AetherProbe().cloud();
-            addCuriosRegression();
-            return;
-        }
-        if (SCENARIO.equals("wearables")) {
-            // END injects between competing consumers (Accessories/JEI or SIU/Curios).
-            // Send a physical press in START so every listener sees normal priority order.
-            ClientTickEvents.START_CLIENT_TICK.register(client -> {
-                if (pendingEquipmentKey == null) return;
-                String key = pendingEquipmentKey;
-                pendingEquipmentKey = null;
-                equipmentKey(key);
-            });
-            var mods = loadedMods();
-            if (mods.containsKey("jei")) {
-                add("tabs-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                    () -> windowKind("INVENTORY") != null, () -> {}, 12);
-                equipmentBrowser(mods.containsKey("accessories"));
-            }
-            if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
-            if (mods.containsKey("curios")) addCuriosRegression();
-            if (mods.containsKey("accessories")) retainedEquipment("accessories", "KEY_H", "AccessoriesDesktopMenu");
-            if (mods.containsKey("curios")) retainedEquipment("curios", "KEY_G", "CuriosDesktopMenu");
-            return;
-        }
-        if (SCENARIO.equals("inherited")) {
-            for (var fixture : InheritedMenus.values()) {
-                if (fixture == InheritedMenus.COPPER && !loadedMods().containsKey("everythingcopper")) continue;
-                addContainer(fixture.label, fixture.block, 0, fixture.menu, fixture.playerSlot + 36);
-            }
-            if (loadedMods().containsKey("everythingcopper")) weathering();
-            for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
-            boats();
-            return;
-        }
-        if (SCENARIO.equals("boats")) {
-            boats();
-            return;
-        }
-        if (SCENARIO.equals("spirits")) {
-            for (var fixture : SpiritFixture.values()) occultSpirit(fixture);
-            for (var book : OccultGuide.values())
-                if (book.present(VersionInfo.MINECRAFT_VERSION)) occultGuide(book);
-            return;
-        }
-        if (SCENARIO.equals("occnet")) {
-            for (var fixture : OccultNetwork.values()) occultStorage(fixture);
-            return;
-        }
-        if (SCENARIO.equals("satchels")) {
-            for (var fixture : SatchelFixture.values())
-                if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
-            return;
-        }
-        if (SCENARIO.equals("jewelry")) {
-            jewelryGuide();
-            addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
-            return;
-        }
-        if (SCENARIO.equals("aura")) {
-            addContainer("aura-crate", AuraFixture.CRATE, 0, AuraFixture.CRATE);
-            AuraProbe.remote();
-            return;
-        }
-        if (SCENARIO.equals("astral")) {
-            AstralProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("fts")) {
-            SmartFilterProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("amendments")) {
-            AmendmentsProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("disenchant")) {
-            DisenchantProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("trainingdummy") || SCENARIO.equals("dummysolo")) {
-            trainingDummy();
-            return;
-        }
-        if (SCENARIO.equals("collectors")) {
-            CollectorProbe.run(false);
-            CollectorProbe.run(true);
-            return;
-        }
-        if (SCENARIO.equals("disposal")) {
-            DisposalProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("biblioforms")) {
-            for (var editor : BiblioFixture.Editor.values()) BiblioProbe.editor(editor);
-            return;
-        }
-        if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext") || SCENARIO.equals("bibliowood")) {
-            if (SCENARIO.equals("biblionext")) BiblioProbe.editor(BiblioFixture.Editor.TYPEWRITER);
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                var route = entry.split("=");
-                if (route[1].equals(BiblioFixture.BOOK)) addItemIntegration(route[0], route[1], route[2]);
-                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
-            }
-            return;
-        }
-        if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces") || SCENARIO.equals("decor")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                var route = entry.split("=");
-                if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);
-                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
-            }
-            return;
-        }
-        if (SCENARIO.equals("stellaris")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                var route = entry.split("=");
-                if (route[3].equals("0")) StellarProbe.nativePage(route[0], route[1], route[2]);
-                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
-            }
-            return;
-        }
-        if (SCENARIO.equals("fluxgrid")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                var route = entry.split("=");
-                FluxProbe.run(route[0], route[1], route[2]);
-            }
-            return;
-        }
-        if (SCENARIO.equals("reactors")) {
-            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
-                var route = entry.split("=");
-                addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
-            }
-            return;
-        }
-        if (SCENARIO.equals("enviro")) {
-            EnviroProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("actual")) {
-            ActuallyProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("draconic")) {
-            DraconicProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("fapreview")) {
-            addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
-            return;
-        }
-        if (SCENARIO.equals("fa")) {
-            ForbiddenProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("reliq")) {
-            ReliquaryProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("vest")) {
-            VestProbe.run();
-            return;
-        }
-        if (SCENARIO.equals("magica")) {
-            magicaRift();
-            addContainer("magica-table", MagicaFixture.TABLE, 0, MagicaFixture.TABLE);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer("magica-obelisk", MagicaFixture.OBELISK, 1, MagicaFixture.OBELISK);
-            addItemIntegration("magica-runes", MagicaFixture.BAG);
-            addItemIntegration("magica-book", MagicaFixture.BOOK);
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addItemIntegration("magica-arcane", MagicaFixture.ARCANE);
-            return;
-        }
-        if (SCENARIO.equals("ars")) {
-            for (var page : ArsFixture.Page.values()) arsPage(page);
-            addContainer("ars-nexus", ArsFixture.NEXUS, 0, "minecraft:generic_3x3");
-            addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
-            addContainer("ars-jar", ArsFixture.JAR, 0, "ars_ocultas:spirit_wrapper");
-            addContainer("ars-carrier", ArsFixture.JAR, 1, "ars_ocultas:spirit_transport_wrapper");
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
-            addItemIntegration("ars-curio", "ars_elemental:curio_bag");
-            arsOffhand("ars_elemental:curio_bag", "ars-curio-offhand");
-            addItemIntegration("ars-caster", "ars_elemental:caster_bag");
-            arsOffhand("ars_elemental:caster_bag", "ars-caster-offhand");
-            addItemIntegration("ars-binder", "not_enough_glyphs:spell_binder");
-            addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
-            arsRemote();
-            return;
-        }
-        if (SCENARIO.equals("spells")) {
-            spellResearch();
-            addContainer("spells-anvil", "irons_spellbooks:arcane_anvil", 0, "irons_spellbooks:arcane_anvil_menu");
-            addContainer("spells-inscription", "irons_spellbooks:inscription_table", 1, "irons_spellbooks:inscription_table_menu");
-            addContainer("spells-forge", "irons_spellbooks:scroll_forge", 2, "irons_spellbooks:scroll_forge_menu");
-            return;
-        }
-        if (SCENARIO.equals("artifice")) {
-            addArtifice();
-            return;
-        }
-        if (SCENARIO.equals("bhearts")) {
-            for (String item : List.of("heart_amulet", "soul_heart_amulet", "blade_of_vitality", "vigor_bow")) {
-                if (item.equals("vigor_bow") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
-                addItemIntegration("bhc-" + item, "bhc:" + item);
-            }
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) HeartProbe.heartOffhand();
-            if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.bow();
-            return;
-        }
-        if (SCENARIO.equals("apotheosis")) {
-            apotheosis();
-            return;
-        }
-        if (SCENARIO.equals("occultism")) {
-            for (var fixture : OccultismFixture.values())
-                if (fixture == OccultismFixture.MINER || !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                    addContainer(fixture.label, fixture.block, 0);
-            return;
-        }
-        if (SCENARIO.equals("refurbished")) {
-            new CategoriesProbe().schedule();
-            new WorkshopProbe().hud();
-        }
-        if (SCENARIO.equals("workshop") || SCENARIO.equals("refurbished")) {
-            WorkshopProbe.schedule();
-            if (SCENARIO.equals("workshop")) return;
-        }
-        if (SCENARIO.equals("appliances") || SCENARIO.equals("refurbished")) {
-            for (var fixture : ApplianceFixture.values()) ApplianceProbe.schedule(fixture);
-            if (SCENARIO.equals("refurbished")) WorkshopProbe.storage();
-            return;
-        }
-        if (SCENARIO.equals("mahou")) {
-            MahouProbe.schedule();
-            return;
-        }
-        if (SCENARIO.equals("starlight")) {
-            for (var fixture : StarlightFixture.values()) {
-                addContainer(fixture.label, fixture.block, 0);
-                if (fixture == StarlightFixture.CRATE) {
-                    add("crate-closed", () -> server(() -> StorageOpeners.count(serverLevel(), origin)),
-                        InWorldGameplayHarness::taskDone, () -> check("starlight-crate-released", task.join().equals(0)), 8);
-                }
-            }
-            return;
-        }
-        if (SCENARIO.equals("categories")) {
-            new CategoriesProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("sections")) {
-            new SectionsProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("refoxed")) {
-            new RefoxedProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")) {
-            new ToolBeltProbe(SCENARIO.equals("beltslot")).schedule();
-            return;
-        }
-        if (SCENARIO.equals("darkmode")) {
-            new DarkModeProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("attributes")) {
-            new AttributeProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("advancements")) {
-            new AdvancementProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("backpack")) {
-            new MovingStorageProbe().portableBackpack();
-            return;
-        }
-        if (SCENARIO.equals("stash")) {
-            new MovingStorageProbe().stash();
-            return;
-        }
-        if (SCENARIO.equals("wornpack")) {
-            new MovingStorageProbe().wornBackpack();
-            return;
-        }
-        if (SCENARIO.equals("decoration")) {
-            add("decoration-seed", () -> server(() -> {
-                command("gamemode survival @a");
-                DecorationFixture.seed(player(), decorationBarrel());
-                return null;
-            }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(9).is(decorationBarrel()),
-                    () -> check("decoration-survival", !infiniteItems()), 6);
-            addContainer("sophisticated-decoration", "sophisticatedstorage:decoration_table", 0);
-            add("placed-barrel-seed", () -> server(() -> {
-                DecorationFixture.seedPlaced(player(), decorationBarrel());
-                return null;
-            }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
-            addContainer(DecorationFixture.PLACED, DecorationFixture.BARREL, 0, "sophisticatedstorage:storage");
-            addContainer(DecorationFixture.LIMITED, DecorationFixture.LIMITED_BLOCK, 0, "sophisticatedstorage:limited_barrel");
-            return;
-        }
-        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
-            add("tank-seed", () -> server(() -> {
-                command("gamemode survival @a");
-                player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
-                player().inventoryMenu.broadcastChanges();
-                return null;
-            }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
-                () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-            if (SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
-                new MovingStorageProbe().schedule();
+                AdvancedAeProbe.schedule();
                 return;
             }
-            addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
-            add("tank-pump-seed", () -> server(() -> {
-                var pump = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade");
-                player().getInventory().setItem(10, new ItemStack(pump));
-                player().inventoryMenu.broadcastChanges();
-                return null;
-            }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(10).getItem().isEmpty(), () -> {}, 6);
-            addContainer("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank", 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                    || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
-                new MovingStorageProbe().schedule();
+            if (SCENARIO.equals("ftb")) {
+                new FtbProbe().schedule();
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("waystones")) {
-            new WaystonesProbe().schedule();
-            return;
-        }
-        if (SCENARIO.equals("drawers")) {
-            for (String name : DrawerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
-                addContainer("drawer-" + name, "functionalstorage:" + name, 0,
-                        name.equals("armory_cabinet") ? DrawerFixture.ARMORY : DrawerFixture.ADDON);
-            return;
-        }
-        if (SCENARIO.equals("dank")) {
-            for (int tier = 1; tier <= 7; tier++) addDank("dank-" + tier, "dankstorage:dank_" + tier);
-            return;
-        }
-        if (SCENARIO.equals("steps")) {
-            for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager")) {
-                addContainer("rs-" + name, "stepcrafter:" + name, 0);
+            if (SCENARIO.equals("esm")) {
+                new MufflerProbe().schedule();
+                return;
             }
-            addContainer("rs-grid", "refinedstorage:grid", 0);
-            addContainer("rs-crafting_grid", "refinedstorage:crafting_grid", 0);
-            addStepRestart();
-            addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
-            return;
-        }
-        if (SCENARIO.equals("pocket")) {
-            for (int tier = 1; tier <= 4; tier++) addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
-            return;
-        }
-        if (SCENARIO.equals("villagers")) {
-            for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
-                addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
-            return;
-        }
-        if (SCENARIO.equals("pncwork")) {
-            pneumaticWork();
-            pneumaticHelmet();
-            return;
-        }
-        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
-                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
-                || SCENARIO.equals("hosted") || SCENARIO.equals("pantry") || SCENARIO.equals("workbenches")) {
-            for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                var entry = route.split("=", 3);
-                if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
-                        || entry[0].startsWith("theurgy-") || entry[0].startsWith("fc-held-") || entry[0].startsWith("sc-held-"))
-                    addItemIntegration(entry[0], entry[1], entry[2]);
-                else addContainer(entry[0], entry[1], 0, entry[2]);
+            if (SCENARIO.equals("cosmetic")) {
+                new CosmeticArmorProbe().schedule();
+                return;
             }
-            if (SCENARIO.equals("theurgy")) {
-                theurgyHud();
-                theurgyCreative();
+            if (SCENARIO.equals("trashslot")) {
+                new TrashSlotProbe().schedule();
+                return;
             }
-            if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
-            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice=")) {
-                for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
-                hostEffects(HostEffects.DELIGHT);
+            if (SCENARIO.equals("essentials")) {
+                new EssentialsProbe().schedule();
+                return;
             }
-            if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) {
-                merchant(HostedMerchant.red());
-                for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
+            if (SCENARIO.equals("stations")) {
+                StationProbe.schedule(false);
+                StationProbe.schedule(true);
+                return;
             }
-            if (SCENARIO.equals("hosted")) {
-                var entries = System.getenv("SIU_QA_STATIONS");
-                if (entries.contains("host-cold=")) guideMe();
-                if (entries.contains("host-cheese=")) herbsGuide();
-                if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) hostEffects(HostEffects.UNDERGARDEN);
+            if (SCENARIO.equals("fastbench")) {
+                FastBenchProbe.schedule();
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("logistics")) {
-            addLogisticsMonitor("computer", "ComputerScreen");
-            addLogisticsMonitor("server_rack", "ServerRackScreen");
-            addContainer(LogisticsFixture.NODE, "minecraft:barrel", 0, LogisticsFixture.menu("node"));
-            for (String path : LogisticsFixture.HELD) {
-                if (path.equals("mass_placement")) addLogisticsMonitor(path, "MassPlacementScreen");
-                else addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
+            if (SCENARIO.equals("lootr")) {
+                for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("labels")) {
-            for (String name : TransferLabelFixture.ROUTES)
-                addContainer(name, "minecraft:stone", 0, TransferLabelFixture.MENU);
-            return;
-        }
-        if (SCENARIO.equals("classicpipes")) {
-            for (String path : ClassicPipeFixture.PATHS)
-                addContainer("classic-" + path, "classicpipes:" + path + "_pipe", 0, ClassicPipeFixture.menu(path));
-            return;
-        }
-        if (SCENARIO.equals("dire")) {
-            for (var path : DireFixture.BLOCKS) {
-                String label = "dire-" + path.replace("_", "");
-                addContainer(label, DireFixture.MOD + path, 0, DireFixture.menu(label));
-            }
-            addItemIntegration("dire-fuelcanister", DireFixture.MOD + "fuel_canister");
-            addItemIntegration("dire-pocketgenerator", DireFixture.MOD + "pocket_generator");
-            addItemIntegration("dire-potioncanister", DireFixture.MOD + "potion_canister");
-            addItemIntegration("dire-toolsetting", DireFixture.TOOL);
-            return;
-        }
-        if (SCENARIO.equals("laserio")) {
-            addContainer("laser-node", "laserio:laser_node", 0, "laserio:lasernode");
-            for (String path : List.of("card_item", "card_fluid", "card_energy", "card_redstone", "card_chemical",
-                    "filter_basic", "filter_mod", "filter_count", "filter_tag", "filter_nbt", "card_holder")) {
-                if (path.equals("card_chemical") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
-                addItemIntegration("laser-" + path, "laserio:" + path);
-            }
-            return;
-        }
-        if (SCENARIO.equals("gadgets")) {
-            addContainer(GadgetFixture.TEMPLATE, "buildinggadgets2:template_manager", 0, "buildinggadgets2:templatemanager");
-            addContainer(GadgetFixture.TABLE, "mininggadgets:modificationtable", 0, "mininggadgets:modificationtable");
-            addItemIntegration(GadgetFixture.FILTER, GadgetFixture.LASER);
-            return;
-        }
-        if (SCENARIO.equals("quarry")) {
-            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-            for (var name : QuarryFixture.routes(VersionInfo.MINECRAFT_VERSION, fabric))
-                addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || !fabric)
-                for (var filter : List.of("maximum-module", "expanded-module", "filter-module"))
-                    addItemIntegration(filter, QuarryFixture.FILTER);
-            return;
-        }
-        if (SCENARIO.equals("mystical")) {
-            for (var block : MysticalFixture.blocks(VersionInfo.MINECRAFT_VERSION))
-                addContainer("mystical-" + block.split(":")[1], block, 0, MysticalFixture.menu(block));
-            return;
-        }
-        if (SCENARIO.equals("farming")) {
-            addContainer("farm-market", "farmingforblockheads:market", 0, "farmingforblockheads:market");
-            if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
-                addContainer("farm-shipping_bin", "farmingforblockheads:shipping_bin", 0, "farmingforblockheads:shipping_bin");
-                addContainer("farm-fishing_barrel", "farmingforblockheads:fishing_barrel", 0, "farmingforblockheads:fishing_barrel");
-            }
-            return;
-        }
-        if (SCENARIO.equals("cookbook")) {
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer(KitchenFixture.BOARD, KitchenFixture.BOARD_ID, 0,
-                        VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "minecraft:crafting" : KitchenFixture.BOARD_ID);
-            addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
-            if (ConnectedKitchen.applies("cookbook-table", VersionInfo.MINECRAFT_VERSION)) collectConnectedOven();
-            for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
-                addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
-            addOffhandCookbook();
-            return;
-        }
-        if (SCENARIO.equals("kitchen")) {
-            for (var fixture : KitchenFixture.values()) if (fixture.supported(VersionInfo.MINECRAFT_VERSION))
-                addContainer(fixture.label, fixture.block(VersionInfo.MINECRAFT_VERSION), 0, fixture.menu);
-            return;
-        }
-        if (SCENARIO.equals("neural")) {
-            addContainer("neural-sim_chamber", NeuralFixture.SIM, 0);
-            addContainer("neural-loot_fabricator", NeuralFixture.LOOT, 0);
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addFabricationDirective();
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
-                addContainer("neural-data_center", NeuralFixture.CENTER, 0);
-            addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
-            addLearnerHands();
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addWornLearner();
-            return;
-        }
-        if (SCENARIO.equals("rstypes")) {
-            addContainer("rs-type-energy", "refinedtypes:64k_energy_storage_block", 0);
-            addContainer("rs-type-soul", "refinedtypes:1k_soul_storage_block", 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                addContainer("rs-type-source", "refinedtypes:64b_source_storage_block", 0);
-            else addContainer("rs-type-essentia", "refinedtypes:64k_essentia_storage_block", 0);
-            return;
-        }
-        if (SCENARIO.equals("rsgear")) {
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                for (var size : List.of("64b", "creative", "65536b", "infinite")) {
-                    String mod = size.equals("64b") || size.equals("creative") ? "refinedstorage_mekanism_integration" : "extradisks";
-                    addContainer("rs-chemical-" + size, mod + ":" + size + "_chemical_storage_block", 0);
+            if (SCENARIO.equals("xycraft")) {
+                for (String name : List.of("engineering_table", "fabricator", "soaryn_box", "collector",
+                        "buffer", "charger", "proto")) {
+                    if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
+                    String block = "xycraft_machines:" + name;
+                    String label = "xy-" + name;
+                    if (XyFixture.experimental(label)) {
+                        add(label + "-gated", () -> {}, () -> true, () -> check(label + "-disabled",
+                                XyFixture.disabled(mc, (net.minecraft.world.level.block.Block) registryValue("BLOCK", block))), 1);
+                    } else {
+                        BlockScenarios.addContainer(label, block, 0, block + "_menu");
+                    }
                 }
+                return;
             }
-            addRefinedItem("rs-worn-portable_grid_item", "refinedstorage:creative_portable_grid");
-            addRefinedItem("rs-worn-wireless_grid", "refinedstorage:creative_wireless_grid");
-            addRefinedItem("rs-worn-powered-portable_grid_item", "refinedstorage:portable_grid");
-            addRefinedItem(RefinedGear.EMPTY_GRID, "refinedstorage:wireless_grid");
-            addRefinedItem("rs-worn-powered-wireless_grid", "refinedstorage:wireless_grid");
-            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
-                addRefinedItem("rs-worn-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
-                addRefinedItem("rs-worn-powered-wireless_autocrafting_monitor", "refinedstorage:wireless_autocrafting_monitor");
+            if (SCENARIO.equals("lantern")) {
+                BlockScenarios.addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-            addContainer("rs-classic-transmitter", RefinedFixture.menu("rs-classic-transmitter"), 0);
-            for (var tier : List.of("elite", "ultra", "mega")) {
-                for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
-                        "disk_manipulator", "requester")) {
-                    var name = tier + "_" + part;
-                    addContainer("rs-classic-cable-" + name, "cabletiers:" + name, 0);
+            if (SCENARIO.equals("witchmagic")) {
+                for (var route : WitchMagic.values()) witchMagic(route);
+                return;
+            }
+            if (SCENARIO.equals("witchtrades")) {
+                witchTrade(new WitchTrade());
+                for (var trade : WitchTrade.routes(VersionInfo.MINECRAFT_VERSION)) witchTrade(trade);
+                return;
+            }
+            if (SCENARIO.equals("compactrooms")) {
+                CompactRoomProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("enderlinks")) {
+                EnderLinkProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("crashui")) {
+                add("cu-prepare", () -> server(() -> {
+                    CrashUtilitiesFixture.prepare(player());
+                    return true;
+                }), () -> taskDone() && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 7);
+                add("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),
+                        () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.DASHBOARD),
+                        () -> capture("cu-dashboard"), 12);
+                add("cu-player", () -> CrashUtilitiesFixture.request(mc.player),
+                        () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                                && CrashUtilitiesFixture.inspecting(mc.player), () -> {
+                            check("cu-native", sessions().isEmpty());
+                            capture("cu-player");
+                        }, 12);
+                add("cu-close", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 8);
+                for (boolean ender : new boolean[]{false, true}) {
+                    String name = ender ? "cu-ender" : "cu-open";
+                    // Forge redirects the inventory command to the packet viewer if installed on the client.
+                    boolean viewer = !ender && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                    add(name, () -> server(() -> {
+                        CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), player(), ender);
+                        return null;
+                    }), () -> taskDone() && (viewer
+                            ? sessions().isEmpty() && nativeScreen() != null
+                                    && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                                    && CrashUtilitiesFixture.inspecting(mc.player)
+                            : sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                                    && CrashUtilitiesFixture.commandMenu(sessions().get(0).menu(), ender)),
+                            () -> capture(name), 10);
+                    add(name + "-close", () -> {
+                        if (viewer) call(nativeScreen(), "onClose");
+                        else closeWindows();
+                    },
+                            () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
                 }
+                add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())
+                                && player().getEnderChestInventory().getItem(9).is(Items.EMERALD)
+                                && player().getEnderChestInventory().getItem(9).getCount() == 7),
+                        InWorldGameplayHarness::taskDone, () -> check("cu-conserved", Boolean.TRUE.equals(task.join())
+                                && sessions().isEmpty()), 5);
+                return;
             }
-            for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384k_fluid",
-                    "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter"))
-                addContainer("rs-classic-extra-" + block, "extrastorage:" + block, 0);
-            for (var block : List.of("256k_storage_block", "16384k_fluid_storage_block",
-                    "infinite_storage_block", "infinite_fluid_storage_block"))
-                addContainer("rs-classic-disks-" + block, "extradisks:" + block, 0);
-            addRefinedItem("rs-classic-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
-            addRefinedItem("rs-classic-insert_upgrade", "rsinsertexportupgrade:insert_upgrade");
-            addRefinedItem("rs-classic-export_upgrade", "rsinsertexportupgrade:export_upgrade");
-            return;
-        }
-        if (SCENARIO.equals("rstiers")) {
-            addContainer("rs-interdimensional", RefinedFixture.menu("rs-interdimensional"), 0);
-            for (var tier : List.of("elite", "ultra", "mega", "creative")) {
-                for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
-                        "disk_interface", "autocrafter")) {
-                    var name = tier + "_" + part;
-                    addContainer("rs-cable-" + name, "cabletiers:" + name, 0);
+            if (SCENARIO.equals("epitaphs")) {
+                var backup = new EpitaphFixture();
+                add("ep-save", () -> server(() -> {
+                    backup.save(mc.getSingleplayerServer(), player());
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+                if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                    add("ep-preview", () -> server(() -> {
+                        backup.preview(mc.getSingleplayerServer(), player());
+                        return true;
+                    }), () -> taskDone() && nativeScreen() != null && EpitaphFixture.previewing(mc.player), () -> {
+                        check("ep-preview-native", sessions().isEmpty()
+                                && nativeScreen().getClass().getName().equals("dev.satherov.epitaphs.client.screen.PreviewScreen"));
+                        capture("ep-preview");
+                    }, 9);
+                    add("ep-close-preview", () -> call(nativeScreen(), "onClose"),
+                            () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
                 }
+                add("ep-recover", () -> server(() -> {
+                    backup.recover(mc.getSingleplayerServer(), player());
+                    return EpitaphFixture.restored(player());
+                }), () -> taskDone() && EpitaphFixture.restored(mc.player),
+                        () -> check("ep-conserved", Boolean.TRUE.equals(task.join())), 10);
+                add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
+                        () -> capture("ep-restored"), 8);
+                return;
             }
-            if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
-                for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384b_fluid",
+            if (SCENARIO.equals("flyjei") || SCENARIO.equals("flycolor")) {
+                if (SCENARIO.equals("flycolor") && VersionInfo.MINECRAFT_VERSION.equals("1.21.11"))
+                    add("fly-startup", InWorldGameplayHarness::flyJeiStartup, () -> true, () -> {}, 1);
+                add("fly-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 8);
+                flyPonder(FlyPonder.FLY_PRESS);
+                for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
+                for (var recipe : FlyRecipe.pages(SCENARIO)) flyRecipe(recipe);
+                add("fly-jei-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+                if (SCENARIO.equals("flyjei")) flyGoggles();
+                return;
+            }
+            if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    String[] route = entry.split("=");
+                    if (route[3].equals("item")) ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
+                    else BlockScenarios.addContainer(route[0], route[1], 0, route[2]);
+                }
+                return;
+            }
+            if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    String[] fields = entry.split("=");
+                    BlockScenarios.addContainer(fields[0], fields[1], 0, fields[2]);
+                }
+                return;
+            }
+            if (SCENARIO.equals("tombstone")) {
+                for (var page : TombstoneFixture.values()) {
+                    double[] scale = new double[1];
+                    add(page.label + "-open", () -> {
+                        scale[0] = mc.getWindow().getGuiScale();
+                        page.open(VersionInfo.MINECRAFT_VERSION);
+                    }, () -> page.visible(nativeScreen()), () -> {
+                        check(page.label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                        capture(page.label);
+                    }, 10);
+                    add(page.label + "-close", () -> call(nativeScreen(), "onClose"),
+                            () -> nativeScreen() == null && page.restored(mc, scale[0]),
+                            () -> check(page.label + "-return", sessions().isEmpty()), 8);
+                }
+                GraveProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("tempad")) {
+                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                if (!legacy) {
+                    BlockScenarios.addContainer("tp-metronome", "tempad:metronome", 0, "tempad:metronome", 44);
+                    ItemScenarios.addItemIntegration("tp-wallet", "tempad:card_wallet", "tempad:wallet");
+                }
+                String id = "tempad:tempad";
+                String type = legacy ? "me.codexadrian.tempad.client.gui.ConsolidatedScreen"
+                        : "earth.terrarium.tempad.client.screen.tempad.TeleportScreen";
+                ActuallyProbe.equip("tp-map", id);
+                add("tp-map-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(type)
+                                && sessions().isEmpty(), () -> {
+                            check("tp-map-menu", legacy ? mc.player.containerMenu == mc.player.inventoryMenu
+                                    : mc.player.containerMenu.getType() == registryValue("MENU", "tempad:teleport")
+                                    && mc.player.containerMenu.slots.size() == 36);
+                            capture("tp-map");
+                        }, 10);
+                add("tp-map-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                        () -> check("tp-map-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
+                                && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 8);
+                return;
+            }
+            if (SCENARIO.equals("fishing")) {
+                FishingProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("vitae")) {
+                VitaeProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("arsenal") || SCENARIO.equals("arsenalnext")) {
+                String block = "hephaestus_tools:arsenal_table";
+                BlockScenarios.addContainer("ht-classic", block, 0, block, 42);
+                BlockScenarios.addContainer(ArsenalFixture.STORAGE, block, 0, "hephaestus_tools:forge_storage", 90);
+                BlockScenarios.addContainer(ArsenalFixture.MODERN, block, 0, "hephaestus_tools:arsenal_workbench");
+                return;
+            }
+            if (SCENARIO.equals("shell")) {
+                BlockScenarios.addContainer("shell-centrifuge", "playershells:centrifuge", 0, "playershells:centrifuge", 38);
+                BlockScenarios.addContainer("shell-forge", "playershells:shell_forge", 0, "playershells:shell_forge", 37);
+                return;
+            }
+            if (SCENARIO.equals("extcraft")) {
+                for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    var pair = entry.split("=");
+                    BlockScenarios.addContainer("ec-" + pair[0].split(":")[1], pair[0], 0, pair[0], Integer.parseInt(pair[1]));
+                }
+                return;
+            }
+            if (SCENARIO.equals("framing")) {
+                BlockScenarios.addContainer("fb-chest", "framedblocks:framed_chest", 0, "framedblocks:framed_chest");
+                BlockScenarios.addContainer("fb-secret", "framedblocks:framed_secret_storage", 0, "framedblocks:framed_chest");
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("fb-double", "framedblocks:framed_chest", 0, "framedblocks:framed_double_chest");
+                BlockScenarios.addContainer("fb-saw", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
+                BlockScenarios.addContainer("fb-powered", "framedblocks:powered_framing_saw", 0, "framedblocks:powered_framing_saw");
+                return;
+            }
+            if (SCENARIO.equals("framingae")) {
+                BlockScenarios.addContainer("fb-encoder", "framedblocks:framing_saw", 0, "framedblocks:framing_saw");
+                return;
+            }
+            if (SCENARIO.equals("uncraft")) {
+                BlockScenarios.addContainer("tf-uncraft", "twilightforest:uncrafting_table", 0, "twilightforest:uncrafting");
+                BlockScenarios.addContainer("tf-casket", "twilightforest:keepsake_casket", 0, "minecraft:generic_9x5");
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("tf-skull", "twilightforest:skull_chest", 0, "minecraft:generic_9x5");
+                return;
+            }
+            if (SCENARIO.equals("flow")) {
+                for (String type : List.of("item", "fluid")) for (String part : List.of("extractor", "attractor", "filter"))
+                    BlockScenarios.addContainer("pipe-md-" + type + "-" + part, "moderndynamics:" + type + "_pipe",
+                            0, "moderndynamics:" + type + "_io");
+                return;
+            }
+            if (SCENARIO.equals("pipez")) {
+                for (var kind : List.of("item", "universal"))
+                    BlockScenarios.addContainer("pipe-" + kind, "pipez:" + kind + "_pipe", 0, "pipez:extract");
+                return;
+            }
+            if (SCENARIO.equals("meter")) {
+                BlockScenarios.addContainer("meter-meter", "energymeter:meter", 0, "energymeter:meter");
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("meter-monitor", "energymeter:monitor", 0, "energymeter:monitor");
+                return;
+            }
+            if (SCENARIO.equals("pylons")) {
+                for (var kind : List.of("harvester", "infusion", "interdiction", "expulsion", "protection")) {
+                    if (kind.equals("protection") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
+                    String id = "pylons:" + kind + "_pylon";
+                    BlockScenarios.addContainer("pylon-" + kind, id, 0, id);
+                }
+                return;
+            }
+            if (SCENARIO.equals("tabfocus")) {
+                addPackCreativeSearch();
+                return;
+            }
+            if (SCENARIO.equals("witchery")) {
+                WitcheryProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("lights")) {
+                new LightsProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("scans")) {
+                ScansProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("relics")) {
+                new RelicsProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("transmog")) {
+                TransmogProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("tooltips")) {
+                TooltipsProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("derivatives")) {
+                derivatives();
+                return;
+            }
+            if (SCENARIO.equals("modonomicon")) {
+                modonomicon();
+                return;
+            }
+            if (SCENARIO.equals("patchouli")) {
+                new PatchouliProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("overlays")) {
+                OverlayProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("fuel")) {
+                FuelProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("reborn") || SCENARIO.equals("teamchisel")) {
+                boolean team = SCENARIO.equals("teamchisel");
+                ItemScenarios.addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
+                if (team) {
+                    offhandCarving();
+                    BlockScenarios.addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
+                } else ItemScenarios.addItemIntegration(RebornFixture.COMPACT, "chisel:chisel");
+                return;
+            }
+            if (SCENARIO.equals("chisel")) {
+                ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
+                return;
+            }
+            if (SCENARIO.equals("magnets") || SCENARIO.equals("corelib") || SCENARIO.equals("coils")) {
+                boolean swapped = SCENARIO.equals("coils");
+                String plain = "simplemagnets:demagnetization_coil_container";
+                String filtered = "simplemagnets:filtered_demagnetization_coil_container";
+                BlockScenarios.addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, swapped ? filtered : plain);
+                BlockScenarios.addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
+                if (!swapped) ItemScenarios.addItemIntegration("magnet-held", MagnetFixture.ITEM);
+                if (SCENARIO.equals("corelib")) ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
+                return;
+            }
+            if (SCENARIO.equals("villages")) {
+                VillageProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs")) {
+                DiscoveryProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("landmarks")) {
+                for (var site : Landmark.ORIGINALS) visitLandmark(site);
+                merchant(HostedMerchant.vagabond());
+                return;
+            }
+            if (SCENARIO.equals("cataclysm")) {
+                var encounter = new CataclysmFixture.Encounter();
+                add("ignis-summon", () -> {
+                    closeWindows();
+                    server(() -> {
+                        encounter.start(player(), serverLevel(player()), InWorldGameplayHarness::command);
+                        return null;
+                    });
+                }, () -> taskDone() && nativeScreen() == null && encounter.visible(mc.player, mc.level),
+                        () -> capture("ignis-hud"), 20);
+                add("ignis-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                        () -> windowKind("CHARACTER") != null && encounter.visible(mc.player, mc.level),
+                        () -> capture("ignis-gear"), 10);
+                add("ignis-remove", () -> {
+                    closeWindows();
+                    server(() -> {
+                        encounter.end(player(), serverLevel(player()), InWorldGameplayHarness::command);
+                        return null;
+                    });
+                }, () -> taskDone() && nativeScreen() == null && encounter.gone(mc.player, mc.level),
+                        () -> capture("ignis-clear"), 12);
+                entityInventory(CataclysmFixture.PET, "salts_inventory_compat:ministrosity",
+                        () -> CataclysmFixture.spawn(player(), serverLevel(player()), origin),
+                        CataclysmFixture::companion, 14, Items.DIAMOND, CataclysmFixture.CARGO, false, "native-gold-slots");
+                BlockScenarios.addContainer(CataclysmFixture.ANVIL, "cataclysm:mechanical_fusion_anvil", 0, CataclysmFixture.MENU, 39);
+                return;
+            }
+            if (SCENARIO.equals("tamed")) {
+                for (var mount : TamedMount.values())
+                    entityInventory(mount.label, mount.menu, () -> mount.spawn(player(), serverLevel(player()), origin,
+                            VersionInfo.MINECRAFT_VERSION), mount::open, mount.slot(), mount.cargo(), mount.count());
+                return;
+            }
+            if (SCENARIO.equals("stellarcraft")) {
+                for (var vehicle : StellarVehicle.values())
+                    entityInventory(vehicle.label, vehicle.menu, () -> vehicle.spawn(player(), serverLevel(player()), origin,
+                            VersionInfo.MINECRAFT_VERSION), vehicle::open, 8, Items.DIAMOND, 11);
+                return;
+            }
+            if (SCENARIO.equals("security")) {
+                SecurityProbe.securityBoat();
+                SecurityProbe.securityLectern();
+                SecurityProbe.securityGuest(null);
+            }
+            if (SCENARIO.equals("keypads")) {
+                for (var device : KeypadFixture.values()) SecurityProbe.keypad(device);
+                return;
+            }
+            if (SCENARIO.equals("cloudcurios")) {
+                new AetherProbe().cloud();
+                addCuriosRegression();
+                return;
+            }
+            if (SCENARIO.equals("wearables")) {
+                // END injects between competing consumers (Accessories/JEI or SIU/Curios).
+                // Send a physical press in START so every listener sees normal priority order.
+                ClientTickEvents.START_CLIENT_TICK.register(client -> {
+                    if (pendingEquipmentKey == null) return;
+                    String key = pendingEquipmentKey;
+                    pendingEquipmentKey = null;
+                    equipmentKey(key);
+                });
+                var mods = loadedMods();
+                if (mods.containsKey("jei")) {
+                    add("tabs-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> {}, 12);
+                    equipmentBrowser(mods.containsKey("accessories"));
+                }
+                if (mods.containsKey("accessories")) new WearablesProbe().schedule(mods.containsKey("curios"));
+                if (mods.containsKey("curios")) addCuriosRegression();
+                if (mods.containsKey("accessories")) retainedEquipment("accessories", "KEY_H", "AccessoriesDesktopMenu");
+                if (mods.containsKey("curios")) retainedEquipment("curios", "KEY_G", "CuriosDesktopMenu");
+                return;
+            }
+            if (SCENARIO.equals("inherited")) {
+                for (var fixture : InheritedMenus.values()) {
+                    if (fixture == InheritedMenus.COPPER && !loadedMods().containsKey("everythingcopper")) continue;
+                    BlockScenarios.addContainer(fixture.label, fixture.block, 0, fixture.menu, fixture.playerSlot + 36);
+                }
+                if (loadedMods().containsKey("everythingcopper")) weathering();
+                for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
+                boats();
+                return;
+            }
+            if (SCENARIO.equals("boats")) {
+                boats();
+                return;
+            }
+            if (SCENARIO.equals("spirits")) {
+                for (var fixture : SpiritFixture.values()) occultSpirit(fixture);
+                for (var book : OccultGuide.values())
+                    if (book.present(VersionInfo.MINECRAFT_VERSION)) occultGuide(book);
+                return;
+            }
+            if (SCENARIO.equals("occnet")) {
+                for (var fixture : OccultNetwork.values()) occultStorage(fixture);
+                return;
+            }
+            if (SCENARIO.equals("satchels")) {
+                for (var fixture : SatchelFixture.values())
+                    if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
+                return;
+            }
+            if (SCENARIO.equals("jewelry")) {
+                jewelryGuide();
+                BlockScenarios.addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
+                return;
+            }
+            if (SCENARIO.equals("aura")) {
+                BlockScenarios.addContainer("aura-crate", AuraFixture.CRATE, 0, AuraFixture.CRATE);
+                AuraProbe.remote();
+                return;
+            }
+            if (SCENARIO.equals("astral")) {
+                AstralProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("fts")) {
+                SmartFilterProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("amendments")) {
+                AmendmentsProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("disenchant")) {
+                DisenchantProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("trainingdummy") || SCENARIO.equals("dummysolo")) {
+                trainingDummy();
+                return;
+            }
+            if (SCENARIO.equals("collectors")) {
+                CollectorProbe.run(false);
+                CollectorProbe.run(true);
+                return;
+            }
+            if (SCENARIO.equals("disposal")) {
+                DisposalProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("biblioforms")) {
+                for (var editor : BiblioFixture.Editor.values()) BiblioProbe.editor(editor);
+                return;
+            }
+            if (SCENARIO.equals("biblio") || SCENARIO.equals("biblionext") || SCENARIO.equals("bibliowood")) {
+                if (SCENARIO.equals("biblionext")) BiblioProbe.editor(BiblioFixture.Editor.TYPEWRITER);
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    var route = entry.split("=");
+                    if (route[1].equals(BiblioFixture.BOOK)) ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
+                    else BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                }
+                return;
+            }
+            if (SCENARIO.equals("myths") || SCENARIO.equals("galore") || SCENARIO.equals("furnaces") || SCENARIO.equals("decor")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    var route = entry.split("=");
+                    if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);
+                    else BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                }
+                return;
+            }
+            if (SCENARIO.equals("stellaris")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    var route = entry.split("=");
+                    if (route[3].equals("0")) StellarProbe.nativePage(route[0], route[1], route[2]);
+                    else BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                }
+                return;
+            }
+            if (SCENARIO.equals("fluxgrid")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    var route = entry.split("=");
+                    FluxProbe.run(route[0], route[1], route[2]);
+                }
+                return;
+            }
+            if (SCENARIO.equals("reactors")) {
+                for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                    var route = entry.split("=");
+                    BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                }
+                return;
+            }
+            if (SCENARIO.equals("enviro")) {
+                EnviroProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("actual")) {
+                ActuallyProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("draconic")) {
+                DraconicProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("fapreview")) {
+                BlockScenarios.addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
+                return;
+            }
+            if (SCENARIO.equals("fa")) {
+                ForbiddenProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("reliq")) {
+                ReliquaryProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("vest")) {
+                VestProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("magica")) {
+                magicaRift();
+                BlockScenarios.addContainer("magica-table", MagicaFixture.TABLE, 0, MagicaFixture.TABLE);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("magica-obelisk", MagicaFixture.OBELISK, 1, MagicaFixture.OBELISK);
+                ItemScenarios.addItemIntegration("magica-runes", MagicaFixture.BAG);
+                ItemScenarios.addItemIntegration("magica-book", MagicaFixture.BOOK);
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    ItemScenarios.addItemIntegration("magica-arcane", MagicaFixture.ARCANE);
+                return;
+            }
+            if (SCENARIO.equals("ars")) {
+                for (var page : ArsFixture.Page.values()) arsPage(page);
+                BlockScenarios.addContainer("ars-nexus", ArsFixture.NEXUS, 0, "minecraft:generic_3x3");
+                BlockScenarios.addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
+                BlockScenarios.addContainer("ars-jar", ArsFixture.JAR, 0, "ars_ocultas:spirit_wrapper");
+                BlockScenarios.addContainer("ars-carrier", ArsFixture.JAR, 1, "ars_ocultas:spirit_transport_wrapper");
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    BlockScenarios.addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
+                ItemScenarios.addItemIntegration("ars-curio", "ars_elemental:curio_bag");
+                arsOffhand("ars_elemental:curio_bag", "ars-curio-offhand");
+                ItemScenarios.addItemIntegration("ars-caster", "ars_elemental:caster_bag");
+                arsOffhand("ars_elemental:caster_bag", "ars-caster-offhand");
+                ItemScenarios.addItemIntegration("ars-binder", "not_enough_glyphs:spell_binder");
+                BlockScenarios.addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
+                arsRemote();
+                return;
+            }
+            if (SCENARIO.equals("spells")) {
+                spellResearch();
+                BlockScenarios.addContainer("spells-anvil", "irons_spellbooks:arcane_anvil", 0, "irons_spellbooks:arcane_anvil_menu");
+                BlockScenarios.addContainer("spells-inscription", "irons_spellbooks:inscription_table", 1, "irons_spellbooks:inscription_table_menu");
+                BlockScenarios.addContainer("spells-forge", "irons_spellbooks:scroll_forge", 2, "irons_spellbooks:scroll_forge_menu");
+                return;
+            }
+            if (SCENARIO.equals("artifice")) {
+                addArtifice();
+                return;
+            }
+            if (SCENARIO.equals("bhearts")) {
+                for (String item : List.of("heart_amulet", "soul_heart_amulet", "blade_of_vitality", "vigor_bow")) {
+                    if (item.equals("vigor_bow") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
+                    ItemScenarios.addItemIntegration("bhc-" + item, "bhc:" + item);
+                }
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) HeartProbe.heartOffhand();
+                if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.bow();
+                return;
+            }
+            if (SCENARIO.equals("apotheosis")) {
+                apotheosis();
+                return;
+            }
+            if (SCENARIO.equals("occultism")) {
+                for (var fixture : OccultismFixture.values())
+                    if (fixture == OccultismFixture.MINER || !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                        BlockScenarios.addContainer(fixture.label, fixture.block, 0);
+                return;
+            }
+            if (SCENARIO.equals("refurbished")) {
+                new CategoriesProbe().schedule();
+                new WorkshopProbe().hud();
+            }
+            if (SCENARIO.equals("workshop") || SCENARIO.equals("refurbished")) {
+                WorkshopProbe.schedule();
+                if (SCENARIO.equals("workshop")) return;
+            }
+            if (SCENARIO.equals("appliances") || SCENARIO.equals("refurbished")) {
+                for (var fixture : ApplianceFixture.values()) ApplianceProbe.schedule(fixture);
+                if (SCENARIO.equals("refurbished")) WorkshopProbe.storage();
+                return;
+            }
+            if (SCENARIO.equals("mahou")) {
+                MahouProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("starlight")) {
+                for (var fixture : StarlightFixture.values()) {
+                    BlockScenarios.addContainer(fixture.label, fixture.block, 0);
+                    if (fixture == StarlightFixture.CRATE) {
+                        add("crate-closed", () -> server(() -> StorageOpeners.count(serverLevel(), origin)),
+                            InWorldGameplayHarness::taskDone, () -> check("starlight-crate-released", task.join().equals(0)), 8);
+                    }
+                }
+                return;
+            }
+            if (SCENARIO.equals("categories")) {
+                new CategoriesProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("sections")) {
+                new SectionsProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("refoxed")) {
+                new RefoxedProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")) {
+                new ToolBeltProbe(SCENARIO.equals("beltslot")).schedule();
+                return;
+            }
+            if (SCENARIO.equals("darkmode")) {
+                new DarkModeProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("attributes")) {
+                new AttributeProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("advancements")) {
+                new AdvancementProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("backpack")) {
+                new MovingStorageProbe().portableBackpack();
+                return;
+            }
+            if (SCENARIO.equals("stash")) {
+                new MovingStorageProbe().stash();
+                return;
+            }
+            if (SCENARIO.equals("wornpack")) {
+                new MovingStorageProbe().wornBackpack();
+                return;
+            }
+            if (SCENARIO.equals("decoration")) {
+                add("decoration-seed", () -> server(() -> {
+                    command("gamemode survival @a");
+                    DecorationFixture.seed(player(), decorationBarrel());
+                    return null;
+                }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(9).is(decorationBarrel()),
+                        () -> check("decoration-survival", !infiniteItems()), 6);
+                BlockScenarios.addContainer("sophisticated-decoration", "sophisticatedstorage:decoration_table", 0);
+                add("placed-barrel-seed", () -> server(() -> {
+                    DecorationFixture.seedPlaced(player(), decorationBarrel());
+                    return null;
+                }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
+                BlockScenarios.addContainer(DecorationFixture.PLACED, DecorationFixture.BARREL, 0, "sophisticatedstorage:storage");
+                BlockScenarios.addContainer(DecorationFixture.LIMITED, DecorationFixture.LIMITED_BLOCK, 0, "sophisticatedstorage:limited_barrel");
+                return;
+            }
+            if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
+                add("tank-seed", () -> server(() -> {
+                    command("gamemode survival @a");
+                    player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+                    player().inventoryMenu.broadcastChanges();
+                    return null;
+                }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
+                    () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+                if (SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
+                    new MovingStorageProbe().schedule();
+                    return;
+                }
+                BlockScenarios.addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
+                add("tank-pump-seed", () -> server(() -> {
+                    var pump = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade");
+                    player().getInventory().setItem(10, new ItemStack(pump));
+                    player().inventoryMenu.broadcastChanges();
+                    return null;
+                }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(10).getItem().isEmpty(), () -> {}, 6);
+                BlockScenarios.addContainer("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank", 0);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                        || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                    new MovingStorageProbe().schedule();
+                }
+                return;
+            }
+            if (SCENARIO.equals("waystones")) {
+                new WaystonesProbe().schedule();
+                return;
+            }
+            if (SCENARIO.equals("drawers")) {
+                for (String name : DrawerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                    BlockScenarios.addContainer("drawer-" + name, "functionalstorage:" + name, 0,
+                            name.equals("armory_cabinet") ? DrawerFixture.ARMORY : DrawerFixture.ADDON);
+                return;
+            }
+            if (SCENARIO.equals("dank")) {
+                for (int tier = 1; tier <= 7; tier++) addDank("dank-" + tier, "dankstorage:dank_" + tier);
+                return;
+            }
+            if (SCENARIO.equals("steps")) {
+                for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager")) {
+                    BlockScenarios.addContainer("rs-" + name, "stepcrafter:" + name, 0);
+                }
+                BlockScenarios.addContainer("rs-grid", "refinedstorage:grid", 0);
+                BlockScenarios.addContainer("rs-crafting_grid", "refinedstorage:crafting_grid", 0);
+                addStepRestart();
+                BlockScenarios.addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
+                return;
+            }
+            if (SCENARIO.equals("pocket")) {
+                for (int tier = 1; tier <= 4; tier++) ItemScenarios.addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
+                return;
+            }
+            if (SCENARIO.equals("villagers")) {
+                for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                    BlockScenarios.addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+                return;
+            }
+            if (SCENARIO.equals("pncwork")) {
+                pneumaticWork();
+                pneumaticHelmet();
+                return;
+            }
+            if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
+                    || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
+                    || SCENARIO.equals("hosted") || SCENARIO.equals("pantry") || SCENARIO.equals("workbenches")) {
+                for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                    var entry = route.split("=", 3);
+                    if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
+                            || entry[0].startsWith("theurgy-") || entry[0].startsWith("fc-held-") || entry[0].startsWith("sc-held-"))
+                        ItemScenarios.addItemIntegration(entry[0], entry[1], entry[2]);
+                    else BlockScenarios.addContainer(entry[0], entry[1], 0, entry[2]);
+                }
+                if (SCENARIO.equals("theurgy")) {
+                    theurgyHud();
+                    theurgyCreative();
+                }
+                if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
+                if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice=")) {
+                    for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
+                    hostEffects(HostEffects.DELIGHT);
+                }
+                if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-supp-safe=")) {
+                    merchant(HostedMerchant.red());
+                    for (var editor : SupplementaryEditor.values()) supplementaryEditor(editor);
+                }
+                if (SCENARIO.equals("hosted")) {
+                    var entries = System.getenv("SIU_QA_STATIONS");
+                    if (entries.contains("host-cold=")) guideMe();
+                    if (entries.contains("host-cheese=")) herbsGuide();
+                    if (entries.contains("host-infuser=") || LEGACY && entries.contains("host-solder=")) hostEffects(HostEffects.UNDERGARDEN);
+                }
+                return;
+            }
+            if (SCENARIO.equals("logistics")) {
+                addLogisticsMonitor("computer", "ComputerScreen");
+                addLogisticsMonitor("server_rack", "ServerRackScreen");
+                BlockScenarios.addContainer(LogisticsFixture.NODE, "minecraft:barrel", 0, LogisticsFixture.menu("node"));
+                for (String path : LogisticsFixture.HELD) {
+                    if (path.equals("mass_placement")) addLogisticsMonitor(path, "MassPlacementScreen");
+                    else ItemScenarios.addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
+                }
+                return;
+            }
+            if (SCENARIO.equals("labels")) {
+                for (String name : TransferLabelFixture.ROUTES)
+                    BlockScenarios.addContainer(name, "minecraft:stone", 0, TransferLabelFixture.MENU);
+                return;
+            }
+            if (SCENARIO.equals("classicpipes")) {
+                for (String path : ClassicPipeFixture.PATHS)
+                    BlockScenarios.addContainer("classic-" + path, "classicpipes:" + path + "_pipe", 0, ClassicPipeFixture.menu(path));
+                return;
+            }
+            if (SCENARIO.equals("dire")) {
+                for (var path : DireFixture.BLOCKS) {
+                    String label = "dire-" + path.replace("_", "");
+                    BlockScenarios.addContainer(label, DireFixture.MOD + path, 0, DireFixture.menu(label));
+                }
+                ItemScenarios.addItemIntegration("dire-fuelcanister", DireFixture.MOD + "fuel_canister");
+                ItemScenarios.addItemIntegration("dire-pocketgenerator", DireFixture.MOD + "pocket_generator");
+                ItemScenarios.addItemIntegration("dire-potioncanister", DireFixture.MOD + "potion_canister");
+                ItemScenarios.addItemIntegration("dire-toolsetting", DireFixture.TOOL);
+                return;
+            }
+            if (SCENARIO.equals("laserio")) {
+                BlockScenarios.addContainer("laser-node", "laserio:laser_node", 0, "laserio:lasernode");
+                for (String path : List.of("card_item", "card_fluid", "card_energy", "card_redstone", "card_chemical",
+                        "filter_basic", "filter_mod", "filter_count", "filter_tag", "filter_nbt", "card_holder")) {
+                    if (path.equals("card_chemical") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
+                    ItemScenarios.addItemIntegration("laser-" + path, "laserio:" + path);
+                }
+                return;
+            }
+            if (SCENARIO.equals("gadgets")) {
+                BlockScenarios.addContainer(GadgetFixture.TEMPLATE, "buildinggadgets2:template_manager", 0, "buildinggadgets2:templatemanager");
+                BlockScenarios.addContainer(GadgetFixture.TABLE, "mininggadgets:modificationtable", 0, "mininggadgets:modificationtable");
+                ItemScenarios.addItemIntegration(GadgetFixture.FILTER, GadgetFixture.LASER);
+                return;
+            }
+            if (SCENARIO.equals("quarry")) {
+                boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+                for (var name : QuarryFixture.routes(VersionInfo.MINECRAFT_VERSION, fabric))
+                    BlockScenarios.addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || !fabric)
+                    for (var filter : List.of("maximum-module", "expanded-module", "filter-module"))
+                        ItemScenarios.addItemIntegration(filter, QuarryFixture.FILTER);
+                return;
+            }
+            if (SCENARIO.equals("mystical")) {
+                for (var block : MysticalFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                    BlockScenarios.addContainer("mystical-" + block.split(":")[1], block, 0, MysticalFixture.menu(block));
+                return;
+            }
+            if (SCENARIO.equals("farming")) {
+                BlockScenarios.addContainer("farm-market", "farmingforblockheads:market", 0, "farmingforblockheads:market");
+                if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                    BlockScenarios.addContainer("farm-shipping_bin", "farmingforblockheads:shipping_bin", 0, "farmingforblockheads:shipping_bin");
+                    BlockScenarios.addContainer("farm-fishing_barrel", "farmingforblockheads:fishing_barrel", 0, "farmingforblockheads:fishing_barrel");
+                }
+                return;
+            }
+            if (SCENARIO.equals("cookbook")) {
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer(KitchenFixture.BOARD, KitchenFixture.BOARD_ID, 0,
+                            VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "minecraft:crafting" : KitchenFixture.BOARD_ID);
+                BlockScenarios.addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
+                if (ConnectedKitchen.applies("cookbook-table", VersionInfo.MINECRAFT_VERSION)) collectConnectedOven();
+                for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
+                    ItemScenarios.addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
+                addOffhandCookbook();
+                return;
+            }
+            if (SCENARIO.equals("kitchen")) {
+                for (var fixture : KitchenFixture.values()) if (fixture.supported(VersionInfo.MINECRAFT_VERSION))
+                    BlockScenarios.addContainer(fixture.label, fixture.block(VersionInfo.MINECRAFT_VERSION), 0, fixture.menu);
+                return;
+            }
+            if (SCENARIO.equals("neural")) {
+                BlockScenarios.addContainer("neural-sim_chamber", NeuralFixture.SIM, 0);
+                BlockScenarios.addContainer("neural-loot_fabricator", NeuralFixture.LOOT, 0);
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addFabricationDirective();
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("neural-data_center", NeuralFixture.CENTER, 0);
+                ItemScenarios.addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
+                addLearnerHands();
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addWornLearner();
+                return;
+            }
+            if (SCENARIO.equals("rstypes")) {
+                BlockScenarios.addContainer("rs-type-energy", "refinedtypes:64k_energy_storage_block", 0);
+                BlockScenarios.addContainer("rs-type-soul", "refinedtypes:1k_soul_storage_block", 0);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    BlockScenarios.addContainer("rs-type-source", "refinedtypes:64b_source_storage_block", 0);
+                else BlockScenarios.addContainer("rs-type-essentia", "refinedtypes:64k_essentia_storage_block", 0);
+                return;
+            }
+            if (SCENARIO.equals("rsgear")) {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                    for (var size : List.of("64b", "creative", "65536b", "infinite")) {
+                        String mod = size.equals("64b") || size.equals("creative") ? "refinedstorage_mekanism_integration" : "extradisks";
+                        BlockScenarios.addContainer("rs-chemical-" + size, mod + ":" + size + "_chemical_storage_block", 0);
+                    }
+                }
+                addRefinedItem("rs-worn-portable_grid_item", "refinedstorage:creative_portable_grid");
+                addRefinedItem("rs-worn-wireless_grid", "refinedstorage:creative_wireless_grid");
+                addRefinedItem("rs-worn-powered-portable_grid_item", "refinedstorage:portable_grid");
+                addRefinedItem(RefinedGear.EMPTY_GRID, "refinedstorage:wireless_grid");
+                addRefinedItem("rs-worn-powered-wireless_grid", "refinedstorage:wireless_grid");
+                if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                    addRefinedItem("rs-worn-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
+                    addRefinedItem("rs-worn-powered-wireless_autocrafting_monitor", "refinedstorage:wireless_autocrafting_monitor");
+                }
+                return;
+            }
+            if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                BlockScenarios.addContainer("rs-classic-transmitter", RefinedFixture.menu("rs-classic-transmitter"), 0);
+                for (var tier : List.of("elite", "ultra", "mega")) {
+                    for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
+                            "disk_manipulator", "requester")) {
+                        var name = tier + "_" + part;
+                        BlockScenarios.addContainer("rs-classic-cable-" + name, "cabletiers:" + name, 0);
+                    }
+                }
+                for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384k_fluid",
                         "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter"))
-                    addContainer("rs-extra-" + block, "extrastorage:" + block, 0);
-                for (var block : List.of("256k_item_storage_block", "16384b_fluid_storage_block"))
-                    addContainer("rs-disks-" + block, "extradisks:" + block, 0);
+                    BlockScenarios.addContainer("rs-classic-extra-" + block, "extrastorage:" + block, 0);
+                for (var block : List.of("256k_storage_block", "16384k_fluid_storage_block",
+                        "infinite_storage_block", "infinite_fluid_storage_block"))
+                    BlockScenarios.addContainer("rs-classic-disks-" + block, "extradisks:" + block, 0);
+                addRefinedItem("rs-classic-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
+                addRefinedItem("rs-classic-insert_upgrade", "rsinsertexportupgrade:insert_upgrade");
+                addRefinedItem("rs-classic-export_upgrade", "rsinsertexportupgrade:export_upgrade");
+                return;
             }
-            addRefinedItem("rs-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
-            return;
-        }
-        if (SCENARIO.equals("rsaddons")) {
-            if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
-                addContainer("rs-network_energizer", "refinedtypes:network_energizer", 0);
-            addContainer("rs-pattern_grid", "refinedstorage:pattern_grid", 0);
-            for (var block : List.of("flow_grid", "flow_monitor", "flow_detector"))
-                addContainer("rs-" + block, "refinedflowanalytics:" + block, 0);
-            addRefinedItem("rs-wireless_crafting_grid", "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid");
-            addRefinedItem(RefinedGear.QUARTZ, "refinedstorage_quartz_arsenal:wireless_crafting_grid");
-            return;
-        }
-        if (SCENARIO.equals("rsclassic")) {
-            for (String block : List.of(
-                    "grid", "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "disk_drive", "disk_manipulator",
-                    "1k_storage_block", "64k_fluid_storage_block", "interface", "fluid_interface", "detector",
-                    "wireless_transmitter", "network_transmitter", "crafter", "crafter_manager", "crafting_monitor",
-                    "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
-                    "storage_monitor", "controller"))
-                addContainer("rs-classic-" + block, "refinedstorage:" + block, 0);
-            addRefinedItem("rs-classic-filter", "refinedstorage:filter");
-            addRefinedItem("rs-classic-portable_grid_item", "refinedstorage:creative_portable_grid");
-            for (String kind : List.of("wireless_grid", "wireless_fluid_grid", "wireless_crafting_monitor"))
-                addRefinedItem("rs-classic-" + kind, "refinedstorage:creative_" + kind);
-            return;
-        }
-        if (SCENARIO.equals("rsroutes")) {
-            for (String block : List.of("importer", "exporter", "external_storage", "constructor", "destructor",
-                    "storage_monitor")) {
-                addContainer("rs-" + block, "refinedstorage:" + block, 0);
+            if (SCENARIO.equals("rstiers")) {
+                BlockScenarios.addContainer("rs-interdimensional", RefinedFixture.menu("rs-interdimensional"), 0);
+                for (var tier : List.of("elite", "ultra", "mega", "creative")) {
+                    for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
+                            "disk_interface", "autocrafter")) {
+                        var name = tier + "_" + part;
+                        BlockScenarios.addContainer("rs-cable-" + name, "cabletiers:" + name, 0);
+                    }
+                }
+                if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                    for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384b_fluid",
+                            "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter"))
+                        BlockScenarios.addContainer("rs-extra-" + block, "extrastorage:" + block, 0);
+                    for (var block : List.of("256k_item_storage_block", "16384b_fluid_storage_block"))
+                        BlockScenarios.addContainer("rs-disks-" + block, "extradisks:" + block, 0);
+                }
+                addRefinedItem("rs-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
+                return;
             }
-            addRefinedPreview();
-            for (String item : List.of("security_card", "fallback_security_card", "regulator_upgrade"))
-                addRefinedItem("rs-" + item, "refinedstorage:" + item);
-            addRefinedItem("rs-portable_grid_item", "refinedstorage:creative_portable_grid");
-            addRefinedItem("rs-wireless_grid", "refinedstorage:creative_wireless_grid");
-            addRefinedItem("rs-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
-            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("refinedsticks"))
-                addRefinedStick();
-            return;
-        }
-        if (SCENARIO.equals("refined")) {
-            for (String block : List.of("grid", "crafting_grid", "pattern_grid", "portable_grid", "disk_drive",
-                    "disk_interface", "1k_storage_block", "64b_fluid_storage_block", "interface", "detector",
-                    "wireless_transmitter", "network_transmitter", "autocrafter", "autocrafter_manager",
-                    "autocrafting_monitor", "security_manager", "relay", "controller")) {
-                addContainer("rs-" + block, "refinedstorage:" + block, 0);
+            if (SCENARIO.equals("rsaddons")) {
+                if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                    BlockScenarios.addContainer("rs-network_energizer", "refinedtypes:network_energizer", 0);
+                BlockScenarios.addContainer("rs-pattern_grid", "refinedstorage:pattern_grid", 0);
+                for (var block : List.of("flow_grid", "flow_monitor", "flow_detector"))
+                    BlockScenarios.addContainer("rs-" + block, "refinedflowanalytics:" + block, 0);
+                addRefinedItem("rs-wireless_crafting_grid", "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid");
+                addRefinedItem(RefinedGear.QUARTZ, "refinedstorage_quartz_arsenal:wireless_crafting_grid");
+                return;
             }
-            return;
-        }
-        if (SCENARIO.equals("powah")) {
-            for (String block : List.of("energy_cell", "energy_discharger", "ender_cell", "energy_hopper",
-                    "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
-                addContainer("powah-" + block, "powah:" + block + "_basic", 0);
+            if (SCENARIO.equals("rsclassic")) {
+                for (String block : List.of(
+                        "grid", "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "disk_drive", "disk_manipulator",
+                        "1k_storage_block", "64k_fluid_storage_block", "interface", "fluid_interface", "detector",
+                        "wireless_transmitter", "network_transmitter", "crafter", "crafter_manager", "crafting_monitor",
+                        "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
+                        "storage_monitor", "controller"))
+                    BlockScenarios.addContainer("rs-classic-" + block, "refinedstorage:" + block, 0);
+                addRefinedItem("rs-classic-filter", "refinedstorage:filter");
+                addRefinedItem("rs-classic-portable_grid_item", "refinedstorage:creative_portable_grid");
+                for (String kind : List.of("wireless_grid", "wireless_fluid_grid", "wireless_crafting_monitor"))
+                    addRefinedItem("rs-classic-" + kind, "refinedstorage:creative_" + kind);
+                return;
             }
-            addContainer("powah-ender_gate", "powah:ender_gate_basic", 0);
-            addContainer("powah-energy_cable", "powah:energy_cable_starter", 0);
-            addContainer("powah-reactor", "powah:reactor_basic", 0);
-            return;
-        }
-        add("pack-menus", () -> {
-            org.siu.fixture.PackMenus.record(output);
-            var api = com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds();
-            var advertised = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(api);
-            try {
-                Files.writeString(output.resolve("pack-capabilities.json"), new GsonBuilder().setPrettyPrinting()
-                        .create().toJson(Map.of("api", api, "advertised", advertised)));
-            } catch (java.io.IOException failure) {
-                throw new java.io.UncheckedIOException(failure);
+            if (SCENARIO.equals("rsroutes")) {
+                for (String block : List.of("importer", "exporter", "external_storage", "constructor", "destructor",
+                        "storage_monitor")) {
+                    BlockScenarios.addContainer("rs-" + block, "refinedstorage:" + block, 0);
+                }
+                addRefinedPreview();
+                for (String item : List.of("security_card", "fallback_security_card", "regulator_upgrade"))
+                    addRefinedItem("rs-" + item, "refinedstorage:" + item);
+                addRefinedItem("rs-portable_grid_item", "refinedstorage:creative_portable_grid");
+                addRefinedItem("rs-wireless_grid", "refinedstorage:creative_wireless_grid");
+                addRefinedItem("rs-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
+                if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("refinedsticks"))
+                    addRefinedStick();
+                return;
             }
-        }, () -> true, () -> {}, 1);
-        add("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady, () -> {}, 20);
-        var packFrames = new org.siu.fixture.PackFrames();
-        add("pack-world-timing", packFrames::begin, packFrames::done,
-                () -> packFrames.finish(output, "world", mc), 0);
-        add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                () -> windowKind("INVENTORY") != null, () -> capture("pack-inventory"), 20);
-        add("pack-inventory-timing", packFrames::begin,
-                () -> windowKind("INVENTORY") != null && packFrames.done(),
-                () -> packFrames.finish(output, "inventory", mc), 0);
-        equipmentBrowser(SCENARIO.equals("atm10"));
-        addPackCreativeSearch();
-        addPackMachines();
-        if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
-        SmartFilterProbe.run();
-        if (SCENARIO.equals("atm11")) addArtifice();
-        new PatchouliProbe().pack();
-        if (SCENARIO.equals("atm10")) {
-            add("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
-                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> {}, 8);
-            add("pack-chat-query", () -> org.siu.fixture.PackChat.type(nativeScreen()),
-                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), true), () -> capture("pack-chat-query"), 8);
-            add("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(nativeScreen()),
-                    () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 8);
-            add("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
-                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> capture("pack-chat-feedback"), 8);
-            add("pack-chat-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+            if (SCENARIO.equals("refined")) {
+                for (String block : List.of("grid", "crafting_grid", "pattern_grid", "portable_grid", "disk_drive",
+                        "disk_interface", "1k_storage_block", "64b_fluid_storage_block", "interface", "detector",
+                        "wireless_transmitter", "network_transmitter", "autocrafter", "autocrafter_manager",
+                        "autocrafting_monitor", "security_manager", "relay", "controller")) {
+                    BlockScenarios.addContainer("rs-" + block, "refinedstorage:" + block, 0);
+                }
+                return;
+            }
+            if (SCENARIO.equals("powah")) {
+                for (String block : List.of("energy_cell", "energy_discharger", "ender_cell", "energy_hopper",
+                        "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
+                    BlockScenarios.addContainer("powah-" + block, "powah:" + block + "_basic", 0);
+                }
+                BlockScenarios.addContainer("powah-ender_gate", "powah:ender_gate_basic", 0);
+                BlockScenarios.addContainer("powah-energy_cable", "powah:energy_cable_starter", 0);
+                BlockScenarios.addContainer("powah-reactor", "powah:reactor_basic", 0);
+                return;
+            }
+            add("pack-menus", () -> {
+                org.siu.fixture.PackMenus.record(output);
+                var api = com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds();
+                var advertised = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(api);
+                try {
+                    Files.writeString(output.resolve("pack-capabilities.json"), new GsonBuilder().setPrettyPrinting()
+                            .create().toJson(Map.of("api", api, "advertised", advertised)));
+                } catch (java.io.IOException failure) {
+                    throw new java.io.UncheckedIOException(failure);
+                }
+            }, () -> true, () -> {}, 1);
+            add("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady, () -> {}, 20);
+            var packFrames = new org.siu.fixture.PackFrames();
+            add("pack-world-timing", packFrames::begin, packFrames::done,
+                    () -> packFrames.finish(output, "world", mc), 0);
+            add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> capture("pack-inventory"), 20);
+            add("pack-inventory-timing", packFrames::begin,
+                    () -> windowKind("INVENTORY") != null && packFrames.done(),
+                    () -> packFrames.finish(output, "inventory", mc), 0);
+            equipmentBrowser(SCENARIO.equals("atm10"));
+            addPackCreativeSearch();
+            addPackMachines();
+            if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
+            SmartFilterProbe.run();
+            if (SCENARIO.equals("atm11")) addArtifice();
+            new PatchouliProbe().pack();
+            if (SCENARIO.equals("atm10")) {
+                add("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
+                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> {}, 8);
+                add("pack-chat-query", () -> org.siu.fixture.PackChat.type(nativeScreen()),
+                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), true), () -> capture("pack-chat-query"), 8);
+                add("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(nativeScreen()),
+                        () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 8);
+                add("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
+                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> capture("pack-chat-feedback"), 8);
+                add("pack-chat-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+            }
         }
     }
 
@@ -12746,46 +12752,46 @@ public final class InWorldGameplayHarness {
 
     private static void addArtifice() {
         for (String item : List.of("flintlock", "musket"))
-            addItemIntegration("artifice-" + item, "irons_artifice:" + item);
-        addContainer("artifice-chest", "minecraft:chest", 0);
+            ItemScenarios.addItemIntegration("artifice-" + item, "irons_artifice:" + item);
+        BlockScenarios.addContainer("artifice-chest", "minecraft:chest", 0);
     }
 
     private static void addPackMachines() {
-        addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
-        addContainer("ae2-drive", "ae2:drive", 0);
-        addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
+        BlockScenarios.addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
+        BlockScenarios.addContainer("ae2-drive", "ae2:drive", 0);
+        BlockScenarios.addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         var water = new StorageTankFixture.PackSample();
         add("tank-seed", () -> server(() -> { water.seed(player()); return null; }),
                 () -> taskDone() && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false),
                 () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-        addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
+        BlockScenarios.addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
         add("tank-restore", () -> server(() -> { water.restore(player()); return null; }),
                 InWorldGameplayHarness::taskDone, () -> check("tank-pack-conserved", task.join() == null), 6);
         new MovingStorageProbe().stash();
-        addContainer("powah-furnator", "powah:furnator_basic", 0);
-        addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
-        addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0,
+        BlockScenarios.addContainer("powah-furnator", "powah:furnator_basic", 0);
+        BlockScenarios.addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
+        BlockScenarios.addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0,
                 "simplemagnets:filtered_demagnetization_coil_container", 45);
         ApplianceProbe.schedule(ApplianceFixture.STOVE);
-        addContainer(EasyVillagerFixture.AUTO, EasyVillagerFixture.blockId("auto_trader"), 0,
+        BlockScenarios.addContainer(EasyVillagerFixture.AUTO, EasyVillagerFixture.blockId("auto_trader"), 0,
                 EasyVillagerFixture.menu("auto_trader"), 47);
-        addContainer(EvilFixture.INFUSER, "evilcraft:blood_infuser", 0, "evilcraft:blood_infuser", 43);
+        BlockScenarios.addContainer(EvilFixture.INFUSER, "evilcraft:blood_infuser", 0, "evilcraft:blood_infuser", 43);
         if (SCENARIO.equals("atm10")) {
             ComputerCraftProbe.packMachines();
-            addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
+            BlockScenarios.addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
                     "advancedperipherals:memory_card_container");
-            addContainer(HostFixture.INFERIUM.label, "botanypots:terracotta_botany_pot", 0, "botanypots:basic_pot_menu");
-            addContainer(HostFixture.RICE.label, "farmersdelight:cooking_pot", 0, "farmersdelight:cooking_pot");
-            addContainer(HostFixture.PRESENT, "supplementaries:present", 0, "supplementaries:present");
-            addItemIntegration("pack-chipped", "rechiseled:chisel");
-            addItemIntegration("pack-create", "rechiseled:chisel");
+            BlockScenarios.addContainer(HostFixture.INFERIUM.label, "botanypots:terracotta_botany_pot", 0, "botanypots:basic_pot_menu");
+            BlockScenarios.addContainer(HostFixture.RICE.label, "farmersdelight:cooking_pot", 0, "farmersdelight:cooking_pot");
+            BlockScenarios.addContainer(HostFixture.PRESENT, "supplementaries:present", 0, "supplementaries:present");
+            ItemScenarios.addItemIntegration("pack-chipped", "rechiseled:chisel");
+            ItemScenarios.addItemIntegration("pack-create", "rechiseled:chisel");
         } else if (SCENARIO.equals("atm11")) {
-            addContainer("energy-powered_furnace", "energizedpower:powered_furnace", 0, "energizedpower:powered_furnace");
+            BlockScenarios.addContainer("energy-powered_furnace", "energizedpower:powered_furnace", 0, "energizedpower:powered_furnace");
             addDank("dank-1", DankFixture.ITEM);
         }
         for (var furniture : FurnitureFixture.values()) {
             if (SCENARIO.equals("atm10") && !furniture.refurbished() || furniture == FurnitureFixture.MACAW)
-                addContainer(furniture.label, furniture.block, 0);
+                BlockScenarios.addContainer(furniture.label, furniture.block, 0);
         }
     }
 
@@ -14429,7 +14435,7 @@ public final class InWorldGameplayHarness {
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> check(name + "-released", sessions().isEmpty()), 7);
         }
-        addContainer(PneumaticWork.PUZZLE, routes.get(PneumaticWork.PUZZLE)[1], 0, routes.get(PneumaticWork.PUZZLE)[2]);
+        BlockScenarios.addContainer(PneumaticWork.PUZZLE, routes.get(PneumaticWork.PUZZLE)[1], 0, routes.get(PneumaticWork.PUZZLE)[2]);
         add("pnc-board-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)
                         && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
                                 player(), menu -> menu.getType() == registryValue("MENU", "pneumaticcraft:security_station_main"))),
@@ -19288,7 +19294,7 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && pack.restored(mc.player), () -> check("stash-pack-conserved", task.join() == null), 8);
                 return;
             }
-            addContainer("stash-chest", "minecraft:chest", 0);
+            BlockScenarios.addContainer("stash-chest", "minecraft:chest", 0);
             add("stash-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 6);
             stashContents("stash-chest", 39);
@@ -19911,7 +19917,7 @@ public final class InWorldGameplayHarness {
             trash();
             if ((LEGACY || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
                     && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) operatorButtons();
-            addContainer("ftb-machine", "minecraft:furnace", 0);
+            BlockScenarios.addContainer("ftb-machine", "minecraft:furnace", 0);
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("refurbished_furniture"))
                 ApplianceProbe.schedule(ApplianceFixture.STOVE);
         }
@@ -20526,7 +20532,7 @@ public final class InWorldGameplayHarness {
         }
 
         void schedule() {
-            addContainer("essentials-chest", "minecraft:chest", 0);
+            BlockScenarios.addContainer("essentials-chest", "minecraft:chest", 0);
             var close = STEPS.removeLast();
             add("essentials-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -21838,7 +21844,7 @@ public final class InWorldGameplayHarness {
             reader(true);
             for (String tier : AstralFixture.TIERS) {
                 String id = "astralsorcery:altar_" + tier;
-                addContainer("astral-" + tier, id, 0, id);
+                BlockScenarios.addContainer("astral-" + tier, id, 0, id);
             }
         }
 
@@ -22062,10 +22068,10 @@ public final class InWorldGameplayHarness {
 
         static void run() {
             boolean legacy = VersionInfo.MINECRAFT_VERSION.startsWith("1.");
-            addContainer("det-manual", TABLE, 0, legacy ? "disenchanting_table:disenchanting_menu" : TABLE, 39);
+            BlockScenarios.addContainer("det-manual", TABLE, 0, legacy ? "disenchanting_table:disenchanting_menu" : TABLE, 39);
             if (legacy) {
                 setting(true);
-                addContainer("det-auto", TABLE, 0, TABLE, 39);
+                BlockScenarios.addContainer("det-auto", TABLE, 0, TABLE, 39);
                 setting(false);
             }
         }
@@ -22302,11 +22308,11 @@ public final class InWorldGameplayHarness {
         static final String ROD = FishingBoat.ROD;
 
         static void run() {
-            addContainer("fish-box", "starcatcher:tackle_box", 0, BOX, 55);
-            addContainer("fish-bin", "selling_bin:selling_bin", 0, "selling_bin:selling_bin_menu",
+            BlockScenarios.addContainer("fish-box", "starcatcher:tackle_box", 0, BOX, 55);
+            BlockScenarios.addContainer("fish-bin", "selling_bin:selling_bin", 0, "selling_bin:selling_bin_menu",
                     VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? 39 : 38);
-            addContainer("fish-stand", "starcatcher:tournament_stand", 0, "starcatcher:stand_menu", 0);
-            addItemIntegration("fish-held", "starcatcher:tackle_box_blue", BOX);
+            BlockScenarios.addContainer("fish-stand", "starcatcher:tournament_stand", 0, "starcatcher:stand_menu", 0);
+            ItemScenarios.addItemIntegration("fish-held", "starcatcher:tackle_box_blue", BOX);
             boat();
         }
 
@@ -22491,14 +22497,14 @@ public final class InWorldGameplayHarness {
             block("dungeon_seal", "dungeon_seal", 0);
             block("spirit_cache", "spirit_cache", 63);
             selector("experience_tome", "experience_tome");
-            addItemIntegration("nv-sigil_holding", "neovitae:sigil_holding", "neovitae:sigil_holding");
+            ItemScenarios.addItemIntegration("nv-sigil_holding", "neovitae:sigil_holding", "neovitae:sigil_holding");
             selector("ritual_diviner", "ritual_diviner");
             selector("ritual_ledger", "ritual_ledger");
             selector("training_bracelet", "trainer");
         }
 
         static void block(String source, String menu, int slots) {
-            addContainer("nv-" + source, "neovitae:" + source, 0, "neovitae:" + menu, slots);
+            BlockScenarios.addContainer("nv-" + source, "neovitae:" + source, 0, "neovitae:" + menu, slots);
         }
 
         static void selector(String source, String menu) {
@@ -22832,7 +22838,7 @@ public final class InWorldGameplayHarness {
 
         private static void bin(String kind, int size) {
             String block = "trashcans:" + kind + "_trash_can";
-            addContainer("bin-" + kind, block, 0, block + "_container", size);
+            BlockScenarios.addContainer("bin-" + kind, block, 0, block + "_container", size);
         }
 
         private static Object property(boolean server, String method) {
@@ -24807,7 +24813,7 @@ public final class InWorldGameplayHarness {
                 var parts = entry.split("=");
                 int slots = Integer.parseInt(parts[3]);
                 if (slots == 0) tool(parts[0], parts[1], parts[2]);
-                else addContainer(parts[0], parts[1], 0, parts[2], slots);
+                else BlockScenarios.addContainer(parts[0], parts[1], 0, parts[2], slots);
             }
         }
 
@@ -24954,8 +24960,8 @@ public final class InWorldGameplayHarness {
                     case "aa-firework_box" -> firework(label, parts[1], parts[2]);
                     case "aa-crafter_on_a_stick" -> crafter(label, parts[1]);
                     case "aa-filter", "aa-drill_blue", "aa-travelers_sack", "aa-void_sack" ->
-                            addItemIntegration(label, parts[1], parts[2]);
-                    default -> addContainer(label, parts[1], 0, parts[2], Integer.parseInt(parts[3]));
+                            ItemScenarios.addItemIntegration(label, parts[1], parts[2]);
+                    default -> BlockScenarios.addContainer(label, parts[1], 0, parts[2], Integer.parseInt(parts[3]));
                 }
             }
         }
@@ -25876,7 +25882,7 @@ public final class InWorldGameplayHarness {
                         "de-grinder", "de-energy_core", "de-draconium_chest", "de-reactor_stabilizer", "de-entity_detector", "de-entity_detector_advanced" -> true;
                 default -> false;
             }) {
-                addContainer(name, block, 0, menu);
+                BlockScenarios.addContainer(name, block, 0, menu);
                 add(name + "-released", () -> server(() -> {
                     var tile = serverLevel().getBlockEntity(machinePosition(name));
                     return player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()
@@ -25921,10 +25927,10 @@ public final class InWorldGameplayHarness {
         private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
 
         static void run() {
-            addContainer("fa-forge", ForbiddenFixture.forge(VERSION), 0, ForbiddenFixture.ROOT + "hephaestus_forge");
-            if (!VERSION.equals("1.20.1")) addContainer("fa-research", ForbiddenFixture.RESEARCH, 0, ForbiddenFixture.RESEARCH);
-            if (VERSION.startsWith("26.")) addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
-            addContainer("fa-clibano", ForbiddenFixture.SMELTER, 0, ForbiddenFixture.ROOT + "clibano");
+            BlockScenarios.addContainer("fa-forge", ForbiddenFixture.forge(VERSION), 0, ForbiddenFixture.ROOT + "hephaestus_forge");
+            if (!VERSION.equals("1.20.1")) BlockScenarios.addContainer("fa-research", ForbiddenFixture.RESEARCH, 0, ForbiddenFixture.RESEARCH);
+            if (VERSION.startsWith("26.")) BlockScenarios.addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
+            BlockScenarios.addContainer("fa-clibano", ForbiddenFixture.SMELTER, 0, ForbiddenFixture.ROOT + "clibano");
         }
 
         private static net.minecraft.world.item.Item item(String id) {
@@ -26743,21 +26749,21 @@ public final class InWorldGameplayHarness {
     private static void apotheosis() {
         boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         String ench = classic ? "apotheosis:" : "apothic_enchanting:";
-        addContainer("apoth-salvaging_table", "apotheosis:salvaging_table", 0, "apotheosis:salvage");
-        addContainer("apoth-gem_cutting_table", "apotheosis:gem_cutting_table", 0, "apotheosis:gem_cutting");
+        BlockScenarios.addContainer("apoth-salvaging_table", "apotheosis:salvaging_table", 0, "apotheosis:salvage");
+        BlockScenarios.addContainer("apoth-gem_cutting_table", "apotheosis:gem_cutting_table", 0, "apotheosis:gem_cutting");
         for (String block : List.of("simple_reforging_table", "reforging_table"))
-            addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:reforging");
-        addContainer("apoth-augmenting_table", "apotheosis:augmenting_table", 0, "apotheosis:augmenting");
+            BlockScenarios.addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:reforging");
+        BlockScenarios.addContainer("apoth-augmenting_table", "apotheosis:augmenting_table", 0, "apotheosis:augmenting");
         for (String block : List.of("library", "ender_library"))
-            addContainer("apoth-" + block, ench + block, 0, ench + "library");
-        addContainer("apoth-vanilla", "minecraft:enchanting_table", 0, ench + "enchanting_table");
+            BlockScenarios.addContainer("apoth-" + block, ench + block, 0, ench + "library");
+        BlockScenarios.addContainer("apoth-vanilla", "minecraft:enchanting_table", 0, ench + "enchanting_table");
         if (classic) {
-            addContainer("apoth-fletching", "minecraft:fletching_table", 0, "apotheosis:fletching");
+            BlockScenarios.addContainer("apoth-fletching", "minecraft:fletching_table", 0, "apotheosis:fletching");
         } else {
             for (String block : List.of("gem_case", "ender_gem_case"))
-                addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:gem_case");
-            addContainer("apoth-table", ench + "apothic_enchanting_table", 0, ench + "enchanting_table");
-            addContainer("apoth-raven", ench + "raven_enchanting_table", 0, ench + "raven_enchanting_table");
+                BlockScenarios.addContainer("apoth-" + block, "apotheosis:" + block, 0, "apotheosis:gem_case");
+            BlockScenarios.addContainer("apoth-table", ench + "apothic_enchanting_table", 0, ench + "enchanting_table");
+            BlockScenarios.addContainer("apoth-raven", ench + "raven_enchanting_table", 0, ench + "raven_enchanting_table");
         }
     }
 
@@ -26886,8 +26892,8 @@ public final class InWorldGameplayHarness {
                 () -> capture("workshop-name"), 8);
             add("workshop-accept", () -> toolWidget(WorkshopFixture.nameMailbox(nativeScreen())),
                 () -> nativeScreen() == null, () -> check("workshop-naming", sessions().isEmpty()), 8);
-            addContainer("workshop-workbench", WorkshopFixture.TABLE, 0);
-            addContainer("workshop-post_box", WorkshopFixture.POST, 0);
+            BlockScenarios.addContainer("workshop-workbench", WorkshopFixture.TABLE, 0);
+            BlockScenarios.addContainer("workshop-post_box", WorkshopFixture.POST, 0);
         }
 
         private static void toolClick(int x, int y) {
@@ -26962,7 +26968,7 @@ public final class InWorldGameplayHarness {
             for (var fixture : FurnitureFixture.values()) {
                 if (!fixture.refurbished()) continue;
                 boolean recipient = fixture == FurnitureFixture.MAILBOX;
-                addContainer(fixture.label, fixture.block, recipient ? 1 : 0, fixture.menu);
+                BlockScenarios.addContainer(fixture.label, fixture.block, recipient ? 1 : 0, fixture.menu);
                 add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(),
                         recipient ? WorkshopFixture.mailbox(origin) : origin)), InWorldGameplayHarness::taskDone,
                         () -> check(fixture.label + "-released", task.join().equals(0)), 8);
@@ -27010,7 +27016,7 @@ public final class InWorldGameplayHarness {
 
     private static final class ApplianceProbe {
         static void schedule(ApplianceFixture fixture) {
-            addContainer(fixture.label, fixture.block, 0);
+            BlockScenarios.addContainer(fixture.label, fixture.block, 0);
             if (fixture == ApplianceFixture.STOVE && SCENARIO.equals("refurbished")) {
                 add("stove-world", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
                         () -> nativeScreen() == null && pointingAtStove(), () -> {
@@ -27309,7 +27315,7 @@ public final class InWorldGameplayHarness {
             var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
             String label = slab ? "station-slab" : "station-full";
             boolean tweaks = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks");
-            addContainer(label, StationFixture.ID + (slab ? "_slab" : ""), 0);
+            BlockScenarios.addContainer(label, StationFixture.ID + (slab ? "_slab" : ""), 0);
             if (!STEPS.removeLast().name().equals("close-" + label)) throw new IllegalStateException("Expected station close");
             add(label + "-ready", () -> {}, () -> StationFixture.menu(currentSession().menu(), slab), () -> {
                 check(label + "-menu", currentSession().menu().getType() == registryValue("MENU", StationFixture.ID));
@@ -27499,7 +27505,7 @@ public final class InWorldGameplayHarness {
                             capture(name);
                         }, 10);
                 } else {
-                    addContainer(name, kind.equals("crafting") ? "minecraft:crafting_table" : "minecraft:furnace", 0);
+                    BlockScenarios.addContainer(name, kind.equals("crafting") ? "minecraft:crafting_table" : "minecraft:furnace", 0);
                     if (!STEPS.removeLast().name().equals("close-" + name))
                         throw new IllegalStateException("Expected close step for " + name);
                 }
@@ -27578,7 +27584,7 @@ public final class InWorldGameplayHarness {
         }
 
         void schedule() {
-            addContainer(name, block, 0);
+            BlockScenarios.addContainer(name, block, 0);
             openers("first", true);
             if (name.equals("loot-chest") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
                 add("loot-book-registry", () -> server(() -> LootrFixture.fortuneBook(serverLevel(), 2)),
@@ -27956,7 +27962,7 @@ public final class InWorldGameplayHarness {
                 capture("scans-self");
             }, 10);
             add("scans-return", ScansProbe::toolClick, ScansProbe::returnTool, () -> {}, 7);
-            addContainer("scans-storage", "minecraft:chest", 0);
+            BlockScenarios.addContainer("scans-storage", "minecraft:chest", 0);
             var close = STEPS.removeLast();
             add("scans-show-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -28255,7 +28261,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void schedule() {
-            addContainer("transmog-table", "transmog:transmogrification_table", 0);
+            BlockScenarios.addContainer("transmog-table", "transmog:transmogrification_table", 0);
             var close = STEPS.removeLast();
             add("transmog-ready", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -28782,7 +28788,7 @@ public final class InWorldGameplayHarness {
                 check("overlays-clear", nativeMode() && overlay().frameColor() != 0), 6);
             add("overlays-hide", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> browser() == null && overlay() == null,
                 () -> check("overlays-close", !nativeMode() && windowKind("INVENTORY") != null), 6);
-            addContainer("overlays-storage", "minecraft:chest", 0);
+            BlockScenarios.addContainer("overlays-storage", "minecraft:chest", 0);
             var close = STEPS.removeLast();
             open("overlays-chest");
             add("overlays-container", () -> { searchClick(); searchClick(); setQuery("crafting table"); },
@@ -28798,7 +28804,7 @@ public final class InWorldGameplayHarness {
         private static void schedule() {
             for (String type : List.of("furnace", "smoker", "blast_furnace")) {
                 String label = "fuel-" + type;
-                addContainer(label, "minecraft:" + type, 0);
+                BlockScenarios.addContainer(label, "minecraft:" + type, 0);
                 var close = STEPS.removeLast();
                 add(label + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -29417,7 +29423,7 @@ public final class InWorldGameplayHarness {
         }
         private void override(boolean hopper) {
             String name = hopper ? "refoxed-hopper" : "refoxed-dispenser";
-            addContainer(name, hopper ? "minecraft:hopper" : "minecraft:dispenser", 2);
+            BlockScenarios.addContainer(name, hopper ? "minecraft:hopper" : "minecraft:dispenser", 2);
             var close = STEPS.removeLast();
             add(name + "-seed", () -> server(() -> {
                 var menu = serverMenu();
@@ -29467,7 +29473,7 @@ public final class InWorldGameplayHarness {
         private void grid(boolean crafter) {
             String name = crafter ? "refoxed-crafter" : "refoxed-workbench";
             int result = crafter ? 45 : 0;
-            addContainer(name, crafter ? "minecraft:crafter" : "minecraft:crafting_table", crafter ? 1 : -1);
+            BlockScenarios.addContainer(name, crafter ? "minecraft:crafter" : "minecraft:crafting_table", crafter ? 1 : -1);
             var close = STEPS.removeLast();
             add(name + "-supply", () -> server(() -> {
                 var menu = serverMenu();
@@ -29513,7 +29519,7 @@ public final class InWorldGameplayHarness {
         }
         private void storage() {
             boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-            addContainer("chest", "minecraft:chest", 0);
+            BlockScenarios.addContainer("chest", "minecraft:chest", 0);
             add("refoxed-chest-seed", () -> server(() -> {
                 var menu = serverMenu();
                 menu.getSlot(7).set(new ItemStack(Items.DIRT, 3));
@@ -31317,12 +31323,12 @@ public final class InWorldGameplayHarness {
             }
         },3);
         if(SCENARIO.startsWith("browser-"))addRecipeBrowser();
-        if(isStagedClient()) addStagedClientInteractions();
+        if(isStagedClient()) StagedScenarios.register();
         if(SCENARIO.equals("ae2")) {
             add("ae2-installed",()->{},()->true,()->check("ae2-present",
                     com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2")),3);
             for(String id:List.of("sky_stone_chest","drive","cell_workbench","inscriber"))
-                addContainer("ae2-"+id,"ae2:"+id,0);
+                BlockScenarios.addContainer("ae2-"+id,"ae2:"+id,0);
         }
         if(SCENARIO.equals("toms")){
             add("toms-connected-storage-fixture",()->server(()->{
@@ -31340,18 +31346,18 @@ public final class InWorldGameplayHarness {
             }),InWorldGameplayHarness::taskDone,()->{},40);
             if (TOMS_PICKUP_ONLY) {
                 for (String id : List.of("storage_terminal", "crafting_terminal"))
-                    addContainer("toms-" + id, "toms_storage:" + id, 0);
+                    BlockScenarios.addContainer("toms-" + id, "toms_storage:" + id, 0);
                 return;
             }
             boolean legacy=VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             for(String id:legacy?List.of("storage_terminal","crafting_terminal","level_emitter","inventory_cable_connector_filtered"):List.of("storage_terminal","crafting_terminal","level_emitter","filing_cabinet"))
-                addContainer("toms-"+id,"toms_storage:"+id,0);
-            for(String id:legacy?List.of("item_filter","tag_item_filter"):List.of("item_filter","tag_item_filter","inventory_configurator"))addItemIntegration("toms-"+id,"toms_storage:"+id);
-            addContainer("toms-inventory_cable_connector","toms_storage:inventory_cable_connector",0);
+                BlockScenarios.addContainer("toms-"+id,"toms_storage:"+id,0);
+            for(String id:legacy?List.of("item_filter","tag_item_filter"):List.of("item_filter","tag_item_filter","inventory_configurator"))ItemScenarios.addItemIntegration("toms-"+id,"toms_storage:"+id);
+            BlockScenarios.addContainer("toms-inventory_cable_connector","toms_storage:inventory_cable_connector",0);
         }
         if(SCENARIO.equals("sophisticated")){
-            addItemIntegration("sophisticated-backpack","sophisticatedbackpacks:backpack");
-            for(String id:List.of("chest","barrel","limited_barrel_1"))addContainer("sophisticated-"+id,"sophisticatedstorage:"+id,0);
+            ItemScenarios.addItemIntegration("sophisticated-backpack","sophisticatedbackpacks:backpack");
+            for(String id:List.of("chest","barrel","limited_barrel_1"))BlockScenarios.addContainer("sophisticated-"+id,"sophisticatedstorage:"+id,0);
         }
     }
     private static void addMount(String id){
@@ -33891,488 +33897,491 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-released", sessions().isEmpty()), 6);
     }
 
-    private static void addItemIntegration(String label,String itemId){
-        addItemIntegration(label, itemId, null);
+    private static final class ItemScenarios {
+        private static void addItemIntegration(String label,String itemId){
+            addItemIntegration(label, itemId, null);
+        }
+
+        private static void addItemIntegration(String label, String itemId, String heldMenu) {
+            boolean energy = SCENARIO.equals("energized");
+            boolean filter = SCENARIO.equals("endfilter");
+            boolean device = SCENARIO.equals("mekdevices");
+            boolean magnet = itemId.equals(MagnetFixture.ITEM);
+            boolean chisel = itemId.equals("rechiseled:chisel");
+            boolean compact = label.equals(RebornFixture.COMPACT);
+            boolean carving = label.equals("carving-tool") || compact;
+            boolean module = itemId.equals(QuarryFixture.FILTER);
+            boolean laser = itemId.startsWith("laserio:");
+            boolean dire = itemId.startsWith(DireFixture.MOD);
+            boolean mining = itemId.equals(GadgetFixture.LASER);
+            boolean pocket = label.startsWith("pocket-");
+            boolean book = label.startsWith("cookbook-");
+            boolean learner = itemId.equals(NeuralFixture.LEARNER);
+            boolean infinity = SCENARIO.equals("infinity");
+            boolean hearts = SCENARIO.equals("bhearts");
+            boolean artifice = itemId.startsWith("irons_artifice:");
+            boolean ars = SCENARIO.equals("ars");
+            boolean magica = SCENARIO.equals("magica");
+            boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
+            boolean sneak = label.equals("fly-controller") || ForceCraftFixture.CARD.equals(itemId) || PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+                    || itemId.equals(MekanismDevices.DICTIONARY) || itemId.equals("immersiveengineering:revolver")
+                    || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
+                    || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
+            boolean aeTool = AE_ADDONS;
+            boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
+            BooleanSupplier ready = () -> {
+                var item = (net.minecraft.world.item.Item) registryValue("ITEM", itemId);
+                return mounted ? AePartFixture.ready(mc, AeRequesterFixture.part(origin, itemId), item) : mc.player.getMainHandItem().getItem() == item;
+            };
+            add("seed-"+label,()->{
+                if (compact) RebornFixture.compact(true);
+                closeWindows();server(()->{
+                    var p=player();Object item=registryValue("ITEM",itemId);
+                    if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
+                    if (mounted && itemId.equals(AeKeyFixture.SOULS)) {
+                        AeKeyFixture.connectLaser(mc.getSingleplayerServer(), p, origin, AeNetworkProbe::item);
+                        return null;
+                    }
+                    if (mounted) {
+                        AePartFixture.mount(mc.getSingleplayerServer(), p, AeRequesterFixture.part(origin, itemId), itemId,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    if (aeTool && (AeKeyFixture.portable(itemId) || itemId.equals(AeRequesterFixture.WIRELESS) || SCENARIO.equals("aearcane")
+                            || WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId))) {
+                        WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
+                                VersionInfo.MINECRAFT_VERSION, true,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
+                    var tool = (net.minecraft.world.item.Item) item;
+                    ItemStack stack = label.equals(IndustrialFixture.DRILL) && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                            ? IndustrialFixture.forgeDrill(tool) : new ItemStack(tool);
+                    if (itemId.equals(MekanismDevices.READER))
+                        MekanismDevices.powerReader(serverLevel(p), p, stack,
+                                (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
+                    if (filter && EnderIoFixture.edit(itemId) != null)
+                        p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                    if (SilentFixture.BOOK.equals(label)) stack = SilentFixture.loaded(stack);
+                    if (SilentFixture.contents(itemId) != null)
+                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
+                    if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
+                    if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
+                    if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+                    if (mining) stack = GadgetFixture.filter(p, stack,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    if (label.startsWith("rf-item-tablet_"))
+                        stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label, VersionInfo.MINECRAFT_VERSION);
+                    if (SCENARIO.equals("forcecraft"))
+                        ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
+                        p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
+                        p.getInventory().setItem(10,
+                                new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SecurityVisit.SAMPLE)));
+                    }
+                    if (itemId.equals(EquipmentFixture.TABLET)) {
+                        var transfer = MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        p.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
+                    }
+                    if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
+                    if (pocket) PocketFixture.seed(p);
+                    if (book) KitchenFixture.ingredients(p);
+                    if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
+                    if (label.equals("ie-item-dual")) p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
+                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:revolver")));
+                    if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER))
+                        p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+                    if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
+                    if (chisel || carving) {
+                        var block = label.equals("pack-create")
+                                ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
+                        p.getInventory().setItem(9, new ItemStack(block, 13));
+                        p.getInventory().setItem(10, new ItemStack(block, 5));
+                    }
+                    if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                    if (itemId.equals(BiblioFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
+                    if (label.equals("tp-wallet")) p.getInventory().setItem(9,
+                            TempadFixture.program(p, PeripheralProbe.stack(TempadFixture.CARD)));
+                    if (label.equals("logic-array")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
+                    if (label.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, serverLevel(p), origin, stack,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    if (ars) p.getInventory().setItem(9, new ItemStack(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
+                    if (artifice) p.getInventory().setItem(9, new ItemStack(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.INSERT)));
+                    if (hearts) p.getInventory().setItem(9, new ItemStack(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", HeartFixture.INSERT)));
+                    if (energy) p.getInventory().setItem(9, new ItemStack(
+                            (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
+                    if(label.equals("sophisticated-backpack")){
+                        Class<?> wrapperType=ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper");
+                        Object wrapper;
+                        try { wrapper=call(wrapperType,"fromStack",stack); }
+                        catch(IllegalArgumentException legacy) { wrapper=construct(wrapperType,stack); }
+                        call(wrapper,"getInventoryHandler");
+                        if(((Optional<?>)call(wrapper,"getContentsUuid")).isEmpty())call(wrapper,"setContentsUuid",UUID.randomUUID());
+                    }
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
+                    p.inventoryMenu.broadcastFullState();return null;
+                });
+            },()->taskDone() && ready.getAsBoolean(),
+                    ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
+            if (itemId.equals(EquipmentFixture.TABLET)) {
+                add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+                add(label + "-bind", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)), () -> sessions().isEmpty() && EquipmentFixture.linked(mc.player,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", itemId)), () -> mc.options.keyShift.setDown(false), 7);
+                add(label + "-stand", () -> {}, () -> !mc.player.isCrouching(), () -> {}, 6);
+            }
+            if (itemId.equals(DynamicsFixture.PORTABLE)) {
+                add("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
+                        () -> true, () -> {}, 6);
+                add("idnet-tool-link", () -> DynamicsFixture.link(mc, origin),
+                        () -> DynamicsFixture.linked(mc.player.getMainHandItem()),
+                        () -> check("idnet-tool-linked", sessions().isEmpty()), 6);
+            }
+            var weapon = HeartFixture.Combat.forWeapon(itemId, VersionInfo.MINECRAFT_VERSION);
+            if (weapon != null) HeartProbe.heartCombat(label, weapon, false);
+            // A new unowned device claims its user on first use and opens on second use.
+            if (device && MekanismDevices.claim(itemId)) add("claim-" + label,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().isEmpty() && ready.getAsBoolean(), () -> {}, 10);
+            if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            if (mining) add("settings-" + label,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> GadgetFixture.settings(nativeScreen()), () -> {}, 8);
+            add("open-"+label,()->{
+                if (aeTool || protect) {
+                    if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
+                    else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                    else if (ForceCraftFixture.ROD.equals(itemId)) ForceCraftFixture.openTool();
+                    else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
+                    else if (hearts) HeartFixture.open(mc, itemId);
+                    else if (artifice) ArtificeFixture.open();
+                    else if (ars) ArsFixture.open(mc, itemId);
+                    else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    return;
+                }
+                server(()->{
+                    var p=player();Object item=p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem();
+                    if(label.equals("toms-inventory_configurator"))call(item,"onRightClick",p,p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND),networkStoragePos,net.minecraft.world.InteractionHand.MAIN_HAND);
+                    else call(item,"use",serverLevel(p),p,net.minecraft.world.InteractionHand.MAIN_HAND);return null;
+                });
+            },()->taskDone()&&!sessions().isEmpty(),()->{
+                activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
+                if (sneak) mc.options.keyShift.setDown(false);
+                if (protect) {
+                    check(label + "-client-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                }
+                if (aeTool || protect) {
+                    check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
+                    String menu = heldMenu != null ? heldMenu
+                            : SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
+                            : infinity ? DrawerFixture.ADDON
+                            : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
+                            : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
+                            : chisel ? "rechiseled:chisel_container"
+                            : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                            : artifice ? ArtificeFixture.MENU
+                            : magica ? (sneak ? MagicaFixture.BOOK : MagicaFixture.BAG)
+                            : ars ? ArsFixture.menu(itemId)
+                            : dire ? DireFixture.menu(label)
+                            : laser ? itemId.replace("filter_mod", "filter_basic").replace("_", "")
+                            : mining ? GadgetFixture.FILTER_MENU
+                            : module ? QuarryFixture.FILTER_MENU
+                            : pocket ? "pocketstorage:psu_container"
+                            : book ? itemId.replace("no_filter_edition", "no_filter_book")
+                            : magnet ? "simplemagnets:container"
+                            : device ? MekanismDevices.menu(itemId)
+                            : filter ? EnderIoFixture.filterMenu(itemId) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                            : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
+                    check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
+                            && ready.getAsBoolean());
+                    if (label.equals("ae2-part-active_formation_plane")) {
+                        check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
+                    }
+                    check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+                }
+                check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+                if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
+                else if (label.startsWith("pnc-held-") || label.startsWith("ie-item-")) RouterProbe.layout(label, "machine");
+                else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
+                else if (label.equals("fish-held")) RouterProbe.layout(label, "gear");
+                else if (itemId.equals(EquipmentFixture.TABLET)) RouterProbe.layout(label, "storage");
+                else if (label.equals("nv-sigil_holding")) {
+                    RouterProbe.layout(label, "face");
+                    check(label + "-cells", currentSession().menu().slots.size() == 41);
+                }
+                else if (label.startsWith("fly-")) checkFly(label, heldMenu);
+                else if (heldMenu != null) RouterProbe.layout(label, "editor");
+                if(label.equals("toms-tag_item_filter")) {
+                    Object context=call(screen(),"apiContext",activeWindow,null,0,0);
+                    check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4
+                        && ((Number)call(context,"contentY")).doubleValue()+60<=number(activeWindow,"y")+number(activeWindow,"height")-4);
+                }
+                capture(label);
+            },15);
+            if (protect) add("source-" + label, () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+            var rfRecipe = rfGrid(label);
+            if (label.equals("fly-filter")) flyFilter();
+            if (label.equals("fly-schedule")) flySchedule();
+            if (label.equals("fly-attribute")) CreateProbe.attribute();
+            if (label.equals("fly-controller")) flyGhost(label);
+            if (label.equals("fly-package")) CreateProbe.address(label);
+            if (itemId.equals(EquipmentFixture.TABLET)) MachineProbe.controls(label, itemId);
+            if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                            && serverMenu().slots.size() == 52),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("ie-cylinders-client", currentSession().menu().slots.size() == 52
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player));
+                        for (int i = 0; i < 16; i++) slotPoint(i);
+                        check("ie-cylinders-server", Boolean.TRUE.equals(task.join()));
+                    }, 4);
+            if (ForceCraftFixture.CARD.equals(itemId)) forceCard(label, heldMenu);
+            if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
+                insertAndReopen(label, heldMenu, ready, "minecraft:oak_stairs", 0, false,
+                        () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+                add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
+                                Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
+                SecurityProbe.disguisePages();
+            }
+            String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
+            if (storageSample != null)
+                insertAndReopen(label, heldMenu, ready, storageSample, 0, false,
+                        () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
+            if (label.startsWith("aa-")) ActuallyProbe.controls(label);
+            if (SilentFixture.BOOK.equals(label)) {
+                add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,
+                                () -> clickProjected(new DesktopWindowBounds(25, 17, 18, 18), SilentFixture.PAGE)),
+                        () -> SilentFixture.selected(mc.player.getMainHandItem(), VersionInfo.MINECRAFT_VERSION), () -> capture(label + "-selected"), 9);
+                add(label + "-check", () -> server(() -> SilentFixture.selected(player().getMainHandItem(), VersionInfo.MINECRAFT_VERSION)
+                                && serverMenu().getSlot(SilentFixture.PAGE).hasItem()),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-selected-server",
+                                Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            }
+            if (filter && EnderIoFixture.edit(itemId) != null)
+                editEnderFilter(label, EnderIoFixture.edit(itemId));
+            if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
+            if (LaserFixture.edited(label)) add(label + "-toggle",
+                    () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),
+                    () -> LaserFixture.changed(label, field(field(activeWindow, "apiState"), "screen")),
+                    () -> {
+                        var center = projectedPoint(new DesktopWindowBounds(5, 5, 16, 16), -1);
+                        int width = mc.getWindow().getGuiScaledWidth();
+                        CAPTURE_CHECKS.put(label + "-toggle", path -> verifyCellChange(path, label, label + "-mode-pixels",
+                                (int) center[0] - 8, (int) center[1] - 8, width));
+                        capture(label + "-toggle");
+                    }, 6);
+            if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
+            if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+            if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
+            if (LogisticsFixture.edits(label)) logisticsControls(label);
+            if (LogisticsFixture.PATTERN.equals(label)) add(label + "-feedback",
+                    () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),
+                    () -> LogisticsFixture.feedback(logisticsScreen()), () -> capture(label + "-feedback"), 4);
+            if (itemId.equals(DireFixture.TOOL)) direToolControls();
+            if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
+            if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
+            if (itemId.equals(BiblioFixture.BOOK)) insertAndReopen(label, heldMenu, ready, "minecraft:diamond", 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (label.equals("tp-wallet")) insertAndReopen(label, heldMenu, ready, TempadFixture.CARD, 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (label.equals("logic-sequencer")) FieldProbe.mode();
+            if (label.equals("bbl-mod") || label.equals("bbl-tag")) FieldProbe.filter(label);
+            if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
+            if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
+            if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
+            var chemical = RouterFixture.Chemical.forItem(itemId);
+            if (chemical != null) RouterProbe.chemical(itemId, chemical);
+            if (carving) carvingActions(itemId.equals("chisel:chisel_iron"), compact);
+            if (chisel) chiselActions(label);
+            if (magnet) magnetActions(label, true, true);
+            if (filter) for (var signal : EnderIoFixture.signals(label)) {
+                add(signal.label, () -> {
+                    var menu = currentSession().menu();
+                    signal.start(menu);
+                    int x = number(activeWindow, "x") + number(activeWindow, "width") / 2 - 81 + signal.x;
+                    int y = number(activeWindow, "y") + 20 + signal.y;
+                    if (signal.number()) {
+                        clickAt(x + 25, y);
+                        EnderIoFixture.typeName(screen(), "7");
+                        clickAt(x, y + 21);
+                    } else {
+                        scroll(x, y, -1.0);
+                    }
+                }, () -> signal.changed(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> capture(signal.label), 8);
+                add(signal.label + "-sync", () -> server(() -> signal.stored(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check(signal.label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (itemId.equals(MekanismDevices.DASHBOARD)) {
+                machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
+                machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
+                qioCrafting();
+            }
+            if (module) {
+                int target = QuarryFixture.target(label);
+                if (target > 0) add(label + "-stock", () -> server(() -> {
+                    QuarryFixture.stockFilter(serverMenu());
+                    return null;
+                }), () -> taskDone() && QuarryFixture.filterMatches(currentSession().menu(), label, false), () -> {}, 8);
+                insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", target, false,
+                        () -> QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION));
+                add(label + "-rules", () -> {}, () -> true, () -> {
+                    var menu = currentSession().menu();
+                    var next = menu.getSlot(1);
+                    boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                    check(label + "-unique", QuarryFixture.filterMatches(menu, label, true)
+                            && !next.mayPlace(new ItemStack(Items.COAL)) && next.mayPlace(new ItemStack(Items.STONE))
+                            && next.mayPlace(mc.player.getMainHandItem()) == legacy);
+                }, 5);
+                add(label + "-persist", () -> server(() -> QuarryFixture.filterMatches(serverMenu(), label, true)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-all-items", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (pocket) addPocketControls(label);
+            if (book) addCookbookControls(label);
+            if (learner) addNeuralControls(label, itemId);
+            if (magica) {
+                String insert = MagicaFixture.insert(VersionInfo.MINECRAFT_VERSION, itemId);
+                add(label + "-sockets", () -> {}, () -> true, () -> {
+                    var menu = currentSession().menu();
+                    int count = menu.slots.size() - 36;
+                    var sample = mc.player.getInventory().getItem(9);
+                    check(label + "-slots", count == (sneak ? 40 : 16) && !storageSortAvailable(menu)
+                            && menu.getSlot(0).mayPlace(sample)
+                            && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE))
+                            && menu.getSlot(1).mayPlace(sample) == sneak);
+                    for (int i = 0; i < count; i++) slotPoint(i);
+                }, 5);
+                insertAndReopen(label, sneak ? MagicaFixture.BOOK : MagicaFixture.BAG, ready, insert, 0, sneak,
+                        () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            }
+            if (ars) {
+                add(label + "-geometry", () -> {}, () -> true, () -> {
+                    int count = currentSession().menu().slots.size() - 36;
+                    int expected = label.equals("ars-binder") ? 25 : label.equals("ars-caster")
+                            && VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 54 : 27;
+                    check(label + "-slots", count == expected
+                            && storageSortAvailable(currentSession().menu()) != label.equals("ars-binder"));
+                    for (int i = 0; i < count; i++) slotPoint(i);
+                }, 5);
+                insertAndReopen(label, ArsFixture.menu(itemId), ready, ArsFixture.insert(itemId), 0, false,
+                        () -> ArsFixture.open(mc, itemId));
+            }
+            if (energy) insertAndReopen(label, itemId, ready, EnergizedFixture.insert(itemId), 36, sneak,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (artifice) {
+                add(label + "-points", () -> {}, () -> true, () -> {
+                    var menu = currentSession().menu();
+                    int sockets = menu.slots.size() - 36;
+                    for (int index = 0; index < sockets; index++) slotPoint(index);
+                    var insert = mc.player.getInventory().getItem(9);
+                    check(label + "-sockets", sockets > 0 && menu.getSlot(0).mayPlace(insert)
+                        && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE)));
+                }, 5);
+                insertAndReopen(label, ArtificeFixture.MENU, ready, ArtificeFixture.INSERT, 0, false, ArtificeFixture::open);
+            }
+            if (hearts) {
+                add(label + "-sockets", () -> {}, () -> true, () -> {
+                    var menu = currentSession().menu();
+                    int sockets = HeartFixture.slots(itemId);
+                    for (int index = 0; index < sockets; index++) slotPoint(index);
+                    var insert = mc.player.getInventory().getItem(9);
+                    check(label + "-all-sockets", menu.slots.size() == sockets + 36
+                        && menu.getSlot(0).mayPlace(insert) && !menu.getSlot(1).mayPlace(insert));
+                }, 5);
+                insertAndReopen(label, HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION), ready,
+                    HeartFixture.INSERT, 0, sneak, () -> HeartFixture.open(mc, itemId));
+            }
+            if (mounted) {
+                var panel = AePanelFixture.forMenu(label);
+                if (panel != null) AdvancedAeProbe.poweredPanel(panel);
+            }
+            if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
+            if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
+            for (var edit : AePartFixture.flowEdits(itemId)) {
+                add(edit.label, () -> edit.press((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                        AdvancedAeProbe.content(), (x, y) -> {
+                    check(edit.label + "-hit", call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
+                    clickAt(x, y);
+                }), () -> edit.changed(currentSession().menu()), () -> capture(edit.label), 7);
+                add(edit.label + "-server", () -> server(() -> edit.stored(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+            if (AePartFixture.FLOW_TERMINAL.equals(itemId)) {
+                add(label + "-refresh", () -> {}, () -> AePartFixture.receivedFlowSnapshot(AdvancedAeProbe.content()),
+                        () -> check(label + "-snapshot", sessions().size() == 1
+                                && mc.player.containerMenu == mc.player.inventoryMenu), 6);
+                AdvancedAeProbe.flowHistory();
+            }
+            if (aeTool) AdvancedAeProbe.checkHeader(label);
+            if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
+            if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
+            if (SCENARIO.equals("aearcane")) AdvancedAeProbe.arcaneActions(itemId);
+            if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
+            if(label.equals("sophisticated-backpack")){
+                addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
+                addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
+                addSophisticatedUpgrade();
+                addSophisticatedSettings();
+            }
+            add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
+                if (aeTool || protect) check(label + "-session-closed", sessions().isEmpty());
+                if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                if (compact) RebornFixture.compact(false);
+            },5);
+            if (label.equals("chisel")) {
+                chiselKey(false);
+                if (SCENARIO.equals("chisel") || loadedMods().containsKey("trinkets")
+                        || loadedMods().containsKey("trinkets_updated")) chiselKey(true);
+            }
+            if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
+            if (label.equals("fly-controller") || label.equals("fly-package"))
+                add(label + "-persisted", () -> server(() -> CreateProbe.heldSaved(label)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
+                var owner = player();
+                var stack = owner.getMainHandItem();
+                Object saved = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                        ? call(stack.getItem().getClass(), "getSchedule", stack)
+                        : call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
+                var entries = saved == null ? List.of() : (List<?>) field(saved, "entries");
+                return entries.size() == 1 && "Depot".equals(call(field(entries.get(0), "instruction"), "getFilter"))
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
+            if (itemId.equals(EquipmentFixture.TABLET)) add(label + "-chest", () -> server(() ->
+                    !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                            && EquipmentFixture.stored(serverLevel(player()).getBlockEntity(origin),
+                            MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
+            if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) EquipmentProbe.tabletTrip(label);
+            if (hearts && HeartFixture.amulet(itemId)) HeartProbe.heartWear(label, itemId);
+            if (weapon != null) HeartProbe.heartCombat(label, weapon, true);
+            if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
+                    !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("ie-both-released", Boolean.TRUE.equals(task.join())
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 4);
+            if (LaserFixture.edited(label)) add(label + "-authority", () -> server(() -> LaserFixture.saved(label, player())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();
+        }
     }
 
-    private static void addItemIntegration(String label, String itemId, String heldMenu) {
-        boolean energy = SCENARIO.equals("energized");
-        boolean filter = SCENARIO.equals("endfilter");
-        boolean device = SCENARIO.equals("mekdevices");
-        boolean magnet = itemId.equals(MagnetFixture.ITEM);
-        boolean chisel = itemId.equals("rechiseled:chisel");
-        boolean compact = label.equals(RebornFixture.COMPACT);
-        boolean carving = label.equals("carving-tool") || compact;
-        boolean module = itemId.equals(QuarryFixture.FILTER);
-        boolean laser = itemId.startsWith("laserio:");
-        boolean dire = itemId.startsWith(DireFixture.MOD);
-        boolean mining = itemId.equals(GadgetFixture.LASER);
-        boolean pocket = label.startsWith("pocket-");
-        boolean book = label.startsWith("cookbook-");
-        boolean learner = itemId.equals(NeuralFixture.LEARNER);
-        boolean infinity = SCENARIO.equals("infinity");
-        boolean hearts = SCENARIO.equals("bhearts");
-        boolean artifice = itemId.startsWith("irons_artifice:");
-        boolean ars = SCENARIO.equals("ars");
-        boolean magica = SCENARIO.equals("magica");
-        boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
-        boolean sneak = label.equals("fly-controller") || ForceCraftFixture.CARD.equals(itemId) || PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
-                || itemId.equals(MekanismDevices.DICTIONARY) || itemId.equals("immersiveengineering:revolver")
-                || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
-                || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
-        boolean aeTool = AE_ADDONS;
-        boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
-        BooleanSupplier ready = () -> {
-            var item = (net.minecraft.world.item.Item) registryValue("ITEM", itemId);
-            return mounted ? AePartFixture.ready(mc, AeRequesterFixture.part(origin, itemId), item) : mc.player.getMainHandItem().getItem() == item;
-        };
-        add("seed-"+label,()->{
-            if (compact) RebornFixture.compact(true);
-            closeWindows();server(()->{
-                var p=player();Object item=registryValue("ITEM",itemId);
-                if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
-                if (mounted && itemId.equals(AeKeyFixture.SOULS)) {
-                    AeKeyFixture.connectLaser(mc.getSingleplayerServer(), p, origin, AeNetworkProbe::item);
-                    return null;
-                }
-                if (mounted) {
-                    AePartFixture.mount(mc.getSingleplayerServer(), p, AeRequesterFixture.part(origin, itemId), itemId,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                if (aeTool && (AeKeyFixture.portable(itemId) || itemId.equals(AeRequesterFixture.WIRELESS) || SCENARIO.equals("aearcane")
-                        || WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId))) {
-                    WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
-                            VersionInfo.MINECRAFT_VERSION, true,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    return null;
-                }
-                var tool = (net.minecraft.world.item.Item) item;
-                ItemStack stack = label.equals(IndustrialFixture.DRILL) && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
-                        ? IndustrialFixture.forgeDrill(tool) : new ItemStack(tool);
-                if (itemId.equals(MekanismDevices.READER))
-                    MekanismDevices.powerReader(serverLevel(p), p, stack,
-                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
-                if (filter && EnderIoFixture.edit(itemId) != null)
-                    p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
-                if (SilentFixture.BOOK.equals(label)) stack = SilentFixture.loaded(stack);
-                if (SilentFixture.contents(itemId) != null)
-                    p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
-                if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
-                if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
-                if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
-                if (mining) stack = GadgetFixture.filter(p, stack,
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (label.startsWith("rf-item-tablet_"))
-                    stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label, VersionInfo.MINECRAFT_VERSION);
-                if (SCENARIO.equals("forcecraft"))
-                    ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
-                    p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS));
-                    p.getInventory().setItem(10,
-                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SecurityVisit.SAMPLE)));
-                }
-                if (itemId.equals(EquipmentFixture.TABLET)) {
-                    var transfer = MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                    p.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
-                }
-                if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
-                if (pocket) PocketFixture.seed(p);
-                if (book) KitchenFixture.ingredients(p);
-                if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
-                if (label.equals("ie-item-dual")) p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
-                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:revolver")));
-                if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER))
-                    p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
-                if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
-                if (chisel || carving) {
-                    var block = label.equals("pack-create")
-                            ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
-                    p.getInventory().setItem(9, new ItemStack(block, 13));
-                    p.getInventory().setItem(10, new ItemStack(block, 5));
-                }
-                if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
-                if (itemId.equals(BiblioFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Items.DIAMOND));
-                if (label.equals("tp-wallet")) p.getInventory().setItem(9,
-                        TempadFixture.program(p, PeripheralProbe.stack(TempadFixture.CARD)));
-                if (label.equals("logic-array")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
-                if (label.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, serverLevel(p), origin, stack,
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                if (ars) p.getInventory().setItem(9, new ItemStack(
-                        (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
-                if (artifice) p.getInventory().setItem(9, new ItemStack(
-                        (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.INSERT)));
-                if (hearts) p.getInventory().setItem(9, new ItemStack(
-                        (net.minecraft.world.item.Item) registryValue("ITEM", HeartFixture.INSERT)));
-                if (energy) p.getInventory().setItem(9, new ItemStack(
-                        (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
-                if(label.equals("sophisticated-backpack")){
-                    Class<?> wrapperType=ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper");
-                    Object wrapper;
-                    try { wrapper=call(wrapperType,"fromStack",stack); }
-                    catch(IllegalArgumentException legacy) { wrapper=construct(wrapperType,stack); }
-                    call(wrapper,"getInventoryHandler");
-                    if(((Optional<?>)call(wrapper,"getContentsUuid")).isEmpty())call(wrapper,"setContentsUuid",UUID.randomUUID());
-                }
-                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
-                p.inventoryMenu.broadcastFullState();return null;
-            });
-        },()->taskDone() && ready.getAsBoolean(),
-                ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
-        if (itemId.equals(EquipmentFixture.TABLET)) {
-            add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
-            add(label + "-bind", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, origin)), () -> sessions().isEmpty() && EquipmentFixture.linked(mc.player,
-                    (net.minecraft.world.item.Item) registryValue("ITEM", itemId)), () -> mc.options.keyShift.setDown(false), 7);
-            add(label + "-stand", () -> {}, () -> !mc.player.isCrouching(), () -> {}, 6);
-        }
-        if (itemId.equals(DynamicsFixture.PORTABLE)) {
-            add("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
-                    () -> true, () -> {}, 6);
-            add("idnet-tool-link", () -> DynamicsFixture.link(mc, origin),
-                    () -> DynamicsFixture.linked(mc.player.getMainHandItem()),
-                    () -> check("idnet-tool-linked", sessions().isEmpty()), 6);
-        }
-        var weapon = HeartFixture.Combat.forWeapon(itemId, VersionInfo.MINECRAFT_VERSION);
-        if (weapon != null) HeartProbe.heartCombat(label, weapon, false);
-        // A new unowned device claims its user on first use and opens on second use.
-        if (device && MekanismDevices.claim(itemId)) add("claim-" + label,
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                () -> sessions().isEmpty() && ready.getAsBoolean(), () -> {}, 10);
-        if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isShiftKeyDown(), () -> {}, 6);
-        if (mining) add("settings-" + label,
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                () -> GadgetFixture.settings(nativeScreen()), () -> {}, 8);
-        add("open-"+label,()->{
-            if (aeTool || protect) {
-                if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
-                else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
-                else if (ForceCraftFixture.ROD.equals(itemId)) ForceCraftFixture.openTool();
-                else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
-                else if (hearts) HeartFixture.open(mc, itemId);
-                else if (artifice) ArtificeFixture.open();
-                else if (ars) ArsFixture.open(mc, itemId);
-                else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-                return;
-            }
-            server(()->{
-                var p=player();Object item=p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem();
-                if(label.equals("toms-inventory_configurator"))call(item,"onRightClick",p,p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND),networkStoragePos,net.minecraft.world.InteractionHand.MAIN_HAND);
-                else call(item,"use",serverLevel(p),p,net.minecraft.world.InteractionHand.MAIN_HAND);return null;
-            });
-        },()->taskDone()&&!sessions().isEmpty(),()->{
-            activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
-            if (sneak) mc.options.keyShift.setDown(false);
-            if (protect) {
-                check(label + "-client-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-            }
-            if (aeTool || protect) {
-                check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = heldMenu != null ? heldMenu
-                        : SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
-                        : infinity ? DrawerFixture.ADDON
-                        : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
-                        : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
-                        : chisel ? "rechiseled:chisel_container"
-                        : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
-                        : artifice ? ArtificeFixture.MENU
-                        : magica ? (sneak ? MagicaFixture.BOOK : MagicaFixture.BAG)
-                        : ars ? ArsFixture.menu(itemId)
-                        : dire ? DireFixture.menu(label)
-                        : laser ? itemId.replace("filter_mod", "filter_basic").replace("_", "")
-                        : mining ? GadgetFixture.FILTER_MENU
-                        : module ? QuarryFixture.FILTER_MENU
-                        : pocket ? "pocketstorage:psu_container"
-                        : book ? itemId.replace("no_filter_edition", "no_filter_book")
-                        : magnet ? "simplemagnets:container"
-                        : device ? MekanismDevices.menu(itemId)
-                        : filter ? EnderIoFixture.filterMenu(itemId) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
-                        : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
-                check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
-                        && ready.getAsBoolean());
-                if (label.equals("ae2-part-active_formation_plane")) {
-                    check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
-                }
-                check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
-            }
-            check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
-            if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
-            else if (label.startsWith("pnc-held-") || label.startsWith("ie-item-")) RouterProbe.layout(label, "machine");
-            else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
-            else if (label.equals("fish-held")) RouterProbe.layout(label, "gear");
-            else if (itemId.equals(EquipmentFixture.TABLET)) RouterProbe.layout(label, "storage");
-            else if (label.equals("nv-sigil_holding")) {
-                RouterProbe.layout(label, "face");
-                check(label + "-cells", currentSession().menu().slots.size() == 41);
-            }
-            else if (label.startsWith("fly-")) checkFly(label, heldMenu);
-            else if (heldMenu != null) RouterProbe.layout(label, "editor");
-            if(label.equals("toms-tag_item_filter")) {
-                Object context=call(screen(),"apiContext",activeWindow,null,0,0);
-                check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4
-                    && ((Number)call(context,"contentY")).doubleValue()+60<=number(activeWindow,"y")+number(activeWindow,"height")-4);
-            }
-            capture(label);
-        },15);
-        if (protect) add("source-" + label, () -> server(() ->
-                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
-        var rfRecipe = rfGrid(label);
-        if (label.equals("fly-filter")) flyFilter();
-        if (label.equals("fly-schedule")) flySchedule();
-        if (label.equals("fly-attribute")) CreateProbe.attribute();
-        if (label.equals("fly-controller")) flyGhost(label);
-        if (label.equals("fly-package")) CreateProbe.address(label);
-        if (itemId.equals(EquipmentFixture.TABLET)) MachineProbe.controls(label, itemId);
-        if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
-                com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
-                        && serverMenu().slots.size() == 52),
-                InWorldGameplayHarness::taskDone, () -> {
-                    check("ie-cylinders-client", currentSession().menu().slots.size() == 52
-                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player));
-                    for (int i = 0; i < 16; i++) slotPoint(i);
-                    check("ie-cylinders-server", Boolean.TRUE.equals(task.join()));
-                }, 4);
-        if (ForceCraftFixture.CARD.equals(itemId)) forceCard(label, heldMenu);
-        if (itemId.equals(OwnedDeviceFixture.DISGUISE)) {
-            insertAndReopen(label, heldMenu, ready, "minecraft:oak_stairs", 0, false,
-                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-            add(label + "-facing", () -> server(() -> OwnedDeviceFixture.savedStairs(serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-state-restored",
-                            Boolean.TRUE.equals(task.join()) && OwnedDeviceFixture.savedStairs(currentSession().menu())), 5);
-            SecurityProbe.disguisePages();
-        }
-        String storageSample = itemId.startsWith("silentgems:") ? SilentFixture.contents(itemId) : ForceCraftFixture.storageItem(itemId);
-        if (storageSample != null)
-            insertAndReopen(label, heldMenu, ready, storageSample, 0, false,
-                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
-        if (label.startsWith("aa-")) ActuallyProbe.controls(label);
-        if (SilentFixture.BOOK.equals(label)) {
-            add(label + "-select", () -> HostedInput.control(VersionInfo.MINECRAFT_VERSION,
-                            () -> clickProjected(new DesktopWindowBounds(25, 17, 18, 18), SilentFixture.PAGE)),
-                    () -> SilentFixture.selected(mc.player.getMainHandItem(), VersionInfo.MINECRAFT_VERSION), () -> capture(label + "-selected"), 9);
-            add(label + "-check", () -> server(() -> SilentFixture.selected(player().getMainHandItem(), VersionInfo.MINECRAFT_VERSION)
-                            && serverMenu().getSlot(SilentFixture.PAGE).hasItem()),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-selected-server",
-                            Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
-        }
-        if (filter && EnderIoFixture.edit(itemId) != null)
-            editEnderFilter(label, EnderIoFixture.edit(itemId));
-        if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
-        if (LaserFixture.edited(label)) add(label + "-toggle",
-                () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),
-                () -> LaserFixture.changed(label, field(field(activeWindow, "apiState"), "screen")),
-                () -> {
-                    var center = projectedPoint(new DesktopWindowBounds(5, 5, 16, 16), -1);
-                    int width = mc.getWindow().getGuiScaledWidth();
-                    CAPTURE_CHECKS.put(label + "-toggle", path -> verifyCellChange(path, label, label + "-mode-pixels",
-                            (int) center[0] - 8, (int) center[1] - 8, width));
-                    capture(label + "-toggle");
-                }, 6);
-        if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
-        if (LaserFixture.FILTER.equals(label)) addCatalogSample();
-        if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
-        if (LogisticsFixture.edits(label)) logisticsControls(label);
-        if (LogisticsFixture.PATTERN.equals(label)) add(label + "-feedback",
-                () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),
-                () -> LogisticsFixture.feedback(logisticsScreen()), () -> capture(label + "-feedback"), 4);
-        if (itemId.equals(DireFixture.TOOL)) direToolControls();
-        if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
-        if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
-        if (itemId.equals(BiblioFixture.BOOK)) insertAndReopen(label, heldMenu, ready, "minecraft:diamond", 0, false,
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        if (label.equals("tp-wallet")) insertAndReopen(label, heldMenu, ready, TempadFixture.CARD, 0, false,
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,
-                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        if (label.equals("logic-sequencer")) FieldProbe.mode();
-        if (label.equals("bbl-mod") || label.equals("bbl-tag")) FieldProbe.filter(label);
-        if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
-        if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
-        if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
-        var chemical = RouterFixture.Chemical.forItem(itemId);
-        if (chemical != null) RouterProbe.chemical(itemId, chemical);
-        if (carving) carvingActions(itemId.equals("chisel:chisel_iron"), compact);
-        if (chisel) chiselActions(label);
-        if (magnet) magnetActions(label, true, true);
-        if (filter) for (var signal : EnderIoFixture.signals(label)) {
-            add(signal.label, () -> {
-                var menu = currentSession().menu();
-                signal.start(menu);
-                int x = number(activeWindow, "x") + number(activeWindow, "width") / 2 - 81 + signal.x;
-                int y = number(activeWindow, "y") + 20 + signal.y;
-                if (signal.number()) {
-                    clickAt(x + 25, y);
-                    EnderIoFixture.typeName(screen(), "7");
-                    clickAt(x, y + 21);
-                } else {
-                    scroll(x, y, -1.0);
-                }
-            }, () -> signal.changed(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
-                    () -> capture(signal.label), 8);
-            add(signal.label + "-sync", () -> server(() -> signal.stored(serverMenu())), InWorldGameplayHarness::taskDone,
-                    () -> check(signal.label + "-server", Boolean.TRUE.equals(task.join())), 6);
-        }
-        if (itemId.equals(MekanismDevices.DASHBOARD)) {
-            machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
-            machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
-            qioCrafting();
-        }
-        if (module) {
-            int target = QuarryFixture.target(label);
-            if (target > 0) add(label + "-stock", () -> server(() -> {
-                QuarryFixture.stockFilter(serverMenu());
-                return null;
-            }), () -> taskDone() && QuarryFixture.filterMatches(currentSession().menu(), label, false), () -> {}, 8);
-            insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", target, false,
-                    () -> QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION));
-            add(label + "-rules", () -> {}, () -> true, () -> {
-                var menu = currentSession().menu();
-                var next = menu.getSlot(1);
-                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-                check(label + "-unique", QuarryFixture.filterMatches(menu, label, true)
-                        && !next.mayPlace(new ItemStack(Items.COAL)) && next.mayPlace(new ItemStack(Items.STONE))
-                        && next.mayPlace(mc.player.getMainHandItem()) == legacy);
-            }, 5);
-            add(label + "-persist", () -> server(() -> QuarryFixture.filterMatches(serverMenu(), label, true)),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-all-items", Boolean.TRUE.equals(task.join())), 5);
-        }
-        if (pocket) addPocketControls(label);
-        if (book) addCookbookControls(label);
-        if (learner) addNeuralControls(label, itemId);
-        if (magica) {
-            String insert = MagicaFixture.insert(VersionInfo.MINECRAFT_VERSION, itemId);
-            add(label + "-sockets", () -> {}, () -> true, () -> {
-                var menu = currentSession().menu();
-                int count = menu.slots.size() - 36;
-                var sample = mc.player.getInventory().getItem(9);
-                check(label + "-slots", count == (sneak ? 40 : 16) && !storageSortAvailable(menu)
-                        && menu.getSlot(0).mayPlace(sample)
-                        && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE))
-                        && menu.getSlot(1).mayPlace(sample) == sneak);
-                for (int i = 0; i < count; i++) slotPoint(i);
-            }, 5);
-            insertAndReopen(label, sneak ? MagicaFixture.BOOK : MagicaFixture.BAG, ready, insert, 0, sneak,
-                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        }
-        if (ars) {
-            add(label + "-geometry", () -> {}, () -> true, () -> {
-                int count = currentSession().menu().slots.size() - 36;
-                int expected = label.equals("ars-binder") ? 25 : label.equals("ars-caster")
-                        && VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 54 : 27;
-                check(label + "-slots", count == expected
-                        && storageSortAvailable(currentSession().menu()) != label.equals("ars-binder"));
-                for (int i = 0; i < count; i++) slotPoint(i);
-            }, 5);
-            insertAndReopen(label, ArsFixture.menu(itemId), ready, ArsFixture.insert(itemId), 0, false,
-                    () -> ArsFixture.open(mc, itemId));
-        }
-        if (energy) insertAndReopen(label, itemId, ready, EnergizedFixture.insert(itemId), 36, sneak,
-            () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
-        if (artifice) {
-            add(label + "-points", () -> {}, () -> true, () -> {
-                var menu = currentSession().menu();
-                int sockets = menu.slots.size() - 36;
-                for (int index = 0; index < sockets; index++) slotPoint(index);
-                var insert = mc.player.getInventory().getItem(9);
-                check(label + "-sockets", sockets > 0 && menu.getSlot(0).mayPlace(insert)
-                    && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE)));
-            }, 5);
-            insertAndReopen(label, ArtificeFixture.MENU, ready, ArtificeFixture.INSERT, 0, false, ArtificeFixture::open);
-        }
-        if (hearts) {
-            add(label + "-sockets", () -> {}, () -> true, () -> {
-                var menu = currentSession().menu();
-                int sockets = HeartFixture.slots(itemId);
-                for (int index = 0; index < sockets; index++) slotPoint(index);
-                var insert = mc.player.getInventory().getItem(9);
-                check(label + "-all-sockets", menu.slots.size() == sockets + 36
-                    && menu.getSlot(0).mayPlace(insert) && !menu.getSlot(1).mayPlace(insert));
-            }, 5);
-            insertAndReopen(label, HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION), ready,
-                HeartFixture.INSERT, 0, sneak, () -> HeartFixture.open(mc, itemId));
-        }
-        if (mounted) {
-            var panel = AePanelFixture.forMenu(label);
-            if (panel != null) AdvancedAeProbe.poweredPanel(panel);
-        }
-        if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
-        if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
-        for (var edit : AePartFixture.flowEdits(itemId)) {
-            add(edit.label, () -> edit.press((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
-                    AdvancedAeProbe.content(), (x, y) -> {
-                check(edit.label + "-hit", call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
-                clickAt(x, y);
-            }), () -> edit.changed(currentSession().menu()), () -> capture(edit.label), 7);
-            add(edit.label + "-server", () -> server(() -> edit.stored(serverMenu())), InWorldGameplayHarness::taskDone,
-                    () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
-        }
-        if (AePartFixture.FLOW_TERMINAL.equals(itemId)) {
-            add(label + "-refresh", () -> {}, () -> AePartFixture.receivedFlowSnapshot(AdvancedAeProbe.content()),
-                    () -> check(label + "-snapshot", sessions().size() == 1
-                            && mc.player.containerMenu == mc.player.inventoryMenu), 6);
-            AdvancedAeProbe.flowHistory();
-        }
-        if (aeTool) AdvancedAeProbe.checkHeader(label);
-        if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
-        if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
-        if (SCENARIO.equals("aearcane")) AdvancedAeProbe.arcaneActions(itemId);
-        if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
-        if(label.equals("sophisticated-backpack")){
-            addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
-            addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
-            addSophisticatedUpgrade();
-            addSophisticatedSettings();
-        }
-        add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
-            if (aeTool || protect) check(label + "-session-closed", sessions().isEmpty());
-            if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
-                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-            if (compact) RebornFixture.compact(false);
-        },5);
-        if (label.equals("chisel")) {
-            chiselKey(false);
-            if (SCENARIO.equals("chisel") || loadedMods().containsKey("trinkets")
-                    || loadedMods().containsKey("trinkets_updated")) chiselKey(true);
-        }
-        if (rfRecipe != null) stalePattern(label + "-jei", rfRecipe);
-        if (label.equals("fly-controller") || label.equals("fly-package"))
-            add(label + "-persisted", () -> server(() -> CreateProbe.heldSaved(label)),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
-        if (label.equals("fly-schedule")) add(label + "-persisted", () -> server(() -> {
-            var owner = player();
-            var stack = owner.getMainHandItem();
-            Object saved = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
-                    ? call(stack.getItem().getClass(), "getSchedule", stack)
-                    : call(stack.getItem().getClass(), "getSchedule", serverLevel(owner).registryAccess(), stack);
-            var entries = saved == null ? List.of() : (List<?>) field(saved, "entries");
-            return entries.size() == 1 && "Depot".equals(call(field(entries.get(0), "instruction"), "getFilter"))
-                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
-        }), InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
-        if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
-        if (itemId.equals(EquipmentFixture.TABLET)) add(label + "-chest", () -> server(() ->
-                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                        && EquipmentFixture.stored(serverLevel(player()).getBlockEntity(origin),
-                        MachineTransfer.forDevice(itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)))),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 5);
-        if (itemId.equals(EquipmentFixture.TABLET) && DimNetwork.applies(VersionInfo.MINECRAFT_VERSION)) EquipmentProbe.tabletTrip(label);
-        if (hearts && HeartFixture.amulet(itemId)) HeartProbe.heartWear(label, itemId);
-        if (weapon != null) HeartProbe.heartCombat(label, weapon, true);
-        if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
-                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),
-                InWorldGameplayHarness::taskDone, () -> check("ie-both-released", Boolean.TRUE.equals(task.join())
-                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 4);
-        if (LaserFixture.edited(label)) add(label + "-authority", () -> server(() -> LaserFixture.saved(label, player())),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
-        if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();
-    }
     private static void addSophisticatedUpgrade(){
         add("backpack-crafting-upgrade-seed",()->server(()->{
             var item=(net.minecraft.world.item.Item)registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade");
