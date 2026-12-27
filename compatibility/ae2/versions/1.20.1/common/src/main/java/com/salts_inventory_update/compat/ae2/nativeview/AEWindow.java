@@ -79,7 +79,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public static boolean hasRecipeTarget(AEBaseMenu menu) {
         var owner = OPEN.get(menu.desktopSyncId());
         return owner != null && owner.model == menu && owner.handle != null && owner.handle.isOpen()
-                && owner.recipeSender != null
+                && owner.payloadSender != null && !owner.closeAfterPayloads
                 && !(owner.content instanceof appeng.client.gui.AESubScreen<?, ?>);
     }
 
@@ -87,7 +87,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         if (!hasRecipeTarget(menu)) return;
         var owner = OPEN.get(menu.desktopSyncId());
         NativeMenuPacketScope.run(menu, action);
-        menu.flushDesktopActions(owner.recipeSender);
+        owner.flushActions();
     }
 
     public static boolean routeTerminalChoice(Object packet) {
@@ -98,7 +98,6 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 || owner.addonPayload == null) return false;
         if (!(menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)) return false;
         return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, host.getItemStack(), data -> {
-            menu.flushDesktopActions(owner.addonPayload);
             owner.addonPayload.accept(com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.WIRELESS_CHANNEL, data);
         });
     }
@@ -125,7 +124,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         String toolboxBadge;
         int sessionId;
         java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation,byte[]> addonPayload;
-        java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation,byte[]> recipeSender;
+        private final NativePayloadQueue<net.minecraft.resources.ResourceLocation> pendingPayloads = new NativePayloadQueue<>(256);
+        private java.util.function.BiPredicate<net.minecraft.resources.ResourceLocation, byte[]> payloadSender;
+        private boolean closeAfterPayloads;
+        private boolean payloadBusy;
         boolean pendingCompanionDock;
         List<Integer> initialOwners = List.of();
         int dockAge;
@@ -154,6 +156,40 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                     packet -> DesktopUpdates.apply(packet, content));
         }
 
+        // AE2 15 sends the mode, each input and each output separately. A later
+        // slot must use the menu revision following the earlier mutation.
+        private void enqueue(net.minecraft.resources.ResourceLocation channel, byte[] bytes) {
+            if (pendingPayloads.add(channel, bytes, null)) payloadBusy = true;
+        }
+
+        private void enqueueAddon(net.minecraft.resources.ResourceLocation channel, byte[] bytes) {
+            model.flushDesktopActions(this::enqueue);
+            enqueue(channel, bytes);
+        }
+
+        private void flushActions() {
+            model.flushDesktopActions(this::enqueue);
+            drainPayloads();
+        }
+
+        private void drainPayloads() {
+            if ((!payloadBusy && !closeAfterPayloads) || payloadSender == null || handle == null || !handle.isOpen()) return;
+            pendingPayloads.drain(payloadSender);
+            if (!pendingPayloads.isEmpty()
+                    || !com.salts_inventory_update.api.client.desktop.DesktopClientApi.canDispatchOptimisticMutationNow()) return;
+            payloadBusy = false;
+            if (closeAfterPayloads) {
+                closeAfterPayloads = false;
+                handle.close();
+            }
+        }
+
+        private void discardPayloads() {
+            pendingPayloads.clear();
+            payloadBusy = false;
+            closeAfterPayloads = false;
+        }
+
         void bind(AEBaseMenu menu, Component title) {
             if (model == menu) {
                 return;
@@ -165,6 +201,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 }
                 NativeContentRegistry.remove(model.desktopSyncId());
                 OPEN.remove(model.desktopSyncId());
+                discardPayloads();
                 model.discardDesktopActions();
                 content.desktopClosed();
             }
@@ -246,13 +283,13 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         var state = context.state();
         state.bind(context.model(), context.originalTitle());
         state.handle = context.windowHandle();
-        if (context instanceof DesktopInputContext<?, ?> input) state.recipeSender = input::sendPayload;
+        if (context instanceof DesktopInputContext<?, ?> input) state.payloadSender = input::sendPayload;
         state.companion = context.companion();
         state.sessionId = context.sessionId();
         OPEN.put(context.model().desktopSyncId(), state);
-        if (AdvancedAePackets.armorMenu(context.model()) && context instanceof DesktopInputContext<?, ?> input) {
+        if (AdvancedAePackets.armorMenu(context.model()) && state.payloadSender != null) {
             NativeMenuPacketScope.run(context.model(), () -> AdvancedAePackets.requestArmorState(context.model()));
-            context.model().flushDesktopActions(input::sendPayload);
+            state.flushActions();
         }
         if (context.companion()) {
             int badge = 1;
@@ -769,7 +806,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     private boolean input(DesktopInputContext<AEBaseMenu, State> context, java.util.function.BooleanSupplier callback) {
         layout(context);
         boolean[] handled = { false };
-        context.state().addonPayload=context::sendPayload;
+        context.state().payloadSender = context::sendPayload;
+        context.state().addonPayload = context.state()::enqueueAddon;
         try {
         NativeMenuPacketScope.run(context.model(),
                 () -> context.state().content.withDesktopActions(new NativeContentActions() {
@@ -780,7 +818,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
                     @Override
                     public void close() {
-                        context.windowHandle().close();
+                        context.state().closeAfterPayloads = true;
                     }
 
                     @Override
@@ -790,7 +828,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                     }
                 }, () -> handled[0] = callback.getAsBoolean()));
         } finally { context.state().addonPayload=null; }
-        context.model().flushDesktopActions(context::sendPayload);
+        context.state().flushActions();
         return handled[0];
     }
 
@@ -897,6 +935,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             state.automaticMove = false;
         }
 
+        state.drainPayloads();
         NativeMenuPacketScope.run(context.model(), () -> context.state().content.containerTick());
     }
 
@@ -926,16 +965,25 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     }
 
     @Override
+    public boolean managementControlAllowed(DesktopWindowContext<AEBaseMenu, State> context,
+            com.salts_inventory_update.api.client.desktop.DesktopWindowControl control) {
+        return control != com.salts_inventory_update.api.client.desktop.DesktopWindowControl.CLOSE || !context.state().payloadBusy;
+    }
+
+    @Override
     public com.salts_inventory_update.api.client.desktop.DesktopWindowOptions options(
             DesktopWindowContext<AEBaseMenu, State> context) {
         return context.companion()
                 ? com.salts_inventory_update.api.client.desktop.DesktopWindowOptions.DRAG_ONLY
-                : com.salts_inventory_update.api.client.desktop.DesktopWindowOptions.DEFAULT;
+                : new com.salts_inventory_update.api.client.desktop.DesktopWindowOptions(
+                        true, true, !context.state().payloadBusy, true, true);
     }
 
     @Override
     public void closed(DesktopWindowContext<AEBaseMenu, State> context) {
 
+        context.state().discardPayloads();
+        context.state().payloadSender = null;
         OPEN.remove(context.model().desktopSyncId());
         NativeContentRegistry.remove(context.model().desktopSyncId());
         context.model().discardDesktopActions();
