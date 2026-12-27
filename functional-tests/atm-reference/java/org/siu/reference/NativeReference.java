@@ -5691,7 +5691,7 @@ final class NativeReference {
             }
             throw new IllegalArgumentException("Unknown CC media " + name);
         }
-        if (plan.scenario.equals("aekeys") || id.equals(AeKeyFixture.ESSENTIA)) {
+        if (AeKeyFixture.portable(id) || plan.scenario.equals("aekeys")) {
             keyCatalog(name, id);
             return;
         }
@@ -5815,6 +5815,17 @@ final class NativeReference {
                 steps.add(new Step(edit.label + "-server", () -> server(p -> require(edit.changed(p.containerMenu),
                         "Server did not retain " + edit.label)), () -> true, 4, () -> {}));
             }
+            if (AeFluxFixture.BUSES.contains(id)) {
+                steps.add(new Step(name + "-hover", () -> {
+                    var slot = AeFluxFixture.filter(mc.player.containerMenu);
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> AeFluxFixture.bound(mc.player.containerMenu), 7, () -> capture(name + "-hover", id)));
+                steps.add(new Step(name + "-clear", () -> Client.click(containerScreen(), AeFluxFixture.filter(mc.player.containerMenu)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && AeFluxFixture.filter(mc.player.containerMenu).getItem().isEmpty(),
+                        7, () -> capture(name + "-clear", id)));
+                steps.add(new Step(name + "-authority", () -> server(p -> require(AeFluxFixture.cleared(p.containerMenu),
+                        "Expected empty energy filter in " + id)), () -> true, 3, () -> {}));
+            }
             for (var edit : AePartFixture.flowEdits(id)) {
                 steps.add(new Step(edit.label, () -> edit.press(containerScreen(), (x, y) ->
                         Client.clickAbsolute(containerScreen(), x, y)), () -> edit.changed(mc.player.containerMenu),
@@ -5859,7 +5870,7 @@ final class NativeReference {
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (id.equals(AeFluxFixture.PORTABLE) || id.equals(AeRequesterFixture.WIRELESS) || plan.scenario.equals("aearcane") ||
+            if (id.equals(AeRequesterFixture.WIRELESS) || plan.scenario.equals("aearcane") ||
                     WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;

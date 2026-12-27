@@ -8604,6 +8604,8 @@ public final class InWorldGameplayHarness {
                     () -> check("ae2-flux-toolbox-closed", sessions().isEmpty() && nativeScreen() == null), 5);
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) settings();
             ItemScenarios.addItemIntegration("ae2-fe-cell", AeFluxFixture.PORTABLE);
+            for (String bus : AeFluxFixture.BUSES)
+                ItemScenarios.addItemIntegration("ae2-part-" + bus.substring(4), bus);
             for (var disk : AeFluxFixture.disks()) frequency(disk);
         }
 
@@ -9478,7 +9480,8 @@ public final class InWorldGameplayHarness {
 
         static void checkHeader(String label) {
             switch (label) {
-                case "ae2-arcane_assembler", "ae2-wireless_arcane_terminal", "ae2-wireless_essentia_terminal",
+                case "ae2-part-import_bus", "ae2-part-export_bus", "ae2-part-storage_bus",
+                     "ae2-arcane_assembler", "ae2-wireless_arcane_terminal", "ae2-wireless_essentia_terminal",
                      "ae2-essentia", "ae2-part-arcane_terminal", "ae2-part-arcane_inscriber",
                      "ae2-part-essentia_import_bus", "ae2-part-essentia_export_bus", "ae2-part-essentia_storage_bus",
                      "ae2-part-essentia_level_emitter", "ae2-part-essentia_terminal",
@@ -37819,7 +37822,20 @@ public final class InWorldGameplayHarness {
                 AdvancedAeProbe.flowHistory();
             }
             if (aeTool) AdvancedAeProbe.checkHeader(label);
-            if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
+            if (AeKeyFixture.portable(itemId) || SCENARIO.equals("aekeys")) AdvancedAeProbe.keyCatalog(label, itemId);
+            if (AeFluxFixture.BUSES.contains(itemId)) {
+                add(label + "-hover", () -> {
+                    var slot = AeFluxFixture.filter(currentSession().menu());
+                    var point = slotPoint(slot.index);
+                    hudPointerAt(point[0], point[1]);
+                    call(screen(), "mouseMoved", point[0], point[1]);
+                }, () -> AeFluxFixture.bound(currentSession().menu()), () -> capture(label + "-hover"), 7);
+                add(label + "-clear", () -> clickSlot(AeFluxFixture.filter(currentSession().menu()).index, left()),
+                        () -> carried() == 0 && AeFluxFixture.filter(currentSession().menu()).getItem().isEmpty(),
+                        () -> capture(label + "-clear"), 7);
+                add(label + "-server", () -> server(() -> AeFluxFixture.cleared(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
             if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
             if (SCENARIO.equals("aearcane")) AdvancedAeProbe.arcaneActions(itemId);
             if (SCENARIO.equals("aetree")) AdvancedAeProbe.craftingTree();

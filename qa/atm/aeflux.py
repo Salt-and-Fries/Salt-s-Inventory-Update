@@ -6,7 +6,11 @@ ENDER = 1226739
 PORTABLE = "appflux:fe_1k_portable_cell"
 PROVIDER = "ae2:pattern_provider"
 ACCESSOR = "appflux:flux_accessor"
-ITEMS = {"ae2-fe-cell": PORTABLE}
+BUSES = {f"ae2-part-{kind}_bus": f"ae2:{kind}_bus" for kind in ("import", "export", "storage")}
+ITEMS = {"ae2-fe-cell": PORTABLE, **BUSES}
+SCREENS = {bus: "appeng.client.gui.implementations." + ("StorageBusScreen" if bus == "ae2:storage_bus" else "IOBusScreen")
+           for bus in BUSES.values()}
+SCREENS[PORTABLE] = "appeng.client.gui.me.common.MEStorageScreen"
 DRIVES = {"ender-item": "enderdrives:ender_disk_1k", "ender-fluid": "enderdrives:ender_fluid_disk_1k"}
 END_SCREEN = "com.sts15.enderdrives.screen.EnderDiskFrequencyScreen"
 FLUX_SCREEN = "com.glodblock.github.appflux.client.gui.GuiFluxAccessor"
@@ -47,8 +51,16 @@ def disk_checks(*, teams=False):
             if label.endswith(("-reopen", "-handoff"))}
 
 
+def menu(item, version):
+    if item == PORTABLE:
+        return "ae2:portable_fe_cell" if version == "1.20.1" else "appflux:portable_fe_cell"
+    return "ae2:storagebus" if item == "ae2:storage_bus" else item
+
+
 def actions(version):
     frames = disk_actions()
+    frames.update({label + "-hover": SCREENS[item] for label, item in ITEMS.items()})
+    frames.update({label + "-clear": SCREENS[item] for label, item in BUSES.items()})
     frames["ae2-flux-upgraded"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if version != "1.20.1":
         frames.update(dict.fromkeys(("ae2-flux-accessor", "ae2-flux-fast", "ae2-flux-output"), FLUX_SCREEN))
@@ -56,8 +68,10 @@ def actions(version):
 
 
 def checks(version):
-    checks = {"ae2-fe-cell-item-menu", "ae2-flux-toolbox", "ae2-flux-upgrade-authority",
+    checks = {"ae2-fe-cell-item-menu", "ae2-fe-cell-key", "ae2-fe-cell-authority",
+              "ae2-flux-toolbox", "ae2-flux-upgrade-authority",
               "ae2-flux-toolbox-closed", *disk_checks()}
+    checks.update(label + suffix for label in BUSES for suffix in ("-item-menu", "-full-title", "-authority"))
     if version != "1.20.1":
         checks.update({"ae2-flux-fast-authority", "ae2-flux-output-authority"})
     return checks

@@ -258,6 +258,14 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(download.call_count, 5)
                 self.assertEqual((files[965012], files[1226739]), (flux, drive))
                 self.assertEqual(set(expected), {"ae2", "guideme", "glodium", "appflux", "enderdrives"})
+                for bus in ("import", "export", "storage"):
+                    label = "ae2-part-" + bus + "_bus"
+                    item = aeflux.ITEMS[label]
+                    self.assertEqual(aeflux.menu(item, version), "ae2:storagebus" if bus == "storage" else "ae2:" + bus + "_bus")
+                    self.assertIn(label + "-authority", aeflux.checks(version))
+                    for phase in ("-hover", "-clear"):
+                        self.assertEqual(aeflux.actions(version)[label + phase], aeflux.SCREENS[item])
+                self.assertIn("ae2-fe-cell-authority", aeflux.checks(version))
                 self.assertEqual("ae2-flux-accessor" in reference.blocks("aeflux", version), version != "1.20.1")
                 self.assertEqual("ae2-flux-output-authority" in aeflux.checks(version), version != "1.20.1")
                 for drive_type in ("item", "fluid"):

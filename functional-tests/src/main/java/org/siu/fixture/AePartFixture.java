@@ -230,6 +230,7 @@ public final class AePartFixture {
         String owner = item.substring(0, item.indexOf(':') + 1);
         String name = item.substring(owner.length());
         if (version.equals("1.20.1") && !owner.equals("advanced_ae:")) owner = "ae2:";
+        if (item.equals("ae2:storage_bus")) return "ae2:storagebus";
         if (name.equals("ex_pattern_access_part")) name = "ex_pattern_access_terminal";
         return owner + (name.endsWith("_part") ? name.substring(0, name.length() - "_part".length()) : name);
     }
@@ -253,8 +254,9 @@ public final class AePartFixture {
                 if (put.invoke(null, level, pos, null, player, cable) == null)
                     throw new IllegalStateException("Cannot place ME cable");
             }
-            if (put.invoke(null, level, pos, Direction.WEST, player, lookup.apply(id)) == null)
-                throw new IllegalStateException("Cannot mount " + id);
+            var part = put.invoke(null, level, pos, Direction.WEST, player, lookup.apply(id));
+            if (part == null) throw new IllegalStateException("Cannot mount " + id);
+            if (AeFluxFixture.BUSES.contains(id)) AeFluxFixture.bind(part);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare ME part " + id, failure);
         }

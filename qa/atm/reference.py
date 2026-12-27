@@ -794,7 +794,7 @@ def verify(plan, expected, output):
         **ae2.REQUESTER_SCREENS,
         **sticks.SCREENS,
         **aenet.SCREENS,
-        aeflux.PORTABLE: "appeng.client.gui.me.common.MEStorageScreen",
+        **aeflux.SCREENS,
         **dict.fromkeys(refined.ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(refined.ADDON_ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(refined.UNIVERSAL.values(), SCREEN_PACKAGES["refinedstorage"]),
@@ -2893,8 +2893,11 @@ def verify(plan, expected, output):
             if label in aearcane.ACTIONS:
                 item = aearcane.ACTIONS[label]
             expected_item_menu = aearcane.MENUS.get(item, item)
-        if item == aeflux.PORTABLE:
-            expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
+        if plan["scenario"] == "aeflux":
+            source = label.removesuffix("-hover").removesuffix("-clear")
+            if source in aeflux.ITEMS:
+                item = aeflux.ITEMS[source]
+                expected_item_menu = aeflux.menu(item, plan["minecraft"])
         if plan["scenario"] == "steps" and label.startswith("rs-"):
             if label in refined.STEP_GRID:
                 owner = "refinedstorage:grid"
