@@ -27,6 +27,7 @@ class FrameReview {
         var notes = new StringBuilder("frame,observation\n");
         var sheet = new Sheet();
         var overview = new Overview();
+        var skills = files.contains("magica-obelisk.png") ? LegacySkills.load() : null;
         var missing = new java.util.ArrayList<String>();
         int count = 0;
         for (var file : files) {
@@ -141,7 +142,7 @@ class FrameReview {
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
-            if (magica) observation = compareMagica(label, a, b, files.contains("magica-obelisk.png"), missing);
+            if (magica) observation = compareMagica(label, a, b, skills, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1730,7 +1731,7 @@ class FrameReview {
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
     }
 
-    private static String compareMagica(String label, BufferedImage a, BufferedImage b, boolean legacy,
+    private static String compareMagica(String label, BufferedImage a, BufferedImage b, LegacySkills skills,
             java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Ars Magica requires the hosted scale-2 capture");
@@ -1741,7 +1742,7 @@ class FrameReview {
             case "magica-runes", "magica-runes-loaded" -> new Body(470, 290, 340, 88);
             case "magica-rift", "magica-rift-loaded" -> new Body(478, 352, 324, 36);
             case "magica-obelisk", "magica-lit" -> new Body(620, 344, 36, 68);
-            default -> new Body(420, legacy ? 198 : 174, 440, 330);
+            default -> new Body(420, skills != null ? 198 : 174, 440, 330);
         };
         int x = area.x, y = area.y, w = area.width, h = area.height;
         var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -24);
@@ -1753,9 +1754,97 @@ class FrameReview {
             int row = y + (label.equals("magica-name") ? 204 : 136);
             changed -= differences(a, b, caret, row, 14, 4, shift.dx, shift.dy);
         }
-        String note = "changed pixels=" + changed + " " + area + " " + shift;
-        if (changed != 0) missing.add(label + " " + note);
+        int ties = skills != null && h == 330 ? skills.ties(label, a, b, shift) : 0;
+        String note = "changed pixels=" + changed + " skill texel ties=" + ties + " " + area + " " + shift;
+        if (changed != ties) missing.add(label + " " + note);
         return note;
+    }
+
+    // Forge draws each 64-pixel skill at 16 GUI units, exactly 32 physical
+    // pixels here. Every pixel center falls on a nearest-neighbor boundary.
+    // The full scene and the smaller native capture use different projections.
+    private record LegacySkills(java.util.Map<String, BufferedImage> icons, BufferedImage blankShape) {
+        static LegacySkills load() throws IOException {
+            var icons = new java.util.HashMap<String, BufferedImage>();
+            String prefix = "assets/arsmagicalegacy/textures/icon/skill/";
+            try (var archive = new java.util.zip.ZipFile(ROOT.resolve("legacy-skills.jar").toFile())) {
+                for (var entries = archive.entries(); entries.hasMoreElements();) {
+                    var entry = entries.nextElement();
+                    String name = entry.getName();
+                    if (!name.startsWith(prefix) || !name.endsWith(".png")) continue;
+                    try (var stream = archive.getInputStream(entry)) {
+                        var icon = ImageIO.read(stream);
+                        if (icon == null || icon.getWidth() != 64 || icon.getHeight() != 64)
+                            throw new IOException("Unexpected skill texture " + name);
+                        icons.put(name.substring(prefix.length(), name.length() - 4), icon);
+                    }
+                }
+            }
+            if (!icons.containsKey("self") || !icons.containsKey("rift")) throw new IOException("Missing learned skill");
+            verify(icons.get("self"));
+            var empty = ImageIO.read(ROOT.resolve("native/magica-table.png").toFile());
+            return new LegacySkills(icons, empty.getSubimage(464, 414, 32, 32));
+        }
+
+        int ties(String label, BufferedImage a, BufferedImage b, Shift shift) throws IOException {
+            boolean all = label.matches("magica-(table|name|reopened)");
+            int ties = 0;
+            for (int i = 0; i < (all ? 24 : 1); i++) {
+                String selected = all ? null : label.contains("self") ? "self" : "rift";
+                ties += cell(a, b, shift, 512 + i % 8 * 32, 210 + i / 8 * 32, selected, null);
+            }
+            if (label.matches("magica-(self-placed|rift-search|rift-placed|reopened)"))
+                ties += cell(a, b, shift, 464, 414, "self", blankShape);
+            if (label.matches("magica-(rift-placed|reopened)"))
+                ties += cell(a, b, shift, 512, 486, "rift", null);
+            return ties;
+        }
+
+        int cell(BufferedImage a, BufferedImage b, Shift shift, int x, int y, String skill,
+                BufferedImage background) throws IOException {
+            int raw = differences(a, b, x, y, 32, 32, shift.dx, shift.dy);
+            if (raw == 0) return 0;
+            var nativeCell = a.getSubimage(x, y, 32, 32);
+            var desktopCell = b.getSubimage(x + shift.dx, y + shift.dy, 32, 32);
+            // Even when the source list is unfiltered, require one and the same
+            // published sprite to explain every pixel in both captures.
+            var candidates = skill == null ? icons.values() : java.util.List.of(icons.get(skill));
+            for (var sprite : candidates) {
+                if (matches(nativeCell, sprite, background) && matches(desktopCell, sprite, background)) return raw;
+            }
+            throw new IOException("Unmatched skill at " + x + " " + y + ", changed pixels=" + raw);
+        }
+
+        private static boolean matches(BufferedImage cell, BufferedImage sprite, BufferedImage background) {
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int expected = cell.getRGB(x, y);
+                int empty = background == null ? 0xff939393 : background.getRGB(x, y);
+                boolean found = false;
+                for (int i = 0; i < 4 && !found; i++) {
+                    int texel = sprite.getRGB(x * 2 + i % 2, y * 2 + i / 2);
+                    found = expected == ((texel >>> 24) == 0 ? empty : texel);
+                }
+                if (!found) return false;
+            }
+            return true;
+        }
+
+        private static void verify(BufferedImage sprite) throws IOException {
+            var sample = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+            var shifted = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+            var blank = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int source = sprite.getRGB(x * 2, y * 2);
+                int color = source >>> 24 == 0 ? 0xff939393 : source;
+                sample.setRGB(x, y, color);
+                shifted.setRGB((x + 1) % 32, y, color);
+                blank.setRGB(x, y, 0xff939393);
+            }
+            if (!matches(sample, sprite, null) || matches(shifted, sprite, null) || matches(blank, sprite, null))
+                throw new IOException("Invalid Forge skill sampling control");
+            sample.setRGB(12, 13, 0xff00ff00);
+            if (matches(sample, sprite, null)) throw new IOException("Accepted a damaged Forge skill");
+        }
     }
 
     private static String comparePortableStorage(String label, BufferedImage a, BufferedImage b,

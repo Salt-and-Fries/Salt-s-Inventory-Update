@@ -60,6 +60,23 @@ def foundry_sprite(profile, report):
     (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
+def inscription_skills(report):
+    from . import magica, pack
+
+    project, file_id, name, size, digest = magica.FORGE
+    pin = dict(project=project, file=file_id, path="mods/" + name, size=size, sha512=digest)
+    for side in ("native", "desktop"):
+        receipt = json.loads((ROOT / side / "magica-fixtures.json").read_bytes())
+        selected, = (mod for mod in receipt["files"] if mod["project"] == project)
+        if selected != pin:
+            raise ValueError("Ars Magica archive differs from the pinned release")
+    # Only the repository pin determines the download. Read the sprites as ZIP
+    # data outside the class path and outside the published comparison.
+    pack.download(pin, ROOT)
+    (ROOT / pin["path"]).rename(ROOT / "legacy-skills.jar")
+    (report / "magica-file.txt").write_text(f"{file_id}\n", encoding="ascii")
+
+
 def main(profile):
     if atlas := re.fullmatch(r"review-atlas-([0-9]+)", profile):
         from .atlas import profiles
@@ -92,6 +109,8 @@ def main(profile):
         (report / "xycraft-version.txt").write_text(original["expected"]["xycraft_core"], encoding="ascii")
     if original["profile"] in ("productive-1.21.1", "productive-26.1.2"):
         foundry_sprite(original["profile"], report)
+    if original["profile"] == "magica-1.20.1":
+        inscription_skills(report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())
