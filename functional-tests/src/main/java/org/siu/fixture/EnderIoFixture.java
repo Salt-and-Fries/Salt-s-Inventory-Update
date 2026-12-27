@@ -4,7 +4,7 @@ import java.util.List;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** One wheel notch selects the next value without opening Ender IO's large chooser. */
+/** Shared Ender IO interactions for the unmodified and desktop clients. */
 public final class EnderIoFixture {
     public static final String SELECTOR = "enderio:coordinate_selector";
     public static final String PRINTOUT = "enderio:location_printout";
@@ -295,6 +295,33 @@ public final class EnderIoFixture {
                             (double) ((int) read(screen, "getGuiTop") + y), 0.0, -1.0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot scroll Ender IO picker", failure);
+        }
+    }
+
+    /** Range changes travel through menu buttons and sync back through the block entity. */
+    public enum Range {
+        SHOW("show", 162, 42, 5, true),
+        SMALLER("smaller", 148, 46, 4, true),
+        LARGER("larger", 148, 38, 5, true),
+        HIDE("hide", 162, 42, 5, false);
+
+        public final String label;
+        public final int x;
+        public final int y;
+        private final int radius;
+        private final boolean visible;
+
+        Range(String action, int x, int y, int radius, boolean visible) {
+            label = "eio-niard-" + action;
+            this.x = x;
+            this.y = y;
+            this.radius = radius;
+            this.visible = visible;
+        }
+
+        public boolean matches(AbstractContainerMenu menu) {
+            return (int) read(read(menu, "getBlockEntity"), "getRange") == radius
+                    && (boolean) read(menu, "isRangeVisible") == visible;
         }
     }
 

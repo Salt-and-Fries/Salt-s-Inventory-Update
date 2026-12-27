@@ -13250,6 +13250,15 @@ final class NativeReference {
             if (name.equals(DecorationFixture.PLACED) || name.equals(DecorationFixture.LIMITED))
                 new MobileReference().placedBarrel(name, id, name.equals(DecorationFixture.LIMITED));
             if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
+            if (name.equals("eio-niard")) {
+                for (var range : EnderIoFixture.Range.values()) {
+                    steps.add(new Step(range.label, () -> Client.click(containerScreen(), range.x, range.y),
+                            () -> range.matches(mc.player.containerMenu), 10, () -> capture(range.label, id)));
+                    steps.add(new Step(range.label + "-server", () -> server(p -> require(
+                            range.matches(p.containerMenu), "Server range mismatch after " + range.label)),
+                            () -> true, 3, () -> {}));
+                }
+            }
             if (name.equals(EnderIoFixture.SMELTER)) {
                 boolean forge = plan.minecraft.equals("1.20.1");
                 if (!forge) for (var setting : EnderIoFixture.settings()) {

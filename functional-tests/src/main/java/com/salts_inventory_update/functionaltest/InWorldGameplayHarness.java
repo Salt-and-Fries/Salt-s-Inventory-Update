@@ -5650,6 +5650,19 @@ public final class InWorldGameplayHarness {
                 var panel = AePanelFixture.forMenu(label);
                 if (panel != null) AdvancedAeProbe.poweredPanel(panel);
             }
+            if (label.equals("eio-niard")) {
+                for (var range : EnderIoFixture.Range.values()) {
+                    add(range.label, () -> {
+                        int x = number(activeWindow, "x") + (number(activeWindow, "width") - 176) / 2 + range.x;
+                        int y = number(activeWindow, "y") + 3 + range.y;
+                        check(range.label + "-hit", call(screen(), "windowAt", (double) x, (double) y) == activeWindow);
+                        clickAt(x, y);
+                    }, () -> range.matches(currentSession().menu()), () -> capture(range.label), 10);
+                    add(range.label + "-server", () -> server(() -> range.matches(serverMenu())),
+                            InWorldGameplayHarness::taskDone, () -> check(range.label + "-server",
+                                    Boolean.TRUE.equals(task.join()) && carried() == 0), 3);
+                }
+            }
             if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
             if (label.equals("energy-powered_furnace")) addEnergyFurnace();
             if (label.startsWith("energy-")) {
@@ -12801,6 +12814,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("xytank") || SCENARIO.equals("xynegative")) {
                 BlockScenarios.addContainer(XyTank.LABEL, XyTank.VALVE, 0, XyTank.MENU, 41);
+                return;
+            }
+            if (SCENARIO.equals("niard")) {
+                BlockScenarios.addContainer("eio-niard", "enderio:niard", 0, "enderio:niard", 39);
                 return;
             }
             if (SCENARIO.equals("xycraft") || SCENARIO.equals("xyexperimental")) {

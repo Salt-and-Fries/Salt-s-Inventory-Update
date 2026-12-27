@@ -19,6 +19,7 @@ public final class HostedWorld {
         return switch (scenario) {
             case "compactrooms" -> minecraft.equals("1.21.1") ? CompactRoom.upgradesWorld() : WorldDataConfiguration.DEFAULT;
             case "fapreview" -> preview(block.apply(ForbiddenFixture.WAND));
+            case "niard" -> preview(block.apply("enderio:niard"));
             case "xyexperimental", "xyore" -> preview(block.apply("xycraft_machines:engineering_table"));
             default -> WorldDataConfiguration.DEFAULT;
         };
