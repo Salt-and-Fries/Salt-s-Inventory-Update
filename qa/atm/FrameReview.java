@@ -39,6 +39,7 @@ class FrameReview {
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
+            boolean boat = label.matches("boats-(sneak|riding|return|second|second-return)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
@@ -47,7 +48,7 @@ class FrameReview {
                 if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || label.startsWith("occnet-order")
+                        || shelf || boat || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -90,6 +91,7 @@ class FrameReview {
                 observation = compareNode(a, b);
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
+            if (boat) observation = compareBoat(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
@@ -1010,6 +1012,28 @@ class FrameReview {
         var editor = align(b, a.getRGB(564, 222, 324, 296, null, 0, 324), 626, 222, 324, 296, -24);
         return "strip=" + list.pixels + "/" + 326 * 454 + " shift (" + (62 + list.dx) + " " + list.dy + ")"
                 + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
+    }
+
+    private static String compareBoat(String label, BufferedImage a, BufferedImage b,
+                                      java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Chest boats require the hosted scale-2 capture");
+        // Keep all 27 wells together, including item counts in both corners.
+        var grid = align(b, a.getRGB(478, 316, 324, 108, null, 0, 324), 478, 316, 324, 108, -24);
+        // The desktop title moves into the title bar and uses the theme's ink.
+        int ink = 0, changed = 0;
+        for (int y = 294; y < 312; y++) {
+            for (int x = 480; x < 760; x++) {
+                boolean source = (a.getRGB(x, y) & 255) < 100;
+                boolean target = (b.getRGB(x + grid.dx - 4, y + grid.dy - 14) & 255) < 100;
+                if (source) ink++;
+                if (source != target) changed++;
+            }
+        }
+        String result = "grid=" + grid.pixels + "/" + 324 * 108 + " shift (" + grid.dx + " " + grid.dy
+                + ") changed title pixels=" + changed + "/" + ink;
+        if (grid.pixels != 0 || ink < 50 || changed != 0) missing.add(label + " " + result);
+        return result;
     }
 
     private static String compareShelf(String label, BufferedImage a, BufferedImage b, boolean fixed,
