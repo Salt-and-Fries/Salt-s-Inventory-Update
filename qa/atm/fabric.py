@@ -459,6 +459,9 @@ def selection(mc, scenario):
     elif scenario == "fzzy":
         from . import fzzy
         files = fzzy.inputs(mc, "fabric") + [fzzy.FABRIC_KOTLIN]
+    elif scenario == "editors":
+        from . import editors
+        files = editors.inputs(mc, "fabric")
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)
@@ -496,9 +499,6 @@ def selection(mc, scenario):
         if scenario == "villages" and mc == "1.20.1":
             # Hellish Trials 1.0.7.1 requires Fabric Loader 0.20.1 or newer.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
-        if scenario == "villages" and mc == "1.21.1":
-            # Cristel Lib 3.1.7 requires Fabric API 0.116.12 or later.
-            target["qa_runtime"]["fabric_api"] = "0.116.14+1.21.1"
     elif scenario == "discoveries":
         from . import discoveries
         files = discoveries.pins(mc, fabric_port=True)
@@ -618,6 +618,9 @@ def selection(mc, scenario):
         files = [target["integrations"][name] for name in FEATURES[scenario]]
         release, filename, digest = CONFIG_PORT[mc]
         files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+    if scenario in ("villages", "editors") and mc == "1.21.1":
+        # Cristel Lib 3.1.7 requires Fabric API 0.116.12 or later.
+        target["qa_runtime"]["fabric_api"] = "0.116.14+1.21.1"
     provided = {"P7dR8mSH", *(f["project_id"] for f in files)}  # Loom supplies Fabric API.
     # Balm 26.1.2.16 requires Fabric API >= 0.155.2. Use the same runtime
     # for every consumer of the shared Balm pin, including Waystones.

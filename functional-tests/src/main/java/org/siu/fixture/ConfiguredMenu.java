@@ -193,7 +193,7 @@ public final class ConfiguredMenu {
         HostedInput.click(screen(), version, widget.getX() + widget.getWidth() / 2, widget.getY() + 6);
     }
 
-    private static Object field(Object owner, String name) {
+    static Object field(Object owner, String name) {
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
             try {
                 var field = type.getDeclaredField(name);

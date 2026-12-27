@@ -13283,14 +13283,22 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs")) {
-                new org.siu.fixture.SettingsLibraries(VersionInfo.MINECRAFT_VERSION,
-                        loadedMods().containsKey("fabricloader"), true, InWorldGameplayHarness::nativeScreen,
-                        InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add, name -> {
-                            check(name + "-native", sessions().isEmpty() && carried() == 0
-                                    && mc.player.containerMenu == mc.player.inventoryMenu);
-                            capture(name);
-                        });
+            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors")) {
+                Consumer<String> verify = name -> {
+                    check(name + "-native", sessions().isEmpty() && carried() == 0
+                            && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture(name);
+                };
+                boolean fabric = loadedMods().containsKey("fabricloader");
+                if (SCENARIO.equals("editors")) {
+                    new org.siu.fixture.LibraryEditors(VersionInfo.MINECRAFT_VERSION, fabric,
+                            InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
+                            .schedule(InWorldGameplayHarness::add, verify);
+                } else {
+                    new org.siu.fixture.SettingsLibraries(VersionInfo.MINECRAFT_VERSION, fabric, true,
+                            InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
+                            .schedule(InWorldGameplayHarness::add, verify);
+                }
                 return;
             }
             if (SCENARIO.equals("configured")) {
@@ -33022,8 +33030,13 @@ public final class InWorldGameplayHarness {
                 () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 action -> server(() -> { action.accept(player()); return null; }),
                 InWorldGameplayHarness::taskDone, ThaumDevices::item, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                () -> screen() != null && windowKind("INVENTORY") != null && FtbProbe.direct().isEmpty()
-                        && FtbProbe.attached().size() == 1 && FtbProbe.layout(FtbProbe.group()).containsKey(FtbProbe.LIBRARY),
+                () -> {
+                    if (screen() == null || windowKind("INVENTORY") == null || !FtbProbe.direct().isEmpty()) return false;
+                    // The attachment exists before its first layout creates the group.
+                    var attachments = FtbProbe.attached();
+                    return attachments.size() == 1 && field(attachments.get(0), "widget") != null
+                            && FtbProbe.layout(FtbProbe.group()).containsKey(FtbProbe.LIBRARY);
+                },
                 InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::capture)
                 .schedule(() -> origin, player -> ThaumFixture.prepare(player, serverLevel(player), origin,
                         (net.minecraft.world.level.block.Block) registryValue("BLOCK", "thaumaturge:focal_manipulator")));

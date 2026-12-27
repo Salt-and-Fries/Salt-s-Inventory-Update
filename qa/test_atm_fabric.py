@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "editors-")):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -481,6 +481,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("fzzy-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"})
+                elif profile.startswith("editors-"):
+                    components = {"fabric-api", "fabricloader", "cristellib", "t_and_t", "modmenu"}
+                    if mc != "1.20.1":
+                        components.add("cloth-config")
+                    if mc != "1.21.11":
+                        components.add("jupiter")
+                    self.assertEqual(set(expected), components)
                 elif profile.startswith("settinglibs-"):
                     components = {"fabric-api", "fabricloader", "resourcefullib", "resourcefulconfig",
                                   "cupboard", "modmenu", "tempad" if mc == "1.20.1" else "exoconfig"}
