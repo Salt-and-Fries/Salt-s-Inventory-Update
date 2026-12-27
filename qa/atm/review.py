@@ -60,6 +60,25 @@ def foundry_sprite(profile, report):
     (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
+def miner_atlas(profile, report):
+    from zipfile import ZipFile
+    from . import enviro, pack
+
+    version = profile.split("-")[1]
+    files = enviro.FORGE if version == "1.20.1" else pack.read_lock("atm10")["files"]
+    pin, = (mod for mod in files if mod["project"] == 245480)
+    for side in ("native", "desktop"):
+        receipt = json.loads((ROOT / side / "enviro-fixtures.json").read_bytes())
+        selected, = (mod for mod in receipt["files"] if mod["project"] == 245480)
+        if selected != pin:
+            raise ValueError(f"Unexpected ValkyrieLib source for {side}")
+    pack.download(pin, ROOT)
+    with ZipFile(ROOT / pin["path"]) as jar:
+        path = "assets/valkyrielib/textures/gui/themes/default/vlib_tex_symbols_flat_48x48.png"
+        (ROOT / "vlib-symbols.png").write_bytes(jar.read(path))
+    (report / "valkyrielib.json").write_text(json.dumps(pin, indent=2), encoding="utf8")
+
+
 def thaum_textures(profile, report):
     from zipfile import ZipFile
     from . import scans, pack
@@ -166,6 +185,8 @@ def main(profile):
         inscription_skills(report)
     if re.fullmatch(r"apoth(eosis|latest)-(1\.21\.1|26\.1\.2)", original["profile"]):
         gem_animations(original["profile"], report)
+    if original["profile"].startswith("enviro-"):
+        miner_atlas(original["profile"], report)
     if original["profile"].startswith(("thaumaturge-", "thaumgear-", "thaumconstruct-")):
         thaum_textures(original["profile"], report)
     if original["profile"].startswith("pipez-"):

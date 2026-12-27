@@ -3293,7 +3293,7 @@ class FrameReview {
                                        java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
             throw new IOException("Expected scale-2 Void Miner captures for " + label);
-        int panel, tabs;
+        int panel, tabs, ties = 0;
         if (label.endsWith("-auto") || label.endsWith("-drops")) {
             // Full-size native dialog including the entire list and its scrollbar.
             panel = differences(a, b, 468, 286, 344, 326, 0, 0);
@@ -3304,18 +3304,35 @@ class FrameReview {
             var art = a.getRGB(480, 314, 320, 112, null, 0, 320);
             var shift = align(b, art, 480, 314, 320, 112, -24);
             panel = shift.pixels;
-            tabs = 0;
             int dx = shift.dx - 8, dy = shift.dy + 8;
-            for (int y : new int[]{290, 318}) {
-                int delta = differences(a, b, 440, y, 24, 24, dx, dy);
-                if (delta != 0) missing.add(label + " tab y=" + y + " changed=" + delta
-                        + describeChange(a, b, 440, y, 24, 24, dx, dy));
-                tabs += delta;
+            tabs = differences(a, b, 440, 318, 24, 24, dx, dy);
+            var sheet = ImageIO.read(ROOT.resolve("vlib-symbols.png").toFile());
+            for (int j = 0; j < 24; j++) for (int i = 0; i < 24; i++) {
+                int original = a.getRGB(440 + i, 290 + j);
+                int desktop = b.getRGB(440 + i + dx, 290 + j + dy);
+                if (i < 6 || j < 6 || i >= 18 || j >= 18) {
+                    if (original != desktop) tabs++;
+                } else if (!constructionPixel(sheet, i - 6, j - 6, original)
+                        || !constructionPixel(sheet, i - 6, j - 6, desktop)) {
+                    if (tabs++ == 0) missing.add(label + " invalid construction sample " + i + " " + j
+                            + " " + Integer.toHexString(original) + " " + Integer.toHexString(desktop));
+                } else if (original != desktop) ties++;
             }
         }
-        if (panel != 0 || (tabs != 0 && (label.endsWith("-auto") || label.endsWith("-drops"))))
-            missing.add(label + " changed pixels in panel=" + panel + " tabs=" + tabs);
-        return "panel=" + panel + " tabs=" + tabs;
+        if (panel != 0 || tabs != 0) missing.add(label + " mismatches in panel=" + panel + " tabs=" + tabs);
+        return "panel=" + panel + " tabs=" + tabs + " construction source ties=" + ties;
+    }
+
+    // The 12-unit SideMenuButton fits a 48x48 icon into 6 GUI units. At scale
+    // two each sample center lies on a four-texel corner. Verify every pixel
+    // of BOTH icons against the exact publisher sprite over its gray button.
+    private static boolean constructionPixel(BufferedImage sheet, int i, int j, int pixel) {
+        int u = 48 + i * 4 + 2, v = 48 + j * 4 + 2;
+        for (int y = v - 1; y <= v; y++) for (int x = u - 1; x <= u; x++) {
+            int texel = sheet.getRGB(x, y);
+            if (pixel == (texel >>> 24 == 0 ? 0xff6b6b6b : texel)) return true;
+        }
+        return false;
     }
 
     private static String compareModdedConduit(String label, BufferedImage a, BufferedImage b,
