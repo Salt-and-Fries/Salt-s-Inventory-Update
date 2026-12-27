@@ -1137,6 +1137,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected inventory behind " + name)
         required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if plan["scenario"] == "ftb":
+        if mods.get("ftbranks") != client.ftb.RANKS[plan["minecraft"]]:
+            raise RuntimeError("Unexpected native FTB Ranks release")
+        required.update(dict.fromkeys(client.ftb.RANK_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
         for name in ("ftb-trash", "ftb-trash-filled", "ftb-trash-empty"):
             frame = report["frames"][name]
             if (frame["menu"], frame["slots"]) != ("minecraft:generic_9x4", 72):

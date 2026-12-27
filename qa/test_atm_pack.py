@@ -34,6 +34,7 @@ class ClientPreparation(unittest.TestCase):
             version, expected, receipt = client.miaddons.stage("1.21.1", Path("game"))
         self.assertEqual(version, pack.read_lock("atm10")["neoforge"])
         self.assertTrue(client.ftb.PROFILES["1.21.1"][1].items() <= expected.items())
+        self.assertNotIn("ftbranks", expected)
         self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
         self.assertTrue({label + "-no-sidebar" for label in client.miaddons.BLOCKS}
                         <= client.miaddons.checks("1.21.1"))
@@ -58,6 +59,7 @@ class ClientPreparation(unittest.TestCase):
               patch.object(pack, "read_lock", return_value=lock), patch.object(pack, "download", download),
               patch.object(client, "EVIDENCE", Path(root))):
             _, _, expected = client.prepare("ftb-1.21.1", Path(root))
+            self.assertEqual(expected["ftbranks"], "2101.1.5")
             self.assertEqual(downloads, [lock["export"]])
             self.assertTrue({"darkmodeeverywhere", "invtweaks", "ftblibrary", "fastbench"} <= expected.keys())
             for name, payload in configs.items():

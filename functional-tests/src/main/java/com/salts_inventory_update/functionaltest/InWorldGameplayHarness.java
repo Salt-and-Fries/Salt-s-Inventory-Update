@@ -54,6 +54,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -20459,6 +20460,11 @@ public final class InWorldGameplayHarness {
             restore(label);
         }
 
+        private static void rankStep(String label, Runnable action) {
+            add(label, () -> server(() -> { action.run(); return null; }), InWorldGameplayHarness::taskDone,
+                    () -> check(label, sessions().isEmpty() && carried() == 0 && nativeScreen() == null), 6);
+        }
+
         static void machineOnly() {
             add("ftb-check-furnace", () -> {}, () -> !sessions().isEmpty(), () ->
                 check("ftb-machine-only", windowKind("INVENTORY") == null && attached().isEmpty()
@@ -20466,6 +20472,15 @@ public final class InWorldGameplayHarness {
         }
 
         void schedule() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var ranks = new FtbRanks(loadedMods().containsKey("fabricloader"));
+            rankStep("rank-setup", () -> ranks.setup(mc.getSingleplayerServer(), player()));
+            DiscoveryProbe.query(FtbRanks.membership(version, true));
+            rankStep("rank-active", () -> ranks.verify(mc.getSingleplayerServer(), player(), true));
+            DiscoveryProbe.query(FtbRanks.message(version, true));
+            DiscoveryProbe.query(FtbRanks.membership(version, false));
+            rankStep("rank-cleanup", () -> ranks.cleanup(mc.getSingleplayerServer(), player()));
+            DiscoveryProbe.query(FtbRanks.message(version, false));
             add("ftb-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     var nativeGroups = direct();

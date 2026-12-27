@@ -42,5 +42,13 @@
         {"project":438496,"file":9456216,"path":"mods/ftb-quests-fabric-26.1.2.10.jar","size":1709450,"sha512":"320ab40f1ad3282e7220f92fe61c6059466e38ca2381f6b61b6ea1b3776130888b7ef18d7371779487de05f61dc5c383b67d680a6f1a37fc6ce51c2ffc948258"},
         {"project":438497,"file":9405341,"path":"mods/ftb-teams-fabric-26.1.2.5.jar","size":349744,"sha512":"1c4ee4cb6d48680188491ad4d563250392b6d0b0f2442370e1d0caca9402431a3d2394e4e08fd9ab9886289db50e2833aa22af164b1bc2829bb3004760e3096d"},
         {"project":448231,"file":10522178,"path":"mods/ftb-ultimine-fabric-26.1.2.8.jar","size":201151,"sha512":"604406f9eb24cb816e692e4935ee9656b34deec4b44131f2ece993b12b5f31b464c41eb8362473293a766f3f6ec7fbe4005c933be02ba2cdad9902784517657f"}
-    ]
+    ],
+    "ranks": {
+        "1.20.1-fabric": {"project":472659,"file":6522071,"path":"mods/ftb-ranks-fabric-2001.1.7.jar","size":85307,"sha512":"9b10378993045120d53366c7355896d700e085cad13aee1c954a55d1f4f25a3f55fbf5c1726258268e1d783a4a2b51886e851362d80293aff97edd94ae7e8471"},
+        "1.20.1": {"project":314905,"file":6522073,"path":"mods/ftb-ranks-forge-2001.1.7.jar","size":87362,"sha512":"deadd14f32e6a256cd81febaa49e377316c3d33851e584937eeb164f2e826adebeb855c83d80045b8524a4dd020f4bc9c41574cb58ed9f5961db2a1ed803658d"},
+        "1.21.1-fabric": {"project":472659,"file":8878561,"path":"mods/ftb-ranks-fabric-2101.1.5.jar","size":88272,"sha512":"243c3c3d2e64782ea7bca6dc1f67ec336001f9a6542f5a8ecaadd11a5483bfa4f9df5ce57072181203875594141f5dd4f7570e4c68930835859ec908a3d5cb5e"},
+        "1.21.11-fabric": {"project":472659,"file":7686377,"path":"mods/ftb-ranks-fabric-2111.1.0.jar","size":90213,"sha512":"ffad50227f5443b1fdc0ac92f681c998b632b04d2ff045155b71f93b169a4a2032120096ed0be65bbae9ae9feec33171a1021163409fbd3adbdd90722f7b829c"},
+        "1.21.11": {"project":314905,"file":7686376,"path":"mods/ftb-ranks-neoforge-2111.1.0.jar","size":91103,"sha512":"1295153a2e4d92ef1336afd0d4b7a975c166d4d49b9b911b478ba74942fcd2e32b961b038c7f559868f2ab024d6dff487c71c38411e8e511e2274407249f0ede"},
+        "26.1.2-fabric": {"project":472659,"file":10218585,"path":"mods/ftb-ranks-fabric-26.1.2.5.jar","size":137015,"sha512":"0d5024166895a955f3e7319c221da33f774f2b5ebee1f8a0bdf1f67531d0bec6740c1479fcff961cb3df4bf8a1de94887cb8da0d082952e4345a2c6d7395ebcb"}
+    }
 }

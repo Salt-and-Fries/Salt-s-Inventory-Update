@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -48,11 +49,15 @@ final class HudEvidence {
     }
 
     static boolean received(Object hud, Object previous, String expected) {
+        return received(hud, previous, message -> message.getString().equals(expected));
+    }
+
+    static boolean received(Object hud, Object previous, Predicate<Component> matches) {
         for (Object message : messages(hud)) {
             if (message == previous) break;
             try {
                 var content = (Component) message.getClass().getMethod("content").invoke(message);
-                if (content.getString().equals(expected)) return true;
+                if (matches.test(content)) return true;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read chat feedback", failure);
             }

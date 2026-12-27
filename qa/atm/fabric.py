@@ -210,10 +210,10 @@ STEP_CRAFTER = {
 }
 
 
-def _fabric_pins(module, mc):
+def _fabric_pins(module, mc, **options):
     return [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
              "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
-            for pin in module.pins(mc + "-fabric")]
+            for pin in module.pins(mc + "-fabric", **options)]
 
 
 # The two Sodium 0.5.13 profiles use the 1.20.1 launcher libraries.
@@ -386,7 +386,7 @@ def selection(mc, scenario):
         from . import ftb, myths, pantry, workbenches
         module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths,
                   "pantry": pantry, "workbenches": workbenches}[scenario]
-        files = _fabric_pins(module, mc)
+        files = _fabric_pins(module, mc, ranks=True) if scenario == "ftb" else _fabric_pins(module, mc)
         if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
         if scenario in ("amendments", "pantry", "workbenches") and mc == "1.21.1":

@@ -65,6 +65,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -2757,6 +2758,17 @@ final class NativeReference {
     }
 
     private void ftbSidebar() {
+        var ranks = new FtbRanks(loaded.containsKey("fabricloader"));
+        steps.add(new Step("rank-setup", () -> server(p -> ranks.setup(mc.getSingleplayerServer(), p)),
+                () -> pending.isDone(), 6, () -> {}));
+        query(FtbRanks.membership(plan.minecraft, true));
+        steps.add(new Step("rank-active", () -> server(p -> ranks.verify(mc.getSingleplayerServer(), p, true)),
+                () -> pending.isDone(), 6, () -> {}));
+        query(FtbRanks.message(plan.minecraft, true));
+        query(FtbRanks.membership(plan.minecraft, false));
+        steps.add(new Step("rank-cleanup", () -> server(p -> ranks.cleanup(mc.getSingleplayerServer(), p)),
+                () -> pending.isDone(), 6, () -> {}));
+        query(FtbRanks.message(plan.minecraft, false));
         boolean legacy = plan.minecraft.equals("1.20.1");
         steps.add(new Step("ftb-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));

@@ -26,6 +26,9 @@ PROFILES = {
     }),
 }
 ROUTES = {"map", "claims", "teams", "quests", "trash"}
+RANKS = {"1.20.1": "2001.1.7", "1.21.1": "2101.1.5", "1.21.11": "2111.1.0", "26.1.2": "26.1.2.5"}
+RANK_ACTIONS = ("assign", "decorated", "revoke", "ordinary")
+RANK_FRAMES = {"rank-" + action + suffix for action in RANK_ACTIONS for suffix in ("-query", "-feedback")}
 
 
 def evidence(version, loader):
@@ -38,6 +41,8 @@ def evidence(version, loader):
               "ftb-trash-stored", "ftb-trash-fresh", "ftb-trash-deleted", "ftb-trash-reopen",
               "ftb-trash-again-hover", "ftb-trash-again-return", "ftb-trash-again-restored"}
     checks.update({"ftb-named-title", "ftb-named-server", "ftb-trash-directed-sent", "ftb-trash-directed-server"})
+    frames.update(RANK_FRAMES)
+    checks.update({"rank-setup", "rank-active", "rank-cleanup"})
     checks.update({"ftb-named-craft-sent", "ftb-named-craft-retained"})
     checks.update("ftb-named-" + phase + "-server" for phase in ("blocked", "split", "craft"))
     checks.update(owner + "-" + stage for owner in ("ftb-named", "ftb-trash") for stage in (
@@ -61,14 +66,17 @@ def evidence(version, loader):
     return frames, checks
 
 
-def pins(version):
+def pins(version, *, ranks=False):
     # These releases share the Library and Architectury artifacts with Smart Filter.
     shared = [f for f in fts.pins(version) if f["project"] in (419699, 404465, 438495)]
-    return shared + json.loads(Path(__file__).with_name("ftb.json").read_bytes())[version]
+    releases = json.loads(Path(__file__).with_name("ftb.json").read_bytes())
+    return shared + releases[version] + ([releases["ranks"][version]] if ranks else [])
 
 
-def stage(version, game):
+def stage(version, game, *, ranks=False):
     source, expected = PROFILES[version]
+    if ranks:
+        expected = dict(expected, ftbranks=RANKS[version])
     if source.startswith("atm"):
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
@@ -79,7 +87,7 @@ def stage(version, game):
                     else f"ftb-{mod[3:]}-neoforge-{release}")
             files.append(by_path[f"mods/{name}.jar"])
     else:
-        runtime, files = source, pins(version)
+        runtime, files = source, pins(version, ranks=ranks)
     for pin in files:
         pack.download(pin, game)
     return runtime, expected, {"source": source, "files": files}

@@ -257,7 +257,7 @@ def prepare(profile, directory, *, reference=False):
     elif scenario == "ftb":
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        runtime, expected, receipt = ftb.stage(version, destination)
+        runtime, expected, receipt = ftb.stage(version, destination, ranks=True)
         if loader == "neoforge" and version in appliances.PROFILES and not reference:
             # Exercise the sidebar on a detached machine, including the pack's
             # recipe-button policy and the ATM10 viewport shader button.
@@ -1992,6 +1992,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.checks(mc))
         ae2.require_panels(menus, frames, required)
     elif scenario == "ftb":
+        if loaded.get("ftbranks") != ftb.RANKS[mc]:
+            raise RuntimeError("Unexpected FTB Ranks release")
         menus = set()
         captures, checks = ftb.evidence(mc, loader)
         frames.update(captures)

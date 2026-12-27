@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,7 +13,7 @@ public final class PackChat {
     public final String mod;
     private final String query;
     private final String version;
-    private final Component expected;
+    private final Predicate<Component> expected;
     private Object previous;
 
     public PackChat(String version, boolean wits) {
@@ -23,6 +24,14 @@ public final class PackChat {
     }
 
     PackChat(String version, String label, String mod, String command, Component expected) {
+        this(version, label, mod, command, matching(expected));
+    }
+
+    private static Predicate<Component> matching(Component expected) {
+        return expected == null ? null : message -> message.getString().equals(expected.getString());
+    }
+
+    PackChat(String version, String label, String mod, String command, Predicate<Component> expected) {
         this.version = version;
         this.name = label;
         this.mod = mod;
@@ -59,6 +68,6 @@ public final class PackChat {
     public boolean answered(Minecraft mc) {
         // Colorwheel logs the value, checked separately in the pack launcher.
         // The desktop schedules these stages before the mod language packs have loaded.
-        return expected == null || HudEvidence.received(HudEvidence.hud(mc, version), previous, expected.getString());
+        return expected == null || HudEvidence.received(HudEvidence.hud(mc, version), previous, expected);
     }
 }
