@@ -32620,14 +32620,17 @@ public final class InWorldGameplayHarness {
             }, 12);
             add("soul-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                     () -> windowKind("CHARACTER") != null && gear.burning(mc.player, true), () -> capture("soul-gear"), 8);
-            add("soul-clear", () -> {
-                closeWindows();
-                server(() -> {
-                    gear.extinguish(player(), serverLevel(), InWorldGameplayHarness::command);
-                    return null;
-                });
-            }, () -> taskDone() && nativeScreen() == null && gear.burning(mc.player, false)
-                    && gear.equipped(mc.player, false), () -> capture("soul-clear"), 10);
+            add("soul-close", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && gear.burning(mc.player, true), () -> {}, 5);
+            add("soul-clear", () -> server(() -> {
+                gear.extinguish(player(), serverLevel(), InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && gear.burning(mc.player, false),
+                    () -> capture("soul-clear"), 10);
+            add("caelus-ready", () -> server(() -> {
+                gear.prepareWings(player());
+                return null;
+            }), () -> taskDone() && gear.equipped(mc.player, false), () -> {}, 6);
             add("caelus-inventory", InWorldGameplayHarness::accessoryOpen,
                     () -> windowKind("INVENTORY") != null && windowKind("CHARACTER") != null, () -> {}, 7);
             for (boolean equip : new boolean[]{true, false}) {

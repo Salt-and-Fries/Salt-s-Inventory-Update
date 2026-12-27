@@ -25,6 +25,7 @@ public final class FlightGear {
     private BlockPos feet;
     private BlockState ground;
     private BlockState space;
+    private String lastWait;
 
     public FlightGear(String version) {
         forge = version.equals("1.20.1");
@@ -54,13 +55,25 @@ public final class FlightGear {
         player.clearFire();
         command.accept("effect clear @a minecraft:fire_resistance");
         if (!lit || !burning(player, false)) throw new IllegalStateException("Soul fire did not toggle on the server");
+    }
+
+    public void prepareWings(ServerPlayer player) {
         player.getInventory().clearContent();
         player.getInventory().setItem(PACK, new ItemStack(Items.ELYTRA));
         player.inventoryMenu.broadcastFullState();
+        if (!equipped(player, false)) throw new IllegalStateException("Server did not seed the expected flight state");
+    }
+
+    private boolean waiting(Player player, String reason) {
+        if (player instanceof ServerPlayer || !reason.equals(lastWait)) {
+            System.out.println("SIU_GEAR " + (player instanceof ServerPlayer ? "server" : "client") + " awaiting " + reason);
+            if (!(player instanceof ServerPlayer)) lastWait = reason;
+        }
+        return false;
     }
 
     public boolean burning(Player player, boolean expected) {
-        if (player.isOnFire() != expected) return false;
+        if (player.isOnFire() != expected) return waiting(player, "vanilla fire=" + expected);
         try {
             String root = "cy.jdkdigital.blueflame.";
             var mod = Class.forName(root + "BlueFlame");
@@ -69,12 +82,14 @@ public final class FlightGear {
                 var provider = Class.forName("net.minecraftforge.common.capabilities.ICapabilityProvider");
                 var cap = provider.getMethod("getCapability", key.getClass()).invoke(player, key);
                 Object state = ((Optional<?>) cap.getClass().getMethod("resolve").invoke(cap)).orElseThrow();
-                return (boolean) Class.forName(root + "cap.IBlueFlameProvider").getMethod("isOnFire").invoke(state) == expected;
+                return (boolean) Class.forName(root + "cap.IBlueFlameProvider").getMethod("isOnFire").invoke(state) == expected
+                        || waiting(player, "Blue Flame capability=" + expected);
             }
             var key = mod.getField("BLUE_FLAME_HANDLER").get(null);
             var holder = Class.forName("net.neoforged.neoforge.attachment.IAttachmentHolder");
             var state = holder.getMethod("getData", Supplier.class).invoke(player, key);
-            return (boolean) state.getClass().getMethod("isOnFire").invoke(state) == expected;
+            return (boolean) state.getClass().getMethod("isOnFire").invoke(state) == expected
+                    || waiting(player, "Blue Flame attachment=" + expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read Blue Flame", failure);
         }
@@ -84,13 +99,16 @@ public final class FlightGear {
         var wings = player.getItemBySlot(EquipmentSlot.CHEST);
         var pack = player.getInventory().getItem(PACK);
         if (!(expected ? pack : wings).isEmpty() || !ItemStack.matches(expected ? wings : pack, new ItemStack(Items.ELYTRA))
-                || !player.inventoryMenu.getCarried().isEmpty()) return false;
+                || !player.inventoryMenu.getCarried().isEmpty())
+            return waiting(player, "elytra worn=" + expected + ", pack=" + pack + ", chest=" + wings
+                    + ", cursor=" + player.inventoryMenu.getCarried());
         try {
             String root = forge ? "top.theillusivec4" : "com.illusivesoulworks";
             var api = Class.forName(root + ".caelus.api.CaelusApi");
             var instance = api.getMethod("getInstance").invoke(null);
             var decision = (Enum<?>) api.getMethod("canFallFly", LivingEntity.class).invoke(instance, player);
-            return decision.name().equals(expected ? "ALLOW" : "DEFAULT");
+            return decision.name().equals(expected ? "ALLOW" : "DEFAULT")
+                    || waiting(player, "Caelus worn=" + expected + ", observed=" + decision);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Caelus flight state", failure);
         }

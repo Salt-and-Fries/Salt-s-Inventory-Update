@@ -13,7 +13,7 @@ CHECKS = {"elephant-" + step for step in (
     "distance", "close", "mount", "key", "kill", "dead", "invalidate")}
 CHECKS.update({"blaze-hud", "blaze-gear", "blaze-clear", "living-book-equip", "living-lexicon", "living-book-return"})
 GEAR_FRAMES = {"soul-hud", "soul-gear", "soul-clear", "caelus-wear", "caelus-remove"}
-GEAR_CHECKS = GEAR_FRAMES | {"auroras-reload-key", "caelus-inventory", "caelus-wear-server", "caelus-remove-server",
+GEAR_CHECKS = GEAR_FRAMES | {"auroras-reload-key", "soul-close", "caelus-ready", "caelus-inventory", "caelus-wear-server", "caelus-remove-server",
                              "caelus-close"}
 FORGE_GEAR = (
     (1105290, 6040671, "Auroras-1.20.1-1.6.2.jar", 2119153,

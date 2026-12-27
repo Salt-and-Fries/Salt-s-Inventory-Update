@@ -8384,8 +8384,10 @@ final class NativeReference {
         }));
         inventory("soul-gear", 8);
         steps.add(new Step("soul-clear", () -> server(p -> gear.extinguish(p, Client.level(p), this::placeStructure)),
-                () -> pending.isDone() && Client.screen(mc) == null && gear.burning(mc.player, false)
-                        && gear.equipped(mc.player, false), 10, () -> worldFrame("soul-clear")));
+                () -> pending.isDone() && Client.screen(mc) == null && gear.burning(mc.player, false),
+                10, () -> worldFrame("soul-clear")));
+        steps.add(new Step("caelus-ready", () -> server(gear::prepareWings),
+                () -> pending.isDone() && gear.equipped(mc.player, false), 6, () -> {}));
         steps.add(new Step("caelus-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 7, () -> {}));
         for (boolean equip : new boolean[]{true, false}) {
