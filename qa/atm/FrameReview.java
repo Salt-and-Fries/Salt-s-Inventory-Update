@@ -62,6 +62,7 @@ class FrameReview {
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
             boolean thaum = label.startsWith("thaum-");
+            boolean arcane = label.matches("ae2-(arcane|wireless)-vis(-low|-craft)?");
             boolean bell = files.contains("bell-seal.png") && label.startsWith("bell-");
             boolean device = label.matches("gear-(pouch|harness|mirror)(-left)?(-used)?"
                     + "|construct-((turret|advanced|rail|block|pech)(-loaded)?|target-[0-3])");
@@ -96,7 +97,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || apoth || thaum || device || bell || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || thaum || device || bell || arcane || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -168,6 +169,7 @@ class FrameReview {
             if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
             if (apoth) observation = compareApoth(label, a, b, missing);
             if (thaum) observation = compareThaum(label, a, b, missing);
+            if (arcane) observation = compareArcaneVis(label, a, b, missing);
             if (device) observation = compareThaumDevice(label, a, b, missing);
             if (bell) observation = compareThaumBell(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
@@ -1852,6 +1854,53 @@ class FrameReview {
     // Native backgrounds leave the corners and the spaces around each health
     // pip transparent. Use the publisher's alpha channel, never a screenshot diff,
     // to identify every opaque texel, including the slots and their live content.
+    private static String compareArcaneVis(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
+            throw new IOException("Expected scale-2 Arcane Terminal captures for " + label);
+        var shift = align(b, a.getRGB(460, 326, 168, 18, null, 0, 168), 460, 326, 168, 18, -240, 240, 2, 540);
+        int grid = differences(a, b, 458, 350, 324, 136, shift.dx, shift.dy);
+        // In the mounted original the pointer and carried stack cover one crystal slot.
+        if (label.startsWith("ae2-arcane-")) grid -= differences(a, b, 618, 436, 36, 36, shift.dx, shift.dy);
+
+        boolean low = label.endsWith("-low"), crafted = label.endsWith("-craft");
+        // The first 'a' in 'available' distinguishes legacy GUI lighting from full-bright text.
+        int ink = a.getRGB(681, 344) & 0xffffff;
+        boolean legacy = ink == (low ? 0xeb6d6d : 0x6d6deb);
+        if (!legacy && ink != (low ? 0xee6e6e : 0x6e6eee)) throw new IOException(label + " missing original Vis label");
+        int price = legacy ? 0xbefcfc : 0xc0ffff;
+        int newPrice = legacy ? 0x144855 : 0x144956;
+        int newInk = low ? (legacy ? 0x8c1b27 : 0x8e1b27) : (legacy ? 0x293585 : 0x293687);
+        int error = 0, quote = 0, suffix = 0, oldDigits = 0, newDigits = 0;
+        for (int y = 330; y < 350; ++y) for (int x = 646; x < 754; ++x) {
+            int left = a.getRGB(x, y) & 0xffffff;
+            int right = b.getRGB(x + shift.dx, y + shift.dy) & 0xffffff;
+            if (y >= 342 && x < 680) {
+                // Independent world seeds produce different aura balances.
+                if (left == ink) oldDigits++;
+                else if (left != 0xcbccd4) error++;
+                if (right == newInk) newDigits++;
+                else if (right != 0xcbccd4) error++;
+            } else if (left == price && y < 342) {
+                quote++;
+                if (right != newPrice) error++;
+            } else if (left == ink && y >= 342) {
+                suffix++;
+                if (right != newInk) error++;
+            } else if (left != 0xcbccd4 || right != left) error++;
+        }
+        double panel = luminance(b.getRGB(650 + shift.dx, 332 + shift.dy)) + .05;
+        double costRatio = panel / (luminance(newPrice) + .05), balanceRatio = panel / (luminance(newInk) + .05);
+        String result = "title=" + shift.pixels + " grid=" + grid + " ink=" + error + " cost=" + quote
+                + " suffix=" + suffix + " digits=" + oldDigits + "/" + newDigits
+                + (crafted ? "" : " cost contrast=" + Math.round(costRatio * 100) / 100.0)
+                + " balance contrast=" + Math.round(balanceRatio * 100) / 100.0;
+        if (grid != 0 || shift.pixels != 0 || error != 0 || quote != (crafted ? 0 : 59)
+                || suffix < 75 || oldDigits < 8 || newDigits < 8 || costRatio < 4.5 || balanceRatio < 4.5)
+            missing.add(label + " unreadable or changed Arcane Terminal " + result);
+        return result;
+    }
+
     private static String compareThaumBell(String label, BufferedImage a, BufferedImage b,
             java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
@@ -1864,7 +1913,9 @@ class FrameReview {
         var art = ImageIO.read(ROOT.resolve(seal ? "base.png" : "logistics.png").toFile());
         int x0 = seal ? 550 : 444, y0 = seal ? 258 : 254;
         var shift = align(b, a.getRGB(x0, y0, 48, 48, null, 0, 48), x0, y0, 48, 48, -96, 464, 2, 508);
-        int changed = 0, area = 0, title = 0, lost = 0;
+        int changed = 0, area = 0, title = 0, tooltip = 0, lost = 0;
+        int white = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157")
+                ? 0xfffcfcfc : 0xffffffff;
         int width = seal ? 160 : 215;
         boolean hover = label.equals("bell-hover");
         // Native Seal inventory overlaps the bottom of the artwork from y=504.
@@ -1873,8 +1924,10 @@ class FrameReview {
             if ((art.getRGB((seal ? 96 : 0) + x, y) >>> 24) != 255) continue;
             int px = (seal ? 480 : 424) + x * 2, py = (seal ? 202 : 234) + y * 2;
             if (seal) {
-                // The Blacklist tooltip overlays the lower right rim only during hover.
-                if (hover && px >= 654 && py >= 460) continue;
+                // The original places Blacklist below the pointer. SIU puts it above.
+                // The idle frame measures both covered regions without the tooltip.
+                if (hover && px >= 656 && px < 754
+                        && (py >= 462 && py < 494 || py >= 418 && py < 450)) continue;
             } else {
                 // The stationary pointer highlights one empty logistics cell on the original screen.
                 if (px >= 614 && px < 646 && py >= 424 && py < 456) continue;
@@ -1885,13 +1938,18 @@ class FrameReview {
         }
         // "Priority/Locking" extends past the solid wax. Check every white glyph there too.
         if (seal) for (int y = 232; y < 252; ++y) for (int x = 550; x < 730; ++x) {
-            boolean before = a.getRGB(x, y) == 0xffffffff;
+            boolean before = a.getRGB(x, y) == white;
             if (before) title++;
-            if (before != (b.getRGB(x + shift.dx, y + shift.dy) == 0xffffffff)) lost++;
+            if (before != (b.getRGB(x + shift.dx, y + shift.dy) == white)) lost++;
+        }
+        if (hover) for (int y = 468; y < 488; ++y) for (int x = 662; x < 748; ++x) {
+            boolean before = a.getRGB(x, y) == white;
+            if (before) tooltip++;
+            if (before != (b.getRGB(x + shift.dx, y + shift.dy - 44) == white)) lost++;
         }
         String result = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")"
-                + (seal ? " title=" + lost + "/" + title : "");
-        if (area < (seal ? 50000 : 150000) || changed != 0 || lost != 0 || seal && title < 120)
+                + (seal ? " lettering=" + lost + "/" + title + (hover ? "+" + tooltip : "") : "");
+        if (area < (seal ? 50000 : 150000) || changed != 0 || lost != 0 || seal && title < 120 || hover && tooltip < 200)
             missing.add(label + " changed bell controls " + result);
         return result;
     }

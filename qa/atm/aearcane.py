@@ -38,8 +38,8 @@ ACTIONS = {"ae2-arcane-recipe": ITEMS["ae2-part-arcane_terminal"], "ae2-arcane-r
            "ae2-arcane-substitutions": ITEMS["ae2-part-arcane_inscriber"],
            "ae2-essentia-threshold": ITEMS["ae2-part-essentia_level_emitter"]}
 for label, terminal in (("ae2-arcane-vis", "ae2-part-arcane_terminal"), ("ae2-wireless-vis", "ae2-wireless_arcane_terminal")):
-    ACTIONS.update(dict.fromkeys((label, label + "-craft"), ITEMS[terminal]))
-    CHECKS.update((label + "-price", label + "-debit", label + "-authority"))
+    ACTIONS.update(dict.fromkeys((label, label + "-low", label + "-craft"), ITEMS[terminal]))
+    CHECKS.update(label + "-" + stage for stage in ("attempt", "refused", "price", "debit", "authority"))
 for bus in ("import", "export", "storage"):
     label = f"ae2-essentia-{bus}"
     ACTIONS.update(dict.fromkeys((label + "-bound", label + "-clear"), ITEMS[f"ae2-part-essentia_{bus}_bus"]))

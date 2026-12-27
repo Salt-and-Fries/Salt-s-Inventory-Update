@@ -10,6 +10,7 @@
     "EncodingFeedbackMixin",
     "ArcaneAssemblerTooltipMixin",
     "ArcaneTermMenuMixin",
+    "ArcaneVisInkMixin",
     "ArmorStyleMixin",
     "ArmorColorPickerMixin",
     "CardAmountPickerMixin",

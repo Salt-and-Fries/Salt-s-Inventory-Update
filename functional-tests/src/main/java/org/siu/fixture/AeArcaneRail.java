@@ -22,6 +22,7 @@ public final class AeArcaneRail {
     private Item output;
     private BlockPos anchor;
     private float before;
+    private float removed;
     private int cost;
     private Ambient ambient;
 
@@ -41,7 +42,13 @@ public final class AeArcaneRail {
                 .getItem(SLOT).is(Items.ACTIVATOR_RAIL), () -> {}, 8);
         steps.add(label + "-pick", inventory, () -> cursor.get().is(Items.ACTIVATOR_RAIL), () -> {}, 6);
         steps.add(label, () -> slot.accept(AeArcaneFixture.grid(menu.get())),
-                () -> cursor.get().isEmpty() && preview(menu.get()), () -> capture.accept(label), 9);
+                () -> cursor.get().isEmpty() && preview(menu.get(), true), () -> capture.accept(label), 9);
+        steps.add(label + "-low", () -> submit.accept(this::deplete),
+                () -> done.getAsBoolean() && preview(menu.get(), false), () -> capture.accept(label + "-low"), 4);
+        steps.add(label + "-attempt", () -> slot.accept(AeArcaneFixture.result(menu.get())),
+                () -> cursor.get().isEmpty() && preview(menu.get(), false), () -> {}, 8);
+        steps.add(label + "-refused", () -> submit.accept(this::refused),
+                () -> done.getAsBoolean() && preview(menu.get(), true) && cursor.get().isEmpty(), () -> {}, 4);
         steps.add(label + "-price", () -> submit.accept(this::price), done, () -> {}, 2);
         steps.add(label + "-craft", () -> slot.accept(AeArcaneFixture.result(menu.get())),
                 () -> cursor.get().is(output) && cursor.get().getCount() == 1 && !AeArcaneFixture.grid(menu.get()).hasItem(),
@@ -72,18 +79,40 @@ public final class AeArcaneRail {
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot read Vis", e); }
     }
 
-    private boolean preview(AbstractContainerMenu menu) {
+    private boolean preview(AbstractContainerMenu menu, boolean funded) {
         try {
             var type = menu.getClass();
             return AeArcaneFixture.grid(menu).getItem().is(Items.ACTIVATOR_RAIL)
                     && AeArcaneFixture.result(menu).getItem().is(output)
-                    && type.getField("baseVis").getInt(menu) == 10 && type.getField("visCost").getInt(menu) > 0
-                    && type.getField("paymentAvailable").getBoolean(menu);
+                    && type.getField("baseVis").getInt(menu) == 10 && type.getField("visCost").getInt(menu) == 10
+                    && type.getField("paymentAvailable").getBoolean(menu) == funded
+                    && (type.getField("availableVis").getInt(menu) >= 10) == funded;
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Vis quote", e); }
     }
 
+    private void deplete(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!preview(menu, true)) throw new IllegalStateException("Missing funded quote");
+        try {
+            removed = (float) Class.forName(AURA).getMethod("drainVis", Level.class, BlockPos.class, float.class, boolean.class)
+                    .invoke(null, player.level(), anchor, vis(player), false);
+            if (removed < 10 || vis(player) != 0) throw new IllegalStateException("Could not drain aura");
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot drain Vis", e); }
+    }
+
+    private void refused(ServerPlayer player, AbstractContainerMenu menu) {
+        if (!preview(menu, false) || AeArcaneFixture.grid(menu).getItem().getCount() != 1 || vis(player) >= 10
+                || player.getInventory().countItem(output) != 0 || player.getInventory().countItem(Items.ACTIVATOR_RAIL) != 0
+                || !menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty())
+            throw new IllegalStateException("Unfunded craft changed the grid, cursor or resources");
+        try {
+            System.out.println("ARCANE_REFUSED cost=10 balance=" + vis(player) + " ingredient=1 crafted=0");
+            Class.forName(AURA).getMethod("addVis", Level.class, BlockPos.class, float.class)
+                    .invoke(null, player.level(), anchor, removed);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot restore Vis", e); }
+    }
+
     private void price(ServerPlayer player, AbstractContainerMenu menu) {
-        if (!preview(menu) || !menu.getCarried().isEmpty())
+        if (!preview(menu, true) || !menu.getCarried().isEmpty())
             throw new IllegalStateException("Missing Arcane preview on server");
         before = vis(player);
         try {
