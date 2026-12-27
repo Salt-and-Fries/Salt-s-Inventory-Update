@@ -28,7 +28,8 @@ final class NativeTransferTooltip implements ITooltipBuilder {
     @Override public void clear() { lines.clear(); }
     @Override public List<Either<FormattedText, TooltipComponent>> getLines() { return lines; }
 
-    @Override public void addKeyUsageComponent(String key, IJeiKeyMapping mapping) {
+    // Newer JEI builders add this callback. The 1.21.1 Fabric API predates it.
+    public void addKeyUsageComponent(String key, IJeiKeyMapping mapping) {
         if (!mapping.isUnbound()) add(Component.translatable(key, mapping.getTranslatedKeyMessage()));
     }
 
