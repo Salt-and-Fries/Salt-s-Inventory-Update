@@ -11,6 +11,7 @@ import com.salts_inventory_update.compat.RegistrationSet;
 import dev.technici4n.moderndynamics.attachment.Setting;
 import dev.technici4n.moderndynamics.attachment.settings.*;
 import dev.technici4n.moderndynamics.gui.menu.AttachedIoMenu;
+import dev.technici4n.moderndynamics.gui.menu.ConfigSlot;
 import dev.technici4n.moderndynamics.gui.menu.ItemAttachedIoMenu;
 import java.util.function.BiConsumer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -46,7 +47,12 @@ public final class FlowMenus {
     private static void bind(String id) {
         var type = NativeMenuSupport.type(id);
         if (type == null || !BOUND.add(type)) return;
-        NativeMenuSupport.bindNative(type, true);
+        NativeMenuSupport.bindNative(type, true, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+            @Override public boolean isVirtualSlot(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot) {
+                return slot instanceof ConfigSlot<?>;
+            }
+        }, null);
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Object[]>() {
             // Ghost slots read from the attachment, not the container. A slot
             // snapshot cannot set a filter and fluid samples have no item at all.

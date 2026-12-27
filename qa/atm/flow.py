@@ -14,11 +14,13 @@ PROFILES = (*IN_PACK, *PINS)
 BLOCKS = {f"pipe-md-{kind}-{part}": f"moderndynamics:{kind}_pipe"
           for kind in ("item", "fluid") for part in ("extractor", "attractor", "filter")}
 EXTRACTOR = "pipe-md-item-extractor"
-STATES = {"pipe-md-sample", "pipe-md-signal", "pipe-md-folded"}
-FRAMES = set(BLOCKS) | STATES
+EXTRACTORS = {"pipe-md": EXTRACTOR, "pipe-md-fluid": "pipe-md-fluid-extractor"}
+STATES = {f"{name}-{state}": owner for name, owner in EXTRACTORS.items()
+          for state in ("sample", "signal", "folded")}
+FRAMES = set(BLOCKS) | set(STATES)
 CHECKS = {label + "-" + check for label in BLOCKS
           for check in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory")}
-CHECKS.update({"pipe-md-upgrade", "pipe-md-authority"})
+CHECKS.update(f"{name}-{check}" for name in EXTRACTORS for check in ("upgrade", "authority", "cleared"))
 
 
 def stage(version, game):

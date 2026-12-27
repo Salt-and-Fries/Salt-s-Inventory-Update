@@ -62,51 +62,34 @@ public final class PipeFixture {
         level.setBlock(pos.south(), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(pos, pipe.defaultBlockState(), 3);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(attachment));
-        if (name.equals(EXTRACTOR)) {
+        if (name.equals(EXTRACTOR) || name.equals(FLUID)) {
             player.getInventory().setItem(9, new ItemStack(Items.HOPPER));
-            player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 13));
+            player.getInventory().setItem(10, name.equals(FLUID)
+                    ? new ItemStack(Items.WATER_BUCKET) : new ItemStack(Items.DIAMOND, 13));
         }
         player.inventoryMenu.broadcastFullState();
     }
 
     public static final String EXTRACTOR = "pipe-md-item-extractor";
+    public static final String FLUID = "pipe-md-fluid-extractor";
 
     public static boolean upgraded(AbstractContainerMenu menu) {
         return menu.getSlot(36).getItem().is(Items.HOPPER)
                 && menu.getSlot(44).isActive() && !menu.getSlot(45).isActive();
     }
 
-    public static boolean sampled(AbstractContainerMenu menu) {
-        return menu.getSlot(40).getItem().is(Items.DIAMOND);
-    }
-
-    /** Report native hit ownership as well as animation progress on the affected client. */
-    public static void traceTab(Object owner, String version, String stage) {
-        if (!version.equals("26.3")) return;
-        var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) owner;
-        var rect = (net.minecraft.client.renderer.Rect2i) read(screen, "redstoneTabRect");
-        int x = rect.getX();
-        int y = rect.getY();
-        System.out.printf("MD tab %s open=%s phase=%s rect=%s,%s %sx%s toggle=%s signal=%s%n",
-                stage, read(screen, "redstoneTabOpen"), read(screen, "redstoneTabCurrentOpen"),
-                x, y, rect.getWidth(), rect.getHeight(),
-                screen.getChildAt(x + 11, y + 11).map(w -> w.getClass().getName()).orElse("none"),
-                screen.getChildAt(x + 76, y + 30).map(w -> w.getClass().getName()).orElse("none"));
-    }
-
-    private static Object read(Object screen, String name) {
-        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) {
-            try {
-                var field = type.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(screen);
-            } catch (NoSuchFieldException inherited) {
-                // The three attachment types share their base class.
-            } catch (IllegalAccessException error) {
-                throw new IllegalStateException(name, error);
-            }
+    public static boolean sampled(AbstractContainerMenu menu, boolean fluid, boolean filled) {
+        var slot = menu.getSlot(40);
+        if (!fluid) return filled ? slot.getItem().is(Items.DIAMOND) : !slot.hasItem();
+        // A fluid sample lives on the attachment. Its slot stack stays empty.
+        try {
+            var filter = slot.getClass().getMethod("getFilter");
+            var value = filter.getReturnType().getMethod("getFluid").invoke(filter.invoke(slot));
+            return !slot.hasItem() && value == (filled ? net.minecraft.world.level.material.Fluids.WATER
+                    : net.minecraft.world.level.material.Fluids.EMPTY);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read fluid sample", e);
         }
-        throw new IllegalStateException("Absent tab field " + name);
     }
 
     public static boolean high(AbstractContainerMenu menu) {
@@ -118,11 +101,14 @@ public final class PipeFixture {
         }
     }
 
-    public static boolean extracted(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {
+    public static boolean extracted(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu,
+                                    boolean fluid, boolean filled) {
+        var stock = fluid ? Items.WATER_BUCKET : Items.DIAMOND;
+        int count = fluid ? 1 : 13;
         var stack = player.getInventory().getItem(10);
-        return sampled(menu) && high(menu) && upgraded(menu)
+        return sampled(menu, fluid, filled) && high(menu) && upgraded(menu)
                 && menu.getCarried().isEmpty() && player.getInventory().getItem(9).isEmpty()
-                && stack.is(Items.DIAMOND) && stack.getCount() == 13;
+                && stack.is(stock) && stack.getCount() == count && player.getInventory().countItem(stock) == count;
     }
 
     public static void mount(net.minecraft.client.Minecraft mc, BlockPos pos) {
@@ -153,6 +139,8 @@ public final class PipeFixture {
 
     public static void quickStock(net.minecraft.server.level.ServerPlayer player) {
         player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().setItem(11, new ItemStack(Items.EMERALD, 4));
+        player.getInventory().setItem(12, new ItemStack(Items.GOLD_INGOT, 5));
         player.containerMenu.broadcastFullState();
     }
 
@@ -163,12 +151,48 @@ public final class PipeFixture {
                 && saved(menu, ITEM, "minecraft:diamond");
     }
 
-    public static boolean saved(AbstractContainerMenu menu, String... expected) {
+    public static boolean listState(Object screen, String getter, int expected) {
+        try {
+            var field = screen.getClass().getDeclaredField("filterList");
+            field.setAccessible(true);
+            var list = field.get(screen);
+            return (int) list.getClass().getMethod(getter).invoke(list) == expected;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the current filter list", failure);
+        }
+    }
+
+    public static boolean finalStock(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        var inventory = player.getInventory();
+        return inventory.countItem(Items.DIAMOND) == 3 && inventory.countItem(Items.EMERALD) == 4
+                && inventory.countItem(Items.GOLD_INGOT) == 5 && player.inventoryMenu.getCarried().isEmpty()
+                && saved(menu, "minecraft:diamond", "minecraft:emerald", "minecraft:gold_ingot");
+    }
+
+    public enum Control {
+        SIGNAL("getRedstoneMode", 17), DISTRIBUTION("getDistribution", 41), FILTER("getFilterMode", 65);
+
+        private final String getter;
+        public final int y;
+        Control(String getter, int y) { this.getter = getter; this.y = y; }
+
+        public Enum<?> value(AbstractContainerMenu menu) { return (Enum<?>) read(menu, getter); }
+    }
+
+    private static Object read(AbstractContainerMenu menu, String getter) {
         try {
             var pipe = menu.getClass().getMethod("getPipe").invoke(menu);
             var types = (Object[]) pipe.getClass().getMethod("getPipeTypes").invoke(pipe);
-            var method = pipe.getClass().getMethod("getFilters", Direction.class, types.getClass().getComponentType());
-            var filters = (List<?>) method.invoke(pipe, SIDE, types[0]);
+            var method = pipe.getClass().getMethod(getter, Direction.class, types.getClass().getComponentType());
+            return method.invoke(pipe, SIDE, types[0]);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Pipez " + getter, failure);
+        }
+    }
+
+    public static boolean saved(AbstractContainerMenu menu, String... expected) {
+        try {
+            var filters = (List<?>) read(menu, "getFilters");
             if (filters.size() != expected.length) return false;
             var name = Class.forName("de.maxhenkel.pipez.corelib.tag.Tag").getMethod("getName");
             for (int i = 0; i < filters.size(); i++) {

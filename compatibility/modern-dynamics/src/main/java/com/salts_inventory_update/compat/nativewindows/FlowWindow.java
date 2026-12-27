@@ -9,6 +9,8 @@ import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class FlowWindow implements FlowReceiver {
+    @Override public boolean supportsGhostIngredients() { return true; }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> FlowMenus.install());
         for (String id : List.of(FlowMenus.ITEM, FlowMenus.FLUID))

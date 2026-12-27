@@ -176,6 +176,7 @@ def prepare(profile, directory, *, reference=False):
         if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
+                or (scenario == "flow" and version in flow.IN_PACK)
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
@@ -1510,6 +1511,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     "menu-type", "api-definition", "captured-session", "session-closed"))
         if scenario == "pipez":
             frames.update({"pipe-tab-0", "pipe-tab-1"})
+        if scenario == "flow" and mc in flow.IN_PACK:
+            frames.update({"pipe-md-jei-drag", "pipe-md-jei-applied"})
+            required.update({"pipe-md-jei-cancelled", "pipe-md-jei-server", "pipe-md-jei-click"})
         if scenario == "meter":
             for name in meter.blocks(mc):
                 frames.add(name)

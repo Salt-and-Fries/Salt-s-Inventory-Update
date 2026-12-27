@@ -8164,15 +8164,7 @@ final class NativeReference {
                 var tile = Workbenches.firstTile(mc.player.containerMenu, view);
                 double x = (int) screenField(view, "leftPos") + tile[0];
                 double y = (int) screenField(view, "topPos") + tile[1];
-                try {
-                    if (plan.minecraft.equals("1.20.1"))
-                        Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
-                                .invoke(view, x, y, (double) wheel);
-                    else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
-                            .invoke(view, x, y, 0D, (double) wheel);
-                } catch (ReflectiveOperationException error) {
-                    throw new IllegalStateException("Cannot scroll the native Sawmill recipes", error);
-                }
+                HostedInput.scroll(view, plan.minecraft, x, y, wheel);
             }, () -> wheel < 0 ? Workbenches.firstVisible(containerScreen()) > 0 : Workbenches.firstVisible(containerScreen()) == 0,
                     6, () -> {
                         require(Workbenches.loaded(mc.player.containerMenu), "Scroll changed sawmill input");
@@ -9575,32 +9567,37 @@ final class NativeReference {
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 5, 18, () -> {}));
             dungeonOpeners(name, dungeon, true);
         }
-        if (PipeFixture.EXTRACTOR.equals(name)) {
-            steps.add(new Step("pipe-md-upgrade", () -> {
+        if (PipeFixture.EXTRACTOR.equals(name) || PipeFixture.FLUID.equals(name)) {
+            boolean fluid = PipeFixture.FLUID.equals(name);
+            String io = fluid ? "pipe-md-fluid" : "pipe-md";
+            int amount = fluid ? 1 : 13;
+            steps.add(new Step(io + "-upgrade", () -> {
                 var owner = containerScreen();
                 var slot = playerSource(9);
                 HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                         (int) screenField(owner, "topPos") + slot.y + 8);
             }, () -> PipeFixture.upgraded(mc.player.containerMenu), 8, () -> {}));
-            steps.add(new Step("pipe-md-carry", () -> Client.click(containerScreen(), playerSource(10)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 13, 5, () -> {}));
-            steps.add(new Step("pipe-md-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 13
-                            && PipeFixture.sampled(mc.player.containerMenu), 6, () -> {}));
-            steps.add(new Step("pipe-md-sample", () -> Client.click(containerScreen(), playerSource(10)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("pipe-md-sample", id)));
-            Runnable tab = () -> {
-                PipeFixture.traceTab(containerScreen(), plan.minecraft, "before");
-                Client.click(containerScreen(), 187, 15);
-                PipeFixture.traceTab(containerScreen(), plan.minecraft, "after");
-            };
-            steps.add(new Step("pipe-md-open-tab", tab, () -> true, 9,
-                    () -> PipeFixture.traceTab(containerScreen(), plan.minecraft, "animated")));
-            steps.add(new Step("pipe-md-signal", () -> Client.click(containerScreen(), 252, 34),
-                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture("pipe-md-signal", id)));
-            steps.add(new Step("pipe-md-folded", tab, () -> true, 9, () -> capture("pipe-md-folded", id)));
-            steps.add(new Step("pipe-md-authority", () -> server(p -> require(
-                    PipeFixture.extracted(p, p.containerMenu), "Lost IO state or sample")), () -> true, 5, () -> {}));
+            steps.add(new Step(io + "-carry", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == amount, 5, () -> {}));
+            Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40));
+            steps.add(new Step(io + "-copy", sample,
+                    () -> mc.player.containerMenu.getCarried().getCount() == amount
+                            && PipeFixture.sampled(mc.player.containerMenu, fluid, true), 6, () -> {}));
+            steps.add(new Step(io + "-sample", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(io + "-sample", id)));
+            Runnable tab = () -> Client.click(containerScreen(), 187, 15);
+            steps.add(new Step(io + "-open-tab", tab, () -> true, 9, () -> {}));
+            steps.add(new Step(io + "-signal", () -> Client.click(containerScreen(), 252, 34),
+                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(io + "-signal", id)));
+            steps.add(new Step(io + "-folded", tab, () -> true, 9, () -> capture(io + "-folded", id)));
+            steps.add(new Step(io + "-authority", () -> server(p -> require(
+                    PipeFixture.extracted(p, p.containerMenu, fluid, true), "Lost IO state or sample")),
+                    () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true), 5, () -> {}));
+            steps.add(new Step(io + "-clear", sample,
+                    () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, false), 6, () -> {}));
+            steps.add(new Step(io + "-restore", () -> server(p -> require(
+                    PipeFixture.extracted(p, p.containerMenu, fluid, false), "Did not clear sample or preserve stock")),
+                    () -> true, 5, () -> {}));
         }
         if (RfTool.hasCardEditor(name)) {
             var edit = new RfTool.ShapeEdit();

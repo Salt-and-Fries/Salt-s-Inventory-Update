@@ -588,7 +588,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "extcraft":
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
-        required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
+        required.update({state: required[owner] for state, owner in client.flow.STATES.items()})
     if plan["scenario"] == "adastra":
         for label, (entity, slots) in client.adastra.VEHICLES.items():
             kind = label[4:]
@@ -2861,7 +2861,7 @@ def verify(plan, expected, output):
                     or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected Extended Crafting machine {frame}")
         if plan["scenario"] == "flow" and label in client.flow.FRAMES:
-            owner = client.flow.EXTRACTOR if label in client.flow.STATES else label
+            owner = client.flow.STATES.get(label, label)
             kind = owner.split("-")[2]
             if (frame["block"] != client.flow.BLOCKS[owner] or frame["menu"] != f"moderndynamics:{kind}_io"
                     or frame["screen"] != SCREEN_PACKAGES["moderndynamics"] + kind.title() + "AttachedIoScreen"

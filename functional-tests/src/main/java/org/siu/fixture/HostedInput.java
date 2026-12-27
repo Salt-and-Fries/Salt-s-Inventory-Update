@@ -84,6 +84,18 @@ public final class HostedInput {
         shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
+    public static void scroll(Screen screen, String version, double x, double y, double delta) {
+        try {
+            if (version.equals("1.20.1"))
+                Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
+                        .invoke(screen, x, y, delta);
+            else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                    .invoke(screen, x, y, 0D, delta);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot scroll " + screen.getClass().getName(), error);
+        }
+    }
+
     public static void altClick(Screen screen, String version, double x, double y) {
         // The two Cooking pack releases use GLFW. One reads the key, the other reads the event.
         modified("ALT", button(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT, 4));

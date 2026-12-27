@@ -5804,33 +5804,41 @@ public final class InWorldGameplayHarness {
                     && currentSession().menu().getSlot(0).getItem().getCount() == 5, () -> {}, 18);
             dungeonOpeners(label, dungeon, true);
         }
-        if (PipeFixture.EXTRACTOR.equals(label)) {
-            addTransferFocus("pipe-md");
-            add("pipe-md-upgrade", () -> {
+        if (PipeFixture.EXTRACTOR.equals(label) || PipeFixture.FLUID.equals(label)) {
+            boolean fluid = PipeFixture.FLUID.equals(label);
+            String io = fluid ? "pipe-md-fluid" : "pipe-md";
+            int amount = fluid ? 1 : 13;
+            addTransferFocus(io);
+            add(io + "-upgrade", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> PipeFixture.upgraded(currentSession().menu()),
-                    () -> check("pipe-md-upgrade", carried() == 0), 8);
-            add("pipe-md-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == 13, () -> {}, 5);
-            add("pipe-md-copy", () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40),
-                    () -> carried() == 13 && PipeFixture.sampled(currentSession().menu()), () -> {}, 6);
-            add("pipe-md-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
-                    () -> capture("pipe-md-sample"), 6);
-            Runnable tab = () -> {
-                var owner = field(field(activeWindow, "apiState"), "screen");
-                PipeFixture.traceTab(owner, VersionInfo.MINECRAFT_VERSION, "before");
-                clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
-                PipeFixture.traceTab(owner, VersionInfo.MINECRAFT_VERSION, "after");
-            };
-            add("pipe-md-open-tab", tab, () -> machineLayout().regions().stream()
+                    () -> check(io + "-upgrade", carried() == 0), 8);
+            add(io + "-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == amount, () -> {}, 5);
+            Runnable sample = () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40);
+            add(io + "-copy", sample, () -> carried() == amount
+                    && PipeFixture.sampled(currentSession().menu(), fluid, true), () -> {}, 6);
+            add(io + "-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
+                    () -> capture(io + "-sample"), 6);
+            Runnable tab = () -> clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
+            add(io + "-open-tab", tab, () -> machineLayout().regions().stream()
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
-            add("pipe-md-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
-                    () -> PipeFixture.high(currentSession().menu()), () -> capture("pipe-md-signal"), 8);
-            add("pipe-md-folded", tab, () -> machineLayout().regions().stream()
+            add(io + "-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
+                    () -> PipeFixture.high(currentSession().menu()), () -> capture(io + "-signal"), 8);
+            add(io + "-folded", tab, () -> machineLayout().regions().stream()
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 22),
-                    () -> capture("pipe-md-folded"), 8);
-            add("pipe-md-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check("pipe-md-authority", Boolean.TRUE.equals(task.join())), 5);
+                    () -> capture(io + "-folded"), 8);
+            add(io + "-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, true)),
+                    InWorldGameplayHarness::taskDone, () -> check(io + "-authority", Boolean.TRUE.equals(task.join())
+                            && PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true)), 5);
+            add(io + "-clear", sample, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, false),
+                    () -> {}, 6);
+            add(io + "-restore", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, false)),
+                    InWorldGameplayHarness::taskDone, () -> check(io + "-cleared", Boolean.TRUE.equals(task.join())), 5);
+            if (!fluid && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei"))
+                addCatalogSample("pipe-md-jei", Items.CRAFTING_TABLE, "crafting table",
+                        () -> projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40),
+                        menu -> !menu.getSlot(40).hasItem(), menu -> catalogSample(menu, 40, Items.CRAFTING_TABLE));
         }
         if (RfTool.hasCardEditor(label)) {
             var card = (net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item);
