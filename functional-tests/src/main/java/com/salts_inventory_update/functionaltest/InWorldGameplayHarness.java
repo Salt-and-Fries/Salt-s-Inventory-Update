@@ -12619,6 +12619,17 @@ public final class InWorldGameplayHarness {
         SmartFilterProbe.run();
         if (SCENARIO.equals("atm11")) addArtifice();
         new PatchouliProbe().pack();
+        if (SCENARIO.equals("atm10")) {
+            add("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
+                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> {}, 8);
+            add("pack-chat-query", () -> org.siu.fixture.PackChat.type(nativeScreen()),
+                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), true), () -> capture("pack-chat-query"), 8);
+            add("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(nativeScreen()),
+                    () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 8);
+            add("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
+                    () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> capture("pack-chat-feedback"), 8);
+            add("pack-chat-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+        }
     }
 
     private static void equipmentBrowser(boolean paired) {

@@ -2086,6 +2086,8 @@ def verify(plan, expected, output):
         for suffix in ("", "-ready", "-moved"):
             required["quarry-mover" + suffix] = quarry.PACKAGE + quarry.SCREENS["mover"]
         if plan["scenario"] == "atm10":
+            for label in ("pack-chat-query", "pack-chat-feedback"):
+                required[label] = "net.minecraft.client.gui.screens.ChatScreen"
             if mods.get("botanypotsmystical") != "21.1.12":
                 raise RuntimeError("Unexpected Mystical Agriculture crop provider")
             block, menu, screen = client.hosted.ATM10["pot"]
@@ -3053,6 +3055,8 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
     log = directory / "launch.log"
     try:
         client.run_client(command, log)
+        if scenario == "atm10" and not timing_only:
+            client.verify_colorwheel(log)
         if loader == "forge":
             client.write(client.EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, directory / "game", output))
         receipt.update(status="measured" if timing_only else "passed", expected=expected, **verify(plan, expected, output))

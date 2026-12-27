@@ -579,6 +579,20 @@ final class NativeReference {
         }
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
+        if (plan.scenario.equals("atm10")) {
+            steps.add(new Step("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
+                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), false), 8, () -> {}));
+            steps.add(new Step("pack-chat-query", () -> org.siu.fixture.PackChat.type(Client.screen(mc)),
+                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), true), 8,
+                    () -> captureStandalone("pack-chat-query", "colorwheel")));
+            steps.add(new Step("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(Client.screen(mc)),
+                    () -> Client.screen(mc) == null, 8, () -> {}));
+            steps.add(new Step("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
+                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), false), 8,
+                    () -> captureStandalone("pack-chat-feedback", "colorwheel")));
+            steps.add(new Step("pack-chat-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null, 6, () -> {}));
+        }
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);

@@ -2022,6 +2022,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(appliances.PACK_CHECKS)
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if scenario == "atm10":
+            frames.update({"pack-chat-query", "pack-chat-feedback"})
+            required.update({"pack-chat-open", "pack-chat-submit", "pack-chat-close"})
             if loaded.get("botanypotsmystical") != "21.1.12":
                 raise RuntimeError("Unexpected Mystical Agriculture crop provider")
             if loaded.get("amendments") != amendments.PROFILES[mc][1]:
@@ -2182,6 +2184,14 @@ def collect(output, log, game):
     for path in (output / "screenshots").glob("*.png"):
         if not path.is_symlink() and path.is_file() and path.stat().st_size < 12_000_000:
             shutil.copyfile(path, EVIDENCE / path.name)
+
+
+def verify_colorwheel(log):
+    # Require actual translated client command feedback. Either pack setting is valid.
+    with log.open(encoding="utf8", errors="replace") as stream:
+        if not any("[CHAT]" in line and "Incompatible shader pack alert is " in line
+                   and ("enabled" in line or "disabled" in line) for line in stream):
+            raise RuntimeError("Missing Colorwheel alert setting in client chat")
 
 
 def run_client(command, log):
@@ -2416,6 +2426,8 @@ def launch(profile):
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
         gameplay_checks(scenario, mc, loader, expected, report, output, game)
+        if scenario == "atm10":
+            verify_colorwheel(log)
         receipt.update(status="passed", expected=expected, elapsedMs=report["elapsedMs"])
         print(json.dumps(receipt))
         write(EVIDENCE / "run.json", receipt)
