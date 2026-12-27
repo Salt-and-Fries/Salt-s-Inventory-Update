@@ -17,7 +17,7 @@ MOD_MENU = {
         "981670d772d33c463f817d7c93b2197ff3aad482a891795c12ce1d58f9415df436844f6ac8ebad48c15ec450e52c35964dd303aef8bcd53ff773104e0760688d"),
 }
 FRAMES, CHECKS = catalogitems.transfers({"measurements"})
-CONTROLS = dict.fromkeys(("measure-start", "measure-preview", "measure-done", "measure-resume",
+CONTROLS = dict.fromkeys(("measure-start", "measure-preview", "measure-done", "measure-read", "measure-resume",
                           "bridge-crosshair", "bridge-off", "bridge-placed"), "")
 CONTROLS["measure-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
 CONTROLS["bridge-options"] = "dev.isxander.yacl3.gui.YACLScreen"

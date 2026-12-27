@@ -82,6 +82,8 @@ public final class BuildingTools {
         steps.add("measure-preview", () -> aim(end), () -> lookingAt(end) && measured(end, false),
                 () -> world.accept("measure-preview"), 8);
         steps.add("measure-done", this::useTape, () -> measured(end, true), () -> world.accept("measure-done"), 7);
+        steps.add("measure-read", () -> HostedInput.aim(mc, Vec3.atCenterOf(start.south()).add(0, 0.6, 0)),
+                () -> measured(end, true), () -> world.accept("measure-read"), 8);
         steps.add("measure-inventory", open, () -> inventory.getAsBoolean() && measured(end, true),
                 () -> capture.accept("measure-inventory"), 8);
         steps.add("measure-resume", close, () -> active.get() == null && measured(end, true),
