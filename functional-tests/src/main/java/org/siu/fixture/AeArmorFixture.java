@@ -85,6 +85,22 @@ public final class AeArmorFixture {
         return color != before && green > 100 && green > ((color >>> 16) & 255) && green > (color & 255);
     }
 
+    public static void checkRestored(Screen screen, Player player, int committed) {
+        int displayed = pickerColor(screen);
+        int equipped = helmetColor(player);
+        if (displayed == committed && equipped == committed) return;
+        try {
+            var field = screen.getClass().getDeclaredField("selectedIndex");
+            field.setAccessible(true);
+            var menu = ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) screen).getMenu();
+            throw new IllegalStateException("Armor reopened with picker %08x, equipped %08x, committed %08x, selected %d, menu %d"
+                    .formatted(displayed, equipped, committed, field.getInt(screen),
+                            menu.getClass().getField("slotIndex").getInt(menu)));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read selection after palette mismatch", failure);
+        }
+    }
+
     public static int pickerColor(Screen source) {
         try {
             var field = source.getClass().getDeclaredField("colorPicker");

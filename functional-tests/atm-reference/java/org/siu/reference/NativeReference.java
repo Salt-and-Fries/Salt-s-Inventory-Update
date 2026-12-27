@@ -5537,9 +5537,10 @@ final class NativeReference {
                     steps.add(new Step("ae2-armor-reopen", () -> AeArmorFixture.palette(containerScreen(),
                             (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                             () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                                    && view.getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen")
-                                    && AeArmorFixture.pickerColor(view) == tint[1],
+                                    && view.getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen"),
                             12, () -> capture("ae2-armor-reopen", id)));
+                    steps.add(new Step("armor-restored", () -> AeArmorFixture.checkRestored(containerScreen(), mc.player, tint[1]),
+                            () -> true, 1, () -> {}));
                     steps.add(new Step("ae2-armor-discard", () -> AeArmorFixture.previewBlue(
                             (x, y) -> Client.click(containerScreen(), x, y)),
                             () -> AeArmorFixture.bluePreview(containerScreen(), mc.player, tint[1]),

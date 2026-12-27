@@ -9668,9 +9668,10 @@ public final class InWorldGameplayHarness {
                             && AeArmorFixture.selected(content()) && AeArmorFixture.helmetColor(mc.player) == tint[1],
                     () -> {}, 12);
             add("ae2-armor-reopen", () -> AeArmorFixture.palette(content(), (x, y) -> clickAt(x, y)),
-                    () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen")
-                            && AeArmorFixture.pickerColor(content()) == tint[1],
+                    () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen"),
                     () -> capture("ae2-armor-reopen"), 12);
+            add("ae2-armor-restored", () -> AeArmorFixture.checkRestored(content(), mc.player, tint[1]),
+                    () -> true, () -> {}, 1);
             add("ae2-armor-discard", () -> AeArmorFixture.previewBlue((x, y) -> clickAt(
                             (int) call(content(), "getGuiLeft") + x, (int) call(content(), "getGuiTop") + y)),
                     () -> AeArmorFixture.bluePreview(content(), mc.player, tint[1]),
