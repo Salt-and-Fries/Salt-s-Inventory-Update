@@ -122,6 +122,8 @@ CLASSIC_DISKS = {"rs-classic-disks-" + key: "extradisks:" + key for key in (
 TIER_PRIORITIES = {label + "-priority": label for label in EXTRA_BLOCKS | DISKS | CLASSIC_EXTRA | CLASSIC_DISKS
                    if label.startswith(("rs-extra-block_", "rs-disks-", "rs-classic-extra-block_", "rs-classic-disks-"))
                    and "-infinite" not in label}
+ADVANCED_FILTERS = {label + suffix: label for label in EXTRA_BLOCKS | CLASSIC_EXTRA
+                    if label.endswith(("advanced_importer", "advanced_exporter")) for suffix in ("-filter", "-clear")}
 CLASSIC_MODES = {"rs-classic-universal-" + mode for mode in ("crafting", "fluid", "normal")}
 CLASSIC_RADIO = {"rs-classic-radio-deposit", "rs-classic-radio-reconnect"}
 CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid",

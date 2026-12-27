@@ -5534,7 +5534,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
         if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
         if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
-        if (label.equals("rs-detector")) addRefinedFilter(label);
+        if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
         if (label.equals("rs-step_crafter")) {
             addStepName();
             addStepEditor(StepCrafterFixture.Device.CRAFTER);
@@ -16588,6 +16588,7 @@ public final class InWorldGameplayHarness {
 
     private static void addRefinedFilter(String label) {
         boolean chemical = label.startsWith("rs-chemical-");
+        int index = RefinedFixture.filterIndex(label);
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
@@ -16600,7 +16601,7 @@ public final class InWorldGameplayHarness {
                 clickAt(point[0], point[1]);
             }, () -> carried() == count && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
             add(name + "-hover", () -> {
-                var point = slotPoint(0);
+                var point = slotPoint(index);
                 hudPointerAt(point[0], point[1]);
                 call(screen(), "mouseMoved", point[0], point[1]);
             }, () -> true, () -> {
@@ -16609,16 +16610,15 @@ public final class InWorldGameplayHarness {
                         number(activeWindow, "y") + 8) == null);
             }, 5);
             add(name, () -> {
-                var point = slotPoint(0);
+                var point = slotPoint(index);
                 clickAt(point[0], point[1]);
             }, () -> carried() == count && (chemical ? RefinedChemical.filter(currentSession().menu(), set)
-                    : RefinedFixture.filter(currentSession().menu(), set))
+                    : RefinedFixture.filter(currentSession().menu(), label, set))
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
             add(name + "-authority", () -> server(() -> chemical
                     ? RefinedChemical.valid(player(), serverLevel(), origin, serverMenu(), player().inventoryMenu.getCarried(), set)
-                    : RefinedFixture.filter(serverMenu(), set)
-                    && player().inventoryMenu.getCarried().getCount() == count
-                    && player().getInventory().getItem(9).getCount() == 32 - count), InWorldGameplayHarness::taskDone,
+                    : RefinedFixture.filter(serverMenu(), label, set)
+                    && RefinedFixture.filterCustody(player(), player().inventoryMenu.getCarried(), set)), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
     }

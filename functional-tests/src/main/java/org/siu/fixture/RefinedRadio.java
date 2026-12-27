@@ -167,9 +167,12 @@ public final class RefinedRadio {
     }
 
     public static boolean classicReconnect(MinecraftServer server, ServerPlayer player, BlockPos origin) {
+        var stock = player.getInventory().getItem(9);
         if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
-                || !RefinedFixture.bound(player.getMainHandItem()) || player.getInventory().getItem(9).getCount() != 32
-                || !RefinedFixture.stored(server.overworld(), origin.south().west(), 0)) return false;
+                || !RefinedFixture.bound(player.getMainHandItem()) || !stock.is(Items.STONE) || stock.getCount() != 32)
+            return false;
+        if (!RefinedFixture.stored(server.overworld(), origin.south().west(), 0))
+            throw new IllegalStateException("Expected empty storage before the wireless deposit");
         classicPower(server, origin, true);
         return true;
     }

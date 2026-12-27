@@ -10306,7 +10306,8 @@ final class NativeReference {
                             : RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong storage gauge " + name);
                     capture(name + "-gauge", id);
                 }));
-        if (name.equals("rs-detector") || name.startsWith("rs-chemical-")) refinedFilter(name, id);
+        if (name.equals("rs-detector") || name.startsWith("rs-chemical-") || RefinedFixture.advancedFilter(name))
+            refinedFilter(name, id);
         if (name.equals("rs-step_crafter")) {
             stepName(id);
             stepEditor(id, StepCrafterFixture.Device.CRAFTER);
@@ -10978,6 +10979,7 @@ final class NativeReference {
 
     private void refinedFilter(String label, String id) {
         boolean chemical = label.startsWith("rs-chemical-");
+        int index = RefinedFixture.filterIndex(label);
         for (boolean set : new boolean[] {true, false}) {
             String name = label + (set ? "-filter" : "-clear");
             int count = set ? (chemical ? 1 : 32) : 0;
@@ -10985,19 +10987,19 @@ final class NativeReference {
                     () -> mc.player.containerMenu.getCarried().getCount() == count, 5, () -> {}));
             // AbstractBaseScreen routes resource clicks by the last rendered hoveredSlot.
             steps.add(new Step(name + "-hover", () -> {
-                var slot = mc.player.containerMenu.getSlot(0);
+                var slot = mc.player.containerMenu.getSlot(index);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
             }, () -> true, 5, () -> {
                 if (chemical && !set) capture(label + "-hydrogen", id);
             }));
-            steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+            steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
                     () -> (chemical ? RefinedChemical.filter(mc.player.containerMenu, set)
-                            : RefinedFixture.filter(mc.player.containerMenu, set))
+                            : RefinedFixture.filter(mc.player.containerMenu, label, set))
                             && mc.player.containerMenu.getCarried().getCount() == count, 8, () -> capture(name, id)));
             steps.add(new Step(name + "-server", () -> server(p -> require(
                     chemical ? RefinedChemical.valid(p, Client.level(p), origin, p.containerMenu, p.containerMenu.getCarried(), set)
-                            : RefinedFixture.filter(p.containerMenu, set) && p.containerMenu.getCarried().getCount() == count
-                            && p.getInventory().getItem(9).getCount() == 32 - count, "Filter mismatch at " + name)),
+                            : RefinedFixture.filter(p.containerMenu, label, set)
+                            && RefinedFixture.filterCustody(p, p.containerMenu.getCarried(), set), "Filter mismatch at " + name)),
                     () -> pending.isDone(), 3, () -> {}));
         }
     }

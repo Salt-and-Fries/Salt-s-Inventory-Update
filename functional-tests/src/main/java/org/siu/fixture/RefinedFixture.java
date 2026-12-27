@@ -68,7 +68,8 @@ public final class RefinedFixture {
         player.getInventory().clearContent();
         if (block.equals("stepcrafter:step_crafter")) player.getInventory().setItem(9, oakPattern());
         if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector") || block.equals("stepcrafter:step_requester")
-                || block.equals("cabletiers:elite_importer"))
+                || block.equals("cabletiers:elite_importer") || block.equals("extrastorage:advanced_importer")
+                || block.equals("extrastorage:advanced_exporter"))
             player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         if (block.equals("cabletiers:elite_interface")
                 && lookup.apply(block).getClass().getName().equals("com.ultramega.cabletiers.blocks.TieredInterfaceBlock"))
@@ -405,8 +406,12 @@ public final class RefinedFixture {
             // Direct setBlock bypasses that event, leaving a disconnected manager.
             var support = pos.below();
             // The remote antenna is mounted directly on its controller.
-            if (!classicAntenna || level.getBlockState(support).isAir())
-                level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
+            if (!classicAntenna || level.getBlockState(support).isAir()) {
+                // A powered tiered destructor mines the support below it. Keep
+                // the shared network empty for the later wireless deposit.
+                boolean destructor = block.getClass().getName().equals("com.ultramega.cabletiers.blocks.TieredDestructorBlock");
+                level.setBlock(support, (destructor ? Blocks.BEDROCK : Blocks.DIRT).defaultBlockState(), 3);
+            }
             var hit = new BlockHitResult(new Vec3(pos.getX() + .5, pos.getY(), pos.getZ() + .5),
                     Direction.UP, support, false);
             var previous = player.getMainHandItem();
@@ -608,8 +613,36 @@ public final class RefinedFixture {
         }
     }
 
-    public static boolean filter(AbstractContainerMenu menu, boolean populated) {
-        return filter(menu, 0, populated);
+    public static boolean advancedFilter(String label) {
+        return label.startsWith("rs-extra-advanced_") || label.startsWith("rs-classic-extra-advanced_");
+    }
+
+    public static int filterIndex(String label) {
+        // Exercise the far corner of both rows. Classic has four upgrade
+        // sockets first, followed by alternating item and fluid filters.
+        if (!advancedFilter(label)) return 0;
+        return label.startsWith("rs-classic-") ? 4 + 17 * 2 : 17;
+    }
+
+    public static boolean filter(AbstractContainerMenu menu, String label, boolean populated) {
+        if (!advancedFilter(label)) return filter(menu, 0, populated);
+        boolean classic = label.startsWith("rs-classic-");
+        for (int i = 0; i < 18; i++) {
+            var slot = menu.getSlot(classic ? 4 + 2 * i : i);
+            if (slot.x != 8 + 18 * (i % 9) || slot.y != 20 + 18 * (i / 9)) return false;
+            boolean filled = populated && i == 17;
+            if (classic) {
+                if (!slot.getClass().getSimpleName().equals("FilterSlot")) return false;
+                if (filled ? !slot.getItem().is(Items.STONE) || slot.getItem().getCount() != 1 : slot.hasItem()) return false;
+            } else if (!filter(menu, i, filled)) return false;
+        }
+        return true;
+    }
+
+    public static boolean filterCustody(ServerPlayer player, ItemStack carried, boolean populated) {
+        var source = player.getInventory().getItem(9);
+        var stock = populated ? carried : source;
+        return stock.is(Items.STONE) && stock.getCount() == 32 && (populated ? source : carried).isEmpty();
     }
 
     public static boolean filter(AbstractContainerMenu menu, int index, boolean populated) {
@@ -618,7 +651,7 @@ public final class RefinedFixture {
             var key = slot.getClass().getMethod("getResource").invoke(slot);
             return populated ? key != null && key.getClass().getMethod("item").invoke(key) == Items.STONE : key == null;
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Expected Refined Storage detector filter", failure);
+            throw new IllegalStateException("Expected Refined Storage resource filter at " + index, failure);
         }
     }
 
