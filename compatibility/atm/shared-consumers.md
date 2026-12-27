@@ -184,6 +184,30 @@ The black viewport clips the rotating model in both. The SIU run
 passed 563 checks with 75 captures. Here the highlight handler belongs
 to ExtendedAE itself. The other three publishers use Glodium's handler.
 
+The Forge [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060793469)
+and 26.1.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060370627)
+both reached `ae2-link-unpair` after the server checked the marker.
+They later failed outside that flow, respectively while opening an
+[Omni Cell](../../functional-tests/atm-reference/README.md#portable-omni-cells)
+and changing the Export Card. Use these as partial comparisons.
+The [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063560237)
+at `9806d8b2e` passed 982 checks and the [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063140833)
+at `3296a7f43` passed 1,023, with 153 captures apiece. Each retains its
+original power readout and channel count, preview rotation, direction
+marker, side controls and black viewport. Both report the highlighted
+position in chat. The separate player inventory stays out of the preview.
+
+On NeoForge 1.21.1, the partial original [52061628664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061628664)
+at `a22b2301f` reached the connector's server marker and unpairing
+before failing at `ae2-card-export-one`. The SIU run [52064767206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064767206)
+at `c2f62eaa8` passed 1,284 checks with 191 frames. The two use
+Glodium 2.2 and ExtendedAE 2.2.44. The powered and marked states show
+the same channel count, draw, marker text and clipped model during
+zoom and rotation. See the [FTB JEI Extras comparison](ftb-sidebar.md#ftb-jei-extras)
+for the related recipe screens.
+
+Earlier interface comparisons follow.
+
 | Target | File | Profile | Original | SIU |
 |---|---|---|---|---|
 | 1.20.1 Fabric | [sIc0jtl4](https://modrinth.com/mod/UhW5uCKw/version/sIc0jtl4) | aefabric | [52046330658](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046330658) | [52047440623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047440623) |

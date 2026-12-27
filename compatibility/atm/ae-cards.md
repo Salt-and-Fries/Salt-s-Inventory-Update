@@ -1,0 +1,80 @@
+# Wireless terminal cards and JEI
+
+## Editing positions
+
+Open the linked basic wireless terminal, then use the buttons supplied by
+the installed cards. The configuration identifies inventory positions, so
+its numbered grid remains in the card window. Moving a stack is a separate
+operation in the real inventory. The comparisons in the
+[original capture notes](../../functional-tests/atm-reference/README.md#wireless-card-editors)
+show how the rails, armor silhouettes, two bulk buttons and picker fit.
+
+Forge 1.20.1 ships Insert and Export Card 1.3.0. The 18 numbered filters
+are fixed. The original [52064797455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064797455) at `c2f62eaa8` reached Back after
+checking the last filter and the wrap to zero on the server. A later,
+unrelated Omni Cell failed to open. The SIU run [52063560237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063560237) at
+`9806d8b2e` completed 982 checks and 153 captures. Compare
+`ae2-card-export-limit` and `ae2-card-export-wrap`. The second position
+cycles independently while the other eight keep filter one.
+
+## A capacity change must preserve choices
+
+On NeoForge 1.21.1 (card 1.9.1) and 26.1.2 (2.3.1) players can add
+three capacity cards for 27, 36 and 45 filters. The unmodified
+1.21.1 client [52061628664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061628664) and 26.1.2 client [52060370627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060370627) display eight
+selected positions after installing the first card. Both servers reported
+27 active filters and two spare cards but **no selected positions**.
+These are failed references, useful for the artwork and the discrepancy.
+
+The publisher edited a component copy while its socket callback wrote
+back an earlier card. The optional host mixin gives filter and position
+edits the installed stack used by that callback. Validation and the
+actual write still belong to the addon. During a resize SIU cancels
+the active press and drops only filter indices above the new limit.
+The editor follows its wireless parent for item locking, keeping the
+terminal out of transfer destinations throughout the interaction.
+
+The 1.21.1 trace in [52063136927](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063136927) also caught a missed third shift-click.
+An update to the locked terminal advanced the player menu from revision
+396 to 397 between dispatch and receipt. The server can now compare
+against a recent published player snapshot for a single cross-menu
+shift-click. Slot identities, editable stacks, source count and type
+must match. Both cursors must be empty and a separate locked item's
+metadata must have changed. The other menu still needs its own valid
+revision. Missing or expired history triggers the normal rejection path.
+
+The six hosted snapshot suites passed at `5b26e0ba7` on 1.20.1
+([52065296136](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065296136)), 1.21.1 ([52065293224](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065293224)), 1.21.11 ([52065290521](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065290521)),
+26.1.2 ([52065287789](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065287789)), 26.2 ([52065284847](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065284847)) and 26.3 ([52065281381](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065281381)).
+The original 26.x test setup used an item whose default components
+were unbound before world creation. The fixture now uses its initialized
+oak log stack with the same count-change and stale-state assertions.
+
+| Pack runtime | SIU at `c2f62eaa8` | Checks | Captures |
+| --- | --- | ---: | ---: |
+| 1.21.1 | [52064767206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064767206) | 1,284 | 191 |
+| 26.1.2 | [52064770221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064770221) | 1,022 | 153 |
+
+Counts cover the entire `aeaddons` profile. It uses the installed
+accessory panel, assigns and clears a choice, installs three cards,
+assigns filter 45 to hotbar position three, removes one upgrade,
+returns to the parent and reopens the editor. Only position three
+should clear. Compare `ae2-card-export-one`, `last`, `shrink` and
+`reopen`. The added rows separate the selection map from the inventory
+and preserve the left accessory and right socket controls.
+
+## JEI transfers on 1.21.1
+
+The browser now draws the transfer handler's tooltip and preview at the
+recipe button. The missing, partial and pattern hover captures in
+[52064767206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064767206) show the practical difference. With no diamonds the handler
+marks every input and leaves the grid empty. For a compass it marks
+the missing redstone and transfers four ingots. Clearing the grid
+returns those ingots. A fully supplied iron block fills all nine wells.
+Pattern encoding uses its own tooltip and leaves the preview untinted.
+The checks compare actual handler output, browser hit ownership, tab
+clearance, server balances and the cursor. The [FTB recipe pages](ftb-sidebar.md)
+exercise the view-only categories separately.
+
+These are isolated addon runs. They do not measure performance under
+pack load or simultaneous multiplayer latency.

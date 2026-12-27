@@ -310,3 +310,75 @@ successful result transfers. After crafting and smelting, the reloaded
 inventory contains the four planks, table and iron ingot. Core now
 dispatches each physical quick move once, even if the source count
 happens to match after a successful transfer.
+
+## FTB XMod Compat
+
+The [FTB fixture](../../qa/atm/ftb.py) writes a disposable Expedition
+quest and reward table in the loader's own format. An Echo Shard search
+must find the crate with the configured reward and drop rates. A Heart
+of the Sea search must show the Nautilus Shell task. The test clicks
+the recipe link, checks the exact quest ID, closes the detail and
+returns through the recipe browser. The integrated server checks the
+original subject and cursor. Compare `ftb-crate`, `ftb-reward` and
+`ftb-reward-detail`. The newer quest page uses plain item icons where
+1.21.1 uses slot backgrounds. Both keep the publisher's task and reward
+geometry, with the inventory outside the SIU browser. The two pack
+versions also exercise [Jade's quest barrier and JEI bindings](jade.md).
+The audited pack quest files did not supply GuideME or Patchouli page
+links to exercise here.
+
+| Version and loader | XMod | Original | SIU | SIU checks and frames |
+|---|---|---|---|---|
+| 1.20.1 Forge | 2.1.3 | [52061892630](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061892630) | [52061889449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061889449) | 232 and 28 at `d987df520` |
+| 1.21.1 NeoForge | 21.1.15 | [52064321099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064321099) | [52064318362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064318362) | 264 and 36 at `de5782864` |
+| 1.21.11 NeoForge | 21.11.0 | [52063181547](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063181547) failed | [52065136951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065136951) | 215 and 28 at `faf279f4c` |
+| 1.21.11 Fabric | 21.11.0 | [52063188483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063188483) failed | [52065139912](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065139912) | 215 and 28 at `faf279f4c` |
+| 26.1.2 NeoForge | 26.1.2.6 | [52065146000](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065146000) | [52065142999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065142999) | 295 and 36 at `faf279f4c` |
+
+### The 1.21.11 upstream failure
+
+Both originals at `3296a7f43` timed out finding the crate. SIU also
+failed on [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063178487)
+and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063185067).
+In XMod [7719954](https://www.curseforge.com/minecraft/mc-mods/ftb-xmod-compat/files/7719954)
+and [7719953](https://www.curseforge.com/minecraft/mc-mods/ftb-xmod-compat/files/7719953)
+the recipe managers test a JEI recipe **type** against the class of a
+recipe **category**. Their initial guards therefore reject both reward
+types. The [1.21.11 client plugin](../versions/1.21.11/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/NativeWindowsMixinPlugin.java)
+matches that instruction sequence and checks the corresponding registered
+JEI type. It keeps both branches and the publisher's cache, and leaves
+unrecognized guards alone.
+
+The first corrected lookups reached the detail, then stalled on return
+on [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064272138)
+and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064275102).
+The link handler opened the quest twice, once when JEI simulated the
+hit and again when it committed the click. The [click hook](../versions/1.21.11/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/FtbQuestClickMixin.java)
+claims the simulated hit at the exact open call and leaves the real
+click with XMod. The desktops in the table check that the recipe page
+stays open through preflight. The failed originals supply no usable
+1.21.11 reference for those pages. The working 26.1.2 original provides
+a comparison of the plain-icon layout.
+
+## FTB JEI Extras
+
+On NeoForge 1.21.1, [FTB JEI Extras 21.1.7](https://www.curseforge.com/minecraft/mc-mods/ftb-jei-extras/files/6695679)
+supplies ExtendedAE's three categories. ExtendedAE 2.2.44 suppresses its
+own pages when this plugin is present. Both clients check the actual
+[category class](../../functional-tests/src/main/java/org/siu/fixture/FtbRecipe.java)
+as well as the identifier. A similarly named page from ExtendedAE alone
+would fail the check.
+
+The original [52061628664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061628664)
+at `a22b2301f` completed all three pages before failing on an unrelated
+Export Card assertion. The SIU desktop [52064767206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064767206)
+at `c2f62eaa8` passed 1,284 checks with 191 captures. Compare
+`ae2-jei-fixer`, `ae2-jei-cutter` and `ae2-jei-assembler`. The first
+retains the success chance and catalyst. The other two retain their
+single input and grid respectively. The output hovers identify Flawless
+Budding Certus Quartz, Printed Logic Circuit and ME Active Formation
+Plane. The SIU browser keeps the category art, output tooltips and page
+controls separate from the player's inventory. Back returns to the
+source stack. Server checks retain the original stack and empty cursor.
+These are recipe views. The plugin's other provider, Genetics
+Resequenced, is absent from both audited packs.
