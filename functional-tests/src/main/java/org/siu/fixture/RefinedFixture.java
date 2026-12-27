@@ -78,6 +78,8 @@ public final class RefinedFixture {
         } else {
             level.setBlock(pos.south(), Blocks.AIR.defaultBlockState(), 3);
         }
+        if (block.equals("refinedflowanalytics:flow_grid"))
+            place(player, level, pos.south().west(), lookup.apply("refinedstorage:grid"));
         // Step managers discover adjacent machines on their powered network.
         if (block.equals("stepcrafter:step_crafter_manager") || block.equals("stepcrafter:step_requester_manager")) {
             place(player, level, pos.south().east(), lookup.apply(block.substring(0, block.length() - "_manager".length())));

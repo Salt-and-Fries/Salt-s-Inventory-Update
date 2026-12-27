@@ -1806,6 +1806,9 @@ def verify(plan, expected, output):
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
+        required.update(dict.fromkeys(refined.FLOW_FRAMES, SCREEN_PACKAGES["refinedflowanalytics"] + "FlowGridScreen"))
+        if "rs-network_energizer" in plan["blocks"]:
+            required.update(dict.fromkeys(refined.ENERGY_FRAMES, SCREEN_PACKAGES["refinedtypes"] + "NetworkEnergizerScreen"))
         required["rs-fluid-pattern"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.patterngrid.PatternGridScreen"
         for label, menu in refined.UPGRADE_MENUS.items():
             if menu == refined.WIRELESS_MENU:
@@ -2718,6 +2721,10 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong tiered storage menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
+        if label in refined.FLOW_FRAMES | refined.ENERGY_FRAMES:
+            base = "rs-flow_grid" if label in refined.FLOW_FRAMES else "rs-network_energizer"
+            if not frame["block"] == frame["menu"] == refined.ADDON_BLOCKS[base]:
+                raise RuntimeError("Wrong analytics owner for " + label)
         if label == "rs-fluid-pattern" and not frame["block"] == frame["menu"] == "refinedstorage:pattern_grid":
             raise RuntimeError("Wrong owner for the fluid substitution tooltip")
         if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (

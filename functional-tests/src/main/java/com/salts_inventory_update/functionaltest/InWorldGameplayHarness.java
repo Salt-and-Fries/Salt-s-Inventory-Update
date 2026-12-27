@@ -128,6 +128,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedGrid;
@@ -5517,9 +5518,8 @@ public final class InWorldGameplayHarness {
         if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
-        if (label.equals("rs-flow_grid")) add("rs-flow-initial-snapshot", () -> {},
-                () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
-                () -> capture(label), 5);
+        if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
+        if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
         if (label.equals("rs-detector")) addRefinedFilter(label);
         if (label.equals("rs-step_crafter")) {
             addStepName();
@@ -16374,6 +16374,63 @@ public final class InWorldGameplayHarness {
                     // Universal Grid cancels a pending use while the terrain screen is still showing.
                     && sessions().isEmpty() && DesktopContainerClient.canUseServerSessions()
                     && nativeScreen() == null && overlay() == null && !mc.player.isUsingItem();
+        }
+    }
+
+    private static final class AnalyticsProbe {
+        static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner() {
+            return (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                    field(field(activeWindow, "apiState"), "screen");
+        }
+
+        static void flow(String label) {
+            add("rs-flow-initial-snapshot", () -> {}, () -> Boolean.TRUE.equals(field(owner(), "initialSnapshotReceived")),
+                    () -> capture(label), 5);
+            add("rs-flow-stock", () -> server(() -> {
+                RefinedAnalytics.stock(player(), serverLevel(player()), origin, true);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 24);
+            for (var action : RefinedAnalytics.values()) {
+                var point = new double[2];
+                add(action.label + "-hover", () -> {
+                    var view = owner();
+                    var target = action.target(view);
+                    var pos = projectedPoint(new DesktopWindowBounds(target[0] - number(view, "leftPos"),
+                            target[1] - number(view, "topPos"), 1, 1), -1);
+                    point[0] = pos[0];
+                    point[1] = pos[1];
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {}, 5);
+                add(action.label + "-click", () -> clickAt(point[0], point[1]),
+                        () -> action.ready(owner()) && carried() == 0, () -> {}, 8);
+                add(action.label, () -> hudPointerAt(number(activeWindow, "x") + 70, number(activeWindow, "y") + 22),
+                        () -> action.ready(owner()), () -> capture(action.label), 5);
+            }
+            add("rs-flow-server", () -> server(() -> {
+                RefinedAnalytics.stock(player(), serverLevel(player()), origin, false);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+        }
+
+        static void energizer() {
+            add("rs-energy-ready", () -> {}, () -> RefinedAnalytics.energy(owner(), "IGNORE",
+                    VersionInfo.MINECRAFT_VERSION), () -> {}, 5);
+            for (boolean active : List.of(false, true)) {
+                String name = active ? "rs-energy-low" : "rs-energy-high";
+                add(name + "-switch", () -> {
+                    var view = owner();
+                    var button = RefinedAnalytics.control(view, "RedstoneModeSideButtonWidget");
+                    clickProjected(new DesktopWindowBounds(button.getX() - number(view, "leftPos"),
+                            button.getY() - number(view, "topPos"), button.getWidth(), button.getHeight()), -1);
+                }, () -> RefinedAnalytics.energy(owner(), active ? "LOW" : "HIGH", VersionInfo.MINECRAFT_VERSION), () -> {}, 8);
+                add(name, () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(87, 52, 2, 2), -1);
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> capture(name), 10);
+                add(name + "-authority", () -> server(() -> RefinedAnalytics.serverEnergy(serverLevel(player()), origin, serverMenu(),
+                        active ? "LOW" : "HIGH", VersionInfo.MINECRAFT_VERSION)),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
     }
 

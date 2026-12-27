@@ -912,6 +912,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "rs-tag-owned", "rs-tag-server"})
     elif scenario == "rsaddons":
         menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
+        frames.update(refined.FLOW_FRAMES)
+        required.add("rs-flow-server")
+        if "rs-network_energizer" in menus:
+            frames.update(refined.ENERGY_FRAMES)
+            required.update(name + "-server" for name in refined.ENERGY_FRAMES)
         frames.update(refined.PATTERNS)
         frames.add("rs-fluid-pattern")
         required.add("rs-fluid-pattern-server")

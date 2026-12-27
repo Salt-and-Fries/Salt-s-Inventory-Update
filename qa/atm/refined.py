@@ -60,6 +60,8 @@ WIRELESS_MENU = "refinedstorage_quartz_arsenal:wireless_crafting_grid"
 UPGRADE_MENUS = {**{action + "-installed": WIRELESS_MENU for action in UPGRADE_ACTIONS},
                  **{f"rs-{upgrade}-{frame}": "rsinsertexportupgrade:" + upgrade + "_upgrade"
                     for upgrade in ("insert", "export", "magnet") for frame in ("upgrade", "selected")}}
+FLOW_FRAMES = {"rs-flow-stored", "rs-flow-details", "rs-flow-back"}
+ENERGY_FRAMES = {"rs-energy-low", "rs-energy-high"}
 ADDON_BLOCKS = {
     "rs-network_energizer": "refinedtypes:network_energizer",
     "rs-pattern_grid": "refinedstorage:pattern_grid",

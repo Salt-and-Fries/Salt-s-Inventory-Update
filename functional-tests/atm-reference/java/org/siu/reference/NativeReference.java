@@ -138,6 +138,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedGrid;
@@ -9670,6 +9671,8 @@ final class NativeReference {
         }
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
+        if (name.equals("rs-flow_grid")) flowSnapshots(id);
+        if (name.equals("rs-network_energizer")) networkEnergizer(id);
         if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
                     require(RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong chemical gauge " + name);
@@ -10309,6 +10312,45 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
         if (plan.scenario.equals("refined")) gridLoad(id);
+    }
+
+    private void flowSnapshots(String id) {
+        steps.add(new Step("rs-flow-stock", () -> server(p -> RefinedAnalytics.stock(p, Client.level(p), origin, true)),
+                () -> pending.isDone(), 24, () -> {}));
+        for (var action : RefinedAnalytics.values()) {
+            steps.add(new Step(action.label + "-hover", () -> {
+                var view = containerScreen();
+                var target = action.target(view);
+                pointer(mc, view, target[0], target[1]);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step(action.label + "-click", () -> {
+                var target = action.target(containerScreen());
+                Client.clickAbsolute(containerScreen(), target[0], target[1]);
+            }, () -> action.ready(containerScreen()) && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+            steps.add(new Step(action.label, () -> Client.hover(mc, containerScreen(), 60, 7),
+                    () -> action.ready(containerScreen()), 5, () -> capture(action.label, id)));
+        }
+        steps.add(new Step("rs-flow-server", () -> server(p -> RefinedAnalytics.stock(p, Client.level(p), origin, false)),
+                () -> pending.isDone(), 5, () -> {}));
+    }
+
+    private void networkEnergizer(String id) {
+        steps.add(new Step("rs-energy-ready", () -> {},
+                () -> RefinedAnalytics.energy(containerScreen(), "IGNORE", plan.minecraft), 5, () -> {}));
+        for (boolean active : List.of(false, true)) {
+            String name = active ? "rs-energy-low" : "rs-energy-high";
+            steps.add(new Step(name + "-switch", () -> {
+                var button = RefinedAnalytics.control(containerScreen(), "RedstoneModeSideButtonWidget");
+                Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+            }, () -> RefinedAnalytics.energy(containerScreen(), active ? "LOW" : "HIGH", plan.minecraft), 8, () -> {}));
+            steps.add(new Step(name, () -> Client.hover(mc, containerScreen(), 88, 53),
+                    () -> true, 10, () -> {
+                        capture(name, id);
+                        server(p -> require(RefinedAnalytics.serverEnergy(Client.level(p), origin, p.containerMenu,
+                                        active ? "LOW" : "HIGH", plan.minecraft),
+                                "Network Energizer state mismatch at " + name));
+                    }));
+        }
     }
 
     private void gridLoad(String id) {
