@@ -84,7 +84,7 @@ class Constructs:
 class Bell:
     PROFILES = scans.PROFILES
     stage = staticmethod(scans.stage)
-    SEAL = {"bell-seal", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear"}
+    SEAL = {"bell-seal", "bell-hover", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear"}
     STOCK = {"bell-stock", "bell-find", "bell-select"}
     FRAMES = SEAL | STOCK
     CHECKS = FRAMES | {"bell-copy", "bell-clear-server", "bell-ghost-server", "bell-queued", "bell-select"}

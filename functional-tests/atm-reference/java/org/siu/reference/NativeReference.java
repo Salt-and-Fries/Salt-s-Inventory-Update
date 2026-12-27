@@ -939,6 +939,7 @@ final class NativeReference {
                     player -> player.containerMenu,
                     Client::item, () -> Client.screen(mc) instanceof AbstractContainerScreen<?>,
                     () -> mc.player.containerMenu, () -> Client.screen(mc), () -> Client.screen(mc),
+                    (x, y) -> Client.hover(mc, containerScreen(), x, y),
                     (x, y) -> Client.click(containerScreen(), x, y),
                     (index, button) -> {
                         var slot = mc.player.containerMenu.getSlot(index);

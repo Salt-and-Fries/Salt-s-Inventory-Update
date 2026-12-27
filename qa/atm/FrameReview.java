@@ -1857,7 +1857,7 @@ class FrameReview {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
             throw new IOException("Expected scale-2 Golemancer's Bell captures for " + label);
         boolean seal = switch (label) {
-            case "bell-seal", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear" -> true;
+            case "bell-seal", "bell-hover", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear" -> true;
             case "bell-stock", "bell-find", "bell-select" -> false;
             default -> throw new IOException("Unmapped Golemancer's Bell screen " + label);
         };
@@ -1866,15 +1866,15 @@ class FrameReview {
         var shift = align(b, a.getRGB(x0, y0, 48, 48, null, 0, 48), x0, y0, 48, 48, -96, 464, 2, 508);
         int changed = 0, area = 0, title = 0, lost = 0;
         int width = seal ? 160 : 215;
-        boolean filter = seal && !label.equals("bell-priority") && !label.equals("bell-up");
+        boolean hover = label.equals("bell-hover");
         // Native Seal inventory overlaps the bottom of the artwork from y=504.
         int height = seal ? 151 : 215;
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
             if ((art.getRGB((seal ? 96 : 0) + x, y) >>> 24) != 255) continue;
             int px = (seal ? 480 : 424) + x * 2, py = (seal ? 202 : 234) + y * 2;
             if (seal) {
-                // Native center pointer opens the Blacklist tooltip over the lower right rim.
-                if (filter && px >= 654 && py >= 460) continue;
+                // The Blacklist tooltip overlays the lower right rim only during hover.
+                if (hover && px >= 654 && py >= 460) continue;
             } else {
                 // The stationary pointer highlights one empty logistics cell on the original screen.
                 if (px >= 614 && px < 646 && py >= 424 && py < 456) continue;

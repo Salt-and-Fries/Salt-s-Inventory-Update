@@ -33127,6 +33127,12 @@ public final class InWorldGameplayHarness {
                     player -> serverMenu(), ThaumDevices::item, () -> sessions().size() == 1,
                     () -> currentSession().menu(), InWorldGameplayHarness::screen,
                     () -> (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen"),
+                    (x, y) -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        var point = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+                        hudPointerAt(point[0], point[1]);
+                    },
                     (x, y) -> clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
                     InWorldGameplayHarness::clickSlot, () -> pickPlayer(9),
                     () -> DesktopContainerClient.hasPendingSlotMutations() ? -1 : carried(),

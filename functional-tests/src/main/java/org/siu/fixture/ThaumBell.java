@@ -8,6 +8,7 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -27,7 +28,7 @@ public record ThaumBell(String version, HostedSteps steps, Supplier<BlockPos> lo
         Consumer<Consumer<ServerPlayer>> submit, BooleanSupplier done, Function<ServerPlayer, ServerLevel> world,
         Function<ServerPlayer, AbstractContainerMenu> owner, Function<String, Item> item, BooleanSupplier open,
         Supplier<AbstractContainerMenu> menu, Supplier<Screen> input, Supplier<Screen> view,
-        BiConsumer<Integer, Integer> click, BiConsumer<Integer, Integer> slot,
+        BiConsumer<Integer, Integer> hover, BiConsumer<Integer, Integer> click, BiConsumer<Integer, Integer> slot,
         Runnable sample, IntSupplier carried, Consumer<String> close, Consumer<String> capture) {
     private static final String SEAL = "thaumaturge:seal_provider";
     private static final String BELL = "thaumaturge:golem_bell";
@@ -45,8 +46,10 @@ public record ThaumBell(String version, HostedSteps steps, Supplier<BlockPos> lo
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item.apply(BELL)));
             player.inventoryMenu.broadcastFullState();
         }), () -> done.getAsBoolean() && mc.player.getMainHandItem().is(item.apply(BELL)), () -> {}, 8);
-        steps.add("bell-seal", () -> ThaumFixture.use(mc, location.get()), open,
-                () -> capture.accept("bell-seal"), 13);
+        steps.add("bell-open", () -> ThaumFixture.use(mc, location.get()), open, () -> {}, 13);
+        steps.add("bell-seal", () -> hover.accept(88, 21), () -> !overFilter(), () -> capture.accept("bell-seal"), 6);
+        steps.add("bell-hover", () -> hover.accept(88, 116), this::overFilter, () -> capture.accept("bell-hover"), 8);
+        steps.add("bell-leave", () -> hover.accept(88, 21), () -> !overFilter(), () -> {}, 5);
         tab("bell-priority", "PRIORITY");
         steps.add("bell-up", () -> click.accept(102, 60), () -> priority(menu.get()) == 1,
                 () -> capture.accept("bell-up"), 9);
@@ -83,6 +86,13 @@ public record ThaumBell(String version, HostedSteps steps, Supplier<BlockPos> lo
         steps.add("bell-send", () -> click.accept(116, 200), () -> carried.getAsInt() == 0, () -> {}, 7);
         steps.add("bell-queued", () -> submit.accept(this::order), done, () -> {}, 6);
         close.accept("bell-stock");
+    }
+
+    private boolean overFilter() {
+        return view.get().children().stream().anyMatch(entry -> entry instanceof AbstractWidget control
+                && control.isHovered() && control.getClass().getName().endsWith("SealScreen$StateButton")
+                && control.getMessage().getString().equals(net.minecraft.network.chat.Component
+                    .translatable("gui.thaumaturge.seal.setting.blacklist").getString()));
     }
 
     private void setup(ServerPlayer player) {
