@@ -15813,8 +15813,9 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 9);
             addTankInventory("laser-holder");
-            add("laser-node-holder", () -> moveQaWindow(activeWindow, 130, 55),
-                    () -> holderState(2), () -> capture("laser-node-holder"), 6);
+            add("laser-node-holder", () -> LaserPageProbe.move(130, 55),
+                    () -> holderState(2) && number(activeWindow, "x") == 130 && number(activeWindow, "y") == 55,
+                    () -> capture("laser-node-holder"), 6);
             add("laser-node-removed", () -> clickSlot(10, right()), () -> holderState(1),
                     () -> capture("laser-node-removed"), 6);
             add("laser-node-restored", () -> clickSlot(10, left()), () -> holderState(2),
@@ -15879,6 +15880,16 @@ public final class InWorldGameplayHarness {
     private static final class LaserPageProbe {
         private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
 
+        private static void move(int x, int y) {
+            var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+            boolean locked = handle.state().locked();
+            if (locked && !handle.request(DesktopWindowAction.UNLOCK))
+                throw new IllegalStateException("Cannot unlock the LaserIO window");
+            moveQaWindow(activeWindow, x, y);
+            if (locked && !handle.request(DesktopWindowAction.LOCK))
+                throw new IllegalStateException("Cannot restore the LaserIO window lock");
+        }
+
         private static void alignPage(String label) {
             // The initial capture keeps the desktop's chosen location. Drag the
             // title to match the original 200x254 panel's origin before comparing
@@ -15888,7 +15899,7 @@ public final class InWorldGameplayHarness {
                 var point = projectedPoint(corner, -1);
                 int dx = 224 - (int) point[0], dy = 102 - (int) point[1];
                 if (dx != 0 || dy != 0)
-                    moveQaWindow(activeWindow, number(activeWindow, "x") + dx, number(activeWindow, "y") + dy);
+                    move(number(activeWindow, "x") + dx, number(activeWindow, "y") + dy);
             }, () -> {
                 var point = projectedPoint(corner, -1);
                 return point[0] == 224.5 && point[1] == 102.5;
