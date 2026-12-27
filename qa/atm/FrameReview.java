@@ -56,6 +56,7 @@ class FrameReview {
             boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|(deep|reset)(-tooltip)?|tail|installed"
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean magica = label.startsWith("magica-");
+            boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean station = label.matches("spells-(anvil|forge|inscription)(-(preview|crafted|next|end|top))?");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
@@ -74,7 +75,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || jewelry || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -138,6 +139,7 @@ class FrameReview {
             if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (magica) observation = compareMagica(label, a, b, files.contains("magica-obelisk.png"), missing);
+            if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
@@ -1724,6 +1726,52 @@ class FrameReview {
         String note = "changed pixels=" + changed + " " + area + " " + shift;
         if (changed != 0) missing.add(label + " " + note);
         return note;
+    }
+
+    private static String compareJewelry(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Jewelcrafting requires the hosted scale-2 capture");
+        // Include the entire felt, all sockets and the output. The attached rail
+        // starts above the work surface and retains its native thumb and end stops.
+        var work = align(b, a.getRGB(496, 306, 302, 124, null, 0, 302), 496, 306, 302, 124, -20, 60, 2, 420);
+        int rail = differences(a, b, 412, 310, 54, 292, work.dx + 6, work.dy - 42);
+        String note = "rail=" + rail + " work=" + work;
+        if (!label.matches("jewelry-(station|learned)")) {
+            int x = 816, y = 284, left = x + work.dx + 2, top = y + work.dy - 24;
+            int w = jewelryEdge(a, x, y, 1, 0), h = jewelryEdge(a, x, y, 0, 1);
+            if (w < 100 || h < 120 || jewelryEdge(b, left, top, 1, 0) != w || jewelryEdge(b, left, top, 0, 1) != h)
+                throw new IOException(label + " changed preview dimensions from " + w + "x" + h);
+            int changed = 0, ink = 0, model = 0;
+            boolean output = label.equals("jewelry-preview") || label.equals("jewelry-amulet");
+            // The preview blends over scenery. Preserve bright glyph coordinates
+            // and colors, allowing only the 1.21.1 model below the text to rotate.
+            boolean rotating = output && h == (label.equals("jewelry-preview") ? 216 : 396);
+            for (int j = 4; j < h - 4; j++) for (int i = 4; i < w - 4; i++) {
+                int p = a.getRGB(x + i, y + j), q = b.getRGB(left + i, top + j);
+                if (output && j >= h - 124 && (q >> 16 & 255) > (q & 255) + 48) model++;
+                if (rotating && j >= h - 124) continue;
+                if ((p & 0x808080) != 0) ink++;
+                if (((p | q) & 0x808080) != 0 && p != q) changed++;
+            }
+            note += " preview=" + w + "x" + h + " ink=" + changed + "/" + ink + " gold=" + model;
+            if (ink < 400 || changed != 0 || output && model < 100) missing.add(label + " " + note);
+        }
+        if (work.pixels != 0 || rail != 0) missing.add(label + " " + note);
+        return note;
+    }
+
+    // The two-pixel bronze line is brighter than the translucent outer bevel.
+    private static int jewelryEdge(BufferedImage image, int x, int y, int dx, int dy) {
+        int length = 2;
+        while (length < 410) {
+            int col = x + length * dx, row = y + length * dy;
+            int bevel = image.getRGB(col, row) >> 16 & 255;
+            int edge = image.getRGB(col + 2 * dy, row + 2 * dx) >> 16 & 255;
+            if (edge < bevel + 14) break;
+            length++;
+        }
+        return length + 2;
     }
 
     private static String compareSpellbooks(String label, BufferedImage a, BufferedImage b,

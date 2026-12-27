@@ -47,6 +47,44 @@ the latest owner remained intact and the active desktop viewer regained
 the correct preview. The Forge counterpart [6e45aef2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51280720702) passed
 the same 58 checks. Both used one connected player.
 
+## Card identity, handoff and crystal trim
+
+The first Arcane Anvil mask covered all 125 units to the right of the
+publisher's title origin. Compare the last hanging crystal in
+[51272898483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272898483) with [51278662546](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278662546). Its tip ended at the
+top of the title row in SIU. At `1f95c9c90` the mask follows the measured
+localized label, capped by the station width.
+
+The longer Scroll Forge route clicks the first card, scrolls exactly one
+row and clicks at the same position again. It checks all three visible
+choices and verifies that every other card is inactive. The selected
+spell's identity and minimum level for the actual ink rarity must match
+the output. Dragging the scrollbar to both ends must leave that output
+unchanged. The anvil and inscription outputs also require Firebolt by
+identity and level.
+
+| Target | Original at `ece093f7d` | Desktop at `419d2dd80` | Review at `ac4af1264` |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [52097389126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097389126) | [52098317186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098317186) | [52099298387](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099298387) |
+| NeoForge 1.21.1 | [52097396589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097396589) | [52098320368](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098320368) | [52099294728](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099294728) |
+
+Both desktop runs passed 88 checks and recorded 15 frames. They keep
+the original same-player handoff check. A second server identity at the
+station opens another real publisher menu and selects the earlier spell.
+The preview must change in both menus. Releasing the earlier viewer must
+leave the guest's choice in place. Releasing the guest must restore the
+connected player's choice, with nothing on the guest's cursor or in their
+inventory. The player then takes the exact preview and the server checks
+the complete inventory and consumption. This exercises two identities on
+one integrated server with one network client.
+
+Each comparison found zero changed pixels in the measured regions of
+three anvil frames, three inscription frames and six Scroll Forge
+frames. The anvil check excludes only the native label and verifies its
+replacement background. It includes the formerly clipped crystal. The
+inscription check measures the attached parchment separately. The
+research puzzle received a paired capture, without a pixel assertion.
+
 ## Further checks
 
 Try simultaneous players using one Scroll Forge, switching schools with
