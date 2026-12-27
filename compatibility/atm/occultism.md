@@ -138,6 +138,17 @@ glyphs exactly. All 44, 55 and 55 cell positions agreed on the four-row,
 five-row and scrolled displays, including ten empty cells at the end.
 The comparator uses the common quantity glyph because tied stacks can
 appear in a different order in separate processes.
+On [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065855696) at `c010ed57f`, the [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067190069)
+at `423158f62` found zero differences in the toolbar and capacity glyphs
+and all 36 counts in both states. The [26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066729438)
+at `2aba52e02` checked all three layouts with the same result.
+At `4adcde36f` the [1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067712415) matched all
+three layouts with zero incorrect counts or changed glyph pixels. For the
+upper readout after resize, the original `1008 / 1008` tooltip covered
+part of the label. That check uses the unoccluded original at the same
+row count after scrolling, before withdrawal. On the light panel the
+captured font color changed from `#FCFCFC` to `#3F3F3F` against
+`#C6C6C6`, increasing contrast from roughly 1.66:1 to 6.17:1.
 
 ### Connected machines
 

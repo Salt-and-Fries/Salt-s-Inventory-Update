@@ -79,6 +79,14 @@ receives exactly one smooth stone. The `fc-book` frames show the same
 left attachment with an unobstructed search field, recipe and toggle.
 The separate player inventory sits below the furnace on SIU.
 
+At `2aba52e02` NeoForge 26.3 original [52066717215](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066717215) and SIU [52066713981](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066713981)
+passed with the same 182 desktop checks and 25 frames. In `fc-placed`,
+both clients show stone above the flame, a partially filled arrow
+and a single matching result in the book. The transient recipe
+notification stays clear of the desktop controls. The 1.21.1 original
+[52066720147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066720147) at this revision confirms the expanded pack and smelting
+sequence, including the coal and diamond in opposite corners.
+
 ## Verification limits
 
 The opening runs at the top used unmodified clients. Remaining coverage includes other infusion outcomes, sustained automation and energy output, color and coordinate behavior after reconnect, and full-pack resource ordering.

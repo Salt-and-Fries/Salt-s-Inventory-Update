@@ -89,3 +89,23 @@ removing a card erased it again. Both reopened originals show nine
 red crosses. The corresponding SIU frames preserve the eight valid
 green choices, clear the former 45 and leave one spare upgrade.
 The Forge desktop also passed at `c2f62eaa8` in [52064794819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064794819).
+
+## Crossing the Curios page boundary
+
+At `2aba52e02`, the 1.21.1 desktop [52066702166](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066702166) recorded
+1,313 checks and 198 frames. The 26.1.2 desktop [52066708124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066708124) recorded
+1,051 checks and 160 frames. In both, a temporary server modifier grows
+the Pattern Encoder group from one to 49 positions. Compare
+`ae2-card-export-pages` (six columns by eight rows) with
+`ae2-card-export-page-select` (one green selection on the second page).
+The two 11-unit arrow targets extend two units past the single column.
+Only their actual overhang belongs to the window. The test clicks the
+outer edge of Back, returns to page two and removes the modifier there.
+The restored panel shows its original slot. Both selecting and clearing
+position 49 are checked against the server.
+
+The original runs [52066705167](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066705167) and [52066711002](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066711002) reached the same pages,
+then failed on the separate capacity persistence problem described above.
+The additional positions exercise the real panel and its server inventory
+under an expanded slot configuration. This is a stress case, not the
+default number of equipment slots.

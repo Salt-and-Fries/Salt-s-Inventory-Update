@@ -330,10 +330,31 @@ links to exercise here.
 | Version and loader | XMod | Original | SIU | SIU checks and frames |
 |---|---|---|---|---|
 | 1.20.1 Forge | 2.1.3 | [52061892630](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061892630) | [52061889449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061889449) | 232 and 28 at `d987df520` |
-| 1.21.1 NeoForge | 21.1.15 | [52064321099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064321099) | [52064318362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064318362) | 264 and 36 at `de5782864` |
+| 1.21.1 NeoForge | 21.1.15 | [52066438190](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066438190) | [52066434825](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066434825) | 276 and 38 at `f13d0d561` |
+| 1.21.1 Fabric | 21.1.15 | [52066459152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066459152) | [52066455710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066455710) | 213 and 28 at `f13d0d561` |
 | 1.21.11 NeoForge | 21.11.0 | [52063181547](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063181547) failed | [52065136951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065136951) | 215 and 28 at `faf279f4c` |
 | 1.21.11 Fabric | 21.11.0 | [52063188483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063188483) failed | [52065139912](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065139912) | 215 and 28 at `faf279f4c` |
-| 26.1.2 NeoForge | 26.1.2.6 | [52065146000](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065146000) | [52065142999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065142999) | 295 and 36 at `faf279f4c` |
+| 26.1.2 NeoForge | 26.1.2.6 | [52066445180](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066445180) | [52067177405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067177405) | 307 and 38 at `423158f62` |
+| 26.1.2 Fabric | 26.1.2.6 | [52066465914](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066465914) | [52066462316](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066462316) | 214 and 28 at `f13d0d561` |
+
+### Fabric 1.20.1 discovery
+
+The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066452337)
+timed out in the inventory at `ftb-crate-lookup`. The [first desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066449021)
+found no matching recipes either. Both ran `f13d0d561`. XMod
+[6402485](https://www.curseforge.com/minecraft/mc-mods/ftb-xmod-compat/files/6402485)
+includes the full JEI integration class but declares only the REI
+client plugin. Fabric JEI 15.75.0.244 discovers plugins exclusively
+through the `jei_mod_plugin` entrypoint.
+
+The [Fabric client discovery hook](../fts/src/fabric/java/com/salts_inventory_update/compat/jei/FtbQuestJei.java)
+adds the original plugin for this release only when Quests is present,
+the plugin exists, and XMod has no JEI entrypoint. It checks both
+provider class and UID before adding anything and leaves unrelated
+plugins in order. JEI still invokes subtype, catalyst, category,
+manager and runtime registration. The hook does not run on dedicated
+servers. The Forge 2.1.3 pair supplies the comparison for the missing
+original pages.
 
 ### The 1.21.11 upstream failure
 

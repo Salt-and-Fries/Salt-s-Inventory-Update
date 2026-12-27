@@ -147,6 +147,44 @@ Malformed input, repeated wheel bursts and separate server acknowledgments
 are desktop probes. Drag distribution across a stacked holder, overclockers
 and simultaneous use by separate clients remain outside this check.
 
+The desktop runs at `c010ed57f` also exercise unlock, title drag and
+lock before navigation or close. With Reset locked windows on, locking
+earlier moved the window before the screenshot. The holder now stays
+attached while dragging above the inventory, splitting the cards and
+returning them. In the initial layout the node ends 16 physical pixels
+above the player inventory at scale 2. Only the deliberate drag covers
+part of the lower title. The holder and all player cells remain exposed.
+The Tag and NBT opening frames keep the ordinary desktop placement.
+Edited and reopened comparisons move the content to the original origin.
+
+| Release | Desktop | Checks | Frames |
+| --- | --- | ---: | ---: |
+| Forge 1.20.1 | [52065858729](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065858729) | 315 | 47 |
+| NeoForge 1.21.1 | [52065861830](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065861830) | 327 | 48 |
+| NeoForge 26.1.2 | [52065864674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065864674) | 315 | 47 |
+
+The [26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066737153) at `2aba52e02`
+matched both editors' row masks and the separate sample wells. The
+four-column holder anchor, entire first column and count also agreed.
+
+The first [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067193151) and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066733683)
+comparisons found small differences even with the same screen origin.
+LaserIO 1.6.8 draws both lists at 75% scale. In 1.9.11 only tags use this
+path. At GUI scale 2, each texel spans 1.5 physical pixels. For example,
+the center of column 566 is exactly 59 texels from the start of the text
+at 478. Either adjacent texel can be selected when the desktop renders into
+a local buffer. The reviewer requires the same two neighbors on each side
+of that boundary in both images, their exact text and background colors,
+and unchanged row bounds. Negative checks reject a shifted glyph, an
+unexpected color, a non-boundary change and application to other releases.
+
+At `4adcde36f` the [Forge review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067706155) measured 3–22
+changed pixels per NBT frame and 3–47 per Tag frame. The
+[NeoForge 1.21.1 review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067709201) measured 0 and 3–47 respectively.
+Every changed pixel met the boundary rule. Both reports retain the raw
+counts. The page numbers, sample bevels, initial search boxes and holder
+columns matched exactly.
+
 ## Just Dire Things
 
 The [fixture](../../qa/atm/dire.py) uses the pack files for 1.5.7 on ATM10 and 1.6.11 on ATM11. It opens 24 blocks, both canisters, a pocket generator and tool settings. The machine template retains the advanced settings, energy bars and direction controls, with separate inventory except for the original indexed exchange and equipment cells in the Inventory Holder. The sensor's block properties open beside the filter grid. Tool settings retain just the selectable tool cells as a compact choice list below the equipment row. The server protects the actual opening tool, preferring the main hand and then the offhand as in the publisher's screen. A key binding opened with no tool does not claim a source stack.
