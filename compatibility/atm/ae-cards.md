@@ -109,3 +109,29 @@ then failed on the separate capacity persistence problem described above.
 The additional positions exercise the real panel and its server inventory
 under an expanded slot configuration. This is a stress case, not the
 default number of equipment slots.
+
+## Large Crafting Tree
+
+The `aetree` fixture encodes 18 processing patterns across two providers.
+It uses a synthetic recipe graph with nine branches, eight intermediate
+products and nine raw ingots. This isolates the planner from the recipe
+sets installed by either pack. The original one-pattern request remains
+in `aeaddons`. In both fixtures, the order stays on the same live
+confirmation, Settings contains three controls, Back returns to the
+confirmation and all 17 ingots remain in storage.
+
+| Release | Original | SIU |
+| --- | --- | --- |
+| Forge 1.20.1 | [52070422798](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070422798) | [52069711432](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069711432) |
+| NeoForge 1.21.1 | [52070419729](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070419729) | [52069704900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069704900) |
+
+At `0489b0794`, both SIU runs passed 34 checks with 12 captures.
+The first two original runs [52069715049](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069715049) and [52069708343](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069708343) recorded the
+requested scale 3, which the report reader still treated as a scale-2
+frame. Only `aetree`'s `ae2-tree-scale-3` now requires scale 3. Both
+originals passed at `1d5fe4507`. After wheel zoom and scaling to 3,
+the same four levels of item nodes, counts and connectors fit in each
+client. The rightmost chestplate and its ingot remain clear of the window
+controls. Returning to scale 2 leaves the controls interactive. These
+checks cover planning and navigation. There is no CPU or production
+machine in the fixture.

@@ -49,4 +49,44 @@ at `4adcde36f` with 62 desktop checks and seven frames. In both pairs
 the two fuel connections remain above the cargo, every column fits
 inside the vehicle panel and the last stack clears the lower edge.
 
-Further gameplay coverage should include producing a space station from a complete recipe, a funded research roll and a crewed flight with a real dimension transition. These tests exercise the screens and transfers in isolated release fixtures. They do not establish completed travel, every machine production cycle, or full-pack multiplayer behavior.
+## Tablet navigation, production and item protection
+
+| Minecraft | Loader | Original | SIU | Desktop checks / frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52069537973](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069537973) | [52069534168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069534168) | 156 / 23 |
+| 1.21.1 | Fabric | [52069544452](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069544452) | [52069541278](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069541278) | 156 / 23 |
+| 26.1.2 | NeoForge | [52068947846](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52068947846) (occupied output failure) | [52069806704](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069806704) | 245 / 44 |
+| 26.1.2 | Fabric | [52069832965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069832965) (occupied output failure) | [52069829870](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069829870) | 245 / 44 |
+
+The 1.21.1 pairs at `dcf9a067a` exercise the real tablet's Mobs section,
+Alien article and return controls. The scroll rail, bottom arrows, text
+and header match in `st-article`. The 26.1.2 desktop runs at `19cd6da79`
+include the planet detail page, absence of launch controls while on foot,
+all four Statistics rows and moving back through Home. The original
+26.1.2 runs exercise the tablet before the failing laboratory case.
+
+In 2.0.11 the planner updates its button through the Minecraft screen
+reference. The hosted planner could be checked with the label still
+reading Check ([52067806908](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067806908)). `StellarPlannerLabelMixin` updates the native
+button from that menu's checked state while hosted. Both modes use the
+server's selected recipe, supply all eight material costs and a blank
+blueprint, then click Check and Build. The funded captures show the
+same counts, attached left rail, output frame, Build label and right
+tabs. The probe checks that the materials were spent and exactly one
+blueprint for the chosen structure reached the player.
+
+Stellaris 2.0.11 can consume another full pathogen cell and replace an
+uncollected SD card. Both original clients above fail
+`st-research-preserved` after a second completion. In the Fabric
+`st-research-retry` pair, the original advances to tier 1 and the desktop
+retains tier 0. The desktop disables Start while the result is occupied
+and rejects even a completion already in flight on that session.
+The first research cycle runs normally. The probe supplies another
+500-unit cell, clicks Start and stages the client timer reaching zero
+to send a real late request. The card, spent cell, second full cell and
+research stage must survive. Collecting the earned card restores Start,
+and the player retrieves the full cell before leaving.
+
+These isolated release checks cover the screens and their transactions.
+A crewed flight, construction in orbit, every machine production cycle
+and full-pack multiplayer remain outside these runs.
