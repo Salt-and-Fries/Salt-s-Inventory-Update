@@ -10,3 +10,14 @@ An empty detached offhand still occupies space. The original cache bar accounts 
 | 1.21.1 NeoForge | ATM10 41.10 | [b1e62a5d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297714793) | [087d2eb4](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302796002) |
 
 The isolated `aura` desktop clients each passed 29 checks and produced six scenario frames. The probes deposited three emeralds in the named crate, bound a real Ocular, paid the 10,000 Aura cost, distinguished the in-use item from a duplicate, withdrew the same items and checked server custody and release. They also opened and closed the book. In the original and SIU `aura-eye` views, the full italic channel name and first cell with all three emeralds remain visible. Pixel checks cover clearance on the default HUD and the original position with a raised offhand. Additional layouts, languages and concurrent real players were outside these runs.
+
+## Payment and repeated access
+
+The expanded runs at `be658eda3` read the Aura capability on the server in each loader. The first use with an empty cache must leave both the source and cache available. After filling the cache from the publisher’s creative inventory sample, a successful opening must leave exactly the maximum minus 10,000. On SIU a second use while that source is active must keep the same session and payment. The probe also checks a second indistinguishable Ocular and all three emeralds. Each desktop run recorded 49 passes and eight frames, including two harness frames.
+
+| Release | Original | Desktop | Paired review |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [Original use](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101896165) | [Repeated use](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101891205) | [5c48e94de](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52102817306) |
+| 1.21.1 NeoForge | [Original use](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101904073) | [Repeated use](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101900215) | [4da4a4a56](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52102650052) |
+
+Both paired reviews matched all 34,992 pixels of the grid before and after the transfer in both directions. The full crate title had 924 foreground pixels. The Ocular title had 960. Each matched its original glyphs including the slanted channel name. The desktop uses its own title color and drops the native shadow.

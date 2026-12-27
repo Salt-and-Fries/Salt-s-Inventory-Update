@@ -72,3 +72,22 @@ request against the retired owner. The physical chest alone changed
 variant. Both names, both counts, the player stack and empty cursor
 were confirmed on the integrated server. This does not exercise
 every block texture or a second connected player.
+
+## ATM11's shared G shortcut
+
+The 26.1.2 pack retains the publisher defaults for both Z Core's
+selection screen and Curios equipment. In the original [52100554406](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52100554406)
+G opens the Amber Core picker when holding that block. With an
+empty hand, it opens Curios. The first combined SIU run [52100550996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52100550996)
+opened Character in both cases because SIU consumed Curios at an
+earlier client tick priority.
+
+Compatibility now yields that duplicate press to Z Core only when the two
+live bindings match and the held item passes Z Core's own variant check.
+[52101870309](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101870309) at `be658eda3` passed 64 checks and 14 captures,
+including independent equipment and picker rebindings to Y and restoration
+of the two defaults. The [52102656731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52102656731) comparison shows the same
+Amber Core choices and selected variant in both clients. With the empty
+hand, Curios uses its own inventory screen in the original and the SIU
+Character and Inventory pair on the desktop. These focused runs use the
+pack's Curios file and default keys. They do not load the entire pack.
