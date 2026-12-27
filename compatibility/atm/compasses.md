@@ -87,9 +87,14 @@ identify the exact releases.
 
 | Minecraft and loader | Revision | Original | SIU | Desktop checks / captures |
 |---|---|---|---|---|
+| 1.20.1 Forge | `a840b454a` | [52075775199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075775199) | [52075772210](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075772210) | 68 / 22 |
+| 1.20.1 Fabric | `a840b454a` | [52075781600](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075781600) | [52075778426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075778426) | 68 / 22 |
 | 1.21.1 NeoForge | `22ed99269` | [52075238308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075238308) | [52075235452](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075235452) | 80 / 27 |
+| 1.21.1 Fabric | `a840b454a` | [52075788303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075788303) | [52075785041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075785041) | 68 / 22 |
 | 26.1.2 NeoForge | `22ed99269` | [52075244263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075244263) | [52075241438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075241438) | 82 / 28 |
 | 26.1.2 Fabric | `07a899bb0` | [52074766298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074766298) | [52074763051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074763051) | 70 / 23 |
+| 26.2 NeoForge | `a840b454a` | [52075800597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075800597) | [52075797491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075797491) | 70 / 23 |
+| 26.2 Fabric | `a840b454a` | [52075794357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075794357) | [52075791192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075791192) | 70 / 23 |
 | 26.3 NeoForge | `07a899bb0` | [52074772937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074772937) | [52074769661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074769661) | 70 / 23 |
 
 The two final pack originals took 18.88 seconds and 20.20 seconds,
@@ -99,3 +104,12 @@ village in each case. The 26.3 selector starts with Abandoned Camp
 variants on both sides. These entries precede Ancient City, which
 appears first in the 26.1.2 list. A vanilla recipe toast briefly covers
 part of the 26.3 desktop background without changing the list position.
+
+On 1.20.1 the Forge button says **Start Search** and Fabric says
+**Search**. Both retain the dark backdrop in each selector. The
+1.21.1 Fabric and 26.2 clients show the brighter blurred world. In
+all five comparisons at `a840b454a`, the selected Plains row stays
+above Snowy Plains and Sunflower Plains. The village overlay disappears
+while inventory is open and returns in the upper left on close. On
+26.2 the additional Character panel is clear of inventory and shows
+the same equipped item in the hotbar.
