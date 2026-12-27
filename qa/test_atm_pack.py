@@ -51,6 +51,24 @@ class ClientPreparation(unittest.TestCase):
                 self.assertEqual(len({item["file"] for item in receipt["artifacts"]}), 4)
                 self.assertEqual(reference.blocks("frontmenu", version), {})
 
+    def test_frontmenu_ports_use_the_game_config_and_separate_forge_inputs(self):
+        for version in ("1.20.1", "1.21.11", "26.2", "26.3"):
+            legacy = version == "1.20.1"
+            profile = ("frontmenu-" if legacy else "bindings-") + version
+            with (self.subTest(version=version), tempfile.TemporaryDirectory() as tmp,
+                  patch.object(pack, "hosted_paths"), patch.object(client.fabric, "download"),
+                  patch.object(client.frontmenu, "configure") as configure, patch.object(client, "EVIDENCE", Path(tmp))):
+                root = Path(tmp)
+                mc, fixture, expected = client.prepare(profile, root)
+                lock = pack.read_lock("atm10" if mc.startswith("1.") else "atm11")
+                configure.assert_called_once_with(lock, root / "game")
+                self.assertTrue(client.frontmenu.MODULES.keys() <= expected.keys())
+                self.assertNotIn("keybindbundles", expected)
+                if legacy:
+                    artifacts = json.loads(fixture.read_bytes())["artifacts"]
+                    self.assertEqual(len(artifacts), 4)
+                    self.assertTrue(all(Path(item["path"]).parent == root / "forge-inputs/mods" for item in artifacts))
+
     def test_ftb_combines_both_atm10_player_configs_from_one_download(self):
         configs = {"darkmodeeverywhere-client.toml": b"offset=4", "invtweaks-client.toml": b"button=true"}
         data = BytesIO()

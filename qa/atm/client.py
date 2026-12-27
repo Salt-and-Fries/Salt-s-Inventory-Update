@@ -160,6 +160,7 @@ def prepare(profile, directory, *, reference=False):
         data, expected = fabric.stage(version, scenario, directory)
         if scenario == "bindings":
             data["configuredKeys"] = bindings.configure(game)
+            data["frontLayout"] = frontmenu.configure_port(version, game)
         if profile == compasses.SAVED:
             data["savedCompass"] = compasses.configure_saved(game)
         if scenario == "villagesdata":
@@ -202,6 +203,8 @@ def prepare(profile, directory, *, reference=False):
             receipt["configuredKeys"] = bindings.configure(game)
             if "keybindbundles" in expected:
                 receipt["bundle"] = bindings.bundle(game, version)
+        if (scenario == "bindings" and "fancymenu" in expected) or (scenario == "frontmenu" and loader == "forge"):
+            receipt["frontLayout"] = frontmenu.configure_port(version, game)
         if scenario == "enderlinks" and version in enderlinks.CHESTS:
             receipt["config"] = enderlinks.configure(version, game)
         if scenario == "galore" and not reference:
@@ -1549,6 +1552,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)
+            if "fancymenu" in expected:
+                frames.update(frontmenu.FRAMES)
+                required.update(frontmenu.CHECKS - {"front-joined"})
             if "keybindspurger" in expected:
                 frames.update(bindings.PURGE)
                 required.update(bindings.PURGE)

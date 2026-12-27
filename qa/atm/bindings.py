@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, kitchen, landmarks, pack
+from . import fabric, frontmenu, kitchen, landmarks, pack
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = landmarks.PROFILES
@@ -47,11 +47,14 @@ def bundle(game, version):
 
 
 def fabric_pins(mc):
-    return [*PINS[mc + "-fabric"].values(), kitchen.balm(mc, "fabric")]
+    key = mc + "-fabric"
+    return [*PINS[key].values(), *frontmenu.PINS[key].values(), kitchen.balm(mc, "fabric")]
 
 
 def stage(version, game):
     files = PINS[version]
+    if "keybindbundles" not in files:
+        files = files | frontmenu.PINS[version]
     artifacts = [fabric.artifact(pin, game) for pin in files.values()]
     expected = {mod: pin["release"] for mod, pin in files.items()}
     if version in kitchen.PACKS:
@@ -76,6 +79,8 @@ def screens(mc, mods):
     result.update(dict.fromkeys(ZOOM_WORLD, ""))
     result.update(dict.fromkeys(ZOOM_OPTIONS, "de.keksuccino.justzoom.OptionsScreen"))
     result["zoom-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+    if "fancymenu" in mods:
+        result.update(frontmenu.screens(mc))
     if "keybindbundles" in mods:
         result["bind-bundle"] = KEYS
         editor = "com.matyrobbrt.keybindbundles.render.KeyBundleModificationScreen"

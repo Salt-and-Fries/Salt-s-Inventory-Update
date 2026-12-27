@@ -2109,7 +2109,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "bindings":
         required.update(client.bindings.screens(plan["minecraft"], expected))
     elif plan["scenario"] == "frontmenu":
-        required.update(client.frontmenu.SCREENS)
+        required.update(client.frontmenu.screens(plan["minecraft"]))
     elif plan["scenario"] == "enchants":
         labels = client.enchants.FRAMES
         if client.enchants.chest(plan["minecraft"], expected):

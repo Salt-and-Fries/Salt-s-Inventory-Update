@@ -348,7 +348,7 @@ public final class InWorldGameplayHarness {
         });
         boolean observers = SCENARIO.equals("dynamics") && VersionInfo.MINECRAFT_VERSION.equals("26.2");
         if (observers) ObserverRestart.firstWorld();
-        if (SCENARIO.equals("frontmenu")) FrontMenuProbe.schedule();
+        if (org.siu.fixture.FrontMenu.enabled(SCENARIO)) FrontMenuProbe.schedule();
         add("world-create-and-connect", InWorldGameplayHarness::createWorld,
             () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
             () -> {worldConnected=true;check("integrated-server-connected", mc.player != null);}, 40);

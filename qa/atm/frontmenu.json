@@ -1,0 +1,292 @@
+{
+  "1.20.1-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238411",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_1.20.1.jar",
+      "size": 404421,
+      "curseforge": true,
+      "sha512": "e520cd87abd7fb70fe59e61210375cd8ebf6a67964a812c686a81a2b1c044a898e1f146b7a6f26c4bdc4722994baf247516003c471c132f3b74389562b1835a0",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203503",
+      "filename": "fancymenu_fabric_3.11.2_MC_1.20.1.jar",
+      "size": 38546684,
+      "curseforge": true,
+      "sha512": "6ab8bb5afb939f6a17f05413aa0eb23136944feb2d772e400267328973a77cafa3a19d71a2d67da15d304451676ab475f0e7ad2e92a2f2d763edd9a042f96d56",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "5139711",
+      "filename": "melody_fabric_1.0.4_MC_1.20.1-1.20.4.jar",
+      "size": 39696,
+      "curseforge": true,
+      "sha512": "3d3379e07eae001860aa71379abe310cda6642965cd55a8d274dacef1b63d8c85fd0663abeec2d247ac1a631bd08b12dace8758f4a035d344e27db5edfe581c5",
+      "release": "1.0.3"
+    }
+  },
+  "1.20.1": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238412",
+      "filename": "drippyloadingscreen_forge_3.2.1_MC_1.20.1.jar",
+      "size": 465650,
+      "curseforge": true,
+      "sha512": "256acf9650c553953dc99f19d59dd4d2fb0314222beb098d987b8ae1881b0ef373e8abe3839dabc90f1b46cc178ef08f7a8ecd9a10b9376382c04a57d01336c4",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203511",
+      "filename": "fancymenu_forge_3.11.2_MC_1.20.1.jar",
+      "size": 38146862,
+      "curseforge": true,
+      "sha512": "ad847d8002a10650fe82d6c9d2054f973d616a5d10dc9c9b2210083fc9da0855ae8d3ce8a937da38bc1c218e7c725c6d76b20fb108b18b7bb55211c41d323010",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "5109692",
+      "filename": "melody_forge_1.0.3_MC_1.20.1-1.20.4.jar",
+      "size": 37178,
+      "curseforge": true,
+      "sha512": "43c60d0cb98b1642d663e3cea68d50c01e9be82361851bf40c5c869e6593499aaf4b410d891d07a083f3c4b2df7fc06b2f8fbaa3c661a5061d46e250c017d30f",
+      "release": "1.0.2"
+    }
+  },
+  "1.21.1-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238420",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_1.21.1.jar",
+      "size": 402636,
+      "curseforge": true,
+      "sha512": "5d2056887b63235ebc5e5f309fb88045f16c48989077f263e9facbae2dac1405c1dccee9b1e91333a8422256854966cb54bcbca62b8e6e935bd44501eb1603c4",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203520",
+      "filename": "fancymenu_fabric_3.11.2_MC_1.21.1.jar",
+      "size": 38594875,
+      "curseforge": true,
+      "sha512": "ad38069aca486cd60ac3285965ca823f0689e31246b65d543b5b9ed3162e75dcacb0ef116387891a48e6d9a80d5835f69c2de0ea5aa14adee8e8dc95ecca80b5",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "5430438",
+      "filename": "melody_fabric_1.0.10_MC_1.21.jar",
+      "size": 188035,
+      "curseforge": true,
+      "sha512": "a7e13e66d3d406b26ee7e5394ae84653d1b9a4f1e4151a2f925fb07869576d6a3b419ba5702bd1ff5bad91054a66f5071720e17f85e1579e8e4f83664bc3dc5e",
+      "release": "1.0.10"
+    }
+  },
+  "1.21.11-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238425",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_1.21.11.jar",
+      "size": 402378,
+      "curseforge": true,
+      "sha512": "d7c0e4c4bfbfd66dba57b5c4f1aae1921d1635e4bdd45d4f4e941deb6f8d1cd0dd47ea31e8060547e04a4843a9bcaa62bc5693b63beb8bc2826c38413727ff01",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203531",
+      "filename": "fancymenu_fabric_3.11.2_MC_1.21.11.jar",
+      "size": 38224524,
+      "curseforge": true,
+      "sha512": "0fcad2d6f29a419d3f3eb465f0257ef6e349dfeed9241891892a46692e3f7c97ca0b422efbdf7997505630b057dbc7351fcc6118c7b23ddd92ab9290bd5653dd",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "7368690",
+      "filename": "melody_fabric_1.0.15_MC_1.21.11.jar",
+      "size": 227886,
+      "curseforge": true,
+      "sha512": "9a9ed54077daec16ea4ac6000cf40264d5bdaf97f0cc7b718d5062d538f0a09373bacedc276f43fe7ee4a9c14b4af7909a32b36c10d1b180d36f35b8a24a2a23",
+      "release": "1.0.15"
+    }
+  },
+  "1.21.11": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238426",
+      "filename": "drippyloadingscreen_neoforge_3.2.1_MC_1.21.11.jar",
+      "size": 281856,
+      "curseforge": true,
+      "sha512": "7b90ca7e5de0bd57c8e613b58ec6aa23a93504853bc4562de657b3cc3bb564396c9a9b8f4a9f029d76b092a1681aebd932d284107b495a4ef5563a559775a10e",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203552",
+      "filename": "fancymenu_neoforge_3.11.2_MC_1.21.11.jar",
+      "size": 37941222,
+      "curseforge": true,
+      "sha512": "1cf0f7e53951c9072b7627c0ad8f6e0d708e94e56846a3c8e8637dca92f0b32ba979238728f191a92ffc0d653b8cfb6e5337e8868b0a0a3a33be3b5bee09fe3d",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "7368694",
+      "filename": "melody_neoforge_1.0.15_MC_1.21.11.jar",
+      "size": 46544,
+      "curseforge": true,
+      "sha512": "e524c161059dc7ffef41c6d97fc1459b5de5939e37d8934184f32e5bb392653668997bb1c9e66234cb65b6e6899f706685358dd0eb2fbec0e23b1118bd8aab80",
+      "release": "1.0.15"
+    }
+  },
+  "26.1.2-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238428",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_26.1.2.jar",
+      "size": 409021,
+      "curseforge": true,
+      "sha512": "28357285d6eae067c77d40108b864baecde97ec5c244ec471449fa98335e38fec960a05f5462fc6545a4a5f4b28cd5038aeeece54542afddad509b2b629d08f2",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203574",
+      "filename": "fancymenu_fabric_3.11.2_MC_26.1.2.jar",
+      "size": 38207149,
+      "curseforge": true,
+      "sha512": "6ab1d76704b7fdf243bbc9bee96d649873018e7b46dd26275fc5a002f6d3fb38bd30cbb359de1c1ac224b3eb1e16f7ada937dcf5489ca05a544706036e59e4b0",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "7875748",
+      "filename": "melody_fabric_1.0.16_MC_26.1.1.jar",
+      "size": 228922,
+      "curseforge": true,
+      "sha512": "44411ef17c00e88cbd05d389e3ff04e92d17e165897703157a1b0219523befef3ea53ab521e04beb35057274c9d19f1da878cbbdda1c47e483c70a9c1c3e70fb",
+      "release": "1.0.16"
+    }
+  },
+  "26.2-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238436",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_26.2.jar",
+      "size": 410800,
+      "curseforge": true,
+      "sha512": "672e334ed838e3159da243dbd951792cbb4f601c09650e8e62d4c7f8202b830ad2320156b4790cb760f7e7e7c3c42dff81930cff304d3013a48fa1c3c8e0b387",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203594",
+      "filename": "fancymenu_fabric_3.11.2_MC_26.2.jar",
+      "size": 38313876,
+      "curseforge": true,
+      "sha512": "5b115d90106af1b863a7d59ccec907e63a6dbc34c22ee07534bd2b84d65f92af82c2b333b73ffb84b68956e2255fd061f0650d7acd257caa84326ca29ca0d966",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "8316114",
+      "filename": "melody_fabric_1.0.17_MC_26.2.jar",
+      "size": 227497,
+      "curseforge": true,
+      "sha512": "4f1b414688c546c62ba66d362454778c060c82f6556bb55af5f3f624d37059bdbd7361051d0f2a958f1acc799a210fc7408a806f199ff69ba6bb27162b50bd47",
+      "release": "1.0.17"
+    }
+  },
+  "26.2": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238437",
+      "filename": "drippyloadingscreen_neoforge_3.2.1_MC_26.2.jar",
+      "size": 291165,
+      "curseforge": true,
+      "sha512": "b0a314024509356f4eb3b4679ac00fce1baf3ebc8da8c74c8e5593eaf196f3c545387f6393ce00a817df9199e26e9e849ca76c03a10ec4af2cc0efaa46ed65dd",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203610",
+      "filename": "fancymenu_neoforge_3.11.2_MC_26.2.jar",
+      "size": 38078816,
+      "curseforge": true,
+      "sha512": "0446fe4f629d31f584b533c62f2a8a95acebbf6b4139d2987f0b3a5c1192e4831fd90299b281d268fcb6e64be0f7337b2593b7809f3dd63be310c0fdea88ecc9",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "8316116",
+      "filename": "melody_neoforge_1.0.17_MC_26.2.jar",
+      "size": 46984,
+      "curseforge": true,
+      "sha512": "1bc87b275b6385381f55c2993918591b36952d3ba09ef63680e12ef2f6628100ee8d23e96439869ef6828bb202694dfa9e3ad9804ca626d2679eb63cb57ca0a0",
+      "release": "1.0.17"
+    }
+  },
+  "26.3-fabric": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238441",
+      "filename": "drippyloadingscreen_fabric_3.2.1_MC_26.3.jar",
+      "size": 866346,
+      "curseforge": true,
+      "sha512": "fd8b5575bc79117852164ffa0242d97eb031bbcf8a941aa80208bf9c491a6367afde793e38fc395c4df5eb763b6677ec1bef109d84ed82608fdc0dddcbb138fe",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203626",
+      "filename": "fancymenu_fabric_3.11.2_MC_26.3.jar",
+      "size": 38777076,
+      "curseforge": true,
+      "sha512": "700d6485dd953a2b80ce48517bc962a070884735c79eb264feaace0bc0485846d5c7652bbae443039d4ee53b3cddeee26f07ce52565005e7ad150badf05baec0",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "8912168",
+      "filename": "melody_fabric_1.0.17_MC_26.3.jar",
+      "size": 681316,
+      "curseforge": true,
+      "sha512": "f0ac30c3a0eb0908d05824a9a43e44c614a95dc99b4cba9abeea750406430fde21d6e26bae5a1e5c63b63359e49d4bc96ced32400717fc72064c50826e11b9ca",
+      "release": "1.0.17"
+    }
+  },
+  "26.3": {
+    "drippyloadingscreen": {
+      "project_id": "511770",
+      "version_id": "10238442",
+      "filename": "drippyloadingscreen_neoforge_3.2.1_MC_26.3.jar",
+      "size": 293975,
+      "curseforge": true,
+      "sha512": "993667ee71002f1932222bf9f924fddd50bd8fb599ef88efd3b9ef329b4ef84ebd2df866fce6f6bbb40dcc8bbb8c0dbf9f0dae07c3d8bd9881f2547031b171c4",
+      "release": "3.2.1"
+    },
+    "fancymenu": {
+      "project_id": "367706",
+      "version_id": "10203636",
+      "filename": "fancymenu_neoforge_3.11.2_MC_26.3.jar",
+      "size": 38088275,
+      "curseforge": true,
+      "sha512": "a73dc80a51f1edf005bbac1cf63790336eaa3f7afb7b4cd2959705bf12a584dac7f36579f04b796e8bfcea75afaa31ca949c98b3b7cd21d44d35e0d2ac134d3f",
+      "release": "3.11.2"
+    },
+    "melody": {
+      "project_id": "938643",
+      "version_id": "8912169",
+      "filename": "melody_neoforge_1.0.17_MC_26.3.jar",
+      "size": 46993,
+      "curseforge": true,
+      "sha512": "790aed406491a3bf05bafcd93d68b7c2ed54b646e9846f0850a1b60f15156f0eb36172b24fe8e4129f369e6f7ac5d872ffc7ec2848ab2c9c0c4fe2af7f204d03",
+      "release": "1.0.17"
+    }
+  }
+}

@@ -157,6 +157,7 @@ class FabricFixtureTests(unittest.TestCase):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
+                                      "367706": "fancymenu", "511770": "drippyloadingscreen", "938643": "melody",
                                       "561885": "justzoom", "410295": "konkrete", "J81TRJWm": "konkrete",
                                       "232131": "defaultoptions", "1099143": "keybindspurger"})
                     if profile.startswith("enchants-"):
@@ -168,6 +169,7 @@ class FabricFixtureTests(unittest.TestCase):
                                 jar.writestr(name, pin["version_id"])
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
+                      patch.object(client.frontmenu, "configure") as layout,
                       patch.object(client, "EVIDENCE", root)):
                     mc, fixture, expected = client.prepare(profile, root)
                 data = json.loads(fixture.read_bytes())
@@ -465,7 +467,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("bindings-"):
                     components = {"fabric-api", "fabricloader", "controlling", "searchables", "balm", "defaultoptions",
-                                  "justzoom", "konkrete"}
+                                  "justzoom", "konkrete", "fancymenu", "drippyloadingscreen", "melody"}
+                    lock = client.pack.read_lock("atm10" if mc.startswith("1.") else "atm11")
+                    layout.assert_called_once_with(lock, root / "game")
+                    self.assertEqual(data["frontLayout"], lock["export"])
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         components.add("keybindspurger")
                     self.assertEqual(set(expected), components)

@@ -145,3 +145,10 @@ each narrowed to one correct row.
 | 1.20.1 Forge | [52084538079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52084538079) | [52087771396](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087771396) |
 | 1.21.1 NeoForge | [52084541309](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52084541309) | [52087774736](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087774736) |
 | 26.1.2 NeoForge | [52086139484](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086139484) | [52087778333](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087778333) |
+
+The corresponding hosted visual comparisons are
+[52088530093](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088530093) for Forge,
+[52088534491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088534491) for NeoForge 1.21.1 and
+[52088538124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088538124) for NeoForge 26.1.2.
+The [title and reload comparison](frontmenu.md) covers the
+Konkrete layout and progress parsing used by FancyMenu.

@@ -22,6 +22,13 @@ public final class FrontMenu {
     private boolean sampledProgress;
     private long fadeEnd;
 
+    public static boolean enabled(String scenario) {
+        // The reference schedules before the loader has finished initialization.
+        // Detect the staged title mod without loading its classes during bootstrap.
+        return scenario.equals("frontmenu") || scenario.equals("bindings")
+                && FrontMenu.class.getResource("/de/keksuccino/fancymenu/customization/layer/ScreenCustomizationLayerHandler.class") != null;
+    }
+
     public FrontMenu(String version, Supplier<Object> active, BooleanSupplier overlay,
                      BiConsumer<String, Screen> capture) {
         this.version = version;

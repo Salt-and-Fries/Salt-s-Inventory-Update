@@ -324,7 +324,7 @@ final class NativeReference {
     NativeReference() throws IOException {
         plan = gson.fromJson(Files.readString(output.resolve("plan.json")), Plan.class);
         Files.createDirectory(output.resolve("screenshots"));
-        if (plan.scenario.equals("frontmenu")) new FrontMenuProbe().run();
+        if (org.siu.fixture.FrontMenu.enabled(plan.scenario)) new FrontMenuProbe().run();
         steps.add(new Step("world-create-and-connect", this::createWorld,
                 () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
     }
