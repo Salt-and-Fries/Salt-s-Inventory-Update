@@ -43,7 +43,7 @@ public final class RouterClient {
         if (locator == null) return false;
         Screen editor = filter instanceof RegexFilter ? new RegexFilterScreen(sample.copy(), locator)
                 : new InspectionFilterScreen(sample.copy(), locator);
-        if (context.windowHandle().close()) context.minecraft().setScreen(editor);
+        if (context.windowHandle().close()) RouterScreens.open(context.minecraft(), editor);
         return true;
     }
 

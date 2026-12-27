@@ -798,6 +798,8 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${extension.name}/java"))
             def channel = extension.parent.name.startsWith('1.') ? 'location' : 'identifier'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${channel}/java"))
+            def screenHost = extension.parent.name == '26.2' ? 'gui' : 'minecraft'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/modular-routers/src/${screenHost}/java"))
             extension.repositories.maven {
                 url = 'https://cursemaven.com'
                 content { includeModule('curse.maven', 'modular-routers-250294') }
