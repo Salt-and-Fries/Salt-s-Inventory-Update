@@ -494,9 +494,26 @@ class FrameReview {
                     tabs += differences(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
             }
             result = "filter list and controls=" + panel.pixels + " type icons=" + tabs;
-            if (tabs != 0)
-                for (int i = 0; i < 3; ++i)
-                    result += describeChange(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
+            if (tabs != 0) {
+                var nativeFluid = ImageIO.read(ROOT.resolve("native/pipe-tab-1.png").toFile());
+                var desktopFluid = ImageIO.read(ROOT.resolve("desktop/pipe-tab-1.png").toFile());
+                for (int i = 0; i < 3; ++i) {
+                    int x = i == 0 ? 426 : 430, y = 272 + 50 * i, dx = panel.dx - 2;
+                    int move = i == 0 ? 4 : i == 1 ? -4 : 0;
+                    result += " tab=" + i + describeChange(a, b, x, y, 32, 32, dx, panel.dy)
+                            + " native moved" + describeChange(a, nativeFluid, x, y, 32, 32, move, 0)
+                            + " desktop moved" + describeChange(b, desktopFluid, x + dx, y + panel.dy, 32, 32, move, 0);
+                    int seen = 0;
+                    for (int ty = y; ty < y + 32; ++ty) for (int tx = x; tx < x + 32; ++tx) {
+                        int left = a.getRGB(tx, ty), right = b.getRGB(tx + dx, ty + panel.dy);
+                        if (left == right || ++seen > 6) continue;
+                        result += " (" + (tx-x) + " " + (ty-y) + ") native=" + Integer.toHexString(left) + "/"
+                                + Integer.toHexString(nativeFluid.getRGB(tx + move, ty))
+                                + " desktop=" + Integer.toHexString(right) + "/"
+                                + Integer.toHexString(desktopFluid.getRGB(tx + move + dx, ty + panel.dy));
+                    }
+                }
+            }
             if (panel.pixels != 0) result += describeChange(a, b, 478, 268, 324, 184, panel.dx, panel.dy);
             changed = panel.pixels + tabs;
         }

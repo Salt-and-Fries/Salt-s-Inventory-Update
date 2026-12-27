@@ -142,6 +142,7 @@
     "PipeFilterInput",
     "PipeFilterSampleMixin",
     "FlowScissorMixin",
+    "FlowSettingMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",
     "AuraCacheMixin",
