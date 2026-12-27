@@ -48,6 +48,8 @@ final class BuildingSettings {
         }, () -> active.get() == parent, () -> {}, 5);
         settings(steps, capture, "bridge-options", "bridgingmod", "dev.isxander.yacl3.gui.YACLScreen");
         settings(steps, capture, "cloth-options", fabric ? "cloth-config" : "cloth_config", CLOTH_DEMO);
+        if (!fabric && !version.equals("1.20.1"))
+            steps.add("building-config-port", this::verifyConfigPort, () -> active.get() == parent, () -> {}, 3);
         if (fabric || !version.equals("1.20.1"))
             settings(steps, capture, "measure-options", "measurements", fabric && version.startsWith("1.") ? CLOTH : SECTION);
         if (!CreativeInput.classic(version))
@@ -152,13 +154,49 @@ final class BuildingSettings {
         return factory(version, fabric, mod, parent);
     }
 
-    @SuppressWarnings("unchecked")
     static Screen factory(String version, boolean fabric, String mod, Screen parent) {
+        return lookup(version, fabric, mod, parent)
+                .orElseThrow(() -> new IllegalStateException("No configuration for " + mod));
+    }
+
+    private void verifyConfigPort() {
+        try {
+            boolean legacy = version.equals("1.21.1");
+            var environment = Class.forName("net.neoforged.fml.loading.FMLEnvironment");
+            boolean production = legacy ? environment.getField("production").getBoolean(null)
+                    : (boolean) environment.getMethod("isProduction").invoke(null);
+            String api = "fuzs.forgeconfigapiport.neoforge.api." + (legacy ? "forge.v4" : "v5");
+            var registry = Class.forName(api + ".ForgeConfigRegistry").getField("INSTANCE").get(null);
+            if (!registry.getClass().getSimpleName().equals("ForgeConfigRegistryImpl"))
+                throw new IllegalStateException("Unexpected config port registry " + registry);
+
+            // 21.1.6 disables testing even in development. Later releases register both a sample
+            // Forge-backed server config and a native NeoForge factory only in development.
+            boolean expected = !legacy && !production;
+            var view = lookup(version, false, "forgeconfigapiport", parent);
+            var type = Class.forName("net.neoforged.fml.config.ModConfig$Type");
+            var configs = Class.forName("net.neoforged.fml.config.ModConfigs");
+            var filename = Class.forName("net.neoforged.fml.config.ModConfig").getMethod("getFileName");
+            var server = (Iterable<?>) configs.getMethod("getConfigSet", type).invoke(null, type.getField("SERVER").get(null));
+            boolean sample = false;
+            for (Object config : server)
+                if ("forgeconfigapiport-server-forge.toml".equals(filename.invoke(config))) sample = true;
+            if (view.isPresent() != expected || sample != expected)
+                throw new IllegalStateException("Config port production=" + production + ", sample=" + sample + ", screen=" + view);
+            System.out.println("Forge Config API Port production=" + production + ", sample=" + sample
+                    + ", factory=" + view.isPresent());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Forge Config API Port", failure);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Optional<Screen> lookup(String version, boolean fabric, String mod, Screen parent) {
         try {
             if (fabric) {
                 var api = Class.forName("com.terraformersmc.modmenu.ModMenu");
-                return java.util.Objects.requireNonNull((Screen) api.getMethod("getConfigScreen", String.class, Screen.class)
-                        .invoke(null, mod, parent), "No Mod Menu configuration for " + mod);
+                return Optional.ofNullable((Screen) api.getMethod("getConfigScreen", String.class, Screen.class)
+                        .invoke(null, mod, parent));
             }
             boolean forge = version.equals("1.20.1");
             String fml = forge ? "net.minecraftforge.fml." : "net.neoforged.fml.";
@@ -172,10 +210,11 @@ final class BuildingSettings {
             var method = Arrays.stream(handler.getMethods()).filter(m -> m.getParameterCount() == 1
                     && m.getName().equals(forge ? "getScreenFactoryFor" : "getForMod")
                     && m.getParameterTypes()[0].isInstance(info)).findFirst().orElseThrow();
-            var factory = ((Optional<?>) method.invoke(null, info))
-                    .orElseThrow(() -> new IllegalStateException("No configuration for " + mod));
-            if (forge) return ((BiFunction<Minecraft, Screen, Screen>) factory).apply(Minecraft.getInstance(), parent);
-            return (Screen) handler.getMethod("createScreen", containerType, Screen.class).invoke(factory, container, parent);
+            var factory = (Optional<?>) method.invoke(null, info);
+            if (factory.isEmpty()) return Optional.empty();
+            if (forge) return Optional.of(((BiFunction<Minecraft, Screen, Screen>) factory.get()).apply(Minecraft.getInstance(), parent));
+            return Optional.of((Screen) handler.getMethod("createScreen", containerType, Screen.class)
+                    .invoke(factory.get(), container, parent));
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot open " + mod, failure); }
     }
 }

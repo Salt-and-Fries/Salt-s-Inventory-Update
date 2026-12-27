@@ -45,6 +45,8 @@ def settings(mc, mods, desktop):
     cloth = "me.shedaniel.clothconfig2.gui.ClothConfigScreen"
     frames = {}
     checks = {"building-parent", "building-return"}
+    if not fabric and mc != "1.20.1":
+        checks.add("building-config-port")
     if mc != "1.20.1" or fabric:
         frames["measure-options"] = cloth if fabric and mc.startswith("1.") else section
         if frames["measure-options"] == section:
@@ -73,7 +75,7 @@ def inputs(mc, loader):
     if (mc, loader) != ("1.20.1", "fabric"):
         projects["additional-lights"] = "additional_lights"
     projects["cloth-config"] = "cloth-config" if loader == "fabric" else "cloth_config"
-    if loader == "fabric" and mc.startswith("26."):
+    if loader == "neoforge" or (loader == "fabric" and mc.startswith("26.")):
         projects["forge-config-api-port"] = "forgeconfigapiport"
     pins = catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
     if loader == "fabric":
@@ -94,6 +96,8 @@ def stage(mc, game):
             release = name.split("-", 1)[1].replace("-26.", "+26.")
         elif mod == "cloth_config":
             release = name.removesuffix("-" + loader).rsplit("-", 1)[1]
+        elif mod == "forgeconfigapiport":
+            release = name.split("-v", 1)[1].split("-", 1)[0]
         else:
             release = name.rsplit("-", 1)[1]
         expected[mod] = release
