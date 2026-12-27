@@ -7731,13 +7731,20 @@ final class NativeReference {
         if (id.equals(AeRequesterFixture.WIRELESS))
             requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.EDITED);
         if (id.equals(AeCardFixture.ITEM)) {
-            for (var action : AeCardFixture.steps(label)) {
+            boolean legacy = plan.minecraft.equals("1.20.1");
+            for (var action : AeCardFixture.steps(label, legacy)) {
                 steps.add(new Step(action.label, () -> action.press(containerScreen(),
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                                && view.getMenu() == mc.player.containerMenu && action.ready(view),
+                                && view.getMenu() == mc.player.containerMenu && action.ready(view)
+                                && (action != AeCardFixture.Step.REOPEN ||
+                                    AeCardFixture.Capacity.REMOVE.visible(view, view.getMenu())),
                         12, () -> capture(action.label, id)));
-                boolean legacy = plan.minecraft.equals("1.20.1");
+                if (action == AeCardFixture.Step.REOPEN) {
+                    steps.add(new Step(action.label + "-server", () -> server(p -> require(
+                            AeCardFixture.Capacity.REMOVE.stored(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY)),
+                            "Reopened card lost filters or capacity")), () -> true, 3, () -> {}));
+                }
                 for (var edit : AeCardFixture.edits(action, legacy)) {
                     steps.add(new Step(edit.label, () -> Client.click(containerScreen(), edit.x(legacy), edit.y(legacy), edit.button),
                             () -> edit.visible(containerScreen()), 6, () -> capture(edit.label, id)));

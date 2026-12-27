@@ -39,6 +39,8 @@ public final class AeCardFixture {
         IMPORT_BACK("import-back", "MEStorageScreen", -1),
         EXPORT("export", "UpgradeScreen", 1),
         EXPORT_BACK("export-back", "MEStorageScreen", -1),
+        REOPEN("export-reopen", "UpgradeScreen", 1),
+        RETURN("export-return", "MEStorageScreen", -1),
         PICK_AMOUNT("picker", "BlockPickerAmountScreen", 0),
         PICKER_BACK("picker-back", "MEStorageScreen", -1);
 
@@ -68,9 +70,10 @@ public final class AeCardFixture {
         }
     }
 
-    public static List<Step> steps(String label) {
-        return label.equals(PICKER) ? List.of(Step.PICK_AMOUNT, Step.PICKER_BACK)
-                : List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK);
+    public static List<Step> steps(String label, boolean legacy) {
+        if (label.equals(PICKER)) return List.of(Step.PICK_AMOUNT, Step.PICKER_BACK);
+        return legacy ? List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK)
+                : List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK, Step.REOPEN, Step.RETURN);
     }
 
     /** Grow by three nine-slot rows, select the previously cleared second
@@ -107,10 +110,14 @@ public final class AeCardFixture {
         public boolean stored(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player, Item card) {
             try {
                 var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
-                return rows(menu) && (int) host.getClass().getMethod("getActiveFilterSlotCount").invoke(host) == 18 + 9 * count
-                        && selected((int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host))
-                        && player.getInventory().countItem(card) == 3 - count
+                int active = (int) host.getClass().getMethod("getActiveFilterSlotCount").invoke(host);
+                int[] values = (int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host);
+                int free = player.getInventory().countItem(card);
+                boolean retained = rows(menu) && active == 18 + 9 * count && selected(values) && free == 3 - count
                         && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+                System.out.println("SIU_CAPACITY " + label + " active=" + active + " free=" + free
+                        + " selection=" + java.util.Arrays.toString(values) + " retained=" + retained);
+                return retained;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read the installed capacity cards", failure);
             }

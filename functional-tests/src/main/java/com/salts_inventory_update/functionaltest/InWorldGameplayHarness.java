@@ -8736,10 +8736,13 @@ public final class InWorldGameplayHarness {
             if (item.equals(AeRequesterFixture.WIRELESS))
                 requesterToggle("ae2-request-wireless-disabled", RequestState.ACTIVE, RequestState.EDITED);
             if (item.equals(AeCardFixture.ITEM)) {
-                for (var action : AeCardFixture.steps(source)) {
+                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                for (var action : AeCardFixture.steps(source, legacy)) {
                     add(action.label, () -> action.press(content(), (x, y) -> clickAt(x, y)),
-                            () -> showingContent() && action.ready(content()), () -> {
-                        check(action.label + "-single-session", sessions().size() == 1);
+                            () -> showingContent() && action.ready(content())
+                                    && (action != AeCardFixture.Step.REOPEN ||
+                                        AeCardFixture.Capacity.REMOVE.visible(content(), currentSession().menu())), () -> {
+                        check(action.label + "-single-session", sessions().size() == 1 && carried() == 0);
                         if (action == AeCardFixture.Step.PICK_AMOUNT) {
                             Object body = call(content(), "desktopContentBounds");
                             int bottom = (int) call(body, "getY") + (int) call(body, "getHeight");
@@ -8752,7 +8755,12 @@ public final class InWorldGameplayHarness {
                         }
                         capture(action.label);
                     }, 12);
-                    boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                    if (action == AeCardFixture.Step.REOPEN) {
+                        add(action.label + "-server", () -> server(() -> AeCardFixture.Capacity.REMOVE.stored(
+                                        serverMenu(), player(), AeNetworkProbe.item(AeCardFixture.CAPACITY))),
+                                InWorldGameplayHarness::taskDone,
+                                () -> check(action.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                    }
                     for (var edit : AeCardFixture.edits(action, legacy)) {
                         add(edit.label, () -> {
                             double x = (int) call(content(), "getGuiLeft") + edit.x(legacy);
@@ -8839,6 +8847,9 @@ public final class InWorldGameplayHarness {
         }
 
         static void cardCapacity() {
+            add("ae2-card-export-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> call(screen(), "setFocusedWindow", activeWindow), 6);
             for (var change : AeCardFixture.Capacity.values()) {
                 add(change.label, () -> {
                     if (change == AeCardFixture.Capacity.SELECT) {
