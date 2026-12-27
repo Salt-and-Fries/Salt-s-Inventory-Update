@@ -29009,6 +29009,8 @@ public final class InWorldGameplayHarness {
             var battery = (net.minecraft.world.item.Item) registryValue("ITEM", ReactorFixture.BATTERY);
             var fuel = (net.minecraft.world.item.Item) registryValue("ITEM", ReactorFixture.FUEL);
             var charge = new java.util.concurrent.atomic.AtomicLong();
+            var indicator = new java.util.concurrent.atomic.AtomicReference<Boolean>();
+            add("er-lamp", () -> ReactorFixture.watch(currentSession().menu(), indicator::set), () -> true, () -> {}, 3);
             add("er-battery", () -> server(() -> {
                 player().getInventory().setItem(10, new ItemStack(battery));
                 player().inventoryMenu.broadcastFullState();
@@ -29018,12 +29020,15 @@ public final class InWorldGameplayHarness {
             add("er-battery-in", () -> clickSlot(36, left()),
                     () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
                             && ReactorFixture.inSlot(currentSession().menu(), 36, battery), () -> {}, 8);
-            add("er-battery-fuel", () -> server(() -> ReactorFixture.start(serverLevel(), origin, serverMenu(), battery, fuel)),
+            add("er-battery-fuel", () -> server(() -> ReactorFixture.start(serverLevel(), origin, serverMenu(),
+                            battery, fuel, VersionInfo.MINECRAFT_VERSION)),
                     InWorldGameplayHarness::taskDone, () -> check("er-fueled", Boolean.TRUE.equals(task.join())), 5);
+            add("er-lamp-on", () -> {}, () -> Boolean.TRUE.equals(indicator.get()), () -> {}, 4);
             add("er-charging", () -> {}, () -> ReactorFixture.energy(currentSession().menu().getSlot(36).getItem()) > 0,
                     () -> capture("er-charging"), 8);
             add("er-battery-stop", () -> server(() -> ReactorFixture.stop(serverLevel(), origin, serverMenu(), battery)),
                     InWorldGameplayHarness::taskDone, () -> check("er-generated", Boolean.TRUE.equals(task.join())), 5);
+            add("er-lamp-off", () -> {}, () -> Boolean.FALSE.equals(indicator.get()), () -> {}, 4);
             add("er-battery-eject", () -> clickProjected(new DesktopWindowBounds(183, 31, 2, 2), -1),
                     () -> ReactorFixture.inSlot(currentSession().menu(), 37, battery), () -> {
                         charge.set(ReactorFixture.energy(currentSession().menu().getSlot(37).getItem()));

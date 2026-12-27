@@ -14543,6 +14543,9 @@ final class NativeReference {
         private void reactorCharge(String id) {
             var battery = Client.item(ReactorFixture.BATTERY);
             var charge = new java.util.concurrent.atomic.AtomicLong();
+            var indicator = new java.util.concurrent.atomic.AtomicReference<Boolean>();
+            steps.add(new Step("er-lamp", () -> ReactorFixture.watch(mc.player.containerMenu, indicator::set),
+                    () -> true, 3, () -> {}));
             steps.add(new Step("er-battery", () -> server(p -> {
                 p.getInventory().setItem(10, new ItemStack(battery));
                 p.containerMenu.broadcastFullState();
@@ -14553,12 +14556,15 @@ final class NativeReference {
                     () -> mc.player.containerMenu.getCarried().isEmpty()
                             && ReactorFixture.inSlot(mc.player.containerMenu, 36, battery), 8, () -> {}));
             steps.add(new Step("er-charging", () -> server(p -> require(ReactorFixture.start(
-                    Client.level(p), origin, p.containerMenu, battery, Client.item(ReactorFixture.FUEL)), "Cannot start fuel cycle")),
-                    () -> pending.isDone() && ReactorFixture.energy(mc.player.containerMenu.getSlot(36).getItem()) > 0,
+                    Client.level(p), origin, p.containerMenu, battery, Client.item(ReactorFixture.FUEL), plan.minecraft),
+                    "Cannot start fuel cycle")),
+                    () -> pending.isDone() && Boolean.TRUE.equals(indicator.get())
+                            && ReactorFixture.energy(mc.player.containerMenu.getSlot(36).getItem()) > 0,
                     8, () -> capture("er-charging", id)));
             steps.add(new Step("er-battery-stop", () -> server(p -> require(ReactorFixture.stop(
                     Client.level(p), origin, p.containerMenu, battery), "Battery was not charged")),
                     () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step("er-lamp-off", () -> {}, () -> Boolean.FALSE.equals(indicator.get()), 4, () -> {}));
             steps.add(new Step("er-battery-eject", () -> {
                 var screen = containerScreen();
                 // ZeroCore places Eject at (144,2) relative to the input group at (72,20).

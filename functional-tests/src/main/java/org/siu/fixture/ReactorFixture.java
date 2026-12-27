@@ -118,11 +118,27 @@ public final class ReactorFixture {
     public static final String BATTERY = "powah:battery_starter";
     public static final String FUEL = "bigreactors:yellorium_ingot";
 
+    /** Subscribe beside the actual ZeroCore lamp. A charged stack does not prove its ACTIVE data arrived. */
+    public static void watch(AbstractContainerMenu menu, java.util.function.Consumer<Boolean> indicator) {
+        try {
+            var data = menu.getClass().getField("ACTIVE").get(menu);
+            data.getClass().getMethod("bind", java.util.function.Consumer.class).invoke(data, indicator);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot observe the charging indicator", failure);
+        }
+    }
+
     /** Run the ordinary refuelling cycle on a real side inlet. No energy is supplied by the fixture. */
-    public static boolean start(ServerLevel level, BlockPos port, AbstractContainerMenu menu, Item battery, Item fuel) {
+    public static boolean start(ServerLevel level, BlockPos port, AbstractContainerMenu menu,
+                                Item battery, Item fuel, String version) {
         if (!inSlot(menu, 36, battery) || energy(menu.getSlot(36).getItem()) != 0) return false;
         var inlet = level.getBlockEntity(port.east().north());
         try {
+            if (version.equals("1.21.1")) {
+                var sync = menu.getClass().getMethod("getContainerDataHandler").invoke(menu);
+                if (!sync.getClass().getField("_canSendUpdates").getBoolean(sync))
+                    throw new IllegalStateException("ZeroCore has not received the charging port acknowledgement");
+            }
             var reactant = Class.forName("it.zerono.mods.extremereactors.api.reactor.ReactantType");
             var items = inlet.getClass().getMethod("getItemStackHandler", reactant)
                     .invoke(inlet, reactant.getField("Fuel").get(null));
