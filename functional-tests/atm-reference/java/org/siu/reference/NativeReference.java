@@ -13644,12 +13644,35 @@ final class NativeReference {
                                     && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(9).isEmpty(),
                                     "Mob Masher upgrade did not transfer"))));
                 }
+                var hopper = new GrindingFixture.Hopper();
+                if (name.equals(GrindingFixture.HOPPER)) {
+                    steps.add(new Step("mgu-drop", () -> server(p -> hopper.drop(p.containerMenu)),
+                            () -> pending.isDone(), 5, () -> {}));
+                    steps.add(new Step("mgu-captured", () -> {}, () -> hopper.contains(mc.player.containerMenu, 3),
+                            8, () -> capture("mgu-captured", id)));
+                }
                 for (var control : GrindingFixture.controls(name)) {
                     steps.add(new Step(name + "-" + control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
                             () -> control.changed(mc.player.containerMenu), 6, () -> server(p ->
                             require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
                 }
                 steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
+                if (name.equals(GrindingFixture.HOPPER)) {
+                    steps.add(new Step("mgu-exported", () -> {}, () -> hopper.contains(mc.player.containerMenu, 0),
+                            8, () -> server(p -> require(hopper.exported(p.containerMenu, p), "Missing Down output"))));
+                }
+                if (name.equals(GrindingFixture.SPAWNER)) {
+                    GrindingFixture.stock((key, start, ready, verify, ticks) ->
+                                    steps.add(new Step(key, start, ready, ticks, verify)),
+                            () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried().getCount(),
+                            slot -> Client.click(containerScreen(), playerSource(slot)),
+                            slot -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)));
+                    steps.add(new Step("mgu-loaded", () -> {}, () -> GrindingFixture.stocked(mc.player.containerMenu, mc.player),
+                            6, () -> {
+                        capture("mgu-loaded", id);
+                        server(p -> require(GrindingFixture.stocked(p.containerMenu, p), "Incorrect spawner stock"));
+                    }));
+                }
                 if (name.equals(GrindingFixture.SOLIDIFIER)) {
                     GrindingFixture.solidify((key, start, ready, verify, ticks) ->
                                     steps.add(new Step(key, start, ready, ticks, verify)),

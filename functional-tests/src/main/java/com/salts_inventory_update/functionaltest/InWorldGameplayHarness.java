@@ -16349,6 +16349,13 @@ public final class InWorldGameplayHarness {
                             && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("mgu-saw-server", Boolean.TRUE.equals(task.join())), 5);
         } else {
+            var hopper = new GrindingFixture.Hopper();
+            if (label.equals(GrindingFixture.HOPPER)) {
+                add("mgu-drop", () -> server(() -> { hopper.drop(serverMenu()); return null; }),
+                        InWorldGameplayHarness::taskDone, () -> {}, 5);
+                add("mgu-captured", () -> {}, () -> hopper.contains(currentSession().menu(), 3),
+                        () -> capture("mgu-captured"), 8);
+            }
             var controls = GrindingFixture.controls(label);
             for (var control : controls) {
                 add(label + "-" + control.name(), () -> clickProjected(
@@ -16358,8 +16365,22 @@ public final class InWorldGameplayHarness {
             add(label + "-check", () -> server(() -> !controls.isEmpty()
                             && controls.stream().allMatch(control -> control.changed(serverMenu()))),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals(GrindingFixture.HOPPER)) {
+                add("mgu-exported", () -> {}, () -> hopper.contains(currentSession().menu(), 0), () -> {}, 8);
+                add("mgu-outlet", () -> server(() -> hopper.exported(serverMenu(), player())),
+                        InWorldGameplayHarness::taskDone, () -> check("mgu-exported-server", Boolean.TRUE.equals(task.join())), 5);
+            }
         }
         add(label + "-active", () -> {}, () -> true, () -> capture(label + "-active"), 5);
+        if (label.equals(GrindingFixture.SPAWNER)) {
+            addTankInventory(label);
+            GrindingFixture.stock(InWorldGameplayHarness::add, () -> currentSession().menu(),
+                    InWorldGameplayHarness::carried, InWorldGameplayHarness::pickPlayer, slot -> clickSlot(slot, left()));
+            add("mgu-loaded", () -> {}, () -> GrindingFixture.stocked(currentSession().menu(), mc.player),
+                    () -> capture("mgu-loaded"), 6);
+            add("mgu-loaded-check", () -> server(() -> GrindingFixture.stocked(serverMenu(), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("mgu-loaded-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals(GrindingFixture.SOLIDIFIER)) {
             addTankInventory(label);
             GrindingFixture.solidify(InWorldGameplayHarness::add, () -> currentSession().menu(),

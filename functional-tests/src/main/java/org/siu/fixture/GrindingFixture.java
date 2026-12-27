@@ -3,23 +3,39 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Matching original and hosted clicks on real Mob Grinding Utils block entities. */
 public final class GrindingFixture {
+    private static final String JELLY = "mob_grinding_utils:solid_xp_baby";
+    public static final String HOPPER = "mgu-absorption_hopper";
+    public static final String SPAWNER = "mgu-entity_spawner";
+    private static final List<String> SPAWNER_INPUTS = List.of("minecraft:cow_spawn_egg", JELLY,
+            "mob_grinding_utils:spawner_upgrade_width", "mob_grinding_utils:spawner_upgrade_height",
+            "mob_grinding_utils:xp_solidifier_upgrade");
     public static final String SAW = "mgu-saw";
     public static final String SOLIDIFIER = "mgu-xpsolidifier";
     public static final String XP_BUCKET = "mob_grinding_utils:fluid_xp_bucket";
     private static final String MOULD = "mob_grinding_utils:solid_xp_mould_baby";
-    private static final String JELLY = "mob_grinding_utils:solid_xp_baby";
     public static final String BLADE = "mob_grinding_utils:saw_upgrade_sharpness";
 
     private GrindingFixture() {}
 
     public static void prepare(ServerPlayer player, String block, Function<String, Item> items) {
         player.getInventory().clearContent();
+        if (block.equals("mob_grinding_utils:entity_spawner"))
+            for (int i = 0; i < SPAWNER_INPUTS.size(); i++)
+                player.getInventory().setItem(9 + i, new ItemStack(items.apply(SPAWNER_INPUTS.get(i))));
         if (block.equals("mob_grinding_utils:saw"))
             player.getInventory().setItem(9, new ItemStack(items.apply(BLADE)));
         if (block.equals("mob_grinding_utils:xpsolidifier")) {
@@ -76,6 +92,83 @@ public final class GrindingFixture {
         return true;
     }
 
+    public static void stock(HostedSteps steps, java.util.function.Supplier<AbstractContainerMenu> menu,
+                             java.util.function.IntSupplier carried, java.util.function.IntConsumer inventory,
+                             java.util.function.IntConsumer machine) {
+        for (int i = 0; i < SPAWNER_INPUTS.size(); i++) {
+            int slot = i;
+            steps.add("mgu-stock-pick-" + i, () -> inventory.accept(9 + slot), () -> carried.getAsInt() == 1,
+                    () -> {}, 5);
+            if (slot == 1) {
+                steps.add("mgu-reject-baby", () -> machine.accept(2), () -> carried.getAsInt() == 1
+                        && !menu.get().getSlot(2).hasItem(), () -> {}, 5);
+            }
+            steps.add("mgu-stock-place-" + i, () -> machine.accept(slot), () -> carried.getAsInt() == 0
+                    && single(menu.get().getSlot(slot).getItem(), SPAWNER_INPUTS.get(slot)), () -> {}, 5);
+        }
+    }
+
+    public static boolean stocked(AbstractContainerMenu menu, Player player) {
+        for (int i = 0; i < SPAWNER_INPUTS.size(); i++) {
+            if (!single(menu.getSlot(i).getItem(), SPAWNER_INPUTS.get(i))
+                    || !player.getInventory().getItem(9 + i).isEmpty()) return false;
+        }
+        return menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    /** Observe actual absorption while the outlet is disabled, then export through the Down control. */
+    public static final class Hopper {
+        private BlockState previous;
+        private ItemEntity sample;
+
+        private static BlockEntity hopper(AbstractContainerMenu menu) {
+            try {
+                return (BlockEntity) menu.getClass().getField("hopper").get(menu);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot locate absorption hopper", failure);
+            }
+        }
+
+        public void drop(AbstractContainerMenu menu) {
+            var tile = hopper(menu);
+            var level = tile.getLevel();
+            var pos = tile.getBlockPos();
+            if (level.getBlockEntity(pos.below()) != null)
+                throw new IllegalStateException("Occupied test outlet");
+            previous = level.getBlockState(pos.below());
+            level.setBlockAndUpdate(pos.below(), Blocks.BARREL.defaultBlockState());
+            sample = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.25, pos.getZ() + 0.5,
+                    new ItemStack(Items.DIRT, 3));
+            sample.setDeltaMovement(Vec3.ZERO);
+            sample.setNoGravity(true);
+            sample.setPickUpDelay(2000);
+            if (!level.addFreshEntity(sample)) throw new IllegalStateException("Cannot place absorption sample");
+        }
+
+        public boolean contains(AbstractContainerMenu menu, int expected) {
+            int count = 0;
+            for (int i = 0; i <= 16; i++) {
+                var stack = menu.getSlot(i).getItem();
+                if (stack.isEmpty()) continue;
+                if (i == 0 || !stack.is(Items.DIRT)) return false;
+                count += stack.getCount();
+            }
+            return count == expected;
+        }
+
+        public boolean exported(AbstractContainerMenu menu, Player player) {
+            var tile = hopper(menu);
+            var level = tile.getLevel();
+            var outlet = tile.getBlockPos().below();
+            if (!(level.getBlockEntity(outlet) instanceof Container barrel) || !sample.isRemoved()
+                    || !contains(menu, 0) || barrel.countItem(Items.DIRT) != 3
+                    || player.getInventory().countItem(Items.DIRT) != 0) return false;
+            barrel.clearContent();
+            level.setBlockAndUpdate(outlet, previous);
+            return true;
+        }
+    }
+
     public static boolean upgraded(AbstractContainerMenu menu, Item upgrade) {
         var stack = menu.getSlot(0).getItem();
         return stack.is(upgrade) && stack.getCount() == 1;
@@ -84,11 +177,11 @@ public final class GrindingFixture {
     public static List<Control> controls(String label) {
         return switch (label) {
             case "mgu-fan" -> List.of(new Control("area", 88, 50, "fan", "showRenderBox", "true"));
-            case "mgu-absorption_hopper" -> List.of(
+            case HOPPER -> List.of(
                     new Control("down", 23, 25, "hopper", "status", "STATUS_OUTPUT_ITEM"),
                     new Control("up", 233, 33, "hopper", "offsetY", "1"),
                     new Control("area", 207, 121, "hopper", "showRenderBox", "true"));
-            case "mgu-entity_spawner" -> List.of(
+            case SPAWNER -> List.of(
                     new Control("up", 161, 33, "tile", "offsetY", "1"),
                     new Control("area", 135, 121, "tile", "showRenderBox", "true"));
             case "mgu-xpsolidifier" -> List.of(

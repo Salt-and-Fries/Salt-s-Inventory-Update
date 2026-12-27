@@ -4,7 +4,8 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1")
 MOD = "mob_grinding_utils"
 ROOT = MOD + ".inventory.client."
-STATES = dict.fromkeys(("mgu-xp-gauge", "mgu-jelly"), "mgu-xpsolidifier")
+STATES = {"mgu-xp-gauge": "mgu-xpsolidifier", "mgu-jelly": "mgu-xpsolidifier",
+          "mgu-loaded": "mgu-entity_spawner", "mgu-captured": "mgu-absorption_hopper"}
 SCREENS = {"fan": "Fan", "saw": "Saw", "absorption_hopper": "AbsorptionHopper",
            "xpsolidifier": "XPSolidifier", "entity_spawner": "MGUSpawner"}
 
