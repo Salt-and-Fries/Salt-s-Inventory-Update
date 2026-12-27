@@ -38,6 +38,7 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
+            boolean drawer = label.matches("drawer-(oak_1-reopened|armory_cabinet-(filter|scrolled|reopened))");
             boolean transferLabel = label.matches("tl-(itemstack|fluidstack)-(insert|extract)-reopened");
             boolean industrial = label.matches("industrial-(soul_laser_base-(stored|returned)|latex_processing_unit-(filled|processed))");
             boolean sushi = label.matches("sushi-(cooler_box-combined|fermentation_barrel-filled|rice_cooker|roller-(weighted|reopened))");
@@ -62,7 +63,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || meter || torch || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -93,6 +94,7 @@ class FrameReview {
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
+            if (drawer) observation = compareDrawers(label, a, b, missing);
             if (transferLabel) observation = compareTransferLabel(label, a, b, missing);
             if (industrial) observation = compareIndustrial(label, a, b, missing);
             if (sushi) observation = compareSushi(label, a, b, missing);
@@ -552,6 +554,22 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareDrawers(String label, BufferedImage a, BufferedImage b,
+                                         java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Functional Storage requires the hosted scale-2 capture");
+        // Keep every cell and the entire scrollbar together. The search field moves
+        // independently into its own row and has a blinking text cursor.
+        boolean armory = label.startsWith("drawer-armory");
+        int x = armory ? 478 : 482, y = armory ? 292 : 298;
+        int width = armory ? 326 : 316, height = armory ? 144 : 142;
+        var body = align(b, a.getRGB(x, y, width, height, null, 0, width), x, y, width, height, -24);
+        String result = (armory ? "cabinet and scrollbar=" : "drawer and upgrade wells=") + body.pixels;
+        if (body.pixels != 0)
+            missing.add(label + " " + result + describeChange(a, b, x, y, width, height, body.dx, body.dy));
+        return result;
     }
 
     private static String compareTransferLabel(String label, BufferedImage a, BufferedImage b,
@@ -1481,10 +1499,11 @@ class FrameReview {
                 if (hidden ? bands != 0 : bands < 500) missing.add(label + " incorrect range color " + bands);
             }
             if (label.endsWith("-volume")) return "both range overlays visible";
+            // The hosted renderer's text shader writes FCFCFC for white and CACACA for CCCCCC.
             for (int y = 754; y < 774; y++) for (int x = 220; x < 1060; x++) {
-                boolean source = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
+                boolean source = (a.getRGB(x, y) & 0xffffff) == 0xfcfcfc;
                 if (source) ink++;
-                if (source != ((b.getRGB(x, y) & 0xffffff) == 0xffffff)) changed++;
+                if (source != ((b.getRGB(x, y) & 0xffffff) == 0xfcfcfc)) changed++;
             }
         } else {
             // The range editor keeps its original controls over an animated, blurred scene.
@@ -1493,7 +1512,7 @@ class FrameReview {
             for (int top : new int[]{340, 390}) {
                 int before = ink;
                 for (int y = top; y < top + 18; y++) for (int x = 408; x < 872; x++) {
-                    int color = top == 340 ? 0xffffff : 0xcccccc;
+                    int color = top == 340 ? 0xfcfcfc : 0xcacaca;
                     boolean source = (a.getRGB(x, y) & 0xffffff) == color;
                     if (source) ink++;
                     if (source != ((b.getRGB(x, y) & 0xffffff) == color)) changed++;
