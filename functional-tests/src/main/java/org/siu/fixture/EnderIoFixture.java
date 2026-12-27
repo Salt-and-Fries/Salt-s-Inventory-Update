@@ -320,7 +320,17 @@ public final class EnderIoFixture {
         }
 
         public boolean matches(AbstractContainerMenu menu) {
-            return (int) read(read(menu, "getBlockEntity"), "getRange") == radius
+            return matches(menu, radius);
+        }
+
+        public boolean originalClientMatches(AbstractContainerMenu menu, String minecraft) {
+            // 8.2.15-beta's native client falls back to the maximum after hiding the default range.
+            // The original server and both sides of SIU must still report the selected radius.
+            return matches(menu, this == HIDE && minecraft.equals("1.21.1") ? 7 : radius);
+        }
+
+        private boolean matches(AbstractContainerMenu menu, int expectedRadius) {
+            return (int) read(read(menu, "getBlockEntity"), "getRange") == expectedRadius
                     && (boolean) read(menu, "isRangeVisible") == visible;
         }
     }

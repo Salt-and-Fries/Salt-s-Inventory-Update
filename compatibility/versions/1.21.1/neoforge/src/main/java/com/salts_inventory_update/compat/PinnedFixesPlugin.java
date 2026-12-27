@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.crashutilities.mixin;
+package com.salts_inventory_update.compat;
 
 import java.util.List;
 import java.util.Set;
@@ -7,13 +7,21 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-public final class CrashUtilitiesPlugin implements IMixinConfigPlugin {
+/** Apply upstream corrections only on releases that reproduce the defect. */
+public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".NiardRangeMixin")) return installed("enderio", "8.2.15-beta");
+        if (mixin.endsWith(".OfflineInventoryMixin")) return installed("crashutilities", "9.0.4")
+                && LoadingModList.get().getModFileById("curios") == null;
+        return true;
+    }
+
+    private static boolean installed(String id, String version) {
         var mods = LoadingModList.get();
-        if (mods == null || mods.getModFileById("curios") != null) return false;
-        var file = mods.getModFileById("crashutilities");
+        if (mods == null) return false;
+        var file = mods.getModFileById(id);
         return file != null && file.getMods().stream().anyMatch(mod ->
-                "crashutilities".equals(mod.getModId()) && "9.0.4".equals(mod.getVersion().toString()));
+                id.equals(mod.getModId()) && version.equals(mod.getVersion().toString()));
     }
 
     @Override public void onLoad(String name) {}

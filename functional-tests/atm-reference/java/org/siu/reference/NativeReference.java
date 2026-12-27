@@ -13331,7 +13331,8 @@ final class NativeReference {
             if (name.equals("eio-niard")) {
                 for (var range : EnderIoFixture.Range.values()) {
                     steps.add(new Step(range.label, () -> Client.click(containerScreen(), range.x, range.y),
-                            () -> range.matches(mc.player.containerMenu), 10, () -> capture(range.label, id)));
+                            () -> range.originalClientMatches(mc.player.containerMenu, plan.minecraft), 10,
+                            () -> capture(range.label, id)));
                     steps.add(new Step(range.label + "-server", () -> server(p -> require(
                             range.matches(p.containerMenu), "Server range mismatch after " + range.label)),
                             () -> true, 3, () -> {}));

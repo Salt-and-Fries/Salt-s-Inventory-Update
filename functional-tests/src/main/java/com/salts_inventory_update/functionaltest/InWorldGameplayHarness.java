@@ -5654,9 +5654,11 @@ public final class InWorldGameplayHarness {
             if (label.equals("eio-niard")) {
                 for (var range : EnderIoFixture.Range.values()) {
                     add(range.label, () -> {
-                        int x = number(activeWindow, "x") + (number(activeWindow, "width") - 176) / 2 + range.x;
-                        int y = number(activeWindow, "y") + 3 + range.y;
-                        check(range.label + "-hit", call(screen(), "windowAt", (double) x, (double) y) == activeWindow);
+                        // Native input well is at (44, 21), centered at (52, 29).
+                        var well = slotPoint(0);
+                        double x = well[0] + range.x - 52;
+                        double y = well[1] + range.y - 29;
+                        check(range.label + "-hit", call(screen(), "windowAt", x, y) == activeWindow);
                         clickAt(x, y);
                     }, () -> range.matches(currentSession().menu()), () -> capture(range.label), 10);
                     add(range.label + "-server", () -> server(() -> range.matches(serverMenu())),

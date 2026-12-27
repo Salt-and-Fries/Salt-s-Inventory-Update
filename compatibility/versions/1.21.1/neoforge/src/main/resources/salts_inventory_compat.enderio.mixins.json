@@ -3,7 +3,9 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.enderio.mixin",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "com.salts_inventory_update.compat.PinnedFixesPlugin",
   "mixins": [
+    "NiardRangeMixin",
     "ConduitMenuMixin",
     "CoordinateAccess",
     "EnderMenuMixin"
