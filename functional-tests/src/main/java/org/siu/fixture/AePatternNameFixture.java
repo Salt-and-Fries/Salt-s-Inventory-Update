@@ -39,12 +39,22 @@ public final class AePatternNameFixture {
         return screen.getClass().getName().equals("lu.kolja.expandedae.screen.SetProcessingPatternNameScreen");
     }
 
-    public static void edit(Screen screen) {
-        var field = screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+    private static EditBox editor(Screen screen) {
+        return screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
                 .filter(box -> box.visible && box.active).findFirst().orElseThrow();
+    }
+
+    public static void edit(Screen screen) {
+        var field = editor(screen);
         if (!field.getValue().equals(new ItemStack(Items.RAW_IRON).getHoverName().getString()))
             throw new IllegalStateException("Wrong item in name editor");
         field.setValue(NAME);
+    }
+
+    public static boolean draftVisible(Screen screen, int width, int height) {
+        var box = editor(screen);
+        return NAME.equals(box.getValue()) && box.getX() >= 0 && box.getY() >= 0
+                && box.getX() + box.getWidth() <= width && box.getY() + box.getHeight() <= height;
     }
 
     public static void confirm(Screen screen, BiConsumer<Integer, Integer> click) {

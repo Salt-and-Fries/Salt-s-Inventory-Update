@@ -8735,6 +8735,18 @@ public final class InWorldGameplayHarness {
             }), () -> showingContent() && AePatternNameFixture.editing(content()), () -> capture("ae2-expanded-name"), 8);
             add("ae2-expanded-edit", () -> AePatternNameFixture.edit(content()),
                     () -> true, () -> capture("ae2-expanded-edit"), 6);
+            for (int scale : new int[]{3, 2}) {
+                String label = "ae2-expanded-scale-" + scale;
+                add(label, () -> {
+                    mc.options.guiScale().set(scale);
+                    resizeHudGui();
+                }, () -> mc.getWindow().getGuiScale() == scale && showingContent()
+                        && AePatternNameFixture.editing(content()), () -> {
+                    check(label + "-draft", sessions().size() == 1 && AePatternNameFixture.draftVisible(content(),
+                            mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight()));
+                    capture(label);
+                }, 8);
+            }
             add("ae2-expanded-rename", () -> AePatternNameFixture.confirm(content(), (x, y) -> clickAt(x, y)),
                     () -> showingContent() && !AePatternNameFixture.editing(content())
                             && AePatternNameFixture.renamed(currentSession().menu()), () -> capture("ae2-expanded-rename"), 8);
