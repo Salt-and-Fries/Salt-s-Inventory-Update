@@ -12,10 +12,10 @@ check. Structure generation by itself does not require an SIU adapter.
 | --- | --- | --- |
 | Better Desert Temples | `puzzle_big/puzzle_big_1_0`, lectern at 7,10,3 | Read and take the written puzzle book. The black squares on its first page are authored characters. Pages two through fifteen are intentionally empty. |
 | Better Strongholds | `rooms/library_md`, lectern at 9,1,6 | Open and take the empty writable book. The blank page is present in both clients. |
-| Better Dungeons | `small_nether_dungeon/props/2x1/2x1_20` | Open the small Nether dungeon barrel with its common loot table. |
-| Better Jungle Temples | `props/prop_campsite_2` | Pick up and return a campsite barrel stack. |
-| Better Nether Fortresses | `halls/prop/hall_prop_fireplace_4wide_0` | Restore the contents of the fireplace barrel. |
-| Better Witch Huts | `witch_hut_lg` | Open the hut's 27-slot barrel and return the same stack. |
+| Better Dungeons | `small_nether_dungeon/props/2x1/2x1_20`, barrel at 1,0,0 | Open the barrel with `betterdungeons:small_nether_dungeon/chests/common` loot. |
+| Better Jungle Temples | `props/prop_campsite_2`, barrel at 2,0,2 | Pick up and return a stack from `betterjungletemples:chests/campsite`. |
+| Better Nether Fortresses | `halls/prop/hall_prop_fireplace_4wide_0`, barrel at 0,0,0 | Restore the contents from `betterfortresses:chests/hall`. |
+| Better Witch Huts | `witch_hut_lg`, barrel at 7,3,5 | Open the hut's 27-slot barrel with `betterwitchhuts:chests/hut_0` and return the same stack. |
 | Better Ocean Monuments | `start`, chest at 87,26,102 | Open the upper side chamber chest. Placement uses Minecraft's original template and clips it to the chest to avoid placing a 115 by 64 by 126 structure across unloaded chunks. |
 | Better Mineshafts | `BigTunnel.generateChestCarts` | Open a generated chest cart, return the picked stack, close and remove the vehicle. |
 | Better End Island | The inspected templates and dragon fight hooks supply no inventory menu | On Fabric the configuration editor is exercised with the other eight. The boss fight and respawn sequence are outside these checks. |
@@ -28,7 +28,19 @@ and assigns its abandoned mineshaft loot. The client sends an entity
 interaction. For both barrels and carts, the desktop must return the exact
 item, count and components to the original server slot with an empty cursor.
 The lecterns require the corresponding book in player storage and a cleared
-stand after Take Book.
+stand after Take Book. On the puzzle lectern both clients click forward
+and back before taking the book. The reader, menu and server lectern
+must agree on the page after each click.
+
+The seven templates above were inspected separately in all six sets of
+release jars. The stored NBT differs between 1.20.1 and later versions.
+The coordinates, book types, barrel tables and monument chest table
+(`betteroceanmonuments:chests/upper_side_chamber`) agree across all six.
+Both tunnel classes contain the cart generator on each release. Only the
+large tunnel is exercised. Each Better End Island jar contains 41 templates.
+None contains a chest, barrel, dispenser, lectern or item frame. Its three
+Fabric builds expose `BEIModMenu`. No corresponding Forge-family settings
+screen was found.
 
 ## Advancements and configuration
 
@@ -60,3 +72,26 @@ frames show all nine native settings pages with the same text, groups,
 values and actions. The shared discovery controls also passed a 1.21.1
 regression with Moog's structures and Nullscape, original [52041029468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041029468)
 and desktop [52041025985](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041025985) with 44 checks and 12 frames.
+
+## Page navigation and release comparisons
+
+| Target | Original and commit | Desktop and commit | Desktop checks / frames |
+| --- | --- | --- | ---: |
+| Forge 1.20.1 | [52043295271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043295271) `d2914beb1` | Pending | — |
+| NeoForge 1.21.1 | [52042557834](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042557834) `a491a971a` | [52042913319](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042913319) `8b608eadb` | 78 / 16 |
+| NeoForge 26.1.2 | [52043302055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043302055) `d2914beb1` | Pending | — |
+| Fabric 1.20.1 | [52043298617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043298617) `d2914beb1` | Pending | — |
+| Fabric 1.21.1 | [52043305519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043305519) `d2914beb1` | Pending | — |
+| Fabric 26.1.2 | [52042565170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042565170) `a491a971a` | Pending | — |
+
+All six original captures show the 15-page puzzle opening on the authored
+grid, a blank second page and the original grid again on return. The
+NeoForge 1.21.1 desktop matches the reader, page arrows, Done and Take Book
+controls. The four advancement trees keep their publisher and vanilla tabs.
+The tooltip under the pointer can differ as the neighboring nodes shift.
+The two 1.20.1 clients use Minecraft's older advancement frame. The newer
+versions add a centered Done button and the current tab's title. The Fabric
+1.20.1 Cloth pages have a dark textured background and two End Island
+switches. The later Fabric releases show a translucent background and six
+End Island switches. All nine pages have the search field, Cancel and
+Save and Quit controls. A gray Save and Quit is expected without edits.
