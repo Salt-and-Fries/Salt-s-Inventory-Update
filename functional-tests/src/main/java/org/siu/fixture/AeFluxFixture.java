@@ -77,7 +77,7 @@ public final class AeFluxFixture {
 
     /** Continue from the previous save with the same held disk, including its scope and transfer mode. */
     public enum DiskSetting {
-        GLOBAL("", 256, 0), PERSONAL("-personal", 2567, 1);
+        GLOBAL("", 256, 0), PERSONAL("-personal", 2567, 1), TEAM("-team", 2567, 2);
 
         public final String suffix;
         private final int frequency, transfer;
@@ -86,6 +86,10 @@ public final class AeFluxFixture {
             this.suffix = suffix;
             this.frequency = frequency;
             this.transfer = transfer;
+        }
+
+        public static List<DiskSetting> sequence(boolean teams) {
+            return teams ? List.of(GLOBAL, PERSONAL, TEAM) : List.of(GLOBAL, PERSONAL);
         }
 
         private static Object value(Object screen, String field) {
@@ -104,10 +108,14 @@ public final class AeFluxFixture {
                 if ((int) value(screen, "frequency") != 0) throw new IllegalStateException("Expected a fresh disk");
                 click.accept(x + 38, y + 26);
             } else {
+                if (this == TEAM && (!(boolean) value(screen, "ftbTeamsLoaded") || !PERSONAL.reopened(screen)))
+                    throw new IllegalStateException("Cannot enter Team scope from this disk");
                 click.accept(x + 145, y + 94);
                 click.accept(x + 109, y + 94);
-                click.accept(x + 58, y + 93);
-                CreativeInput.type((Screen) screen, "7", version.startsWith("1."));
+                if (this == PERSONAL) {
+                    click.accept(x + 58, y + 93);
+                    CreativeInput.type((Screen) screen, "7", version.startsWith("1."));
+                }
             }
         }
 

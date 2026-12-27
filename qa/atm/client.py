@@ -57,6 +57,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "industrial-1.20.1", "industrial-1.21.1", "industrial-26.1.2", "dyson-1.21.1",
             "infinity-1.20.1", "infinity-1.21.1", "infinity-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
+            "enderdrives-1.20.1", "enderdrives-1.21.1", "enderdrives-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             *(f"waystones-{mc}" for mc in waystones.PINS), "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", *(f"mobile-{mc}" for mc in tanks.PACK_PROFILES | tanks.PORT_PROFILES),
@@ -230,7 +231,7 @@ def prepare(profile, directory, *, reference=False):
                 (game / "mods").mkdir(parents=True)
                 artifacts = receipt["artifacts"]
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "aerequests", "aeemc", "aenet", "aeworn", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
+    elif scenario in ("aeaddons", "aerequests", "aeemc", "aenet", "aeworn", "aeflux", "enderdrives", "aekeys", "aearcane", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         if scenario == "aeaddons":
@@ -243,8 +244,8 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = aeworn.stage(version, destination)
         elif scenario == "aenet":
             runtime, expected, receipt = aenet.stage(version, destination)
-        elif scenario == "aeflux":
-            runtime, expected, receipt = aeflux.stage(version, destination)
+        elif scenario in ("aeflux", "enderdrives"):
+            runtime, expected, receipt = aeflux.stage(version, destination, teams=scenario == "enderdrives")
         elif scenario == "aearcane":
             runtime, expected, receipt = aearcane.stage(version, destination)
         elif scenario == "aekeys":
@@ -1995,6 +1996,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"ae2-flux-provider", *aeflux.ITEMS}
         frames.update(aeflux.actions(mc))
         required.update(aeflux.checks(mc))
+    elif scenario == "enderdrives":
+        menus = set()
+        frames.update(aeflux.disk_actions(teams=True))
+        required.update(aeflux.disk_checks(teams=True))
     elif scenario == "aekeys":
         menus = set(aekeys.items(mc))
         frames.update(name + "-hover" for name in menus)

@@ -261,6 +261,7 @@ import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
+import org.siu.fixture.EnderTeam;
 import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
@@ -596,7 +597,8 @@ final class NativeReference {
             moduleTweaker();
             robit();
         }
-        if (plan.scenario.equals("aeflux")) for (var disk : AeFluxFixture.disks()) enderDisk(disk);
+        if (plan.scenario.equals("aeflux") || plan.scenario.equals("enderdrives"))
+            for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
@@ -11138,25 +11140,38 @@ final class NativeReference {
     }
 
     private void enderDisk(AeFluxFixture.Disk disk) {
+        boolean teams = plan.scenario.equals("enderdrives"), first = disk.name.equals("ender-item");
         steps.add(new Step(disk.name + "-seed", () -> server(p -> {
+            if (teams && first) EnderTeam.join(p);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(disk.id)));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(disk.id)), 6, () -> {}));
         Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         steps.add(new Step(disk.name, open, () -> disk.open(Client.screen(mc)), 8, () -> diskFrame(disk, "")));
-        for (var setting : AeFluxFixture.DiskSetting.values()) {
+        for (var setting : AeFluxFixture.DiskSetting.sequence(teams)) {
             String label = disk.name + setting.suffix;
             steps.add(new Step(label + "-edit", () -> setting.edit(Client.screen(mc),
                     (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y), plan.minecraft), () -> setting.reopened(Client.screen(mc)),
                     5, () -> diskFrame(disk, setting.suffix + "-edit")));
             steps.add(new Step(label + "-save", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) == null && setting.stored(mc.player.getMainHandItem()), 6, () -> {}));
-            steps.add(new Step(label + "-server", () -> server(p -> require(setting.stored(p.getMainHandItem()),
+            steps.add(new Step(label + "-server", () -> server(p -> require(teams
+                    ? EnderTeam.stored(p, setting, first, plan.minecraft) : setting.stored(p.getMainHandItem()),
                     "Server lost " + label + " settings")), () -> true, 3, () -> {}));
             steps.add(new Step(label + "-reopen", open, () -> setting.reopened(Client.screen(mc)), 8,
                     () -> diskFrame(disk, setting.suffix + "-reopen")));
         }
         steps.add(new Step(disk.name + "-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+        if (teams && first) {
+            var team = AeFluxFixture.DiskSetting.TEAM;
+            steps.add(new Step("ender-transfer", () -> server(p -> EnderTeam.transfer(p, Client.level(p), plan.minecraft)),
+                    () -> true, 3, () -> {}));
+            steps.add(new Step("ender-item-handoff", open, () -> team.reopened(Client.screen(mc)), 8,
+                    () -> diskFrame(disk, "-handoff")));
+            steps.add(new Step("ender-handoff-save", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+            steps.add(new Step("ender-handoff-server", () -> server(p -> require(EnderTeam.stored(p, team, false, plan.minecraft),
+                    "Server lost team disk settings after ownership transfer")), () -> true, 3, () -> {}));
+        }
     }
 
     private void diskFrame(AeFluxFixture.Disk disk, String suffix) {

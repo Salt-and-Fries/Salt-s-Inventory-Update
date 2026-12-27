@@ -1,5 +1,5 @@
 """Applied Flux and EnderDrives against their supported Forge and NeoForge releases."""
-from . import ae2, pack
+from . import ae2, ftb, pack
 
 FLUX = 965012
 ENDER = 1226739
@@ -31,9 +31,24 @@ EXTRA = {
 VERSIONS = {"1.20.1": "1.20-1.4.1-forge", "1.21.1": "1.21-2.2.1-neoforge", "26.1.2": "26.1-1.1.1-neoforge"}
 
 
+def disk_actions(*, teams=False):
+    frames = dict.fromkeys(DRIVES, END_SCREEN)
+    for name in DRIVES:
+        for scope in (("", "-personal", "-team") if teams else ("", "-personal")):
+            for action in ("-edit", "-reopen"):
+                frames[name + scope + action] = END_SCREEN
+    if teams:
+        frames["ender-item-handoff"] = END_SCREEN
+    return frames
+
+
+def disk_checks(*, teams=False):
+    return {label.removesuffix("-reopen") + "-authority" for label in disk_actions(teams=teams)
+            if label.endswith(("-reopen", "-handoff"))}
+
+
 def actions(version):
-    frames = {name + suffix: END_SCREEN for name in DRIVES
-              for suffix in ("", "-edit", "-reopen", "-personal-edit", "-personal-reopen")}
+    frames = disk_actions()
     frames["ae2-flux-upgraded"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if version != "1.20.1":
         frames.update(dict.fromkeys(("ae2-flux-accessor", "ae2-flux-fast", "ae2-flux-output"), FLUX_SCREEN))
@@ -42,30 +57,40 @@ def actions(version):
 
 def checks(version):
     checks = {"ae2-fe-cell-item-menu", "ae2-flux-toolbox", "ae2-flux-upgrade-authority",
-              "ae2-flux-toolbox-closed", *(name + suffix for name in DRIVES for suffix in ("-authority", "-personal-authority"))}
+              "ae2-flux-toolbox-closed", *disk_checks()}
     if version != "1.20.1":
         checks.update({"ae2-flux-fast-authority", "ae2-flux-output-authority"})
     return checks
 
 
-def stage(version, game):
+def stage(version, game, *, teams=False):
     source, pins = ae2.PINS[version]
-    expected = {key: pins[key] for key in ("ae2", "guideme", "glodium")}
-    expected.update(appflux=VERSIONS[version], enderdrives="1.5.23")
-    projects = (223794, 1173950, 957920)
+    expected = {"ae2": pins["ae2"], "guideme": pins["guideme"], "enderdrives": "1.5.23"}
+    projects = (223794, 1173950)
+    if teams:
+        ftb_projects = {"architectury": 419699, "ftblibrary": 404465, "ftbteams": 404468}
+        for key, release in ftb.PROFILES[version][1].items():
+            if key in ftb_projects:
+                expected[key] = release
+                projects += (ftb_projects[key],)
+    else:
+        expected.update(appflux=VERSIONS[version], glodium=pins["glodium"])
+        projects += (957920,)
     if source == "forge":
         runtime = "47.4.0"
         selected = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
                     for project, file, name, size, digest in ae2.FORGE_FILES if project in projects]
+        if teams:
+            selected.extend(pin for pin in ftb.pins(version) if pin["project"] in projects)
     else:
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
         files = {entry["project"]: entry for entry in lock["files"]}
         if source == "atm10":
-            projects += (FLUX, ENDER)
+            projects += (ENDER,) if teams else (FLUX, ENDER)
         selected = [files[key] for key in projects]
     selected.extend(dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
-                    for project, file, name, size, digest in EXTRA.get(version, ()))
+                    for project, file, name, size, digest in EXTRA.get(version, ()) if not teams or project == ENDER)
     for item in selected:
         pack.download(item, game)
     return runtime, expected, {"source": source, "files": selected}

@@ -266,6 +266,29 @@ class AeNetworkFixtures(unittest.TestCase):
                     self.assertIn(f"ender-{drive_type}-personal-authority", aeflux.checks(version))
                     self.assertEqual(aeflux.actions(version)[f"ender-{drive_type}-personal-reopen"], aeflux.END_SCREEN)
 
+    def test_team_drives_use_the_matching_ftb_release_without_flux(self):
+        for version, teams, drive in (("1.20.1", "2001.3.2", 8607931), ("1.21.1", "2101.1.12", 8607939),
+                                      ("26.1.2", "26.1.2.5", 8607944)):
+            with self.subTest(version=version), patch.object(pack, "download") as download:
+                profile = "enderdrives-" + version
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                _, expected, receipt = aeflux.stage(version, Path("fixtures"), teams=True)
+                projects = {223794, 1173950, 404465, 404468, 1226739}
+                if version != "26.1.2":
+                    projects.add(419699)
+                files = {item["project"]: item["file"] for item in receipt["files"]}
+                self.assertEqual(set(files), projects)
+                self.assertEqual(download.call_count, len(projects))
+                self.assertEqual((files[1226739], expected["ftbteams"]), (drive, teams))
+                self.assertNotIn("appflux", expected)
+                self.assertEqual(reference.blocks("enderdrives", version), {})
+                frames, checks = aeflux.disk_actions(teams=True), aeflux.disk_checks(teams=True)
+                self.assertEqual((len(frames), len(checks)), (15, 7))
+                for label in ("ender-item-team", "ender-fluid-team", "ender-item-handoff"):
+                    self.assertEqual(frames[label if label.endswith("handoff") else label + "-reopen"], aeflux.END_SCREEN)
+                    self.assertIn(label + "-authority", checks)
+
     def test_only_released_resource_keys_are_selected(self):
         for mc, keys in (("1.20.1", {"chemical", "source"}), ("1.21.1", {"chemical", "source", "souls"}),
                          ("26.1.2", {"souls"})):

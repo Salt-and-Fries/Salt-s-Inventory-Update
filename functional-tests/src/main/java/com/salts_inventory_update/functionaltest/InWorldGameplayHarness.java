@@ -251,6 +251,7 @@ import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
+import org.siu.fixture.EnderTeam;
 import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
@@ -8624,14 +8625,17 @@ public final class InWorldGameplayHarness {
         }
 
         private static void frequency(AeFluxFixture.Disk disk) {
+            boolean teams = SCENARIO.equals("enderdrives"), first = disk.name.equals("ender-item");
+            String version = VersionInfo.MINECRAFT_VERSION;
             add(disk.name + "-seed", () -> server(() -> {
+                if (teams && first) EnderTeam.join(player());
                 player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(AeNetworkProbe.item(disk.id)));
                 player().inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().is(AeNetworkProbe.item(disk.id)), () -> {}, 6);
             Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             add(disk.name, open, () -> disk.open(nativeScreen()) && sessions().isEmpty(), () -> capture(disk.name), 8);
-            for (var setting : AeFluxFixture.DiskSetting.values()) {
+            for (var setting : AeFluxFixture.DiskSetting.sequence(teams)) {
                 String label = disk.name + setting.suffix;
                 add(label + "-edit", () -> setting.edit(nativeScreen(), (x, y) -> {
                     mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
@@ -8639,11 +8643,24 @@ public final class InWorldGameplayHarness {
                 }, VersionInfo.MINECRAFT_VERSION), () -> setting.reopened(nativeScreen()), () -> capture(label + "-edit"), 5);
                 add(label + "-save", () -> call(nativeScreen(), "onClose"),
                         () -> nativeScreen() == null && setting.stored(mc.player.getMainHandItem()), () -> {}, 6);
-                add(label + "-server", () -> server(() -> setting.stored(player().getMainHandItem())),
+                add(label + "-server", () -> server(() -> teams ? EnderTeam.stored(player(), setting, first, version)
+                        : setting.stored(player().getMainHandItem())),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 add(label + "-reopen", open, () -> setting.reopened(nativeScreen()), () -> capture(label + "-reopen"), 8);
             }
             add(disk.name + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+            if (teams && first) {
+                var team = AeFluxFixture.DiskSetting.TEAM;
+                add("ender-transfer", () -> server(() -> {
+                    EnderTeam.transfer(player(), serverLevel(player()), version);
+                    return null;
+                }), InWorldGameplayHarness::taskDone, () -> task.join(), 3);
+                add("ender-item-handoff", open, () -> team.reopened(nativeScreen()) && sessions().isEmpty(),
+                        () -> capture("ender-item-handoff"), 8);
+                add("ender-handoff-save", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+                add("ender-handoff-server", () -> server(() -> EnderTeam.stored(player(), team, false, version)),
+                        InWorldGameplayHarness::taskDone, () -> check("ender-item-handoff-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
         }
     }
 
@@ -12015,6 +12032,11 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("aeflux")) {
                 AeFluxProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("enderdrives")) {
+                AdvancedAeProbe.survival();
+                for (var disk : AeFluxFixture.disks()) AeFluxProbe.frequency(disk);
                 return;
             }
             if (SCENARIO.equals("aeemc")) {
