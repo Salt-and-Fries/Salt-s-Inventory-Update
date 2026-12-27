@@ -21,13 +21,13 @@ abstract class ArmoryScreenMixin {
     @ModifyConstant(method = "isInCabinetArea", constant = @Constant(intValue = 8), require = 2, allow = 2)
     private int siu$gridLeft(int offset) {
         var menu = ((ArmoryCabinetScreen) (Object) this).getMenu();
-        return DesktopClientApi.currentNativeMenu() == menu ? menu.getSlot(0).x - 1 : offset;
+        return DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu ? menu.getSlot(0).x - 1 : offset;
     }
 
     @ModifyConstant(method = "isInCabinetArea", constant = @Constant(intValue = 29), require = 2, allow = 2)
     private int siu$gridTop(int offset) {
         var menu = ((ArmoryCabinetScreen) (Object) this).getMenu();
-        return DesktopClientApi.currentNativeMenu() == menu ? menu.getSlot(0).y - 1 : offset;
+        return DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu ? menu.getSlot(0).y - 1 : offset;
     }
 
     @Inject(method = "syncQuery", at = @At("HEAD"), cancellable = true)
