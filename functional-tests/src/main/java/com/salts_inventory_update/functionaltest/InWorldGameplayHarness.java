@@ -4533,7 +4533,7 @@ public final class InWorldGameplayHarness {
                         RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                                 registryValue("BLOCK", id));
                         if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")
-                                || label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid"))
+                                || label.equals("rs-classic-crafting_grid"))
                             RefinedShortcuts.seed(p);
                         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
                             StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
@@ -17056,19 +17056,32 @@ public final class InWorldGameplayHarness {
             if (!manager) add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 GridGestures.grid().focus();
-            }, () -> windowKind("INVENTORY") != null && refinedGridActive(false)
-                    && !RefinedShortcuts.focused(owner()) && RefinedShortcuts.stack(mc.player.getInventory().getItem(9)),
+            }, () -> windowKind("INVENTORY") != null && refinedGridActive(pattern)
+                    && !RefinedShortcuts.focused(owner()) && (pattern ? mc.player.getInventory().countItem(Items.STONE) == 0
+                    : RefinedShortcuts.stack(mc.player.getInventory().getItem(9))),
                     () -> {}, 6);
             for (boolean focus : new boolean[]{true, false}) {
                 add(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.Classic::focus,
                         () -> RefinedShortcuts.focused(owner()) == focus, () -> {}, 5);
             }
             if (manager) return;
-            add(label + "-pickup", () -> {
-                focusRefinedInventory();
-                var p = slotPoint(0, 9, windowKind("INVENTORY"));
-                clickAt(p[0], p[1]);
-            }, () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            // Both grids share the controller. Reuse the four stone just cleared into storage.
+            var point = new double[2];
+            add(label + "-source", () -> {
+                if (pattern) {
+                    var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                    point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                    point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                } else {
+                    focusRefinedInventory();
+                    var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                    point[0] = p[0]; point[1] = p[1];
+                }
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 5);
+            add(label + "-pickup", () -> clickAt(point[0], point[1]),
+                    () -> carried() == 4 && refinedGridActive(false)
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
             add(label + "-place", () -> clickSlot(RefinedShortcuts.Classic.slot(currentSession().menu(), pattern).index, left()),
                     () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == (pattern ? 4 : 0)
                             && RefinedShortcuts.Classic.matrix(currentSession().menu(), pattern, false), () -> {}, 6);

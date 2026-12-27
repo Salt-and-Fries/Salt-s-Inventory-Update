@@ -667,6 +667,27 @@ opposite sign to the modern protocol. Comparison [52032075454](https://github.co
 pairs all 48 original views. The two extra SIU frames record priority
 isolation between windows and the final world.
 
+The classic release checks its clear shortcut (Ctrl+X by default) in
+every Grid screen tick. That approach assumes one visible menu. A second
+grid could react while Inventory or another editor held the keyboard.
+The hosted grid skips that physical poll and sends one clear request
+through the selected Crafting or Pattern Grid's authenticated input
+scope. A focused search field keeps its editing shortcuts. Ordinary
+RS screens keep the publisher's poll. The Grid and Crafter Manager also
+receive the configured search shortcut (Tab by default) before a text
+box has focus.
+
+The expanded Forge profile places four stone in the Crafting Grid,
+then holds Ctrl+X while Inventory has focus. The stack must remain.
+Repeating with the grid focused must store all four. The first original
+[52046310744](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046310744) confirmed the Crafting Grid clear. Its following
+Pattern Grid screenshot showed the same four stone still in storage
+alongside four newly seeded in inventory. Both grids share a controller.
+The revised profile withdraws the original four through the Pattern
+Grid's first cell. The clear shortcut then clears a sample and must
+leave all four stone in player inventory. Both outcomes use the
+publisher's server menu.
+
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
 `rstiers` covers seven machine families at each of four Cable Tiers
@@ -743,6 +764,15 @@ caption beside Edit, the separate chain indicator, two rows of nine
 pattern slots and the full side strips. On NeoForge the advanced
 importer and exporter retain the sample in their last filter socket
 without consuming the stack during copy or clear.
+
+Tier originals at `628d778ec` captured the same name editing states
+on 26.1.2 NeoForge [52045531152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045531152) with 66 frames, 26.1.2 Fabric
+[52045534216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045534216) and 1.21.1 Fabric [52045540623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045540623) with 45 each.
+
+The 1.21.1 Fabric desktop [52045537349](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045537349) at the same revision
+passed 359 checks with 48 frames. Cancel preserved the former name,
+save changed it on the server and the final tier retained its disk
+output and all three wireless transfer checks.
 
 ### Forge tier and upgrade add-ons
 

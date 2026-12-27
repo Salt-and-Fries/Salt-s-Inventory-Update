@@ -8929,7 +8929,7 @@ final class NativeReference {
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")
-                        || name.equals("rs-classic-crafting_grid") || name.equals("rs-classic-pattern_grid"))
+                        || name.equals("rs-classic-crafting_grid"))
                     RefinedShortcuts.seed(p);
                 if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
@@ -11036,15 +11036,21 @@ final class NativeReference {
     private void classicKeys(String label, String id) {
         boolean pattern = label.equals("rs-classic-pattern_grid");
         boolean manager = label.equals("rs-classic-crafter_manager");
-        if (!manager) steps.add(new Step(label + "-stock", () -> {}, () -> RefinedFixture.active(containerScreen(), false)
+        if (!manager) steps.add(new Step(label + "-stock", () -> {}, () -> RefinedFixture.active(containerScreen(), pattern)
                 && !RefinedShortcuts.focused(containerScreen())
-                && RefinedShortcuts.stack(mc.player.getInventory().getItem(9)), 6, () -> {}));
+                && (pattern ? mc.player.getInventory().countItem(Items.STONE) == 0
+                : RefinedShortcuts.stack(mc.player.getInventory().getItem(9))), 6, () -> {}));
         for (boolean focus : new boolean[]{true, false})
             steps.add(new Step(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.Classic::focus,
                     () -> RefinedShortcuts.focused(containerScreen()) == focus, 5, () -> {}));
         if (manager) return;
-        steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> RefinedShortcuts.stack(mc.player.containerMenu.getCarried()), 5, () -> {}));
+        if (pattern) steps.add(new Step(label + "-source", () -> Client.hover(mc, containerScreen(), 15, 27),
+                () -> true, 5, () -> {}));
+        steps.add(new Step(label + "-pickup", () -> {
+            if (pattern) Client.click(containerScreen(), 15, 27);
+            else Client.click(containerScreen(), playerSource(9));
+        }, () -> RefinedShortcuts.stack(mc.player.containerMenu.getCarried())
+                && RefinedFixture.active(containerScreen(), false), 5, () -> {}));
         steps.add(new Step(label + "-place", () -> Client.click(containerScreen(),
                 RefinedShortcuts.Classic.slot(mc.player.containerMenu, pattern)),
                 () -> RefinedShortcuts.Classic.matrix(mc.player.containerMenu, pattern, false)
