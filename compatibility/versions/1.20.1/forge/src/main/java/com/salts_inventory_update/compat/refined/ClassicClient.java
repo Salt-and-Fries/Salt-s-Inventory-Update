@@ -9,6 +9,7 @@ import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.refinedmods.refinedstorage.network.grid.GridClearMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingPreviewResponseMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingStartResponseMessage;
+import com.refinedmods.refinedstorage.screen.CrafterManagerScreen;
 import com.refinedmods.refinedstorage.screen.grid.CraftingSettingsScreen;
 import com.refinedmods.refinedstorage.screen.grid.GridScreen;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -68,19 +69,21 @@ public final class ClassicClient {
         }
 
         @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, SessionFragments> context, KeyEvent event) {
-            if (!(context.model() instanceof GridContainerMenu menu)
-                    || !(context.model() instanceof ClassicView view)
-                    || !(view.siu$classicScreen() instanceof GridScreen grid)
+            if (!(context.model() instanceof ClassicView view)
                     || !(context instanceof DesktopNativeContext<?, ?> owner)) return false;
+            var host = view.siu$classicScreen();
+            var search = host instanceof GridScreen grid ? grid.getSearchField()
+                    : host instanceof CrafterManagerScreen manager ? manager.getSearchField() : null;
+            if (search == null || !search.visible || !search.active) return false;
             var key = InputConstants.getKey(event.key(), event.scancode());
-            var search = grid.getSearchField();
             if (RSKeyBindings.FOCUS_SEARCH_BAR.isActiveAndMatches(key)) {
                 return owner.runNativeAction(screen -> {
-                    grid.keyPressed(event.key(), event.scancode(), event.modifiers());
-                    grid.setFocused(search.isFocused() ? search : null);
+                    screen.keyPressed(event.key(), event.scancode(), event.modifiers());
+                    screen.setFocused(search.isFocused() ? search : null);
                 });
             }
-            if (search.isFocused() || !RSKeyBindings.CLEAR_GRID_CRAFTING_MATRIX.isActiveAndMatches(key)) return false;
+            if (!(context.model() instanceof GridContainerMenu menu) || search.isFocused()
+                    || !RSKeyBindings.CLEAR_GRID_CRAFTING_MATRIX.isActiveAndMatches(key)) return false;
             var type = menu.getGrid().getGridType();
             return (type == GridType.CRAFTING || type == GridType.PATTERN)
                     && owner.runNativeAction(screen -> send(new GridClearMessage()));

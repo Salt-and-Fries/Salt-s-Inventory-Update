@@ -5549,7 +5549,8 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
                 RefinedPanels.shortcuts(label);
             if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")) RefinedPanels.closes();
-            if (label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid"))
+            if (label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid")
+                    || label.equals("rs-classic-crafter_manager"))
                 RefinedPanels.classicKeys(label);
             if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
             if (label.equals("rs-step_crafter")) {
@@ -17047,7 +17048,8 @@ public final class InWorldGameplayHarness {
 
         static void classicKeys(String label) {
             boolean pattern = label.equals("rs-classic-pattern_grid");
-            add(label + "-stock", () -> {
+            boolean manager = label.equals("rs-classic-crafter_manager");
+            if (!manager) add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 GridGestures.grid().focus();
             }, () -> windowKind("INVENTORY") != null && refinedGridActive(false)
@@ -17057,6 +17059,7 @@ public final class InWorldGameplayHarness {
                 add(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.Classic::focus,
                         () -> RefinedShortcuts.focused(owner()) == focus, () -> {}, 5);
             }
+            if (manager) return;
             add(label + "-pickup", () -> {
                 focusRefinedInventory();
                 var p = slotPoint(0, 9, windowKind("INVENTORY"));

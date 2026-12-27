@@ -10444,7 +10444,8 @@ final class NativeReference {
         if (plan.scenario.equals("refined") && (name.equals("rs-crafting_grid") || name.equals("rs-autocrafter_manager")))
             refinedShortcuts(name, id);
         if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")) refinedCloses(id);
-        if (name.equals("rs-classic-crafting_grid") || name.equals("rs-classic-pattern_grid")) classicKeys(name, id);
+        if (name.equals("rs-classic-crafting_grid") || name.equals("rs-classic-pattern_grid")
+                || name.equals("rs-classic-crafter_manager")) classicKeys(name, id);
         if (name.equals("rs-network_energizer")) networkEnergizer(id);
         if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
@@ -11034,12 +11035,14 @@ final class NativeReference {
 
     private void classicKeys(String label, String id) {
         boolean pattern = label.equals("rs-classic-pattern_grid");
-        steps.add(new Step(label + "-stock", () -> {}, () -> RefinedFixture.active(containerScreen(), false)
+        boolean manager = label.equals("rs-classic-crafter_manager");
+        if (!manager) steps.add(new Step(label + "-stock", () -> {}, () -> RefinedFixture.active(containerScreen(), false)
                 && !RefinedShortcuts.focused(containerScreen())
                 && RefinedShortcuts.stack(mc.player.getInventory().getItem(9)), 6, () -> {}));
         for (boolean focus : new boolean[]{true, false})
             steps.add(new Step(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.Classic::focus,
                     () -> RefinedShortcuts.focused(containerScreen()) == focus, 5, () -> {}));
+        if (manager) return;
         steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> RefinedShortcuts.stack(mc.player.containerMenu.getCarried()), 5, () -> {}));
         steps.add(new Step(label + "-place", () -> Client.click(containerScreen(),

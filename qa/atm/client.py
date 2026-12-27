@@ -1004,6 +1004,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server" for name in refined.CLASSIC_ACTIONS)
         for block in refined.CLASSIC_MATRICES:
             required.update(f"rs-classic-{block}-{stage}" for stage in ("focus", "unfocus", "loaded-hold", "cleared-hold"))
+        required.update({"rs-classic-crafter_manager-focus", "rs-classic-crafter_manager-unfocus"})
         required.update({"rs-priority-owned", "rs-priority-isolated", "rs-grid-plain-wheel-restored",
                          "rs-grid-focused-wheel", "rs-grid-covered-server"})
         required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))
