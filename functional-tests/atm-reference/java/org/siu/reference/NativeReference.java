@@ -9497,17 +9497,27 @@ final class NativeReference {
                 steps.add(new Step(name + "-server", () -> server(p -> require(ForbiddenFixture.tab(p.containerMenu, tab),
                         "Wrong Wand Desk tab")), () -> pending.isDone(), 6, () -> {}));
             }
-            var spruce = Client.item(ForbiddenFixture.ROOT + "spruce_wand");
-            steps.add(new Step("fa-wand-grab", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().is(spruce), 6, () -> {}));
-            steps.add(new Step("fa-wand-input", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(3)),
-                    () -> mc.player.containerMenu.getSlot(3).getItem().is(spruce)
-                            && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+            var parts = new ForbiddenFixture.WandParts(Client::item);
+            wandPart("fa-wand", 9, 3, parts.spruce());
+            wandPart("fa-crystal", 10, 1, parts.crystal());
+            wandPart("fa-deorum", 11, 2, parts.deorum());
+            steps.add(new Step("fa-wand-loaded", () -> server(p -> require(parts.ready(p.containerMenu),
+                    "Missing Wand Desk materials")), () -> pending.isDone() && parts.ready(mc.player.containerMenu),
+                    6, () -> capture("fa-parts", id)));
             steps.add(new Step("fa-wand-apply", () -> Client.click(containerScreen(), 156, 116),
-                    () -> ForbiddenFixture.crafted(mc.player.containerMenu, spruce), 8, () -> capture("fa-crafted", id)));
-            steps.add(new Step("fa-wand-check", () -> server(p -> require(ForbiddenFixture.crafted(p.containerMenu, spruce)
-                    && p.getInventory().getItem(9).isEmpty() && p.inventoryMenu.getCarried().isEmpty(),
-                    "Wand Desk did not consume the input")), () -> pending.isDone(), 6, () -> {}));
+                    () -> parts.crafted(mc.player.containerMenu), 8, () -> capture("fa-crafted", id)));
+            steps.add(new Step("fa-wand-check", () -> server(p -> require(parts.crafted(p.containerMenu) && parts.spent(p),
+                    "Wand Desk failed to consume and apply all three materials")), () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("fa-wand-finished", () -> {}, () -> parts.crafted(mc.player.containerMenu),
+                    12, () -> capture("fa-finished", id)));
+        }
+
+        private void wandPart(String name, int source, int target, net.minecraft.world.item.Item item) {
+            steps.add(new Step(name + "-grab", () -> Client.click(containerScreen(), playerSource(source)),
+                    () -> mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+            steps.add(new Step(name + "-input", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                    () -> mc.player.containerMenu.getSlot(target).getItem().is(item)
+                            && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
         }
     }
 

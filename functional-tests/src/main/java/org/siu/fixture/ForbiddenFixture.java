@@ -246,7 +246,10 @@ public final class ForbiddenFixture {
             var tile = world.getBlockEntity(pos);
             tile.getClass().getMethod("setItem", ItemStack.class)
                     .invoke(tile, new ItemStack(item.apply(ROOT + "oak_wand")));
-            player.getInventory().setItem(9, new ItemStack(item.apply(ROOT + "spruce_wand")));
+            var materials = new WandParts(item);
+            player.getInventory().setItem(9, new ItemStack(materials.spruce()));
+            player.getInventory().setItem(10, new ItemStack(materials.crystal()));
+            player.getInventory().setItem(11, new ItemStack(materials.deorum()));
             player.inventoryMenu.broadcastFullState();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot place wand on original desk", failure);
@@ -262,9 +265,40 @@ public final class ForbiddenFixture {
         }
     }
 
-    public static boolean crafted(AbstractContainerMenu menu, Item spruce) {
-        return menu.getSlot(3).getItem().isEmpty() && menu.getCarried().isEmpty()
-                && menu.getSlot(0).getItem().is(spruce) && menu.getSlot(0).getItem().getCount() == 1;
+    /** All three choices must survive in the output. The shared fixture also
+     * compiles for versions without data components or the Wand Desk. */
+    public record WandParts(Item spruce, Item crystal, Item deorum) {
+        public WandParts(Function<String, Item> item) {
+            this(item.apply(ROOT + "spruce_wand"), item.apply(ROOT + "arcane_crystal"), item.apply(ROOT + "deorum_ingot"));
+        }
+
+        public boolean ready(AbstractContainerMenu menu) {
+            return menu.getCarried().isEmpty() && menu.getSlot(1).getItem().is(crystal)
+                    && menu.getSlot(2).getItem().is(deorum) && menu.getSlot(3).getItem().is(spruce);
+        }
+
+        public boolean crafted(AbstractContainerMenu menu) {
+            var wand = menu.getSlot(0).getItem();
+            if (!wand.is(spruce) || wand.getCount() != 1 || !menu.getCarried().isEmpty()
+                    || menu.getSlot(1).hasItem() || menu.getSlot(2).hasItem() || menu.getSlot(3).hasItem()) return false;
+            try {
+                var components = Class.forName("com.stal111.forbidden_arcanus.core.init.ModDataComponents");
+                var get = ItemStack.class.getMethod("get", java.util.function.Supplier.class);
+                var provides = components.getField("PROVIDES_WAND_MATERIAL").get(null);
+                var pommel = get.invoke(new ItemStack(crystal), provides);
+                var transition = get.invoke(new ItemStack(deorum), provides);
+                return pommel != null && pommel.equals(get.invoke(wand, components.getField("POMMEL_MATERIAL").get(null)))
+                        && transition != null && transition.equals(get.invoke(wand, components.getField("TRANSITION_MATERIAL").get(null)));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect the crafted wand", failure);
+            }
+        }
+
+        public boolean spent(ServerPlayer player) {
+            var stock = player.getInventory();
+            return player.inventoryMenu.getCarried().isEmpty() && stock.countItem(crystal) == 0
+                    && stock.countItem(deorum) == 0 && stock.countItem(spruce) == 0;
+        }
     }
 
     public static boolean conserved(ServerPlayer player, AbstractContainerMenu menu, int slot, int deposited) {

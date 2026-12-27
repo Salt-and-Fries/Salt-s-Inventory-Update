@@ -27662,19 +27662,34 @@ public final class InWorldGameplayHarness {
                 add(label + "-authority", () -> server(() -> ForbiddenFixture.tab(serverMenu(), tab)),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
+            var parts = new ForbiddenFixture.WandParts(ForbiddenProbe::item);
             addTankInventory("fa-wand");
-            add("fa-wand-grab", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
-            add("fa-wand-input", () -> clickSlot(3, left()), () -> carried() == 0
-                    && Boolean.TRUE.equals(call(currentSession().menu(), "canCraftWand")), () -> {}, 6);
+            wandPart("fa-wand", 9, 3, parts.spruce());
+            wandPart("fa-crystal", 10, 1, parts.crystal());
+            wandPart("fa-deorum", 11, 2, parts.deorum());
+            add("fa-wand-loaded", () -> server(() -> parts.ready(serverMenu())),
+                    () -> taskDone() && parts.ready(currentSession().menu())
+                            && Boolean.TRUE.equals(call(currentSession().menu(), "canCraftWand")), () -> {
+                        check("fa-parts-server", Boolean.TRUE.equals(task.join()));
+                        capture("fa-parts");
+                    }, 6);
             add("fa-wand-apply", () -> clickProjected(new DesktopWindowBounds(146, 106, 20, 20), -1),
-                    () -> crafted(currentSession().menu()), () -> capture("fa-crafted"), 8);
-            add("fa-wand-check", () -> server(() -> crafted(serverMenu()) && player().getInventory().getItem(9).isEmpty()
-                    && player().inventoryMenu.getCarried().isEmpty()),
+                    () -> parts.crafted(currentSession().menu()), () -> capture("fa-crafted"), 8);
+            add("fa-wand-check", () -> server(() -> parts.crafted(serverMenu()) && parts.spent(player())),
                     InWorldGameplayHarness::taskDone, () -> check("fa-crafted-server", Boolean.TRUE.equals(task.join())), 6);
+            // Once the eleven-frame creation effect finishes, the same wand must still be present.
+            add("fa-wand-finished", () -> server(() -> parts.crafted(serverMenu()) && parts.spent(player())),
+                    () -> taskDone() && parts.crafted(currentSession().menu()), () -> {
+                        check("fa-finished-server", Boolean.TRUE.equals(task.join()));
+                        capture("fa-finished");
+                    }, 12);
         }
 
-        private static boolean crafted(AbstractContainerMenu menu) {
-            return ForbiddenFixture.crafted(menu, item(ForbiddenFixture.ROOT + "spruce_wand"));
+        private static void wandPart(String name, int source, int target, net.minecraft.world.item.Item item) {
+            add(name + "-grab", () -> pickPlayer(source), () -> carried() == 1, () -> {}, 6);
+            add(name + "-input", () -> clickSlot(target, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(target).getItem().is(item)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         }
     }
 

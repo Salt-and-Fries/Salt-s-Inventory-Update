@@ -961,6 +961,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/forbidden/src/test/java'))
             def forbiddenParts = ['main', forbidden[0]]
             if (forbidden[0] == 'modern') {
+                extension.sourceSets.main.resources.srcDir(root.file('compatibility/forbidden/src/modern/resources'))
                 forbiddenParts.add(extension.parent.name == '26.3' ? 'selected-output' : 'either')
             }
             forbiddenParts.each { part ->

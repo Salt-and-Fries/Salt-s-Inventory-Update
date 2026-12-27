@@ -172,6 +172,8 @@ config="salts_inventory_compat.modular.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.cyclops.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.forbidden.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.fieldnet.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.railcraft.mixins.json"
