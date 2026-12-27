@@ -58,6 +58,7 @@ import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FtbRecipe;
+import org.siu.fixture.FuelTransfer;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
@@ -4463,7 +4464,7 @@ public final class InWorldGameplayHarness {
                     if (label.equals("recipe-furnace")) level.removeBlock(pos, false);
                     // Replacing a furnace drops installed augments. Picking one up
                     // turns the next empty-hand use into an in-world upgrade.
-                    if ((SCENARIO.equals("furnaces") || SCENARIO.equals("decor"))
+                    if ((SCENARIO.equals("furnaces") || SCENARIO.equals("fuel") || SCENARIO.equals("decor"))
                             && level.getBlockEntity(pos) instanceof Container previous)
                         previous.clearContent();
                     if (label.startsWith("de-")) {
@@ -5493,6 +5494,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("myths")) MythProbe.controls(label);
             if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
             if (label.equals("if-iron")) IronFurnaceProbe.settings();
+            if (SCENARIO.equals("fuel")) FuelProbe.controls(label, expectedMenu);
             if (label.equals("if-copper")) IronFurnaceProbe.smelt();
             if (label.equals("if-heater")) IronFurnaceProbe.heater();
             if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
@@ -31185,57 +31187,39 @@ public final class InWorldGameplayHarness {
 
     private static final class FuelProbe {
         private static void schedule() {
-            for (String type : List.of("furnace", "smoker", "blast_furnace")) {
-                String label = "fuel-" + type;
-                BlockScenarios.addContainer(label, "minecraft:" + type, 0);
-                var close = STEPS.removeLast();
-                add(label + "-inventory", () -> {
-                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                }, () -> windowKind("INVENTORY") != null, () -> {
-                    check(label + "-api", field(activeWindow, "apiDefinition") != null);
-                    call(screen(), "setFocusedWindow", activeWindow);
-                }, 6);
-                if (type.equals("furnace")) {
-                    // This fixture appends only oak logs to forced_fuels. Both logs can also smelt into charcoal.
-                    transfer("fuel-forced", Items.OAK_LOG, Items.AIR, 0, 1);
-                    transfer("fuel-normal", Items.BIRCH_LOG, Items.AIR, 0, 0);
-                    transfer("fuel-full", Items.OAK_LOG, Items.OAK_LOG, 64, 0);
-                    transfer("fuel-other", Items.OAK_LOG, Items.CHARCOAL, 5, 0);
-                } else transfer(label + "-coal", Items.COAL, Items.AIR, 0, 1);
-                STEPS.addLast(close);
-            }
+            for (String type : List.of("furnace", "smoker", "blast_furnace"))
+                BlockScenarios.addContainer("fuel-" + type, "minecraft:" + type, 0, "minecraft:" + type, 39);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                BlockScenarios.addContainer("fuel-iron", "ironfurnaces:iron_furnace", 0, "ironfurnaces:iron_furnace", 55);
         }
 
-        private static void transfer(String name, net.minecraft.world.item.Item source, net.minecraft.world.item.Item fuel,
-                                     int count, int target) {
-            add(name + "-seed", () -> server(() -> {
-                var menu = serverMenu();
-                menu.getSlot(0).set(ItemStack.EMPTY);
-                menu.getSlot(1).set(count == 0 ? ItemStack.EMPTY : new ItemStack(fuel, count));
-                // Block cooking so an active tick cannot consume the fuel under observation.
-                menu.getSlot(2).set(new ItemStack(Items.DIRT));
-                player().getInventory().setItem(9, new ItemStack(source, 3));
-                menu.broadcastChanges();
-                player().inventoryMenu.broadcastChanges();
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(source)
-                && activeSession.menu().getSlot(1).getItem().getCount() == count
-                && activeSession.menu().getSlot(0).getItem().isEmpty(), () -> {}, 6);
-            add(name + "-shift", () -> {
-                setNativeViewShift(true);
-                try { pickPlayer(9); }
-                finally { setNativeViewShift(false); }
-            }, () -> mc.player.getInventory().getItem(9).isEmpty() && activeSession.menu().getSlot(target).getItem().is(source),
-                () -> capture(name), 7);
-            add(name + "-verify", () -> server(() -> {
-                var menu = serverMenu();
-                var destination = menu.getSlot(target).getItem();
-                var other = menu.getSlot(1 - target).getItem();
-                return player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()
-                    && destination.is(source) && destination.getCount() == 3 && menu.getSlot(2).getItem().is(Items.DIRT)
-                    && (count == 0 ? other.isEmpty() : other.is(fuel) && other.getCount() == count);
-            }), InWorldGameplayHarness::taskDone,
-                () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        private static void controls(String label, String expectedMenu) {
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                check(label + "-api", field(activeWindow, "apiDefinition") != null);
+                check(label + "-menu-type", activeSession.menu().getType() == registryValue("MENU", expectedMenu));
+                call(screen(), "setFocusedWindow", activeWindow);
+            }, 6);
+            for (var test : FuelTransfer.cases(label)) {
+                var name = test.name();
+                add(name + "-seed", () -> server(() -> {
+                    test.seed(player(), serverMenu());
+                    return null;
+                }), () -> taskDone() && test.ready(mc.player, activeSession.menu()), () -> {}, 6);
+                add(name + "-shift", () -> {
+                    setNativeViewShift(true);
+                    try { pickPlayer(FuelTransfer.SLOT); }
+                    finally { setNativeViewShift(false); }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && mc.player.getInventory().getItem(FuelTransfer.SLOT).getCount() < 3, () -> {
+                    check(name + "-client", test.applied(mc.player, activeSession.menu()) && carried() == 0);
+                    capture(name);
+                }, 8);
+                add(name + "-verify", () -> server(() -> test.applied(player(), serverMenu())),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            }
         }
     }
 

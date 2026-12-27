@@ -69,6 +69,7 @@ import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FtbRecipe;
+import org.siu.fixture.FuelTransfer;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
@@ -10277,6 +10278,25 @@ final class NativeReference {
     // Keep the block scenarios' lambda constants out of the main driver's
     // class file. Early-return routes schedule their own closing steps.
     private final class ContainerReference {
+        private void fuel(String label, String id) {
+            for (var test : FuelTransfer.cases(label)) {
+                steps.add(new Step(test.name() + "-seed", () -> server(p -> test.seed(p, p.containerMenu)),
+                        () -> pending.isDone() && test.ready(mc.player, mc.player.containerMenu), 6, () -> {}));
+                steps.add(new Step(test.name() + "-shift", () -> {
+                    var owner = containerScreen();
+                    var menu = owner.getMenu();
+                    // Iron Furnaces wraps player slots. Both layouts put the main inventory first.
+                    var slot = menu.getSlot(menu.slots.size() - 36);
+                    require(slot.getItem().is(test.source()), "Missing source for " + test.name());
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> test.applied(mc.player, mc.player.containerMenu), 8, () -> capture(test.name(), id)));
+                steps.add(new Step(test.name() + "-verify", () -> server(p ->
+                        require(test.applied(p, p.containerMenu), "Incorrect server counts for " + test.name())),
+                        () -> pending.isDone(), 5, () -> {}));
+            }
+        }
+
         private void open(String name, String id) {
             if (name.equals("collector-advanced")) {
                 collector(true);
@@ -11052,6 +11072,7 @@ final class NativeReference {
             if (name.equals("cov-oven")) witcheryOven(id);
             if (plan.scenario.equals("coven")) new WitcheryCycle().schedule(name, id);
             if (plan.scenario.equals("equipment")) equipmentControls(name, id);
+            if (plan.scenario.equals("fuel")) fuel(name, id);
             if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
             var cycle = AetherFixture.Cycle.find(plan.scenario, id);
             if (cycle != null) aetherCycle(name, id, cycle);
@@ -14457,7 +14478,8 @@ final class NativeReference {
                     net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         // The outgoing copper furnace otherwise drops its ore into the player's hotbar.
-        if (plan.scenario.equals("furnaces") && level.getBlockEntity(origin) instanceof Container previous)
+        if ((plan.scenario.equals("furnaces") || plan.scenario.equals("fuel"))
+                && level.getBlockEntity(origin) instanceof Container previous)
             previous.clearContent();
         if (plan.scenario.equals("bumblezone")) BumblezoneFixture.prepare(player, level, origin, id);
         level.setBlock(origin, initial, 3);
