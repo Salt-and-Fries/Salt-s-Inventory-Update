@@ -556,11 +556,65 @@ class FrameReview {
                 : differences(a, b, 454, 370, 84, 52, dx, dy);
         String result = "viewport=" + anchor.pixels + " upgrades=" + upgrades + " tank bezel=" + bezel
                 + (filled ? " mean channel changes=" : " empty well pixels=") + top + "/" + bottom;
-        if (anchor.pixels + upgrades + bezel != 0 || Math.max(top, bottom) > (filled ? 12 : 0))
+        // Water stays on its original mean channel bound. Molten iron pulses
+        // through 20 brightness levels, so validate each half independently
+        // against every texel of a single real frame with the publisher's tint.
+        boolean metalFirst = label.equals("pm-tanks");
+        if (filled) {
+            var sprite = ImageIO.read(ROOT.resolve("molten-metal.png").toFile());
+            if (sprite == null || sprite.getWidth() != 16 || sprite.getHeight() != 320)
+                throw new IOException("Expected the 16 x 320 molten metal animation");
+            boolean legacy = switch (Files.readString(REPORT.resolve("metalworks-file.txt")).strip()) {
+                case "8558526" -> true;
+                case "9629687" -> false;
+                default -> throw new IOException("Unknown Productive Metalworks rendering path");
+            };
+            int y = metalFirst ? 318 : 370;
+            result += " iron frames=" + moltenFrame(label + " original", sprite, a, 454, y, legacy, missing)
+                    + "/" + moltenFrame(label + " desktop", sprite, b, 454 + dx, y + dy, legacy, missing);
+        }
+        if (anchor.pixels + upgrades + bezel != 0 || (filled ? (metalFirst ? bottom : top) > 12 : top + bottom != 0))
             missing.add(label + " changed Productive Metalworks " + result
                     + describeChange(a, b, 550, 316, 226, 108, dx, dy)
                     + describeChange(a, b, 452, 316, 88, 108, dx, dy));
         return result;
+    }
+
+    private static int moltenFrame(String source, BufferedImage sprite, BufferedImage frame,
+                                   int left, int top, boolean legacy, java.util.List<String> missing) {
+        // Both MetalworksRegistrator builds register molten_iron as 0xffc49c6d.
+        // ProductiveLib draws 16x16 tiles from bottom left at scale 2. For
+        // the partial top tile, 0.2.0 trims UVs and 0.4.11 clips a full tile.
+        int fewest = Integer.MAX_VALUE, closest = -1;
+        String example = "";
+        for (int index = 0; index < 20; ++index) {
+            int changed = 0;
+            String first = "";
+            for (int y = 0; y < 52; ++y) {
+                int row = y / 2;
+                int sy = row >= 10 ? row - 10 : legacy ? row : row + 6;
+                for (int x = 0; x < 84; ++x) {
+                    int pixel = sprite.getRGB((x / 2) % 16, index * 16 + sy);
+                    int expected = 0xff000000;
+                    for (int shift = 0; shift <= 16; shift += 8) {
+                        int value = (pixel >>> shift) & 255, tint = (0xffc49c6d >>> shift) & 255;
+                        expected |= ((value * tint + 127) / 255) << shift;
+                    }
+                    int actual = frame.getRGB(left + x, top + y);
+                    if (actual != expected && changed++ == 0)
+                        first = " at (" + x + " " + y + ") expected " + Integer.toHexString(expected)
+                                + " found " + Integer.toHexString(actual);
+                }
+            }
+            if (changed == 0) return index;
+            if (changed < fewest) {
+                closest = index;
+                fewest = changed;
+                example = first;
+            }
+        }
+        missing.add(source + " molten iron differs from nearest frame " + closest + " by " + fewest + " pixels" + example);
+        return -1;
     }
 
     private static String compareXyTank(String label, BufferedImage a, BufferedImage b,

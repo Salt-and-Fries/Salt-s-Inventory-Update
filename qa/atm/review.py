@@ -38,6 +38,28 @@ def load(run, reference):
     return {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
 
 
+def foundry_sprite(profile, report):
+    from zipfile import ZipFile
+    from . import pack, productive
+
+    # Fetch only the project lock's exact JAR. Read the animated sprite outside
+    # the uploaded report. Neither receipt supplies a path for downloading.
+    version = profile.removeprefix("productive-")
+    lock = pack.read_lock(productive.PACKS[version])
+    project = productive.PROJECTS[productive.METALS]
+    pin, = (mod for mod in lock["files"] if mod["project"] == project)
+    for side in ("native", "desktop"):
+        fixtures = json.loads((ROOT / side / "productive-fixtures.json").read_bytes())
+        selected, = (mod for mod in fixtures["files"] if mod["project"] == project)
+        if selected != pin:
+            raise ValueError("Metalworks receipt differs from the pack lock")
+    pack.download(pin, ROOT)
+    with ZipFile(ROOT / pin["path"]) as jar:
+        sprite = "assets/productivemetalworks/textures/block/fluid/molten_metal.png"
+        (ROOT / "molten-metal.png").write_bytes(jar.read(sprite))
+    (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
+
+
 def main(profile):
     if atlas := re.fullmatch(r"review-atlas-([0-9]+)", profile):
         from .atlas import profiles
@@ -68,6 +90,8 @@ def main(profile):
         (report / "laserio-version.txt").write_text(original["expected"]["laserio"], encoding="ascii")
     if original["profile"].startswith(("xytank-", "xynegative-")):
         (report / "xycraft-version.txt").write_text(original["expected"]["xycraft_core"], encoding="ascii")
+    if original["profile"] in ("productive-1.21.1", "productive-26.1.2"):
+        foundry_sprite(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())
