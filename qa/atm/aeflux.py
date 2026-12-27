@@ -51,6 +51,16 @@ def disk_checks(*, teams=False):
             if label.endswith(("-reopen", "-handoff"))}
 
 
+def enable_import(version, game):
+    # The publisher only registers an import strategy on opt-in. This
+    # isolated scenario also exercises the default export and storage paths.
+    setting = "enable_FE_pull" if version == "1.20.1" else "misc.enable"
+    file = game / "config" / "appflux-common.toml"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"{setting} = true\n", encoding="utf8")
+    return setting
+
+
 def menu(item, version):
     if item == PORTABLE:
         return "ae2:portable_fe_cell" if version == "1.20.1" else "appflux:portable_fe_cell"

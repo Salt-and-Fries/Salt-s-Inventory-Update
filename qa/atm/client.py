@@ -263,6 +263,8 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = aenet.stage(version, destination)
         elif scenario in ("aeflux", "enderdrives"):
             runtime, expected, receipt = aeflux.stage(version, destination, teams=scenario == "enderdrives")
+            if scenario == "aeflux":
+                receipt["energyImport"] = aeflux.enable_import(version, game)
         elif scenario == "aearcane":
             runtime, expected, receipt = aearcane.stage(version, destination)
         elif scenario == "aekeys":

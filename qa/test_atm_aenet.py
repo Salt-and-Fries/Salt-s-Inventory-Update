@@ -246,6 +246,16 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertIn(name, aenet.actions("26.3"))
                 self.assertIn(name + "-authority", aenet.checks("26.3"))
 
+    def test_flux_import_requires_explicit_publisher_opt_in(self):
+        import tomllib
+
+        for mc in ("1.20.1", "1.21.1", "26.1.2"):
+            with self.subTest(mc=mc), tempfile.TemporaryDirectory() as root:
+                aeflux.enable_import(mc, Path(root))
+                config = Path(root, "config/appflux-common.toml")
+                expected = {"enable_FE_pull": True} if mc == "1.20.1" else {"misc": {"enable": True}}
+                self.assertEqual(tomllib.loads(config.read_text()), expected)
+
     def test_flux_providers_and_disk_frequencies_use_the_matching_releases(self):
         for version, flux, drive in (("1.20.1", 10078815, 8607931), ("1.21.1", 10326147, 8607939),
                                      ("26.1.2", 10325816, 8607944)):
