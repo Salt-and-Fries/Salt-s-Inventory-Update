@@ -1734,9 +1734,23 @@ class FrameReview {
             throw new IOException("Jewelcrafting requires the hosted scale-2 capture");
         // Include the entire felt, all sockets and the output. The attached rail
         // starts above the work surface and retains its native thumb and end stops.
-        var work = align(b, a.getRGB(496, 306, 302, 124, null, 0, 302), 496, 306, 302, 124, -20, 60, 2, 420);
+        var work = align(b, a.getRGB(496, 308, 302, 122, null, 0, 302), 496, 308, 302, 122, -20, 60, 2, 420);
+        int workDelta = work.pixels;
+        // The native "g" descender reaches y=307. Verify that the whole
+        // duplicate title area above the felt is clear inside the desktop.
+        int panel = a.getRGB(496, 308);
+        for (int row = 300; row < 308; row++) for (int col = 496; col < 798; col++)
+            if (b.getRGB(col + work.dx, row + work.dy) != panel) workDelta++;
+        if (label.equals("jewelry-change")) {
+            // The original centered pointer hovers a Diamond in Inventory.
+            // Check the felt under its tooltip against the other native frame
+            // with this same four-socket pattern and all ingredients removed.
+            var empty = ImageIO.read(ROOT.resolve("native/jewelry-completed.png").toFile());
+            workDelta -= differences(a, b, 656, 418, 92, 12, work.dx, work.dy);
+            workDelta += differences(empty, b, 656, 418, 92, 12, work.dx, work.dy);
+        }
         int rail = differences(a, b, 412, 310, 54, 292, work.dx + 6, work.dy - 42);
-        String note = "rail=" + rail + " work=" + work;
+        String note = "rail=" + rail + " workDelta=" + workDelta + " work=" + work;
         if (!label.matches("jewelry-(station|learned)")) {
             int x = 816, y = 284, left = x + work.dx + 2, top = y + work.dy - 24;
             int w = jewelryEdge(a, x, y, 1, 0), h = jewelryEdge(a, x, y, 0, 1);
@@ -1757,7 +1771,7 @@ class FrameReview {
             note += " preview=" + w + "x" + h + " ink=" + changed + "/" + ink + " gold=" + model;
             if (ink < 400 || changed != 0 || output && model < 100) missing.add(label + " " + note);
         }
-        if (work.pixels != 0 || rail != 0) missing.add(label + " " + note);
+        if (workDelta != 0 || rail != 0) missing.add(label + " " + note);
         return note;
     }
 
