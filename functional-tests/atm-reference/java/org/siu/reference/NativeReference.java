@@ -9589,7 +9589,20 @@ final class NativeReference {
         // Fabric cancels vanilla selection when a tab is on another page.
         var screen = containerScreen();
         try {
-            var method = plan.minecraft.startsWith("1.") ? "setSelectedItemGroup" : "setSelectedTab";
+            if (plan.minecraft.equals("1.20.1")) {
+                // This API exposes pagination, but leaves selection to the vanilla screen.
+                var group = Class.forName("net.fabricmc.fabric.impl.itemgroup.FabricItemGroup");
+                int page = (int) group.getMethod("getPage").invoke(tab);
+                var pages = Class.forName("net.fabricmc.fabric.impl.client.itemgroup.CreativeGuiExtensions");
+                var current = pages.getMethod("fabric_currentPage");
+                int from = (int) current.invoke(screen);
+                var move = pages.getMethod(page > from ? "fabric_nextPage" : "fabric_previousPage");
+                for (int n = Math.abs(page - from); n > 0; --n) move.invoke(screen);
+                require((int) current.invoke(screen) == page, "Unreachable Fabric category page " + page);
+                selectCreativeCategory(tab);
+                return;
+            }
+            var method = plan.minecraft.startsWith("1.21.") ? "setSelectedItemGroup" : "setSelectedTab";
             screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot select " + tab.getDisplayName().getString() + " on Fabric", failure);
