@@ -1167,6 +1167,7 @@ gradle.projectsEvaluated {
         }
         def legacyAe2 = extension.parent.name == '1.20.1' && extension.name in ['fabric', 'forge']
         if ((extension.parent.name in ae2NativeVersions && extension.name == 'neoforge') || legacyAe2) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/native/src/main/java'))
             def upstream
             if (legacyAe2) {
                 upstream = extension.sourceSets.main.compileClasspath.filter {

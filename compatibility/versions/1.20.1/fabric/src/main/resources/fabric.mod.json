@@ -30,6 +30,7 @@
     "salts_inventory_compat.sophisticated-fabric.mixins.json",
     "salts_inventory_compat.ae2.mixins.json",
     "salts_inventory_compat.ae2-native.mixins.json",
+    "salts_inventory_compat.ae2-navigation.mixins.json",
     "salts_inventory_compat.feeding-trough.mixins.json",
     "salts_inventory_compat.farmers-delight.mixins.json",
     "salts_inventory_compat.alloy-forgery.mixins.json",

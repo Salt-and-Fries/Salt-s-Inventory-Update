@@ -144,6 +144,9 @@ config = "${mod_id}.ae2.mixins.json"
 config = "${mod_id}.ae2-native.mixins.json"
 
 [[mixins]]
+config = "${mod_id}.ae2-navigation.mixins.json"
+
+[[mixins]]
 config = "${mod_id}.titanium.mixins.json"
 
 [[dependencies.${mod_id}]]

@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Only the two JEI-capable grid classes implement this contract. The optional
  * integration binds a target for the lifetime of its individual hosted menu. */
-public interface RefinedRecipeTarget extends NativeRecipeMenu {
+public interface RefinedRecipeTarget extends NativeRecipeMenu.Network {
     void siu$recipeOwner(@Nullable DesktopNativeContext<?, ?> context);
     @Nullable DesktopNativeContext<?, ?> siu$recipeOwner();
 
@@ -24,6 +24,11 @@ public interface RefinedRecipeTarget extends NativeRecipeMenu {
     @Override default void siu$invokeRecipeTransfer(Runnable action) {
         if (siu$hasRecipeTarget())
             siu$recipeOwner().runNativeAction(parent -> RefinedClient.withRecipeParent(parent, action));
+    }
+
+    @Override default boolean siu$acceptsRecipeHandler(String name) {
+        return accepts(getClass().getName().equals(
+                "com.refinedmods.refinedstorage.common.autocrafting.patterngrid.PatternGridContainerMenu"), name);
     }
 
     static boolean accepts(boolean pattern, String handler) {

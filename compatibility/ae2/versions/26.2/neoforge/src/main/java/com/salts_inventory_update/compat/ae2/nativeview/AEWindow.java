@@ -73,6 +73,21 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     }
     private static final Map<UUID, State> OPEN = new HashMap<>();
 
+    public static boolean hasRecipeTarget(AEBaseMenu menu) {
+        var owner = OPEN.get(menu.desktopSyncId());
+        return owner != null && owner.model == menu && owner.handle != null && owner.handle.isOpen()
+                && owner.payloadSender != null && !owner.closeAfterPayloads
+                && !(owner.content instanceof appeng.client.gui.AESubScreen<?, ?>);
+    }
+
+    public static void transferRecipe(AEBaseMenu menu, Runnable action) {
+        if (!hasRecipeTarget(menu)) return;
+        var owner = OPEN.get(menu.desktopSyncId());
+        NativeMenuPacketScope.run(menu, action);
+        menu.flushDesktopActions((channel, data) -> queueNativePayload(owner, channel, data));
+        drainPayloads(owner);
+    }
+
     public static boolean routeTerminalChoice(Object packet) {
         if (!(com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() instanceof AEBaseMenu menu)
                 || menu.desktopSyncId() == null) return false;

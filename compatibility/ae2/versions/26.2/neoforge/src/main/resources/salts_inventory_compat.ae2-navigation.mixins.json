@@ -8,6 +8,7 @@
     "WornTerminalMixin"
   ],
   "client": [
+    "RecipeMenuMixin",
     "TerminalSelectionPanelMixin",
     "WirelessTerminalPacketsMixin",
     "MEStorageScrollAccessor",

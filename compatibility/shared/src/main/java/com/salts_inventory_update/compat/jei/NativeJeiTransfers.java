@@ -4,7 +4,6 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTr
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
-import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,18 +21,13 @@ import org.jspecify.annotations.Nullable;
 /** Invoke approved network and pattern providers through JEI's own handler and preview. */
 final class NativeJeiTransfers {
     private NativeJeiTransfers() {}
-    private static final String AE_HANDLERS = "tamaized.ae2jeiintegration.integration.modules.jei.transfer.";
+
     static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu,
             IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
             Supplier<?> tooltipBuilder, Function<IRecipeTransferError, RecipeBrowserNativeTransfer.TransferOverlay> overlay) {
-        if (!(menu instanceof NativeRecipeMenu target) || !target.siu$hasRecipeTarget()) return null;
+        if (!(menu instanceof NativeRecipeMenu.Network target) || !target.siu$hasRecipeTarget()) return null;
         String name = NativeCraftingJei.nativeHandlerName(handler);
-        if (target instanceof RefinedRecipeTarget) {
-            boolean pattern = menu.getClass().getName().equals(
-                    "com.refinedmods.refinedstorage.common.autocrafting.patterngrid.PatternGridContainerMenu");
-            if (!RefinedRecipeTarget.accepts(pattern, name)) return null;
-        } else if (!(name.equals(AE_HANDLERS + "UseCraftingRecipeTransfer")
-                || name.equals(AE_HANDLERS + "EncodePatternTransferHandler"))) return null;
+        if (!target.siu$acceptsRecipeHandler(name)) return null;
         var player = Minecraft.getInstance().player;
         var rect = layout.getRecipeTransferButtonArea();
         if (player == null || rect.getWidth() <= 0 || rect.getHeight() <= 0) return null;
@@ -69,7 +63,7 @@ final class NativeJeiTransfers {
             }
             if (!lines.isEmpty()) return lines;
         }
-        var label = Component.translatable(handler.equals(AE_HANDLERS + "EncodePatternTransferHandler")
+        var label = Component.translatable(handler.endsWith(".EncodePatternTransferHandler")
                 ? "ae2.rei_jei_integration.encode_pattern" : "jei.tooltip.transfer");
         if (preview != null && !preview.getType().allowsTransfer) label.withStyle(net.minecraft.ChatFormatting.RED);
         return List.of(label);

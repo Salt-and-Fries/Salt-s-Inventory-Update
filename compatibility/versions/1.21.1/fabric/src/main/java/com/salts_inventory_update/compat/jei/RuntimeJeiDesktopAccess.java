@@ -344,7 +344,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
         return NativeCraftingJei.supports(menu)
-            || menu instanceof NativeRecipeMenu target && (aeJei || target instanceof RefinedRecipeTarget)
+            || menu instanceof NativeRecipeMenu.Network target && (aeJei || target instanceof RefinedRecipeTarget)
                 && target.siu$hasRecipeTarget();
     }
 

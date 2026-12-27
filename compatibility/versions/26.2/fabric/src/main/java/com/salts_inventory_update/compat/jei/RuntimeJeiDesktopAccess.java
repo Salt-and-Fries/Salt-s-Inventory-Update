@@ -27,6 +27,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOv
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
@@ -349,7 +350,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
-        return NativeCraftingJei.supports(menu);
+        return NativeCraftingJei.supports(menu) || menu instanceof NativeRecipeMenu.Network target && target.siu$hasRecipeTarget();
     }
 
     @Override
@@ -373,7 +374,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
             return null;
         }
 
-        if (supportsNativeTransfer(menu)) return NativeCraftingJei.plan(menu, layout, handler);
+        if (NativeCraftingJei.supports(menu)) return NativeCraftingJei.plan(menu, layout, handler);
+        if (supportsNativeTransfer(menu)) return NativeJeiTransfers.plan(menu, layout, handler,
+                () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"),
+                error -> (graphics, x, y, mouseX, mouseY) -> error.showError(
+                        graphics, mouseX, mouseY, layout.getRecipeSlotsView(), x, y));
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

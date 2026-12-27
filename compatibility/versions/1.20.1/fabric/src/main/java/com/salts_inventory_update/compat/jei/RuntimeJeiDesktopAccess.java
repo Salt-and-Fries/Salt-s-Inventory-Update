@@ -17,6 +17,7 @@ import java.util.Set;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
@@ -338,7 +339,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
-        return NativeCraftingJei.supports(menu);
+        return NativeCraftingJei.supports(menu) || menu instanceof NativeRecipeMenu.Network target && target.siu$hasRecipeTarget();
     }
 
     @Override
@@ -362,7 +363,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
             return null;
         }
 
-        if (supportsNativeTransfer(menu)) return NativeCraftingJei.plan(menu, layout, handler);
+        if (NativeCraftingJei.supports(menu)) return NativeCraftingJei.plan(menu, layout, handler);
+        if (supportsNativeTransfer(menu)) return NativeJeiTransfers.plan(menu, layout, handler,
+                () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"),
+                error -> (graphics, x, y, mouseX, mouseY) -> error.showError(
+                        graphics.unwrap(), mouseX, mouseY, layout.getRecipeSlotsView(), x, y));
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

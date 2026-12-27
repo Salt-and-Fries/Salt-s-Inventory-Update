@@ -18,7 +18,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
-import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -349,7 +349,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
-        return NativeCraftingJei.supports(menu) || menu instanceof RefinedRecipeTarget target && target.siu$hasRecipeTarget();
+        return NativeCraftingJei.supports(menu) || menu instanceof NativeRecipeMenu.Network target && target.siu$hasRecipeTarget();
     }
 
     @Override
