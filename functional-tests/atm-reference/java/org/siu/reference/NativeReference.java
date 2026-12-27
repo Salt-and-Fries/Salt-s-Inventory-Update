@@ -664,7 +664,11 @@ final class NativeReference {
         }
         if (plan.scenario.equals("aeflux") || plan.scenario.equals("enderdrives"))
             for (var disk : AeFluxFixture.disks()) enderDisk(disk);
-        if (plan.scenario.equals("endfilter")) enderCoordinates();
+        if (plan.scenario.equals("endfilter")) {
+            enderCoordinates();
+            if (plan.minecraft.equals("1.21.1"))
+                for (var extension : Bundle.Extension.values()) enderExtension(extension);
+        }
         if (plan.scenario.equals("enderio")) enderBundle();
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
@@ -9498,6 +9502,33 @@ final class NativeReference {
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
                 "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
+    }
+
+    private void enderExtension(Bundle.Extension extension) {
+        var bundle = new Bundle(extension);
+        String label = extension.label;
+        steps.add(new Step(label + "-place", () -> server(p -> bundle.place(Client.level(p), p, origin,
+                Client.block("enderio:conduit"), Client.block(extension.machine), Client.item("enderio:basic_chemical_filter"))),
+                () -> mc.level.getBlockState(origin.south()).getBlock() == Client.block(extension.machine), 16, () -> {}));
+        steps.add(new Step(label + "-open", () -> bundle.open(mc),
+                () -> Bundle.is(mc.player.containerMenu, extension.kind), 10, () -> {
+            bundle.remember(mc.player.containerMenu);
+            capture(label, "enderio:conduit");
+        }));
+        steps.add(new Step(label + "-toggle", () -> Client.click(containerScreen(), 30, 15),
+                () -> bundle.changed(mc.player.containerMenu), 8, () -> capture(label + "-changed", "enderio:conduit")));
+        steps.add(new Step(label + "-server", () -> server(p -> require(Bundle.is(p.containerMenu, extension.kind)
+                && bundle.changed(p.containerMenu), "Lost " + extension.kind + " connection update")), () -> true, 6, () -> {}));
+        if (extension == Bundle.Extension.CHEMICAL) {
+            steps.add(new Step(label + "-edit", () -> Client.click(containerScreen(), 31, 97),
+                    () -> mc.player.containerMenu.getClass().getSimpleName().equals("EnderChemicalFilterMenu"), 10,
+                    () -> capture(label + "-filter", "enderio:conduit")));
+            steps.add(new Step(label + "-back", () -> Client.click(containerScreen(), 11, 11),
+                    () -> Bundle.is(mc.player.containerMenu, extension.kind) && bundle.changed(mc.player.containerMenu),
+                    10, () -> capture(label + "-return", "enderio:conduit")));
+        }
+        steps.add(new Step(label + "-close", () -> containerScreen().onClose(),
+                () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
     private void enderBundle() {

@@ -210,8 +210,26 @@ public final class EnderIoFixture {
         public static final String NAME = "eio-conduit";
         public static final String FILTER = "enderio:basic_item_filter";
         private static final net.minecraft.core.Direction SIDE = net.minecraft.core.Direction.SOUTH;
+        public enum Extension {
+            CHEMICAL("Chemical", "mekanism:basic_chemical_tank"), HEAT("Heat", "mekanism:resistive_heater");
+
+            public final String kind;
+            public final String machine;
+            public final String label;
+
+            Extension(String kind, String machine) {
+                this.kind = kind;
+                this.machine = machine;
+                label = "eio-conduit-" + name().toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+
+        private final Extension extension;
         private boolean initial;
         private net.minecraft.world.phys.BlockHitResult hit;
+
+        public Bundle() { this(null); }
+        public Bundle(Extension extension) { this.extension = extension; }
 
         public void place(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player,
                           net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block conduit,
@@ -229,7 +247,8 @@ public final class EnderIoFixture {
                     return;
                 }
                 var key = net.minecraft.resources.ResourceKey.class;
-                var conduitKeys = Class.forName("com.enderio.enderio.init.EIOConduits");
+                var conduitKeys = Class.forName(extension == null ? "com.enderio.enderio.init.EIOConduits"
+                        : "com.enderio.modded_conduits.common.modules.mekanism.MekanismModule");
                 var registryKey = Class.forName("com.enderio.enderio.api.EnderIORegistries$Keys").getField("CONDUIT").get(null);
                 var registry = net.minecraft.core.RegistryAccess.class;
                 java.lang.reflect.Method lookup, holder;
@@ -241,33 +260,38 @@ public final class EnderIoFixture {
                     holder = net.minecraft.core.Registry.class.getMethod("getOrThrow", key);
                 }
                 var types = lookup.invoke(level.registryAccess(), registryKey);
-                var items = holder.invoke(types, conduitKeys.getField("ITEM").get(null));
-                var energy = holder.invoke(types, conduitKeys.getField("ENERGY").get(null));
+                String keyName = extension == null ? "ITEM" : extension.name();
+                var selected = holder.invoke(types, conduitKeys.getField(keyName).get(null));
                 var add = bundle.getClass().getMethod("addConduit", net.minecraft.core.Holder.class,
                         net.minecraft.core.Direction.class, net.minecraft.world.entity.player.Player.class);
-                add.invoke(bundle, items, SIDE, player);
-                add.invoke(bundle, energy, SIDE, player);
-                var inventory = bundle.getClass().getMethod("getConnectionInventory", net.minecraft.core.Holder.class,
-                        net.minecraft.core.Direction.class).invoke(bundle, items, SIDE);
-                Class.forName("net.neoforged.neoforge.items.IItemHandlerModifiable")
-                        .getMethod("setStackInSlot", int.class, net.minecraft.world.item.ItemStack.class)
-                        .invoke(inventory, 1, new net.minecraft.world.item.ItemStack(filter));
+                add.invoke(bundle, selected, SIDE, player);
+                if (extension == null) {
+                    var energy = holder.invoke(types, conduitKeys.getField("ENERGY").get(null));
+                    add.invoke(bundle, energy, SIDE, player);
+                }
+                if (extension != Extension.HEAT) {
+                    var inventory = bundle.getClass().getMethod("getConnectionInventory", net.minecraft.core.Holder.class,
+                            net.minecraft.core.Direction.class).invoke(bundle, selected, SIDE);
+                    Class.forName("net.neoforged.neoforge.items.IItemHandlerModifiable")
+                            .getMethod("setStackInSlot", int.class, net.minecraft.world.item.ItemStack.class)
+                            .invoke(inventory, 1, new net.minecraft.world.item.ItemStack(filter));
+                }
                 var shape = read(bundle, "getShape");
                 var find = shape.getClass().getMethod("getConnectionFromHit", net.minecraft.core.BlockPos.class,
                         net.minecraft.world.phys.HitResult.class);
-                // Use the actual offset of the item pipe, independent of the bundle's axis.
+                // Use the actual offset of the selected pipe, independent of the bundle's axis.
                 var voxels = (net.minecraft.world.phys.shapes.VoxelShape) shape.getClass()
-                        .getMethod("getShapeFor", net.minecraft.core.Holder.class).invoke(shape, items);
+                        .getMethod("getShapeFor", net.minecraft.core.Holder.class).invoke(shape, selected);
                 for (var box : voxels.toAabbs()) {
                     var test = new net.minecraft.world.phys.BlockHitResult(box.getCenter().add(
                             net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)), SIDE.getOpposite(), pos, false);
                     var connection = find.invoke(shape, pos, test);
-                    if (connection != null && read(connection, "getSecond") == items && read(connection, "getFirst") == SIDE) {
+                    if (connection != null && read(connection, "getSecond") == selected && read(connection, "getFirst") == SIDE) {
                         hit = test;
                         return;
                     }
                 }
-                throw new IllegalStateException("No item connection to the smelter in " + voxels.toAabbs());
+                throw new IllegalStateException("No " + keyName + " connection to " + machine + " in " + voxels.toAabbs());
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Could not prepare Ender IO bundle", failure);
             }
@@ -313,7 +337,8 @@ public final class EnderIoFixture {
                         && read(menu, "getDirection") == SIDE && connected(menu).size() == 2;
             var conduit = (net.minecraft.core.Holder<?>) read(menu, "getConduit");
             return conduit.value().getClass().getSimpleName().equals(kind + "Conduit")
-                    && connected(menu).size() == 2;
+                    && read(menu, "getSide") == SIDE
+                    && connected(menu).size() == (kind.equals("Chemical") || kind.equals("Heat") ? 1 : 2);
         }
 
         private static boolean legacy(AbstractContainerMenu menu) {

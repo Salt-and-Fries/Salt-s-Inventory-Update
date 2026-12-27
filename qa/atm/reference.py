@@ -866,6 +866,8 @@ def verify(plan, expected, output):
     }
     if plan["scenario"] == "endfilter":
         required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
+        if plan["minecraft"] == "1.21.1":
+            required.update(dict.fromkeys(enderio.EXTENSIONS, SCREEN_PACKAGES["enderio"]))
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         filters = enderio.filters(plan["minecraft"])
         required.update({name + "-loaded": item_screens[filters[name]]
@@ -3207,8 +3209,10 @@ def verify(plan, expected, output):
             owner = enderio.SIGNALS[label]
             if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner, plan["minecraft"])):
                 raise RuntimeError("Wrong signal editor for " + label)
-        if label.startswith("eio-conduit-") and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE.get(label, "enderio:conduit")):
-            raise RuntimeError("Wrong conduit connection or editor for " + label)
+        if label.startswith("eio-conduit-"):
+            owner = enderio.EXTENSIONS.get(label, enderio.BUNDLE.get(label, "enderio:conduit"))
+            if (frame["block"], frame["menu"]) != ("enderio:conduit", owner):
+                raise RuntimeError("Wrong conduit connection or editor for " + label)
         if label in client.niard.FRAMES and not frame["block"] == frame["menu"] == "enderio:niard":
             raise RuntimeError("Wrong NIARD range owner at " + label)
         if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":

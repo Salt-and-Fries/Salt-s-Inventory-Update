@@ -55,6 +55,9 @@ def filter_menu(item, version):
     return item
 
 
+EXTENSIONS = {"eio-conduit-" + name: "enderio:conduit"
+              for name in ("chemical", "chemical-changed", "chemical-return", "heat", "heat-changed")}
+EXTENSIONS["eio-conduit-chemical-filter"] = "enderio:chemical_filter"
 BUNDLE = {"eio-conduit-" + kind: "enderio:" + ("basic_item_filter" if kind == "filter" else "conduit")
           for kind in ("item", "energy", "filter", "return")}
 CONTROLS = {"eio-endergy", "eio-endergy-tooltip", "eio-picker", "eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}

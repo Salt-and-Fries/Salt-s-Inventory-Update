@@ -1211,6 +1211,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
         if mc == "1.20.1":
             required.add("eio-location-server")
+        if mc == "1.21.1":
+            frames.update(enderio.EXTENSIONS)
+            required.update({"eio-conduit-chemical-server", "eio-conduit-heat-server"})
         frames.update(enderio.SIGNALS)
         required.update(name + "-server" for name in enderio.SIGNALS)
         frames.update(name + "-loaded" for name in enderio.edited_filters(mc))

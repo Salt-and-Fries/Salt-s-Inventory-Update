@@ -12589,7 +12589,11 @@ public final class InWorldGameplayHarness {
                     addRobit();
                 }
                 if (SCENARIO.equals("mekanism")) BlockScenarios.addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
-                if (SCENARIO.equals("endfilter")) enderCoordinates();
+                if (SCENARIO.equals("endfilter")) {
+                    enderCoordinates();
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                        for (var extension : Bundle.Extension.values()) enderExtension(extension);
+                }
                 if (SCENARIO.equals("enderio")) enderBundle();
                 if (!SCENARIO.equals("energized")) return;
                 for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
@@ -37010,6 +37014,36 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void enderExtension(Bundle.Extension extension) {
+        var bundle = new Bundle(extension);
+        String label = extension.label;
+        add(label + "-place", () -> server(() -> {
+            bundle.place(serverLevel(), player(), origin,
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", "enderio:conduit"),
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", extension.machine),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", "enderio:basic_chemical_filter"));
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(origin.south()).getBlock() == registryValue("BLOCK", extension.machine),
+                () -> {}, 16);
+        add(label + "-open", () -> bundle.open(mc), () -> bundleWindow(extension.kind), () -> {
+            bundle.remember(activeSession.menu());
+            capture(label);
+        }, 10);
+        add(label + "-toggle", () -> clickAt(number(activeWindow, "x") + 32, number(activeWindow, "y") + 31),
+                () -> bundle.changed(currentSession().menu()), () -> capture(label + "-changed"), 8);
+        add(label + "-verify", () -> server(() -> Bundle.is(serverMenu(), extension.kind) && bundle.changed(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        if (extension == Bundle.Extension.CHEMICAL) {
+            add(label + "-edit", () -> clickAt(number(activeWindow, "x") + 33, number(activeWindow, "y") + 113),
+                    () -> bundleWindow("ChemicalFilter"), () -> capture(label + "-filter"), 10);
+            add(label + "-back", () -> clickAt(number(activeWindow, "x") + 14, number(activeWindow, "y") + 48),
+                    () -> bundleWindow(extension.kind) && bundle.changed(activeSession.menu()),
+                    () -> capture(label + "-return"), 10);
+        }
+        add(label + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+    }
+
     private static void enderBundle() {
         var bundle = new Bundle();
         add("eio-bundle-place", () -> server(() -> {
@@ -37074,8 +37108,12 @@ public final class InWorldGameplayHarness {
         var windows = sessions();
         if (windows.size() != 1) return false;
         var session = windows.get(0);
-        if (kind.equals("Filter") ? session.menu().getType() != registryValue("MENU", Bundle.FILTER)
-                : !Bundle.is(session.menu(), kind)) return false;
+        boolean matches = switch (kind) {
+            case "Filter" -> session.menu().getType() == registryValue("MENU", Bundle.FILTER);
+            case "ChemicalFilter" -> session.menu().getType() == registryValue("MENU", "enderio:chemical_filter");
+            default -> Bundle.is(session.menu(), kind);
+        };
+        if (!matches) return false;
         activeSession = session;
         activeWindow = windowSession(session.sessionId());
         return activeWindow != null;
