@@ -73,7 +73,7 @@ public final class IndustrialCycle {
             int amount = 1000 * (latex ? 1 + i : i - 2);
             actions.add(take("pickup-" + i, slot, latex ? LATEX : WATER, 1));
             actions.add(new TitaniumAction("tank-" + i, Target.BUTTON, latex ? 37 : 56, 50, false, false,
-                    (m,p,c) -> is(c, BUCKET, 1) && fluid(m, latex ? "latex" : "water") == amount));
+                    new TitaniumAction.Fill(latex ? "latex" : "water", latex ? LATEX : WATER, slot, amount)));
             actions.add(new TitaniumAction("bucket-" + i, Target.PLAYER, slot, 0, false, false,
                     (m,p,c) -> c.isEmpty() && is(p.getInventory().getItem(slot), BUCKET, 1)));
         }

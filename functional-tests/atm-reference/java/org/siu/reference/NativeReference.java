@@ -9689,9 +9689,42 @@ final class NativeReference {
     }
 
     private final class TitaniumProbe {
+        // Titanium 4.0.19 can use a bucket directly on a block, but its GUI simulation
+        // cannot exchange the carried item type. Require the failed GUI click and
+        // preserve both the same machine contents and the same bucket for recovery.
+        private void bucket(String name, String id, TitaniumAction action, TitaniumAction.Fill fill) {
+            var full = Client.item(fill.bucket());
+            var empty = Client.item("minecraft:bucket");
+            steps.add(new Step(name + "-rejected", () -> Client.click(containerScreen(), action.x(), action.y()),
+                    () -> fill.rejected(mc.player.containerMenu, mc.player), 9, () -> capture(name + "-rejected", id)));
+            steps.add(new Step(name + "-rejected-server", () -> server(p -> require(
+                    fill.rejected(p.containerMenu, p), "Native tank accepted the bucket at " + name)), () -> true, 4, () -> {}));
+            steps.add(new Step(name + "-hand", () -> Client.click(containerScreen(), playerSource(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getMainHandItem().is(full), 5, () -> {}));
+            close(name + "-before-use", false);
+            steps.add(new Step(name + "-use", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.outlineHit(mc, origin)), () -> Client.screen(mc) == null && mc.player.getMainHandItem().is(empty),
+                    6, () -> {}));
+            steps.add(new Step(name + "-stow", () -> server(p -> {
+                ItemStack bucket = p.getMainHandItem();
+                require(bucket.is(empty) && bucket.getCount() == 1 && p.getInventory().getItem(fill.source()).isEmpty(),
+                        "Missing bucket after block use at " + name);
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.getInventory().setItem(fill.source(), bucket);
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getMainHandItem().isEmpty() && mc.player.getInventory().getItem(fill.source()).is(empty),
+                    5, () -> {}));
+            steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.outlineHit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                    && mc.player.containerMenu != mc.player.inventoryMenu, 8, () -> {}));
+        }
+
         void schedule(String label, String id, List<TitaniumAction> actions) {
             for (var action : actions) {
                 String name = label + "-" + action.name();
+                TitaniumAction.Fill recovery = plan.minecraft.equals("26.1.2") && action.check() instanceof TitaniumAction.Fill fill
+                        ? fill : null;
+                if (recovery != null) bucket(name, id, action, recovery);
                 if (action.target() == TitaniumAction.Target.REOPEN) close(label + "-before-reopen", false);
                 steps.add(new Step(name, () -> {
                     switch (action.target()) {
@@ -9699,7 +9732,10 @@ final class NativeReference {
                         case SLOT -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(action.x()));
                         case AUGMENT -> Client.click(containerScreen(), IndustrialFixture.augment(mc.player.containerMenu, action.x()));
                         case SERVER -> server(p -> action.setup().accept(p, p.containerMenu));
-                        case BUTTON -> Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
+                        case BUTTON -> {
+                            if (recovery != null) Client.click(containerScreen(), playerSource(recovery.source()));
+                            else Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
+                        }
                         case WAIT -> {}
                         case REOPEN -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, origin));
                     }

@@ -44,6 +44,8 @@ public final class RollerFixture {
             case "sushi-fermentation_barrel" -> {
                 inventory.setItem(9, new ItemStack(item.apply("minecraft:water_bucket")));
                 inventory.setItem(10, new ItemStack(item.apply(BASE + "soy_bean")));
+                inventory.setItem(11, new ItemStack(item.apply("minecraft:water_bucket")));
+                inventory.setItem(12, new ItemStack(item.apply("minecraft:water_bucket")));
             }
             case "sushi-roller" -> {
                 inventory.setItem(9, portion(item.apply(SALMON), 500));
@@ -74,8 +76,7 @@ public final class RollerFixture {
 
     private static TitaniumAction fill(String name, boolean rice) {
         return new TitaniumAction(name, Target.BUTTON, rice ? 77 : 68, rice ? 36 : 55, false, true,
-                (m,p,c) -> is(c, "minecraft:bucket", 1) && p.getInventory().getItem(9).isEmpty()
-                        && fluid(m, rice ? "water" : "fluid") == 1000);
+                new TitaniumAction.Fill(rice ? "water" : "fluid", "minecraft:water_bucket", 9, 1000));
     }
 
     private static TitaniumAction stowBucket(String name) {
@@ -111,14 +112,28 @@ public final class RollerFixture {
                                     && !m.getSlot(19).hasItem() && inventory(p, RICE) == 0),
                     retrieve("collect", 0, RICE), store("stored", 9, RICE, 50));
             case "sushi-fermentation_barrel" -> List.of(
-                    take("water", 9, "minecraft:water_bucket", 1), fill("filled", false), stowBucket("bucket"),
+                    take("water", 9, "minecraft:water_bucket", 1), fill("filled", false),
+                    new TitaniumAction("drain-denied", Target.BUTTON, 68, 55, true, true,
+                            (m,p,c) -> is(c, "minecraft:bucket", 1) && fluid(m, "fluid") == 1000),
+                    stowBucket("bucket"),
                     take("beans", 10, BASE + "soy_bean", 1),
                     new TitaniumAction("brewing", Target.SLOT, 0, 0, false, true, (m,p,c) -> c.isEmpty()
                             && is(m.getSlot(0).getItem(), BASE + "soy_bean", 1) && running(m)),
                     new TitaniumAction("fermented", Target.WAIT, 0, 0, false, true,
                             (m,p,c) -> c.isEmpty() && !m.getSlot(0).hasItem() && portion(m.getSlot(1).getItem(), SOY, -1)
                                     && fluid(m, "fluid") == 750),
-                    retrieve("collect", 1, SOY), store("stored", 10, SOY, -1));
+                    retrieve("collect", 1, SOY), store("stored", 10, SOY, -1),
+                    take("second", 11, "minecraft:water_bucket", 1),
+                    new TitaniumAction("topped", Target.BUTTON, 68, 55, false, true,
+                            new TitaniumAction.Fill("fluid", "minecraft:water_bucket", 11, 1750)),
+                    new TitaniumAction("empty", Target.PLAYER, 11, 0, false, false,
+                            (m,p,c) -> c.isEmpty() && inventory(p, "minecraft:bucket") == 2),
+                    take("third", 12, "minecraft:water_bucket", 1),
+                    new TitaniumAction("overflow-denied", Target.BUTTON, 68, 55, false, true, (m,p,c) ->
+                            is(c, "minecraft:water_bucket", 1) && fluid(m, "fluid") == 1750 && inventory(p, "minecraft:bucket") == 2),
+                    new TitaniumAction("unchanged", Target.PLAYER, 12, 0, false, true, (m,p,c) -> c.isEmpty()
+                            && is(p.getInventory().getItem(12), "minecraft:water_bucket", 1)
+                            && inventory(p, "minecraft:bucket") == 2 && fluid(m, "fluid") == 1750));
             case "sushi-rice_cooker" -> List.of(
                     take("water", 9, "minecraft:water_bucket", 1), fill("filled", true), stowBucket("bucket"),
                     take("rice", 10, BASE + "rice", 1), put("first", 0, BASE + "rice", 1),

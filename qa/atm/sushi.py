@@ -8,11 +8,21 @@ BLOCKS = {"sushi-" + name: MOD + ":" + name for name in ("cooler_box", "fermenta
 FRAMES = {f"sushi-roller-food-{index}": "sushi-roller" for index in range(6)}
 for machine, stages in {
         "cooler_box": ("reject", "combined", "stored"),
-        "fermentation_barrel": ("filled", "brewing", "fermented", "stored"),
+        "fermentation_barrel": ("filled", "drain-denied", "brewing", "fermented", "stored", "topped",
+                                "overflow-denied", "unchanged"),
         "rice_cooker": ("filled", "cooking", "cooked", "stored"),
         "roller": ("onigiri", "increase", "decrease", "weighted", "reopened", "crafted"),
 }.items():
     FRAMES.update({f"sushi-{machine}-{stage}": f"sushi-{machine}" for stage in stages})
+
+
+def reference_frames(version):
+    if version != "26.1.2":
+        return FRAMES
+    return FRAMES | {name + "-rejected": owner for name, owner in FRAMES.items()
+                     if name.endswith(("-filled", "-topped"))}
+
+
 FORGE = {"project": PROJECT, "file": 5638169, "path": "mods/sushigocrafting-1.20.1-0.5.3.jar", "size": 707425,
          "sha512": "74e84e64630d3005240ac8c4914970b6088e13833014a6a5d003ee2e4e4e212f"
                    "7b73378981ab1a44dd069c74e56709d5e25200f783969804d93a9899cee056de"}

@@ -694,7 +694,7 @@ def verify(plan, expected, output):
         for label, owner in drawers.frames(plan["minecraft"]).items():
             required[label] = required[owner]
     if plan["scenario"] == "industrial":
-        for label, owner in industrial.frames(plan["minecraft"]).items():
+        for label, owner in industrial.reference_frames(plan["minecraft"]).items():
             required[label] = required[owner]
     if plan["scenario"] == "ars":
         for label, screen in client.ars.PAGES.items():
@@ -1629,7 +1629,7 @@ def verify(plan, expected, output):
         if plan["minecraft"] in client.agritech.JEI:
             required.update(dict.fromkeys(client.agritech.RECIPES, "mezz.jei.gui.recipes.RecipesGui"))
     if plan["scenario"] == "sushi":
-        required.update(dict.fromkeys(client.sushi.FRAMES, drawers.ADDON))
+        required.update(dict.fromkeys(client.sushi.reference_frames(plan["minecraft"]), drawers.ADDON))
     if plan["scenario"] == "keypads":
         required.update({label: info[1] for label, info in client.security.keypad_frames().items()})
     if plan["scenario"] in ("security", "securitydevices"):
@@ -2553,7 +2553,7 @@ def verify(plan, expected, output):
         if label in industrial.DYSON and frame["menu"] != drawers.TITANIUM:
             raise RuntimeError("Wrong Dyson Cube menu for " + label)
         if label.startswith("industrial-"):
-            owner = industrial.frames(plan["minecraft"]).get(label, label)
+            owner = industrial.reference_frames(plan["minecraft"]).get(label, label)
             if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("eq-"):
@@ -2566,7 +2566,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected AgriTech menu for " + label)
         if label.startswith("sushi-"):
             if (frame["block"], frame["screen"], frame["menu"]) != (
-                    plan["blocks"][client.sushi.FRAMES.get(label, label)], drawers.ADDON, drawers.TITANIUM):
+                    plan["blocks"][client.sushi.reference_frames(plan["minecraft"]).get(label, label)], drawers.ADDON, drawers.TITANIUM):
                 raise RuntimeError(f"Wrong Sushi Go Crafting screen {label}: {frame}")
         if label.startswith("drawer-"):
             owner = drawers.frames(plan["minecraft"]).get(label, label)

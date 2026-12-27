@@ -17,6 +17,25 @@ public record TitaniumAction(String name, Target target, int x, int y, boolean r
         boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor) throws ReflectiveOperationException;
     }
 
+    /** A whole bucket exchange. Native 4.0.19 rejects the simulated type change
+     * and must recover through a real in-world interaction with the same block. */
+    public record Fill(String tank, String bucket, int source, int after) implements Check {
+        @Override public boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor)
+                throws ReflectiveOperationException {
+            return is(cursor, "minecraft:bucket", 1) && player.getInventory().getItem(source).isEmpty()
+                    && fluid(menu, tank) == after;
+        }
+
+        public boolean rejected(AbstractContainerMenu menu, Player player) {
+            try {
+                return is(menu.getCarried(), bucket, 1) && player.getInventory().getItem(source).isEmpty()
+                        && fluid(menu, tank) == after - 1000;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot inspect rejected " + tank + " transfer", e);
+            }
+        }
+    }
+
     public TitaniumAction(String name, Target target, int x, int y, boolean right, boolean capture, Check check) {
         this(name, target, x, y, right, capture, check, null);
     }

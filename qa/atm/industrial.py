@@ -77,6 +77,14 @@ def production(version):
     return controls
 
 
+def reference_frames(version):
+    controls = frames(version)
+    if version == "26.1.2":
+        unit = "industrial-latex_processing_unit"
+        controls.update({f"{unit}-tank-{i}-rejected": unit for i in range(5)})
+    return controls
+
+
 def frames(version):
     controls = {CHAMBER + suffix: CHAMBER for suffix in ("-redstone", "-sides", "-top", "-upgraded")}
     if version != "26.1.2":
