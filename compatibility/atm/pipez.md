@@ -78,3 +78,10 @@ face. Barrel coordinates naturally vary across worlds. The comparison
 therefore excludes the coordinate string while the two clients check the
 actual destination on their own server. The `pipe-controls` views show the
 same ordered three sample rows, three type icons and the barrel on diamond.
+
+The strict original versus desktop reviews on Forge 1.20.1 ([52042589491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042589491)),
+NeoForge 1.21.11 ([52042135215](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042135215)), 26.1.2 ([52042108766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042108766)), 26.2 ([52042593202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042593202))
+and 26.3 ([52042596715](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042596715)) found zero differing pixels in the filter list and
+controls, three tab icons, editor fields, destination well, modes or actions.
+On 1.21.1 ([52042782488](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042782488)) the same comparisons matched except for four pixels
+in the three tab icons. The largest absolute channel change was 13.
