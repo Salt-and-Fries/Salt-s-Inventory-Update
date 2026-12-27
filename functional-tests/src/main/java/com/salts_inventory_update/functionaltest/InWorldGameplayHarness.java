@@ -39,6 +39,8 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
+import org.siu.fixture.HamletSites;
+import org.siu.fixture.PackChat;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -11981,7 +11983,7 @@ public final class InWorldGameplayHarness {
                 VillageProbe.run();
                 return;
             }
-            if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs")) {
+            if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs") || SCENARIO.equals("hamlets")) {
                 DiscoveryProbe.run();
                 return;
             }
@@ -12685,17 +12687,7 @@ public final class InWorldGameplayHarness {
             SmartFilterProbe.run();
             if (SCENARIO.equals("atm11")) addArtifice();
             new PatchouliProbe().pack();
-            if (SCENARIO.equals("atm10")) {
-                add("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
-                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> {}, 8);
-                add("pack-chat-query", () -> org.siu.fixture.PackChat.type(nativeScreen()),
-                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), true), () -> capture("pack-chat-query"), 8);
-                add("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(nativeScreen()),
-                        () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 8);
-                add("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
-                        () -> org.siu.fixture.PackChat.ready(nativeScreen(), false), () -> capture("pack-chat-feedback"), 8);
-                add("pack-chat-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
-            }
+            if (SCENARIO.equals("atm10")) DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
         }
     }
 
@@ -32010,12 +32002,48 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class DiscoveryProbe {
+        static void query(PackChat chat) {
+            add(chat.name + "-open", () -> PackChat.open(mc),
+                    () -> chat.ready(nativeScreen(), false), () -> {}, 8);
+            add(chat.name + "-query", () -> chat.type(nativeScreen()),
+                    () -> chat.ready(nativeScreen(), true), () -> capture(chat.name + "-query"), 8);
+            add(chat.name + "-submit", () -> chat.submit(mc, nativeScreen()),
+                    () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0 && chat.answered(mc), () -> {}, 8);
+            add(chat.name + "-feedback", () -> PackChat.open(mc),
+                    () -> chat.ready(nativeScreen(), false), () -> capture(chat.name + "-feedback"), 8);
+            add(chat.name + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+        }
+
+        static void hamlets(HamletSites sites) {
+            query(new PackChat(sites.version(), true));
+            visitLandmark(Landmark.WAGON);
+            visitLandmark(Landmark.WRECK);
+            if (sites.pub()) visitLandmark(Landmark.PUB);
+            if (sites.castle()) VillageProbe.read(VillageSites.Journal.castle());
+            for (var entry : sites.options()) {
+                add(entry.label + "-open", () -> setNativeScreen(entry.open()),
+                        () -> sessions().isEmpty() && nativeScreen() != null, () -> {}, 7);
+                add(entry.label + "-search", () -> entry.search(mc, (net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> entry.selected(mc, true), () -> {}, 7);
+                for (boolean restore : new boolean[]{false, true}) {
+                    add(entry.label + (restore ? "-restore" : "-change"),
+                            () -> entry.click((net.minecraft.client.gui.screens.Screen) nativeScreen(), sites.version(), restore),
+                            () -> entry.selected(mc, restore), () -> { if (!restore) capture(entry.label); }, 8);
+                }
+                add(entry.label + "-close", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 7);
+            }
+        }
+
         static void run() {
             String version = VersionInfo.MINECRAFT_VERSION;
             boolean yungs = SCENARIO.equals("yungs");
             boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-            var mods = yungs ? YungSites.TREES : DiscoveryTabs.MODS;
-            for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(version)) visitLandmark(site);
+            var hamlets = SCENARIO.equals("hamlets") ? new HamletSites(version, fabric) : null;
+            var mods = hamlets != null ? hamlets.trees() : yungs ? YungSites.TREES : DiscoveryTabs.MODS;
+            if (hamlets != null) hamlets(hamlets);
+            else for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(version)) visitLandmark(site);
+            if (mods.isEmpty()) return;
             add("tree-grants", () -> server(() -> {
                 DiscoveryTabs.grant(mods, InWorldGameplayHarness::command);
                 return null;
@@ -32027,7 +32055,7 @@ public final class InWorldGameplayHarness {
                 add(name + "-selected", () -> DiscoveryTabs.select(nativeScreen(), mod, version),
                         () -> DiscoveryTabs.selected(nativeScreen(), mod), () -> capture(name), 10);
             }
-            for (var editor : DiscoveryTabs.editors(yungs, fabric, version.equals("1.21.1") && !fabric, version)) {
+            if (hamlets == null) for (var editor : DiscoveryTabs.editors(yungs, fabric, version.equals("1.21.1") && !fabric, version)) {
                 var parent = new net.minecraft.client.gui.screens.Screen[1];
                 add(editor.label(), () -> {
                     parent[0] = (net.minecraft.client.gui.screens.Screen) nativeScreen();

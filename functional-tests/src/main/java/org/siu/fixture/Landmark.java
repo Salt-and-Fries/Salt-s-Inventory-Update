@@ -38,6 +38,9 @@ public enum Landmark {
     BASALT("basalt-cache", "formationsnether:basalt_hut1", 2, 2, 4),
     TRAP("trial-trap", "hellish_trials:nether_trial/nether_trial_corridor_2_trap", 12, 6, 12),
     CRAWL("crawl-treasure", "dungeoncrawl:chests/stage_1", 0, 0, 0),
+    WAGON("wagon", "ctov:village/mesa/deco/wagon", 1, 1, 2),
+    WRECK("wreck", "minecraft:shipwreck/rightsideup_backhalf", 6, 4, 12),
+    PUB("pub-book", "dungeons_arise:greenwood_pub/greenwood_pub_stairs_2", 4, 1, 2),
     PUZZLE("desert-puzzle", "betterdeserttemples:puzzle_big/puzzle_big_1_0", 7, 10, 3),
     DUNGEON("dungeon-cache", "betterdungeons:small_nether_dungeon/props/2x1/2x1_20", 1, 0, 0),
     JUNGLE("jungle-cache", "betterjungletemples:props/prop_campsite_2", 2, 0, 2),
@@ -75,7 +78,7 @@ public enum Landmark {
         return switch (this) {
             case TREASURE, TOWER, SPIRE, ARENA, WITCH, BASALT, DUNGEON, JUNGLE, FORTRESS, WITCH_HUT -> "minecraft:barrel";
             case BREWER -> "minecraft:brewing_stand";
-            case BEACH, OASIS, CRAWL, MONUMENT -> "minecraft:chest";
+            case BEACH, OASIS, CRAWL, MONUMENT, WAGON, WRECK -> "minecraft:chest";
             case CART -> "minecraft:chest_minecart";
             case TRAP -> "minecraft:dispenser";
             default -> "minecraft:lectern";
@@ -86,6 +89,7 @@ public enum Landmark {
         return switch (this) {
             case BREWER -> "minecraft:brewing_stand";
             case TRAP -> "minecraft:generic_3x3";
+            case WAGON -> "minecraft:generic_9x6";
             default -> "minecraft:generic_9x3";
         };
     }
@@ -116,6 +120,12 @@ public enum Landmark {
         // The previous room was verified before this step. Discard its fixture contents
         // before removing the block, or the drops can enter the next room's inventory.
         if (level.getBlockEntity(target) instanceof net.minecraft.world.Container previous) previous.clearContent();
+        if (this == WRECK) {
+            // Both halves of the wagon were opened and checked together.
+            if (level.getBlockEntity(target.south()) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity half)
+                half.clearContent();
+            level.setBlockAndUpdate(target.south(), Blocks.AIR.defaultBlockState());
+        }
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
         // MANOR and TREASURE come from the same building. Keep it intact between visits.
@@ -135,6 +145,9 @@ public enum Landmark {
             case OASIS -> 112;
             case BASALT -> 142;
             case TRAP -> 170;
+            case WAGON -> 30;
+            case WRECK -> 60;
+            case PUB -> 90;
             case PUZZLE -> 30;
             case DUNGEON -> 70;
             case JUNGLE -> 90;
@@ -166,7 +179,9 @@ public enum Landmark {
         var source = anchor.offset(block);
         if (!matches(level, source)) throw new IllegalStateException("Unexpected template block in "
                 + structure + " at " + block + ": " + level.getBlockState(source));
-        command.accept("clone " + coord(source) + " " + coord(source) + " " + coord(target) + " replace");
+        if (this == WRECK) HamletSites.shipwreck(level, version, structure, anchor, source);
+        var end = this == WAGON ? source.south() : source;
+        command.accept("clone " + coord(source) + " " + coord(end) + " " + coord(target) + " replace");
         if (!matches(level, target)) throw new IllegalStateException("Clone lost " + label);
     }
 
@@ -195,6 +210,12 @@ public enum Landmark {
 
     public boolean restored(ServerLevel level, BlockPos target, int slot, net.minecraft.world.item.ItemStack original) {
         Object owner = this == CART ? YungSites.cart(level, target) : level.getBlockEntity(target);
+        if (this == WAGON) {
+            var state = level.getBlockState(target);
+            owner = net.minecraft.world.level.block.ChestBlock.getContainer(
+                    (net.minecraft.world.level.block.ChestBlock) state.getBlock(), state, level, target, false);
+            if (!(owner instanceof net.minecraft.world.Container wagon) || wagon.getContainerSize() != 54) return false;
+        }
         return owner instanceof net.minecraft.world.Container container
                 && net.minecraft.world.item.ItemStack.matches(original, container.getItem(slot));
     }
@@ -224,6 +245,15 @@ public enum Landmark {
     public int lootSlot(AbstractContainerMenu menu) {
         if (this == BREWER) return menu.slots.size() == 41 && menu.getSlot(0).getItem().is(Items.POTION) ? 0 : -1;
         if (this == TRAP) return menu.slots.size() == 45 && menu.getSlot(0).getItem().is(Items.BUCKET) ? 0 : -1;
+        if (this == WAGON) {
+            if (menu.slots.size() != 90) return -1;
+            // Require both loot rolls and exercise an actual slot in the second half.
+            int first = 0;
+            while (first < 27 && !menu.getSlot(first).hasItem()) first++;
+            if (first == 27) return -1;
+            for (int slot = 27; slot < 54; slot++) if (menu.getSlot(slot).hasItem()) return slot;
+            return -1;
+        }
         if (menu.slots.size() != 63) return -1;
         if (this == BEACH) return menu.getSlot(13).getItem().is(Items.WRITABLE_BOOK) ? 13 : -1;
         for (int slot = 0; slot < 27; slot++) if (menu.getSlot(slot).hasItem()) return slot;

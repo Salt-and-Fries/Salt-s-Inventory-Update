@@ -101,6 +101,10 @@ public final class VillageSites {
             return sites;
         }
 
+        public static Journal castle() {
+            return new Journal("castle-log", 6, "mostructures:castle/dungeon/b/b1", new BlockPos(1, 2, 3));
+        }
+
         private Journal(String label, int pages, String template, BlockPos offset) {
             this.label = label;
             this.pages = pages;
@@ -131,7 +135,7 @@ public final class VillageSites {
             book = frame.getItem().copy();
             frameId = frame.getId();
             // Stand next to the original hanging entity and leave its support in place.
-            var stand = pos.south();
+            var stand = pos.relative(frame.getDirection());
             level.setBlockAndUpdate(stand.below(), Blocks.STONE.defaultBlockState());
             level.setBlockAndUpdate(stand, Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(stand.above(), Blocks.AIR.defaultBlockState());

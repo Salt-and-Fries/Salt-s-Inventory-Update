@@ -416,6 +416,11 @@ def selection(mc, scenario):
         from . import stellaris
         files = stellaris.PINS[mc]["fabric"]
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc])
+    elif scenario == "hamlets":
+        from . import hamlets
+        files = hamlets.pins(mc, "fabric")
+        if mc == "26.3":
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=MCJTY_API[mc])
     elif scenario in ("villages", "yungs"):
         from . import villages, yungs
         files = yungs.pins(mc, "fabric") if scenario == "yungs" else villages.pins(mc, fabric_port=True)

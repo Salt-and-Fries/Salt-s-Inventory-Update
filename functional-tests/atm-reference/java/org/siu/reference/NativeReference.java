@@ -50,6 +50,8 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
+import org.siu.fixture.HamletSites;
+import org.siu.fixture.PackChat;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -333,7 +335,7 @@ final class NativeReference {
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages")) villages();
-        if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs")) discoveries();
+        if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);
             merchant(HostedMerchant.vagabond());
@@ -583,20 +585,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
-        if (plan.scenario.equals("atm10")) {
-            steps.add(new Step("pack-chat-open", () -> org.siu.fixture.PackChat.open(mc),
-                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), false), 8, () -> {}));
-            steps.add(new Step("pack-chat-query", () -> org.siu.fixture.PackChat.type(Client.screen(mc)),
-                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), true), 8,
-                    () -> captureStandalone("pack-chat-query", "colorwheel")));
-            steps.add(new Step("pack-chat-submit", () -> org.siu.fixture.PackChat.submit(Client.screen(mc)),
-                    () -> Client.screen(mc) == null, 8, () -> {}));
-            steps.add(new Step("pack-chat-feedback", () -> org.siu.fixture.PackChat.open(mc),
-                    () -> org.siu.fixture.PackChat.ready(Client.screen(mc), false), 8,
-                    () -> captureStandalone("pack-chat-feedback", "colorwheel")));
-            steps.add(new Step("pack-chat-close", () -> Client.screen(mc).onClose(),
-                    () -> Client.screen(mc) == null, 6, () -> {}));
-        }
+        if (plan.scenario.equals("atm10")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -8125,10 +8114,50 @@ final class NativeReference {
         }, () -> Client.screen(mc) == null && pending.isDone() && HerbsGuide.retained(mc.player, book), 6, () -> {}));
     }
 
+    private void query(PackChat chat) {
+        steps.add(new Step(chat.name + "-open", () -> PackChat.open(mc),
+                () -> chat.ready(Client.screen(mc), false), 8, () -> {}));
+        steps.add(new Step(chat.name + "-query", () -> chat.type(Client.screen(mc)),
+                () -> chat.ready(Client.screen(mc), true), 8,
+                () -> captureStandalone(chat.name + "-query", chat.mod)));
+        steps.add(new Step(chat.name + "-submit", () -> chat.submit(mc, Client.screen(mc)),
+                () -> Client.screen(mc) == null && chat.answered(mc), 8, () -> {}));
+        steps.add(new Step(chat.name + "-feedback", () -> PackChat.open(mc),
+                () -> chat.ready(Client.screen(mc), false), 8,
+                () -> captureStandalone(chat.name + "-feedback", chat.mod)));
+        steps.add(new Step(chat.name + "-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null, 6, () -> {}));
+    }
+
+    private void hamlets(HamletSites sites) {
+        query(new PackChat(sites.version(), true));
+        visitLandmark(Landmark.WAGON);
+        visitLandmark(Landmark.WRECK);
+        if (sites.pub()) visitLandmark(Landmark.PUB);
+        if (sites.castle()) journals(java.util.List.of(VillageSites.Journal.castle()));
+        for (var entry : sites.options()) {
+            steps.add(new Step(entry.label + "-open", () -> Client.screen(mc, entry.open()),
+                    () -> Client.screen(mc) != null, 7, () -> {}));
+            steps.add(new Step(entry.label + "-search", () -> entry.search(mc, Client.screen(mc)),
+                    () -> entry.selected(mc, true), 7, () -> {}));
+            for (boolean restore : new boolean[]{false, true}) {
+                steps.add(new Step(entry.label + (restore ? "-restore" : "-change"),
+                        () -> entry.click(Client.screen(mc), sites.version(), restore),
+                        () -> entry.selected(mc, restore), 8,
+                        () -> { if (!restore) captureStandalone(entry.label, "lithostitched"); }));
+            }
+            steps.add(new Step(entry.label + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null, 7, () -> {}));
+        }
+    }
+
     private void discoveries() {
         boolean yungs = plan.scenario.equals("yungs");
-        var mods = yungs ? YungSites.TREES : DiscoveryTabs.MODS;
-        for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
+        var hamlets = plan.scenario.equals("hamlets") ? new HamletSites(plan.minecraft, ReferenceLoader.FABRIC) : null;
+        var mods = hamlets != null ? hamlets.trees() : yungs ? YungSites.TREES : DiscoveryTabs.MODS;
+        if (hamlets != null) hamlets(hamlets);
+        else for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
+        if (mods.isEmpty()) return;
         steps.add(new Step("tree-grants", () -> server(p -> DiscoveryTabs.grant(mods, this::placeStructure)),
                 () -> pending.isDone(), 12, () -> {}));
         steps.add(new Step("tree-open", () -> Client.screen(mc, DiscoveryTabs.open(mc)),
@@ -8139,7 +8168,7 @@ final class NativeReference {
                     () -> DiscoveryTabs.selected(Client.screen(mc), mod), 10,
                     () -> captureStandalone(name, DiscoveryTabs.id(mod))));
         }
-        for (var editor : DiscoveryTabs.editors(yungs, ReferenceLoader.FABRIC, loaded.containsKey("cloth_config"), plan.minecraft)) {
+        if (hamlets == null) for (var editor : DiscoveryTabs.editors(yungs, ReferenceLoader.FABRIC, loaded.containsKey("cloth_config"), plan.minecraft)) {
             var parent = new net.minecraft.client.gui.screens.Screen[1];
             steps.add(new Step(editor.label(), () -> {
                 parent[0] = Client.screen(mc);
@@ -8160,7 +8189,13 @@ final class NativeReference {
 
     private void villages() {
         for (var site : VillageSites.sites(plan.minecraft, ReferenceLoader.FABRIC)) visitLandmark(site);
-        for (var journal : VillageSites.Journal.journals(plan.minecraft)) {
+        journals(VillageSites.Journal.journals(plan.minecraft));
+        nativeSign(VillageSites.sign(plan.minecraft), p ->
+                VillageSites.sign(p, Client.level(p), origin, this::placeStructure));
+    }
+
+    private void journals(java.util.List<VillageSites.Journal> journals) {
+        for (var journal : journals) {
             String name = journal.label;
             steps.add(new Step(name + "-prepare", () -> server(p ->
                     journal.prepare(p, Client.level(p), origin, this::placeStructure)),
@@ -8179,8 +8214,6 @@ final class NativeReference {
                     () -> Client.screen(mc) == null && journal.held(mc.player), 6,
                     () -> server(p -> require(journal.finish(p), "Changed " + name))));
         }
-        nativeSign(VillageSites.sign(plan.minecraft), p ->
-                VillageSites.sign(p, Client.level(p), origin, this::placeStructure));
     }
 
     private void visitLandmark(Landmark site) {

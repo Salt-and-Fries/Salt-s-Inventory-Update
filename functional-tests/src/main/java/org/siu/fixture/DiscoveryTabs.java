@@ -31,6 +31,7 @@ public final class DiscoveryTabs {
             case "betterdungeons" -> "betterdungeons:small_nether_dungeon";
             case "fortress" -> "minecraft:nether/find_fortress";
             case "stronghold" -> "minecraft:story/follow_ender_eye";
+            case "greenwood" -> "dungeons_arise:find_greenwood_pub";
             default -> mod + ":root";
         };
     }
