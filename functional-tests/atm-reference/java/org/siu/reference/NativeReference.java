@@ -9625,12 +9625,19 @@ final class NativeReference {
         }
 
         private void armory(String name, String id) {
+            // Both publishers omit the center of the first row from their wheel hit area.
+            steps.add(new Step(name + "-wheel-miss", () -> {
+                var page = containerScreen();
+                HostedInput.scroll(page, plan.minecraft, (int) screenField(page, "leftPos") + 16,
+                        (int) screenField(page, "topPos") + 27, 1);
+            }, () -> DrawerFixture.filtered(mc.player.containerMenu, 1), 6, () ->
+                    server(p -> require(DrawerFixture.filtered(p.containerMenu, 1), "Original first row wheel changed"))));
             for (int i = 0; i < 4; i++) {
                 int row = i / 2;
                 steps.add(new Step(name + "-wheel-" + i, () -> {
                     var page = containerScreen();
                     HostedInput.scroll(page, plan.minecraft, (int) screenField(page, "leftPos") + 16,
-                            (int) screenField(page, "topPos") + 27, row == 0 ? 1 : -1);
+                            (int) screenField(page, "topPos") + 45, row == 0 ? 1 : -1);
                 }, () -> DrawerFixture.filtered(mc.player.containerMenu, row), 6, () -> {}));
             }
             steps.add(new Step(name + "-withdraw", () -> shift(mc.player.containerMenu.getSlot(0)),

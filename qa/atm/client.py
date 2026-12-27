@@ -527,6 +527,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"drawer-oak_1-pickup", "drawer-oak_1-upgraded", "drawer-oak_1-upgrade-server",
                          "drawer-oak_1-fresh", "drawer-oak_1-persisted-server", "drawer-oak_1-refund-server"})
         if mc != "1.20.1":
+            required.update("drawer-armory_cabinet-wheel-" + point + "-server"
+                            for point in ("outside", "first", "top-clamp", "top-left", "bottom-right", "last", "bottom-clamp"))
             required.update({"drawer-oak_1-priority-server", "drawer-armory_cabinet-view-server",
                              "drawer-armory_cabinet-pickup-server", "drawer-armory_cabinet-return",
                              "drawer-armory_cabinet-withdrawn-server", "drawer-armory_cabinet-clear-server",

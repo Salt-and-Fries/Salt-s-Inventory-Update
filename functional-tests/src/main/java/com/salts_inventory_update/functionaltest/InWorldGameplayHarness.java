@@ -14586,17 +14586,28 @@ public final class InWorldGameplayHarness {
                     () -> check(name + "-refund-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
+        private static void wheel(String name, String stage, int x, int y, int delta, int row) {
+            var label = name + "-wheel-" + stage;
+            add(label, () -> {
+                var point = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+                hudPointerAt(point[0], point[1]);
+                scroll(point[0], point[1], delta);
+            }, () -> DrawerFixture.filtered(currentSession().menu(), row), () -> {}, 6);
+            add(label + "-verify", () -> server(() -> DrawerFixture.filtered(serverMenu(), row)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         private static void armory(String name) {
             String version = VersionInfo.MINECRAFT_VERSION;
             addTankInventory(name);
-            for (int i = 0; i < 4; i++) {
-                int row = i / 2;
-                add(name + "-wheel-" + i, () -> {
-                    var point = slotPoint(0);
-                    hudPointerAt(point[0], point[1]);
-                    scroll(point[0], point[1], row == 0 ? 1 : -1);
-                }, () -> DrawerFixture.filtered(currentSession().menu(), row), () -> {}, 6);
-            }
+            // The old hit area included a strip beyond the right edge and omitted most of row one.
+            wheel(name, "outside", 151, 45, 1, 1);
+            wheel(name, "first", 16, 27, 1, 0);
+            wheel(name, "top-clamp", 16, 27, 1, 0);
+            wheel(name, "top-left", 7, 18, -1, 1);
+            wheel(name, "bottom-right", 150, 89, 1, 0);
+            wheel(name, "last", 16, 45, -1, 1);
+            wheel(name, "bottom-clamp", 16, 45, -1, 1);
             add(name + "-withdraw", () -> {
                 var point = slotPoint(0);
                 HostedInput.shiftClick(screen(), version, point[0], point[1]);
