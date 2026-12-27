@@ -1778,17 +1778,28 @@ class FrameReview {
         boolean gem = label.contains("gem_case");
         var panel = align(b, a.getRGB(464, 220, 48, 40, null, 0, 48), 464, 220, 48, 40,
                 gem ? -320 : -464, 464, 2, 614);
-        int changed = 0, checked = 0, attachment = 0;
+        int changed = 0, checked = 0, attachment = 0, animation = 0;
         int caret = label.endsWith("-empty") ? 534 : label.endsWith("-match") || label.contains("-level-") ? 558 : 496;
         // In the original Gem Case the cursor rests on an upgrade hammer. Its hover
         // covers the lower-right corner. Compare the full selector above the hammers.
         for (int y = 220; y < (gem ? 398 : 506); y++) for (int x = 464; x < 816; x++) {
             if (!gem) {
-                // Only the blinking underline and the animated foil on a purchased book vary.
-                if (y >= 266 && y < 268 && x >= caret && x < caret + 10) continue;
+                // The blinking underline has a 1-GUI-pixel shadow. The purchased book has animated foil.
+                if (y >= 266 && y < 270) {
+                    int start = caret + (y < 268 ? 0 : 2);
+                    if (x >= start && x < start + 10) continue;
+                }
                 if (label.contains("-level-") && x >= 748 && x < 780 && y >= 432 && y < 464) continue;
             }
-            if (a.getRGB(x, y) != b.getRGB(x + panel.dx, y + panel.dy)) changed++;
+            int original = a.getRGB(x, y), desktop = b.getRGB(x + panel.dx, y + panel.dy);
+            if (original != desktop) {
+                // The eight animated sprites use independent atlas clocks. Preserve
+                // their complete silhouettes, including every cutout in the artwork.
+                boolean animated = gem && x >= 506 && x < 718 && (x - 506) % 36 < 32
+                    && (y >= 358 && y < 390 || x >= 650 && y >= 320 && y < 352);
+                if (animated && gemInk(original) && gemInk(desktop)) animation++;
+                else changed++;
+            }
             checked++;
         }
         if (gem) {
@@ -1798,9 +1809,13 @@ class FrameReview {
             }
         }
         var note = "work area=" + changed + "/" + checked + " shift (" + panel.dx + " " + panel.dy + ")"
-            + (gem ? " material panel=" + attachment + "/24180" : "");
+            + (gem ? " animated ink=" + animation + " material panel=" + attachment + "/24180" : "");
         if (changed != 0 || attachment != 0) missing.add(label + " " + note);
         return note;
+    }
+
+    private static boolean gemInk(int pixel) {
+        return pixel != 0xff261812 && pixel != 0xff291a13;
     }
 
     private static String compareResearchHint(String label, BufferedImage a, BufferedImage b, boolean satchel,
