@@ -3259,7 +3259,8 @@ def verify(plan, expected, output):
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)
         if plan["scenario"] in ("framing", "framingae", "uncraft") and label.startswith(("fb-", "tf-")):
-            route = ("fb-saw" if label in client.framing.STATES else
+            route = ("fb-powered" if label in client.framing.POWERED else
+                     "fb-saw" if label in client.framing.STATES else
                      "fb-encoder" if label in client.framingae.STATES else
                      "tf-uncraft" if label in client.uncraft.states(plan["minecraft"]) else label)
             expected_menu, screen, count = {

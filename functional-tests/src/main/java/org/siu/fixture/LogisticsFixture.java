@@ -90,13 +90,16 @@ public final class LogisticsFixture {
     }
 
     public enum Route {
-        HELD(false, 0), SENT(true, 3), PAUSED(false, 3), RESUMED(true, 6);
+        HELD(false, 3, 0), SENT(true, 0, 3), PAUSED(false, 3, 3),
+        BLOCKED(true, 3, 64), PARTIAL(true, 1, 64), RESUMED(true, 0, 6);
 
         public final boolean enabled;
+        private final int pending;
         private final int received;
 
-        Route(boolean enabled, int received) {
+        Route(boolean enabled, int pending, int received) {
             this.enabled = enabled;
+            this.pending = pending;
             this.received = received;
         }
 
@@ -104,10 +107,17 @@ public final class LogisticsFixture {
 
         public int ticks() { return enabled ? 120 : 65; }
 
-        public void verify(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
+        public boolean toggle() { return this == SENT || this == PAUSED || this == BLOCKED; }
+
+        public boolean capture() { return this != BLOCKED && this != PARTIAL; }
+
+        public void verifyAndAdvance(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
             var source = (Container) level.getBlockEntity(pos);
             var target = (Container) level.getBlockEntity(pos.east(2));
-            int pending = enabled ? 0 : 3;
+            int filler = (this == BLOCKED || this == PARTIAL || this == RESUMED)
+                    ? 64 * (target.getContainerSize() - 1) : 0;
+            if (target.countItem(Items.STONE) != filler || source.countItem(Items.STONE) != 0)
+                throw new IllegalStateException(stage() + " unexpected routing of barrel filler");
             if (!exporting(menu, enabled, true) || !menu.getCarried().isEmpty()
                     || !player.getInventory().getItem(9).is(Items.COAL) || player.getInventory().countItem(Items.COAL) != 3
                     || source.countItem(Items.COAL) != pending || target.countItem(Items.COAL) != received
@@ -116,6 +126,22 @@ public final class LogisticsFixture {
                         + " coal and 5/0 redstone in barrels, found " + source.countItem(Items.COAL) + "/"
                         + target.countItem(Items.COAL) + " and " + source.countItem(Items.REDSTONE) + "/"
                         + target.countItem(Items.REDSTONE));
+            // Saturate the receiver while paused. Re-enable through the UI and
+            // keep it running as capacity returns, first two spaces, then the rest.
+            if (this == PAUSED) {
+                for (int i = 0; i < target.getContainerSize(); i++) {
+                    var stack = target.getItem(i);
+                    if (stack.isEmpty()) target.setItem(i, new ItemStack(Items.STONE, 64));
+                    else if (stack.is(Items.COAL) && stack.getCount() == 3) target.setItem(i, new ItemStack(Items.COAL, 64));
+                    else throw new IllegalStateException("Unexpected receiver contents " + stack);
+                }
+            } else if (this == BLOCKED || this == PARTIAL) {
+                int coal = java.util.stream.IntStream.range(0, target.getContainerSize())
+                        .filter(i -> target.getItem(i).is(Items.COAL)).findFirst().orElseThrow();
+                int remove = this == BLOCKED ? 2 : 59; // Remove the 61 extra coal over both intervals.
+                if (target.removeItem(coal, remove).getCount() != remove)
+                    throw new IllegalStateException("Could not release receiver capacity " + remove);
+            }
         }
     }
 

@@ -222,6 +222,7 @@ import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
+import org.siu.fixture.FramingCut;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
@@ -5933,6 +5934,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                                 Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
             }
+            if (!FramingCut.stages(label).isEmpty()) new SawProbe().append(label, position);
             if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
             if (label.startsWith("dyson-")) {
                 dysonSubscription(label, true);
@@ -15367,6 +15369,45 @@ public final class InWorldGameplayHarness {
         if (disposal) add(label + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, true), () -> {}, 3);
     }
 
+    private static final class SawProbe {
+        private FramingCut saw;
+
+        void append(String name, java.util.function.Supplier<BlockPos> pos) {
+            addTankInventory(name);
+            add(name + "-materials", () -> {
+                saw = new FramingCut(name, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                server(() -> {
+                    saw.stock(player());
+                    return true;
+                });
+            }, () -> taskDone() && saw.ready(mc.player), () -> {}, 6);
+            for (var stage : FramingCut.stages(name)) {
+                add(stage.label(), () -> {
+                    switch (stage) {
+                        case SLABS, CUBE -> pickPlayer(9);
+                        case SAMPLE, SAMPLE_BACK, AGAIN, RESTORED -> pickPlayer(10);
+                        case SELECTED, CLEARED, RESELECTED -> clickProjected(new DesktopWindowBounds(100, 28, 2, 2), -1);
+                        case DENIED -> clickSlot(4, left());
+                        case SHORT -> clickSlot(0, right());
+                        case ASSEMBLED, SAWN -> clickSlot(0, left());
+                        case CRAFTED, TAKEN -> {
+                            var point = slotPoint(4);
+                            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                        }
+                    }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && saw.matches(stage,
+                        currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried")),
+                        () -> { if (stage.frame()) capture(stage.label()); }, 7);
+                add(stage.label() + "-server", () -> server(() -> {
+                    saw.verify(stage, serverMenu(), player(), player().inventoryMenu.getCarried(),
+                            serverLevel().getBlockEntity(pos.get()), VersionInfo.MINECRAFT_VERSION);
+                    return true;
+                }), InWorldGameplayHarness::taskDone,
+                        () -> check(stage.label() + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+    }
+
     private static void uncrafting() {
         for (var control : org.siu.fixture.FramingFixture.actions("tf-uncraft")) {
             String name = control.name() + "-wheel";
@@ -16479,7 +16520,7 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 3 && LogisticsFixture.exporting(currentSession().menu(), false, true), () -> {}, 8);
         add(name + "-return-sample", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
         for (var route : LogisticsFixture.Route.values()) {
-            if (route != LogisticsFixture.Route.HELD)
+            if (route.toggle())
                 add(route.stage() + "-toggle", () -> clickProjected(new DesktopWindowBounds(72, 71, 1, 1), -1),
                         () -> LogisticsFixture.exporting(currentSession().menu(), route.enabled, true), () -> {}, 8);
             if (route == LogisticsFixture.Route.PAUSED)
@@ -16487,9 +16528,10 @@ public final class InWorldGameplayHarness {
                     LogisticsFixture.refill(serverLevel(), origin, serverMenu());
                     return true;
                 }), InWorldGameplayHarness::taskDone, () -> task.join(), 4);
-            add(route.stage() + "-ticks", () -> {}, () -> true, () -> capture(route.stage()), route.ticks());
+            add(route.stage() + "-ticks", () -> {}, () -> true,
+                    () -> { if (route.capture()) capture(route.stage()); }, route.ticks());
             add(route.stage() + "-verify", () -> server(() -> {
-                route.verify(player(), serverLevel(), origin, serverMenu());
+                route.verifyAndAdvance(player(), serverLevel(), origin, serverMenu());
                 return true;
             }), InWorldGameplayHarness::taskDone, () -> check(route.stage() + "-server", Boolean.TRUE.equals(task.join())), 4);
         }

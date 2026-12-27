@@ -11,8 +11,11 @@ BLOCKS = {"fb-chest": "framedblocks:framed_chest",
           "fb-double": "framedblocks:framed_chest",
           "fb-saw": "framedblocks:framing_saw",
           "fb-powered": "framedblocks:powered_framing_saw"}
-FRAMES = {"fb-pick", "fb-back"}
-CHECKS = {label + "-authority" for label in FRAMES}
+POWERED = {"fb-selected", "fb-cleared", "fb-sawn"}
+FRAMES = {"fb-pick", "fb-back", "fb-short", "fb-assembled"} | POWERED
+CHECKS = {"fb-" + stage + "-authority" for stage in (
+    "pick", "back", "slabs", "denied", "short", "assembled", "crafted", "sample", "selected", "sample-back",
+    "cleared", "again", "reselected", "restored", "cube", "sawn", "taken")}
 STATES = FRAMES
 
 

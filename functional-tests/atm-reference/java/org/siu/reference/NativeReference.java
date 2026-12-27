@@ -232,6 +232,7 @@ import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.RfTool;
 import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
+import org.siu.fixture.FramingCut;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
@@ -7713,15 +7714,15 @@ final class NativeReference {
             steps.add(new Step(name + "-return-sample", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
             for (var route : LogisticsFixture.Route.values()) {
-                if (route != LogisticsFixture.Route.HELD)
+                if (route.toggle())
                     steps.add(new Step(route.stage() + "-toggle", () -> Client.click(containerScreen(), 72, 71),
                             () -> LogisticsFixture.exporting(mc.player.containerMenu, route.enabled, true), 8, () -> {}));
                 if (route == LogisticsFixture.Route.PAUSED)
                     steps.add(new Step(name + "-refill", () -> server(p ->
                             LogisticsFixture.refill(Client.level(p), origin, p.containerMenu)), () -> true, 4, () -> {}));
                 steps.add(new Step(route.stage() + "-ticks", () -> {}, () -> true, route.ticks(), () -> {
-                    capture(route.stage(), id);
-                    server(p -> route.verify(p, Client.level(p), origin, p.containerMenu));
+                    if (route.capture()) capture(route.stage(), id);
+                    server(p -> route.verifyAndAdvance(p, Client.level(p), origin, p.containerMenu));
                 }));
             }
         }
@@ -10946,6 +10947,40 @@ final class NativeReference {
                         && (!disposal || StorageOpeners.lid(mc.level, origin, true)), 4, () -> {}));
     }
 
+    private final class SawProbe {
+        private FramingCut saw;
+
+        void append(String name, String id) {
+            steps.add(new Step(name + "-materials", () -> {
+                saw = new FramingCut(name, Client::item);
+                server(saw::stock);
+            }, () -> saw.ready(mc.player), 6, () -> {}));
+            for (var stage : FramingCut.stages(name)) {
+                steps.add(new Step(stage.label(), () -> {
+                    var page = containerScreen();
+                    var menu = page.getMenu();
+                    switch (stage) {
+                        case SLABS, CUBE -> Client.click(page, playerSource(9));
+                        case SAMPLE, SAMPLE_BACK, AGAIN, RESTORED -> Client.click(page, playerSource(10));
+                        case SELECTED, CLEARED, RESELECTED -> Client.click(page, 101, 29);
+                        case DENIED -> Client.click(page, menu.getSlot(4));
+                        case SHORT -> Client.click(page, menu.getSlot(0).x + 8, menu.getSlot(0).y + 8, 1);
+                        case ASSEMBLED, SAWN -> Client.click(page, menu.getSlot(0));
+                        case CRAFTED, TAKEN -> {
+                            var slot = menu.getSlot(4);
+                            HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                                    (int) screenField(page, "topPos") + slot.y + 8);
+                        }
+                    }
+                }, () -> saw.matches(stage, mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
+                        7, () -> { if (stage.frame()) capture(stage.label(), id); }));
+                steps.add(new Step(stage.label() + "-authority", () -> server(p -> saw.verify(stage,
+                        p.containerMenu, p, p.containerMenu.getCarried(), Client.level(p).getBlockEntity(origin), plan.minecraft)),
+                        () -> true, 4, () -> {}));
+            }
+        }
+    }
+
     private void uncraft(String id) {
         int[] cost = new int[1];
         steps.add(new Step("tf-take", () -> Client.click(containerScreen(), playerSource(9)),
@@ -13003,6 +13038,7 @@ final class NativeReference {
                         control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                         "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
             }
+            if (!FramingCut.stages(name).isEmpty()) new SawProbe().append(name, id);
             if (name.equals("tf-uncraft")) uncraft(id);
             if (plan.scenario.equals("railvoid")) voidStorage(name, id);
             if (dungeon != null) {

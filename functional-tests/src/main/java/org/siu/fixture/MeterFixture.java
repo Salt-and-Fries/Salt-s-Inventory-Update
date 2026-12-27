@@ -1,7 +1,6 @@
 package org.siu.fixture;
 
 import java.util.List;
-import java.util.Optional;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -262,16 +261,11 @@ public final class MeterFixture {
             int total = 0;
             for (var side : Direction.values()) {
                 boolean input = setting(entity, side, legacy, true).equals("IN");
-                Object port;
-                if (legacy) {
-                    var energy = Class.forName("net.minecraftforge.common.capabilities.ForgeCapabilities").getField("ENERGY");
-                    var optional = entity.getClass().getMethod("getCapability", energy.getType(), Direction.class)
-                            .invoke(entity, energy.get(null), side);
-                    port = ((Optional<?>) get(optional, "resolve")).orElse(null);
-                } else port = entity.getClass().getMethod("getEnergyCapability", Direction.class).invoke(entity, side);
+                Object port = legacy ? EnergyInput.forgePort(entity, side)
+                        : entity.getClass().getMethod("getEnergyCapability", Direction.class).invoke(entity, side);
                 int expected = input ? PULSE : 0;
-                int simulated = insert(port, version, true);
-                int accepted = insert(port, version, false);
+                int simulated = EnergyInput.insert(port, version, PULSE, true);
+                int accepted = EnergyInput.insert(port, version, PULSE, false);
                 if (simulated != expected || accepted != expected)
                     throw new IllegalStateException(side + " expected " + expected + " FE, got " + simulated + "/" + accepted);
                 total += accepted;
@@ -279,24 +273,6 @@ public final class MeterFixture {
             return total == PULSE * (legacy ? 1 : 5);
         } catch (Exception error) {
             throw new IllegalStateException("Cannot deliver meter pulse", error);
-        }
-    }
-
-    private static int insert(Object port, String version, boolean simulate) throws Exception {
-        if (port == null) return 0;
-        if (!version.equals("26.1.2")) {
-            String root = version.equals("1.20.1") ? "net.minecraftforge." : "net.neoforged.neoforge.";
-            return (int) Class.forName(root + "energy.IEnergyStorage").getMethod("receiveEnergy", int.class, boolean.class)
-                    .invoke(port, PULSE, simulate);
-        }
-        String root = "net.neoforged.neoforge.transfer.";
-        var transaction = Class.forName(root + "transaction.Transaction");
-        try (var tx = (AutoCloseable) transaction.getMethod("openRoot").invoke(null)) {
-            int received = (int) Class.forName(root + "energy.EnergyHandler")
-                    .getMethod("insert", int.class, Class.forName(root + "transaction.TransactionContext"))
-                    .invoke(port, PULSE, tx);
-            if (!simulate) transaction.getMethod("commit").invoke(tx);
-            return received;
         }
     }
 

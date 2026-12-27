@@ -39,6 +39,7 @@ class FrameReview {
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
             boolean drawer = label.matches("drawer-(oak_1-reopened|armory_cabinet-(filter|scrolled|reopened))");
+            boolean furnace = label.equals("ori-unpowered") || label.equals("ori-smelted");
             boolean transferLabel = label.matches("tl-(itemstack|fluidstack)-(insert|extract)-reopened");
             boolean industrial = label.matches("industrial-(soul_laser_base-(stored|returned)|latex_processing_unit-(filled|processed))");
             boolean sushi = label.matches("sushi-(cooler_box-combined|fermentation_barrel-filled|rice_cooker|roller-(weighted|reopened))");
@@ -64,7 +65,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -96,6 +97,7 @@ class FrameReview {
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
             if (drawer) observation = compareDrawers(label, a, b, missing);
+            if (furnace) observation = compareOritechFurnace(label, a, b, missing);
             if (transferLabel) observation = compareTransferLabel(label, a, b, missing);
             if (industrial) observation = compareIndustrial(label, a, b, missing);
             if (sushi) observation = compareSushi(label, a, b, missing);
@@ -572,6 +574,23 @@ class FrameReview {
         if (body.pixels != 0)
             missing.add(label + " " + result + describeChange(a, b, x, y, width, height, body.dx, body.dy));
         return result;
+    }
+
+    private static String compareOritechFurnace(String label, BufferedImage a, BufferedImage b,
+                                                java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Oritech requires the hosted scale-2 capture");
+        // Anchor both wells and the connecting arrow together. OritechLayout
+        // keeps the energy bar on that face and puts Details two GUI pixels
+        // further right to clear the replacement border.
+        var tray = align(b, a.getRGB(574, 356, 158, 38, null, 0, 158), 574, 356, 158, 38, -140, 20, 2, 460);
+        int energy = differences(a, b, 478, 330, 36, 112, tray.dx, tray.dy);
+        int panel = differences(a, b, 816, 300, 150, 166, tray.dx + 4, tray.dy);
+        String report = "wells and arrow=" + tray.pixels + " energy=" + energy + " Details=" + panel;
+        if (tray.pixels != 0 || energy != 0 || panel != 0)
+            missing.add(label + " " + report + describeChange(a, b, 478, 330, 254, 112, tray.dx, tray.dy)
+                    + describeChange(a, b, 816, 300, 150, 166, tray.dx + 4, tray.dy));
+        return report;
     }
 
     private static String compareTransferLabel(String label, BufferedImage a, BufferedImage b,
