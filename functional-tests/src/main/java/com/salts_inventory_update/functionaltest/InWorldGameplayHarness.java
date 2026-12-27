@@ -10786,6 +10786,14 @@ public final class InWorldGameplayHarness {
                         if (resourceHandlers()) check("mr-tag-overflow", choice[0].count() > 8);
                         capture("mr-tag-options");
                     }, 12);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                add("mr-tag-next", () -> clickProjected(new DesktopWindowBounds(233, 142, 14, 14), -1),
+                        () -> RouterFixture.TagChoice.last(field(field(activeWindow, "apiState"), "screen")).visible(),
+                        () -> {}, 4);
+                add("mr-tag-previous", () -> clickProjected(new DesktopWindowBounds(233, 44, 14, 14), -1),
+                        () -> !RouterFixture.TagChoice.last(field(field(activeWindow, "apiState"), "screen")).visible(),
+                        () -> {}, 4);
+            }
             add("mr-tag-bottom", () -> {
                 var point = projectedPoint(new DesktopWindowBounds(18, 46, 4, 4), -1);
                 for (int i = 8; i < choice[0].count(); i++) scroll(point[0], point[1], -1);
@@ -10806,6 +10814,43 @@ public final class InWorldGameplayHarness {
                             && player().getInventory().countItem(sword) == 1 && player().inventoryMenu.getCarried().isEmpty()
                             && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                     InWorldGameplayHarness::taskDone, () -> check("mr-tag-server", Boolean.TRUE.equals(task.join())), 5);
+            // Forge 12.1.1 rejects a seventh entry. NeoForge accepts it but supplies only six delete buttons.
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) savedTagList();
+        }
+
+        private static void savedTagList() {
+            var expected = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                int row = i;
+                String name = "mr-tag-extra-" + row;
+                add(name + "-open", () -> clickProjected(new DesktopWindowBounds(218, 20, 14, 14), -1),
+                        () -> (boolean) filterField("tagSelectorShowing"), () -> {}, 4);
+                add(name + "-choose", () -> {
+                    if (row == 0) expected.addAll((List<?>) filterField("addedTags"));
+                    expected.add(((List<?>) filterField("candidateTags")).get(row));
+                    clickProjected(new DesktopWindowBounds(18, 46 + row * 14, 4, 4), -1);
+                }, () -> !(boolean) filterField("tagSelectorShowing")
+                        && expected.get(row + 1).equals(filterField("selectedTag")), () -> {}, 4);
+                add(name + "-save", () -> clickProjected(new DesktopWindowBounds(234, 19, 16, 16), -1),
+                        () -> expected.equals(filterField("addedTags")), () -> {}, 5);
+            }
+            add("mr-tag-full", () -> server(() -> expected.size() == 7
+                            && RouterFixture.TagChoice.saved(player().getMainHandItem(), expected)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("mr-tag-full-server", Boolean.TRUE.equals(task.join()));
+                        capture("mr-tag-full");
+                    }, 8);
+            add("mr-tag-scroll", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(52, 65, 4, 4), -1);
+                scroll(point[0], point[1], -1);
+            }, () -> true, () -> capture("mr-tag-scroll"), 8);
+            add("mr-tag-delete", () -> clickProjected(new DesktopWindowBounds(8, 139, 16, 16), -1),
+                    () -> ((List<?>) filterField("addedTags")).size() == 6, () -> capture("mr-tag-delete"), 8);
+            add("mr-tag-deleted", () -> server(() -> RouterFixture.TagChoice.saved(
+                            player().getMainHandItem(), expected.subList(0, 6))
+                            && player().getInventory().countItem(item(RouterFixture.SWORD)) == 1),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-tag-last-deleted", Boolean.TRUE.equals(task.join())
+                            && expected.subList(0, 6).equals(filterField("addedTags"))), 5);
         }
 
         private static void modFilter() {

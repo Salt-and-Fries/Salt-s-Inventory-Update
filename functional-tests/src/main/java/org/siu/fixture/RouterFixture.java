@@ -332,8 +332,12 @@ public final class RouterFixture {
         }
 
         public boolean saved(ItemStack stack) {
+            return saved(stack, List.of(value));
+        }
+
+        public static boolean saved(ItemStack stack, List<?> expected) {
             try {
-                return List.of(value).equals(stack.getItem().getClass().getMethod("getTagList", ItemStack.class)
+                return expected.equals(stack.getItem().getClass().getMethod("getTagList", ItemStack.class)
                         .invoke(null, stack));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing router tag list", failure);
