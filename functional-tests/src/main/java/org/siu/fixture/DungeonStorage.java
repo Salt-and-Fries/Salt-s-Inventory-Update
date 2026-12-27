@@ -57,8 +57,12 @@ public enum DungeonStorage {
                 throw new IllegalStateException("Cannot read Twilight Forest chest opener count", error);
             }
         } else count = StorageOpeners.count(level, pos);
-        return count == (open ? 1 : 0) && chest.getItem(size - 1).isEmpty() && chest.countItem(Items.DIAMOND) == 5
+        boolean correct = count == (open ? 1 : 0) && chest.getItem(size - 1).isEmpty() && chest.countItem(Items.DIAMOND) == 5
                 && chest.getItem(0).is(Items.DIAMOND) && chest.getItem(0).getCount() == 5
                 && player.containerMenu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+        // The next fixture replaces the casket in place. Prevent its verified stock
+        // from dropping into the player's hotbar while the Skull Chest is open.
+        if (correct && !open && this == CASKET) chest.removeItem(0, 5);
+        return correct;
     }
 }

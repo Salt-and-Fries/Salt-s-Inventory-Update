@@ -10903,7 +10903,9 @@ final class NativeReference {
         for (var meter : meters) for (boolean fill : List.of(true, false)) {
             if (creative && !fill) steps.add(returnBucket);
             String label = target.label(meter, fill);
-            steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(), fill || creative ? 0 : 1),
+            steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(),
+                    fill || creative ? com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT
+                                     : com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
                     () -> target.matches(mc.player.containerMenu, meter, fill, mc.player.containerMenu.getCarried()),
                     10, () -> capture(label, id)));
             steps.add(new Step(label + "-server", () -> server(p -> require(
