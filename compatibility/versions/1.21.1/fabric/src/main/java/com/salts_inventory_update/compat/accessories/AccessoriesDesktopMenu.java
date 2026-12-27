@@ -60,21 +60,34 @@ public final class AccessoriesDesktopMenu extends AbstractContainerMenu {
     }
     static List<Group> describe(Player p){
         var available=containers(p);var result=new ArrayList<Group>();var seen=new HashSet<String>();
-        var groups=new ArrayList<>((Collection<?>)call(type("data.SlotGroupLoader"),"getGroups",p.level(),false));
+        // Mirror AccessoriesMenu. Unique groups belong to their provider's own screen.
+        // Appending every capability container here would reintroduce private equipment.
+        var groups=new ArrayList<>((Collection<?>)call(type("data.SlotGroupLoader"),"getGroups",p.level(),true));
         groups.sort(Comparator.comparingInt(g->-((Number)call(g,"order")).intValue()));
         for(Object group:groups){
+            if ("accessories".equals(call(group, "name"))) continue;
             var members=new ArrayList<Object>();for(Object name:(Collection<?>)call(group,"slots")){Object c=available.get(name);if(c!=null&&call(c,"slotType")!=null)members.add(c);}
             members.sort(Comparator.<Object>comparingInt(c->-((Number)call(call(c,"slotType"),"order")).intValue()).thenComparing(c->(String)call(c,"getSlotName")));
             for(Object container:members)addDescription(result,seen,container);
         }
-        available.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->addDescription(result,seen,e.getValue()));return List.copyOf(result);
+        return List.copyOf(result);
     }
     private static void addDescription(List<Group> out,Set<String> seen,Object container){
         String name=(String)call(container,"getSlotName");Object slotType=call(container,"slotType");int amount=((Number)call(container,"getSize")).intValue();
         if(amount<=0||slotType==null||!seen.add(name))return;
         out.add(new Group(name,(String)call(slotType,"translation"),(ResourceLocation)call(slotType,"icon"),amount));
     }
-    private static List<Object> topology(Player p){var values=new ArrayList<Object>();containers(p).entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->{values.add(e.getKey());values.add(e.getValue());values.add(call(e.getValue(),"getAccessories"));values.add(call(e.getValue(),"getCosmeticAccessories"));values.add(call(e.getValue(),"getSize"));});return values;}
+    private List<Object> topology(Player p) {
+        var values = new ArrayList<Object>(groups.size() * 3);
+        var available = containers(p);
+        for (var group : groups) {
+            var container = available.get(group.name);
+            values.add(container);
+            values.add(call(container, "getAccessories"));
+            values.add(call(container, "getCosmeticAccessories"));
+        }
+        return values;
+    }
     boolean topologyChanged(){return obsolete||!groups.equals(describe(player))||!topology.equals(topology(player));}
     @Override public boolean stillValid(Player p){return p==player&&p.isAlive()&&!p.isSpectator();}
     @Override public void clicked(int id,int button,ClickType action,Player p){if(!player.level().isClientSide&&topologyChanged()){obsolete=true;return;}super.clicked(id,button,action,p);}

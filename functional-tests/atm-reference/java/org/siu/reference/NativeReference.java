@@ -5373,7 +5373,9 @@ final class NativeReference {
             open(true);
         }
 
-        private boolean providerContents(net.minecraft.world.inventory.AbstractContainerMenu menu, boolean shared) {
+        private boolean providerContents(net.minecraft.world.inventory.AbstractContainerMenu menu, boolean accessories) {
+            // Fabric 1.20.1 uses public slots. Both 1.21.1 ports register private Aether slots.
+            boolean shared = accessories && plan.minecraft.equals("1.20.1");
             return menu.getCarried().isEmpty() && menu.slots.stream().filter(s -> s.getItem().is(Client.item(AetherFixture.RING)))
                     .mapToInt(s -> s.getItem().getCount()).sum() == (shared ? 1 : 0);
         }

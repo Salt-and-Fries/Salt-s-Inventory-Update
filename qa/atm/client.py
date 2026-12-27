@@ -1453,7 +1453,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"cloud-private", "cloud-private-retained"})
         else:
             frames.add("cloud-provider")
-            required.update({"cloud-provider-shared", "cloud-return"})
+            required.update({"cloud-provider-shared" if mc == "1.20.1" else "cloud-provider-private", "cloud-return"})
+            if mc == "1.21.1":
+                required.add("cloud-provider-server")
         if loader == "fabric" and mc == "1.20.1":
             required.add("wearables-renderer")
         required.update(name + "-menu-type" for name in menus)

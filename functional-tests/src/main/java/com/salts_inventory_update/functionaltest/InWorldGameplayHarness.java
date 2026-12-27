@@ -11761,9 +11761,17 @@ public final class InWorldGameplayHarness {
                             var groups = (List<?>) field(menu, "groups");
                             check("cloud-isolated", rings == 0 && groups.size() == 11
                                 && groups.stream().noneMatch(g -> ((String)call(g, "id")).startsWith("aether_")));
-                        } else check("cloud-provider-shared", rings == 1);
+                        } else if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                            check("cloud-provider-shared", rings == 1);
+                        } else check("cloud-provider-private", rings == 0 && publicGroups(menu));
                         capture("cloud-provider");
                     }, 10);
+                if (!curios && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    add("cloud-provider-verify", () -> server(() -> publicGroups(serverMenu())
+                            && serverMenu().slots.stream().noneMatch(s -> s.getItem().is(item(AetherFixture.RING)))
+                            && player().getInventory().countItem(item(AetherFixture.RING)) == 0),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check("cloud-provider-server", Boolean.TRUE.equals(task.join())), 4);
                 add("cloud-reopen", () -> characterClick(33, 74), () -> active("AetherEquipmentMenu") && equipped(),
                     () -> check("cloud-return", windowSession(activeSession.sessionId()) == null), 10);
             }
@@ -11776,6 +11784,12 @@ public final class InWorldGameplayHarness {
                     check("cloud-conserved", Boolean.TRUE.equals(task.join()));
                     closeWindows();
                 }, 5);
+        }
+
+        private static boolean publicGroups(Object menu) {
+            var groups = (List<?>) field(menu, "groups");
+            return groups.stream().anyMatch(g -> "ring".equals(call(g, "name")))
+                    && groups.stream().noneMatch(g -> ((String) call(g, "name")).startsWith("aether:"));
         }
 
         private boolean active(String menu) {
