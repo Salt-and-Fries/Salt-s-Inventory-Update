@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotGeometry;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
@@ -51,7 +52,13 @@ abstract class VitaeRoutingMixin extends AbstractContainerScreen<AbstractContain
     }
 
     @Override public int desktopSlotAt(double x, double y) {
-        // The player inventory is detached. All remaining cells are samples.
+        // Pointer actions go through desktopWidgetPressed first. A browser drop
+        // must still resolve to a live virtual cell, never a slotless widget.
+        if (componentPickerSlot >= 0) return -1;
+        for (var slot : menu.slots) {
+            if (x >= slot.x && x < slot.x + 16 && y >= slot.y && y < slot.y + 16
+                    && slot.isActive() && DesktopMenuBindings.isVirtualSlot(menu, slot)) return slot.index;
+        }
         return -1;
     }
 
