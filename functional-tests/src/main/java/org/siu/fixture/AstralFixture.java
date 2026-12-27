@@ -93,6 +93,7 @@ public final class AstralFixture {
     }
 
     public static final class Focus {
+        private ItemStack unbound;
         private ItemStack expected;
 
         public void seed(ServerPlayer player, Item crystal) {
@@ -103,13 +104,24 @@ public final class AstralFixture {
                                 .getField("AEVITAS").get(null)).get());
                 var key = (Supplier<?>) Class.forName(MOD + "common.lib.DataComponentsAS")
                         .getField("ATTUNED_CONSTELLATION").get(null);
-                expected = new ItemStack(crystal);
+                // RockCrystalItem assigns random crystal attributes on its first
+                // server tick. Compare the exact stacks after that initialization.
+                unbound = initialized(player, crystal, 10);
+                expected = initialized(player, crystal, 11);
                 ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
                         .invoke(expected, key.get(), component);
-                player.getInventory().setItem(10, new ItemStack(crystal));
+                player.getInventory().setItem(10, unbound.copy());
                 player.getInventory().setItem(11, expected.copy());
                 player.inventoryMenu.broadcastFullState();
             } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+        }
+
+        private static ItemStack initialized(ServerPlayer player, Item crystal, int slot) throws ReflectiveOperationException {
+            var stack = new ItemStack(crystal);
+            crystal.getClass().getMethod("inventoryTick", ItemStack.class, net.minecraft.world.level.Level.class,
+                    net.minecraft.world.entity.Entity.class, int.class, boolean.class)
+                    .invoke(crystal, stack, player.level(), player, slot, false);
+            return stack;
         }
 
         public boolean empty(Player player, AbstractContainerMenu menu) {
@@ -122,7 +134,7 @@ public final class AstralFixture {
             var inventory = player.getInventory();
             for (int i = FIRST; i < FOCUS; i++) if (menu.getSlot(i).hasItem()) return false;
             var focus = menu.getSlot(FOCUS).getItem();
-            return three(inventory.getItem(9)) && ItemStack.matches(inventory.getItem(10), new ItemStack(expected.getItem()))
+            return three(inventory.getItem(9)) && ItemStack.matches(inventory.getItem(10), unbound)
                     && ItemStack.matches(inAltar ? focus : inventory.getItem(11), expected)
                     && (inAltar ? inventory.getItem(11) : focus).isEmpty()
                     && inventory.countItem(expected.getItem()) == (inAltar ? 1 : 2)

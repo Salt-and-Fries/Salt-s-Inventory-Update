@@ -38,6 +38,8 @@ public abstract class IndustrialRoute {
     protected abstract boolean done();
     protected abstract AbstractContainerMenu active();
     protected abstract AbstractContainerMenu authoritative(ServerPlayer user);
+    // Native menus include the player slots. Desktop clients open them separately.
+    protected void playerInventory(String label) {}
     protected abstract void sample();
     protected abstract void click(int x, int y, boolean shift);
     protected abstract void close();
@@ -47,6 +49,7 @@ public abstract class IndustrialRoute {
         boolean hammer = name.equals("mi-hammer");
         var input = items.apply(hammer ? MI + "iron_double_ingot" : "minecraft:iron_ore");
         var result = items.apply(hammer ? MI + "iron_plate" : "minecraft:iron_ingot");
+        playerInventory(name);
         step(name + "-seed", () -> server(player -> {
             player.getInventory().setItem(9, new ItemStack(input));
             authoritative(player).broadcastFullState();
@@ -214,6 +217,7 @@ public abstract class IndustrialRoute {
                             capture(label);
                         });
                 if (!reopen) {
+                    playerInventory(name);
                     step(name + "-bidirectional", () -> click(158, 32, false),
                             () -> state(active(), fluid).connection == 1, () -> {});
                     step(name + "-priority", () -> click(fluid ? 119 : 121, fluid ? 48 : 78, false),
