@@ -105,7 +105,9 @@ public final class RefinedWindows {
                     resources(type);
                     bind(type, PatternGridClearPacket.PACKET_TYPE, PatternGridClearPacket.STREAM_CODEC, (packet, ctx) -> PatternGridClearPacket.handle(ctx));
                     bind(type, PatternGridCreatePatternPacket.PACKET_TYPE, PatternGridCreatePatternPacket.STREAM_CODEC, (packet, ctx) -> PatternGridCreatePatternPacket.handle(ctx));
-                    bind(type, PatternGridAllowedAlternativesChangePacket.PACKET_TYPE, PatternGridAllowedAlternativesChangePacket.STREAM_CODEC, PatternGridAllowedAlternativesChangePacket::handle);
+                    // Confirm writes the amount first. Applying that amount also resets
+                    // the slot's tags, so the second packet must follow its acknowledgement.
+                    bindOrdered(type, PatternGridAllowedAlternativesChangePacket.PACKET_TYPE, PatternGridAllowedAlternativesChangePacket.STREAM_CODEC, PatternGridAllowedAlternativesChangePacket::handle);
                     bind(type, PatternGridCraftingRecipeTransferPacket.PACKET_TYPE, PatternGridCraftingRecipeTransferPacket.STREAM_CODEC, PatternGridCraftingRecipeTransferPacket::handle);
                     bind(type, PatternGridProcessingRecipeTransferPacket.PACKET_TYPE, PatternGridProcessingRecipeTransferPacket.STREAM_CODEC, PatternGridProcessingRecipeTransferPacket::handle);
                     bind(type, PatternGridSmithingTableRecipeTransferPacket.PACKET_TYPE, PatternGridSmithingTableRecipeTransferPacket.STREAM_CODEC, PatternGridSmithingTableRecipeTransferPacket::handle);

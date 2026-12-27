@@ -1874,6 +1874,8 @@ def verify(plan, expected, output):
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
+        required.update(dict.fromkeys(refined.ALTERNATIVES,
+                                      SCREEN_PACKAGES["refinedstorage"] + "autocrafting.patterngrid.AlternativesScreen"))
         required.update(dict.fromkeys(refined.FLOW_FRAMES, SCREEN_PACKAGES["refinedflowanalytics"] + "FlowGridScreen"))
         required.update(dict.fromkeys(refined.QUARTZ_FRAMES, SCREEN_PACKAGES["refinedstorage"]))
         if "rs-network_energizer" in plan["blocks"]:
@@ -2919,6 +2921,8 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong analytics owner for " + label)
         if label == "rs-fluid-pattern" and not frame["block"] == frame["menu"] == "refinedstorage:pattern_grid":
             raise RuntimeError("Wrong owner for the fluid substitution tooltip")
+        if label in refined.ALTERNATIVES and not frame["block"] == frame["menu"] == "refinedstorage:pattern_grid":
+            raise RuntimeError("Wrong owner for the processing ingredient editor")
         if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (
                 "refinedstorage:storage_monitor", "refinedstorage:autocrafting_storage_monitor"):
             raise RuntimeError("Unexpected Refined Storage monitor preview")

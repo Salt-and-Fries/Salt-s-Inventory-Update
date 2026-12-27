@@ -141,6 +141,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedAlternatives;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
@@ -16296,6 +16297,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("rsaddons")) {
             addRefinedRecipe("processing", Items.GLASS, "smelting");
+            RefinedPanels.alternatives();
             addRefinedRecipe("stonecutter", Items.STONE_SLAB, "stonecutting");
             addRefinedRecipe("smithing", Items.NETHERITE_PICKAXE, "smithing");
             addRefinedRecipe("pattern", Items.IRON_BLOCK, "crafting");
@@ -17414,6 +17416,42 @@ public final class InWorldGameplayHarness {
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
             }, 8);
+        }
+
+        static void alternatives() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            java.util.function.BiConsumer<Integer, Integer> click = (x, y) -> {
+                var dialog = nativeScreen();
+                mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+            };
+            for (var trial : RefinedAlternatives.values()) {
+                var name = trial.label;
+                add(name + "-hover", () -> {
+                    var point = slotPoint(RefinedAlternatives.INPUT);
+                    hudPointerAt(point[0], point[1]);
+                    call(screen(), "mouseMoved", point[0], point[1]);
+                }, () -> true, () -> {}, 5);
+                add(name + "-open", () -> clickSlot(RefinedAlternatives.INPUT, left()),
+                        () -> RefinedAlternatives.opened(nativeScreen()), () -> check(name + "-owner",
+                                mc.player.containerMenu == activeSession.menu() && sessions().size() == 1), 6);
+                add(name + "-edit", () -> trial.edit(nativeScreen(), version, click), () -> true, () -> {}, 5);
+                add(name, () -> trial.choose(nativeScreen(), click), () -> true, () -> capture(name), 5);
+                add(name + "-return", () -> trial.finish(nativeScreen(), version, click),
+                        () -> nativeScreen() == screen() && !DesktopContainerClient.hasPendingSlotMutations()
+                                && currentSession() == activeSession && carried() == 0, () -> {}, 8);
+                add(name + "-authority", () -> server(() -> new boolean[]{
+                                trial.amountMatches(serverMenu()), trial.tagsMatch(serverMenu()),
+                                player().inventoryMenu.getCarried().isEmpty()}),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            boolean[] verified = (boolean[]) task.join();
+                            check(name + "-amount-server", verified[0]);
+                            check(name + "-tags-server", verified[1]);
+                            check(name + "-cursor-server", verified[2]);
+                            check(name + "-client", trial.amountMatches(activeSession.menu())
+                                    && trial.tagsMatch(activeSession.menu()));
+                        }, 5);
+            }
         }
 
         static void autocrafter(String label) {

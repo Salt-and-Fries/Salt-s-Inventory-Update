@@ -50,6 +50,7 @@ ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
     ("wireless_autocrafting_monitor", "creative_wireless_autocrafting_monitor"),
 )}
 PATTERNS = {"rs-pattern-" + mode: "pattern_grid" for mode in ("processing", "stonecutter", "smithing", "crafting")}
+ALTERNATIVES = {"rs-alternative-" + mode for mode in ("cancel", "select", "retain", "clear", "plain")}
 GRID_GESTURES = {"rs-grid-" + action: "grid" for action in (
     *BASIC_GESTURES, "load-fill", "load-page", "load-withdraw", "load-return", "load-drain",
 )}

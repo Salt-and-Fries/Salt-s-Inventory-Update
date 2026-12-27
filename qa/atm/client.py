@@ -991,6 +991,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("rs-network_energizer-resume")
             required.update(name + "-server" for name in refined.ENERGY_FRAMES)
         frames.update(refined.PATTERNS)
+        frames.update(refined.ALTERNATIVES)
+        required.update(name + suffix for name in refined.ALTERNATIVES
+                        for suffix in ("-owner", "-client", "-amount-server", "-tags-server", "-cursor-server"))
         frames.add("rs-fluid-pattern")
         required.add("rs-fluid-pattern-server")
         required.update(name + "-server" for name in refined.PATTERNS)

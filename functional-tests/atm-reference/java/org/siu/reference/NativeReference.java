@@ -151,6 +151,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.RefinedAlternatives;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
@@ -11088,6 +11089,7 @@ final class NativeReference {
                 Client.clickAbsolute(containerScreen(), button.getX() + 8, button.getY() + 8);
             }, () -> RefinedFixture.pattern(mc.player.containerMenu, mode), 8,
                     () -> capture(label, id)));
+            if (mode.equals("processing") && plan.scenario.equals("rsaddons")) refinedAlternatives(id);
         }
         if (!plan.scenario.equals("rsaddons")) return;
         steps.add(new Step("rs-fluid-pattern-ready", () -> server(p ->
@@ -11102,6 +11104,42 @@ final class NativeReference {
             var output = mc.player.containerMenu.getSlot(41);
             Client.hover(mc, containerScreen(), output.x + 8, output.y + 8);
         }, () -> true, 12, () -> capture("rs-fluid-pattern", id)));
+    }
+
+    private void refinedAlternatives(String id) {
+        var parent = new AbstractContainerMenu[1];
+        steps.add(new Step("rs-alternative-seed", () -> {
+            parent[0] = mc.player.containerMenu;
+            server(p -> RefinedAlternatives.prepareOriginal(p.containerMenu));
+        }, () -> RefinedAlternatives.amount(parent[0]) == 1, 8, () -> {}));
+        java.util.function.BiConsumer<Integer, Integer> click =
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y);
+        for (var trial : RefinedAlternatives.values()) {
+            var label = trial.label;
+            steps.add(new Step(label + "-hover", () -> {
+                var slot = parent[0].getSlot(RefinedAlternatives.INPUT);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step(label + "-open", () -> Client.click(containerScreen(),
+                    parent[0].getSlot(RefinedAlternatives.INPUT)), () -> RefinedAlternatives.opened(Client.screen(mc))
+                            && mc.player.containerMenu == parent[0], 6, () -> {}));
+            steps.add(new Step(label + "-edit", () -> trial.edit(Client.screen(mc), plan.minecraft, click),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step(label, () -> trial.choose(Client.screen(mc), click), () -> true, 5, () -> {
+                frames.put(label, new Frame(id, Client.screen(mc).getClass().getName(),
+                        BuiltInRegistries.MENU.getKey(parent[0].getType()).toString(), parent[0].slots.size(),
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(label);
+            }));
+            steps.add(new Step(label + "-return", () -> trial.finish(Client.screen(mc), plan.minecraft, click),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == parent[0]
+                            && trial.amountMatches(parent[0]) && trial.tagsMatch(parent[0]), 8, () -> {}));
+            steps.add(new Step(label + "-server", () -> server(p -> {
+                require(trial.amountMatches(p.containerMenu), "Wrong quantity for " + label);
+                require(trial.tagsMatch(p.containerMenu), "Wrong tags for " + label);
+                require(p.inventoryMenu.getCarried().isEmpty(), "Changed cursor for " + label);
+            }), () -> true, 4, () -> {}));
+        }
     }
 
     private void refinedPriority(String id, String probe, boolean classic) {
