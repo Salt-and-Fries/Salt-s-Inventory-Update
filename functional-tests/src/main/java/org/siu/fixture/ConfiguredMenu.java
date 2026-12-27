@@ -13,6 +13,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 
 /** The registered Configured browser for a real Framework consumer, with a live settings round trip. */
 public final class ConfiguredMenu {
@@ -44,9 +46,9 @@ public final class ConfiguredMenu {
             initial = value();
             files = BuildingSettings.factory(version, fabric, MOD, parent);
             show.accept(files);
-        }, () -> active.get() == files && showing("ModConfigSelectionScreen") && clientButton().active,
+        }, () -> active.get() == files && showing("ModConfigSelectionScreen") && file("CLIENT").active,
                 () -> capture.accept("configured-files"), 9);
-        steps.add("configured-editor", () -> click(clientButton()),
+        steps.add("configured-editor", () -> click(file("CLIENT")),
                 () -> editing(initial) && rows().size() > 1, () -> capture.accept("configured-editor"), 8);
         steps.add("configured-search", () -> {
             var search = (EditBox) field(screen(), "searchTextField");
@@ -58,19 +60,44 @@ public final class ConfiguredMenu {
             pointer.accept(button.getX() - 30, button.getY() + 8);
         }, () -> field(doorbell(), "tooltip") instanceof List<?> lines && !lines.isEmpty()
                 && lines.equals(field(screen(), "tooltipText")), () -> capture.accept("configured-help"), 12);
-        steps.add("configured-change", () -> click(toggle()),
+        steps.add("configured-change", () -> {
+            var button = toggle();
+            pointer.accept(button.getX() + 6, button.getY() + 6);
+            click(button);
+        },
                 () -> editing(!initial) && save().active && value() == initial,
                 () -> capture.accept("configured-change"), 5);
-        steps.add("configured-save", () -> click(save()), () -> active.get() == files && value() != initial, () -> {}, 8);
-        steps.add("configured-reopen", () -> click(clientButton()),
+        steps.add("configured-save", () -> {
+            pointer.accept(0, 0);
+            click(save());
+        }, () -> active.get() == files && value() != initial, () -> {}, 8);
+        steps.add("configured-reopen", () -> click(file("CLIENT")),
                 () -> editing(!initial) && !save().active, () -> capture.accept("configured-reopen"), 8);
         steps.add("configured-restore", () -> click(toggle()),
                 () -> editing(initial) && save().active && value() != initial, () -> {}, 5);
         steps.add("configured-file-return", () -> click(save()),
                 () -> active.get() == files && value() == initial, () -> {}, 8);
-        steps.add("configured-close", () -> click(files.children().stream()
-                .filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(w -> w.active && w.visible && w.getY() > files.height - 35).findFirst().orElseThrow()),
+        steps.add("configured-again", () -> click(file("CLIENT")),
+                () -> editing(initial) && !save().active, () -> {}, 7);
+        steps.add("configured-unsaved", () -> click(toggle()),
+                () -> editing(!initial) && save().active && value() == initial, () -> {}, 5);
+        steps.add("configured-cancel", () -> click(button(CommonComponents.GUI_CANCEL)),
+                () -> showing("ActiveConfirmationScreen") && value() == initial,
+                () -> capture.accept("configured-cancel"), 10);
+        steps.add("configured-discard", () -> click(button(CommonComponents.GUI_YES)),
+                () -> active.get() == files && value() == initial, () -> {}, 8);
+        steps.add("configured-unchanged", () -> click(file("CLIENT")),
+                () -> editing(initial) && !save().active, () -> capture.accept("configured-unchanged"), 7);
+        steps.add("configured-clean-exit", () -> click(button(CommonComponents.GUI_CANCEL)),
+                () -> active.get() == files && value() == initial, () -> {}, 6);
+        // Use only the real integrated-server route. Do not request edit permission or mutate any server field.
+        steps.add("configured-server", () -> click(file("SERVER_SYNC")),
+                () -> showing("ConfigScreen") && type(read(screen(), "getActiveConfig")).equals("SERVER_SYNC")
+                        && rows().size() > 1 && !save().active,
+                () -> capture.accept("configured-server"), 9);
+        steps.add("configured-server-exit", () -> click(button(CommonComponents.GUI_CANCEL)),
+                () -> active.get() == files && value() == initial, () -> {}, 6);
+        steps.add("configured-close", () -> click(button(CommonComponents.GUI_BACK)),
                 () -> active.get() == parent, () -> {}, 5);
         steps.add("configured-return", () -> CreativeInput.tap(parent, InputConstants.KEY_ESCAPE, CreativeInput.classic(version)),
                 () -> active.get() == null && value() == initial, () -> {}, 5);
@@ -84,15 +111,23 @@ public final class ConfiguredMenu {
 
     private List<?> rows() { return ((AbstractSelectionList<?>) field(screen(), "list")).children(); }
 
-    private Button clientButton() {
+    private static String type(Object config) { return ((Enum<?>) read(config, "getType")).name(); }
+
+    private Button button(Component label) {
+        return screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(w -> w.visible && w.getMessage().getString().equals(label.getString()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + label + " in " + screen()));
+    }
+
+    private Button file(String requested) {
         for (Object row : rows()) {
             if (!row.getClass().getSimpleName().equals("FileItem")) continue;
             Object config = field(row, "config");
             if (config.getClass().getSimpleName().equals("FrameworkModConfig") && MOD.equals(read(config, "getModId"))
-                    && ((Enum<?>) read(config, "getType")).name().equals("CLIENT"))
+                    && type(config).equals(requested))
                 return (Button) field(row, "modifyButton");
         }
-        throw new IllegalStateException("Missing Furniture client file in Configured");
+        throw new IllegalStateException("Missing Furniture " + requested + " file in Configured");
     }
 
     private static Object doorbellProperty() {

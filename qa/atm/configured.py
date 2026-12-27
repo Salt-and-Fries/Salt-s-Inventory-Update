@@ -8,12 +8,15 @@ FURNITURE = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = tuple(FURNITURE)
 PREFIX = "com.mrcrayfish.configured.client.screen."
 SCREENS = {"configured-files": PREFIX + "ModConfigSelectionScreen"}
+SCREENS["configured-cancel"] = PREFIX + "ActiveConfirmationScreen"
 SCREENS.update(dict.fromkeys(("configured-editor", "configured-search", "configured-help",
-                              "configured-change", "configured-reopen"), PREFIX + "ConfigScreen"))
+                              "configured-change", "configured-reopen", "configured-unchanged",
+                              "configured-server"), PREFIX + "ConfigScreen"))
 FRAMES = set(SCREENS)
 CHECKS = FRAMES | {name + "-native" for name in FRAMES} | {
     "configured-parent", "configured-save", "configured-restore", "configured-file-return",
-    "configured-close", "configured-return"}
+    "configured-again", "configured-unsaved", "configured-discard", "configured-clean-exit",
+    "configured-server-exit", "configured-close", "configured-return"}
 
 
 def inputs(mc, loader):
