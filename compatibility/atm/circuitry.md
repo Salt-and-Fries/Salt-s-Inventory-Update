@@ -24,4 +24,38 @@ The lower edge of the editor initially lost focus in the hosted frame. Another f
 * The separate Logic Array retains the original seven-column grid. The loaded frame shows the gate in the first cell. The Sequencer frame preserves the preview beside its controls and both action buttons. The probes check the held source on both sides, save Strong mode, reopen the editor and verify that the new value persisted.
 * The Note Board opens as the publisher's full-screen overlay. Its notes and anchored inventory share one screen-wide coordinate system. Both paired captures show the same bottom inventory. The probe opens the actual note menu, confirms native ownership on the client and server and closes it.
 
-These are isolated integrated-server checks. Forge uses development mappings. The profiles do not cover competing editors, every wire or gate, sticky note creation and dragging, every alternate GUI scale, or the full packs.
+## Editing and persistence
+
+The [control-box probe](../../functional-tests/src/main/java/org/siu/fixture/CircuitFixture.java)
+checks the actual clipboard after Copy All, clears the short program with
+Backspace and pastes a 23-line replacement through the same button.
+At GUI scale three it clicks the final line and changes `r=7` to `r=8`.
+The next two frames restore scale two and reopen the same placed control
+box. Every action checks the full text and run state on the block entity.
+The final line, command strip, six coloured readouts and both buttons
+remain visible at the larger scale. The two comparison frames can catch
+the blinking cursor at different times.
+
+The panel occupies only part of its block. The first replay missed it
+after closing because the driver aimed at the empty midpoint. The native
+and SIU drivers now trace from the player's eye into the publisher's
+actual outline and require the intended block. The reference validator
+requires scale three on `pen-large` and `pen-last` and two elsewhere.
+
+The [Note Board probe](../../functional-tests/src/main/java/org/siu/fixture/LogicFixture.java)
+places one yellow note from the bottom inventory, increases its size from
+90 to 135 with the wheel and moves it from the left side to the right.
+After closing and reopening, it picks up the note and returns it to the
+same cell. Every step checks the cursor, original cell, number of notes
+and the server's saved position and size whenever a note is on the board.
+
+On 26.1.2 the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044880952)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044877363)
+at `98b3cb1c8` show the same 270-pixel yellow note beginning at (826,176)
+in `logic-note-reopen`. The inventory stays anchored at the bottom. The
+desktop run passed 97 checks and saved 18 frames. On 1.21.1 the
+[SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044870044)
+at the same revision passed 138 checks and saved 29 frames, including
+the note at the same location.
+
+These are isolated integrated-server checks. Forge uses development mappings. The profiles do not cover competing editors, every wire or gate, sticky note text formatting, every alternate GUI scale, or the full packs.

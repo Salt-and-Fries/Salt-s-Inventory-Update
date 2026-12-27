@@ -215,6 +215,33 @@ uses [52042543181](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/act
 editors, both advanced filter sockets and the Nether grid's three
 tabs. Each tab matches its 1,024-pixel original in all three states.
 
+### Closing the Crafting Grid
+
+Both modern releases support leaving the matrix populated, clearing it
+to network storage or returning items to the player. The original
+screen does this in `onClose`. Calling `removed` only handles teardown.
+The detached route used to ignore the two non-default preferences.
+
+For a user close, the crafting template reads the real RS setting. Its
+default (`NONE`) leaves the matrix intact. For either clear destination,
+Core waits for earlier slot gestures, verifies the same visible menu and
+session and runs one publisher clear in its native input scope. This
+sends the registered clear packet before closing the session. Hiding a
+persistent window, replacing it or losing the session cancels any waiting
+action. The server retains responsibility for item movement. A blocked
+mutation queue cannot accept a final edit and is reported to diagnostics.
+
+The original clients at `59f1bfa64` passed all five closes and reopens.
+On NeoForge [52045053689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045053689) and [52045060539](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045060539) captured 54 frames
+each. On Fabric [52045067484](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045067484) and [52045074769](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045074769) captured 52
+each. The corresponding SIU checks stopped at persistent hiding on
+[52045050374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045050374), [52045057042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045057042), [52045063786](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045063786) and
+[52045070962](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045070962). The test sent Escape directly to the screen,
+bypassing the keyboard handler that recognizes release. The hold
+timer therefore permanently closed the window. The updated probe
+sends a physical key press and release on the hosted display and
+checks window identity through hide and restore.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -709,6 +736,14 @@ captures. Its original [52040473191](https://github.com/Salt-and-Fries/Salt-s-In
 On the latter revision 26.1.2 Fabric [52040466948](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040466948) passed 349
 checks with 45 frames and [52040470107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040470107) captured 42 originals.
 
+At `509a84543`, 26.1.2 NeoForge [52044217517](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044217517) passed 511 checks
+with 69 frames and Fabric [52044221027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044221027) passed 359 checks with 48
+frames. Both Elite Autocrafter captures show the saved “Copper 19”
+caption beside Edit, the separate chain indicator, two rows of nine
+pattern slots and the full side strips. On NeoForge the advanced
+importer and exporter retain the sample in their last filter socket
+without consuming the stack during copy or clear.
+
 ### Forge tier and upgrade add-ons
 
 The Forge 1.20.1 path binds 21 Cable Tiers, 14 Extra Storage, 13 Extra
@@ -778,6 +813,10 @@ output and return checks also passed. In Extra Storage's advanced
 importer and exporter, copying the carried stack into the bottom-right
 filter and clearing the sample retained all 32 items. Both captures
 show the full two rows of filter sockets and four upgrade sockets.
+
+Paired Forge review [52043935092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043935092) includes disk output, both
+advanced filter states, the three Universal Grid layouts, both
+long-range transfers and the selected slots of the two upgrades.
 
 The initial Forge JUnit discovery [52031487990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031487990) used the patched
 Minecraft archive. The legacy compatibility test task now uses the full

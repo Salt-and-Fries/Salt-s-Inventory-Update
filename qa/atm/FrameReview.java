@@ -577,6 +577,7 @@ class FrameReview {
     static boolean refinedGrid(String label) {
         // Keep the older classic grid and the worn wireless grid out of this measurement.
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
                 || label.matches("rs-radio-(deposit|offline|reconnect)")
                 || label.matches("rs-flow-(stored|back|escape|details|forward)")
                 || label.matches("rs-universal-(grid|crafting|monitor)")
@@ -587,6 +588,26 @@ class FrameReview {
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.startsWith("rs-close-")) {
+            // The first storage row and scrollbar establish the projection.
+            // Keep the complete matrix, clear buttons, arrow and output in registration.
+            var row = align(b, a.getRGB(460, 96, 360, 36, null, 0, 360), 460, 96, 360, 36, -24, 24, 2, 150);
+            int matrix = differences(a, b, 496, 536, 260, 108, row.dx, row.dy);
+            // Compare the original occupied cell to the empty cell beside it.
+            // Identical empty windows cannot prove that the retained stack rendered.
+            int stored = differences(a, a, 462, 98, 32, 32, 36, 0);
+            int retained = differences(a, a, 498, 538, 32, 32, 36, 0);
+            boolean network = label.startsWith("rs-close-network-");
+            boolean keep = label.equals("rs-close-none");
+            String summary = "storage=" + row.pixels + "/12960 matrix and output=" + matrix
+                    + "/28080 stone pixels=" + stored + " stored " + retained + " retained"
+                    + " shift (" + row.dx + " " + row.dy + ")";
+            if (row.pixels + matrix != 0 || (network ? stored < 400 : stored != 0)
+                    || (keep ? retained < 400 : retained != 0)) {
+                missing.add(label + " wrong visible matrix destination " + summary);
+            }
+            return summary;
+        }
         if (label.startsWith("rs-type-")) {
             // Align on all nine filter slots. The 50% gauge must keep the
             // publisher's position relative to the slots, even on hover.
